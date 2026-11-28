@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
-// The Stripe home (/stripe): what needs a person first, trials about to end, then monthly recurring
-// revenue per currency with the rule it is computed by. It reads the mirror through the app's own
+// The Stripe home (/stripe): what needs a person first, the payments the account took (totals per
+// currency and the latest charges, with who paid), then, for an account that bills subscriptions,
+// trials about to end and monthly recurring revenue per currency with the rule it is computed by. It reads the mirror through the app's own
 // read tools and this app's pending approvals; it never calls Stripe. Calm by design: urgency orders
 // the rows and nothing else, so there are no alarm colours and no counters shouting.
 import { app } from "@liaison/host"
@@ -16,6 +17,7 @@ import {
   asOfLine,
   buildAttention,
   buildMrrView,
+  buildPaymentsView,
   canReview,
   type DisputeItem,
   dashboardShown,
@@ -24,12 +26,16 @@ import {
   daysLeftLabel,
   formatMoney,
   type HomeLoad,
+  hasSubscriptions,
   type InvoiceItem,
   inDaysLabel,
   isFrozen,
   type MrrResult,
   type PageKind,
+  type PaymentItem,
+  type PaymentsSummary,
   pageKind,
+  paymentRow,
   type SubItem,
   toggleReview,
   trialsEnding,
@@ -58,8 +64,13 @@ interface HomeData {
   disputes: DisputeItem[]
   approvals: ApprovalItem[]
   mrr: MrrResult | null
+  payments: PaymentItem[]
+  paymentsSummary: PaymentsSummary | null
   names: Record<string, string>
 }
+
+/** Latest charges the home lists. */
+const RECENT_PAYMENTS = 10
 
 const items = async <T,>(tool: string, args: Record<string, unknown>): Promise<T[]> => {
   try {
@@ -89,6 +100,8 @@ async function loadHome(): Promise<HomeData> {
     disputes: [],
     approvals: [],
     mrr: null,
+    payments: [],
+    paymentsSummary: null,
     names: {},
   }
   if (
@@ -99,22 +112,46 @@ async function loadHome(): Promise<HomeData> {
     kind === "importing"
   )
     return empty
-  const [pastDue, trialing, openInvoices, disputes, approvals, mrr] = await Promise.all([
-    items<SubItem>("subscriptions_search", { status: "past_due", limit: 50 }),
-    items<SubItem>("subscriptions_search", { status: "trialing", limit: 50 }),
-    items<InvoiceItem>("invoices_search", { status: "open", limit: 50 }),
-    items<DisputeItem>("disputes_list", { status: "needs_response", limit: 50 }),
-    app
-      .listMyApprovals()
-      .then((r) => r as ApprovalItem[])
-      .catch(() => [] as ApprovalItem[]),
-    app.invokeTool<MrrResult>("mrr_query", {}).catch(() => null),
-  ])
-  const data: HomeData = { ...empty, pastDue, trialing, openInvoices, disputes, approvals, mrr }
+  // An account that sells one-off payments has no subscription: nothing to ask about them.
+  const subs = hasSubscriptions(load)
+  const none = <T,>(): Promise<T[]> => Promise.resolve([])
+  const [pastDue, trialing, openInvoices, disputes, approvals, mrr, payments, paymentsSummary] =
+    await Promise.all([
+      subs
+        ? items<SubItem>("subscriptions_search", { status: "past_due", limit: 50 })
+        : none<SubItem>(),
+      subs
+        ? items<SubItem>("subscriptions_search", { status: "trialing", limit: 50 })
+        : none<SubItem>(),
+      subs
+        ? items<InvoiceItem>("invoices_search", { status: "open", limit: 50 })
+        : none<InvoiceItem>(),
+      items<DisputeItem>("disputes_list", { status: "needs_response", limit: 50 }),
+      app
+        .listMyApprovals()
+        .then((r) => r as ApprovalItem[])
+        .catch(() => [] as ApprovalItem[]),
+      subs ? app.invokeTool<MrrResult>("mrr_query", {}).catch(() => null) : Promise.resolve(null),
+      items<PaymentItem>("payments_search", { limit: RECENT_PAYMENTS }),
+      app.invokeTool<PaymentsSummary>("payments_summary", {}).catch(() => null),
+    ])
+  const data: HomeData = {
+    ...empty,
+    pastDue,
+    trialing,
+    openInvoices,
+    disputes,
+    approvals,
+    mrr,
+    payments,
+    paymentsSummary,
+  }
   const shown = buildAttention({ pastDue, openInvoices, disputes, approvals, now })
   const ids = new Set<string>([
     ...shown.failed.map((f) => f.customerId),
     ...trialsEnding(trialing, now).map((t) => t.customerId),
+    // A charge that names no buyer of its own is shown under its Stripe customer's name.
+    ...payments.filter((p) => !p.buyer && p.customerId).map((p) => p.customerId as string),
   ])
   const names: Record<string, string> = {}
   await Promise.all(
@@ -255,9 +292,11 @@ const AttentionSection: Component<{
           data-testid="stripe-attention-empty"
           class="rounded-lg border border-border-subtle bg-surface px-4 py-4 text-center text-[12.5px] text-text-secondary"
         >
-          {tr(
-            "No failed payments, disputes, refund requests or trials ending. Your agents will bring the next one here.",
-          )}
+          {hasSubscriptions(p.data.load)
+            ? tr(
+                "No failed payments, disputes, refund requests or trials ending. Your agents will bring the next one here.",
+              )
+            : tr("No disputes or refund requests. Your agents will bring the next one here.")}
         </div>
       </Show>
 
@@ -419,6 +458,85 @@ const TrialsSection: Component<{ data: HomeData; names: Record<string, string> }
             />
           )}
         </For>
+      </section>
+    </Show>
+  )
+}
+
+const PaymentsSection: Component<{ data: HomeData }> = (p) => {
+  const locale = uiLocale()
+  const view = () => buildPaymentsView(p.data.paymentsSummary, locale)
+  const rows = () => p.data.payments.map((x) => paymentRow(x, p.data.names, locale))
+  return (
+    <Show when={view() || rows().length > 0}>
+      <section
+        data-testid="stripe-payments"
+        class="flex min-w-0 flex-col gap-3 rounded-lg border border-border-subtle bg-surface p-4"
+      >
+        <Show when={view()}>
+          {(v) => (
+            <div class="flex min-w-0 flex-col gap-2">
+              <h2 class="text-[11px] uppercase tracking-wider text-text-tertiary">{v().title}</h2>
+              <For each={v().lines}>
+                {(l) => (
+                  <div
+                    data-testid={`stripe-payments-line-${l.currency.toLowerCase()}`}
+                    class="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1"
+                  >
+                    <span
+                      data-testid={`stripe-payments-net-${l.currency.toLowerCase()}`}
+                      class="font-mono text-[22px] font-semibold text-text"
+                    >
+                      {l.net}
+                    </span>
+                    <span class="text-[12.5px] text-text-secondary break-words">{l.detail}</span>
+                    <Show when={l.gross}>
+                      <span class="text-[12px] text-text-tertiary">{l.gross}</span>
+                    </Show>
+                  </div>
+                )}
+              </For>
+              <Show when={v().none}>
+                <p data-testid="stripe-payments-none" class="text-[12.5px] text-text-secondary">
+                  {v().none}
+                </p>
+              </Show>
+              <p class="text-[12px] text-text-tertiary">
+                {[v().last, v().capped, v().lines.length > 1 ? v().ruleLine : null]
+                  .filter(Boolean)
+                  .join(" ")}
+              </p>
+            </div>
+          )}
+        </Show>
+        <Show when={rows().length > 0}>
+          <div data-testid="stripe-payments-recent" class="flex min-w-0 flex-col gap-2">
+            <div class={GROUP_HEAD}>
+              <span>{tr("Latest payments")}</span>
+              <Show when={dashboardShown(p.data.load)}>
+                <a
+                  href={dashboardUrl(p.data.load?.connection.mode, "/payments")}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid="stripe-payments-open"
+                  class="normal-case tracking-normal text-text-secondary hover:text-text"
+                >
+                  {tr("All payments in Stripe")}
+                </a>
+              </Show>
+            </div>
+            <For each={rows()}>
+              {(r) => (
+                <Row
+                  testid={`stripe-payment-${r.id}`}
+                  title={r.title}
+                  detail={r.detail}
+                  side={r.side}
+                />
+              )}
+            </For>
+          </div>
+        </Show>
       </section>
     </Show>
   )
@@ -597,8 +715,11 @@ export const StripeHome: Component<{ entityId?: string }> = () => {
               </Show>
               <Show when={showBody()}>
                 <AttentionSection data={d()} attention={attention()} names={d().names} />
-                <TrialsSection data={d()} names={d().names} />
-                <MrrSection data={d()} />
+                <Show when={hasSubscriptions(d().load)}>
+                  <TrialsSection data={d()} names={d().names} />
+                  <MrrSection data={d()} />
+                </Show>
+                <PaymentsSection data={d()} />
               </Show>
             </>
           )

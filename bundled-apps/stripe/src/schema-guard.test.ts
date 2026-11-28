@@ -92,6 +92,8 @@ const ALLOWED: Record<string, string[]> = {
     "card_brand",
     "card_last4",
     "card_exp",
+    "billing_email",
+    "billing_name",
     "created_at_stripe",
     "disputed",
     "stripe_updated",

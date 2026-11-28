@@ -180,6 +180,11 @@ export function paymentItem(r: Obj) {
     disputed: r.disputed === true,
     at: iso(r.created_at_stripe),
     card: cardOf(r),
+    // Who paid as the charge names them: a guest Checkout payment has no Stripe customer.
+    buyer:
+      str(r.billing_email) || str(r.billing_name)
+        ? { email: str(r.billing_email), name: str(r.billing_name) }
+        : null,
   }
 }
 

@@ -230,6 +230,21 @@ export function invoiceRow(obj: Obj, tally: MaskTally): Obj {
   }
 }
 
+/**
+ * Who paid, as the charge names them: a guest Checkout payment has no Stripe customer, only the
+ * email and name typed at checkout (`billing_details`), or the receipt email.
+ */
+function buyerOf(
+  obj: Obj,
+  tally: MaskTally,
+): { billing_email: string | null; billing_name: string | null } {
+  const billing = (obj.billing_details ?? {}) as Obj
+  return {
+    billing_email: str(billing.email) ?? str(obj.receipt_email),
+    billing_name: str(scan(billing.name, "payment billing name", tally)),
+  }
+}
+
 export function paymentRow(obj: Obj, tally: MaskTally): Obj {
   scan(obj.description, "payment description", tally)
   const status = obj.status === "succeeded" || obj.status === "failed" ? obj.status : "pending"
@@ -245,6 +260,7 @@ export function paymentRow(obj: Obj, tally: MaskTally): Obj {
     failure_code: str(obj.failure_code),
     failure_message: scan(obj.failure_message, "payment failure message", tally),
     ...cardOf(obj),
+    ...buyerOf(obj, tally),
     created_at_stripe: at(obj.created) ?? new Date(0).toISOString(),
     disputed: obj.disputed === true,
   }

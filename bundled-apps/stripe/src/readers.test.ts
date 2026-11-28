@@ -4,10 +4,11 @@
 // answers, and returns masked rows.
 import { describe, expect, it } from "bun:test"
 import { MemDb } from "./mem-db.testkit"
+import { newTally, paymentRow } from "./mirror"
 import { customersGet, customersSearch } from "./tools/customers"
 import { disputesList } from "./tools/disputes"
 import { invoicesSearch } from "./tools/invoices"
-import { paymentsSearch } from "./tools/payments"
+import { paymentsSearch, paymentsSummary } from "./tools/payments"
 import { subscriptionsSearch } from "./tools/subscriptions"
 
 const AT = "2026-11-09T10:00:00.000Z"
@@ -198,5 +199,109 @@ describe("the Stripe mirror readers", () => {
     expect(one.contactSuggestion).toEqual({ contactId: ANA, email: "ana@maison.example" })
     expect(String(one.summary)).toContain(`contact ${ANA} has this email`)
     expect(String(one.summary)).toContain("customer_link")
+  })
+})
+
+describe("an account that sells one-off payments through Checkout", () => {
+  const NOW = new Date("2026-11-28T09:00:00.000Z")
+  const daysAgo = (n: number) => new Date(NOW.getTime() - n * 86_400_000).toISOString()
+  const charge = (id: string, over: Record<string, unknown> = {}) => ({
+    stripe_id: id,
+    customer_id: null,
+    invoice_id: null,
+    amount_minor: 4900,
+    refunded_minor: 0,
+    currency: "eur",
+    status: "succeeded",
+    disputed: false,
+    created_at_stripe: daysAgo(1),
+    stripe_updated: NOW.toISOString(),
+    ...over,
+  })
+
+  it("a guest charge keeps the buyer as the checkout named them, and the reader shows them", async () => {
+    const row = paymentRow(
+      {
+        id: "ch_guest",
+        object: "charge",
+        amount: 4900,
+        currency: "eur",
+        status: "succeeded",
+        customer: null,
+        created: Math.floor(NOW.getTime() / 1000),
+        billing_details: { email: "buyer@example.com", name: "Sam Buyer", address: { line1: "x" } },
+      },
+      newTally(),
+    )
+    expect(row).toMatchObject({ billing_email: "buyer@example.com", billing_name: "Sam Buyer" })
+    expect(JSON.stringify(row)).not.toContain("line1")
+    // No billing email: the receipt email stands in.
+    expect(
+      paymentRow({ id: "ch_r", receipt_email: "r@example.com", created: 1 }, newTally()),
+    ).toMatchObject({ billing_email: "r@example.com", billing_name: null })
+
+    const db = new MemDb()
+    db.seed("stripe_payments", [
+      charge("ch_guest", { billing_email: "buyer@example.com", billing_name: "Sam Buyer" }),
+      charge("ch_anon", { created_at_stripe: daysAgo(2) }),
+    ])
+    const r = await paymentsSearch({}, { db })
+    expect(r.items.map((i) => [i.id, i.buyer])).toEqual([
+      ["ch_guest", { email: "buyer@example.com", name: "Sam Buyer" }],
+      ["ch_anon", null],
+    ])
+  })
+
+  it("the summary totals the period per currency, never converted, and names the newest payment", async () => {
+    const db = new MemDb()
+    db.seed("stripe_payments", [
+      charge("ch_1", { amount_minor: 10000, created_at_stripe: daysAgo(1) }),
+      charge("ch_2", { amount_minor: 5000, refunded_minor: 2000, created_at_stripe: daysAgo(3) }),
+      charge("ch_3", { status: "failed", amount_minor: 7000, created_at_stripe: daysAgo(4) }),
+      charge("ch_4", {
+        amount_minor: 3000,
+        currency: "usd",
+        disputed: true,
+        created_at_stripe: daysAgo(5),
+      }),
+      // Outside the 30 days: not counted.
+      charge("ch_old", { amount_minor: 99999, created_at_stripe: daysAgo(45) }),
+    ])
+    const r = await paymentsSummary({}, { db, now: () => NOW })
+    expect(r.days).toBe(30)
+    expect(r.totals).toEqual([
+      {
+        currency: "eur",
+        grossMinor: 15000,
+        refundedMinor: 2000,
+        netMinor: 13000,
+        succeeded: 2,
+        failed: 1,
+        disputed: 0,
+      },
+      {
+        currency: "usd",
+        grossMinor: 3000,
+        refundedMinor: 0,
+        netMinor: 3000,
+        succeeded: 1,
+        failed: 0,
+        disputed: 1,
+      },
+    ])
+    expect(r.lastPaymentAt).toBe(daysAgo(1))
+    expect(r.capped).toBe(false)
+  })
+
+  it("a quiet period still says when the last payment was", async () => {
+    const db = new MemDb()
+    db.seed("stripe_payments", [
+      charge("ch_failed", { status: "failed", created_at_stripe: daysAgo(40) }),
+      charge("ch_paid", { created_at_stripe: daysAgo(50) }),
+    ])
+    const r = await paymentsSummary({ days: 7 }, { db, now: () => NOW })
+    expect(r.totals).toEqual([])
+    expect(r.lastPaymentAt).toBe(daysAgo(50))
+    expect(r.summary).toContain("No payment in the last 7 days")
   })
 })

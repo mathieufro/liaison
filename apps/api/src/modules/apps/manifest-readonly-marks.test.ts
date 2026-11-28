@@ -353,6 +353,7 @@ const READ_ONLY: Record<string, string[]> = {
     "invoices_search",
     "mrr_query",
     "payments_search",
+    "payments_summary", // the Home's payments block: mirror reads only
     "disputes_list",
     "customer_context", // also the tickets app's own get, for the ticket's contact
     "activity_read",

@@ -8,9 +8,14 @@ import { HomeStates } from "./HomeStates"
 import {
   approveState,
   asOfLine,
+  buildPaymentsView,
   type HomeLoad,
+  hasActivity,
+  hasSubscriptions,
   importingView,
+  type PaymentItem,
   pageKind,
+  paymentRow,
   staleNotice,
   stateCard,
 } from "./home-model"
@@ -207,5 +212,93 @@ describe("a revoked key", () => {
     expect(approveState("home")).toEqual({ enabled: true, label: "Approve", hint: null })
     // Nothing is read or written while the account is unconfirmed either.
     expect(approveState("other_account").enabled).toBe(false)
+  })
+})
+
+describe("an account that sells one-off payments, with no Stripe customer or subscription", () => {
+  const ONE_OFF = { ...NO_ROWS, payments: 29, refunds: 1 }
+
+  it("is a live account, never the empty page", () => {
+    const l = load("connected", { counts: ONE_OFF })
+    expect(hasActivity(ONE_OFF)).toBe(true)
+    expect(hasActivity(NO_ROWS)).toBe(false)
+    expect(pageKind(l)).toBe("home")
+    expect(stateCard(l, "en", new Date())).toBeNull()
+    expect(hasSubscriptions(l)).toBe(false)
+    expect(hasSubscriptions(load("connected"))).toBe(true)
+    // Any one table with rows is activity: a refund or a dispute alone is enough.
+    expect(pageKind(load("connected", { counts: { ...NO_ROWS, disputes: 1 } }))).toBe("home")
+  })
+
+  it("the empty page no longer speaks of subscriptions only", () => {
+    const card = stateCard(load("connected", { counts: NO_ROWS }), "en", new Date())
+    expect(card?.body).toContain("no payments, customers or subscriptions")
+  })
+
+  it("a payment row names the buyer from the checkout, its card and what became of it", () => {
+    const p: PaymentItem = {
+      id: "ch_1",
+      customerId: null,
+      invoiceId: null,
+      amountMinor: 4900,
+      refundedMinor: 0,
+      currency: "eur",
+      status: "succeeded",
+      disputed: false,
+      at: "2026-11-28T08:24:42.000Z",
+      card: { brand: "visa", last4: "4242", exp: "04/27" },
+      buyer: { email: "buyer@example.com", name: "Sam Buyer" },
+    }
+    const row = paymentRow(p, {}, "en", "UTC")
+    expect(row.title).toBe("€49.00, Sam Buyer (buyer@example.com)")
+    expect(row.detail).toBe("Paid. Visa ending 4242")
+    expect(row.side).toContain("28")
+    expect(row.status).toBe("paid")
+    expect(paymentRow({ ...p, refundedMinor: 1000 }, {}, "en").detail).toContain("€10.00 refunded")
+    expect(paymentRow({ ...p, refundedMinor: 4900 }, {}, "en").status).toBe("refunded")
+    expect(paymentRow({ ...p, status: "failed" }, {}, "en").status).toBe("failed")
+    expect(paymentRow({ ...p, disputed: true }, {}, "en").status).toBe("disputed")
+    // No buyer on the charge: the Stripe customer's name, else a guest.
+    expect(
+      paymentRow({ ...p, buyer: null, customerId: "cus_A" }, { cus_A: "Aube" }, "en").title,
+    ).toBe("€49.00, Aube")
+    expect(paymentRow({ ...p, buyer: null }, {}, "en").title).toBe("€49.00, Guest payment")
+  })
+
+  it("the payments block shows the net per currency and says when the last payment was", () => {
+    const v = buildPaymentsView(
+      {
+        days: 30,
+        since: "2026-10-29T09:00:00.000Z",
+        totals: [
+          {
+            currency: "eur",
+            grossMinor: 15000,
+            refundedMinor: 2000,
+            netMinor: 13000,
+            succeeded: 2,
+            failed: 1,
+            disputed: 0,
+          },
+        ],
+        lastPaymentAt: "2026-11-28T08:24:42.000Z",
+        capped: false,
+        syncedAt: null,
+      },
+      "en",
+      "UTC",
+    )
+    expect(v?.title).toBe("Payments, last 30 days")
+    expect(v?.lines).toEqual([
+      {
+        currency: "EUR",
+        net: "€130.00",
+        detail: "2 payments, €20.00 refunded, 1 failed",
+        gross: "€150.00 before refunds",
+      },
+    ])
+    expect(v?.none).toBeNull()
+    expect(v?.last).toContain("Nov")
+    expect(buildPaymentsView(null, "en")).toBeNull()
   })
 })

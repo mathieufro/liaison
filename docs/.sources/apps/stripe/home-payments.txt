@@ -1,0 +1,8 @@
+Payments block per currency, never converted, net of refunds, counts -> bundled-apps/stripe/src/tools/payments.ts (paymentsSummary) ; bundled-apps/stripe/src/ui/home-model.ts (buildPaymentsView)
+last 30 days by default -> bundled-apps/stripe/src/tools/payments.ts (paymentsSummary days)
+Latest payments, the 10 newest -> bundled-apps/stripe/src/ui/StripeHome.tsx (RECENT_PAYMENTS, PaymentsSection)
+who paid from billing_details, else receipt email -> bundled-apps/stripe/src/mirror.ts (buyerOf) ; bundled-apps/stripe/src/ui/home-model.ts (payerLine)
+paid, refunded, failed, disputed, card brand and last 4 -> bundled-apps/stripe/src/ui/home-model.ts (paymentRow, cardLine)
+Trials and MRR only with subscriptions -> bundled-apps/stripe/src/ui/StripeHome.tsx (hasSubscriptions) ; bundled-apps/stripe/src/ui/home-model.ts (hasSubscriptions)
+empty page only when every table is empty -> bundled-apps/stripe/src/ui/home-model.ts (pageKind, hasActivity)
+payments_search carries the buyer -> bundled-apps/stripe/src/tools/read-common.ts (paymentItem)

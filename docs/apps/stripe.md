@@ -18,6 +18,8 @@ Stripe is not installed in a workspace until an admin installs it: an existing w
 Home reads Liaison's mirror, never Stripe, so it says when it last heard from Stripe.
 
 - **Needs attention** lists what a person has to look at: payments that failed with no retry left (longest overdue first), refund and cancel requests waiting for you, and disputes whose evidence is due. **Review** opens the waiting request with its Approve and Deny. Cards Stripe is still retrying are one quiet line ("Nothing to do yet"), not a row.
+- **Payments, last 30 days** shows one line per currency, never converted: what came in net of refunds, how many payments, what was refunded, how many failed or were disputed, and when the last payment was. **Latest payments** lists the 10 newest, each with its amount, who paid (the name and email typed at checkout, so a guest Checkout payment with no Stripe customer still says who paid), what became of it (paid, refunded, failed, disputed) and the card's brand and last 4 digits.
+- **Trials ending** and **Monthly recurring revenue** show only when the account has subscriptions. An account that sells one-off payments through Checkout has payments and no Stripe customer or subscription: its Home is a live account's, never the "nothing has gone through this account yet" page, which shows only when Stripe holds no payment, customer, subscription, invoice, refund or dispute at all.
 - **Trials ending** lists trials ending within 7 days, with whether a card is on file.
 - **Monthly recurring revenue** shows one block per currency, never converted: the amount, the change since the first of the month, the paying subscriptions by plan, and the movements. **How MRR is computed** shows the rule the figure is computed by.
 - **While the first import runs** Home shows the progress per kind of record and no MRR. If the key is revoked, the account is not the one Liaison holds, Stripe stops sending updates or the key lacks a permission, Home says what happened, what to do next and keeps the last figures marked "as of" their time. Waiting approvals stay open but their Approve is held until the key works.
@@ -165,7 +167,7 @@ The agent reads the mirror, never Stripe directly. Each answer names its records
 | `subscriptions_search` | Subscriptions by id, plan, status or customer | `stripe:subscriptions:read` |
 | `mrr_query` | Monthly recurring revenue per currency, with the plan split and the month's movements | `stripe:subscriptions:read` |
 | `invoices_search` | Stripe invoices by customer or status | `stripe:invoices:read` |
-| `payments_search` | Payments by id (`ch_`), customer, invoice or status; `unmatched` for those no invoice explains | `stripe:payments:read` |
+| `payments_search` | Payments by id (`ch_`), customer, invoice or status, with who paid as the payment names them (billing email and name); `unmatched` for those no invoice explains | `stripe:payments:read` |
 | `disputes_list` | Disputes by customer or status. Read only: answer a dispute in Stripe | `stripe:payments:read` |
 
 Answers are masked: no address and no tax id, and a card shows only its brand, last 4 digits and expiry. Customer names, plans and dispute reasons are written by people outside your company, so a turn that reads them is marked as having read outside text, and a later action that leaves Liaison (including `customer_link`) waits for a person's approval.

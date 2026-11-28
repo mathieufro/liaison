@@ -39,7 +39,7 @@ export {
   waitingState,
 } from "./tools/money-reads"
 export { mrrQuery } from "./tools/mrr-query"
-export { paymentsSearch } from "./tools/payments"
+export { paymentsSearch, paymentsSummary } from "./tools/payments"
 export { refundsCreate, refundsCreatePreflight } from "./tools/refunds"
 export {
   approvalRouteRead,

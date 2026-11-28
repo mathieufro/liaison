@@ -23,6 +23,7 @@ import {
   invoicesSearch,
   mrrQuery,
   paymentsSearch,
+  paymentsSummary,
   reconcileCandidates,
   refundDocumentLink,
   refundsCreatePreflight,
@@ -158,6 +159,7 @@ function cases(db: MemDb): Record<string, Case | string> {
     mrr_query: () => mrrQuery({}, { db, time: { civil } }),
     invoices_search: () => invoicesSearch({ customerId: "cus_A" }, read),
     payments_search: () => paymentsSearch({}, read),
+    payments_summary: () => paymentsSummary({}, { db, now: () => new Date(AT) }),
     disputes_list: () => disputesList({}, read),
     customer_context: () =>
       customerContext(

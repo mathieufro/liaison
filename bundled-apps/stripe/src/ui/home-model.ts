@@ -185,10 +185,33 @@ export function pageKind(load: HomeLoad | null): PageKind {
   if (base === "importing" || load.sync.importing) return "importing"
   if (overlay === "stalled") return "stalled"
   if (overlay === "partial" || load.sync.missing.length > 0) return "partial"
-  const c = load.counts
-  if (c && (c.customers ?? 0) === 0 && (c.subscriptions ?? 0) === 0) return "empty"
+  if (load.counts && !hasActivity(load.counts)) return "empty"
   return "home"
 }
+
+/** Tables whose rows mean the account has done business through Stripe. */
+const ACTIVITY_TABLES = [
+  "customers",
+  "subscriptions",
+  "invoices",
+  "payments",
+  "refunds",
+  "disputes",
+] as const
+
+/**
+ * Whether the mirror holds anything at all. An account that sells one-off payments through
+ * Checkout has charges and no Customer object or subscription: that is a live account, never
+ * an empty one.
+ */
+export function hasActivity(counts: Record<string, number> | null | undefined): boolean {
+  if (!counts) return false
+  return ACTIVITY_TABLES.some((t) => (counts[t] ?? 0) > 0)
+}
+
+/** Whether the account bills subscriptions: the MRR and trials blocks show only then. */
+export const hasSubscriptions = (load: HomeLoad | null | undefined): boolean =>
+  (load?.counts?.subscriptions ?? 0) > 0
 
 /** Whether a page's figures come from the mirror as it stood (nothing updates until a person acts). */
 export const isFrozen = (k: PageKind) => k === "revoked" || k === "other_account"
@@ -299,8 +322,10 @@ export function stateCard(
     case "empty":
       return {
         kind,
-        title: tr("Connected, and this account has no subscriptions"),
-        body: tr("The key works and Stripe answers. It found no customers and no subscriptions."),
+        title: tr("Connected, and nothing has gone through this account yet"),
+        body: tr(
+          "The key works and Stripe answers. It found no payments, customers or subscriptions.",
+        ),
         steps: [
           ...(test
             ? [
@@ -310,7 +335,7 @@ export function stateCard(
               ]
             : []),
           tr(
-            "Just starting? Nothing to do. The first subscription appears here within a minute of its creation.",
+            "Just starting? Nothing to do. The first payment or subscription appears here within a minute.",
           ),
         ],
         note: null,
@@ -634,5 +659,165 @@ export function buildMrrView(mrr: MrrResult | null, locale: string) {
     incomplete: mrr.movementsIncompleteBefore
       ? tr("Movements incomplete before {{date}}.", { date: mrr.movementsIncompleteBefore })
       : null,
+  }
+}
+
+// ---- Payments ----
+
+/** A charge as `payments_search` answers it (the parts the page reads). */
+export interface PaymentItem {
+  id: string
+  customerId: string | null
+  invoiceId: string | null
+  amountMinor: number | null
+  refundedMinor: number | null
+  currency: string | null
+  status: string
+  disputed: boolean
+  at: string | null
+  card: { brand: string | null; last4: string | null; exp: string | null } | null
+  buyer: { email: string | null; name: string | null } | null
+}
+
+/** What `payments_summary` answers. */
+export interface PaymentsSummary {
+  days: number
+  since: string
+  totals: Array<{
+    currency: string
+    grossMinor: number
+    refundedMinor: number
+    netMinor: number
+    succeeded: number
+    failed: number
+    disputed: number
+  }>
+  lastPaymentAt: string | null
+  capped: boolean
+  syncedAt: string | null
+}
+
+const dayMonth = (iso: string | null | undefined, locale: string, tz?: string): string => {
+  const t = iso ? new Date(iso) : null
+  if (!t || Number.isNaN(t.getTime())) return ""
+  return new Intl.DateTimeFormat(intlLocale(locale), {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    ...(tz ? { timeZone: tz } : {}),
+  }).format(t)
+}
+
+const BRANDS: Record<string, string> = {
+  visa: "Visa",
+  mastercard: "Mastercard",
+  amex: "American Express",
+  discover: "Discover",
+  jcb: "JCB",
+  unionpay: "UnionPay",
+  diners: "Diners",
+  cartes_bancaires: "Cartes Bancaires",
+}
+
+/** "Visa ending 4242", or null when the charge names no card. */
+export function cardLine(card: PaymentItem["card"]): string | null {
+  if (!card?.last4) return null
+  const brand = card.brand ? (BRANDS[card.brand] ?? card.brand) : null
+  return brand
+    ? tr("{{brand}} ending {{last4}}", { brand, last4: card.last4 })
+    : tr("Card ending {{last4}}", { last4: card.last4 })
+}
+
+export interface PaymentRow {
+  id: string
+  title: string
+  detail: string
+  side: string
+  status: "paid" | "failed" | "pending" | "refunded" | "partly_refunded" | "disputed"
+}
+
+/** Who paid: the buyer's name and email from the charge, else the Stripe customer's name, else a guest. */
+export function payerLine(p: PaymentItem, names: Record<string, string>): string {
+  const name = p.buyer?.name ?? null
+  const email = p.buyer?.email ?? null
+  if (name && email) return `${name} (${email})`
+  if (name || email) return (name ?? email) as string
+  if (p.customerId) return names[p.customerId] ?? p.customerId
+  return tr("Guest payment")
+}
+
+export function paymentRow(
+  p: PaymentItem,
+  names: Record<string, string>,
+  locale: string,
+  tz?: string,
+): PaymentRow {
+  const cur = p.currency ?? "eur"
+  const amount = p.amountMinor ?? 0
+  const refunded = p.refundedMinor ?? 0
+  const status: PaymentRow["status"] = p.disputed
+    ? "disputed"
+    : p.status === "failed"
+      ? "failed"
+      : p.status !== "succeeded"
+        ? "pending"
+        : refunded >= amount && amount > 0
+          ? "refunded"
+          : refunded > 0
+            ? "partly_refunded"
+            : "paid"
+  const word = {
+    paid: tr("Paid"),
+    failed: tr("Failed"),
+    pending: tr("Pending"),
+    refunded: tr("Refunded"),
+    partly_refunded: tr("{{amount}} refunded", { amount: formatMoney(refunded, cur, locale) }),
+    disputed: tr("Disputed"),
+  }[status]
+  return {
+    id: p.id,
+    title: `${formatMoney(amount, cur, locale)}, ${payerLine(p, names)}`,
+    detail: [word, cardLine(p.card)].filter(Boolean).join(". "),
+    side: dayMonth(p.at, locale, tz),
+    status,
+  }
+}
+
+/** The payments block: per currency what came in over the period, never converted. */
+export function buildPaymentsView(summary: PaymentsSummary | null, locale: string, tz?: string) {
+  if (!summary) return null
+  const lines = summary.totals.map((l) => ({
+    currency: l.currency.toUpperCase(),
+    net: formatMoney(l.netMinor, l.currency, locale),
+    detail: [
+      l.succeeded === 1 ? tr("1 payment") : tr("{{n}} payments", { n: l.succeeded }),
+      l.refundedMinor > 0
+        ? tr("{{amount}} refunded", { amount: formatMoney(l.refundedMinor, l.currency, locale) })
+        : null,
+      l.failed > 0 ? (l.failed === 1 ? tr("1 failed") : tr("{{n}} failed", { n: l.failed })) : null,
+      l.disputed > 0
+        ? l.disputed === 1
+          ? tr("1 disputed")
+          : tr("{{n}} disputed", { n: l.disputed })
+        : null,
+    ]
+      .filter(Boolean)
+      .join(", "),
+    gross:
+      l.refundedMinor > 0
+        ? tr("{{amount}} before refunds", { amount: formatMoney(l.grossMinor, l.currency, locale) })
+        : null,
+  }))
+  return {
+    title: tr("Payments, last {{n}} days", { n: summary.days }),
+    lines,
+    none: lines.length === 0 ? tr("No payment in the last {{n}} days.", { n: summary.days }) : null,
+    last: summary.lastPaymentAt
+      ? tr("Last payment {{date}}.", { date: dayMonth(summary.lastPaymentAt, locale, tz) })
+      : null,
+    capped: summary.capped ? tr("Only the newest payments are counted.") : null,
+    ruleLine: tr("Each currency is its own line and is never converted."),
   }
 }

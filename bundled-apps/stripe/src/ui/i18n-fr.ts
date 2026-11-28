@@ -40,13 +40,14 @@ export const FR: Record<string, string> = {
     "Vous n'avez rien à faire et pouvez fermer cette page. Les chiffres s'affichent une fois tout lu.",
   "No routine runs on this data, and nothing goes to a customer until the import ends.":
     "Aucune routine n'utilise ces données et rien n'est envoyé à un client avant la fin de l'import.",
-  "Connected, and this account has no subscriptions": "Connecté, et ce compte n'a aucun abonnement",
-  "The key works and Stripe answers. It found no customers and no subscriptions.":
-    "La clé fonctionne et Stripe répond. Il n'a trouvé ni client ni abonnement.",
+  "Connected, and nothing has gone through this account yet":
+    "Connecté, et rien n'est encore passé par ce compte",
+  "The key works and Stripe answers. It found no payments, customers or subscriptions.":
+    "La clé fonctionne et Stripe répond. Il n'a trouvé ni paiement, ni client, ni abonnement.",
   "Expected customers? This is a test key, and it only sees test data. Use a live key, rk_live_.":
     "Vous attendiez des clients ? C'est une clé de test, qui ne voit que les données de test. Utilisez une clé live, rk_live_.",
-  "Just starting? Nothing to do. The first subscription appears here within a minute of its creation.":
-    "Vous débutez ? Rien à faire. Le premier abonnement apparaît ici moins d'une minute après sa création.",
+  "Just starting? Nothing to do. The first payment or subscription appears here within a minute.":
+    "Vous débutez ? Rien à faire. Le premier paiement ou abonnement apparaît ici en moins d'une minute.",
   "Use another key": "Utiliser une autre clé",
   "Open Stripe": "Ouvrir Stripe",
   "Stripe no longer accepts the key": "Stripe n'accepte plus la clé",
@@ -124,6 +125,26 @@ export const FR: Record<string, string> = {
   "No failed payments, disputes, refund requests or trials ending. Your agents will bring the next one here.":
     "Aucun paiement échoué, litige, demande de remboursement ni essai qui se termine. Vos agents amèneront le prochain ici.",
   "Failed payments": "Paiements échoués",
+  "No disputes or refund requests. Your agents will bring the next one here.":
+    "Aucun litige ni demande de remboursement. Vos agents amèneront le prochain ici.",
+  "{{brand}} ending {{last4}}": "{{brand}} se terminant par {{last4}}",
+  "Card ending {{last4}}": "Carte se terminant par {{last4}}",
+  "Guest payment": "Paiement sans compte client",
+  Refunded: "Remboursé",
+  "{{amount}} refunded": "{{amount}} remboursés",
+  "1 payment": "1 paiement",
+  "{{n}} payments": "{{n}} paiements",
+  "1 failed": "1 échoué",
+  "{{n}} failed": "{{n}} échoués",
+  "1 disputed": "1 contesté",
+  "{{n}} disputed": "{{n}} contestés",
+  "{{amount}} before refunds": "{{amount}} avant remboursements",
+  "Payments, last {{n}} days": "Paiements, {{n}} derniers jours",
+  "No payment in the last {{n}} days.": "Aucun paiement ces {{n}} derniers jours.",
+  "Last payment {{date}}.": "Dernier paiement le {{date}}.",
+  "Only the newest payments are counted.": "Seuls les paiements les plus récents sont comptés.",
+  "Latest payments": "Derniers paiements",
+  "All payments in Stripe": "Tous les paiements dans Stripe",
   "{{n}} to look at": "{{n}} à regarder",
   "{{amount}} per month": "{{amount}} par mois",
   "Card ending {{last4}}.": "Carte se terminant par {{last4}}.",

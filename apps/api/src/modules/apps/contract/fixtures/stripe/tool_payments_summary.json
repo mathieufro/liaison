@@ -1,0 +1,26 @@
+{
+  "entry": "tool:payments_summary",
+  "params": {},
+  "unrecorded": {
+    "reason": "hand-written, not recorded: the tool reads the mirror only, never Stripe; an install with no rows answers empty."
+  },
+  "calls": [
+    {
+      "method": "db_findMany",
+      "args": [
+        "stripe_payments",
+        "{\"orderBy\":{\"created_at_stripe\":\"desc\",\"id\":\"asc\"},\"limit\":500,\"offset\":0}"
+      ],
+      "reply": "[]"
+    },
+    {
+      "method": "db_findMany",
+      "args": [
+        "stripe_payments",
+        "{\"where\":{\"status\":\"succeeded\"},\"orderBy\":{\"created_at_stripe\":\"desc\",\"id\":\"asc\"},\"limit\":1}"
+      ],
+      "reply": "[]"
+    }
+  ],
+  "recordedFrom": "an install with no rows yet: every read answers empty (contract replay, no provider call)"
+}

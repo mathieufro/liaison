@@ -1,6 +1,6 @@
 {
   "name": "stripe",
-  "version": "0.1.44",
+  "version": "0.1.45",
   "kind": "app",
   "iconName": "credit-card",
   "description": "Stripe connector: a read mirror of customers, subscriptions, invoices, payments, refunds and disputes, kept current by a signed webhook.",
@@ -573,12 +573,34 @@
         "impayé"
       ]
     },
+    "payments_summary": {
+      "readOnly": true,
+      "agentVisible": false,
+      "description": "The Stripe page's payments block: over the last days (30 by default), per currency and never converted, what succeeded charges took, what was refunded of them, the net, and how many failed or were disputed; and when the newest payment was. Reads the mirror only.",
+      "requiredScopes": [
+        "stripe:payments:read"
+      ],
+      "trustBoundary": "user",
+      "handler": "paymentsSummary",
+      "readsFromTable": "app_stripe.stripe_payments",
+      "params": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 365
+          }
+        },
+        "additionalProperties": false
+      }
+    },
     "payments_search": {
       "focusCore": "customer",
       "deferLoading": true,
       "readOnly": true,
       "taintSource": true,
-      "description": "Stripe charges from the mirror by customer, invoice or status, card as brand and last 4; unmatched: charges no Stripe invoice explains.",
+      "description": "Stripe charges from the mirror by customer, invoice or status, card as brand and last 4, the buyer as the charge names them (billing email and name, also for a guest Checkout payment with no Stripe customer); unmatched: charges no Stripe invoice explains.",
       "requiredScopes": [
         "stripe:payments:read"
       ],
@@ -1676,6 +1698,8 @@
         "card_brand": "text?",
         "card_last4": "text?",
         "card_exp": "text?",
+        "billing_email": "text?",
+        "billing_name": "text?",
         "created_at_stripe": "date",
         "disputed": {
           "type": "boolean",
