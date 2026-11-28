@@ -271,6 +271,7 @@ const READ_ONLY: Record<string, string[]> = {
     "documents_search",
     "documents_get",
     "documents_for_orders",
+    "documents_for_card_payments", // the payments page's invoice links: claim rows and documents by key
     // What the order-created auto-flow would park (issuer mapping lookup only), asked by the Shopify
     // app before a draft order create or complete; writes nothing.
     "orders_invoiceability_check",
@@ -354,6 +355,9 @@ const READ_ONLY: Record<string, string[]> = {
     "mrr_query",
     "payments_search",
     "payments_summary", // the Home's payments block: mirror reads only
+    "balance_read", // the account's balance and payouts, read live upstream; nothing stored
+    "payments_invoices", // mirror rows by id, plus invoicing's own read of their documents
+    "buyers_list", // who paid, from the mirror's paid payments
     "disputes_list",
     "customer_context", // also the tickets app's own get, for the ticket's contact
     "activity_read",

@@ -5,7 +5,7 @@
 // trials about to end and monthly recurring revenue per currency with the rule it is computed by. It reads the mirror through the app's own
 // read tools and this app's pending approvals; it never calls Stripe. Calm by design: urgency orders
 // the rows and nothing else, so there are no alarm colours and no counters shouting.
-import { app } from "@liaison/host"
+import { app, navigate } from "@liaison/host"
 import { type Component, createResource, createSignal, For, Show } from "solid-js"
 import { mrrRuleLines } from "../mrr"
 import { shortDate } from "./customers-model"
@@ -15,7 +15,9 @@ import {
   type Attention,
   approveState,
   asOfLine,
+  type BalanceResult,
   buildAttention,
+  buildBalanceView,
   buildMrrView,
   buildPaymentsView,
   canReview,
@@ -66,6 +68,9 @@ interface HomeData {
   mrr: MrrResult | null
   payments: PaymentItem[]
   paymentsSummary: PaymentsSummary | null
+  /** The Liaison invoice behind a payment, by charge id. */
+  invoiceOf: Record<string, { documentId: string; number: string | null }>
+  balance: BalanceResult | null
   names: Record<string, string>
 }
 
@@ -102,6 +107,8 @@ async function loadHome(): Promise<HomeData> {
     mrr: null,
     payments: [],
     paymentsSummary: null,
+    invoiceOf: {},
+    balance: null,
     names: {},
   }
   if (
@@ -115,26 +122,48 @@ async function loadHome(): Promise<HomeData> {
   // An account that sells one-off payments has no subscription: nothing to ask about them.
   const subs = hasSubscriptions(load)
   const none = <T,>(): Promise<T[]> => Promise.resolve([])
-  const [pastDue, trialing, openInvoices, disputes, approvals, mrr, payments, paymentsSummary] =
-    await Promise.all([
-      subs
-        ? items<SubItem>("subscriptions_search", { status: "past_due", limit: 50 })
-        : none<SubItem>(),
-      subs
-        ? items<SubItem>("subscriptions_search", { status: "trialing", limit: 50 })
-        : none<SubItem>(),
-      subs
-        ? items<InvoiceItem>("invoices_search", { status: "open", limit: 50 })
-        : none<InvoiceItem>(),
-      items<DisputeItem>("disputes_list", { status: "needs_response", limit: 50 }),
-      app
-        .listMyApprovals()
-        .then((r) => r as ApprovalItem[])
-        .catch(() => [] as ApprovalItem[]),
-      subs ? app.invokeTool<MrrResult>("mrr_query", {}).catch(() => null) : Promise.resolve(null),
-      items<PaymentItem>("payments_search", { limit: RECENT_PAYMENTS }),
-      app.invokeTool<PaymentsSummary>("payments_summary", {}).catch(() => null),
-    ])
+  const [
+    pastDue,
+    trialing,
+    openInvoices,
+    disputes,
+    approvals,
+    mrr,
+    payments,
+    paymentsSummary,
+    balance,
+  ] = await Promise.all([
+    subs
+      ? items<SubItem>("subscriptions_search", { status: "past_due", limit: 50 })
+      : none<SubItem>(),
+    subs
+      ? items<SubItem>("subscriptions_search", { status: "trialing", limit: 50 })
+      : none<SubItem>(),
+    subs
+      ? items<InvoiceItem>("invoices_search", { status: "open", limit: 50 })
+      : none<InvoiceItem>(),
+    items<DisputeItem>("disputes_list", { status: "needs_response", limit: 50 }),
+    app
+      .listMyApprovals()
+      .then((r) => r as ApprovalItem[])
+      .catch(() => [] as ApprovalItem[]),
+    subs ? app.invokeTool<MrrResult>("mrr_query", {}).catch(() => null) : Promise.resolve(null),
+    items<PaymentItem>("payments_search", { limit: RECENT_PAYMENTS }),
+    app.invokeTool<PaymentsSummary>("payments_summary", {}).catch(() => null),
+    // Live from Stripe, not mirrored: a key Stripe refuses reads nothing, so it is not asked.
+    isFrozen(kind)
+      ? Promise.resolve(null)
+      : app.invokeTool<BalanceResult>("balance_read", {}).catch(() => null),
+  ])
+  const invoiceOf: HomeData["invoiceOf"] =
+    payments.length > 0
+      ? await app
+          .invokeTool<{ links?: HomeData["invoiceOf"] }>("payments_invoices", {
+            ids: payments.map((p) => p.id),
+          })
+          .then((r) => r?.links ?? {})
+          .catch(() => ({}))
+      : {}
   const data: HomeData = {
     ...empty,
     pastDue,
@@ -145,6 +174,8 @@ async function loadHome(): Promise<HomeData> {
     mrr,
     payments,
     paymentsSummary,
+    invoiceOf,
+    balance,
   }
   const shown = buildAttention({ pastDue, openInvoices, disputes, approvals, now })
   const ids = new Set<string>([
@@ -526,18 +557,89 @@ const PaymentsSection: Component<{ data: HomeData }> = (p) => {
               </Show>
             </div>
             <For each={rows()}>
-              {(r) => (
-                <Row
-                  testid={`stripe-payment-${r.id}`}
-                  title={r.title}
-                  detail={r.detail}
-                  side={r.side}
-                />
-              )}
+              {(r) => {
+                const doc = () => p.data.invoiceOf[r.id]
+                return (
+                  <Row
+                    testid={`stripe-payment-${r.id}`}
+                    title={r.title}
+                    detail={r.detail}
+                    side={r.side}
+                  >
+                    <Show when={doc()}>
+                      {(d) => (
+                        <button
+                          type="button"
+                          data-testid={`stripe-payment-invoice-${r.id}`}
+                          onClick={() => navigate(`/invoicing/document/${d().documentId}`)}
+                          class={`${CONTROL} border border-border bg-surface text-text hover:bg-surface-hover`}
+                        >
+                          {d().number
+                            ? tr("Invoice {{number}}", { number: d().number ?? "" })
+                            : tr("Invoice")}
+                        </button>
+                      )}
+                    </Show>
+                  </Row>
+                )
+              }}
             </For>
           </div>
         </Show>
       </section>
+    </Show>
+  )
+}
+
+const BalanceSection: Component<{ data: HomeData }> = (p) => {
+  const locale = uiLocale()
+  const view = () => buildBalanceView(p.data.balance, locale)
+  return (
+    <Show when={view()}>
+      {(v) => (
+        <section
+          data-testid="stripe-balance"
+          class="flex min-w-0 flex-col gap-3 rounded-lg border border-border-subtle bg-surface p-4"
+        >
+          <h2 class="text-[11px] uppercase tracking-wider text-text-tertiary">{tr("Balance")}</h2>
+          <For each={v().lines}>
+            {(l) => (
+              <div
+                data-testid={`stripe-balance-line-${l.currency.toLowerCase()}`}
+                class="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1"
+              >
+                <span class="font-mono text-[18px] font-semibold text-text">{l.available}</span>
+                <span class="text-[12.5px] text-text-secondary">{l.pending}</span>
+              </div>
+            )}
+          </For>
+          <Show when={v().missing}>
+            <p data-testid="stripe-balance-missing" class="text-[12.5px] text-text-secondary">
+              {v().missing}
+            </p>
+          </Show>
+          <Show when={v().payouts.length > 0 || v().noPayouts}>
+            <div data-testid="stripe-payouts" class="flex min-w-0 flex-col gap-2">
+              <div class={GROUP_HEAD}>
+                <span>{tr("Latest payouts")}</span>
+              </div>
+              <Show when={v().noPayouts}>
+                <p class="text-[12.5px] text-text-secondary">{v().noPayouts}</p>
+              </Show>
+              <For each={v().payouts}>
+                {(x) => (
+                  <Row
+                    testid={`stripe-payout-${x.id}`}
+                    title={x.title}
+                    detail={x.detail}
+                    side={x.side}
+                  />
+                )}
+              </For>
+            </div>
+          </Show>
+        </section>
+      )}
     </Show>
   )
 }
@@ -720,6 +822,7 @@ export const StripeHome: Component<{ entityId?: string }> = () => {
                   <MrrSection data={d()} />
                 </Show>
                 <PaymentsSection data={d()} />
+                <BalanceSection data={d()} />
               </Show>
             </>
           )

@@ -119,6 +119,7 @@ import {
   vatValidate,
   viewerAccess,
 } from "./reads"
+import { documentsForCardPayments } from "./reads-stripe-payments"
 import { recurringDraftJob, recurringDraftWrite } from "./recurring/draft-job"
 import { recurringIssueJob, recurringItemIssue } from "./recurring/issue-job"
 import { recurringLegalDateJob } from "./recurring/legal-date-job"
@@ -367,6 +368,11 @@ export const ordersInvoiceabilityCheckHandler = (
   params: Parameters<typeof ordersInvoiceabilityCheck>[1],
   ctx: Parameters<typeof ordersInvoiceabilityCheck>[0],
 ) => ordersInvoiceabilityCheck(ctx, params)
+// The Stripe app's page asks which Liaison invoice each payment has (cross-app, read only).
+export const documentsForCardPaymentsHandler = (
+  params: Parameters<typeof documentsForCardPayments>[1],
+  ctx: Parameters<typeof documentsForCardPayments>[0],
+) => documentsForCardPayments(ctx, params)
 export const documentsForOrdersHandler = (
   params: Parameters<typeof documentsForOrders>[1],
   ctx: Parameters<typeof documentsForOrders>[0],

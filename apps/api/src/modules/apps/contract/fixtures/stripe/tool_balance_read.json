@@ -1,0 +1,37 @@
+{
+  "entry": "tool:balance_read",
+  "params": {},
+  "expectError": {
+    "reason": "no key is stored on the install: the read answers no balance (error stripe_unreachable) instead of a zero"
+  },
+  "unrecorded": {
+    "reason": "hand-written, not recorded: a recording needs a restricted Stripe key, which the recording run does not have yet. Awaiting a recording against a Stripe test account."
+  },
+  "calls": [
+    {
+      "method": "fetch",
+      "args": [
+        "https://api.stripe.com/v1/balance",
+        "{\"method\":\"GET\",\"headers\":{\"Stripe-Version\":\"2026-10-28.endive\"},\"auth\":{\"connection\":\"stripe\",\"scheme\":\"bearer\",\"fields\":[\"restrictedKey\"]}}"
+      ],
+      "error": {
+        "message": "Connection \"stripe\" has no token",
+        "status": 409,
+        "code": "credential_missing"
+      }
+    },
+    {
+      "method": "fetch",
+      "args": [
+        "https://api.stripe.com/v1/payouts?limit=5",
+        "{\"method\":\"GET\",\"headers\":{\"Stripe-Version\":\"2026-10-28.endive\"},\"auth\":{\"connection\":\"stripe\",\"scheme\":\"bearer\",\"fields\":[\"restrictedKey\"]}}"
+      ],
+      "error": {
+        "message": "Connection \"stripe\" has no token",
+        "status": 409,
+        "code": "credential_missing"
+      }
+    }
+  ],
+  "recordedFrom": "an install whose connection holds no key yet: Stripe is never reached and the answer shows no balance"
+}

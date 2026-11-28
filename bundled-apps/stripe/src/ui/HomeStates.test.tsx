@@ -8,7 +8,9 @@ import { HomeStates } from "./HomeStates"
 import {
   approveState,
   asOfLine,
+  buildBalanceView,
   buildPaymentsView,
+  buyerLine,
   type HomeLoad,
   hasActivity,
   hasSubscriptions,
@@ -300,5 +302,84 @@ describe("an account that sells one-off payments, with no Stripe customer or sub
     expect(v?.none).toBeNull()
     expect(v?.last).toContain("Nov")
     expect(buildPaymentsView(null, "en")).toBeNull()
+  })
+})
+
+describe("balance, payouts and buyers on the Stripe pages", () => {
+  it("the balance is per currency with what is on the way, and payouts say where they are", () => {
+    const v = buildBalanceView(
+      {
+        available: [{ currency: "eur", amountMinor: 12000 }],
+        pending: [{ currency: "eur", amountMinor: 3000 }],
+        payouts: [
+          {
+            id: "po_1",
+            amountMinor: 9000,
+            currency: "eur",
+            status: "in_transit",
+            arrivalDate: "2026-11-30T00:00:00.000Z",
+          },
+        ],
+        missing: [],
+        error: null,
+        readAt: "2026-11-28T09:00:00.000Z",
+      },
+      "en",
+      "UTC",
+    )
+    expect(v?.lines).toEqual([
+      { currency: "EUR", available: "€120.00", pending: "€30.00 on the way" },
+    ])
+    expect(v?.payouts.map((p) => [p.title, p.detail])).toEqual([["€90.00", "In transit"]])
+    expect(v?.missing).toBeNull()
+    expect(v?.noPayouts).toBeNull()
+  })
+
+  it("a permission the key lacks is said, never shown as a zero; Stripe unreachable shows nothing", () => {
+    const v = buildBalanceView(
+      {
+        available: null,
+        pending: null,
+        payouts: [],
+        missing: ["Balance"],
+        error: null,
+        readAt: "",
+      },
+      "en",
+    )
+    expect(v?.lines).toEqual([])
+    expect(v?.missing).toContain("cannot read Balance")
+    expect(v?.noPayouts).toBe("No payout yet.")
+    expect(
+      buildBalanceView(
+        {
+          available: null,
+          pending: null,
+          payouts: null,
+          missing: [],
+          error: "stripe_unreachable",
+          readAt: "",
+        },
+        "en",
+      ),
+    ).toBeNull()
+  })
+
+  it("a buyer row names who paid, how often and what it came to per currency", () => {
+    const l = buyerLine(
+      {
+        email: "sam@example.com",
+        name: "Sam",
+        customerId: null,
+        payments: 2,
+        totals: [{ currency: "eur", amountMinor: 5000 }],
+        lastPaymentAt: "2026-11-27T09:00:00.000Z",
+      },
+      "en",
+      "UTC",
+    )
+    expect(l.title).toBe("Sam (sam@example.com)")
+    expect(l.detail).toBe("2 payments, €50.00")
+    expect(l.side).toContain("27")
   })
 })

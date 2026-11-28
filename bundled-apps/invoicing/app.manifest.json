@@ -332,7 +332,7 @@
       }
     ]
   },
-  "version": "0.48.3",
+  "version": "0.48.4",
   "iconName": "receipt",
   "description": "Liaison Invoicing app: invoices, quotes, proformas, purchase orders, credit notes.",
   "listing": {
@@ -3833,6 +3833,37 @@
         "additionalProperties": false
       },
       "approvalCard": { "summary": "Confirm Stripe's emails to customers are off" }
+    },
+    "documents_for_card_payments": {
+      "description": "The Liaison invoice behind each Stripe payment, by its charge (ch_) and PaymentIntent (pi_). Read by the Stripe app's page.",
+      "readOnly": true,
+      "agentVisible": false,
+      "taintSource": true,
+      "requiredScopes": ["invoicing:documents:read"],
+      "trustBoundary": "user",
+      "handler": "documentsForCardPaymentsHandler",
+      "timeoutMs": 10000,
+      "readsFromTable": "app_invoicing.documents",
+      "params": {
+        "type": "object",
+        "properties": {
+          "payments": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "properties": {
+                "chargeId": { "type": "string" },
+                "paymentIntent": { "type": ["string", "null"] }
+              },
+              "required": ["chargeId"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["payments"],
+        "additionalProperties": false
+      }
     },
     "card_stream_issuer": {
       "description": "Who issues the invoices of card payments on Stripe for the org. Read by the Stripe app's refunds.",

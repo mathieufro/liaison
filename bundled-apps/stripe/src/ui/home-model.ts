@@ -821,3 +821,90 @@ export function buildPaymentsView(summary: PaymentsSummary | null, locale: strin
     ruleLine: tr("Each currency is its own line and is never converted."),
   }
 }
+
+// ---- Buyers from payments ----
+
+/** What `buyers_list` answers per buyer. */
+export interface BuyerItem {
+  email: string
+  name: string | null
+  customerId: string | null
+  payments: number
+  totals: Array<{ currency: string; amountMinor: number }>
+  lastPaymentAt: string | null
+}
+
+/** A buyer row: who, how many payments and what they came to per currency, the last one. */
+export function buyerLine(b: BuyerItem, locale: string, tz?: string) {
+  return {
+    title: b.name ? `${b.name} (${b.email})` : b.email,
+    detail: [
+      b.payments === 1 ? tr("1 payment") : tr("{{n}} payments", { n: b.payments }),
+      b.totals.map((t) => formatMoney(t.amountMinor, t.currency, locale)).join(", "),
+    ]
+      .filter(Boolean)
+      .join(", "),
+    side: b.lastPaymentAt ? dayMonth(b.lastPaymentAt, locale, tz) : "",
+  }
+}
+
+// ---- Balance and payouts ----
+
+/** What `balance_read` answers. */
+export interface BalanceResult {
+  available: Array<{ currency: string; amountMinor: number }> | null
+  pending: Array<{ currency: string; amountMinor: number }> | null
+  payouts: Array<{
+    id: string
+    amountMinor: number
+    currency: string
+    status: string
+    arrivalDate: string | null
+  }> | null
+  missing: string[]
+  error: string | null
+  readAt: string
+}
+
+const payoutStatus = (status: string): string =>
+  status === "paid"
+    ? tr("Paid out")
+    : status === "in_transit"
+      ? tr("In transit")
+      : status === "canceled"
+        ? tr("Canceled")
+        : status === "failed"
+          ? tr("Failed")
+          : tr("Pending")
+
+/** The balance block: per currency, never converted; a permission the key lacks is said, never a zero. */
+export function buildBalanceView(b: BalanceResult | null, locale: string, tz?: string) {
+  if (!b || b.error) return null
+  const currencies = [
+    ...new Set([...(b.available ?? []), ...(b.pending ?? [])].map((l) => l.currency)),
+  ].sort()
+  const amount = (list: BalanceResult["available"], cur: string) =>
+    formatMoney(list?.find((l) => l.currency === cur)?.amountMinor ?? 0, cur, locale)
+  return {
+    lines: b.available
+      ? currencies.map((cur) => ({
+          currency: cur.toUpperCase(),
+          available: amount(b.available, cur),
+          pending: tr("{{amount}} on the way", { amount: amount(b.pending, cur) }),
+        }))
+      : [],
+    payouts: (b.payouts ?? []).map((p) => ({
+      id: p.id,
+      title: formatMoney(p.amountMinor, p.currency, locale),
+      detail: payoutStatus(p.status),
+      side: p.arrivalDate ? dayMonth(p.arrivalDate, locale, tz) : "",
+    })),
+    noPayouts: b.payouts !== null && b.payouts.length === 0 ? tr("No payout yet.") : null,
+    missing:
+      b.missing.length > 0
+        ? tr("The key cannot read {{what}}. In Stripe, give the same key Read on it.", {
+            what: b.missing.join(", "),
+          })
+        : null,
+  }
+}

@@ -5,6 +5,7 @@
 import { describe, expect, it } from "bun:test"
 import { MemDb } from "./mem-db.testkit"
 import { newTally, paymentRow } from "./mirror"
+import { balanceRead, buyersList, paymentsInvoices } from "./tools/account-money"
 import { customersGet, customersSearch } from "./tools/customers"
 import { disputesList } from "./tools/disputes"
 import { invoicesSearch } from "./tools/invoices"
@@ -303,5 +304,198 @@ describe("an account that sells one-off payments through Checkout", () => {
     expect(r.totals).toEqual([])
     expect(r.lastPaymentAt).toBe(daysAgo(50))
     expect(r.summary).toContain("No payment in the last 7 days")
+  })
+})
+
+describe("balance, payouts, invoices and buyers of a one-off payments account", () => {
+  const NOW = new Date("2026-11-28T09:00:00.000Z")
+  type Answer = { status: number; body: unknown }
+  const fakeFetch = (answers: Record<string, Answer>) => ({
+    now: () => NOW,
+    fetch: async (url: string) => {
+      const path = new URL(url).pathname
+      const a = answers[path] ?? { status: 404, body: { error: { message: "no" } } }
+      return { status: a.status, headers: {}, body: JSON.stringify(a.body) }
+    },
+  })
+
+  it("the balance and payouts come per currency, never converted", async () => {
+    const r = await balanceRead(
+      {},
+      fakeFetch({
+        "/v1/balance": {
+          status: 200,
+          body: {
+            available: [{ amount: 12000, currency: "eur" }],
+            pending: [
+              { amount: 3000, currency: "eur" },
+              { amount: 500, currency: "usd" },
+            ],
+          },
+        },
+        "/v1/payouts": {
+          status: 200,
+          body: {
+            data: [
+              {
+                id: "po_1",
+                amount: 9000,
+                currency: "eur",
+                status: "paid",
+                arrival_date: 1795000000,
+                created: 1794900000,
+              },
+            ],
+          },
+        },
+      }) as never,
+    )
+    expect(r.error).toBeNull()
+    expect(r.missing).toEqual([])
+    expect(r.available).toEqual([{ currency: "eur", amountMinor: 12000 }])
+    expect(r.pending).toEqual([
+      { currency: "eur", amountMinor: 3000 },
+      { currency: "usd", amountMinor: 500 },
+    ])
+    expect(r.payouts?.[0]).toMatchObject({ id: "po_1", amountMinor: 9000, status: "paid" })
+  })
+
+  it("a key without Balance or Payouts Read says which permission is missing, never a zero", async () => {
+    const forbidden = {
+      status: 403,
+      body: { error: { message: "restricted key lacks rak_balance_read" } },
+    }
+    const r = await balanceRead(
+      {},
+      fakeFetch({ "/v1/balance": forbidden, "/v1/payouts": forbidden }) as never,
+    )
+    expect(r.missing).toEqual(["Balance", "Payouts"])
+    expect(r.available).toBeNull()
+    expect(r.payouts).toBeNull()
+    expect(r.summary).toContain("cannot read Balance or Payouts")
+  })
+
+  it("a payment's Liaison invoice comes from invoicing, asked by charge and PaymentIntent", async () => {
+    const db = new MemDb()
+    db.seed("stripe_payments", [
+      { stripe_id: "ch_1", payment_intent: "pi_1" },
+      { stripe_id: "ch_2", payment_intent: null },
+    ])
+    const asked: unknown[] = []
+    const r = await paymentsInvoices(
+      { ids: ["ch_1", "ch_2", "in_not_a_charge"] },
+      {
+        db,
+        executeTool: async (tool, params) => {
+          asked.push([tool, params])
+          return {
+            status: "completed",
+            result: {
+              links: [{ chargeId: "ch_1", id: "doc-1", number: "F-0001", status: "issued" }],
+            },
+          }
+        },
+      },
+    )
+    expect(asked).toEqual([
+      [
+        "invoicing:documents_for_card_payments",
+        {
+          payments: [
+            { chargeId: "ch_1", paymentIntent: "pi_1" },
+            { chargeId: "ch_2", paymentIntent: null },
+          ],
+        },
+      ],
+    ])
+    expect(r.links).toEqual({ ch_1: { documentId: "doc-1", number: "F-0001", status: "issued" } })
+    // Invoicing absent: no link, and the answer says why.
+    const off = await paymentsInvoices(
+      { ids: ["ch_1"] },
+      {
+        db,
+        executeTool: async () => ({
+          status: "error",
+          error: { code: "tool_not_found", message: "x" },
+        }),
+      },
+    )
+    expect(off.links).toEqual({})
+    expect(off.summary).toContain("Invoicing is not on")
+  })
+
+  it("buyers come from paid payments by email, newest first, net per currency", async () => {
+    const db = new MemDb()
+    const at = (d: number) => new Date(NOW.getTime() - d * 86_400_000).toISOString()
+    db.seed("stripe_payments", [
+      {
+        stripe_id: "ch_1",
+        status: "succeeded",
+        billing_email: "Sam@Example.com",
+        billing_name: "Sam",
+        amount_minor: 4900,
+        refunded_minor: 900,
+        currency: "eur",
+        created_at_stripe: at(1),
+      },
+      {
+        stripe_id: "ch_2",
+        status: "succeeded",
+        billing_email: "sam@example.com",
+        billing_name: null,
+        amount_minor: 1000,
+        refunded_minor: 0,
+        currency: "eur",
+        created_at_stripe: at(5),
+      },
+      {
+        stripe_id: "ch_3",
+        status: "succeeded",
+        billing_email: "lee@example.com",
+        billing_name: "Lee",
+        amount_minor: 2000,
+        refunded_minor: 0,
+        currency: "usd",
+        created_at_stripe: at(3),
+      },
+      {
+        stripe_id: "ch_4",
+        status: "failed",
+        billing_email: "x@example.com",
+        amount_minor: 2000,
+        currency: "eur",
+        created_at_stripe: at(2),
+      },
+      {
+        stripe_id: "ch_5",
+        status: "succeeded",
+        billing_email: null,
+        amount_minor: 100,
+        currency: "eur",
+        created_at_stripe: at(2),
+      },
+    ])
+    const r = await buyersList({}, { db })
+    expect(r.items).toEqual([
+      {
+        email: "sam@example.com",
+        name: "Sam",
+        customerId: null,
+        payments: 2,
+        totals: [{ currency: "eur", amountMinor: 5000 }],
+        lastPaymentAt: at(1),
+      },
+      {
+        email: "lee@example.com",
+        name: "Lee",
+        customerId: null,
+        payments: 1,
+        totals: [{ currency: "usd", amountMinor: 2000 }],
+        lastPaymentAt: at(3),
+      },
+    ])
+    expect((await buyersList({ query: "lee" }, { db })).items.map((b) => b.email)).toEqual([
+      "lee@example.com",
+    ])
   })
 })

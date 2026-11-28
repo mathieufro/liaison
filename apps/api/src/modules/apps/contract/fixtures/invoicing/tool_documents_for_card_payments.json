@@ -1,0 +1,23 @@
+{
+  "entry": "tool:documents_for_card_payments",
+  "params": { "payments": [{ "chargeId": "ch_1", "paymentIntent": "pi_1" }] },
+  "calls": [
+    {
+      "method": "db_findMany",
+      "args": [
+        "stripe_sales",
+        "{\"where\":{\"key\":{\"in\":[\"stripe:ch_1\",\"stripe:pi_1\"]}},\"limit\":2}"
+      ],
+      "reply": "[]"
+    },
+    {
+      "method": "db_findMany",
+      "args": [
+        "documents",
+        "{\"where\":{\"external_ref\":{\"in\":[\"stripe:ch_1\",\"stripe:pi_1\"]}},\"select\":[\"id\",\"external_ref\"],\"limit\":2}"
+      ],
+      "reply": "[]"
+    }
+  ],
+  "recordedFrom": "an install with no rows yet: every read answers empty (contract replay, no provider call)"
+}

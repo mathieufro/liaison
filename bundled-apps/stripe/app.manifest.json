@@ -1,6 +1,6 @@
 {
   "name": "stripe",
-  "version": "0.1.45",
+  "version": "0.1.46",
   "kind": "app",
   "iconName": "credit-card",
   "description": "Stripe connector: a read mirror of customers, subscriptions, invoices, payments, refunds and disputes, kept current by a signed webhook.",
@@ -590,6 +590,78 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 365
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "balance_read": {
+      "readOnly": true,
+      "agentVisible": false,
+      "description": "The Stripe page's balance block, read live from Stripe: available and pending balance per currency, never converted, and the 5 latest payouts. A key without Balance Read or Payouts Read says which permission is missing, never a zero.",
+      "requiredScopes": [
+        "stripe:payments:read"
+      ],
+      "trustBoundary": "user",
+      "handler": "balanceRead",
+      "timeoutMs": 20000,
+      "params": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    "payments_invoices": {
+      "readOnly": true,
+      "agentVisible": false,
+      "taintSource": true,
+      "description": "The Liaison invoice behind each of these Stripe payments (ch_), asked of Invoicing: its id, number and status. Invoicing off: no link.",
+      "requiredScopes": [
+        "stripe:payments:read"
+      ],
+      "trustBoundary": "user",
+      "handler": "paymentsInvoices",
+      "timeoutMs": 15000,
+      "readsFromTable": "app_stripe.stripe_payments",
+      "params": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "buyers_list": {
+      "readOnly": true,
+      "agentVisible": false,
+      "taintSource": true,
+      "description": "Who paid, from the mirror's paid payments: one row per billing email with the name typed at checkout, the number of payments, what they came to per currency net of refunds, and the newest payment. For an account whose Checkout makes no Stripe customer.",
+      "requiredScopes": [
+        "stripe:customers:read",
+        "stripe:payments:read"
+      ],
+      "trustBoundary": "user",
+      "handler": "buyersList",
+      "readsFromTable": "app_stripe.stripe_payments",
+      "params": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
           }
         },
         "additionalProperties": false
@@ -1275,6 +1347,10 @@
     "charge": "approval_route_read"
   },
   "cross_app_calls": [
+    {
+      "target": "invoicing:documents_for_card_payments",
+      "reason": "the Stripe page shows the Liaison invoice behind each payment"
+    },
     {
       "target": "kernel:contacts_read",
       "reason": "a link names only a contact the person can read"

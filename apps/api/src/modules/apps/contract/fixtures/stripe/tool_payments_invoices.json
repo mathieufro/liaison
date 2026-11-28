@@ -1,0 +1,23 @@
+{
+  "entry": "tool:payments_invoices",
+  "params": { "ids": ["ch_1"] },
+  "unrecorded": {
+    "reason": "hand-written, not recorded: the tool reads the mirror and asks invoicing; an install with no rows and no invoice answers no link."
+  },
+  "calls": [
+    {
+      "method": "db_findMany",
+      "args": ["stripe_payments", "{\"where\":{\"stripe_id\":{\"in\":[\"ch_1\"]}},\"limit\":1}"],
+      "reply": "[]"
+    },
+    {
+      "method": "executeTool",
+      "args": [
+        "invoicing:documents_for_card_payments",
+        "{\"payments\":[{\"chargeId\":\"ch_1\",\"paymentIntent\":null}]}"
+      ],
+      "reply": "{\"status\":\"completed\",\"result\":{\"links\":[]}}"
+    }
+  ],
+  "recordedFrom": "an install with no rows yet and invoicing holding no document (contract replay, no provider call)"
+}

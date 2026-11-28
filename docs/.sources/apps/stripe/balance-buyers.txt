@@ -1,0 +1,8 @@
+Invoice button with its number opens the Liaison invoice -> bundled-apps/stripe/src/ui/StripeHome.tsx (PaymentsSection, invoiceOf) ; bundled-apps/stripe/src/tools/account-money.ts (paymentsInvoices) ; bundled-apps/invoicing/src/reads-stripe-payments.ts (documentsForCardPayments)
+Balance per currency, available and on the way -> bundled-apps/stripe/src/tools/account-money.ts (balanceRead) ; bundled-apps/stripe/src/ui/home-model.ts (buildBalanceView)
+latest payouts with their state -> bundled-apps/stripe/src/tools/account-money.ts (balanceRead, limit 5) ; bundled-apps/stripe/src/ui/home-model.ts (payoutStatus)
+read live from Stripe, not the mirror -> bundled-apps/stripe/src/tools/account-money.ts (header)
+missing Balance or Payouts Read is said, never a zero -> bundled-apps/stripe/src/tools/account-money.ts (readOrMissing) ; bundled-apps/stripe/src/ui/home-model.ts (buildBalanceView missing)
+Buyers from payments when Stripe holds no customer -> bundled-apps/stripe/src/ui/CustomersList.tsx (BuyersSection, counts.customers === 0)
+one row per email, name, payments, net per currency, newest -> bundled-apps/stripe/src/tools/account-money.ts (buyersList)
+search narrows buyers -> bundled-apps/stripe/src/tools/account-money.ts (buyersList query)

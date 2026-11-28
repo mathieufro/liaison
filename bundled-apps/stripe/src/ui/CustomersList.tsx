@@ -3,6 +3,8 @@
 // The Stripe customers list (/stripe/customers): search over the mirror, the Not linked section where
 // a person confirms a company, chips with counts, then the rows with problems first. It reads the
 // mirror through the app's own tools; it never calls Stripe. Calm: urgency orders, nothing shouts.
+// An account whose Checkout makes no Stripe customer still lists who paid: Buyers from payments,
+// one row per email typed at checkout (`buyers_list`).
 import { app, navigate } from "@liaison/host"
 import { type Component, createResource, createSignal, For, Show } from "solid-js"
 import {
@@ -23,6 +25,8 @@ import {
 } from "./customers-model"
 import { CONTROL } from "./HomeStates"
 import {
+  type BuyerItem,
+  buyerLine,
   dashboardShown,
   dashboardUrl,
   formatMoney,
@@ -245,6 +249,57 @@ const NotLinked: Component<{ rows: CustomerItem[]; onLinked: () => void }> = (p)
   )
 }
 
+const BuyersSection: Component<{ query: string }> = (p) => {
+  const locale = uiLocale()
+  const [buyers] = createResource(
+    () => p.query,
+    (q) =>
+      app
+        .invokeTool<{ items?: BuyerItem[] }>("buyers_list", {
+          ...(q ? { query: q } : {}),
+          limit: 50,
+        })
+        .then((r) => r?.items ?? [])
+        .catch(() => [] as BuyerItem[]),
+  )
+  return (
+    <Show when={(buyers() ?? []).length > 0}>
+      <section
+        data-testid="stripe-buyers"
+        class="flex min-w-0 flex-col rounded-lg border border-border-subtle bg-surface"
+      >
+        <div class="flex flex-col gap-1 px-4 py-3">
+          <h2 class="text-[13px] font-semibold text-text">{tr("Buyers from payments")}</h2>
+          <p class="text-[12.5px] text-text-secondary">
+            {tr(
+              "Stripe holds no customer record: these are the people who paid, as they typed their email at checkout.",
+            )}
+          </p>
+        </div>
+        <For each={buyers() ?? []}>
+          {(b) => {
+            const l = buyerLine(b, locale)
+            return (
+              <div
+                data-testid={`stripe-buyer-${b.email}`}
+                class="flex min-w-0 flex-col gap-1 border-t border-border-subtle px-4 py-3 sm:flex-row sm:items-center sm:gap-4"
+              >
+                <div class="min-w-0 flex-1">
+                  <div class="text-[13px] font-medium text-text break-words">{l.title}</div>
+                  <div class="text-[12.5px] text-text-secondary break-words">{l.detail}</div>
+                </div>
+                <span class="font-mono text-[11.5px] text-text-tertiary whitespace-nowrap">
+                  {l.side}
+                </span>
+              </div>
+            )
+          }}
+        </For>
+      </section>
+    </Show>
+  )
+}
+
 export const StripeCustomersList: Component = () => {
   const locale = uiLocale()
   const [query, setQuery] = createSignal("")
@@ -331,6 +386,9 @@ export const StripeCustomersList: Component = () => {
           value={query()}
           onInput={(e) => setQuery(e.currentTarget.value)}
         />
+        <Show when={home() != null && (home()?.counts?.customers ?? 0) === 0}>
+          <BuyersSection query={query()} />
+        </Show>
         <Show when={failed()}>
           <div
             data-testid="stripe-customers-error"

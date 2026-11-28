@@ -11,6 +11,7 @@ import {
   activityRead,
   approvalRouteRead,
   billingStatusForCounterparty,
+  buyersList,
   cardUpdateLink,
   customerContext,
   customerLink,
@@ -22,6 +23,7 @@ import {
   invoiceSendState,
   invoicesSearch,
   mrrQuery,
+  paymentsInvoices,
   paymentsSearch,
   paymentsSummary,
   reconcileCandidates,
@@ -159,6 +161,14 @@ function cases(db: MemDb): Record<string, Case | string> {
     mrr_query: () => mrrQuery({}, { db, time: { civil } }),
     invoices_search: () => invoicesSearch({ customerId: "cus_A" }, read),
     payments_search: () => paymentsSearch({}, read),
+    payments_invoices: () =>
+      paymentsInvoices(
+        { ids: ["ch_1"] },
+        { db, executeTool: async () => ({ status: "completed", result: { links: [] } }) },
+      ),
+    buyers_list: () => buyersList({}, read),
+    balance_read:
+      "no customer data: the account's balance per currency and its payouts (readers.test.ts)",
     payments_summary: () => paymentsSummary({}, { db, now: () => new Date(AT) }),
     disputes_list: () => disputesList({}, read),
     customer_context: () =>

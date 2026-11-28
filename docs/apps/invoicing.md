@@ -87,7 +87,7 @@ Invoicing reads each sale from its app before it invoices it, so a late or repea
 
 **The buyer's address.** An invoice to a business, or for goods, needs the buyer's postal address (CGI art. 242 nonies A). An invoice to a consumer for services or digital goods, with no VAT number, issues with the name (or email) and the country when the app has no street address: in France no invoice is required for services to individuals (CGI art. 289), the OSS keeps the French invoicing rules (Directive 2006/112/EC art. 219a), and an invoice to an individual may then leave out some mentions. The place of supply still rests on the location evidence of the sale. Check with your accountant that this fits your case.
 
-Your Shopify store is such an app: its orders reach invoicing the same way, and its issuer stays the one the shop mapping names. Stripe is one for payments taken through Checkout with no Stripe invoice: each is read from its Checkout Session (see [Stripe](stripe.md#what-reaches-invoicing)).
+Your Shopify store is such an app: its orders reach invoicing the same way, and its issuer stays the one the shop mapping names. Stripe is one for payments taken through Checkout with no Stripe invoice: each is read from its Checkout Session (see [Stripe](stripe.md#what-reaches-invoicing)). The Stripe app's Home shows, beside each of its latest payments, the invoice Invoicing issued or linked for it, found by the payment's charge or PaymentIntent, to people who can read invoices.
 
 A refund the app reports (`sale:refunded`) gives one credit note on the sale's invoice, keyed by the refund, never two.
 

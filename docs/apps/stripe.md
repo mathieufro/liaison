@@ -18,7 +18,8 @@ Stripe is not installed in a workspace until an admin installs it: an existing w
 Home reads Liaison's mirror, never Stripe, so it says when it last heard from Stripe.
 
 - **Needs attention** lists what a person has to look at: payments that failed with no retry left (longest overdue first), refund and cancel requests waiting for you, and disputes whose evidence is due. **Review** opens the waiting request with its Approve and Deny. Cards Stripe is still retrying are one quiet line ("Nothing to do yet"), not a row.
-- **Payments, last 30 days** shows one line per currency, never converted: what came in net of refunds, how many payments, what was refunded, how many failed or were disputed, and when the last payment was. **Latest payments** lists the 10 newest, each with its amount, who paid (the name and email typed at checkout, so a guest Checkout payment with no Stripe customer still says who paid), what became of it (paid, refunded, failed, disputed) and the card's brand and last 4 digits.
+- **Payments, last 30 days** shows one line per currency, never converted: what came in net of refunds, how many payments, what was refunded, how many failed or were disputed, and when the last payment was. **Latest payments** lists the 10 newest, each with its amount, who paid (the name and email typed at checkout, so a guest Checkout payment with no Stripe customer still says who paid), what became of it (paid, refunded, failed, disputed) and the card's brand and last 4 digits. A payment Invoicing has a Liaison invoice for shows **Invoice** with its number, which opens it.
+- **Balance** shows, per currency, what is available and what is on the way, and the latest payouts with their state (paid out, in transit, pending, failed, canceled). It is read from Stripe when Home opens, not from the mirror. A key without **Balance** or **Payouts** Read says which permission is missing instead of showing a zero.
 - **Trials ending** and **Monthly recurring revenue** show only when the account has subscriptions. An account that sells one-off payments through Checkout has payments and no Stripe customer or subscription: its Home is a live account's, never the "nothing has gone through this account yet" page, which shows only when Stripe holds no payment, customer, subscription, invoice, refund or dispute at all.
 - **Trials ending** lists trials ending within 7 days, with whether a card is on file.
 - **Monthly recurring revenue** shows one block per currency, never converted: the amount, the change since the first of the month, the paying subscriptions by plan, and the movements. **How MRR is computed** shows the rule the figure is computed by.
@@ -41,6 +42,8 @@ Liaison never asks for your secret key. It uses a restricted key with exactly th
 | Prices | Read |
 | Events | Read |
 | Refunds | Write |
+
+For the **Balance** block on Home, also give **Balance** and **Payouts** Read. Without them Home says what is missing and everything else works.
 
 Leave every other permission at None.
 
@@ -140,6 +143,10 @@ Besides the webhook, Liaison reads Stripe on its own schedule.
 - **Events that could not be applied** (for example while the key was refused) are applied again each minute once the key works.
 - **When the key is refused** (401), the connection reads **key_invalid** and nothing is read until an admin saves a working key. Waiting requests, such as a refund, stay waiting; approving one meanwhile changes nothing and says why.
 - **When a permission is missing** (403), the connection reads **partial** and the page names what the key may not read; the rest keeps working.
+
+## Buyers who are not Stripe customers
+
+A Checkout that takes guest payments makes no Stripe customer. When Stripe holds no customer, **Customers** lists **Buyers from payments** instead: one row per email typed at checkout, with the name, the number of payments, what they came to per currency net of refunds, and the newest payment. The search box narrows it by name or email.
 
 ## Link customers to companies and contacts
 
