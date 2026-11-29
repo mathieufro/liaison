@@ -70,7 +70,8 @@ public final class CallsManager: NSObject {
                                "state": UIApplication.shared.applicationState.rawValue,
                                "aps": Self.apsEnvironment ?? "unknown",
                                "build": Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?",
-                               "scratch": log.baseURL ?? "none"])
+                               "scratch": log.baseURL ?? "none",
+                               "mic": Self.micPermission])
         // D28 step 1: the SDK must not touch the session; the engine stays off
         // until CallKit activates the session.
         AudioManager.shared.audioSession.isAutomaticConfigurationEnabled = false
@@ -101,7 +102,12 @@ public final class CallsManager: NSObject {
         guard url.scheme == "liaison", url.host == "calls-spike" else { return false }
         let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
         if let s = items.first(where: { $0.name == "scratch" })?.value { log.setBaseURL(s) }
-        log.log("deeplink", ["url": url.absoluteString.prefix(200).description])
+        log.log("deeplink", ["url": url.absoluteString.prefix(200).description, "mic": Self.micPermission])
+        // A call answered from the lock screen cannot show the microphone prompt: ask now,
+        // while the app is in front (the QR step of the runbook).
+        AVAudioSession.sharedInstance().requestRecordPermission { [weak self] granted in
+            self?.log.log("mic_permission", ["granted": granted])
+        }
         postToken()
         if items.contains(where: { $0.name == "ring" && $0.value == "1" }) { fetchDebugRing(autoAnswer: nil, hangUp: nil) }
         return true
@@ -316,6 +322,14 @@ public final class CallsManager: NSObject {
         log.log("audio_interruption", ["type": (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt) ?? 99])
     }
 
+    static var micPermission: String {
+        switch AVAudioSession.sharedInstance().recordPermission {
+        case .granted: return "granted"
+        case .denied: return "denied"
+        default: return "undetermined"
+        }
+    }
+
     static var apsEnvironment: String? {
         #if targetEnvironment(simulator)
         return "simulator"
@@ -420,7 +434,14 @@ extension CallsManager: PKPushRegistryDelegate {
                              for type: PKPushType, completion: @escaping () -> Void) {
         log.log("voip_push_received", ["appState": UIApplication.shared.applicationState.rawValue,
                                        "keys": payload.dictionaryPayload.keys.map { "\($0)" }])
-        reportIncoming(payload.dictionaryPayload, source: "pushkit", completion: completion)
+        // F3: if CallKit never answers, still release PushKit after 5 s.
+        var done = false
+        let finish = { if !done { done = true; completion() } }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
+            if !done { self?.log.log("pushkit_completion_timeout") }
+            finish()
+        }
+        reportIncoming(payload.dictionaryPayload, source: "pushkit") { DispatchQueue.main.async { finish() } }
     }
 }
 
@@ -443,7 +464,8 @@ extension CallsManager: CXProviderDelegate {
     fileprivate func answer(_ call: ActiveCall) {
         call.answered = true
         call.answeredAt = Date()
-        log.log("callkit_answer", ["callId": call.callId, "appState": UIApplication.shared.applicationState.rawValue])
+        log.log("callkit_answer", ["callId": call.callId, "appState": UIApplication.shared.applicationState.rawValue,
+                                   "mic": Self.micPermission])
         stopRingPollIfIdle()
         log.postJSON("/ring/\(call.callId)/answer", ["device": UIDevice.current.name])
         connect(call) // signalling only: the audio engine stays off until didActivate
