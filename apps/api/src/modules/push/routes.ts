@@ -2,8 +2,16 @@
 //
 // Device registration for the wrapped mobile app.
 //
-//   POST   /api/push/tokens  -> { data: { id } }   (body may say `multiServer`)
-//   DELETE /api/push/tokens  -> 204
+//   POST   /api/push/tokens      -> { data: { id, receiptCredential } }
+//                                    (body may say `multiServer`, `app`)
+//   DELETE /api/push/tokens      -> 204
+//   POST   /api/push/unregister  -> 204   (receipt credential, NO session)
+//
+// A registration records the sign-in it was made under (the bearer's session
+// family, 0364) on the row and on its receipt credential, so ending that
+// sign-in (sign-out, reuse revocation) removes the device (end-user-push.ts).
+// The unregister route is the app's own way to say the same after it signed
+// out locally and holds no session: it presents the receipt credential.
 //
 // The POST is an UPSERT, not an insert. A Capacitor client calls
 // `PushNotifications.register()` on every cold start and posts whatever token
@@ -37,8 +45,9 @@
 import { and, eq } from "drizzle-orm"
 import { Hono } from "hono"
 import type { AppEnv } from "~/app"
+import { withPrivilegedDb, withSystemDb } from "~/db/privileged"
 import { withRlsContext } from "~/db/rls"
-import { pushTokens } from "~/db/schema/kernel"
+import { isNativePushApp, pushTokens, sessions } from "~/db/schema/kernel"
 import { rootLogger } from "~/lib/logger"
 import { success } from "~/lib/response"
 import { zValidator } from "~/lib/validate"
@@ -47,6 +56,7 @@ import {
   claimPushToken,
   issueDeviceCredential,
   revokeDeviceCredentials,
+  verifyDeviceCredential,
 } from "~/modules/notifications/devices"
 // The request schemas, and the routes' native contract (lib/native-contract.ts).
 import { pushRegisterSchema, pushTokenSchema } from "~/modules/push/native-contract"
@@ -70,6 +80,22 @@ function callerContext(c: {
   }
 }
 
+/**
+ * The sign-in a bearer belongs to: its session's refresh family (a session row
+ * from before 0224 is its own family). Null for a bearer with no session.
+ */
+async function sessionFamilyOf(sessionId: string | undefined): Promise<string | null> {
+  if (!sessionId) return null
+  const [row] = await withSystemDb("push:session-family", (db) =>
+    db
+      .select({ id: sessions.id, familyId: sessions.familyId })
+      .from(sessions)
+      .where(eq(sessions.id, sessionId))
+      .limit(1),
+  )
+  return row ? (row.familyId ?? row.id) : null
+}
+
 pushRoutes.post("/tokens", zValidator("json", pushRegisterSchema), async (c) => {
   // A push address receives the user's notifications at their stored grants,
   // beyond a restricted (device-flow) session's ceiling: refused.
@@ -84,16 +110,49 @@ pushRoutes.post("/tokens", zValidator("json", pushRegisterSchema), async (c) => 
   }
   const environment = reported ?? "production"
   const multiServer = c.req.valid("json").multiServer === true
+  const pushApp = c.req.valid("json").app ?? "capacitor"
+  // The sign-in this registration is made under: re-registering moves the row
+  // to the current one, so the device follows whoever is signed in on it now.
+  const sessionFamilyId = await sessionFamilyOf(c.get("sessionId"))
+  // A native app always signs in with a session, and its row must end with that
+  // sign-in (S18): a row with no family is one nothing could ever remove.
+  if (isNativePushApp(pushApp) && !sessionFamilyId) {
+    return c.json(
+      {
+        error: {
+          message: "A native app registers push under a signed-in session",
+          code: "SESSION_REQUIRED",
+        },
+      },
+      400,
+    )
+  }
   // The handset is this caller's now: a previous user's row for the same token
   // is a session that ended on it, and goes (notifications/devices.ts).
   await claimPushToken({ orgId, userId, platform, token })
   const id = await withRlsContext(callerContext(c), async (tx) => {
     const [row] = await tx
       .insert(pushTokens)
-      .values({ orgId, userId, platform, token, environment, multiServer })
+      .values({
+        orgId,
+        userId,
+        platform,
+        token,
+        environment,
+        multiServer,
+        app: pushApp,
+        sessionFamilyId,
+      })
       .onConflictDoUpdate({
         target: [pushTokens.userId, pushTokens.platform, pushTokens.token],
-        set: { environment, multiServer, lastSeenAt: new Date(), updatedAt: new Date() },
+        set: {
+          environment,
+          multiServer,
+          app: pushApp,
+          sessionFamilyId,
+          lastSeenAt: new Date(),
+          updatedAt: new Date(),
+        },
       })
       .returning({ id: pushTokens.id })
     return row.id
@@ -105,6 +164,7 @@ pushRoutes.post("/tokens", zValidator("json", pushRegisterSchema), async (c) => 
     userId,
     deviceId: id,
     surface: platform,
+    sessionFamilyId,
   })
   return success(c, { id, receiptCredential }, undefined, 201)
 })
@@ -130,5 +190,41 @@ pushRoutes.delete("/tokens", zValidator("json", pushTokenSchema), async (c) => {
   )
   // A deleted device's receipt credential dies with it (A7).
   for (const row of deleted) await revokeDeviceCredentials({ orgId, userId, deviceId: row.id })
+  return c.body(null, 204)
+})
+
+/** The receipt-credential door: mounted at /api/push ahead of the session middleware (app.ts). */
+export const PUSH_UNREGISTER_PATH = "/api/push/unregister"
+
+export const pushUnregisterRoutes = new Hono<AppEnv>()
+
+/**
+ * AFTER A LOCAL SIGN-OUT (S18). The app dropped its tokens (a reuse revocation
+ * signed it out, or the person removed the server) and holds no session to
+ * DELETE its row with, but it still holds the device's receipt credential. That
+ * credential speaks for one device and nothing else (notifications/devices.ts),
+ * so it may end that device's delivery: the push row goes and every credential
+ * of the device is revoked. The answer is 204 whether or not the credential
+ * was known, live, or a phone's at all, so the route tells a caller nothing;
+ * it is rate limited per address (middleware/public-surface-limits.ts).
+ */
+pushUnregisterRoutes.post("/unregister", async (c) => {
+  const header = c.req.header("Authorization") ?? ""
+  const presented = header.startsWith("Bearer ") ? header.slice(7).trim() : ""
+  const device = presented ? await verifyDeviceCredential(presented) : null
+  if (device && (device.surface === "ios" || device.surface === "android")) {
+    await withPrivilegedDb(device.orgId, "push:unregister", (tx) =>
+      tx
+        .delete(pushTokens)
+        .where(
+          and(
+            eq(pushTokens.orgId, device.orgId),
+            eq(pushTokens.userId, device.userId),
+            eq(pushTokens.id, device.deviceId),
+          ),
+        ),
+    )
+    await revokeDeviceCredentials(device)
+  }
   return c.body(null, 204)
 })

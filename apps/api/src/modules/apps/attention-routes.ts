@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
-import { zValidator } from "@hono/zod-validator"
 import { sql } from "drizzle-orm"
 import { Hono } from "hono"
 import { z } from "zod"
@@ -8,8 +7,10 @@ import { extractRows } from "~/db"
 import { schemaRef } from "~/db/schema-ref"
 import { extractRlsContext, withRequestRls } from "~/lib/request-rls"
 import { success } from "~/lib/response"
+import { zValidator } from "~/lib/validate"
 import { dismissAwayRecap } from "~/modules/approvals/away-recap"
 import { aggregateAttentionItems } from "~/modules/apps/attention-aggregator"
+import { markAttentionReadEntitySchema } from "~/modules/apps/attention-native-contract"
 import { nextMondayStart } from "~/modules/attention/set-aside"
 import { broadcastReadState } from "~/modules/threads/read-state-broadcast"
 
@@ -25,11 +26,7 @@ attentionRoutes.get("/", async (c) => {
   return success(c, result)
 })
 
-const markReadEntitySchema = z.object({
-  app: z.string().min(1),
-  entityType: z.string().min(1),
-  entityId: z.string().min(1),
-})
+const markReadEntitySchema = markAttentionReadEntitySchema
 const markReadAllSchema = z.object({ all: z.literal(true) })
 // Group form: everything unread from one app, optionally narrowed to kinds.
 // Backs the feed's per-group "mark read" action.

@@ -36,7 +36,9 @@ import {
 } from "~/lib/outbound-fetch"
 import { redis } from "~/lib/redis"
 import {
+  deliveryWithNativeMode,
   hostOnlyCookies,
+  isNativeMode,
   readCookie,
   requestRefreshTokenDelivery,
   setRefreshTokenCookie,
@@ -216,8 +218,13 @@ async function redirectWithOneTimeCode(
   // shell could be recognised by, so there is nothing here to decide on. The
   // shells get their copy one step later, from /oauth/exchange, which the page
   // calls with its own Origin (lib/response.ts holds the rule). A pending TOTP
-  // challenge has no session yet, so it sets no cookie.
-  if (!("challengeToken" in outcome)) setRefreshTokenCookie(c, outcome.refreshToken)
+  // challenge has no session yet, so it sets no cookie. A navigation is never
+  // in native mode; a native client calling this directly gets no cookie
+  // either (lib/response.ts), and its token from /oauth/exchange.
+  const callbackDelivery = deliveryWithNativeMode(c, () => ({ cookie: true, body: false }))
+  if (!("challengeToken" in outcome) && callbackDelivery.cookie) {
+    setRefreshTokenCookie(c, outcome.refreshToken)
+  }
   // Store the session behind a one-time code (30s TTL) — never exposed in URL.
   // The refresh token rides with it because a shell has no other way to reach
   // one: same random 32 byte code, same single `getdel`, same 30 seconds.
@@ -1082,7 +1089,13 @@ oauth.post("/exchange", zValidator("json", exchangeBody), async (c) => {
     await assertHostAllowsOrg(c, orgId)
   }
   const delivery = requestRefreshTokenDelivery(c)
-  if (delivery.body && session.refreshToken !== undefined) {
+  // NATIVE MODE TAKES THE BODY TOKEN ONLY FOR A PKCE-BOUND CODE. A web flow's
+  // code rode a browser URL (/login/oauth-complete?code=), and the marker is a
+  // header anyone can send: without the binding, a leaked code redeemed with it
+  // would become a 30-day refresh token. A code bound to a verifier checked
+  // above was minted for the app that holds that verifier.
+  const releasable = !isNativeMode(c) || session.codeChallenge !== undefined
+  if (delivery.body && releasable && session.refreshToken !== undefined) {
     return success(c, { accessToken: session.accessToken, refreshToken: session.refreshToken })
   }
   return success(c, { accessToken: session.accessToken })

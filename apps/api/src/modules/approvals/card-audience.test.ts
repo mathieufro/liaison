@@ -161,8 +161,8 @@ describe("a record of another app, on a request two people may decide", () => {
       loadApprovalSummary(tx, w.orgId, request),
     )
     expect(JSON.stringify(event)).not.toContain(NAME)
-    expect(event.summary.namesHeld).toBe(true)
-    expect(event.summary.names).toBeUndefined()
+    expect(event.summary?.namesHeld).toBe(true)
+    expect(event.summary?.names).toBeUndefined()
   })
 
   it("is named by the last step of a sequence only to who may read it", async () => {

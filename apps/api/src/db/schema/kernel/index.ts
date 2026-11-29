@@ -267,7 +267,13 @@ export { passwordResets } from "./password-resets"
 export { pendingEvents } from "./pending-events"
 export { type ProductAttributeRow, productAttributes } from "./product-attributes"
 export type { NewPushToken, PushToken } from "./push-tokens"
-export { pushPlatformEnum, pushTokens } from "./push-tokens"
+export {
+  isNativePushApp,
+  PUSH_APPS,
+  type PushApp,
+  pushPlatformEnum,
+  pushTokens,
+} from "./push-tokens"
 export { resourceGrants } from "./resource-grants"
 export type { RestoreDrillMarkerRow } from "./restore-drill-markers"
 export { restoreDrillMarkers } from "./restore-drill-markers"

@@ -132,6 +132,7 @@ export async function sendTestNotification(
         token: pushTokens.token,
         environment: pushTokens.environment,
         multiServer: pushTokens.multiServer,
+        app: pushTokens.app,
       })
       .from(pushTokens)
       .where(and(eq(pushTokens.orgId, orgId), eq(pushTokens.userId, userId))),

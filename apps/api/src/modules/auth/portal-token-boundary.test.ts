@@ -262,6 +262,10 @@ const NO_SESSION_ROUTES = new Set([
   "OPTIONS /webhooks/:orgId/tickets/csat/:token",
   // Its own device receipt credential, in the body.
   "POST /api/notifications/receipts",
+  // A signed-out phone's unregister: its only credential is its own receipt
+  // credential (modules/push/routes.ts), never a session, and it answers the
+  // same 204 for anything presented.
+  "POST /api/push/unregister",
   // A remote app isolate's calls for one run: its only credential is that run's
   // token (modules/apps/workers/bridge-route.ts), never a session, and it
   // answers 404 while no Workers executor is configured.

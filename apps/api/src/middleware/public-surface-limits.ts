@@ -83,6 +83,14 @@ const BUDGETS: PublicBudget[] = [
     windowSeconds: 60,
   },
   {
+    // A phone's unregister after a local sign-out (modules/push/routes.ts), by
+    // its receipt credential and no session: once per sign-out, a few retries.
+    name: "push-unregister",
+    applies: (m, p) => m === "POST" && p === "/api/push/unregister",
+    limit: 20,
+    windowSeconds: 60,
+  },
+  {
     // A commercial mail's opt-out link (modules/mail/opt-out-routes.ts): a person
     // opens it once or twice, a mail scanner a few times.
     name: "opt-out",

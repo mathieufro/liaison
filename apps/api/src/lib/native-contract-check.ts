@@ -6,15 +6,16 @@
 // through it (`c.json`, `paginated()`, `c.body(null, 204)`). app.ts mounts it
 // under NODE_ENV=test only.
 import type { MiddlewareHandler } from "hono"
-import { matchedRoutes } from "hono/route"
 import { assertNativeHttpResponse, nativeRouteContract } from "~/lib/native-contract"
 
 export const nativeContractCheck: MiddlewareHandler = async (c, next) => {
   await next()
   const method = c.req.method
-  // The handler's own route (its full mounted path), not a middleware's.
-  const route = matchedRoutes(c).find(
-    (r) => r.method === method && nativeRouteContract(method, r.path) !== undefined,
-  )
-  if (route) await assertNativeHttpResponse(method, route.path, c.res)
+  // After next(), routePath is the route of the handler that answered (its
+  // full mounted path). Not any route that merely matched the URL: a literal
+  // `/api/threads/discoverable` also matches `/api/threads/:threadId`, whose
+  // contract does not describe it.
+  const routePath = c.req.routePath
+  if (nativeRouteContract(method, routePath))
+    await assertNativeHttpResponse(method, routePath, c.res)
 }

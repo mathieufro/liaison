@@ -71,7 +71,11 @@ import {
   type MailboxTurnState,
   type RunContext,
 } from "~/modules/agent/runtime/run-context"
-import { recordAgentStreamEvent } from "~/modules/agent/runtime/stream-registry"
+import {
+  recordAgentStreamEvent,
+  type StreamFrameFields,
+  UNSEQUENCED_FRAME,
+} from "~/modules/agent/runtime/stream-registry"
 
 const log = rootLogger.child({ module: "mailbox-broker" })
 
@@ -224,9 +228,9 @@ function defaultDeps(orgId: string, threadId: string, actorUserId: string): Mail
       // The frame carries the `seq` the record allocated (S28). A record Redis
       // fails is still broadcast, without it (open: only the replay loses it).
       const frame = await recordAgentStreamEvent(threadId, orgId, action, data).catch(
-        (err: unknown) => {
+        (err: unknown): StreamFrameFields => {
           log.warn({ err, threadId, action }, "Could not record a mailbox agent_stream frame")
-          return null
+          return UNSEQUENCED_FRAME
         },
       )
       await broadcastEphemeral({

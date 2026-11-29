@@ -206,9 +206,10 @@ import type { ClipLedger } from "~/modules/agent/runtime/stale-result-clipper"
 import { StepTimer } from "~/modules/agent/runtime/step-timing"
 import {
   markAgentStreamStepBoundary,
-  type RecordedFrame,
   recordAgentStreamEvent,
   recordAgentTurnAccepted,
+  type StreamFrameFields,
+  UNSEQUENCED_FRAME,
 } from "~/modules/agent/runtime/stream-registry"
 import {
   earlierSupersededRequest,
@@ -5454,7 +5455,7 @@ async function runThreadTurn(
   const broadcastStreamFrame = (
     action: string,
     data: Record<string, unknown>,
-    frame: RecordedFrame | null,
+    frame: StreamFrameFields,
     streamAgentId: string | null,
     accumulatedScopes: string[] | undefined,
   ): Promise<void> =>
@@ -5527,9 +5528,9 @@ async function runThreadTurn(
       turnId: liveTurnId,
       askId: result.askId ?? result.userMessageId,
       ...(accumulatedScopes ? { accumulatedScopes } : {}),
-    }).catch((err: unknown): RecordedFrame | null => {
+    }).catch((err: unknown): StreamFrameFields => {
       log.warn({ err, threadId, action }, "Could not record an agent_stream frame")
-      return null
+      return UNSEQUENCED_FRAME
     })
     streamSent = recorded.then((frame) =>
       broadcastStreamFrame(action, data, frame, streamAgentId, accumulatedScopes),

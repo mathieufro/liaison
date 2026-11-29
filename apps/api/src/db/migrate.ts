@@ -330,6 +330,48 @@ export async function withMigrationLease<T>(
   }
 }
 
+/**
+ * One readable line set for a failed migration run. Drizzle wraps the server
+ * error as "Failed query: <the whole migration file>\nparams: ", with the
+ * Postgres error only in `cause`: printed as is, a long migration buries the
+ * one line that says what went wrong. This leads with the server's message and
+ * code, then its hint, then the failing statement near the error position (or
+ * its start), bounded. The server's `detail` is left out: for a constraint
+ * violation it quotes the row (`Key (email)=(...) already exists`), and this
+ * goes to deploy and CI logs. It says only that a detail exists.
+ */
+export function describeMigrationError(err: unknown, maxQueryChars = 600): string {
+  if (!(err instanceof Error)) return String(err)
+  const e = err as Error & { query?: unknown; cause?: unknown }
+  const pg = (e.cause ?? null) as {
+    message?: unknown
+    code?: unknown
+    detail?: unknown
+    hint?: unknown
+    where?: unknown
+    position?: unknown
+  } | null
+  if (!pg || typeof pg !== "object" || typeof pg.message !== "string") return e.message
+  const lines = [`${pg.message}${typeof pg.code === "string" ? ` (SQLSTATE ${pg.code})` : ""}`]
+  if (typeof pg.detail === "string" && pg.detail) {
+    lines.push("detail: withheld (it can quote row values; read it from the server log)")
+  }
+  if (typeof pg.hint === "string" && pg.hint) lines.push(`hint: ${pg.hint}`)
+  if (typeof pg.where === "string" && pg.where) lines.push(`where: ${pg.where}`)
+  const query = typeof e.query === "string" ? e.query : ""
+  if (query) {
+    const pos = Number(pg.position)
+    const at = Number.isFinite(pos) && pos > 0 ? pos - 1 : 0
+    const from = Math.max(0, at - Math.floor(maxQueryChars / 2))
+    const excerpt = query.slice(from, from + maxQueryChars)
+    lines.push(
+      `statement (${query.length} chars${at > 0 ? `, error at ${at + 1}` : ""}${from > 0 ? `, from ${from + 1}` : ""}):`,
+      excerpt,
+    )
+  }
+  return lines.join("\n")
+}
+
 /** The advisory-lock name of the migration fence (see runMigrations). */
 export const MIGRATION_FENCE_LOCK = "migration-run"
 
@@ -436,7 +478,7 @@ if (import.meta.main) {
       releaseOnSignal: true,
     })
   } catch (err) {
-    console.error(`FATAL: ${(err as Error).message}`)
+    console.error(`FATAL: ${describeMigrationError(err)}`)
     process.exit(1)
   }
   console.log("Migrations applied successfully.")

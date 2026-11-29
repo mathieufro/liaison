@@ -128,6 +128,90 @@ export function getRefreshTokenFromHeader(value: string | undefined): string | u
   return trimmed === "" ? undefined : trimmed
 }
 
+// NATIVE MODE. THE PRINCIPLE: native mode is a token DELIVERY decision, never
+// an authorization one. It decides only where a refresh token travels (the body
+// instead of the HttpOnly cookie) and where /api/auth/refresh may read it from
+// (the X-Liaison-Refresh header). It never grants a scope, never skips a check,
+// and never answers anything a cookie session could not already ask for.
+//
+// The iOS and Android apps are not browsers: URLSession and OkHttp keep no
+// cookie jar here (the apps turn it off) and send no `Origin` and no
+// `Sec-Fetch-*` headers, so the cookie path cannot carry their session. They
+// mark their calls with `X-Liaison-Native: 1`. The marker alone proves
+// nothing: script on the web app's own origin (an XSS, a compromised
+// dependency) can send any header, with no preflight. What a page CANNOT do is
+// drop the headers its browser stamps on every fetch: `Origin` (every non-GET,
+// same origin included) and `Sec-Fetch-Site`/`Sec-Fetch-Mode` (every request).
+// So native mode is all four of:
+//   1. `X-Liaison-Native: 1` (a header never added to the CORS allowHeaders,
+//      so a cross-origin page cannot even send it);
+//   2. NO `Origin` header (present but empty, or `null`, counts as present);
+//   3. NO `Sec-Fetch-Site` and NO `Sec-Fetch-Mode` header;
+//   4. NO refresh cookie (a native client holds none; a browser does).
+// The marker with any browser signal is REFUSED native mode: the answer is the
+// one a browser gets, minus any body token (even under
+// EXPOSE_REFRESH_TOKEN_IN_BODY), and /api/auth/refresh refuses to rotate.
+// `X-Liaison-Client` (client-policy) stays a forgeable version hint and is
+// not part of this decision.
+
+/** The header the native apps mark every call with. Never in CORS allowHeaders. */
+export const NATIVE_MODE_HEADER = "X-Liaison-Native"
+
+/**
+ * `native`: the request is the native apps' (all four conditions hold).
+ * `refused`: it carries the marker AND a browser signal, so it is treated as a
+ * browser that may never see a refresh token. `absent`: no marker at all.
+ */
+export type NativeMode = "native" | "refused" | "absent"
+
+/** The headers native mode is decided from, so the rule is provable without a request. */
+export interface NativeModeSignals {
+  marker: string | undefined
+  origin: string | undefined
+  secFetchSite: string | undefined
+  secFetchMode: string | undefined
+  cookie: string | undefined
+}
+
+/** Any refresh cookie this server could have set, under either name. */
+function carriesRefreshCookie(cookie: string | undefined): boolean {
+  if (cookie === undefined) return false
+  return (
+    readCookie(cookie, refreshCookieSpec(true).name) !== undefined ||
+    readCookie(cookie, refreshCookieSpec(false).name) !== undefined
+  )
+}
+
+/** PURE: the native-mode verdict for a set of request headers. */
+export function nativeModeFor(signals: NativeModeSignals): NativeMode {
+  if (signals.marker === undefined) return "absent"
+  if (signals.marker.trim() !== "1") return "refused"
+  if (signals.origin !== undefined) return "refused"
+  if (signals.secFetchSite !== undefined || signals.secFetchMode !== undefined) return "refused"
+  if (carriesRefreshCookie(signals.cookie)) return "refused"
+  return "native"
+}
+
+/** The native-mode verdict for a live request. */
+export function requestNativeMode(c: Context): NativeMode {
+  return nativeModeFor({
+    marker: c.req.header(NATIVE_MODE_HEADER),
+    origin: c.req.header("origin"),
+    secFetchSite: c.req.header("sec-fetch-site"),
+    secFetchMode: c.req.header("sec-fetch-mode"),
+    cookie: c.req.header("cookie"),
+  })
+}
+
+/**
+ * Whether this request is in native mode. Keyed on by every token-issuing path
+ * here, and later by what the native session withholds (billing, app frames):
+ * one rule, one function. A delivery decision, never an authorization one.
+ */
+export function isNativeMode(c: Context): boolean {
+  return requestNativeMode(c) === "native"
+}
+
 /** Where an answer's refresh token goes. Both false is never a valid session. */
 export interface RefreshTokenDelivery {
   cookie: boolean
@@ -162,12 +246,31 @@ export function isAppOriginRequest(c: Context): boolean {
   return resolveCorsOrigin(origin, parseOriginAllowlist(env.LIAISON_APP_ORIGINS)) !== null
 }
 
+/**
+ * Native mode first, then the route's own rule for everyone else. Native mode:
+ * the body, never a cookie. Refused native mode (the marker with a browser
+ * signal): the cookie a browser would get and NO body token, whatever the
+ * route's rule or the escape hatch says. No marker: `otherwise`, untouched, so
+ * the web and the wrapped shells are answered exactly as before.
+ */
+export function deliveryWithNativeMode(
+  c: Context,
+  otherwise: () => RefreshTokenDelivery,
+): RefreshTokenDelivery {
+  const mode = requestNativeMode(c)
+  if (mode === "native") return { cookie: false, body: true }
+  if (mode === "refused") return { cookie: true, body: false }
+  return otherwise()
+}
+
 /** The same decision for a live request, against the configured allowlist. */
 export function requestRefreshTokenDelivery(c: Context): RefreshTokenDelivery {
-  return refreshTokenDelivery(
-    c.req.header("origin"),
-    parseOriginAllowlist(env.LIAISON_APP_ORIGINS),
-    env.EXPOSE_REFRESH_TOKEN_IN_BODY,
+  return deliveryWithNativeMode(c, () =>
+    refreshTokenDelivery(
+      c.req.header("origin"),
+      parseOriginAllowlist(env.LIAISON_APP_ORIGINS),
+      env.EXPOSE_REFRESH_TOKEN_IN_BODY,
+    ),
   )
 }
 
@@ -188,5 +291,8 @@ export function paginated<T>(
   data: T[],
   opts: { page?: number; limit: number; total: number; nextCursor?: string | null },
 ) {
-  return c.json({ data, meta: opts })
+  const body = { data, meta: opts }
+  // A paged list of a contract route is checked like success() (tests only).
+  if (CHECK_NATIVE_CONTRACT) assertNativeResponse(c.req.method, c.req.routePath, 200, body)
+  return c.json(body)
 }

@@ -443,6 +443,16 @@ export interface RecordedFrame {
   itemKind?: LiveItemKind
 }
 
+/**
+ * What a frame carries in place of `seq` when its record failed (Redis down or
+ * slow): the frame is still broadcast, and `unsequenced: true` tells a client
+ * to treat it as a gap and reseed from GET /api/agent/stream-state/:threadId
+ * before it applies anything newer (ws-frames.ts, D11). Every producer that
+ * spreads a `RecordedFrame` onto its broadcast spreads this on a failed record.
+ */
+export const UNSEQUENCED_FRAME = { unsequenced: true } as const
+export type StreamFrameFields = RecordedFrame | typeof UNSEQUENCED_FRAME
+
 /** A live turn's identity and liveness, without its content (P2-13). */
 export interface LiveAgentTurnMeta {
   threadId: string

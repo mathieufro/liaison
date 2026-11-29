@@ -15,6 +15,7 @@ import { withPrivilegedDb } from "~/db/privileged"
 import { threadParticipants, users } from "~/db/schema/kernel"
 import { broadcastEphemeral } from "~/infra/events/event-bus"
 import type { WebSocketManager } from "~/infra/websocket"
+import { sendWsFrame } from "~/infra/websocket-send"
 import { bounded } from "~/infra/websocket-state/redis"
 import { env } from "~/lib/env"
 import { rootLogger } from "~/lib/logger"
@@ -883,9 +884,9 @@ async function createApiServer(app: FetchApp, options: ApiServerOptions) {
 
           // Send presence_sync
           const presenceMap = await wsManager.getPresenceMap(conn.orgId)
-          ws.send(JSON.stringify({ type: "presence_sync", users: presenceMap }))
+          sendWsFrame(ws, JSON.stringify({ type: "presence_sync", users: presenceMap }))
         } else if (data.type === "ping") {
-          ws.send(JSON.stringify({ type: "pong" }))
+          sendWsFrame(ws, JSON.stringify({ type: "pong" }))
           // The client pings every 5 s to notice a dead socket (S26); the
           // presence TTL needs a refresh far less often, so a ping stays a
           // pong and nothing else most of the time.

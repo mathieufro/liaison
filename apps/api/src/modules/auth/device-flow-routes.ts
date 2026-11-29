@@ -13,7 +13,7 @@ import { assertHostAllowsOrg } from "~/lib/org-host"
 import { requestPublicBaseUrl } from "~/lib/org-public-url"
 import { redis } from "~/lib/redis"
 import { getClientIp } from "~/lib/request-context"
-import { setRefreshTokenCookie, success } from "~/lib/response"
+import { deliveryWithNativeMode, setRefreshTokenCookie, success } from "~/lib/response"
 import { zValidator } from "~/lib/validate"
 import { checkBruteForce, recordFailedAttempt } from "~/middleware/brute-force"
 import { createSession } from "~/modules/auth/auth"
@@ -212,13 +212,19 @@ deviceFlow.get("/poll/:deviceCode", async (c) => {
     // device-flow client at all), and the copy it actually reads is the body
     // one below, behind the same escape hatch it has always been behind. If a
     // shell ever grows one, this is the line that has to learn
-    // refreshTokenDelivery, like the OAuth exchange did.
-    setRefreshTokenCookie(c, tokens.refreshToken)
+    // refreshTokenDelivery, like the OAuth exchange did. Native mode is the one
+    // exception taken here (lib/response.ts): delivery only, the session stays
+    // as restricted as the flow made it.
+    const delivery = deliveryWithNativeMode(c, () => ({
+      cookie: true,
+      body: env.EXPOSE_REFRESH_TOKEN_IN_BODY,
+    }))
+    if (delivery.cookie) setRefreshTokenCookie(c, tokens.refreshToken)
     const body: Record<string, string> = {
       status: "approved",
       accessToken: tokens.accessToken,
     }
-    if (env.EXPOSE_REFRESH_TOKEN_IN_BODY) {
+    if (delivery.body) {
       body.refreshToken = tokens.refreshToken
     }
     return success(c, body)

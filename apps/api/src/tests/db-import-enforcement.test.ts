@@ -1447,6 +1447,11 @@ describe("db import enforcement", () => {
     // Computer session notices off the status hook (no actor): marks the
     // owner's earlier notice rows read, bound to org, owner and session.
     "modules/push/node-session-notify.ts",
+    // Push registration reads the bearer's own session row for its family
+    // (kernel.sessions, deny-all to liaison_rls); the signed-out unregister has
+    // no session, only a receipt credential, and deletes that credential's own
+    // (org, user, device) row.
+    "modules/push/routes.ts",
     // --- Regularized: importers that predate this branch -------------------------
     // Operator CLIs, run by hand against one org or the instance.
     "cli/config/verify.ts",

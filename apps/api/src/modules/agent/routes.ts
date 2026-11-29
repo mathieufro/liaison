@@ -14,12 +14,15 @@ import { broadcastEphemeral } from "~/infra/events/event-bus"
 import { env } from "~/lib/env"
 import { envFlag } from "~/lib/env-boolean"
 import { rootLogger } from "~/lib/logger"
+import { assertNativeStreamEvent } from "~/lib/native-contract"
 import { refusesNewWork } from "~/lib/readiness"
 import { redis } from "~/lib/redis"
 import { extractRlsContext, withRequestRls } from "~/lib/request-rls"
+import { success } from "~/lib/response"
 import { zValidator } from "~/lib/validate"
 import { checkRateLimit } from "~/middleware/rate-limiter"
 import { attachedFilesNote } from "~/modules/agent/context/context"
+import "~/modules/agent/native-contract"
 import {
   redactMailToolArgs,
   redactMailToolResult,
@@ -47,8 +50,9 @@ import {
   type LiveAgentStreamSnapshot,
   listLiveAgentStreams,
   markAgentStreamStepBoundary,
-  type RecordedFrame,
   recordAgentStreamEvent,
+  type StreamFrameFields,
+  UNSEQUENCED_FRAME,
 } from "~/modules/agent/runtime/stream-registry"
 import {
   type ToolCallPresentation,
@@ -397,9 +401,9 @@ async function chatTurn(
       agentId: streamAgentId,
       accumulatedScopes,
     })
-      .catch((err: unknown): RecordedFrame | null => {
+      .catch((err: unknown): StreamFrameFields => {
         log.warn({ err, threadId, action }, "Could not record an agent_stream frame")
-        return null
+        return UNSEQUENCED_FRAME
       })
       .then((frame) =>
         broadcastEphemeral({
@@ -887,11 +891,11 @@ agentRoutes.get("/stream-state/:threadId", async (c) => {
     snapshots = (await listLiveAgentStreams(threadId)).filter((s) => s.orgId === orgId)
   } catch (err) {
     log.warn({ err, threadId }, "Could not read the live turn registry for stream-state")
-    return c.json({ data: { active: false } })
+    return success(c, { active: false as const })
   }
   const snapshot = snapshots[snapshots.length - 1]
   if (!snapshot) {
-    return c.json({ data: { active: false } })
+    return success(c, { active: false as const })
   }
   const thread = await withRequestRls(c, async (tx) => {
     return getThread(tx, { orgId, userId: viewerId, threadId })
@@ -920,7 +924,7 @@ agentRoutes.get("/stream-state/:threadId", async (c) => {
   })
   // Indistinguishable from "no run in flight": the existence of a scoped turn
   // is itself withheld, and the client simply seeds nothing.
-  if (servable.length === 0) return c.json({ data: { active: false } })
+  if (servable.length === 0) return success(c, { active: false as const })
   const asPayload = (snap: (typeof snapshots)[number]) => ({
     agentId: snap.agentId,
     turnId: snap.turnId,
@@ -938,14 +942,12 @@ agentRoutes.get("/stream-state/:threadId", async (c) => {
     seq: snap.seq,
   })
   const newest = servable[servable.length - 1] as (typeof snapshots)[number]
-  return c.json({
-    data: {
-      active: true,
-      // The newest run, flat, exactly as this route has always answered.
-      ...asPayload(newest),
-      // Every run the reader may seed, newest last.
-      streams: servable.map(asPayload),
-    },
+  return success(c, {
+    active: true as const,
+    // The newest run, flat, exactly as this route has always answered.
+    ...asPayload(newest),
+    // Every run the reader may seed, newest last.
+    streams: servable.map(asPayload),
   })
 })
 
@@ -964,6 +966,9 @@ agentRoutes.get("/stream-state/:threadId", async (c) => {
 // when this process starts draining, so the client follows the turn elsewhere.
 // The poll backs off from `pollMs` to `maxPollMs` while nothing changes (L2).
 // Mutable for tests only.
+/** Answers of contract routes are checked in tests only (lib/native-contract.ts). */
+const CHECK_NATIVE_CONTRACT = env.NODE_ENV === "test"
+
 export const reattachTiming = { pollMs: 500, maxPollMs: 2_000, maxMs: 30 * 60_000 }
 
 agentRoutes.get("/turns/:turnId/events", async (c) => {
@@ -989,6 +994,8 @@ agentRoutes.get("/turns/:turnId/events", async (c) => {
     signal.addEventListener("abort", () => (open = false), { once: true })
     const write = async (event: string, data: unknown) => {
       if (!open) return
+      // Tests check each event against the native contract (modules/agent/native-contract.ts).
+      if (CHECK_NATIVE_CONTRACT) assertNativeStreamEvent("GET", c.req.routePath, event, data)
       await stream.writeSSE({ event, data: JSON.stringify(data) }).catch(() => (open = false))
     }
     let sent = ""
@@ -1068,7 +1075,7 @@ agentRoutes.get("/turns/:turnId/events", async (c) => {
           })
           return
         }
-        await write("done", { messageId: replyId, text: row?.content ?? sent })
+        await write("done", { messageId: replyId ?? null, text: row?.content ?? sent })
         return
       }
       if (status.state === "failed" || status.state === "interrupted") {

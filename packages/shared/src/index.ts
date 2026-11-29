@@ -136,6 +136,7 @@ export * from "./pan-scan"
 export * from "./pdf/commands"
 export * from "./pdf/text-layout"
 export { isProviderCreditBlockError } from "./provider-errors"
+export * from "./realtime/ws-frames"
 export type { ModelReasoningCapability, ReasoningLevel } from "./reasoning"
 export {
   AUTO_REASONING_LEVEL,

@@ -14,9 +14,12 @@
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
+import { WS_CLOSE, WS_CONTRACT_SCHEMAS } from "@liaison/shared"
 import { z } from "zod"
 import {
+  declaredStatuses,
   type NativeRouteContract,
+  nativeMessageSchemas,
   nativeRouteContract,
   nativeRouteContracts,
 } from "../apps/api/src/lib/native-contract"
@@ -76,27 +79,75 @@ function jsonSchema(schema: z.ZodType): Record<string, unknown> {
 /** Hono `:param` to OpenAPI `{param}`. */
 const openApiPath = (path: string) => path.replace(/:([A-Za-z0-9_]+)/g, "{$1}")
 
+function successResponse(contract: NativeRouteContract): Record<string, unknown> {
+  if (contract.events) {
+    // One SSE stream: `event: <name>` lines, each with one JSON `data:` line.
+    const events = Object.fromEntries(
+      Object.entries(contract.events).map(([name, schema]) => [name, jsonSchema(schema)]),
+    )
+    return {
+      description: "Server-sent events",
+      content: { "text/event-stream": { schema: { type: "string" } } },
+      "x-liaison-sse-events": events,
+    }
+  }
+  if (contract.response === null) return { description: "No content" }
+  const properties: Record<string, unknown> = { data: jsonSchema(contract.response) }
+  if (contract.meta) properties.meta = jsonSchema(contract.meta)
+  return {
+    description: "Success",
+    content: {
+      "application/json": { schema: { type: "object", properties, required: ["data"] } },
+    },
+  }
+}
+
+/** The error envelope; with `codes`, a status whose `error.code` is one of them. */
+function errorEnvelopeSchema(codes?: readonly string[]): Record<string, unknown> {
+  const code: Record<string, unknown> = codes
+    ? { type: "string", enum: [...codes] }
+    : { type: "string" }
+  return {
+    type: "object",
+    properties: {
+      error: {
+        type: "object",
+        properties: {
+          message: { type: "string" },
+          code,
+          // 426 `client_update_required` only: the oldest supported version.
+          minimum: { type: "string" },
+        },
+        required: codes ? ["message", "code"] : ["message"],
+      },
+    },
+    required: ["error"],
+  }
+}
+
 function operation(contract: NativeRouteContract): Record<string, unknown> {
-  const status = String(contract.status ?? 200)
-  const response =
-    contract.response === null
-      ? { description: "No content" }
-      : {
-          description: "Success",
-          content: {
-            "application/json": {
-              schema: {
-                type: "object",
-                properties: { data: jsonSchema(contract.response) },
-                required: ["data"],
-              },
-            },
-          },
-        }
+  const response = successResponse(contract)
+  const responses: Record<string, unknown> = { default: { $ref: "#/components/responses/Error" } }
+  for (const status of declaredStatuses(contract)) responses[String(status)] = response
+  for (const [status, codes] of Object.entries(contract.errors ?? {})) {
+    responses[status] = {
+      description: `Error envelope, error.code one of: ${codes.join(", ")}`,
+      content: {
+        "application/json": {
+          schema: errorEnvelopeSchema(codes),
+        },
+      },
+    }
+  }
   return {
     operationId: contract.operationId,
     summary: contract.summary,
-    security: contract.auth === "bearer" ? [{ bearer: [] }] : [],
+    security:
+      contract.auth === "bearer"
+        ? [{ bearer: [] }]
+        : contract.auth === "receipt"
+          ? [{ receipt: [] }]
+          : [],
     ...(contract.requestBody
       ? {
           requestBody: {
@@ -105,8 +156,38 @@ function operation(contract: NativeRouteContract): Record<string, unknown> {
           },
         }
       : {}),
-    responses: { [status]: response, default: { $ref: "#/components/responses/Error" } },
+    responses,
   }
+}
+
+/**
+ * The realtime socket's frames (packages/shared/src/realtime/ws-frames.ts), as
+ * components marked `x-liaison-ws` with their direction, plus the close codes.
+ */
+function wsComponents(): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+  for (const [name, { direction, schema }] of Object.entries(WS_CONTRACT_SCHEMAS)) {
+    out[name] = { ...jsonSchema(schema), "x-liaison-ws": direction }
+  }
+  out.WsCloseCode = {
+    type: "integer",
+    enum: Object.values(WS_CLOSE),
+    "x-liaison-ws": "close-codes",
+    "x-liaison-ws-names": WS_CLOSE,
+  }
+  return out
+}
+
+/**
+ * The push payloads the native apps receive (registerNativeMessage), as
+ * components marked `x-liaison-push` with their transport.
+ */
+function messageComponents(): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+  for (const { name, transport, description, schema } of nativeMessageSchemas()) {
+    out[name] = { ...jsonSchema(schema), description, "x-liaison-push": transport }
+  }
+  return out
 }
 
 /** Recursively sorts object keys; arrays keep their order. */
@@ -141,23 +222,18 @@ export function renderNativeContract(
     },
     paths,
     components: {
-      securitySchemes: { bearer: { type: "http", scheme: "bearer", bearerFormat: "JWT" } },
+      schemas: { ...wsComponents(), ...messageComponents() },
+      securitySchemes: {
+        bearer: { type: "http", scheme: "bearer", bearerFormat: "JWT" },
+        // The receipt-only device credential (`lnr_...`) push registration answers.
+        receipt: { type: "http", scheme: "bearer", bearerFormat: "lnr_ receipt credential" },
+      },
       responses: {
         Error: {
           description: "Error envelope",
           content: {
             "application/json": {
-              schema: {
-                type: "object",
-                properties: {
-                  error: {
-                    type: "object",
-                    properties: { message: { type: "string" }, code: { type: "string" } },
-                    required: ["message"],
-                  },
-                },
-                required: ["error"],
-              },
+              schema: errorEnvelopeSchema(),
             },
           },
         },

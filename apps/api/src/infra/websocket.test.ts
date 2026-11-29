@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from "bun:test"
 import { WebSocketManager } from "~/infra/websocket"
 import { decodeBufferedFrame } from "~/infra/websocket-replay-buffer"
+import { WsFrameContractViolation } from "~/infra/websocket-send"
 import { type LiveRedis, RedisLiveState } from "~/infra/websocket-state/redis"
 import * as grantInvalidation from "~/services/security/grant-invalidation"
 
@@ -854,6 +855,7 @@ describe("WebSocketManager", () => {
   // turn has accumulated at the moment it is emitted: never on the final set
   // (which does not exist yet) and never once at stream start.
   describe("agent_stream per chunk scope gating (A2)", () => {
+    let seq = 0
     const chunk = (text: string, data: Record<string, unknown>) => ({
       app: "kernel",
       entity: "agent_stream",
@@ -863,7 +865,8 @@ describe("WebSocketManager", () => {
       // The human whose request started this turn. The stream producers all
       // stamp the triggering user here.
       actorId: "requester",
-      data: { threadId: "t1", text, ...data },
+      // A contract-conformant delta (ws-frames.ts): the send path refuses any other in tests.
+      data: { threadId: "t1", agentId: "agent-1", seq: ++seq, delta: text, text, ...data },
     })
 
     const textsOf = (ws: any) =>
@@ -882,6 +885,15 @@ describe("WebSocketManager", () => {
       for (const ws of [holder, lacker, requester]) manager.setThreadMembership(ws, new Set(["t1"]))
       return { holder, lacker, requester }
     }
+
+    it("the send path refuses an agent_stream frame without its seq (frame contract)", async () => {
+      const { holder, lacker, requester } = connect()
+      const frame = chunk("no seq", { accumulatedScopes: [] })
+      const { seq: _dropped, ...data } = frame.data as Record<string, unknown>
+
+      await expect(manager.broadcast({ ...frame, data })).rejects.toThrow(WsFrameContractViolation)
+      for (const ws of [holder, lacker, requester]) expect(ws.send).not.toHaveBeenCalled()
+    })
 
     it("a chunk of a turn that has accumulated nothing reaches every room member", async () => {
       const { holder, lacker } = connect()
@@ -907,7 +919,12 @@ describe("WebSocketManager", () => {
       const { holder, lacker, requester } = connect()
 
       await manager.broadcast({
-        ...chunk("a record's name", { accumulatedScopes: [] }),
+        ...chunk("a record's name", {
+          accumulatedScopes: [],
+          requesterId: "requester",
+          tab: { type: "ticket", entityId: "x" },
+          label: "a record's name",
+        }),
         action: "open_tab",
       })
 
@@ -980,13 +997,34 @@ describe("WebSocketManager", () => {
     })
 
     it("fails closed: an accumulatedScopes that is not a string array is treated as unknown", async () => {
-      const { holder, lacker } = connect()
+      // Only the holder and the lacker are connected: the turn's requester is
+      // not, so no socket is exempt. Such a frame breaks the frame contract, and
+      // in tests the send path refuses it (WsFrameContractViolation) at any
+      // socket the gate lets it reach. So the broadcast resolving is the proof
+      // that the gate admitted neither member: a gate that read the malformed
+      // set as "covered" or as "nothing accumulated" would reach a socket and throw.
+      const holder = { send: mock(() => {}), readyState: 1 } as any
+      const lacker = { send: mock(() => {}), readyState: 1 } as any
+      manager.addConnection("holder", holder, ["kernel", "crm:deals:read"], "org-1")
+      manager.addConnection("lacker", lacker, ["kernel"], "org-1")
+      for (const ws of [holder, lacker]) manager.setThreadMembership(ws, new Set(["t1"]))
 
-      await manager.broadcast(chunk("malformed", { accumulatedScopes: "crm:deals:read" }))
-      await manager.broadcast(chunk("malformed too", { accumulatedScopes: [7] }))
-
+      for (const accumulatedScopes of ["crm:deals:read", [7], ["crm:deals:read", 7], { a: 1 }]) {
+        await expect(
+          manager.broadcast(chunk("malformed", { accumulatedScopes })),
+        ).resolves.toBeUndefined()
+      }
       expect(holder.send).not.toHaveBeenCalled()
       expect(lacker.send).not.toHaveBeenCalled()
+
+      // The same frame does reach a socket the gate admits (the requester's own),
+      // where the contract check refuses it: the resolve above is the gate's doing.
+      const requester = { send: mock(() => {}), readyState: 1 } as any
+      manager.addConnection("requester", requester, ["kernel"], "org-1")
+      manager.setThreadMembership(requester, new Set(["t1"]))
+      await expect(
+        manager.broadcast(chunk("malformed", { accumulatedScopes: "crm:deals:read" })),
+      ).rejects.toThrow(WsFrameContractViolation)
     })
 
     it("the requester's own connection keeps seeing its own turn's chunks", async () => {

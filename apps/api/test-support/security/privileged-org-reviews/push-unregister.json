@@ -1,0 +1,5 @@
+{
+  "reviewedOrigins": {
+    "apps/api/src/modules/push/routes.ts#POST /unregister": "the device credential's own row (verifyDeviceCredential, a prefix-checked, origin-bound receipt credential); nothing happens when it is absent, and only that row's (org, user, device) is touched"
+  }
+}

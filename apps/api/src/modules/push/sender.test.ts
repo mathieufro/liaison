@@ -8,13 +8,20 @@
 import { beforeEach, describe, expect, it } from "bun:test"
 import { env } from "~/lib/env"
 import {
+  NATIVE_PUSH_CATEGORY,
+  nativePushApnsSchema,
+  nativePushFcmDataSchema,
+} from "~/modules/push/native-contract"
+import {
   classifyApnsResponse,
   classifyFcmResponse,
+  GENERIC_PUSH_BODY,
   type PushCredentials,
   PushSenderTestAccess,
   sendPush,
 } from "~/modules/push/sender"
 import { FakePushTransport } from "~/modules/push/transport-fake"
+import type { PushKind, PushPayload, PushTokenRow } from "~/modules/push/types"
 
 const APNS_P8 = `-----BEGIN PRIVATE KEY-----
 MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgUb0uv3OqGawflNEa
@@ -578,5 +585,144 @@ describe("push sender", () => {
       message: { android: { notification: { tag?: string } } }
     }
     expect(fcm.message.android.notification.tag).toBe(itemCollapse)
+  })
+
+  // ── S18: the native apps (push_tokens.app = 'native') ─────────────────────
+
+  const SERVER = "https://acme.example.com"
+  const nativeAndroid: PushTokenRow = { ...androidToken, app: "native" }
+  const nativeIos: PushTokenRow = { ...iosToken, app: "native" }
+
+  /** The FCM send's parsed body (the OAuth answer is used only when no token is cached). */
+  async function fcmSent(token: PushTokenRow, p: PushPayload) {
+    const transport = new FakePushTransport()
+    transport.enqueue({
+      status: 200,
+      body: JSON.stringify({ access_token: "ya29.n", expires_in: 3600 }),
+    })
+    transport.enqueue({ status: 200, body: "{}" })
+    const result = await sendPush(token, p, { transport, credentials, server: SERVER })
+    expect(result.kind).toBe("sent")
+    const send = transport.requests.find((r) => r.url.endsWith("/messages:send"))
+    return { raw: send?.body ?? "", body: JSON.parse(send?.body ?? "{}") }
+  }
+
+  async function apnsSent(token: PushTokenRow, p: PushPayload) {
+    const transport = new FakePushTransport()
+    transport.enqueue({ status: 200, body: "" })
+    await sendPush(token, p, { transport, credentials, server: SERVER })
+    return { raw: transport.requests[0].body, body: JSON.parse(transport.requests[0].body) }
+  }
+
+  it("a Capacitor Android token gets the notification message, byte-identical, with or without app set", async () => {
+    const expected =
+      '{"message":{"token":"FCM-DEVICE-TOKEN",' +
+      '"notification":{"title":"Alice","body":"the quarterly numbers are in"},' +
+      '"data":{"type":"mention","threadId":"8e0b6d6e-0e0f-4f1e-9c2a-0a1b2c3d4e5f",' +
+      '"deepLink":"liaison://thread/8e0b6d6e-0e0f-4f1e-9c2a-0a1b2c3d4e5f",' +
+      '"badgeCount":"3","server":"https://acme.example.com"},' +
+      '"android":{"notification":{"notification_count":3,' +
+      '"tag":"thread:8e0b6d6e-0e0f-4f1e-9c2a-0a1b2c3d4e5f"}}}}'
+    expect((await fcmSent(androidToken, payload)).raw).toBe(expected)
+    expect((await fcmSent({ ...androidToken, app: "capacitor" }, payload)).raw).toBe(expected)
+  })
+
+  it("a Capacitor iOS token's APNs body is byte-identical with app set, and has no category", async () => {
+    const before = (await apnsSent(iosToken, payload)).raw
+    const capacitor = await apnsSent({ ...iosToken, app: "capacitor" }, payload)
+    expect(capacitor.raw).toBe(before)
+    expect("category" in capacitor.body.aps).toBe(false)
+  })
+
+  it("a native Android token gets a data-only, high priority message carrying the text in data", async () => {
+    const { body } = await fcmSent(nativeAndroid, {
+      ...payload,
+      notificationId: "n-1",
+      settle: "message/m-1",
+      serverLabel: "Acme",
+    })
+    expect("notification" in body.message).toBe(false)
+    expect(body.message.token).toBe("FCM-DEVICE-TOKEN")
+    expect(body.message.android).toEqual({
+      priority: "high",
+      collapse_key: "thread:8e0b6d6e-0e0f-4f1e-9c2a-0a1b2c3d4e5f",
+    })
+    expect(body.message.data).toEqual({
+      type: "mention",
+      threadId: payload.threadId,
+      deepLink: payload.deepLink,
+      notificationId: "n-1",
+      settle: "message/m-1",
+      serverLabel: "Acme",
+      badgeCount: "3",
+      server: SERVER,
+      title: "Alice",
+      body: "the quarterly numbers are in",
+      tag: "thread:8e0b6d6e-0e0f-4f1e-9c2a-0a1b2c3d4e5f",
+      group: payload.threadId,
+    })
+    for (const value of Object.values(body.message.data)) expect(typeof value).toBe("string")
+    expect(nativePushFcmDataSchema.safeParse(body.message.data).success).toBe(true)
+  })
+
+  it("a redacted push to a native Android token carries no text at all, not even the generic copy", async () => {
+    const { title: _t, body: _b, ...redacted } = payload
+    const { raw, body } = await fcmSent(nativeAndroid, redacted)
+    expect("title" in body.message.data).toBe(false)
+    expect("body" in body.message.data).toBe(false)
+    expect(raw).not.toContain(GENERIC_PUSH_BODY)
+    expect(raw).not.toContain("Alice")
+    expect(nativePushFcmDataSchema.safeParse(body.message.data).success).toBe(true)
+  })
+
+  it("a silent push to a native Android token is normal priority and says so in data", async () => {
+    const sessionId = "5b1f7c2e-1d2a-4c3b-8e9f-0a1b2c3d4e60"
+    const { body } = await fcmSent(nativeAndroid, {
+      type: "node_session",
+      sessionId,
+      deepLink: `liaison://session/${sessionId}`,
+      badgeCount: 1,
+      title: "Session needs you",
+      body: "a question",
+      collapseId: sessionId,
+      silent: true,
+    })
+    expect(body.message.android).toEqual({ priority: "normal", collapse_key: sessionId })
+    expect(body.message.data.silent).toBe("1")
+    expect(body.message.data.tag).toBe(sessionId)
+    expect(body.message.data.group).toBe(`session:${sessionId}`)
+    expect(nativePushFcmDataSchema.safeParse(body.message.data).success).toBe(true)
+  })
+
+  it("a native Android push names a multi server phone's organisation in data only, its title unprefixed", async () => {
+    const { body } = await fcmSent(
+      { ...nativeAndroid, multiServer: true },
+      { ...payload, serverLabel: "Acme" },
+    )
+    expect(body.message.data.title).toBe("Alice")
+    expect(body.message.data.serverLabel).toBe("Acme")
+  })
+
+  it("every kind: native Android is high priority unless silent, native iOS carries its category and thread-id", async () => {
+    const kinds: PushKind[] = ["mention", "dm", "approval", "attention", "node_session"]
+    for (const kind of kinds) {
+      const p: PushPayload = { ...payload, type: kind }
+      const fcm = await fcmSent(nativeAndroid, p)
+      expect(fcm.body.message.android.priority).toBe("high")
+      expect(fcm.body.message.data.type).toBe(kind)
+      const apns = await apnsSent(nativeIos, p)
+      expect(apns.body.aps.category).toBe(NATIVE_PUSH_CATEGORY[kind])
+      expect(apns.body.aps["thread-id"]).toBe(payload.threadId)
+      expect(apns.body.aps["mutable-content"]).toBe(1)
+      expect(nativePushApnsSchema.safeParse(apns.body).success).toBe(true)
+    }
+  })
+
+  it("a native iOS token's APNs body is the Capacitor one plus aps.category, nothing else", async () => {
+    const capacitor = (await apnsSent(iosToken, payload)).body
+    const native = (await apnsSent(nativeIos, payload)).body
+    const { category, ...aps } = native.aps
+    expect(category).toBe("liaison.mention")
+    expect({ ...native, aps }).toEqual(capacitor)
   })
 })

@@ -19,8 +19,10 @@
 // `disabled` for every later call.
 import { createHash, createSign } from "node:crypto"
 import { readFileSync } from "node:fs"
+import { isNativePushApp } from "~/db/schema/kernel"
 import { env } from "~/lib/env"
 import { rootLogger } from "~/lib/logger"
+import { NATIVE_PUSH_CATEGORY } from "~/modules/push/native-contract"
 import { FetchPushTransport } from "~/modules/push/transport"
 import type {
   PushEnvironment,
@@ -387,7 +389,12 @@ export function pushCollapseId(payload: PushPayload): string | undefined {
   return key && Buffer.byteLength(key) <= COLLAPSE_ID_MAX ? key : undefined
 }
 
-function apnsBody(payload: PushPayload, server: string, alertLabel: string | null): string {
+function apnsBody(
+  payload: PushPayload,
+  server: string,
+  alertLabel: string | null,
+  native: boolean,
+): string {
   const label = labelOf(payload)
   return JSON.stringify({
     aps: {
@@ -400,6 +407,9 @@ function apnsBody(payload: PushPayload, server: string, alertLabel: string | nul
       // Lock-screen grouping: a thread push groups by thread, a session push
       // by session (the prefix keeps the two namespaces apart).
       "thread-id": pushThreadId(payload),
+      // The native app's category for the kind (its actions, the extension's
+      // redaction copy). The Capacitor app's body stays as it always was.
+      ...(native ? { category: NATIVE_PUSH_CATEGORY[payload.type] } : {}),
       // A3: every alert goes through the Notification Service Extension,
       // text-less redacted ones included, so it can post its `received`.
       "mutable-content": 1,
@@ -418,6 +428,59 @@ function apnsBody(payload: PushPayload, server: string, alertLabel: string | nul
   })
 }
 
+/** The FCM `data` both apps get. FCM data values must be strings, so the badge travels as one. */
+function fcmData(payload: PushPayload, server: string): Record<string, string> {
+  const label = labelOf(payload)
+  return {
+    type: payload.type,
+    ...(payload.threadId ? { threadId: payload.threadId } : {}),
+    ...(payload.sessionId ? { sessionId: payload.sessionId } : {}),
+    deepLink: payload.deepLink,
+    ...(payload.replyRootId ? { replyRootId: payload.replyRootId } : {}),
+    ...(payload.notificationId ? { notificationId: payload.notificationId } : {}),
+    ...(payload.route ? { route: payload.route } : {}),
+    ...(payload.messageId ? { messageId: payload.messageId } : {}),
+    ...(payload.settle ? { settle: payload.settle } : {}),
+    ...(label ? { serverLabel: label } : {}),
+    badgeCount: String(payload.badgeCount),
+    server,
+  }
+}
+
+/**
+ * The native Android app's message (S18): DATA ONLY. A `notification` block is
+ * shown by the system itself while the app is in the background, so the app
+ * could neither redact, group nor settle it; without one, its messaging
+ * service gets every push and posts the notification. High priority wakes it
+ * for anything the person sees, normal for a silent push.
+ *
+ * The text rides in `data` only when the payload has it: a redacted push
+ * (S17) has no `title` and no `body`, and gets NEITHER here, not even the
+ * generic copy, which the app owns. The title is never prefixed with the
+ * organisation: the app does that from `serverLabel` when it knows several
+ * servers.
+ */
+function fcmNativeBody(token: string, payload: PushPayload, server: string): string {
+  const tag = pushCollapseId(payload)
+  return JSON.stringify({
+    message: {
+      token,
+      data: {
+        ...fcmData(payload, server),
+        ...(payload.title !== undefined ? { title: payload.title } : {}),
+        ...(payload.body !== undefined ? { body: payload.body } : {}),
+        ...(payload.silent ? { silent: "1" } : {}),
+        ...(tag ? { tag } : {}),
+        group: pushThreadId(payload),
+      },
+      android: {
+        priority: payload.silent ? "normal" : "high",
+        ...(tag ? { collapse_key: tag } : {}),
+      },
+    },
+  })
+}
+
 function fcmBody(
   token: string,
   payload: PushPayload,
@@ -425,26 +488,11 @@ function fcmBody(
   alertLabel: string | null,
 ): string {
   const { body } = alert(payload)
-  const label = labelOf(payload)
   return JSON.stringify({
     message: {
       token,
       notification: { title: fcmTitle(payload, alertLabel), body },
-      // FCM data values must be strings, so the badge travels as one.
-      data: {
-        type: payload.type,
-        ...(payload.threadId ? { threadId: payload.threadId } : {}),
-        ...(payload.sessionId ? { sessionId: payload.sessionId } : {}),
-        deepLink: payload.deepLink,
-        ...(payload.replyRootId ? { replyRootId: payload.replyRootId } : {}),
-        ...(payload.notificationId ? { notificationId: payload.notificationId } : {}),
-        ...(payload.route ? { route: payload.route } : {}),
-        ...(payload.messageId ? { messageId: payload.messageId } : {}),
-        ...(payload.settle ? { settle: payload.settle } : {}),
-        ...(label ? { serverLabel: label } : {}),
-        badgeCount: String(payload.badgeCount),
-        server,
-      },
+      data: fcmData(payload, server),
       android: {
         notification: {
           notification_count: payload.badgeCount,
@@ -513,7 +561,7 @@ async function sendApns(
       "apns-priority": "10",
       ...(collapseId ? { "apns-collapse-id": collapseId } : {}),
     },
-    apnsBody(payload, server, alertLabelOf(token, payload)),
+    apnsBody(payload, server, alertLabelOf(token, payload), isNativePushApp(token.app)),
   )
 }
 
@@ -593,7 +641,9 @@ export async function sendPush(
       authorization: `Bearer ${accessToken}`,
       "content-type": "application/json",
     },
-    body: fcmBody(token.token, payload, server, alertLabelOf(token, payload)),
+    body: isNativePushApp(token.app)
+      ? fcmNativeBody(token.token, payload, server)
+      : fcmBody(token.token, payload, server, alertLabelOf(token, payload)),
   })
   const result = classifyFcmResponse(response)
   return {

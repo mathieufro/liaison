@@ -57,6 +57,106 @@
       "method": "DELETE",
       "path": "/api/push/tokens",
       "source": "apps/api/src/modules/push/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/push/unregister",
+      "source": "apps/api/src/modules/push/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/threads",
+      "source": "apps/api/src/modules/threads/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/threads/dm",
+      "source": "apps/api/src/modules/threads/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/threads/:threadId",
+      "source": "apps/api/src/modules/threads/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/threads/:threadId/messages",
+      "source": "apps/api/src/modules/threads/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/threads/:threadId/messages",
+      "source": "apps/api/src/modules/threads/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/stream-state/:threadId",
+      "source": "apps/api/src/modules/agent/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/turns/:turnId/events",
+      "source": "apps/api/src/modules/agent/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/attention-items",
+      "source": "apps/api/src/modules/apps/attention-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/attention-items/mark-read",
+      "source": "apps/api/src/modules/apps/attention-native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/approvals",
+      "source": "apps/api/src/modules/approvals/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/approvals/:id",
+      "source": "apps/api/src/modules/approvals/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/approvals/:id/result",
+      "source": "apps/api/src/modules/approvals/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/approvals/:id/decide",
+      "source": "apps/api/src/modules/approvals/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/approvals/:id/payload",
+      "source": "apps/api/src/modules/approvals/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/files/upload-url",
+      "source": "apps/api/src/modules/files/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/files/confirm",
+      "source": "apps/api/src/modules/files/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/files/upload-sessions",
+      "source": "apps/api/src/modules/files/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/files/:id/metadata",
+      "source": "apps/api/src/modules/files/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/files/:id/download-url",
+      "source": "apps/api/src/modules/files/native-contract.ts"
     }
   ]
 }

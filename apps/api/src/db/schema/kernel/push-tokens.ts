@@ -7,6 +7,18 @@ import { users } from "./users"
 /** The two stores a wrapped mobile build can be delivered through. */
 export const pushPlatformEnum = kernel.enum("push_platform", ["ios", "android"])
 
+/**
+ * Which app registered the token (0364): the wrapped Capacitor app, or the
+ * native iOS/Android apps. An FCM token does not say which app holds it, and
+ * the native Android app takes data-only messages, so the sender needs it.
+ */
+export const PUSH_APPS = ["capacitor", "native"] as const
+export type PushApp = (typeof PUSH_APPS)[number]
+/** A token the native apps hold (data-only FCM, `aps.category` on APNs). Not an app-registry name. */
+export function isNativePushApp(holder: string | undefined): boolean {
+  return holder === PUSH_APPS[1]
+}
+
 /** The APNs host a token belongs to (S11). FCM tokens carry `production`. */
 export const PUSH_ENVIRONMENTS = ["sandbox", "production"] as const
 export type PushEnvironment = (typeof PUSH_ENVIRONMENTS)[number]
@@ -29,6 +41,11 @@ export type PushEnvironment = (typeof PUSH_ENVIRONMENTS)[number]
  * holds a sandbox token, a TestFlight or App Store build a production one. The
  * sender picks the host per row and rewrites the row when the other host is
  * the one that accepts it (0107).
+ *
+ * `sessionFamilyId` is the sign-in the device registered under (0364): the
+ * refresh family of the bearer's session. Ending that family (sign-out, reuse
+ * revocation) deletes the row (push/end-user-push.ts). Null on a row
+ * registered before 0364, or by a bearer with no session.
  */
 export const pushTokens = kernel.table(
   "push_tokens",
@@ -45,6 +62,8 @@ export const pushTokens = kernel.table(
     environment: text("environment", { enum: PUSH_ENVIRONMENTS }).notNull().default("production"),
     /** The app knows several servers: its pushes name their organisation (0158). */
     multiServer: boolean("multi_server").notNull().default(false),
+    app: text("app", { enum: PUSH_APPS }).notNull().default("capacitor"),
+    sessionFamilyId: uuid("session_family_id"),
     lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -53,6 +72,7 @@ export const pushTokens = kernel.table(
     uniqueIndex("push_tokens_user_platform_token_idx").on(t.userId, t.platform, t.token),
     index("push_tokens_org_user_idx").on(t.orgId, t.userId),
     check("push_tokens_environment_check", sql`${t.environment} IN ('sandbox', 'production')`),
+    check("push_tokens_app_check", sql`${t.app} IN ('capacitor', 'native')`),
   ],
 )
 

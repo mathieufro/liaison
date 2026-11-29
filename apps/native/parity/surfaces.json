@@ -1082,6 +1082,78 @@
       }
     },
     {
+      "id": "api:GET /api/agent/stream-state/:threadId",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:91",
+      "phase": "P1",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/agent/turns/:turnId/events",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:96",
+      "phase": "P1",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/approvals",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:111",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/approvals/:id",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:116",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/approvals/:id/result",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:121",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/attention-items",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:101",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "api:GET /api/client-policy",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:6",
@@ -1094,10 +1166,106 @@
       }
     },
     {
+      "id": "api:GET /api/files/:id/download-url",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:156",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/files/:id/metadata",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:151",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/threads",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:66",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/threads/:threadId",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:76",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/threads/:threadId/messages",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:81",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "api:GET /api/users/me",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:46",
       "phase": "P1",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/approvals/:id/decide",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:126",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/approvals/:id/payload",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:131",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/attention-items/mark-read",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:106",
+      "phase": "P3",
       "ios": {
         "status": "planned"
       },
@@ -1190,10 +1358,82 @@
       }
     },
     {
+      "id": "api:POST /api/files/confirm",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:141",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/files/upload-sessions",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:146",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/files/upload-url",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:136",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "api:POST /api/push/tokens",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:51",
       "phase": "P1",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/push/unregister",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:61",
+      "phase": "P1",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/threads/:threadId/messages",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:86",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/threads/dm",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:71",
+      "phase": "P3",
       "ios": {
         "status": "planned"
       },

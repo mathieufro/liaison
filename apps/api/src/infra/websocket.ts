@@ -9,6 +9,7 @@ import {
   replayBufferKey,
   replayTrimmedKey,
 } from "~/infra/websocket-replay-buffer"
+import { rethrowWsContractViolation, sendWsFrame } from "~/infra/websocket-send"
 import { bounded, mailInboxGrantAllows, RedisLiveState } from "~/infra/websocket-state/redis"
 import type {
   LiveConn,
@@ -747,9 +748,10 @@ export class WebSocketManager {
     const ws = this.notifyConnsById.get(connId)
     if (!ws || ws.readyState !== WS_OPEN) return false
     try {
-      ws.send(msg)
+      sendWsFrame(ws, msg)
       return true
     } catch (err) {
+      rethrowWsContractViolation(err)
       log.warn({ err, connId }, "Failed to send notify")
       return false
     }
@@ -997,8 +999,9 @@ export class WebSocketManager {
     for (const [ws, client] of this.userSockets(userId)) {
       if (client.orgId !== orgId || ws.readyState !== WS_OPEN) continue
       try {
-        ws.send(msg)
+        sendWsFrame(ws, msg)
       } catch (err) {
+        rethrowWsContractViolation(err)
         log.warn({ err, orgId, userId }, "Failed to send visibility:invalidate")
       }
     }
@@ -1076,8 +1079,12 @@ export class WebSocketManager {
         this.projectWithheldMetadata(client, this.redactSubRunSummary(client, payload)),
       )
       try {
-        client.ws.send(out === payload ? msg : JSON.stringify({ type: "event", payload: out }))
+        sendWsFrame(
+          client.ws,
+          out === payload ? msg : JSON.stringify({ type: "event", payload: out }),
+        )
       } catch (err) {
+        rethrowWsContractViolation(err)
         log.warn({ err, userId: client.userId }, "Failed to send WS event")
       }
     }
@@ -1205,8 +1212,9 @@ export class WebSocketManager {
                 : { type: "event", payload: out },
             )
       try {
-        client.ws.send(clientMsg)
+        sendWsFrame(client.ws, clientMsg)
       } catch (err) {
+        rethrowWsContractViolation(err)
         log.warn({ err, userId: client.userId }, "Failed to send buffered WS event")
       }
     }
@@ -1228,7 +1236,7 @@ export class WebSocketManager {
     // connection carries a real orgId (see WsData), so a missing/empty one here
     // means an un-upgraded or malformed caller: force a resync and replay nothing.
     if (!orgId) {
-      ws.send(JSON.stringify({ type: "sync" }))
+      sendWsFrame(ws, JSON.stringify({ type: "sync" }))
       return
     }
 
@@ -1243,7 +1251,7 @@ export class WebSocketManager {
     // connected. A legitimate reconnect uses the lastEventId from its previous session.
     const client = this.sockets.get(ws)
     if (client && client.connectedAtEventId > 0 && lastEventId < client.connectedAtEventId - 1000) {
-      ws.send(JSON.stringify({ type: "sync" }))
+      sendWsFrame(ws, JSON.stringify({ type: "sync" }))
       return
     }
 
@@ -1256,7 +1264,7 @@ export class WebSocketManager {
     if (!bufferExists) {
       // A cursor (lastEventId>0, past the 0 short-circuit) with no surviving buffer
       // → force a resync.
-      ws.send(JSON.stringify({ type: "sync" }))
+      sendWsFrame(ws, JSON.stringify({ type: "sync" }))
       return
     }
 
@@ -1266,7 +1274,7 @@ export class WebSocketManager {
     // seq still falls through to the normal range query.
     const maxBufferedId = Number((await this.redis.get(seqKey)) ?? "0")
     if (maxBufferedId > 0 && lastEventId > maxBufferedId) {
-      ws.send(JSON.stringify({ type: "sync" }))
+      sendWsFrame(ws, JSON.stringify({ type: "sync" }))
       return
     }
 
@@ -1274,7 +1282,7 @@ export class WebSocketManager {
     // trimmed id would silently miss what was dropped, so it resyncs instead.
     const trimmedThrough = Number((await this.redis.get(replayTrimmedKey(orgId))) ?? "0")
     if (trimmedThrough > 0 && lastEventId < trimmedThrough) {
-      ws.send(JSON.stringify({ type: "sync" }))
+      sendWsFrame(ws, JSON.stringify({ type: "sync" }))
       return
     }
 
@@ -1283,7 +1291,7 @@ export class WebSocketManager {
     // Cap replay to prevent clients from flooding the server on reconnect. The
     // buffer itself holds at most REPLAY_BUFFER_MAX_EVENTS, so this is a guard.
     if (events.length > REPLAY_BUFFER_MAX_EVENTS) {
-      ws.send(JSON.stringify({ type: "sync" }))
+      sendWsFrame(ws, JSON.stringify({ type: "sync" }))
       return
     }
 
@@ -1346,11 +1354,15 @@ export class WebSocketManager {
           ) {
             // The buffer holds the unredacted frame, so replay redacts per member too.
             const out = stripCompanyAudience(this.redactSubRunSummary(replayClient, parsed.payload))
-            ws.send(out === parsed.payload ? event : JSON.stringify({ ...parsed, payload: out }))
+            sendWsFrame(
+              ws,
+              out === parsed.payload ? event : JSON.stringify({ ...parsed, payload: out }),
+            )
             sent++
           }
         }
       } catch (err) {
+        rethrowWsContractViolation(err)
         log.warn({ err }, "Failed to parse buffered event")
       }
     }

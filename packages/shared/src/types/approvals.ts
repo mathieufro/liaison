@@ -299,7 +299,12 @@ export interface ApprovalRequestSummary {
    * `BuildApprovalSummaryRaw`).
    */
   approveScope?: string | null
-  summary: ApprovalSummary
+  /**
+   * The card's summary, frozen on the row. Null on a row stored without one
+   * (the column is nullable and the server serves it as it is): a client
+   * derives the title from the tool name and shows no fields.
+   */
+  summary: ApprovalSummary | null
   editableFields: ApprovalEditableField[]
   currentPayload: Record<string, unknown>
   /**

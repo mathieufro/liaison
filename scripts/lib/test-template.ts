@@ -190,21 +190,44 @@ async function dropDatabase(sql: ReturnType<typeof postgres>, name: string): Pro
   }
 }
 
+/**
+ * Role grants in the migrations (0000's GRANT liaison_admin TO ...) write
+ * cluster-wide catalog rows, so two checkouts building their own templates on
+ * one server at the same moment can fail one of them with "tuple concurrently
+ * updated". Drizzle applies the migrations in one transaction, so the failed
+ * run left nothing behind and is simply run again.
+ */
+const CONCURRENT_CATALOG_UPDATE = /tuple concurrently updated/
+const MIGRATION_ATTEMPTS = 3
+
 async function runMigrations(root: string, url: string, log: Log): Promise<void> {
-  const proc = Bun.spawn({
-    cmd: ["bun", "src/db/migrate.ts"],
-    cwd: path.join(root, "apps/api"),
-    env: { ...process.env, MIGRATION_DATABASE_URL: url, NODE_ENV: "test" },
-    stdout: "pipe",
-    stderr: "pipe",
-  })
-  const [out, err] = await Promise.all([
-    new Response(proc.stdout).text(),
-    new Response(proc.stderr).text(),
-  ])
-  const code = await proc.exited
-  if (code !== 0) {
-    throw new Error(`migrations failed on ${url} (exit ${code}):\n${(err || out).slice(-2000)}`)
+  for (let attempt = 1; ; attempt++) {
+    const proc = Bun.spawn({
+      cmd: ["bun", "src/db/migrate.ts"],
+      cwd: path.join(root, "apps/api"),
+      env: { ...process.env, MIGRATION_DATABASE_URL: url, NODE_ENV: "test" },
+      stdout: "pipe",
+      stderr: "pipe",
+    })
+    const [out, err] = await Promise.all([
+      new Response(proc.stdout).text(),
+      new Response(proc.stderr).text(),
+    ])
+    const code = await proc.exited
+    if (code === 0) break
+    const output = err || out
+    if (attempt < MIGRATION_ATTEMPTS && CONCURRENT_CATALOG_UPDATE.test(output)) {
+      log(
+        `  migrations raced another build on a cluster-wide grant; retrying (${attempt + 1}/${MIGRATION_ATTEMPTS})`,
+      )
+      await Bun.sleep(500 + Math.floor(Math.random() * 1500))
+      continue
+    }
+    // migrate.ts prints the server's error first (describeMigrationError), so
+    // the head of the output is what matters; a long dump is cut in the middle.
+    const shown =
+      output.length > 4000 ? `${output.slice(0, 3000)}\n...\n${output.slice(-800)}` : output
+    throw new Error(`migrations failed on ${url} (exit ${code}):\n${shown}`)
   }
   log(`  migrations applied`)
 }

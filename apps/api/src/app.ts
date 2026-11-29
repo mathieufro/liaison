@@ -13,6 +13,7 @@ import { mcpManagerOAuthRoutes } from "~/apps/mcp-manager/oauth-routes"
 import { mcpManagerRoutes } from "~/apps/mcp-manager/routes"
 import { projectsRoutes } from "~/apps/projects/routes"
 import { parseOriginAllowlist, resolveCorsOrigin } from "~/lib/app-origins"
+import { CORS_ALLOW_HEADERS } from "~/lib/cors-headers"
 import { env, qaSeedRoutesEnabled } from "~/lib/env"
 import { envFlag } from "~/lib/env-boolean"
 import { classifyFailure } from "~/lib/failure-severity"
@@ -40,8 +41,10 @@ import { appRouteStateGate, kernelPrefixStateGate } from "~/middleware/app-state
 import { authMiddleware } from "~/middleware/auth"
 import { errorHandler } from "~/middleware/error-handler"
 import { maintenanceMiddleware } from "~/middleware/maintenance"
+import { nativeContractErrorCheck } from "~/middleware/native-contract-check"
 import { publicSurfaceBodyLimit, publicSurfaceRateLimit } from "~/middleware/public-surface-limits"
 import { orgRateLimiter, rateLimiter, userRateLimiter } from "~/middleware/rate-limiter"
+import { requestIdMiddleware } from "~/middleware/request-id"
 import { requestTimeout } from "~/middleware/request-timeout"
 import { requireScope } from "~/middleware/require-scope"
 import { securityHeaders } from "~/middleware/security-headers"
@@ -104,7 +107,8 @@ import {
   clientActionPublicRoutes,
 } from "~/modules/client-actions/public-routes"
 import { clientActionRoutes } from "~/modules/client-actions/routes"
-import { CLIENT_HEADER, clientPolicyRoutes, logClientHeader } from "~/modules/client-policy/routes"
+import { clientMinimumMiddleware } from "~/modules/client-policy/minimum"
+import { clientPolicyRoutes, logClientHeader } from "~/modules/client-policy/routes"
 import { shellInfoRoutes } from "~/modules/client-policy/shell-info-routes"
 import { cellHeaderMiddleware } from "~/modules/cloud/cell-header"
 import { mailSenderRoutes, managedMailSenderOnly } from "~/modules/cloud/mail-sender-routes"
@@ -182,7 +186,7 @@ import { portalAuthRoutes } from "~/modules/portal/auth-routes"
 import { portalRoutes } from "~/modules/portal/routes"
 import { PORTAL_AUTH_PREFIX, PORTAL_PREFIX } from "~/modules/portal/routes-list"
 import { firstRunChecklistRoutes } from "~/modules/provisioning/checklist-route"
-import { pushRoutes } from "~/modules/push/routes"
+import { PUSH_UNREGISTER_PATH, pushRoutes, pushUnregisterRoutes } from "~/modules/push/routes"
 import { savedViewsRoutes } from "~/modules/saved-views/routes"
 import { scopeRequests } from "~/modules/scope-requests/routes"
 import { search } from "~/modules/search/routes"
@@ -232,6 +236,9 @@ export type AppEnv = {
     // to a kernel.agents row; absent for a legacy (grantor-only) connection.
     mcpAgentId?: string
     logger?: { child: (bindings: Record<string, unknown>) => unknown }
+    // The request's id (middleware/request-id.ts): the client's X-Request-Id
+    // when acceptable, else minted; echoed in the answer and logged as reqId.
+    requestId?: string
     // Set by requestTimeout(): aborts when the request budget expires OR the
     // client hangs up. Routes pass it into cancellable work (executeTool) so an
     // abandoned caller releases its sandbox worker instead of holding it to the
@@ -349,7 +356,26 @@ export function responseFailure(c: Context<AppEnv>) {
   })
 }
 
+/**
+ * What a failed response's access line says about its request. The request id
+ * is the accepted one (middleware/request-id.ts), never the raw header: an
+ * arbitrary client value would defeat that filter on exactly the failing calls.
+ */
+export function failedRequestBindings(c: Context<AppEnv>) {
+  return {
+    method: c.req.method,
+    url: c.req.path,
+    headers: {
+      "content-type": c.req.header("content-type"),
+      "user-agent": c.req.header("user-agent"),
+      "x-request-id": c.get("requestId"),
+    },
+  }
+}
+
 // Global middleware
+// The request's id (S31), before the logger so every access line carries it.
+app.use("*", requestIdMiddleware)
 app.use(
   pinoLogger({
     pino: rootLogger,
@@ -362,17 +388,7 @@ app.use(
         res: { status: c.res.status },
         // Why a failed response logged at warn (lib/failure-severity.ts).
         ...(c.res.status >= 400 && { reason: responseFailure(c).reason }),
-        ...(c.res.status >= 400 && {
-          req: {
-            method: c.req.method,
-            url: c.req.path,
-            headers: {
-              "content-type": c.req.header("content-type"),
-              "user-agent": c.req.header("user-agent"),
-              "x-request-id": c.req.header("x-request-id"),
-            },
-          },
-        }),
+        ...(c.res.status >= 400 && { req: failedRequestBindings(c) }),
       }),
       // Error level means something here is broken: a 4xx, a 501, a 503 relayed
       // from an outside upstream and a caller that hung up mid-request are
@@ -390,6 +406,8 @@ app.use("*", cellHeaderMiddleware)
 app.use("*", latencyWindowMiddleware())
 // X-Liaison-Client (modules/client-policy): debug log only, never access.
 app.use("/api/*", logClientHeader)
+// Tests only: every refusal of a native contract route is the error envelope.
+if (env.NODE_ENV === "test") app.use("/api/*", nativeContractErrorCheck)
 
 if (env.NODE_ENV !== "test" && env.ALLOWED_ORIGINS === "*") {
   throw new Error("ALLOWED_ORIGINS=* is only permitted in test environments")
@@ -434,22 +452,9 @@ app.use(
     },
     credentials: true,
     allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    // X-Liaison-Refresh is how a wrapped shell presents the refresh token it
-    // holds: its own origin is cross site to every server, so the cookie is
-    // never attached and a preflight that omits this header blocks the whole
-    // session (lib/response.ts). X-Node-Credential is how the desktop node
-    // proves which node it is on every node job call (nodes/credentials.ts);
-    // X-Liaison-Node-Protocol is the node protocol it speaks on claim (D46).
-    // X-Liaison-Client is a shell's self-declared version, allowed one release
-    // before any shell sends it (modules/client-policy).
-    allowHeaders: [
-      "Content-Type",
-      "Authorization",
-      "X-Liaison-Refresh",
-      "X-Node-Credential",
-      "X-Liaison-Node-Protocol",
-      CLIENT_HEADER,
-    ],
+    // The list and why each header is on it: lib/cors-headers.ts. The native
+    // marker (X-Liaison-Native) is never on it.
+    allowHeaders: [...CORS_ALLOW_HEADERS],
   }),
 )
 // The upload relay carries whole file bodies — its size cap is the byte count
@@ -656,6 +661,9 @@ export const apiRequestTimeoutMiddleware: MiddlewareHandler<AppEnv> = async (c, 
   return requestTimeout(env.REQUEST_TIMEOUT_MS)(c, next)
 }
 app.use("/api/*", apiRequestTimeoutMiddleware)
+// A native app below this server's minimum gets 426 before any auth runs
+// (modules/client-policy/minimum.ts); everyone else passes untouched.
+app.use("/api/*", clientMinimumMiddleware)
 
 // Error handler
 app.onError(errorHandler)
@@ -924,8 +932,15 @@ app.route("/api/node/level-confirmations", nodeLevelConfirmationRoutes)
 
 // Mobile device registration for push (spec-security.md S17). Bearer only:
 // the row's owner is the session, never a user id in the body.
-app.use("/api/push", authMw, orgLimiter)
-app.use("/api/push/*", authMw, orgLimiter)
+// The unregister call alone is not a session route: a signed-out phone posts it
+// with its receipt-only credential (modules/push/routes.ts), rate limited per address.
+app.use(PUSH_UNREGISTER_PATH, publicSurfaceRateLimit(redis))
+app.route("/api/push", pushUnregisterRoutes)
+const pushSessionMw = every(authMw, orgLimiter)
+app.use("/api/push", pushSessionMw)
+app.use("/api/push/*", (c, next) =>
+  c.req.path === PUSH_UNREGISTER_PATH ? next() : pushSessionMw(c, next),
+)
 app.route("/api/push", pushRoutes)
 
 app.use("/api/saved-views", authMw, orgLimiter)

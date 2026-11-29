@@ -240,13 +240,13 @@ describe("a card this person reads by its records' names", () => {
     handleWsUpdate(named())
     handleWsUpdate(held({ status: "approved" }))
     expect(approvalsStore.byId["ar-1"]?.status).toBe("approved")
-    expect(approvalsStore.byId["ar-1"]?.summary.title).toBe("Move: Harbour portal")
+    expect(approvalsStore.byId["ar-1"]?.summary?.title).toBe("Move: Harbour portal")
   })
 
   it("takes the event's words once the request itself changed", () => {
     handleWsUpdate(named())
     handleWsUpdate(held({ payloadHash: "h2" }))
-    expect(approvalsStore.byId["ar-1"]?.summary.title).toBe("Move")
+    expect(approvalsStore.byId["ar-1"]?.summary?.title).toBe("Move")
   })
 
   it("is read for this person when a live event alone made it known", async () => {
@@ -254,7 +254,7 @@ describe("a card this person reads by its records' names", () => {
     const get = vi.fn(async () => named())
     await ensureLoaded({ get } as unknown as ApiClient, "ar-1")
     expect(get).toHaveBeenCalledTimes(1)
-    expect(approvalsStore.byId["ar-1"]?.summary.title).toBe("Move: Harbour portal")
+    expect(approvalsStore.byId["ar-1"]?.summary?.title).toBe("Move: Harbour portal")
     await ensureLoaded({ get } as unknown as ApiClient, "ar-1")
     expect(get).toHaveBeenCalledTimes(1)
   })
@@ -382,6 +382,17 @@ describe("decisionLabel", () => {
         handle: "request-1",
       }),
     ).toEqual({ title: "Reply to Lena", detail: "Tickets: reply" })
+  })
+
+  it("names a request stored without a summary by its action, never throwing", () => {
+    const label = decisionLabel({
+      summary: null,
+      handle: "request-2",
+      toolName: "tickets__reply",
+    })
+    expect(label.detail).toBe("request-2")
+    expect(label.title.length).toBeGreaterThan(0)
+    expect(label.title).not.toBe("tickets__reply")
   })
 
   it("drops a subtitle that speaks of the pending state for the request's handle", () => {

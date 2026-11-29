@@ -352,7 +352,9 @@ export async function reportAgentTurnFailure(params: {
   const code = errCode === PAYMENT_REQUIRED_CODE ? PAYMENT_REQUIRED_CODE : undefined
 
   try {
-    const { recordAgentStreamEvent } = await import("~/modules/agent/runtime/stream-registry")
+    const { recordAgentStreamEvent, UNSEQUENCED_FRAME } = await import(
+      "~/modules/agent/runtime/stream-registry"
+    )
     const { broadcastEphemeral } = await import("~/infra/events/event-bus")
     // The frame carries the `seq` the record allocated (S28). A record Redis
     // fails is still broadcast, without it (open: the Failed row still shows).
@@ -364,7 +366,7 @@ export async function reportAgentTurnFailure(params: {
       { requesterId: actorUserId, agentId: params.agentId ?? null },
     ).catch((err: unknown) => {
       turnFailureLog.warn({ err, threadId, agentId }, "Recording the failed turn failed")
-      return null
+      return UNSEQUENCED_FRAME
     })
     await broadcastEphemeral({
       app: "kernel",

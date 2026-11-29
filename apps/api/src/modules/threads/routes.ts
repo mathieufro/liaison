@@ -3,12 +3,10 @@ import {
   addParticipantSchema,
   addReactionSchema,
   addReferenceSchema,
-  clientSurfaceSchema,
   createThreadSchema,
   editMessageSchema,
   isReactionEmoji,
   markReadSchema,
-  sendMessageSchema,
   updateThreadSchema,
   updateThreadStateSchema,
 } from "@liaison/shared"
@@ -56,6 +54,7 @@ import {
   resolveQuote,
   sendMessage,
 } from "~/modules/threads/message"
+import { createAgentDmSchema, postMessageBodySchema } from "~/modules/threads/native-contract"
 import {
   addAgentParticipant,
   addParticipant,
@@ -105,7 +104,6 @@ threads.route("/entity-discussion", entityDiscussionRoutes)
  * (P4c-T04): absent, it resolves to the caller's own personal agent, so
  * "open my chat with Liaison" needs no agent id lookup first.
  */
-const createAgentDmSchema = z.object({ agentId: z.string().uuid().optional() })
 
 // --- Thread CRUD ---
 
@@ -309,7 +307,7 @@ threads.get(
       const anchor = ref
         ? await withRequestRls(c, (tx) => resolveThreadAnchor(tx, scope.orgId, ref))
         : null
-      return success(c, { ...thread, anchor })
+      return success(c, { ...thread, anchor, access: "member" as const })
     }
     // Not a member. A DISCOVERABLE channel is still openable by id, because a
     // channel has to be judged before it is joined, but only as the listing row:
@@ -317,7 +315,7 @@ threads.get(
     // else is a private thread and answers 404 exactly as before.
     const projection = await withRequestRls(c, (tx) => getDiscoverableChannelProjection(tx, scope))
     if (!projection) throw new HTTPException(404, { message: "Thread not found" })
-    return success(c, projection)
+    return success(c, { ...projection, access: "preview" as const })
   },
 )
 
@@ -586,35 +584,6 @@ threads.post(
   },
 )
 
-/**
- * Parity with the agent panel's /agent/chat body (P4c-T10). The thread surface
- * is the only one left once the panel retires, so a message posted here must be
- * able to carry the same two things a panel turn carried: the app the user is
- * actually looking at, and the mailbox turn nonce that lets the turn ask THIS
- * browser to decrypt the user's mail. Same shapes as the agent route's schema.
- */
-const messageTurnContextSchema = z.object({
-  currentView: z
-    .object({
-      tabType: z.string(),
-      entityId: z.string(),
-    })
-    .optional(),
-  turnNonce: z.string().min(8).max(128).optional(),
-  /**
-   * THIS AGENT'S TURN RUNS ON THE SENDER'S MACHINE. The desktop sends it for a
-   * conversation whose runtime is "This machine", once its local session is
-   * running; the server then never starts that agent's turn for this message,
-   * whether or not the session's claim is live when the message lands. It
-   * suppresses nothing else: other agents the message names are dispatched as
-   * usual.
-   */
-  localAgentId: z.string().uuid().optional(),
-  /** Where the sender is (desktop app, browser, mobile app), so a server turn
-   *  gives the right steps to computer mode. Absent means unknown. */
-  clientSurface: clientSurfaceSchema.optional(),
-})
-
 /** The message a post wrote, as `sendMessage` answers it. */
 type PostedMessageRow = NonNullable<Awaited<ReturnType<typeof sendMessage>>>
 
@@ -696,7 +665,7 @@ threads.post(
   "/:threadId/messages",
   requireScope("kernel:threads:write"),
   zValidator("param", threadIdParam),
-  zValidator("json", z.intersection(sendMessageSchema, messageTurnContextSchema)),
+  zValidator("json", postMessageBodySchema),
   async (c) => {
     const threadId = c.req.param("threadId")
     const {

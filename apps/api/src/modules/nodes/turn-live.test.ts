@@ -3,7 +3,9 @@
 // block with its steps, then the end. The frames are the cloud turn's own, the
 // steps are redacted, and the content goes to the owner alone.
 import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from "bun:test"
+import { wsServerFrameIssues } from "@liaison/shared"
 import * as bus from "~/infra/events/event-bus"
+import * as registry from "~/modules/agent/runtime/stream-registry"
 import {
   getLiveAgentStream,
   MAX_SNAPSHOT_TOOL_CALLS,
@@ -106,6 +108,28 @@ describe("node chat turn, live", () => {
     const live = await getLiveAgentStream(job.threadId)
     const step = live?.toolCalls.find((t) => t.toolName === "Bash")
     expect(step?.status).toBe("completed")
+  })
+
+  // D11: a frame Redis failed to record still goes out, marked so a client
+  // treats it as a gap and reseeds instead of waiting on a seq that never comes.
+  it("broadcasts a frame whose record failed as unsequenced, without seq, and it conforms", async () => {
+    const record = spyOn(registry, "recordAgentStreamEvent").mockImplementation(
+      mock(async () => {
+        throw new Error("redis down")
+      }) as never,
+    )
+    try {
+      await nodeTurnRunning(job, null)
+    } finally {
+      record.mockRestore()
+    }
+    const stream = frames.filter((f) => f.entity === "agent_stream")
+    expect(stream.map((f) => f.action)).toEqual(["start", "tool_call"])
+    for (const f of stream) {
+      expect(f.data?.unsequenced).toBe(true)
+      expect(f.data?.seq).toBeUndefined()
+      expect(wsServerFrameIssues(JSON.stringify({ type: "event", payload: f }))).toEqual([])
+    }
   })
 
   it("ends the turn: done after an answer, cleared otherwise, typing stops", async () => {

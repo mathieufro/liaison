@@ -871,16 +871,24 @@ export async function registerKernelJobs(): Promise<void> {
   })
 
   await registerScheduledJob("kernel", "cleanup-expired-sessions", "0 3 * * *", async () => {
-    const result = await sweepSkippingMoving((notMoving) =>
-      withSystemDb("cleanup-sessions", (db) =>
-        db
+    const { result, push } = await sweepSkippingMoving((notMoving) =>
+      withSystemDb("cleanup-sessions", async (db) => {
+        const result = await db
           .delete(sessions)
           .where(and(lt(sessions.expiresAt, new Date()), notMoving(sessions.orgId)))
-          .returning({ id: sessions.id }),
-      ),
+          .returning({ id: sessions.id })
+        // A sign-in nobody refreshed ended here: its phone, whose app is never
+        // reopened to unregister, stops receiving notifications (S18).
+        const { sweepPushDeliveryOfEndedFamilies } = await import("~/modules/push/end-user-push")
+        const push = await sweepPushDeliveryOfEndedFamilies(db, notMoving)
+        return { result, push }
+      }),
     )
-    if (result.length > 0) {
-      log.info({ count: result.length }, "Cleaned up expired sessions")
+    if (result.length > 0 || push.phones > 0 || push.credentials > 0) {
+      log.info(
+        { count: result.length, pushDevices: push.phones, pushCredentials: push.credentials },
+        "Cleaned up expired sessions",
+      )
     }
   })
 

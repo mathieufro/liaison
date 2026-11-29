@@ -313,6 +313,7 @@ export async function loadTokens(
         token: pushTokens.token,
         environment: pushTokens.environment,
         multiServer: pushTokens.multiServer,
+        app: pushTokens.app,
       })
       .from(pushTokens)
       .where(and(eq(pushTokens.orgId, orgId), inArray(pushTokens.userId, userIds))),
@@ -997,6 +998,7 @@ async function handleMessageCreate(
             token: token.token,
             environment: token.environment,
             multiServer: token.multiServer,
+            app: token.app,
           },
           payload,
           deps,
@@ -1110,6 +1112,7 @@ export async function deliverPayloadToUser(
             token: token.token,
             environment: token.environment,
             multiServer: token.multiServer,
+            app: token.app,
           },
           payload,
           deps,

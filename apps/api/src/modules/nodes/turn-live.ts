@@ -27,9 +27,10 @@ import { broadcastEphemeral } from "~/infra/events/event-bus"
 import { rootLogger } from "~/lib/logger"
 import {
   listLiveAgentStreams,
-  type RecordedFrame,
   recordAgentStreamEvent,
+  type StreamFrameFields,
   touchAgentStream,
+  UNSEQUENCED_FRAME,
 } from "~/modules/agent/runtime/stream-registry"
 import { settleJobPrompts } from "./permission-prompts"
 
@@ -91,9 +92,9 @@ function stream(
     requesterId: job.ownerUserId,
     agentId: job.agentId,
   })
-    .catch((err: unknown): RecordedFrame | null => {
+    .catch((err: unknown): StreamFrameFields => {
       log.warn({ err, jobId: job.id, action }, "node turn stream frame not recorded")
-      return null
+      return UNSEQUENCED_FRAME
     })
     .then((frame) =>
       broadcastEphemeral({

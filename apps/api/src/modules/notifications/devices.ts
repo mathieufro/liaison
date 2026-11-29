@@ -59,7 +59,11 @@ export interface DeviceIdentity {
  * Returns the opaque token; only its hash is stored.
  */
 export async function issueDeviceCredential(
-  device: DeviceIdentity & { surface: CredentialSurface },
+  device: DeviceIdentity & {
+    surface: CredentialSurface
+    /** The sign-in a phone registered under (0364): ending it revokes this credential. */
+    sessionFamilyId?: string | null
+  },
 ): Promise<string> {
   const token = `${CREDENTIAL_PREFIX}${randomBytes(32).toString("base64url")}`
   await withPrivilegedDb(device.orgId, "notifications:credential-issue", async (tx) => {
@@ -81,6 +85,7 @@ export async function issueDeviceCredential(
       surface: device.surface,
       tokenHash: hashCredential(token),
       serverOrigin: currentServerOrigin(),
+      sessionFamilyId: device.sessionFamilyId ?? null,
     })
   })
   return token

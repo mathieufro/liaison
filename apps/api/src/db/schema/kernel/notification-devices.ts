@@ -86,10 +86,20 @@ export const notificationDeviceCredentials = kernel.table(
     surface: text("surface", { enum: CREDENTIAL_SURFACES }).notNull(),
     tokenHash: text("token_hash").notNull(),
     serverOrigin: text("server_origin").notNull(),
+    /** The sign-in a phone's credential was issued under (0364); its end revokes it. */
+    sessionFamilyId: uuid("session_family_id"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     revokedAt: timestamp("revoked_at", { withTimezone: true }),
   },
-  (t) => [uniqueIndex("notification_device_credentials_hash_idx").on(t.tokenHash)],
+  (t) => [
+    uniqueIndex("notification_device_credentials_hash_idx").on(t.tokenHash),
+    // Ending a sign-in revokes its credentials (push/end-user-push.ts), inside
+    // the transaction that holds the session rows' locks: by user and family,
+    // over live rows only (0364).
+    index("notification_device_credentials_user_family_live_idx")
+      .on(t.userId, t.sessionFamilyId)
+      .where(sql`${t.revokedAt} IS NULL`),
+  ],
 )
 
 export const RECEIPT_OUTCOMES = ["received", "shown", "suppressed"] as const

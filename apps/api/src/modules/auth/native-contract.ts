@@ -19,9 +19,11 @@ export const sessionTokensResponse = z.object({
   /** The access token (JWT, 15 minutes), sent as `Authorization: Bearer`. */
   accessToken: z.string().min(1),
   /**
-   * The rotating refresh token (30 days). In the body only for a request from an
-   * app origin (LIAISON_APP_ORIGINS) or under EXPOSE_REFRESH_TOKEN_IN_BODY;
-   * otherwise it travels in the HttpOnly refresh cookie and is absent here.
+   * The rotating refresh token (30 days). In the body for a request in native
+   * mode (`X-Liaison-Native: 1`, no Origin, no Sec-Fetch-* header, no refresh
+   * cookie; lib/response.ts), for one from an app origin (LIAISON_APP_ORIGINS)
+   * or under EXPOSE_REFRESH_TOKEN_IN_BODY; otherwise it travels in the HttpOnly
+   * refresh cookie and is absent here. Native mode never sets the cookie.
    */
   refreshToken: z.string().min(1).optional(),
 })
@@ -39,7 +41,14 @@ export const handoffConfirmResponse = z.object({
   account: z.object({ email: z.string(), name: z.string() }),
 })
 
-/** POST /api/auth/refresh reads the token from the cookie, `X-Liaison-Refresh` (app origins) or here. */
+/**
+ * POST /api/auth/refresh reads the token from the cookie, `X-Liaison-Refresh`
+ * (native mode and app origins) or here. A race (the same token presented
+ * again under 30 s after its successor was issued) is a 409 REFRESH_RACE in
+ * native mode and for the cookie: the client waits and presents the SAME token
+ * again, which a lost response then answers with a reissued pair. A token that
+ * is spent outside those windows is a 401, and its whole sign-in is ended.
+ */
 export const refreshRequest = z.object({ refreshToken: z.string().max(512).optional() })
 
 /** POST /api/auth/logout: the session to end, and the device signing out (its push row goes). */
@@ -97,6 +106,7 @@ registerNativeRoute({
   auth: "none",
   requestBody: refreshRequest,
   response: sessionTokensResponse,
+  errors: { 409: ["REFRESH_RACE"] },
 })
 
 registerNativeRoute({

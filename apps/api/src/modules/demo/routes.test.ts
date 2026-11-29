@@ -68,6 +68,8 @@ function nextPeer(): string {
 interface SignupOptions {
   /** A client-supplied X-Forwarded-For, i.e. the header an attacker controls. */
   spoofedForwardedFor?: string
+  /** Extra request headers (the native marker, a browser signal). */
+  headers?: Record<string, string>
 }
 
 function signup(body: unknown, socketPeer: string, opts: SignupOptions = {}) {
@@ -81,6 +83,7 @@ function signup(body: unknown, socketPeer: string, opts: SignupOptions = {}) {
     "x-bun-socket-ip": socketPeer,
   }
   if (opts.spoofedForwardedFor) headers["X-Forwarded-For"] = opts.spoofedForwardedFor
+  Object.assign(headers, opts.headers)
   return demoApp.request("/api/demo/orgs", {
     method: "POST",
     headers,
@@ -248,6 +251,25 @@ describe("POST /api/demo/orgs", () => {
   // REQUEST_TIMEOUT_MS, handing the visitor a 504 over an org that was created
   // anyway. The seeder here never returns at all, so the only way to answer is
   // not to wait for it.
+  it("native mode gets the refresh token in the body and no cookie; the marker with a browser signal does not", async () => {
+    const native = await signup({ name: "Native Co", email: "native@example.com" }, nextPeer(), {
+      headers: { "X-Liaison-Native": "1" },
+    })
+    expect(native.status).toBe(201)
+    const nativeBody = (await native.json()) as { data: { refreshToken?: string } }
+    expect(typeof nativeBody.data.refreshToken).toBe("string")
+    expect(native.headers.getSetCookie()).toEqual([])
+
+    const refused = await signup({ name: "Page Co", email: "page@example.com" }, nextPeer(), {
+      headers: { "X-Liaison-Native": "1", "Sec-Fetch-Site": "same-origin" },
+    })
+    expect(refused.status).toBe(201)
+    const refusedBody = (await refused.json()) as { data: { refreshToken?: string } }
+    expect(refusedBody.data.refreshToken).toBeUndefined()
+    // It is answered as the browser it is: the HttpOnly cookie.
+    expect(refused.headers.getSetCookie().some((v) => v.includes("liaison_rt="))).toBe(true)
+  })
+
   it("answers immediately even when the seeder never returns", async () => {
     setDemoSeeder(() => new Promise(() => {}))
     try {

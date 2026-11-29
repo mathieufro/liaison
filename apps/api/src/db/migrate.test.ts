@@ -4,6 +4,7 @@ import postgres from "postgres"
 import {
   APP_ROLE,
   connectionRole,
+  describeMigrationError,
   migrationConnectionIsDirect,
   POLICY_ROLES,
   policyRolesSql,
@@ -148,5 +149,45 @@ describe("policy roles before 0000", () => {
     for (const role of POLICY_ROLES) {
       expect(initial).toContain(`CREATE ROLE ${role} NOBYPASSRLS NOLOGIN;`)
     }
+  })
+})
+
+describe("migration error report", () => {
+  it("leads with the server's error, not drizzle's dump of the whole file", () => {
+    const query = `${"-- a long migration comment\n".repeat(200)}GRANT liaison_admin TO postgres;`
+    const err = Object.assign(new Error(`Failed query: ${query}\nparams: `), {
+      query,
+      cause: { message: "tuple concurrently updated", code: "XX000", position: undefined },
+    })
+    const text = describeMigrationError(err, 100)
+    const [first] = text.split("\n")
+    expect(first).toBe("tuple concurrently updated (SQLSTATE XX000)")
+    expect(text).toContain(`statement (${query.length} chars)`)
+    expect(text.length).toBeLessThan(300)
+  })
+
+  it("shows the statement around the error position, with the hint, and never the detail's row values", () => {
+    const query = `${"x".repeat(1000)}BROKEN${"y".repeat(1000)}`
+    const err = Object.assign(new Error("Failed query"), {
+      query,
+      cause: {
+        message: "duplicate key value violates unique constraint",
+        code: "23505",
+        position: "1001",
+        detail: "Key (email)=(someone@example.com) already exists.",
+        hint: "h",
+      },
+    })
+    const text = describeMigrationError(err, 40)
+    expect(text).not.toContain("someone@example.com")
+    expect(text).toContain("detail: withheld")
+    expect(text).toContain("hint: h")
+    expect(text).toContain("error at 1001")
+    expect(text).toContain("BROKEN")
+  })
+
+  it("falls back to the message when there is no server error", () => {
+    expect(describeMigrationError(new Error("plain"))).toBe("plain")
+    expect(describeMigrationError("str")).toBe("str")
   })
 })

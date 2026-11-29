@@ -14,33 +14,11 @@ import {
   MailboxFulfilmentError,
   parseMailboxFulfilment,
 } from "~/modules/approvals/mailbox-fulfilment"
+import { decideBodySchema, payloadBodySchema } from "~/modules/approvals/native-contract"
 import { readDecidedResult } from "~/modules/approvals/read-decided-result"
 import { assertUnrestrictedSession } from "~/modules/auth/session-ceiling"
 
-const decideBodySchema = z.discriminatedUnion("decision", [
-  // `mailboxFulfilment` (blueprint Task 9.8 and 9.9): the mailbox owner's
-  // browser sends the plaintext a gated send from an encrypted personal mailbox
-  // needs in order to execute. Typed as `unknown` here on purpose: the shape is
-  // validated by `parseMailboxFulfilment`, which REFUSES an unknown field rather
-  // than stripping it, so a client whose fulfilment would not take effect learns
-  // that instead of the send going out with a blank body.
-  z.object({
-    decision: z.literal("approve"),
-    mailboxFulfilment: z.unknown().optional(),
-    // Fingerprint of the payload the decider reviewed (`payloadHash` on the approval): required, so
-    // an edit made after the card was shown cannot be approved unseen (decide.ts).
-    payloadHash: z.string().min(1).max(128).optional(),
-    // For a bundle: the fingerprint of every later step the decider was shown, by step id.
-    stepPayloadHashes: z.record(z.string().uuid(), z.string().min(1).max(128)).optional(),
-    // "Send now" on a mail draft held by an automatic reply (decide.ts, 422 when not held).
-    sendGuardOverride: z.literal("auto_reply").optional(),
-  }),
-  z.object({ decision: z.literal("deny"), reason: z.string().optional() }),
-])
-
 const idParam = z.object({ id: z.string().uuid() })
-
-const payloadBody = z.object({ fields: z.record(z.string(), z.unknown()) })
 
 // Four mutually-exclusive modes: the decidable-feed (status+decidableByMe),
 // the bundle-members fetch (bundleId), the per-thread fetch (threadId), and
@@ -183,7 +161,7 @@ approvals.post(
 approvals.post(
   "/:id/payload",
   zValidator("param", idParam),
-  zValidator("json", payloadBody),
+  zValidator("json", payloadBodySchema),
   async (c) => {
     // Editing a pending payload is authorized on stored grants too (edit.ts).
     assertUnrestrictedSession(c, "edit an approval")

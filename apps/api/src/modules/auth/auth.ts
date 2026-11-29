@@ -37,7 +37,11 @@ import { beginOrgActivity } from "~/modules/org/transfer-state/state"
 import { seedDefaultRoles } from "~/modules/permissions/default-roles"
 import { hasScope, loadEffectivePermissions } from "~/modules/permissions/permissions"
 import { startSetupKickoff } from "~/modules/provisioning/setup-kickoff"
-import { removeAllPushDeliveryForUser } from "~/modules/push/end-user-push"
+import {
+  removeAllPushDeliveryForUser,
+  removePushDeliveryForFamily,
+  removePushDeliveryOfEndedFamilies,
+} from "~/modules/push/end-user-push"
 
 export interface TokenPair {
   accessToken: string
@@ -618,9 +622,11 @@ async function createSessionUnder(
       // evicted.
       const MAX_SESSIONS_PER_USER = 10
       const now = new Date()
-      await tx
+      const expired = await tx
         .delete(sessions)
         .where(and(eq(sessions.userId, userId), lte(sessions.expiresAt, now)))
+        .returning({ id: sessions.id })
+      let familiesMayHaveEnded = expired.length > 0
       const existingSessions = await tx
         .select({ id: sessions.id, createdAt: sessions.createdAt })
         .from(sessions)
@@ -639,6 +645,7 @@ async function createSessionUnder(
           ),
         )
         for (const s of toEvict) endedIds.push(s.id)
+        familiesMayHaveEnded = true
       }
 
       await tx.insert(sessions).values({
@@ -676,6 +683,11 @@ async function createSessionUnder(
           .returning({ id: sessions.id })
         if (linked.length === 0) throw new RefreshRaceError()
       }
+      // A sign-in the cap evicted or that expired had no sign-out, so nothing
+      // told its phone: the push rows of every family left with no session go
+      // now, in this transaction (S18). Run after the insert, so the family this
+      // sign-in continues is never taken for an ended one.
+      if (familiesMayHaveEnded) await removePushDeliveryOfEndedFamilies(tx, userId)
       const perms = await loadEffectivePermissions(tx, userId, orgId)
       // A managed org suspended for billing: only its admins sign in (to export
       // and pay), nobody once closed (modules/cloud/suspension.ts). Thrown in
@@ -973,6 +985,8 @@ async function refreshSessionUnder(
     }
     if (session.expiresAt.getTime() <= now.getTime()) {
       await tx.delete(sessions).where(eq(sessions.id, session.id))
+      // Its family may have no session left: its phone's push goes too (S18).
+      await removePushDeliveryOfEndedFamilies(tx, session.userId)
       return { kind: "invalid", reason: "expired" }
     }
     // The door: a session of the other kind of row is refused here and left as
@@ -1003,6 +1017,7 @@ async function refreshSessionUnder(
       ) {
         await tx.delete(sessions).where(eq(sessions.id, session.id))
         endedIds.push(session.id)
+        await removePushDeliveryOfEndedFamilies(tx, session.userId)
         return { kind: "invalid", reason: "portal access closed" }
       }
     }
@@ -1025,6 +1040,10 @@ async function refreshSessionUnder(
         .where(sql`${sessions.familyId} = ${familyId} OR ${sessions.id} = ${session.id}`)
         .returning({ id: sessions.id })
       for (const r of revoked) endedIds.push(r.id)
+      // The phone that held this sign-in is signed out now and has no session
+      // to unregister with: its push rows and receipt credentials go with the
+      // family, in this transaction (S18). The user's other sign-ins keep theirs.
+      const push = await removePushDeliveryForFamily(tx, { userId: session.userId, familyId })
       log.warn(
         {
           event: "refresh_token_reuse",
@@ -1035,6 +1054,7 @@ async function refreshSessionUnder(
           orgId: session.orgId,
           rotatedAt: session.rotatedAt,
           revokedSessions: revoked.length,
+          removedPushDevices: push.phones,
         },
         `refresh token reuse detected (${reason}): session family revoked`,
       )
@@ -1045,6 +1065,7 @@ async function refreshSessionUnder(
       if (!userActive) {
         await tx.delete(sessions).where(eq(sessions.id, session.id))
         endedIds.push(session.id)
+        await removePushDeliveryOfEndedFamilies(tx, session.userId)
         return { kind: "invalid", reason: "user not active" }
       }
       await tx
@@ -1199,7 +1220,12 @@ async function logoutUnder(
 
   const [ended] = await withSystemDb("logout-session-read", (db) =>
     db
-      .select({ id: sessions.id, userId: sessions.userId, orgId: sessions.orgId })
+      .select({
+        id: sessions.id,
+        userId: sessions.userId,
+        orgId: sessions.orgId,
+        familyId: sessions.familyId,
+      })
       .from(sessions)
       .where(eq(sessions.refreshTokenHash, tokenHash))
       .limit(1),
@@ -1212,7 +1238,16 @@ async function logoutUnder(
 
   // Delete only this session. Grace-period sessions (from consumed refresh tokens)
   // expire naturally in 30 seconds — no need to sweep them here.
-  await withSystemDb("logout", (db) => db.delete(sessions).where(eq(sessions.id, ended.id)))
+  // The sign-in ends with its push delivery (S18): the device rows registered
+  // under this session family, and their receipt credentials, in the same
+  // transaction. A device that also names itself (routes.ts) loses nothing more.
+  await withSystemDb("logout", async (db) => {
+    await db.delete(sessions).where(eq(sessions.id, ended.id))
+    await removePushDeliveryForFamily(db, {
+      userId: ended.userId,
+      familyId: ended.familyId ?? ended.id,
+    })
+  })
   // Its access tokens stop authenticating now, not when they expire.
   revokeSessions([ended.id], "logout")
   return { userId: ended.userId, orgId: ended.orgId }

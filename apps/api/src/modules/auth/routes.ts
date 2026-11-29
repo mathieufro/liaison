@@ -53,6 +53,7 @@ import {
   getRefreshTokenFromHeader,
   isAppOriginRequest,
   REFRESH_TOKEN_HEADER,
+  requestNativeMode,
   requestRefreshTokenDelivery,
   setRefreshTokenCookie,
   success,
@@ -527,13 +528,31 @@ auth.post("/magic-link/verify", zValidator("json", magicLinkVerifySchema), async
 
 auth.post("/refresh", async (c) => {
   const bodyToken = (await c.req.json().catch(() => ({}))).refreshToken
-  // THE HEADER IS THE SHELLS' CHANNEL. Rotation off a header presented from
-  // anywhere else answers with the new token in a SameSite=Strict cookie that
-  // caller cannot keep across its own cross-site calls: the presented token is
-  // spent and its replacement is unreachable, which ends the session in a way
-  // no client can recover from. Refuse it loudly instead.
+  // NATIVE MODE (lib/response.ts) decides delivery, never authorization. The
+  // native marker sent together with a browser signal (an Origin, a Sec-Fetch
+  // header, a refresh cookie) is what script in a page would send to pull a
+  // refresh token into the body: refused before anything rotates.
+  const nativeMode = requestNativeMode(c)
+  if (nativeMode === "refused") {
+    return c.json(
+      {
+        error: {
+          message: "The native client marker is not accepted from a browser",
+          code: "NATIVE_MODE_REFUSED",
+        },
+      },
+      400,
+    )
+  }
+  // THE HEADER IS THE SHELLS' AND THE NATIVE APPS' CHANNEL. Rotation off a
+  // header presented from anywhere else answers with the new token in a
+  // SameSite=Strict cookie that caller cannot keep across its own cross-site
+  // calls: the presented token is spent and its replacement is unreachable,
+  // which ends the session in a way no client can recover from. Refuse it
+  // loudly instead.
   if (
     getRefreshTokenFromHeader(c.req.header(REFRESH_TOKEN_HEADER)) !== undefined &&
+    nativeMode !== "native" &&
     !isAppOriginRequest(c)
   ) {
     throw new HTTPException(400, { message: "Refresh header is for app origins only" })
@@ -572,11 +591,16 @@ auth.post("/refresh", async (c) => {
     // A concurrent refresh of the same browser won the rotation: its fresh
     // cookie is already set, so clearing it here would sign every tab out. Only
     // the cookie is shared between tabs; a token a shell presents in the header
-    // or the body is its own, and a replay of it stays a plain 401.
+    // or the body is its own, and a replay of it stays a plain 401 (native mode
+    // aside, below).
     const fromCookie =
       getRefreshTokenFromHeader(c.req.header(REFRESH_TOKEN_HEADER)) === undefined &&
       typeof bodyToken !== "string"
-    if (err instanceof RefreshRaceError && fromCookie) {
+    // A native app's token is its own, but its own retry races it the same
+    // way (a request that timed out on the client and is sent again): the 409
+    // tells it to wait and present the same token again, which reaches the
+    // lost-response reissue (auth.ts refreshSession) instead of signing the person out.
+    if (err instanceof RefreshRaceError && (fromCookie || nativeMode === "native")) {
       return c.json(
         {
           error: {
@@ -588,13 +612,14 @@ auth.post("/refresh", async (c) => {
       )
     }
     // Only a dead or spent token ends the sign-in (a shell's replayed token is
-    // spent: the race answer above is the shared cookie's alone). Anything else
+    // spent: the race answer above is the cookie's and native mode's). Anything else
     // (a deadlock or a dropped connection inside the rotation) rolled the
     // consume back, so the presented token is still good: clearing its cookie
     // here signed the user out over a transient database error. It surfaces as
     // the error it is.
     if (!(err instanceof InvalidSessionError || err instanceof RefreshRaceError)) throw err
-    clearRefreshTokenCookie(c)
+    // Native mode sets no cookie, not even an expired one.
+    if (nativeMode !== "native") clearRefreshTokenCookie(c)
     throw new HTTPException(401, { message: "Invalid session" })
   }
 })
@@ -605,6 +630,9 @@ auth.post("/logout", async (c) => {
   // refreshes with: without this the stored token stayed valid for 30 days.
   const refreshToken = presentedRefreshToken(c, bodyJson.refreshToken)
   if (refreshToken) {
+    // Ending the session also ends the push delivery registered under its
+    // sign-in (auth.ts logout: the family's push rows and receipt credentials),
+    // so a device that signs out without naming itself stops receiving too.
     const ended = await logout(refreshToken)
     // The device signing out names itself (A7): its receipt credential dies
     // with the session, so a signed-out NSE or service worker writes nothing.
@@ -621,7 +649,8 @@ auth.post("/logout", async (c) => {
       await forgetPushDevice(device)
     }
   }
-  clearRefreshTokenCookie(c)
+  // Native mode sets no cookie, not even an expired one.
+  if (requestNativeMode(c) !== "native") clearRefreshTokenCookie(c)
   // Emit logout event if auth context is available (optional — middleware may not have run)
   try {
     const userId = c.get("userId")

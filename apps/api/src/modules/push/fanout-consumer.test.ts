@@ -285,6 +285,24 @@ describe("push fanout consumer", () => {
     expect(sender.calls[0].token.token).toBe(`token-${BOB}`)
     expect(sender.calls[0].payload.type).toBe("mention")
     expect(sender.calls[0].payload.deepLink).toBe(`liaison://thread/${threadId}`)
+    expect(sender.calls[0].token.app).toBe("capacitor")
+  })
+
+  // S18: the sender shapes a native app's message differently, so the row's
+  // `app` has to reach it.
+  it("hands the sender the token's app, native included", async () => {
+    await sql`UPDATE kernel.push_tokens SET app = 'native' WHERE org_id = ${ORG} AND user_id = ${BOB}`
+    try {
+      const sender = spy()
+      await handlePushFanout(
+        { eventId: "evt-native-app", event: messageEvent() },
+        { send: sender.send },
+      )
+      expect(sender.calls).toHaveLength(1)
+      expect(sender.calls[0].token.app).toBe("native")
+    } finally {
+      await sql`UPDATE kernel.push_tokens SET app = 'capacitor' WHERE org_id = ${ORG} AND user_id = ${BOB}`
+    }
   })
 
   it("does not send twice when the same event id is handled again", async () => {

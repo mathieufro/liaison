@@ -425,6 +425,9 @@ const SUITES: Record<string, { cmd: string[]; cwd: string; env?: Record<string, 
             // enforced in the bridge, framed image and link hosts included.
             "src/tests/integration/app-egress-grants.test.ts",
             "src/tests/oauth-redirect-base.test.ts",
+            // Every route the native apps call, against the real handlers, with
+            // the response contract checked on each answer.
+            "src/tests/native-contract-routes.test.ts",
             // Repo-wide grep: no agent-specific node templates or features.
             "src/tests/no-agent-specific-node.test.ts",
             // Every tool that hands the agent third-party text marks the turn,

@@ -102,6 +102,67 @@ describe("native:contract output", () => {
     expect(Object.keys(doc.paths["/api/push/tokens"].post.responses)).toContain("201")
     expect(doc.paths["/api/push/tokens"].delete.responses["204"].content).toBeUndefined()
     expect(doc.paths["/api/users/me"].get.security).toEqual([{ bearer: [] }])
-    expect(Object.keys(doc.paths).length).toBe(10)
+    // The signed-out phone's unregister takes the receipt credential, never a session.
+    expect(doc.paths["/api/push/unregister"].post.security).toEqual([{ receipt: [] }])
+    expect(doc.components.securitySchemes.receipt.scheme).toBe("bearer")
+    expect(Object.keys(doc.paths).length).toBe(new Set(list.routes.map((r) => r.path)).size)
+  })
+
+  test("a route with two success statuses lists both; meta is declared beside data", () => {
+    const doc = JSON.parse(rendered)
+    const dm = doc.paths["/api/threads/dm"].post.responses
+    expect(Object.keys(dm).sort()).toEqual(["200", "201", "default"])
+    const list = doc.paths["/api/threads"].get.responses["200"].content["application/json"].schema
+    expect(list.properties.meta.required).toEqual(["cursor", "hasMore"])
+  })
+
+  test("a declared refusal lists its status and its error codes (refresh: 409 REFRESH_RACE)", () => {
+    const doc = JSON.parse(rendered)
+    const refresh = doc.paths["/api/auth/refresh"].post.responses
+    expect(Object.keys(refresh).sort()).toEqual(["200", "409", "default"])
+    const schema = refresh["409"].content["application/json"].schema
+    expect(schema.properties.error.properties.code.enum).toEqual(["REFRESH_RACE"])
+    expect(schema.properties.error.required).toEqual(["message", "code"])
+  })
+
+  test("an event-stream route names its events and their data", () => {
+    const doc = JSON.parse(rendered)
+    const ok = doc.paths["/api/agent/turns/{turnId}/events"].get.responses["200"]
+    expect(Object.keys(ok.content)).toEqual(["text/event-stream"])
+    expect(Object.keys(ok["x-liaison-sse-events"]).sort()).toEqual([
+      "attached",
+      "done",
+      "error",
+      "restart",
+      "rewind",
+      "text-delta",
+    ])
+  })
+
+  test("publishes the realtime frames as x-liaison-ws components, unions by discriminator", () => {
+    const { schemas } = JSON.parse(rendered).components
+    expect(schemas.WsClientFrame["x-liaison-ws"]).toBe("client-to-server")
+    expect(schemas.WsServerFrame["x-liaison-ws"]).toBe("server-to-client")
+    expect(schemas.WsCloseCode["x-liaison-ws-names"].SESSION_INVALIDATED).toBe(4010)
+    const delta = schemas.WsAgentStreamEvent.oneOf.find(
+      (b: { properties: { action: { const: string } } }) => b.properties.action.const === "delta",
+    )
+    // D11: seq, or unsequenced: true on a frame Redis failed to record.
+    expect(delta.properties.data.required ?? []).not.toContain("seq")
+    expect(delta.properties.data.anyOf).toEqual([
+      { required: ["seq"] },
+      { required: ["unsequenced"] },
+    ])
+  })
+
+  test("publishes the native push payloads as x-liaison-push components", () => {
+    const { schemas } = JSON.parse(rendered).components
+    expect(schemas.NativePushFcmData["x-liaison-push"]).toBe("fcm")
+    expect(schemas.NativePushFcmData.required).toEqual(
+      expect.arrayContaining(["type", "deepLink", "badgeCount", "server", "group"]),
+    )
+    expect(schemas.NativePushFcmData.required).not.toContain("title")
+    expect(schemas.NativePushApns["x-liaison-push"]).toBe("apns")
+    expect(schemas.NativePushApns.properties.aps.required).toContain("category")
   })
 })

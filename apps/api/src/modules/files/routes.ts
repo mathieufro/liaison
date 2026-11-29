@@ -21,6 +21,11 @@ import {
   parseRangeHeader,
   toEncryptionMetadata,
 } from "~/modules/files/encryption-metadata"
+import {
+  confirmSchema,
+  uploadSessionSchema,
+  uploadUrlSchema,
+} from "~/modules/files/native-contract"
 import { inlineServedContentType, servedContentType } from "~/modules/files/served-content-type"
 import {
   authorizeUpload,
@@ -57,28 +62,6 @@ function fileError(err: FileServiceError): Response {
   const status = FILE_CODE_TO_STATUS[err.code] ?? 500
   return Response.json({ error: { message: err.message, code: err.code } }, { status })
 }
-
-const uploadUrlSchema = z.object({
-  app: z.string().min(1),
-  entityType: z.string().min(1),
-  entityId: z.string().min(1),
-  filename: z.string().min(1),
-  mimeType: z.string().min(1),
-  sizeBytes: z.number().int().nonnegative(),
-})
-
-const confirmSchema = z.object({
-  fileToken: z.string().min(1),
-  disposition: z.enum(["inline", "attachment"]).optional(),
-  contentId: z.string().nullish(),
-  ordinal: z.number().int().nonnegative().optional(),
-})
-
-const uploadSessionSchema = z.object({
-  targetApp: z.string().min(1),
-  targetEntityType: z.string().min(1),
-  targetEntityId: z.string().nullable().optional(),
-})
 
 const moveToParentSchema = z.object({
   sourceSessionId: z.string().min(1),

@@ -763,6 +763,8 @@ describe("thread routes", () => {
     expect(res.status).toBe(200)
     const body: any = await res.json()
     expect(Object.keys(body.data).sort()).toEqual([
+      // The discriminator of the two reads (member, preview), for the native contract.
+      "access",
       "agentCount",
       "agents",
       // A channel's topic and description are what a non-member reads to decide

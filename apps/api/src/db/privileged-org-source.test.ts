@@ -59,6 +59,9 @@ const REVIEWED: Record<string, string> = {
     "actor from extractRlsContext via ownedRoutine (owner + org check)",
   "apps/api/src/modules/agent/routines/routines-routes.ts#GET /:id/runs/:runId/messages":
     "actor from extractRlsContext via ownedRoutine (owner + org check)",
+  // A signed-out phone's unregister: the receipt credential is the authority.
+  "apps/api/src/modules/push/routes.ts#POST /unregister":
+    "org, user and device from the verified receipt credential's own row (verifyDeviceCredential); the delete filters all three",
   // The session's own org, checked to be a visitor demo org first.
   "apps/api/src/modules/demo/routes.ts#GET /budget":
     "org from requireVisitorOrg: c.get('orgId'), a 404 unless it is a visitor demo org",

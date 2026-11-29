@@ -357,6 +357,7 @@ kernel.notification_deliveries.device_id
 kernel.notification_deliveries.notification_id
 kernel.notification_deliveries.user_id
 kernel.notification_device_credentials.device_id
+kernel.notification_device_credentials.session_family_id
 kernel.notification_device_credentials.user_id
 kernel.notification_receipts.device_id
 kernel.notification_receipts.notification_id
@@ -374,6 +375,7 @@ kernel.org_transfer_ledger.transfer_id
 kernel.organizations.transfer_id
 kernel.password_resets.user_id
 kernel.product_attributes.updated_by
+kernel.push_tokens.session_family_id
 kernel.push_tokens.user_id
 kernel.reply_thread_followers.root_message_id
 kernel.reply_thread_followers.thread_id

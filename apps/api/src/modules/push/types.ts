@@ -107,6 +107,13 @@ export interface PushTokenRow {
    * prefix): a phone on one server has nothing to tell apart.
    */
   multiServer?: boolean
+  /**
+   * Which app holds the token (push_tokens.app). Absent is `capacitor`, the
+   * wrapped app, whose payloads never change. `native`: Android gets a
+   * data-only FCM message the app posts itself, iOS an APNs body with
+   * `aps.category` (push/native-contract.ts publishes both shapes).
+   */
+  app?: "capacitor" | "native"
 }
 
 /**

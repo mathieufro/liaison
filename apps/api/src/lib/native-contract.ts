@@ -39,14 +39,47 @@ export interface NativeRouteContract {
   /** A stable camelCase name the generated clients use for the call. */
   operationId: string
   summary: string
-  /** `bearer`: needs `Authorization: Bearer <access token>`. */
-  auth: "none" | "bearer"
+  /**
+   * `bearer`: needs `Authorization: Bearer <access token>`. `receipt`: needs
+   * `Authorization: Bearer <receipt credential>` (the `lnr_` device credential
+   * push registration answers), never a session.
+   */
+  auth: "none" | "bearer" | "receipt"
   /** The JSON body the route reads, when it reads one. */
   requestBody?: z.ZodType
-  /** The success status the route answers (default 200). */
-  status?: number
-  /** The schema of `data` in the `{data}` envelope; null when the answer has no body (204). */
+  /**
+   * The success status the route answers (default 200). A list when it answers
+   * more than one (`POST /api/threads/dm`: 201 created, 200 already there).
+   */
+  status?: number | readonly number[]
+  /**
+   * The schema of `data` in the `{data}` envelope; null when the answer has no
+   * JSON body (a 204, or a `text/event-stream` route that declares `events`).
+   */
   response: z.ZodType | null
+  /**
+   * The schema of `meta` in the envelope (a list's cursor), checked as strictly
+   * as `data`. Undeclared, any `meta` passes.
+   */
+  meta?: z.ZodType
+  /**
+   * A `text/event-stream` route: each SSE event name and the schema of its
+   * JSON `data` line. Checked per event in tests (`assertNativeStreamEvent`).
+   */
+  events?: Record<string, z.ZodType>
+  /**
+   * Refusals the apps act on, by status: the `error.code` values that status
+   * answers with (`409: ["REFRESH_RACE"]`: wait and retry with the same
+   * token). In tests, a declared status answered with another code is a
+   * contract violation. Undeclared statuses are checked against the envelope only.
+   */
+  errors?: Readonly<Record<number, readonly string[]>>
+}
+
+/** The statuses a contract declares for success. */
+export function declaredStatuses(contract: NativeRouteContract): number[] {
+  const s = contract.status ?? 200
+  return typeof s === "number" ? [s] : [...s]
 }
 
 const registry = new Map<string, NativeRouteContract>()
@@ -65,6 +98,31 @@ export function nativeRouteContract(method: string, path: string): NativeRouteCo
 
 export function nativeRouteContracts(): NativeRouteContract[] {
   return [...registry.values()]
+}
+
+/**
+ * A message shape the native apps receive outside an HTTP route (a push
+ * payload), published in the contract's `components.schemas` under `name`
+ * with `x-liaison-push: <transport>`. The builder's tests parse what it builds
+ * with the same schema, so the published shape and the sent one are one.
+ */
+export interface NativeMessageSchema {
+  name: string
+  transport: "apns" | "fcm"
+  description: string
+  schema: z.ZodType
+}
+
+const messageRegistry = new Map<string, NativeMessageSchema>()
+
+/** Registers a message schema. A second registration of the same name replaces the first. */
+export function registerNativeMessage(message: NativeMessageSchema): z.ZodType {
+  messageRegistry.set(message.name, message)
+  return message.schema
+}
+
+export function nativeMessageSchemas(): NativeMessageSchema[] {
+  return [...messageRegistry.values()]
 }
 
 /** A registered route answered something its contract does not allow. */
@@ -129,9 +187,9 @@ export function assertNativeResponse(
   const contract = nativeRouteContract(method, routePath)
   if (!contract || status < 200 || status > 299) return
   const route = keyOf(method, routePath)
-  const declared = contract.status ?? 200
-  if (status !== declared) {
-    throw new NativeContractViolation(route, [`status ${status}, declared ${declared}`])
+  const declared = declaredStatuses(contract)
+  if (!declared.includes(status)) {
+    throw new NativeContractViolation(route, [`status ${status}, declared ${declared.join("|")}`])
   }
   if (contract.response === null) {
     throw new NativeContractViolation(route, ["answered a body, declared none"])
@@ -139,9 +197,14 @@ export function assertNativeResponse(
   const wire: unknown = JSON.parse(JSON.stringify(body))
   const envelope = z.object({
     data: contract.response,
-    meta: z.record(z.string(), z.unknown()).optional(),
+    meta: contract.meta ? contract.meta.optional() : z.record(z.string(), z.unknown()).optional(),
   })
-  const result = envelope.safeParse(wire)
+  checkStrict(route, envelope, wire)
+}
+
+/** Parses `wire` with `schema`; throws on an issue or on a key the schema does not declare. */
+function checkStrict(route: string, schema: z.ZodType, wire: unknown): void {
+  const result = schema.safeParse(wire)
   if (!result.success) {
     throw new NativeContractViolation(
       route,
@@ -150,6 +213,63 @@ export function assertNativeResponse(
   }
   const extra = undeclaredKeys(wire, result.data)
   if (extra.length > 0) throw new NativeContractViolation(route, extra)
+}
+
+/**
+ * The error envelope every route answers a refusal with:
+ * `{ error: { message, code? } }`, nothing else at the top level. The error
+ * object may carry fields of its own (a 426's `minimum`, a 500's `ref`), which
+ * the apps read when they know them; `message` and `code` are the contract.
+ */
+export const nativeErrorEnvelopeSchema = z.object({
+  error: z.looseObject({
+    message: z.string(),
+    code: z.string().optional(),
+  }),
+})
+
+/**
+ * Checks one non-2xx answer of a registered route against the error envelope.
+ * `body` is the parsed JSON body, or undefined when the answer was not JSON.
+ * A route without a contract, or a 2xx answer, is not checked.
+ */
+export function assertNativeErrorResponse(
+  method: string,
+  routePath: string,
+  status: number,
+  body: unknown,
+): void {
+  if (status < 400 || !nativeRouteContract(method, routePath)) return
+  const route = keyOf(method, routePath)
+  if (body === undefined) {
+    throw new NativeContractViolation(route, [`status ${status} answered no JSON error envelope`])
+  }
+  checkStrict(route, nativeErrorEnvelopeSchema, body)
+  const codes = nativeRouteContract(method, routePath)?.errors?.[status]
+  const code = (body as { error: { code?: string } }).error.code
+  if (codes && (code === undefined || !codes.includes(code))) {
+    throw new NativeContractViolation(route, [
+      `status ${status} answered code ${code ?? "(none)"}, declared ${codes.join(", ")}`,
+    ])
+  }
+}
+
+/**
+ * Checks one event of a registered `text/event-stream` route: its name must be
+ * declared and its data must match that event's schema, strictly.
+ */
+export function assertNativeStreamEvent(
+  method: string,
+  routePath: string,
+  event: string,
+  data: unknown,
+): void {
+  const contract = nativeRouteContract(method, routePath)
+  if (!contract) return
+  const route = keyOf(method, routePath)
+  const schema = contract.events?.[event]
+  if (!schema) throw new NativeContractViolation(route, [`event "${event}" is not declared`])
+  checkStrict(`${route} event ${event}`, schema, JSON.parse(JSON.stringify(data)))
 }
 
 /**
@@ -181,9 +301,23 @@ export async function assertNativeHttpResponse(
   const contract = nativeRouteContract(method, routePath)
   if (!contract || res.status < 200 || res.status > 299) return
   const route = keyOf(method, routePath)
-  const declared = contract.status ?? 200
-  if (res.status !== declared) {
-    throw new NativeContractViolation(route, [`status ${res.status}, declared ${declared}`])
+  const declared = declaredStatuses(contract)
+  if (!declared.includes(res.status)) {
+    throw new NativeContractViolation(route, [
+      `status ${res.status}, declared ${declared.join(", ")}`,
+    ])
+  }
+  // An event-stream route answers its events, each checked as it is written
+  // (assertNativeStreamEvent); here only that it is a stream. Never read: the
+  // body is open-ended and reading a clone would hold the stream.
+  if (contract.events) {
+    const type = res.headers.get("content-type") ?? ""
+    if (!type.includes("text/event-stream")) {
+      throw new NativeContractViolation(route, [
+        `answered ${type || "no content type"}, declared an event stream`,
+      ])
+    }
+    return
   }
   const text = res.body === null ? "" : await res.clone().text()
   if (contract.response === null) {

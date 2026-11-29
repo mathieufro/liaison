@@ -5,6 +5,7 @@ import { createStore, produce } from "solid-js/store"
 import type { ApiClient } from "~/lib/api-client"
 import { isPendingSubtitle } from "~/lib/approval-summary-lines"
 import { onSessionTeardown } from "~/lib/session-lifecycle"
+import { approvalKindLabel } from "~/modules/approvals/approval-copy"
 import {
   decideApproval as decideApi,
   getApproval as getApi,
@@ -14,6 +15,7 @@ import {
 } from "~/modules/approvals/approvals-service"
 import type { DecisionLabel } from "~/modules/approvals/decision-queue"
 import { hasScope } from "~/modules/auth/auth-store"
+import { currentLocale, tNow } from "~/modules/i18n/i18n-context"
 import type { MailboxFulfilmentBody } from "~/modules/mailbox/approval-mail-fulfilment"
 
 // Lifecycle order — a row may only be replaced by an equal-or-later state, so a
@@ -347,9 +349,18 @@ function stepHashesFor(headId: string): Record<string, string> | undefined {
  * is shipped or bought yet" under "Approved"); its handle then.
  */
 export function decisionLabel(row: {
-  summary: { title: string; subtitle?: string | null }
+  summary: { title: string; subtitle?: string | null } | null
   handle?: string | null
+  toolName?: string | null
 }): DecisionLabel {
+  // A row stored without a summary (the column is nullable) is named by its
+  // action in words, as its card names it.
+  if (!row.summary) {
+    return {
+      title: approvalKindLabel(row.toolName, null, { t: tNow, locale: currentLocale() }),
+      detail: row.handle ?? null,
+    }
+  }
   const subtitle = row.summary.subtitle
   return {
     title: row.summary.title,
