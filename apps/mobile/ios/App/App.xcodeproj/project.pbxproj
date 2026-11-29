@@ -10,6 +10,7 @@
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
 		4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */ = {isa = PBXBuildFile; productRef = 4D22ABE82AF431CB00220026 /* CapApp-SPM */; };
 		5A1A5E110000000000000001 /* LiaisonShell in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1A5E110000000000000002 /* LiaisonShell */; };
+		5C411500000000000000A001 /* LiaisonCalls in Frameworks */ = {isa = PBXBuildFile; productRef = 5C411500000000000000A002 /* LiaisonCalls */; };
 		50379B232058CBB4000EE86E /* capacitor.config.json in Resources */ = {isa = PBXBuildFile; fileRef = 50379B222058CBB4000EE86E /* capacitor.config.json */; };
 		504EC3081FED79650016851F /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504EC3071FED79650016851F /* AppDelegate.swift */; };
 		504EC30D1FED79650016851F /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30B1FED79650016851F /* Main.storyboard */; };
@@ -81,6 +82,7 @@
 			files = (
 				4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */,
 				5A1A5E110000000000000001 /* LiaisonShell in Frameworks */,
+				5C411500000000000000A001 /* LiaisonCalls in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -166,6 +168,7 @@
 			packageProductDependencies = (
 				4D22ABE82AF431CB00220026 /* CapApp-SPM */,
 				5A1A5E110000000000000002 /* LiaisonShell */,
+				5C411500000000000000A002 /* LiaisonCalls */,
 			);
 			productName = App;
 			productReference = 504EC3041FED79650016851F /* App.app */;
@@ -220,6 +223,7 @@
 			packageReferences = (
 				D4C12C0A2AAA248700AAC8A2 /* XCLocalSwiftPackageReference "CapApp-SPM" */,
 				5A1A5E110000000000000003 /* XCLocalSwiftPackageReference "../LiaisonShell" */,
+				5C411500000000000000A003 /* XCLocalSwiftPackageReference "../LiaisonCalls" */,
 			);
 			productRefGroup = 504EC3051FED79650016851F /* Products */;
 			projectDirPath = "";
@@ -575,6 +579,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../LiaisonShell;
 		};
+		5C411500000000000000A003 /* XCLocalSwiftPackageReference "../LiaisonCalls" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../LiaisonCalls;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -587,6 +595,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 5A1A5E110000000000000003 /* XCLocalSwiftPackageReference "../LiaisonShell" */;
 			productName = LiaisonShell;
+		};
+		5C411500000000000000A002 /* LiaisonCalls */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5C411500000000000000A003 /* XCLocalSwiftPackageReference "../LiaisonCalls" */;
+			productName = LiaisonCalls;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

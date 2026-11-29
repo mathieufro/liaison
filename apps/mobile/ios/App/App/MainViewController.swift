@@ -1,4 +1,5 @@
 import Capacitor
+import LiaisonCalls
 import LiaisonShell
 import UIKit
 import WebKit
@@ -11,6 +12,7 @@ class MainViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
         bridge?.registerPluginInstance(LiaisonNativePlugin())
+        bridge?.registerPluginInstance(LiaisonCallsPlugin()) // SPIKE spike/ios-calls
         answerTheMainFrameOnly()
         paintBehindThePage()
         watchPageLoads()

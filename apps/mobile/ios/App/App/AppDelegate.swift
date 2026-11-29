@@ -1,6 +1,7 @@
 import UIKit
 import Capacitor
 import UserNotifications
+import LiaisonCalls
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -21,6 +22,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             }
         }
         #endif
+        // SPIKE (spike/ios-calls): PushKit must exist before any scene, so a VoIP
+        // push that relaunches a killed app is delivered.
+        CallsManager.shared.start(launchedInBackground: application.applicationState == .background)
         return true
     }
 

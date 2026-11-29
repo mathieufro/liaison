@@ -1,5 +1,6 @@
 import UIKit
 import Capacitor
+import LiaisonCalls
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
@@ -11,6 +12,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window?.rootViewController = MainViewController()
         window?.makeKeyAndVisible()
 
+        // SPIKE: a cold launch from `liaison://calls-spike?...` (QR code).
+        let spikeLinks = connectionOptions.urlContexts.filter { CallsManager.shared.handle(url: $0.url) }
+        _ = spikeLinks
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
 
         #if DEBUG
@@ -33,7 +37,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
-        SceneDelegateProxy.shared.scene(scene, openURLContexts: URLContexts)
+        let rest = URLContexts.filter { !CallsManager.shared.handle(url: $0.url) }
+        guard !rest.isEmpty else { return }
+        SceneDelegateProxy.shared.scene(scene, openURLContexts: rest)
     }
 
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
