@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Simulator builds: an unsigned build has no application-identifier, and the
+	     simulator then refuses every Keychain call of an app that names keychain
+	     groups. Device builds use the full file beside this one. -->
+	<key>aps-environment</key>
+	<string>development</string>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.sh.liaison.mobile</string>
+	</array>
+</dict>
+</plist>

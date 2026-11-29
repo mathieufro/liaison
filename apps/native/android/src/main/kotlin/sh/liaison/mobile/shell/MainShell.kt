@@ -1,0 +1,235 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+package sh.liaison.mobile.shell
+
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import sh.liaison.core.routing.RouteResult
+import sh.liaison.core.routing.Router
+import sh.liaison.mobile.R
+import sh.liaison.mobile.app.ListState
+import sh.liaison.mobile.app.MessageRow
+import sh.liaison.mobile.app.WorkspaceModel
+import sh.liaison.mobile.ui.AppIcons
+import sh.liaison.mobile.ui.AppTags
+import sh.liaison.mobile.you.YouScreen
+import sh.liaison.mobile.you.YouSectionScreen
+import sh.liaison.mobile.you.YouState
+
+/** Selects [tab]: its own back stack is kept and restored, Home stays at the bottom. */
+fun NavController.selectTab(tab: AppTab) {
+    navigate(tab.root) {
+        popUpTo(HomeRoute) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
+/** Opens a link's or push's [plan]: back to Home, then its routes in order (S18 back stack). */
+fun NavController.applyPlan(plan: NavPlan) {
+    popBackStack(HomeRoute, inclusive = false)
+    plan.routes.forEach { navigate(it) }
+}
+
+/** The thread or session the entry on screen shows, else null. */
+fun conversationOf(entry: NavBackStackEntry?): String? {
+    val d = entry?.destination ?: return null
+    return when {
+        d.hasRoute(ThreadRoute::class) -> entry.toRoute<ThreadRoute>().threadId
+        d.hasRoute(ElsewhereRoute::class) -> entry.toRoute<ElsewhereRoute>().takeIf { it.kind == "session" }?.id
+        else -> null
+    }
+}
+
+/** The tab the entry on screen belongs to. */
+fun tabOf(entry: NavBackStackEntry?): AppTab {
+    val d = entry?.destination ?: return AppTab.HOME
+    return when {
+        d.hasRoute(ThreadsRoute::class) || d.hasRoute(ThreadRoute::class) -> AppTab.THREADS
+        d.hasRoute(WorkRoute::class) -> AppTab.WORK
+        d.hasRoute(SearchRoute::class) -> AppTab.SEARCH
+        d.hasRoute(YouRoute::class) || d.hasRoute(YouSectionRoute::class) -> AppTab.YOU
+        d.hasRoute(ElsewhereRoute::class) -> entry.toRoute<ElsewhereRoute>().tab
+        else -> AppTab.HOME
+    }
+}
+
+private fun AppTab.icon(): ImageVector =
+    when (this) {
+        AppTab.HOME -> AppIcons.Home
+        AppTab.THREADS -> AppIcons.Chat
+        AppTab.WORK -> AppIcons.Work
+        AppTab.SEARCH -> AppIcons.Search
+        AppTab.YOU -> AppIcons.Person
+    }
+
+@Composable
+private fun AppTab.label(): String =
+    stringResource(
+        when (this) {
+            AppTab.HOME -> R.string.kernel_phoneTabHome
+            AppTab.THREADS -> R.string.kernel_threads
+            AppTab.WORK -> R.string.kernel_phoneTabWork
+            AppTab.SEARCH -> R.string.kernel_phoneTabSearch
+            AppTab.YOU -> R.string.kernel_phoneTabYou
+        },
+    )
+
+/**
+ * The tabs in the adaptive navigation suite: a bottom bar on phones, a rail on medium
+ * windows, a drawer on expanded ones (Material 3 adaptive).
+ */
+@Composable
+fun ShellFrame(selected: AppTab, onTab: (AppTab) -> Unit, content: @Composable () -> Unit) {
+    NavigationSuiteScaffold(
+        modifier = Modifier.testTag(AppTags.SHELL),
+        navigationSuiteItems = {
+            for (tab in AppTab.entries) {
+                item(
+                    selected = tab == selected,
+                    onClick = { onTab(tab) },
+                    icon = { Icon(tab.icon(), contentDescription = null) },
+                    label = { CappedFontScale { Text(tab.label(), maxLines = 1, softWrap = false) } },
+                    modifier = Modifier.testTag(AppTags.tab(tab.name.lowercase())),
+                )
+            }
+        },
+    ) { content() }
+}
+
+/**
+ * The tab labels follow the font size up to 1.3x: a five-item bar cannot fit a word at
+ * 2.0 without breaking it mid-word, and the screens' own text keeps the full scale.
+ */
+@Composable
+private fun CappedFontScale(content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    val capped = Density(density.density, density.fontScale.coerceAtMost(MAX_TAB_LABEL_SCALE))
+    CompositionLocalProvider(LocalDensity provides capped) { content() }
+}
+
+private const val MAX_TAB_LABEL_SCALE = 1.3f
+
+/** What the shell needs from outside the workspace (the platform's own state and actions). */
+class ShellActions(
+    val onAppLock: (Boolean) -> Unit,
+    val onSignOut: () -> Unit,
+    val onOpenSystemSettings: (String) -> Unit,
+)
+
+/** The signed-in app: tabs, one NavHost of typed routes, links and pushes landing with their back stack. */
+@Composable
+fun MainShell(
+    workspace: WorkspaceModel,
+    offline: Boolean,
+    navigation: RouteResult.Open?,
+    onNavigationHandled: () -> Unit,
+    you: YouState,
+    actions: ShellActions,
+    navController: NavHostController = rememberNavController(),
+    /** The thread or session on screen (null for any other), for the push foreground rule. */
+    onScreenShows: (String?) -> Unit = {},
+) {
+    val entry by navController.currentBackStackEntryAsState()
+    val showing = conversationOf(entry)
+    LaunchedEffect(showing) { onScreenShows(showing) }
+    DisposableEffect(Unit) { onDispose { onScreenShows(null) } }
+    LaunchedEffect(navigation) {
+        if (navigation != null) {
+            navController.applyPlan(Routes.plan(navigation))
+            onNavigationHandled()
+        }
+    }
+    ShellFrame(selected = tabOf(entry), onTab = navController::selectTab) {
+        ShellNavHost(navController, workspace, offline, you, actions)
+    }
+}
+
+@Composable
+fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, offline: Boolean, you: YouState, actions: ShellActions) {
+    val home by workspace.home.collectAsStateWithLifecycle()
+    val threads by workspace.threads.collectAsStateWithLifecycle()
+    NavHost(navController, startDestination = HomeRoute) {
+        composable<HomeRoute> {
+            HomeScreen(
+                state = home,
+                offline = offline,
+                onOpen = { row ->
+                    val d = row.destination
+                    navController.applyPlan(Routes.plan(RouteResult.Open(null, d, Router.backStackFor(d))))
+                },
+                onRetry = workspace::refreshHome,
+            )
+        }
+        composable<ThreadsRoute> {
+            ThreadsScreen(threads, null, null, offline, onOpen = { navController.navigate(ThreadRoute(it)) }, onRetry = workspace::refreshThreads, onBack = null)
+        }
+        composable<ThreadRoute> { e ->
+            val route = e.toRoute<ThreadRoute>()
+            val messages by produceState<ListState<MessageRow>>(ListState(), route.threadId) { value = workspace.messages(route.threadId) }
+            ThreadsScreen(
+                threads = threads,
+                selected = route.threadId,
+                messages = messages,
+                offline = offline,
+                onOpen = { navController.navigate(ThreadRoute(it)) { popUpTo(ThreadsRoute) } },
+                onRetry = workspace::refreshThreads,
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable<WorkRoute> { NotOnMobileYetScreen(stringResource(R.string.kernel_phoneTabWork), offline, AppTags.WORK, AppIcons.Work) }
+        composable<SearchRoute> { NotOnMobileYetScreen(stringResource(R.string.kernel_phoneTabSearch), offline, AppTags.SEARCH, AppIcons.Search) }
+        composable<ElsewhereRoute> { e ->
+            val route = e.toRoute<ElsewhereRoute>()
+            NotOnMobileYetScreen(
+                title = stringResource(R.string.native_shell_comingSoonTitle),
+                offline = offline,
+                testTag = "${AppTags.ELSEWHERE}.${route.kind}",
+                icon = route.tab.icon(),
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable<YouRoute> {
+            YouScreen(
+                state = you,
+                offline = offline,
+                onSection = { navController.navigate(YouSectionRoute(it)) },
+                onAppLock = actions.onAppLock,
+                onSignOut = actions.onSignOut,
+            )
+        }
+        composable<YouSectionRoute> { e ->
+            val route = e.toRoute<YouSectionRoute>()
+            YouSectionScreen(
+                section = route.section,
+                state = you,
+                offline = offline,
+                onBack = { navController.popBackStack() },
+                onAppLock = actions.onAppLock,
+                onOpenSystemSettings = actions.onOpenSystemSettings,
+            )
+        }
+    }
+}

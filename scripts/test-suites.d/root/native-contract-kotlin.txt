@@ -1,0 +1,2 @@
+# The native apps: the Kotlin contract model generator and its golden fixtures.
+scripts/native-contract-kotlin.test.ts

@@ -1,0 +1,374 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+import Foundation
+import Observation
+
+/// What the whole window shows.
+enum AppPhase: Equatable, Sendable {
+    case launching
+    /// Choosing a server and signing in.
+    case onboarding
+    /// The tabs of the current server.
+    case signedIn
+    /// 426 from the server: this app is too old for it (S10).
+    case clientUpdateRequired(minimum: String?)
+    /// The server predates native mode (S11): it needs an update.
+    case serverUpdateRequired(host: String)
+}
+
+/// A list screen's state: the rows shown, where they came from, and the last failure.
+struct ListState<Row: Sendable & Equatable>: Equatable {
+    var rows: [Row] = []
+    var fromCache = false
+    var loaded = false
+    var loading = false
+    var failure: CoreFailure?
+}
+
+/// A link that named another server, waiting for the user's confirm (S12).
+struct PendingServerSwitch: Equatable, Identifiable {
+    var id: String { target.origin }
+    let target: ServerAddress
+    let known: Bool
+    let then: LinkRoute.OpenTarget?
+}
+
+/// The app's state and its wiring to the core: one client per saved server, the current
+/// server's session, the tabs' navigation stacks, offline state and the realtime socket's
+/// lifecycle (open while active, closed after the app has stayed in the background).
+@Observable
+@MainActor
+final class AppModel {
+    let servers: ServerStore
+    let onboarding: OnboardingModel
+    let push: PushCoordinator
+
+    private(set) var phase: AppPhase = .launching
+    private(set) var isOffline = false
+    private(set) var current: ServerAddress?
+    private(set) var profile: Profile?
+    var selectedTab: AppTab = .home
+    /// Each tab's pushed screens (its root is the tab itself).
+    var paths: [AppTab: [AppDestination]] = [:]
+    var pendingServerSwitch: PendingServerSwitch?
+    private(set) var attention = ListState<AttentionRow>()
+    private(set) var threads = ListState<ThreadRow>()
+
+    /// How long the socket stays open once the app is in the background.
+    var backgroundCloseDelay: Duration = .seconds(30)
+    private var backgroundClose: Task<Void, Never>?
+    private var pendingLink: String?
+    /// A notification tap that came before the tabs (cold start, signed out): routed once
+    /// they show, against the servers signed in by then.
+    private var pendingPush: [String: String]?
+    /// Home's first fresh load on the current server happened (the push offer's moment).
+    private var homeSettled = false
+
+    init(servers: ServerStore, cloud: CloudSignIn, push: PushCoordinator? = nil) {
+        self.servers = servers
+        self.push = push ?? PushCoordinator(
+            system: NoPushSystem(), receipts: NoReceiptCredentials(), defaults: AppModel.scratchDefaults())
+        onboarding = OnboardingModel(servers: servers, cloud: cloud)
+        onboarding.onSignedIn = { [weak self] address in self?.didSignIn(on: address) }
+        onboarding.onGate = { [weak self] failure, address in self?.applyGate(failure, host: address?.host) ?? false }
+        onboarding.onCancel = { [weak self] in self?.returnToApp() }
+        self.push.signedInClients = { [weak self] in
+            guard let self else { return [] }
+            return self.signedInServers.map(self.servers.client(for:))
+        }
+    }
+
+    /// Throwaway preferences for a model built without push (tests, previews).
+    private static func scratchDefaults() -> UserDefaults {
+        let name = "liaison.nopush.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name) ?? .standard
+        defaults.removePersistentDomain(forName: name)
+        return defaults
+    }
+
+    /// The current server's client, when there is one.
+    var client: ServerClient? { current.map(servers.client(for:)) }
+
+    /// Servers this device holds a session for.
+    var signedInServers: [ServerAddress] { servers.servers.filter { servers.client(for: $0).hasSession } }
+
+    // ---- launch, sign-in, sign-out -------------------------------------------------
+
+    func start() {
+        guard phase == .launching else { return }
+        if let address = servers.current, servers.client(for: address).hasSession {
+            push.noteSignedIn()
+            enter(address)
+        } else {
+            onboarding.reset(for: servers.current)
+            onboarding.canCancel = false
+            phase = .onboarding
+        }
+        let signedIn = phase == .signedIn
+        Task { await push.appStarted(signedIn: signedIn) }
+        flushPendingPush()
+    }
+
+    private func didSignIn(on address: ServerAddress) {
+        servers.add(address, name: nil)
+        push.noteSignedIn()
+        enter(address)
+        Task { await push.didSignIn() }
+        if let link = pendingLink {
+            pendingLink = nil
+            open(link: link)
+        }
+        flushPendingPush()
+    }
+
+    private func flushPendingPush() {
+        guard phase == .signedIn, let payload = pendingPush else { return }
+        pendingPush = nil
+        openPush(payload)
+    }
+
+    /// Shows `address`'s tabs: cached rows at once, then the profile and fresh lists.
+    private func enter(_ address: ServerAddress) {
+        current = address
+        servers.setCurrent(address)
+        let client = servers.client(for: address)
+        client.onSessionEnded = { [weak self, weak client] in
+            guard let self, let client else { return }
+            let remaining = self.signedInServers.count
+            Task { await self.push.didSignOut(of: client.address, remaining: remaining) }
+            guard self.current == client.address else { return }
+            self.leaveToSignIn()
+        }
+        profile = client.cachedProfile()
+        attention = ListState()
+        threads = ListState()
+        if let cached = client.cachedAttention() { attention = ListState(rows: cached.rows, fromCache: true, loaded: true) }
+        if let cached = client.cachedThreads() { threads = ListState(rows: cached.rows, fromCache: true, loaded: true) }
+        paths = [:]
+        selectedTab = .home
+        homeSettled = false
+        push.cancelOffer()
+        phase = .signedIn
+        Task { await refreshAll() }
+    }
+
+    func refreshAll() async {
+        guard let client, phase == .signedIn else { return }
+        do {
+            profile = try await client.loadProfile()
+            markOnline()
+            client.openRealtime()
+        } catch {
+            if handle(error) { return }
+        }
+        await refreshHome()
+        await refreshThreads()
+    }
+
+    func refreshHome() async {
+        guard let client, phase == .signedIn else { return }
+        attention.loading = true
+        defer { attention.loading = false }
+        do {
+            let fresh = try await client.fetchAttention()
+            attention = ListState(rows: fresh.rows, fromCache: false, loaded: true)
+            markOnline()
+            if !homeSettled {
+                homeSettled = true
+                push.homeSettled(offline: isOffline)
+            }
+        } catch {
+            attention.failure = error
+            attention.loaded = true
+            _ = handle(error)
+        }
+    }
+
+    func refreshThreads() async {
+        guard let client, phase == .signedIn else { return }
+        threads.loading = true
+        defer { threads.loading = false }
+        do {
+            let fresh = try await client.fetchThreads()
+            threads = ListState(rows: fresh.rows, fromCache: false, loaded: true)
+            markOnline()
+        } catch {
+            threads.failure = error
+            threads.loaded = true
+            _ = handle(error)
+        }
+    }
+
+    /// You > Sign out: the server revokes the session, the tokens go, and sign-in shows.
+    func signOut() async {
+        guard let client else { return }
+        await client.signOut()
+        await push.didSignOut(of: client.address, remaining: signedInServers.count)
+        leaveToSignIn()
+    }
+
+    private func leaveToSignIn() {
+        client?.closeRealtime()
+        push.cancelOffer()
+        profile = nil
+        attention = ListState()
+        threads = ListState()
+        paths = [:]
+        onboarding.reset(for: current)
+        onboarding.canCancel = !signedInServers.isEmpty
+        phase = .onboarding
+    }
+
+    /// Back from onboarding to the server the app was signed in to.
+    private func returnToApp() {
+        if let address = current, servers.client(for: address).hasSession {
+            enter(address)
+        } else if let other = signedInServers.first {
+            enter(other)
+        }
+    }
+
+    /// "This server needs an update": choose another server.
+    func chooseAnotherServer() {
+        onboarding.reset(for: nil)
+        onboarding.canCancel = !signedInServers.isEmpty
+        phase = .onboarding
+    }
+
+    // ---- failures ------------------------------------------------------------------
+
+    /// The app-wide answers to a failure; true when it took over the window.
+    @discardableResult
+    func handle(_ failure: CoreFailure) -> Bool {
+        switch failure {
+        case .offline:
+            isOffline = true
+            return false
+        case .signedOut:
+            leaveToSignIn()
+            return true
+        default:
+            return applyGate(failure, host: current?.host)
+        }
+    }
+
+    private func applyGate(_ failure: CoreFailure, host: String?) -> Bool {
+        switch failure {
+        case .clientUpdateRequired(let minimum):
+            client?.closeRealtime()
+            phase = .clientUpdateRequired(minimum: minimum)
+            return true
+        case .serverUpdateRequired:
+            phase = .serverUpdateRequired(host: host ?? "")
+            return true
+        case .offline:
+            isOffline = true
+            return false
+        default:
+            return false
+        }
+    }
+
+    // ---- network and lifecycle -----------------------------------------------------
+
+    /// The device's network changed (NWPathMonitor).
+    func setOnline(_ online: Bool) {
+        for address in servers.servers { servers.client(for: address).setOnline(online) }
+        if online {
+            let wasOffline = isOffline
+            isOffline = false
+            if wasOffline, phase == .signedIn { Task { await refreshAll() } }
+        } else {
+            isOffline = true
+        }
+    }
+
+    private func markOnline() { isOffline = false }
+
+    /// The scene became active or went to the background.
+    func scenePhaseChanged(active: Bool) {
+        if active {
+            backgroundClose?.cancel()
+            backgroundClose = nil
+            if phase == .signedIn { client?.openRealtime() }
+        } else {
+            backgroundClose?.cancel()
+            let delay = backgroundCloseDelay
+            backgroundClose = Task { [weak self] in
+                try? await Task.sleep(for: delay)
+                guard !Task.isCancelled else { return }
+                self?.client?.closeRealtime()
+            }
+        }
+    }
+
+    // ---- links and pushes ----------------------------------------------------------
+
+    /// A universal link, a `liaison://` link or a notification's deep link.
+    func open(link: String) {
+        let route = CoreRouting.route(link: link, current: current, signedIn: signedInServers)
+        apply(route, link: link)
+    }
+
+    /// A notification tap (its userInfo as strings). Before the tabs show (a cold start
+    /// still deciding, or signed out), it waits for them.
+    func openPush(_ payload: [String: String]) {
+        guard phase == .signedIn else {
+            pendingPush = payload
+            return
+        }
+        apply(CoreRouting.routePush(payload, current: current, signedIn: signedInServers), link: nil)
+    }
+
+    private func apply(_ route: LinkRoute, link: String?) {
+        switch route {
+        case .ignored:
+            return
+        case .open(let server, let tab, let path, let switches):
+            if phase != .signedIn {
+                pendingLink = link
+                return
+            }
+            if switches, let server, server != current { enter(server) }
+            show(tab: tab, path: path)
+        case .confirmServer(let target, let known, let then):
+            pendingServerSwitch = PendingServerSwitch(target: target, known: known, then: then)
+        }
+    }
+
+    private func show(tab: AppTab, path: [AppDestination]) {
+        selectedTab = tab
+        paths[tab] = path
+    }
+
+    /// The confirm screen's Connect: a known server opens; an unknown one goes to sign-in.
+    func confirmServerSwitch() {
+        guard let pending = pendingServerSwitch else { return }
+        pendingServerSwitch = nil
+        if pending.known, servers.client(for: pending.target).hasSession {
+            enter(pending.target)
+            if let then = pending.then { show(tab: then.tab, path: then.path) }
+        } else {
+            onboarding.canCancel = phase == .signedIn
+            phase = .onboarding
+            onboarding.beginSelfHosted(pending.target)
+        }
+    }
+
+    func cancelServerSwitch() { pendingServerSwitch = nil }
+
+    /// The conversation or node session on screen, for the foreground push rule: the
+    /// selected tab's top screen, on the current server.
+    var conversationOnScreen: PushPresentation.OnScreen? {
+        guard phase == .signedIn, let origin = current?.origin else { return nil }
+        switch path(for: selectedTab).last {
+        case .thread(let id, _, _): return .init(origin: origin, id: id)
+        case .session(let id): return .init(origin: origin, id: id)
+        default: return nil
+        }
+    }
+
+    /// The binding a tab's NavigationStack drives.
+    func path(for tab: AppTab) -> [AppDestination] { paths[tab] ?? [] }
+
+    func setPath(_ path: [AppDestination], for tab: AppTab) { paths[tab] = path }
+}

@@ -143,6 +143,9 @@ jobs:
           bun run scripts/native-toolchain-check.ts
       - name: SPDX headers
         run: bun run check:spdx
+      # The native apps' contract and the Kotlin models generated from it.
+      - name: Native contract in sync
+        run: bun run native:contract:check && bun run native:contract:kotlin:check
       # Commits on main are authored by people: no AI co-author trailer or
       # "Generated with" footer in the PR's commits, title or body (a squash
       # merge copies every commit's trailers, and GitHub lists each co-author as
@@ -414,8 +417,10 @@ jobs:
         run: bunx --bun vitest run --shard=${{ matrix.part }}/${{ needs.scope.outputs.web_of }}
 
   # The native apps on Linux: the shared Kotlin core's JVM tests, the Android
-  # app's unit tests, Android lint and a debug build. No emulator: UI tests run
-  # nightly or by hand. Budget 20 minutes in the merge group.
+  # app's unit tests, its Roborazzi screenshot goldens, Android lint and a debug
+  # build. No google-services.json here, so the build has push off. No
+  # emulator: UI tests run nightly or by hand. Budget 20 minutes in the merge
+  # group.
   native-jvm:
     needs: scope
     if: needs.scope.outputs.native == 'true'
@@ -448,8 +453,8 @@ jobs:
         run: |
           [ -d "${ANDROID_HOME:-}" ] || { echo "::error::ANDROID_HOME is not set on this image"; exit 1; }
           echo "ANDROID_HOME=$ANDROID_HOME"
-      - name: Core JVM tests, Android unit tests, lint, debug build
-        run: apps/native/gradlew -p apps/native core:jvmTest android:testDebugUnitTest android:lintDebug android:assembleDebug
+      - name: Core JVM tests, Android unit tests, screenshot goldens, lint, debug build
+        run: apps/native/gradlew -p apps/native core:jvmTest android:testDebugUnitTest android:verifyRoborazziDebug android:lintDebug android:assembleDebug
       - name: Keep the test and lint reports
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -461,7 +466,11 @@ jobs:
 
   # The iOS app on a hosted Mac: its XCTests on a simulator, which compiles the
   # shared core through Gradle (the Xcode build phase runs
-  # :core:embedAndSignAppleFrameworkForXcode). Unsigned. Budget 30 minutes.
+  # :core:embedAndSignAppleFrameworkForXcode). Ad-hoc signed ("Sign to Run
+  # Locally", no team), as a local simulator build is: an unsigned build has no
+  # keychain access group, so the Keychain-backed tests would fail with -34018.
+  # The scheme `Liaison` runs the unit tests only; the UI tests have their own
+  # scheme (LiaisonUITests) and do not run here. Budget 30 minutes.
   native-ios:
     needs: scope
     if: needs.scope.outputs.native == 'true'
@@ -562,7 +571,10 @@ jobs:
             -destination "id=$UDID" \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             -resultBundlePath "$RUNNER_TEMP/native-ios.xcresult" \
-            CODE_SIGNING_ALLOWED=NO
+            CODE_SIGN_IDENTITY=- \
+            CODE_SIGNING_REQUIRED=YES \
+            CODE_SIGNING_ALLOWED=YES \
+            DEVELOPMENT_TEAM=""
       - name: Keep the test results
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

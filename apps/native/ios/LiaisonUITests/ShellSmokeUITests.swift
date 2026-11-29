@@ -1,0 +1,137 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+import XCTest
+
+/// Smoke over the real UI on the stand-in core (`-LiaisonStub`, Debug builds): launch,
+/// onboarding, the self-hosted path and a password sign-in, the tabs.
+/// Not part of the `Liaison` scheme's tests (the merge queue never runs simulator UI
+/// tests, S8): run with the `LiaisonUITests` scheme.
+final class ShellSmokeUITests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    private func launch(_ extra: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-LiaisonStub", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + extra
+        app.launch()
+        return app
+    }
+
+    func testLaunchShowsCloudEmailFirstWithSelfHostedOneTapAway() {
+        let app = launch()
+        XCTAssertTrue(app.otherElements["onboarding-cloud"].waitForExistence(timeout: 10) || app.scrollViews["onboarding-cloud"].exists)
+        XCTAssertTrue(app.textFields["onboarding-email"].exists)
+        XCTAssertTrue(app.buttons["onboarding-use-password"].exists, "password is one tap away")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "identifier CONTAINS[c] 'create'")).firstMatch.exists)
+        app.buttons["onboarding-self-hosted"].tap()
+        XCTAssertTrue(app.textFields["onboarding-address-input"].waitForExistence(timeout: 5))
+    }
+
+    func testSelfHostedPasswordSignInOpensTheTabs() {
+        let app = launch()
+        app.buttons["onboarding-self-hosted"].tap()
+        let address = app.textFields["onboarding-address-input"]
+        XCTAssertTrue(address.waitForExistence(timeout: 5))
+        address.tap()
+        address.typeText("stub.liaison.test")
+        app.buttons["onboarding-connect"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["onboarding-server-host"].waitForExistence(timeout: 5))
+        app.buttons["onboarding-use-password"].tap()
+        let email = app.textFields["onboarding-email"]
+        XCTAssertTrue(email.waitForExistence(timeout: 5))
+        email.tap()
+        email.typeText("elodie@resonantaudiolabs.example")
+        let password = app.secureTextFields["onboarding-password-input"]
+        password.tap()
+        password.typeText("QaPass1!")
+        app.buttons["onboarding-sign-in-password"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["home-list"].waitForExistence(timeout: 10))
+        app.tabBars.buttons["You"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["profile-header"].waitForExistence(timeout: 5))
+    }
+
+    func testInvalidAddressSaysSo() {
+        let app = launch()
+        app.buttons["onboarding-self-hosted"].tap()
+        let address = app.textFields["onboarding-address-input"]
+        XCTAssertTrue(address.waitForExistence(timeout: 5))
+        address.tap()
+        address.typeText("not a url")
+        app.buttons["onboarding-connect"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["onboarding-notice"].waitForExistence(timeout: 5))
+    }
+}
+
+/// The evidence screenshots (S20): written when LIAISON_SCREENSHOT_DIR is set
+/// (`TEST_RUNNER_LIAISON_SCREENSHOT_DIR=<dir> xcodebuild test -scheme LiaisonUITests ...`).
+final class ShellScreenshotUITests: XCTestCase {
+    private var dir: URL? {
+        ProcessInfo.processInfo.environment["LIAISON_SCREENSHOT_DIR"].map { URL(fileURLWithPath: $0) }
+    }
+
+    private func save(_ name: String) {
+        let shot = XCUIScreen.main.screenshot()
+        let attachment = XCTAttachment(screenshot: shot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        guard let dir else { return }
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try? shot.pngRepresentation.write(to: dir.appendingPathComponent("\(name).png"))
+    }
+
+    private func launch(_ extra: [String], dark: Bool = false) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-LiaisonStub", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + extra + (dark ? ["-LiaisonStubDark"] : [])
+        app.launch()
+        return app
+    }
+
+    func testCaptureOnboardingScreens() throws {
+        try XCTSkipIf(dir == nil, "LIAISON_SCREENSHOT_DIR not set")
+        for dark in [false, true] {
+            let suffix = dark ? "dark" : "light"
+            let app = launch([], dark: dark)
+            XCTAssertTrue(app.textFields["onboarding-email"].waitForExistence(timeout: 10))
+            save("onboarding-cloud-\(suffix)")
+            if dark { app.terminate(); continue }
+            app.buttons["onboarding-self-hosted"].tap()
+            let address = app.textFields["onboarding-address-input"]
+            XCTAssertTrue(address.waitForExistence(timeout: 5))
+            address.tap()
+            address.typeText("stub.liaison.test")
+            save("onboarding-self-hosted-\(suffix)")
+            app.buttons["onboarding-connect"].tap()
+            let email = app.textFields["onboarding-email"]
+            XCTAssertTrue(email.waitForExistence(timeout: 5))
+            email.tap()
+            email.typeText("elodie@resonantaudiolabs.example")
+            app.buttons["onboarding-send-code"].tap()
+            XCTAssertTrue(app.textFields["onboarding-code-input"].waitForExistence(timeout: 5))
+            save("sign-in-code-\(suffix)")
+            app.terminate()
+        }
+    }
+
+    func testCaptureSignedInScreens() throws {
+        try XCTSkipIf(dir == nil, "LIAISON_SCREENSHOT_DIR not set")
+        for dark in [false, true] {
+            let suffix = dark ? "dark" : "light"
+            let app = launch(["-LiaisonStubSignedIn"], dark: dark)
+            XCTAssertTrue(app.descendants(matching: .any)["attention-a1"].waitForExistence(timeout: 10))
+            save("home-\(suffix)")
+            app.tabBars.buttons["Threads"].tap()
+            XCTAssertTrue(app.descendants(matching: .any)["thread-t1"].waitForExistence(timeout: 5))
+            save("threads-\(suffix)")
+            app.tabBars.buttons["You"].tap()
+            XCTAssertTrue(app.descendants(matching: .any)["profile-header"].waitForExistence(timeout: 5))
+            save("you-\(suffix)")
+            app.terminate()
+        }
+        let offline = launch(["-LiaisonStubSignedIn", "-LiaisonStubOffline"])
+        XCTAssertTrue(offline.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Offline.'")).firstMatch.waitForExistence(timeout: 10)
+            || offline.descendants(matching: .any)["offline-banner"].exists)
+        save("home-offline-light")
+        offline.terminate()
+    }
+}

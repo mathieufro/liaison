@@ -1,0 +1,90 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+package sh.liaison.mobile.designsystem
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.toShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import sh.liaison.mobile.R
+
+enum class AvatarKind { Person, Agent }
+
+/**
+ * A person or an agent. People are circles; agents wear the expressive
+ * nine-sided cookie, so "{User}'s agent" never reads as the person
+ * themselves. TalkBack reads the name (agents: "<name>, agent").
+ * Initials are sized in dp: the avatar is a fixed-size glyph, not text.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun Avatar(
+    name: String,
+    modifier: Modifier = Modifier,
+    kind: AvatarKind = AvatarKind.Person,
+    image: Painter? = null,
+    size: Dp = 40.dp,
+    testTag: String = KitTags.AVATAR,
+) {
+    val shape = if (kind == AvatarKind.Agent) MaterialShapes.Cookie9Sided.toShape() else CircleShape
+    val label = if (kind == AvatarKind.Agent) stringResource(R.string.native_kit_agentAvatarLabel, name) else name
+    val container = if (kind == AvatarKind.Agent) {
+        MaterialTheme.colorScheme.tertiaryContainer
+    } else {
+        MaterialTheme.colorScheme.primaryContainer
+    }
+    val content = if (kind == AvatarKind.Agent) {
+        MaterialTheme.colorScheme.onTertiaryContainer
+    } else {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    }
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(shape)
+            .background(container)
+            .testTag(testTag)
+            .clearAndSetSemantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (image != null) {
+            Image(image, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(size))
+        } else {
+            // Fixed glyph size: initials scale with the avatar, not the font size.
+            val glyph = with(LocalDensity.current) { (size * 0.4f).toSp() }
+            Text(
+                initials(name),
+                color = content,
+                style = MaterialTheme.typography.titleMedium.copy(fontSize = glyph, lineHeight = glyph),
+            )
+        }
+    }
+}
+
+/** Up to two initials, from the first and last words of a display name. */
+internal fun initials(name: String): String {
+    val words = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+    return when {
+        words.isEmpty() -> ""
+        words.size == 1 -> words[0].take(1).uppercase()
+        else -> (words.first().take(1) + words.last().take(1)).uppercase()
+    }
+}

@@ -15,17 +15,50 @@
     "cloudDeepLinkConfirm": "Connect to this Liaison Cloud workspace?",
     "cloudForgot": "Forgot it? Email me my workspaces",
     "cloudSelfHosted": "Use a self-hosted server",
-    "useCloud": "Use Liaison Cloud"
+    "useCloud": "Use Liaison Cloud",
+    "cloudEmailHelper": "Enter your work email. We send you a code, then you choose your workspace.",
+    "emailInvalid": "Enter a valid email address.",
+    "tooManyAttempts": "Too many attempts. Wait a moment, then try again.",
+    "cloudUnavailable": "Liaison Cloud sign-in did not work. Try again, or use a self-hosted server.",
+    "cloudPickTitle": "Choose a workspace",
+    "cloudPickMessage": "Your email belongs to more than one workspace.",
+    "addressPlaceholder": "liaison.example.com",
+    "changeServer": "Use another server",
+    "codePlaceholder": "123456",
+    "notCloudHint": "This is not a Liaison Cloud address. Connect only if you trust it.",
+    "confirmAccountTitle": "Sign in to {{workspace}}?",
+    "confirmAccountMessage": "You will be signed in as {{email}}."
   },
   "push": {
-    "noticeFallback": "New message"
+    "noticeFallback": "New message",
+    "offerTitle": "Turn on notifications",
+    "offerBody": "Liaison tells you when someone mentions you, writes to you or waits for your approval. You can turn this off at any time.",
+    "offerAllow": "Turn on",
+    "offerLater": "Not now",
+    "redactedMention": "You were mentioned",
+    "redactedDm": "You have a new message",
+    "redactedApproval": "An approval is waiting for you",
+    "redactedAttention": "Something needs your attention",
+    "redactedSession": "A session needs you",
+    "android": {
+      "channelMessages": "Messages",
+      "channelMentions": "Mentions",
+      "channelApprovals": "Approvals",
+      "channelOther": "Other activity",
+      "redactedDm": "New message",
+      "redactedMention": "You were mentioned",
+      "redactedApproval": "An approval is waiting for you",
+      "redactedAttention": "Something needs your attention",
+      "redactedSession": "A session needs you"
+    }
   },
   "update": {
     "requiredTitle": "Update required",
     "requiredBody": "This version of the app is no longer supported by your workspace. Update Liaison to continue.",
     "requiredAction": "Update",
     "serverTitle": "This server needs an update",
-    "serverBody": "{{host}} runs a version of Liaison this app cannot use yet. Ask the person who manages the server to update it."
+    "serverBody": "{{host}} runs a version of Liaison this app cannot use yet. Ask the person who manages the server to update it.",
+    "chooseServer": "Use another server"
   },
   "permissions": {
     "faceId": "Liaison uses Face ID only if you turn on the app lock, to unlock the app.",
@@ -37,5 +70,107 @@
   "home": {
     "title": "Liaison",
     "coreVersion": "Core {{version}}"
+  },
+  "kit": {
+    "unread": "Unread",
+    "badgeCount_one": "{{count}} new item",
+    "badgeCount_other": "{{count}} new items",
+    "offline": "Offline. You are seeing what is saved on this device.",
+    "retry": "Try again",
+    "approve": "Approve",
+    "deny": "Deny",
+    "edit": "Edit",
+    "denyConfirmTitle": "Deny this request?",
+    "denyConfirmMessage": "The agent will not carry it out.",
+    "cancel": "Cancel",
+    "toolRunning": "Running",
+    "toolSucceeded": "Done",
+    "toolFailed": "Failed",
+    "toolInput": "Input",
+    "toolResult": "Result",
+    "showDetails": "Show details",
+    "hideDetails": "Hide details",
+    "thinking": "Thinking",
+    "reasoning": "Reasoning",
+    "agentBadge": "Agent",
+    "agentAvatarLabel": "{{name}}, agent",
+    "dismiss": "Dismiss",
+    "composerPlaceholder": "Message",
+    "send": "Send",
+    "attach": "Add attachment"
+  },
+  "shell": {
+    "you": "You",
+    "destinationTitle": "Opens in a coming version",
+    "destinationMessage": "This screen arrives in a coming version of the app. Meanwhile, open it in Liaison on the web.",
+    "loadFailed": "This did not load",
+    "homeEmpty": "Nothing needs your attention right now.",
+    "threadsEmptyTitle": "No conversations yet",
+    "threadsEmpty": "Conversations with your team and your agents show here.",
+    "workTitle": "Work arrives soon",
+    "workMessage": "Tickets, mail, projects and calendar arrive in a coming version of the app.",
+    "searchTitle": "Search arrives soon",
+    "searchMessage": "Searching your whole workspace arrives in a coming version of the app.",
+    "comingSoonTitle": "Not on mobile yet",
+    "comingSoonBody": "Open this in Liaison on the web or in the desktop app for now.",
+    "untitledThread": "Conversation",
+    "splitHomeTitle": "Choose an item",
+    "splitThreadsTitle": "Choose a conversation"
+  },
+  "settings": {
+    "about": "About",
+    "appLock": "App lock",
+    "appLockFooter": "When it is on, Liaison asks for Face ID or your passcode each time you come back to it.",
+    "signOutTitle": "Sign out?",
+    "signOutMessage": "You will be signed out of {{host}} on this device.",
+    "notificationsStatus": "Notifications",
+    "notificationsOn": "On",
+    "notificationsOff": "Off",
+    "notificationsNotAsked": "Not set up yet",
+    "openSystemSettings": "Open Settings",
+    "notificationsFooter": "Which notifications Liaison may show is set in the Settings app.",
+    "appVersion": "App version",
+    "coreVersion": "Core version",
+    "server": "Server"
+  },
+  "appLock": {
+    "reason": "Unlock Liaison"
+  },
+  "signIn": {
+    "cloudUnreachable": "Liaison Cloud is unreachable. You can still use a self-hosted server.",
+    "chooseWorkspace": "Choose a workspace",
+    "chooseWorkspaceHint": "{{email}} is in several workspaces.",
+    "createWorkspace": "Create a workspace",
+    "notCloudHint": "This is not a Liaison Cloud address. Connect only if you trust this server.",
+    "invalidEmail": "Enter a valid email address.",
+    "addressLabel": "Server address"
+  },
+  "signup": {
+    "company": "Company",
+    "intro": "Your workspace is created once you activate it from the email we send you.",
+    "waitingTitle": "Check your email",
+    "waitingBody": "We've emailed you how to activate your workspace.",
+    "resend": "Resend the email",
+    "resent": "We sent the email again.",
+    "expiredTitle": "This signup has expired",
+    "expiredBody": "Signups that are not activated within 14 days are removed. You can start again.",
+    "startAgain": "Start again"
+  },
+  "you": {
+    "appLock": "App lock",
+    "appLockHint": "Ask for your fingerprint, face or screen lock when Liaison opens.",
+    "appLockUnavailable": "Set up a screen lock on this device to use the app lock.",
+    "languageBody": "Liaison follows the language of this device. You can choose another one for Liaison in the system settings.",
+    "about": "About",
+    "appVersion": "App {{version}}",
+    "openSystemSettings": "Open system settings",
+    "notificationsOn": "Notifications are on for this device.",
+    "notificationsOff": "Notifications are off for this device. Turn them on in the system settings.",
+    "twoFactorOff": "Two-factor authentication is off. You can turn it on in Liaison on the web.",
+    "signOutTitle": "Log out of {{host}}?",
+    "signOutBody": "This device forgets your session on this server. Your data stays on the server."
+  },
+  "lock": {
+    "promptTitle": "Unlock Liaison"
   }
 }

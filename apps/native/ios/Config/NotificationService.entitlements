@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- The App Group the app shares (queued receipts), and ONLY the shared keychain group:
+	     the receipt credentials. Never the app's own group, so the extension cannot read a
+	     refresh token. -->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.sh.liaison.mobile</string>
+	</array>
+	<key>keychain-access-groups</key>
+	<array>
+		<string>$(AppIdentifierPrefix)sh.liaison.mobile.shared</string>
+	</array>
+</dict>
+</plist>

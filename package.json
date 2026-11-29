@@ -36,6 +36,8 @@
     "i18n:fr:check": "bun run scripts/i18n-gen-fr.ts --check",
     "native:contract": "bun run scripts/native-contract.ts",
     "native:contract:check": "bun run scripts/native-contract.ts --check",
+    "native:contract:kotlin": "bun run scripts/native-contract-kotlin.ts",
+    "native:contract:kotlin:check": "bun run scripts/native-contract-kotlin.ts --check",
     "native:i18n": "bun run scripts/native-i18n.ts",
     "native:i18n:check": "bun run scripts/native-i18n.ts --check",
     "typecheck": "bun run scripts/with-test-lock.ts --slot-only -- bun run typecheck:in-slot",

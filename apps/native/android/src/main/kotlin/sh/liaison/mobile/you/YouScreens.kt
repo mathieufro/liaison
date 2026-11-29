@@ -1,0 +1,208 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+package sh.liaison.mobile.you
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import sh.liaison.mobile.R
+import sh.liaison.mobile.app.ProfileSummary
+import sh.liaison.mobile.designsystem.Avatar
+import sh.liaison.mobile.designsystem.SecondaryButton
+import sh.liaison.mobile.shell.TabPage
+import sh.liaison.mobile.shell.YouSectionRoute
+import sh.liaison.mobile.ui.AppIcons
+import sh.liaison.mobile.ui.AppTags
+import sh.liaison.mobile.ui.BodyText
+
+/** What the You screens show. */
+data class YouState(
+    val profile: ProfileSummary?,
+    val host: String,
+    val appLockAvailable: Boolean,
+    val appLockEnabled: Boolean,
+    val notificationsEnabled: Boolean,
+    val appVersion: String,
+    val coreVersion: String,
+)
+
+/**
+ * You (charter tab:kernel:settings): the profile header, then the web You order —
+ * Notifications, Security, App lock, Language, About — and Log out set apart. No plan,
+ * billing or usage row (S14).
+ */
+@Composable
+fun YouScreen(
+    state: YouState,
+    offline: Boolean,
+    onSection: (String) -> Unit,
+    onAppLock: (Boolean) -> Unit,
+    onSignOut: () -> Unit,
+) {
+    var confirming by rememberSaveable { mutableStateOf(false) }
+    TabPage(stringResource(R.string.kernel_youTitle), offline, AppTags.YOU) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+            ProfileHeader(state)
+            HorizontalDivider()
+            YouRow(stringResource(R.string.kernel_youGroupNotifications), AppTags.YOU_NOTIFICATIONS) { onSection(YouSectionRoute.NOTIFICATIONS) }
+            YouRow(stringResource(R.string.kernel_security), AppTags.YOU_SECURITY) { onSection(YouSectionRoute.SECURITY) }
+            if (state.appLockAvailable) AppLockRow(state.appLockEnabled, onAppLock)
+            YouRow(stringResource(R.string.kernel_youRowLanguage), AppTags.YOU_LANGUAGE) { onSection(YouSectionRoute.LANGUAGE) }
+            YouRow(stringResource(R.string.native_you_about), AppTags.YOU_ABOUT) { onSection(YouSectionRoute.ABOUT) }
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                SecondaryButton(stringResource(R.string.kernel_logOut), { confirming = true }, testTag = AppTags.YOU_SIGN_OUT)
+            }
+        }
+    }
+    if (confirming) {
+        AlertDialog(
+            onDismissRequest = { confirming = false },
+            title = { Text(stringResource(R.string.native_you_signOutTitle, state.host)) },
+            text = { Text(stringResource(R.string.native_you_signOutBody)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirming = false
+                    onSignOut()
+                }, modifier = Modifier.testTag(AppTags.SIGN_OUT_CONFIRM)) { Text(stringResource(R.string.kernel_logOut)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirming = false }, modifier = Modifier.testTag(AppTags.SIGN_OUT_CANCEL)) {
+                    Text(stringResource(R.string.native_kit_cancel))
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun ProfileHeader(state: YouState) {
+    val name = state.profile?.name.orEmpty()
+    Row(
+        Modifier.fillMaxWidth().padding(16.dp).testTag(AppTags.YOU_PROFILE),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Avatar(name.ifEmpty { state.host }, size = 56.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            if (name.isNotEmpty()) Text(name, style = MaterialTheme.typography.titleLarge)
+            state.profile?.email?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            Text(
+                stringResource(R.string.kernel_youServerHost, state.host),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun YouRow(title: String, testTag: String, supporting: String? = null, onClick: () -> Unit) {
+    ListItem(
+        headlineContent = { Text(title) },
+        supportingContent = supporting?.let { { Text(it) } },
+        trailingContent = { Icon(AppIcons.ChevronRight, contentDescription = null) },
+        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).testTag(testTag),
+    )
+}
+
+/** The app lock switch: turning it on asks the biometric or screen lock first (the caller). */
+@Composable
+fun AppLockRow(enabled: Boolean, onChange: (Boolean) -> Unit) {
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.native_you_appLock)) },
+        supportingContent = { Text(stringResource(R.string.native_you_appLockHint)) },
+        trailingContent = { Switch(checked = enabled, onCheckedChange = null) },
+        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = enabled, role = Role.Switch, onValueChange = onChange)
+            .testTag(AppTags.YOU_APP_LOCK),
+    )
+}
+
+/** A screen under You. */
+@Composable
+fun YouSectionScreen(
+    section: String,
+    state: YouState,
+    offline: Boolean,
+    onBack: () -> Unit,
+    onAppLock: (Boolean) -> Unit,
+    onOpenSystemSettings: (String) -> Unit,
+) {
+    val title = when (section) {
+        YouSectionRoute.NOTIFICATIONS -> stringResource(R.string.kernel_youGroupNotifications)
+        YouSectionRoute.SECURITY -> stringResource(R.string.kernel_security)
+        YouSectionRoute.LANGUAGE -> stringResource(R.string.kernel_youRowLanguage)
+        else -> stringResource(R.string.native_you_about)
+    }
+    TabPage(title, offline, AppTags.YOU_SECTION, onBack = onBack) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            when (section) {
+                YouSectionRoute.NOTIFICATIONS -> {
+                    Padded { BodyText(stringResource(if (state.notificationsEnabled) R.string.native_you_notificationsOn else R.string.native_you_notificationsOff)) }
+                    Padded { SecondaryButton(stringResource(R.string.native_you_openSystemSettings), { onOpenSystemSettings(section) }, testTag = AppTags.OPEN_SYSTEM_SETTINGS) }
+                }
+                YouSectionRoute.SECURITY -> {
+                    if (state.appLockAvailable) {
+                        AppLockRow(state.appLockEnabled, onAppLock)
+                    } else {
+                        Padded { BodyText(stringResource(R.string.native_you_appLockUnavailable)) }
+                    }
+                    HorizontalDivider()
+                    ListItem(
+                        headlineContent = { Text(stringResource(R.string.kernel_twoFactorAuthentication)) },
+                        supportingContent = {
+                            Text(stringResource(if (state.profile?.totpEnabled == true) R.string.kernel_twoFactorAuthenticationIsEnabled else R.string.native_you_twoFactorOff))
+                        },
+                        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
+                    )
+                }
+                YouSectionRoute.LANGUAGE -> {
+                    Padded { BodyText(stringResource(R.string.native_you_languageBody)) }
+                    Padded { SecondaryButton(stringResource(R.string.native_you_openSystemSettings), { onOpenSystemSettings(section) }, testTag = AppTags.OPEN_SYSTEM_SETTINGS) }
+                }
+                else -> {
+                    Padded { BodyText(stringResource(R.string.native_you_appVersion, state.appVersion)) }
+                    Padded { BodyText(stringResource(R.string.native_home_coreVersion, state.coreVersion)) }
+                    Padded { BodyText(stringResource(R.string.kernel_youServerHost, state.host)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Padded(content: @Composable () -> Unit) {
+    Row(Modifier.padding(horizontal = 16.dp)) { content() }
+}

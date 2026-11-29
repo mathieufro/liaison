@@ -1,0 +1,153 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+import SwiftUI
+
+/// The window: launch, onboarding, the tabs, or a gate; the app lock above everything.
+struct RootView: View {
+    @Bindable var model: AppModel
+    let lock: AppLock
+    @Environment(\.scenePhase) private var scenePhase
+
+    var body: some View {
+        ZStack {
+            content
+            if lock.isLocked || (lock.isEnabled && scenePhase != .active) {
+                LockView(lock: lock)
+                    .transition(.opacity)
+            }
+        }
+        .liaisonTheme()
+        .sheet(item: $model.pendingServerSwitch) { pending in
+            ServerSwitchConfirmView(
+                pending: pending, onConnect: { model.confirmServerSwitch() }, onCancel: { model.cancelServerSwitch() }
+            )
+            .presentationDetents([.medium, .large])
+        }
+        .onChange(of: scenePhase) { _, phase in
+            model.scenePhaseChanged(active: phase == .active)
+            if phase == .background { lock.didEnterBackground() }
+            if phase == .active { Task { await lock.unlock() } }
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch model.phase {
+        case .launching:
+            Color(uiColor: .systemBackground).ignoresSafeArea()
+        case .onboarding:
+            OnboardingView(model: model.onboarding)
+        case .signedIn:
+            ShellView(model: model, lock: lock)
+        case .clientUpdateRequired:
+            ClientUpdateRequiredView()
+        case .serverUpdateRequired(let host):
+            ServerUpdateRequiredView(host: host) { model.chooseAnotherServer() }
+        }
+    }
+}
+
+/// 426: this version is below the server's minimum.
+struct ClientUpdateRequiredView: View {
+    var body: some View {
+        ContentUnavailableView {
+            Label("native.update.requiredTitle", systemImage: "arrow.down.app")
+        } description: {
+            Text("native.update.requiredBody")
+        } actions: {
+            PrimaryButton(title: "native.update.requiredAction", id: "update-required-action") {
+                UIApplication.shared.open(AppStore.pageURL)
+            }
+        }
+        .accessibilityIdentifier("client-update-required")
+    }
+}
+
+/// The server predates native mode.
+struct ServerUpdateRequiredView: View {
+    let host: String
+    let chooseAnother: () -> Void
+
+    var body: some View {
+        ContentUnavailableView {
+            Label("native.update.serverTitle", systemImage: "server.rack")
+        } description: {
+            Text(String(format: String(localized: "native.update.serverBody"), host))
+        } actions: {
+            SecondaryButton(title: "native.update.chooseServer", id: "server-update-choose", action: chooseAnother)
+        }
+        .accessibilityIdentifier("server-update-required")
+    }
+}
+
+/// The app lock's cover: nothing of the app shows behind it, nor in the app switcher.
+struct LockView: View {
+    let lock: AppLock
+
+    var body: some View {
+        ZStack {
+            Rectangle().fill(.regularMaterial).ignoresSafeArea()
+            VStack(spacing: 16) {
+                Image(systemName: "lock.fill")
+                    .font(.largeTitle)
+                    .foregroundStyle(LiaisonColor.accent)
+                    .accessibilityHidden(true)
+                Text("kernel.appLockTitle")
+                    .font(.title2.weight(.semibold))
+                    .multilineTextAlignment(.center)
+                if lock.failed {
+                    Text("kernel.appLockFailed")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+                if lock.isLocked {
+                    PrimaryButton(title: "kernel.appLockUnlock", systemImage: "faceid", id: "app-lock-unlock") {
+                        Task { await lock.unlock() }
+                    }
+                }
+            }
+            .padding(24)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("app-lock")
+    }
+}
+
+/// A link named another server: show its host, never switch silently (S12).
+struct ServerSwitchConfirmView: View {
+    let pending: PendingServerSwitch
+    let onConnect: () -> Void
+    let onCancel: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(pending.target.isLiaisonCloud ? "native.onboarding.cloudDeepLinkConfirm" : "native.onboarding.deepLinkConfirm")
+                .font(.title3.weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
+            Text(verbatim: pending.target.host)
+                .font(.body.monospaced())
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(LiaisonColor.wellBackground, in: RoundedRectangle(cornerRadius: LiaisonRadius.well, style: .continuous))
+                .accessibilityIdentifier("server-switch-host")
+            if !pending.target.isLiaisonCloud {
+                Label("native.onboarding.notCloudHint", systemImage: "info.circle")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("server-switch-not-cloud")
+            }
+            Spacer(minLength: 0)
+            PrimaryButton(title: "native.onboarding.connectAction", id: "server-switch-connect", fullWidth: true, action: onConnect)
+            SecondaryButton(title: "kernel.common.cancel", id: "server-switch-cancel", fullWidth: true, action: onCancel)
+        }
+        .padding(24)
+        .accessibilityIdentifier("server-switch-confirm")
+    }
+}
+
+/// The App Store page the Update action opens: Liaison's record (the same App ID as 1.0).
+enum AppStore {
+    static let appID = "6812669320"
+    static let pageURL = URL(string: "https://apps.apple.com/app/id\(appID)")!
+}

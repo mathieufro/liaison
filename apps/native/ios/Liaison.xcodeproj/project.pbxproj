@@ -6,8 +6,26 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		D7E302100000000000000009 /* NotificationService.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D7E302100000000000000002 /* NotificationService.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
+		D7E30210000000000000000A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 11737C40B601AE4BBF4A3C7C /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D7E302100000000000000001;
+			remoteInfo = NotificationService;
+		};
 		BD23F72B1FEC1A27DB124E71 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 11737C40B601AE4BBF4A3C7C /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0ECA361A49ECC4CBB68981AB;
+			remoteInfo = Liaison;
+		};
+		5A1C0E2B7D4F4A11B0C1D201 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 11737C40B601AE4BBF4A3C7C /* Project object */;
 			proxyType = 1;
@@ -16,20 +34,64 @@
 		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		D7E302100000000000000008 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				D7E302100000000000000009 /* NotificationService.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
 		CFFF1F227160FF4B1CAFFBBB /* Liaison.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Liaison.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		FC6B0A7C06820BF5FC6C2324 /* LiaisonTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LiaisonTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		5A1C0E2B7D4F4A11B0C1D202 /* LiaisonUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LiaisonUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		D7E302100000000000000002 /* NotificationService.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = NotificationService.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		D7E30210000000000000000F /* Exceptions for "Liaison" folder in "NotificationService" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Resources/Localizable.xcstrings,
+			);
+			target = D7E302100000000000000001 /* NotificationService */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		1E115B881D104BD769CB2859 /* Liaison */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				D7E30210000000000000000F /* Exceptions for "Liaison" folder in "NotificationService" target */,
+			);
 			path = Liaison;
 			sourceTree = "<group>";
 		};
 		ECA7ACD09AFBB4CBDDC93565 /* LiaisonTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = LiaisonTests;
+			sourceTree = "<group>";
+		};
+		5A1C0E2B7D4F4A11B0C1D203 /* LiaisonUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = LiaisonUITests;
+			sourceTree = "<group>";
+		};
+		D7E302100000000000000003 /* PushShared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = PushShared;
+			sourceTree = "<group>";
+		};
+		D7E302100000000000000004 /* NotificationService */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = NotificationService;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -49,6 +111,20 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5A1C0E2B7D4F4A11B0C1D204 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D7E302100000000000000006 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -57,6 +133,9 @@
 			children = (
 				1E115B881D104BD769CB2859 /* Liaison */,
 				ECA7ACD09AFBB4CBDDC93565 /* LiaisonTests */,
+				5A1C0E2B7D4F4A11B0C1D203 /* LiaisonUITests */,
+				D7E302100000000000000003 /* PushShared */,
+				D7E302100000000000000004 /* NotificationService */,
 				A0413F7C2971620B118B25CA /* Products */,
 			);
 			sourceTree = "<group>";
@@ -66,6 +145,8 @@
 			children = (
 				CFFF1F227160FF4B1CAFFBBB /* Liaison.app */,
 				FC6B0A7C06820BF5FC6C2324 /* LiaisonTests.xctest */,
+				5A1C0E2B7D4F4A11B0C1D202 /* LiaisonUITests.xctest */,
+				D7E302100000000000000002 /* NotificationService.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -81,13 +162,16 @@
 				1FD396268CD10605FF3DEEAE /* Sources */,
 				A785EC30190660724D40A986 /* Frameworks */,
 				0EBBEAB7B75EBCDA09344706 /* Resources */,
+				D7E302100000000000000008 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				D7E30210000000000000000B /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				1E115B881D104BD769CB2859 /* Liaison */,
+				D7E302100000000000000003 /* PushShared */,
 			);
 			name = Liaison;
 			packageProductDependencies = (
@@ -119,6 +203,52 @@
 			productReference = FC6B0A7C06820BF5FC6C2324 /* LiaisonTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		5A1C0E2B7D4F4A11B0C1D207 /* LiaisonUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5A1C0E2B7D4F4A11B0C1D209 /* Build configuration list for PBXNativeTarget "LiaisonUITests" */;
+			buildPhases = (
+				5A1C0E2B7D4F4A11B0C1D205 /* Sources */,
+				5A1C0E2B7D4F4A11B0C1D204 /* Frameworks */,
+				5A1C0E2B7D4F4A11B0C1D206 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				5A1C0E2B7D4F4A11B0C1D208 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				5A1C0E2B7D4F4A11B0C1D203 /* LiaisonUITests */,
+			);
+			name = LiaisonUITests;
+			packageProductDependencies = (
+			);
+			productName = LiaisonUITests;
+			productReference = 5A1C0E2B7D4F4A11B0C1D202 /* LiaisonUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		D7E302100000000000000001 /* NotificationService */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D7E30210000000000000000C /* Build configuration list for PBXNativeTarget "NotificationService" */;
+			buildPhases = (
+				D7E302100000000000000005 /* Sources */,
+				D7E302100000000000000006 /* Frameworks */,
+				D7E302100000000000000007 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				D7E302100000000000000003 /* PushShared */,
+				D7E302100000000000000004 /* NotificationService */,
+			);
+			name = NotificationService;
+			packageProductDependencies = (
+			);
+			productName = NotificationService;
+			productReference = D7E302100000000000000002 /* NotificationService.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -135,6 +265,13 @@
 					324173DC76A47500281198C5 = {
 						CreatedOnToolsVersion = 26.3;
 						TestTargetID = 0ECA361A49ECC4CBB68981AB;
+					};
+					5A1C0E2B7D4F4A11B0C1D207 = {
+						CreatedOnToolsVersion = 26.3;
+						TestTargetID = 0ECA361A49ECC4CBB68981AB;
+					};
+					D7E302100000000000000001 = {
+						CreatedOnToolsVersion = 26.3;
 					};
 				};
 			};
@@ -155,6 +292,8 @@
 			targets = (
 				0ECA361A49ECC4CBB68981AB /* Liaison */,
 				324173DC76A47500281198C5 /* LiaisonTests */,
+				5A1C0E2B7D4F4A11B0C1D207 /* LiaisonUITests */,
+				D7E302100000000000000001 /* NotificationService */,
 			);
 		};
 /* End PBXProject section */
@@ -168,6 +307,20 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		A48EAA8120A5E8B054BE7AC9 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5A1C0E2B7D4F4A11B0C1D206 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D7E302100000000000000007 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -213,6 +366,20 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5A1C0E2B7D4F4A11B0C1D205 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D7E302100000000000000005 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -220,6 +387,16 @@
 			isa = PBXTargetDependency;
 			target = 0ECA361A49ECC4CBB68981AB /* Liaison */;
 			targetProxy = BD23F72B1FEC1A27DB124E71 /* PBXContainerItemProxy */;
+		};
+		5A1C0E2B7D4F4A11B0C1D208 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0ECA361A49ECC4CBB68981AB /* Liaison */;
+			targetProxy = 5A1C0E2B7D4F4A11B0C1D201 /* PBXContainerItemProxy */;
+		};
+		D7E30210000000000000000B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D7E302100000000000000001 /* NotificationService */;
+			targetProxy = D7E30210000000000000000A /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -275,19 +452,27 @@
 		3CC2D14EA7CC02FE21756A2B /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/Liaison.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = "Config/Liaison-Simulator.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				FRAMEWORK_SEARCH_PATHS = "$(SRCROOT)/../core/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)";
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Liaison-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Liaison;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Liaison uses the camera only when you choose to take a photo, for example for your profile picture or an attachment.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Liaison uses Face ID only if you turn on the app lock, to unlock the app.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Liaison uses the microphone only while you dictate a message, to turn your speech into text.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Liaison saves a picture to your photo library only when you ask it to.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Liaison opens your photo library only when you choose a picture to attach or use as your profile picture.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 2.0.0;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-framework",
@@ -303,19 +488,27 @@
 		694049506CD7CFA7E1992BE0 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/Liaison.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = "Config/Liaison-Simulator.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				FRAMEWORK_SEARCH_PATHS = "$(SRCROOT)/../core/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)";
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Liaison-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Liaison;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Liaison uses the camera only when you choose to take a photo, for example for your profile picture or an attachment.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Liaison uses Face ID only if you turn on the app lock, to unlock the app.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Liaison uses the microphone only while you dictate a message, to turn your speech into text.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Liaison saves a picture to your photo library only when you ask it to.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Liaison opens your photo library only when you choose a picture to attach or use as your profile picture.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 2.0.0;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-framework",
@@ -336,7 +529,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				FRAMEWORK_SEARCH_PATHS = "$(SRCROOT)/../core/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)";
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 2.0.0;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-framework",
@@ -358,7 +551,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				FRAMEWORK_SEARCH_PATHS = "$(SRCROOT)/../core/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)";
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 2.0.0;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-framework",
@@ -369,6 +562,86 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Liaison.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Liaison";
+			};
+			name = Release;
+		};
+		5A1C0E2B7D4F4A11B0C1D20A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 2.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = sh.liaison.mobile.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Liaison;
+			};
+			name = Debug;
+		};
+		5A1C0E2B7D4F4A11B0C1D20B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 2.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = sh.liaison.mobile.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Liaison;
+			};
+			name = Release;
+		};
+		D7E30210000000000000000D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/NotificationService.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = "Config/NotificationService-Simulator.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/NotificationService-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = NotificationService;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 2.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = sh.liaison.mobile.nse;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		D7E30210000000000000000E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/NotificationService.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = "Config/NotificationService-Simulator.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/NotificationService-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = NotificationService;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 2.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = sh.liaison.mobile.nse;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
@@ -398,6 +671,24 @@
 			buildConfigurations = (
 				23146BE5C9C07B7BD3973E20 /* Debug */,
 				C6CF7BAF2A0A1F6FA295D35B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5A1C0E2B7D4F4A11B0C1D209 /* Build configuration list for PBXNativeTarget "LiaisonUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5A1C0E2B7D4F4A11B0C1D20A /* Debug */,
+				5A1C0E2B7D4F4A11B0C1D20B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D7E30210000000000000000C /* Build configuration list for PBXNativeTarget "NotificationService" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D7E30210000000000000000D /* Debug */,
+				D7E30210000000000000000E /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

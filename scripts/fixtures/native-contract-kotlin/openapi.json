@@ -1,0 +1,91 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/widgets": {
+      "get": {
+        "operationId": "listWidgets",
+        "security": [{ "bearer": [] }],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data"],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["id", "kind", "tags"],
+                        "properties": {
+                          "id": { "type": "string" },
+                          "kind": { "type": "string", "enum": ["round", "square"] },
+                          "note": { "type": ["string", "null"] },
+                          "createdAt": { "type": "string", "format": "date-time" },
+                          "tags": {
+                            "type": "array",
+                            "items": { "type": "array", "items": { "type": "integer" } }
+                          },
+                          "shape": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "required": ["type", "r"],
+                                "properties": {
+                                  "type": { "type": "string", "const": "circle" },
+                                  "r": { "type": "number" }
+                                }
+                              },
+                              {
+                                "type": "object",
+                                "required": ["type"],
+                                "properties": { "type": { "type": "string", "const": "dot" } }
+                              }
+                            ]
+                          },
+                          "free": { "oneOf": [{ "type": "string" }, { "type": "integer" }] }
+                        }
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": ["cursor", "hasMore"],
+                      "properties": {
+                        "cursor": { "type": ["string", "null"] },
+                        "hasMore": { "type": "boolean" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": { "$ref": "#/components/responses/Error" }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {},
+    "responses": {
+      "Error": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": ["error"],
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "required": ["message"],
+                  "properties": { "message": { "type": "string" }, "code": { "type": "string" } }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

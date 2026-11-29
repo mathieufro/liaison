@@ -4,6 +4,46 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    // Typed Navigation Compose routes (@Serializable destinations).
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.roborazzi)
+}
+
+/**
+ * Push (T2.10): the Firebase app values come from a google-services.json kept OUT of the
+ * repo, at the path in the Gradle property `liaison.googleServicesJson` or the environment
+ * variable LIAISON_GOOGLE_SERVICES_JSON. They land in BuildConfig and the app initialises
+ * Firebase itself (no google-services plugin). Without the file the build has push off
+ * (empty values; the app logs it once), so CI and contributors build without it. A path
+ * that is set but unreadable, or a file without this app's client, fails the build.
+ */
+val googleServicesJson: String? =
+    providers.gradleProperty("liaison.googleServicesJson")
+        .orElse(providers.environmentVariable("LIAISON_GOOGLE_SERVICES_JSON"))
+        .orNull?.takeIf { it.isNotBlank() }
+
+fun firebaseValues(path: String?, packageName: String): Map<String, String> {
+    if (path == null) return emptyMap()
+    val file = File(path)
+    require(file.isFile) { "LIAISON_GOOGLE_SERVICES_JSON / liaison.googleServicesJson names $path, which is not a file" }
+    val text = providers.fileContents(objects.fileProperty().fileValue(file)).asText.get()
+    @Suppress("UNCHECKED_CAST")
+    val root = groovy.json.JsonSlurper().parseText(text) as Map<String, Any?>
+    val project = root["project_info"] as Map<String, Any?>
+    @Suppress("UNCHECKED_CAST")
+    val client = (root["client"] as List<Map<String, Any?>>).firstOrNull { c ->
+        val info = (c["client_info"] as Map<String, Any?>)["android_client_info"] as Map<String, Any?>
+        info["package_name"] == packageName
+    } ?: error("$path has no Android client for $packageName")
+    val clientInfo = client["client_info"] as Map<String, Any?>
+    @Suppress("UNCHECKED_CAST")
+    val apiKey = (client["api_key"] as List<Map<String, Any?>>).first()["current_key"] as String
+    return mapOf(
+        "FIREBASE_APP_ID" to clientInfo["mobilesdk_app_id"] as String,
+        "FIREBASE_API_KEY" to apiKey,
+        "FIREBASE_PROJECT_ID" to project["project_id"] as String,
+        "FIREBASE_SENDER_ID" to project["project_number"].toString(),
+    )
 }
 
 android {
@@ -16,10 +56,20 @@ android {
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1
         versionName = "0.1.0"
+        val firebase = firebaseValues(googleServicesJson, "sh.liaison.mobile")
+        for (name in listOf("FIREBASE_APP_ID", "FIREBASE_API_KEY", "FIREBASE_PROJECT_ID", "FIREBASE_SENDER_ID")) {
+            buildConfigField("String", name, "\"${firebase[name].orEmpty()}\"")
+        }
     }
 
     buildFeatures {
         compose = true
+        buildConfig = true
+    }
+
+    testOptions {
+        // Robolectric reads the merged resources (strings, themes) of the app.
+        unitTests.isIncludeAndroidResources = true
     }
 
     compileOptions {
@@ -32,6 +82,12 @@ kotlin {
     jvmToolchain(21)
 }
 
+// Design-kit screenshot goldens live with the tests and are committed:
+// recordRoborazziDebug writes them, verifyRoborazziDebug compares against them.
+roborazzi {
+    outputDir.set(layout.projectDirectory.dir("src/test/screenshots"))
+}
+
 dependencies {
     implementation(project(":core"))
     implementation(platform(libs.androidx.compose.bom))
@@ -39,6 +95,28 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.compose.material3.navigation.suite)
+    implementation(libs.androidx.compose.material3.adaptive.layout)
+    implementation(libs.androidx.compose.material3.adaptive.navigation)
+    implementation(libs.androidx.lifecycle.process)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.biometric)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.kotlinx.coroutines.core)
     debugImplementation(libs.androidx.compose.ui.tooling)
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.ktor.client.mock)
+    testImplementation(libs.androidx.navigation.testing)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.roborazzi.junit.rule)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

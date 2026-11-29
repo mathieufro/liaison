@@ -1,0 +1,15 @@
+{
+  "key": {
+    "native.push.offerTitle": "Activer les notifications",
+    "native.push.offerBody": "Liaison vous prévient quand quelqu'un vous mentionne, vous écrit ou attend votre approbation. Vous pouvez désactiver cela à tout moment.",
+    "native.push.offerAllow": "Activer",
+    "native.push.offerLater": "Plus tard",
+    "native.push.redactedMention": "Vous avez été mentionné",
+    "native.push.redactedDm": "Vous avez un nouveau message",
+    "native.push.redactedApproval": "Une approbation vous attend",
+    "native.push.redactedAttention": "Quelque chose demande votre attention",
+    "native.push.redactedSession": "Une session a besoin de vous",
+    "native.shell.splitHomeTitle": "Choisissez un élément",
+    "native.shell.splitThreadsTitle": "Choisissez une conversation"
+  }
+}

@@ -1,0 +1,133 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+import Foundation
+
+/// The Swift side of the shared core, as the app's screens and its model see it.
+///
+/// The live implementations (`LiveServerClient`, `LiveServerStore`) wrap the Kotlin
+/// core (LiaisonCore); tests and the UI-test build use fakes. Everything that crosses
+/// this line is a Swift value, so a screen never holds a Kotlin object.
+
+/// A server origin (`https://host[:port]`), parsed by the core's rules (ServerOrigin.parse).
+struct ServerAddress: Hashable, Sendable {
+    let origin: String
+    let host: String
+    /// A Liaison Cloud workspace host (`*.liaison.sh`).
+    let isLiaisonCloud: Bool
+}
+
+/// Why a core call failed, from the core's `ApiError` (each keeps its trace id, S31).
+enum CoreFailure: Error, Equatable, Sendable {
+    /// No answer: offline, DNS, TLS, timeout.
+    case offline
+    /// 426: this app is below the server's minimum (S10).
+    case clientUpdateRequired(minimum: String?)
+    /// The server predates the native token channel (S11).
+    case serverUpdateRequired
+    /// The session on this server ended.
+    case signedOut
+    case rateLimited(retryAfterSeconds: Int?)
+    /// A 4xx refusal (wrong code, wrong password, bad request).
+    case rejected(status: Int, code: String?)
+    /// A 5xx answer.
+    case server
+    /// The server answered something the app cannot read.
+    case invalidAnswer
+}
+
+/// Where a sign-in step landed (the core's SignInResult).
+enum SignInStep: Equatable, Sendable {
+    /// Signed in: the tokens are stored.
+    case session
+    /// Ask for the authenticator code, then `verifyTotp`.
+    case totp(challengeToken: String)
+    /// Show the workspace and account, then repeat the verify with `confirm`.
+    case confirm(workspaceName: String, workspaceSlug: String, accountEmail: String, accountName: String)
+}
+
+struct Profile: Equatable, Sendable {
+    let id: String
+    let name: String
+    let email: String
+    let orgId: String
+    let avatarUrl: String?
+}
+
+/// One attention item on Home.
+struct AttentionRow: Identifiable, Equatable, Sendable {
+    let id: String
+    let summary: String
+    let app: String
+    let kind: String
+    let occurredAt: Date?
+    let urgency: Double
+    /// The `liaison://attention/<app>/<type>/<id>` link it opens, routed by the core.
+    let link: String?
+}
+
+/// One conversation on Threads.
+struct ThreadRow: Identifiable, Equatable, Sendable {
+    let id: String
+    let title: String
+    let preview: String?
+    let lastActivity: Date?
+    let isAgent: Bool
+}
+
+/// What a list screen shows: rows and whether they came from the device's cache.
+struct Rows<Row: Sendable & Equatable>: Equatable, Sendable {
+    let rows: [Row]
+    let fromCache: Bool
+}
+
+/// One server's session and calls, on the main actor.
+@MainActor
+protocol ServerClient: AnyObject {
+    var address: ServerAddress { get }
+    /// A session is stored for this server.
+    var hasSession: Bool { get }
+    /// Called when the session ends on its own (refresh refused, reuse revoked).
+    var onSessionEnded: (() -> Void)? { get set }
+
+    /// Asks the server whether it is a Liaison this app can use (the public client policy).
+    func checkServer() async throws(CoreFailure)
+    /// Sends the email code; the answer is uniform. Returns the challenge id.
+    func requestCode(email: String) async throws(CoreFailure) -> String
+    func verifyCode(challengeId: String, code: String, confirm: Bool) async throws(CoreFailure) -> SignInStep
+    func password(email: String, password: String) async throws(CoreFailure) -> SignInStep
+    func verifyTotp(challengeToken: String, code: String?, recoveryCode: String?) async throws(CoreFailure) -> SignInStep
+    /// Redeems a one-time sign-in token (a Cloud selection or an emailed link).
+    func redeemLinkToken(challengeId: String, token: String, codeVerifier: String?) async throws(CoreFailure) -> SignInStep
+
+    func loadProfile() async throws(CoreFailure) -> Profile
+    func cachedProfile() -> Profile?
+    func cachedAttention() -> Rows<AttentionRow>?
+    func fetchAttention() async throws(CoreFailure) -> Rows<AttentionRow>
+    func cachedThreads() -> Rows<ThreadRow>?
+    func fetchThreads() async throws(CoreFailure) -> Rows<ThreadRow>
+
+    /// Registers this device's APNs token with this server (core PushRegistrar, app
+    /// "native"); answers the receipt-only credential the notification extension posts with.
+    func registerPush(token: String, multiServer: Bool) async throws(CoreFailure) -> ReceiptStore.Credential
+
+    /// Ends this server's session (server revoke, local tokens cleared whatever it answered),
+    /// then stops its pushes to this device with the receipt credential.
+    func signOut() async
+    /// The realtime socket: open when the app is active, closed after it stays in the background.
+    func openRealtime()
+    func closeRealtime()
+    var isRealtimeOpen: Bool { get }
+    func setOnline(_ online: Bool)
+}
+
+/// The servers this device knows, and which one is current (the core's ServerRegistry).
+@MainActor
+protocol ServerStore: AnyObject {
+    func parse(_ input: String) -> ServerAddress?
+    var servers: [ServerAddress] { get }
+    var current: ServerAddress? { get }
+    /// Saves the server and makes it current. Only for a server that answered.
+    func add(_ address: ServerAddress, name: String?)
+    func setCurrent(_ address: ServerAddress)
+    /// The one client of a server: the same object for every call with that origin.
+    func client(for address: ServerAddress) -> ServerClient
+}

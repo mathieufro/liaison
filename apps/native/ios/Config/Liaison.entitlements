@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+		The same capabilities 1.0 had on sh.liaison.mobile, so 2.0 ships on the same App ID and
+		reads what 1.0 left (S28).
+
+		aps-environment: `development` here; an export for TestFlight or the App Store rewrites it
+		to `production`. The app reads which one it got from its provisioning profile
+		(PushEnvironmentReader) and registers its token for that APNs host.
+
+		App Group group.sh.liaison.mobile: shared with the notification service extension, for
+		non-secret state only (the queued receipts).
+
+		Keychain groups, the app's OWN FIRST: an item stored without naming a group (the
+		refresh tokens, KeychainSecureStore) lands in the first one, which the extension's
+		entitlements do not name. The second is shared with the extension and holds only the
+		receipt credentials (ReceiptStore).
+	-->
+	<key>aps-environment</key>
+	<string>development</string>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.sh.liaison.mobile</string>
+	</array>
+	<key>keychain-access-groups</key>
+	<array>
+		<string>$(AppIdentifierPrefix)sh.liaison.mobile</string>
+		<string>$(AppIdentifierPrefix)sh.liaison.mobile.shared</string>
+	</array>
+</dict>
+</plist>

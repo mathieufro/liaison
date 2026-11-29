@@ -3,9 +3,100 @@ import SwiftUI
 
 @main
 struct LiaisonApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    @State private var model: AppModel
+    @State private var lock: AppLock
+    private let network = NetworkMonitor()
+
+    init() {
+        let (servers, cloud, lock, push) = AppEnvironment.make()
+        _model = State(initialValue: AppModel(servers: servers, cloud: cloud, push: push))
+        _lock = State(initialValue: lock)
+    }
+
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            RootView(model: model, lock: lock)
+                .preferredColorScheme(AppEnvironment.forcedColorScheme)
+                .onAppear {
+                    model.start()
+                    delegate.hub.attach(model)
+                    network.start { [model] online in model.setOnline(online) }
+                    AppEnvironment.applyLaunchState(model)
+                }
+                .onOpenURL { url in model.open(link: url.absoluteString) }
+                .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
+                    if let url = activity.webpageURL { model.open(link: url.absoluteString) }
+                }
         }
+    }
+}
+
+/// Which core the app runs on: the device's (Keychain, cache, Control) or, in Debug builds
+/// started with `-LiaisonStub`, the stand-in the UI tests and screenshots use.
+@MainActor
+enum AppEnvironment {
+    static func make() -> (ServerStore, CloudSignIn, AppLock, PushCoordinator?) {
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        if args.contains("-LiaisonStub") {
+            let defaults = UserDefaults(suiteName: "liaison.stub") ?? .standard
+            defaults.removePersistentDomain(forName: "liaison.stub")
+            let store = StubServerStore(signedIn: args.contains("-LiaisonStubSignedIn"), offline: args.contains("-LiaisonStubOffline"))
+            return (store, StubCloudSignIn(), AppLock(defaults: defaults), stubPush(args, defaults: defaults))
+        }
+        #endif
+        // S28: before the store reads anything, a fresh install drops a previous install's
+        // Keychain items, and the first 2.0 launch over 1.0 moves 1.0's sessions and servers.
+        let first = FirstLaunch.prepare()
+        let store = LiveServerStore.device()
+        let migrated = first.migrate(into: store)
+        let push = PushCoordinator(system: SystemPushSystem(), receipts: ReceiptStore.device())
+        if migrated { Task { await push.didSignIn() } }
+        for address in store.servers where !store.client(for: address).hasSession {
+            if let client = store.client(for: address) as? LiveServerClient { Task { await client.retryPendingPushUnregister() } }
+        }
+        return (store, ControlCloudSignIn(deviceId: deviceId()), AppLock(), push)
+    }
+
+    #if DEBUG
+    /// Stub launches: `-LiaisonStubPushOffer` shows the notifications offer at once
+    /// (screenshots of its moment); otherwise push is off.
+    private static func stubPush(_ args: [String], defaults: UserDefaults) -> PushCoordinator? {
+        guard args.contains("-LiaisonStubPushOffer") else { return nil }
+        let push = PushCoordinator(system: StubPushSystem(), receipts: NoReceiptCredentials(), defaults: defaults)
+        push.calmDelay = .milliseconds(300)
+        return push
+    }
+    #endif
+
+    /// Stub launches that start on a given screen (screenshots).
+    static func applyLaunchState(_ model: AppModel) {
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        if args.contains("-LiaisonStubOffline") { model.setOnline(false) }
+        if let i = args.firstIndex(of: "-LiaisonStubTab"), i + 1 < args.count, let tab = AppTab(rawValue: args[i + 1]) {
+            model.selectedTab = tab
+        }
+        // `-LiaisonStubOpen <link>`: a link opened at launch (screenshots of where it lands).
+        if let i = args.firstIndex(of: "-LiaisonStubOpen"), i + 1 < args.count { model.open(link: args[i + 1]) }
+        #endif
+    }
+
+    /// Stub launches can force dark mode (`-LiaisonStubDark`, screenshots).
+    static var forcedColorScheme: ColorScheme? {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-LiaisonStubDark") { return .dark }
+        #endif
+        return nil
+    }
+
+    /// A random id per install (Control's per-device budget); not the vendor id.
+    private static func deviceId() -> String {
+        let key = "liaison.native.deviceId"
+        if let id = UserDefaults.standard.string(forKey: key) { return id }
+        let id = UUID().uuidString.lowercased()
+        UserDefaults.standard.set(id, forKey: key)
+        return id
     }
 }

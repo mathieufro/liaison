@@ -1,0 +1,408 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+package sh.liaison.mobile.onboarding
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import kotlinx.coroutines.delay
+import sh.liaison.mobile.R
+import sh.liaison.mobile.designsystem.ListRow
+import sh.liaison.mobile.designsystem.PrimaryButton
+import sh.liaison.mobile.signin.CloudWorkspace
+import sh.liaison.mobile.signin.SignInError
+import sh.liaison.mobile.signin.SignInFlow
+import sh.liaison.mobile.signin.SignInStep
+import sh.liaison.mobile.ui.AppTags
+import sh.liaison.mobile.ui.BodyText
+import sh.liaison.mobile.ui.Field
+import sh.liaison.mobile.ui.FieldKind
+import sh.liaison.mobile.ui.PageScaffold
+import sh.liaison.mobile.ui.PageTitle
+import sh.liaison.mobile.ui.QuietAction
+import sh.liaison.mobile.ui.signInErrorText
+
+/** The onboarding flow on screen: one step at a time, system back steps back (predictive). */
+@Composable
+fun OnboardingHost(flow: SignInFlow) {
+    val state by flow.state.collectAsState()
+    BackHandler(enabled = state.canGoBack) { flow.back() }
+    val onBack: (() -> Unit)? = if (state.canGoBack) ({ flow.back() }) else null
+    val error = state.error?.let { signInErrorText(it) }
+    val busy = state.busy
+    when (val step = state.step) {
+        SignInStep.CloudEmail -> CloudEmailScreen(
+            error = error,
+            busy = busy,
+            offersCreate = flow.offersCreate,
+            cloudUnreachable = state.error == SignInError.CloudUnreachable,
+            onContinue = flow::submitCloudEmail,
+            onSelfHosted = flow::useSelfHosted,
+            onCreate = flow::createWorkspace,
+        )
+        is SignInStep.CloudCode -> CodeScreen(
+            email = step.email,
+            error = error,
+            busy = busy,
+            resendAfterSeconds = step.resendAfterSeconds,
+            onBack = onBack,
+            onVerify = flow::submitCloudCode,
+            onResend = flow::resendCloudCode,
+            onDifferentEmail = { flow.back() },
+            onPassword = null,
+        )
+        is SignInStep.CloudWorkspaces -> WorkspacesScreen(step.email, step.workspaces, busy, error, onBack, flow::chooseWorkspace)
+        SignInStep.SelfHosted -> SelfHostedScreen(error, busy, onBack, flow::submitAddress, flow::useCloud)
+        is SignInStep.ServerEmail -> ServerEmailScreen(step.server.host, error, busy, onBack, flow::submitServerEmail, flow::usePassword)
+        is SignInStep.ServerCode -> CodeScreen(
+            email = step.email,
+            error = error,
+            busy = busy,
+            resendAfterSeconds = DEFAULT_RESEND_SECONDS,
+            onBack = onBack,
+            onVerify = flow::submitServerCode,
+            onResend = flow::resendServerCode,
+            onDifferentEmail = { flow.back() },
+            onPassword = { flow.usePassword(step.email) },
+        )
+        is SignInStep.ServerPassword -> PasswordScreen(step.server.host, step.email, error, busy, onBack, flow::submitPassword, flow::useCodeInstead)
+        is SignInStep.Totp -> TotpScreen(step.recovery, error, busy, onBack, flow::submitTotp, flow::toggleRecovery)
+        is SignInStep.Confirm -> ConfirmSignInScreen(step.workspaceName, step.accountEmail, error, busy, onBack, flow::confirm)
+        SignInStep.Signup -> SignupScreen(error, busy, onBack, flow::submitSignup)
+        is SignInStep.SignupCode -> CodeScreen(
+            email = step.signup.email,
+            error = error,
+            busy = busy,
+            resendAfterSeconds = step.signup.resendAfterSeconds,
+            onBack = onBack,
+            onVerify = flow::submitSignupCode,
+            onResend = null,
+            onDifferentEmail = { flow.back() },
+            onPassword = null,
+            testTag = AppTags.SIGNUP_CODE,
+        )
+        is SignInStep.SignupWaiting -> SignupWaitingScreen(step.expired, step.resent, error, busy, flow::resendActivation, flow::startSignupAgain)
+    }
+}
+
+private const val DEFAULT_RESEND_SECONDS = 30
+
+/** The first screen (S12): Liaison Cloud, email first. */
+@Composable
+fun CloudEmailScreen(
+    error: String?,
+    busy: Boolean,
+    offersCreate: Boolean,
+    cloudUnreachable: Boolean,
+    onContinue: (String) -> Unit,
+    onSelfHosted: () -> Unit,
+    onCreate: () -> Unit,
+) {
+    var email by rememberSaveable { mutableStateOf("") }
+    PageScaffold(testTag = AppTags.CLOUD_EMAIL) {
+        PageTitle(stringResource(R.string.native_onboarding_cloudPrompt))
+        Field(
+            value = email,
+            onValueChange = { email = it },
+            label = stringResource(R.string.kernel_auth_email),
+            placeholder = stringResource(R.string.kernel_auth_emailPlaceholder),
+            kind = FieldKind.Email,
+            testTag = AppTags.CLOUD_EMAIL_FIELD,
+            error = error,
+            onImeAction = { onContinue(email) },
+            enabled = !busy,
+        )
+        PrimaryButton(stringResource(R.string.native_onboarding_cloudAction), { onContinue(email) }, enabled = !busy, testTag = AppTags.CLOUD_CONTINUE)
+        HorizontalDivider()
+        // Kept visible (and first) when Cloud does not answer: the self-hosted path still works.
+        QuietAction(stringResource(R.string.native_onboarding_cloudSelfHosted), onSelfHosted, AppTags.USE_SELF_HOSTED)
+        if (offersCreate && !cloudUnreachable) {
+            QuietAction(stringResource(R.string.native_signIn_createWorkspace), onCreate, AppTags.CREATE_WORKSPACE, enabled = !busy)
+        }
+    }
+}
+
+/** "We sent a 6-digit code to …": one field, verify, a new code after its countdown. */
+@Composable
+fun CodeScreen(
+    email: String,
+    error: String?,
+    busy: Boolean,
+    resendAfterSeconds: Int,
+    onBack: (() -> Unit)?,
+    onVerify: (String) -> Unit,
+    onResend: (() -> Unit)?,
+    onDifferentEmail: () -> Unit,
+    onPassword: (() -> Unit)?,
+    testTag: String = AppTags.CODE,
+) {
+    var code by rememberSaveable { mutableStateOf("") }
+    var wait by rememberSaveable(email) { mutableIntStateOf(resendAfterSeconds) }
+    LaunchedEffect(wait) {
+        if (wait > 0) {
+            delay(1_000)
+            wait -= 1
+        }
+    }
+    PageScaffold(onBack = onBack, testTag = testTag) {
+        PageTitle(stringResource(R.string.kernel_auth_signInCode))
+        BodyText(stringResource(R.string.kernel_auth_codeSent, email))
+        Field(
+            value = code,
+            onValueChange = { code = it.filter(Char::isLetterOrDigit).take(12) },
+            label = stringResource(R.string.kernel_auth_signInCode),
+            kind = FieldKind.Code,
+            testTag = AppTags.CODE_FIELD,
+            error = error,
+            onImeAction = { onVerify(code) },
+            enabled = !busy,
+        )
+        PrimaryButton(stringResource(R.string.kernel_auth_verifyCode), { onVerify(code) }, enabled = !busy && code.isNotBlank(), testTag = AppTags.VERIFY_CODE)
+        if (onResend != null) {
+            val label = if (wait > 0) stringResource(R.string.kernel_auth_resendCodeIn, wait.toString()) else stringResource(R.string.kernel_auth_resendCode)
+            QuietAction(label, {
+                onResend()
+                wait = resendAfterSeconds
+            }, AppTags.RESEND_CODE, enabled = !busy && wait == 0)
+        }
+        if (onPassword != null) QuietAction(stringResource(R.string.kernel_auth_signInWithPassword), onPassword, AppTags.USE_PASSWORD)
+        QuietAction(stringResource(R.string.kernel_auth_useDifferentEmail), onDifferentEmail, AppTags.DIFFERENT_EMAIL)
+    }
+}
+
+/** One email, several workspaces: pick one, no second code (S12). */
+@Composable
+fun WorkspacesScreen(
+    email: String,
+    workspaces: List<CloudWorkspace>,
+    busy: Boolean,
+    error: String?,
+    onBack: (() -> Unit)?,
+    onChoose: (CloudWorkspace) -> Unit,
+) {
+    PageScaffold(onBack = onBack, testTag = AppTags.CLOUD_WORKSPACES) {
+        PageTitle(stringResource(R.string.native_signIn_chooseWorkspace))
+        BodyText(stringResource(R.string.native_signIn_chooseWorkspaceHint, email))
+        if (error != null) BodyText(error)
+        Column {
+            for (w in workspaces) {
+                ListRow(
+                    title = w.name,
+                    supporting = w.host,
+                    onClick = if (busy) null else ({ onChoose(w) }),
+                    testTag = "signin.workspace.${w.slug}",
+                )
+            }
+        }
+    }
+}
+
+/** "Use a self-hosted server": the Capacitor app's address screen and copy. */
+@Composable
+fun SelfHostedScreen(
+    error: String?,
+    busy: Boolean,
+    onBack: (() -> Unit)?,
+    onConnect: (String) -> Unit,
+    onUseCloud: () -> Unit,
+) {
+    var address by rememberSaveable { mutableStateOf("") }
+    PageScaffold(onBack = onBack, testTag = AppTags.SELF_HOSTED) {
+        PageTitle(stringResource(R.string.native_onboarding_addressPrompt))
+        Field(
+            value = address,
+            onValueChange = { address = it },
+            label = stringResource(R.string.native_signIn_addressLabel),
+            placeholder = "liaison.example.com", // native-i18n-ignore: an example host name, not copy
+            kind = FieldKind.Url,
+            testTag = AppTags.ADDRESS_FIELD,
+            error = error,
+            onImeAction = { onConnect(address) },
+            enabled = !busy,
+        )
+        BodyText(stringResource(R.string.native_onboarding_addressHelper))
+        PrimaryButton(stringResource(R.string.native_onboarding_connectAction), { onConnect(address) }, enabled = !busy, testTag = AppTags.CONNECT)
+        QuietAction(stringResource(R.string.native_onboarding_useCloud), onUseCloud, AppTags.USE_CLOUD)
+    }
+}
+
+/** A server that answered: email code first, the password one tap away. */
+@Composable
+fun ServerEmailScreen(
+    host: String,
+    error: String?,
+    busy: Boolean,
+    onBack: (() -> Unit)?,
+    onContinue: (String) -> Unit,
+    onPassword: (String) -> Unit,
+) {
+    var email by rememberSaveable { mutableStateOf("") }
+    PageScaffold(onBack = onBack, testTag = AppTags.SERVER_EMAIL) {
+        PageTitle(stringResource(R.string.kernel_servers_signingInTo, host))
+        Field(
+            value = email,
+            onValueChange = { email = it },
+            label = stringResource(R.string.kernel_auth_email),
+            placeholder = stringResource(R.string.kernel_auth_emailPlaceholder),
+            kind = FieldKind.Email,
+            testTag = AppTags.EMAIL_FIELD,
+            error = error,
+            onImeAction = { onContinue(email) },
+            enabled = !busy,
+        )
+        PrimaryButton(stringResource(R.string.kernel_auth_continueWithEmail), { onContinue(email) }, enabled = !busy, testTag = AppTags.CONTINUE_WITH_EMAIL)
+        QuietAction(stringResource(R.string.kernel_auth_signInWithPassword), { onPassword(email) }, AppTags.USE_PASSWORD)
+    }
+}
+
+@Composable
+fun PasswordScreen(
+    host: String,
+    initialEmail: String,
+    error: String?,
+    busy: Boolean,
+    onBack: (() -> Unit)?,
+    onSignIn: (String, String) -> Unit,
+    onUseCode: () -> Unit,
+) {
+    var email by rememberSaveable(initialEmail) { mutableStateOf(initialEmail) }
+    var password by rememberSaveable { mutableStateOf("") }
+    PageScaffold(onBack = onBack, testTag = AppTags.PASSWORD) {
+        PageTitle(stringResource(R.string.kernel_servers_signingInTo, host))
+        Field(
+            value = email,
+            onValueChange = { email = it },
+            label = stringResource(R.string.kernel_auth_email),
+            kind = FieldKind.Email,
+            testTag = AppTags.EMAIL_FIELD,
+            imeAction = ImeAction.Next,
+            enabled = !busy,
+        )
+        Field(
+            value = password,
+            onValueChange = { password = it },
+            label = stringResource(R.string.kernel_auth_password),
+            kind = FieldKind.Password,
+            testTag = AppTags.PASSWORD_FIELD,
+            error = error,
+            onImeAction = { onSignIn(email, password) },
+            enabled = !busy,
+        )
+        PrimaryButton(stringResource(R.string.kernel_auth_signIn), { onSignIn(email, password) }, enabled = !busy && password.isNotEmpty(), testTag = AppTags.SIGN_IN)
+        QuietAction(stringResource(R.string.kernel_auth_signInWithEmailCode), onUseCode, AppTags.USE_CODE)
+    }
+}
+
+@Composable
+fun TotpScreen(
+    recovery: Boolean,
+    error: String?,
+    busy: Boolean,
+    onBack: (() -> Unit)?,
+    onVerify: (String) -> Unit,
+    onToggle: () -> Unit,
+) {
+    var code by rememberSaveable(recovery) { mutableStateOf("") }
+    PageScaffold(onBack = onBack, testTag = AppTags.TOTP) {
+        PageTitle(stringResource(R.string.kernel_twoFactorAuthentication))
+        val prompt = if (recovery) R.string.kernel_auth_enterRecoveryCode else R.string.kernel_auth_enterAuthenticatorCode
+        Field(
+            value = code,
+            onValueChange = { code = it.trim() },
+            label = stringResource(prompt),
+            kind = if (recovery) FieldKind.Text else FieldKind.Code,
+            testTag = AppTags.TOTP_FIELD,
+            error = error,
+            onImeAction = { onVerify(code) },
+            enabled = !busy,
+        )
+        PrimaryButton(stringResource(R.string.kernel_auth_verify), { onVerify(code) }, enabled = !busy && code.isNotBlank(), testTag = AppTags.TOTP_VERIFY)
+        val toggle = if (recovery) R.string.kernel_auth_useAuthenticatorCode else R.string.kernel_auth_useRecoveryCode
+        QuietAction(stringResource(toggle), onToggle, AppTags.TOTP_TOGGLE)
+    }
+}
+
+/** A handoff link: the workspace and the account, continue only if the user asked for it. */
+@Composable
+fun ConfirmSignInScreen(
+    workspaceName: String,
+    accountEmail: String,
+    error: String?,
+    busy: Boolean,
+    onBack: (() -> Unit)?,
+    onContinue: () -> Unit,
+) {
+    PageScaffold(onBack = onBack, testTag = AppTags.CONFIRM) {
+        PageTitle(stringResource(R.string.kernel_auth_magicLinkConfirmTitle, workspaceName))
+        BodyText(stringResource(R.string.kernel_auth_magicLinkConfirmAccount, accountEmail))
+        BodyText(stringResource(R.string.kernel_auth_magicLinkConfirmHint))
+        if (error != null) BodyText(error)
+        PrimaryButton(stringResource(R.string.kernel_auth_magicLinkContinue), onContinue, enabled = !busy, testTag = AppTags.CONFIRM_CONTINUE)
+    }
+}
+
+/** Android only (D10): create a Cloud workspace. Neutral copy, no price, plan or link (S14). */
+@Composable
+fun SignupScreen(
+    error: String?,
+    busy: Boolean,
+    onBack: (() -> Unit)?,
+    onContinue: (company: String, name: String, email: String) -> Unit,
+) {
+    var company by rememberSaveable { mutableStateOf("") }
+    var name by rememberSaveable { mutableStateOf("") }
+    var email by rememberSaveable { mutableStateOf("") }
+    PageScaffold(onBack = onBack, testTag = AppTags.SIGNUP) {
+        PageTitle(stringResource(R.string.native_signIn_createWorkspace))
+        BodyText(stringResource(R.string.native_signup_intro))
+        Field(company, { company = it }, stringResource(R.string.native_signup_company), FieldKind.Text, AppTags.SIGNUP_COMPANY, imeAction = ImeAction.Next, enabled = !busy)
+        Field(name, { name = it }, stringResource(R.string.kernel_auth_fullName), FieldKind.Text, AppTags.SIGNUP_NAME, imeAction = ImeAction.Next, enabled = !busy)
+        Field(
+            value = email,
+            onValueChange = { email = it },
+            label = stringResource(R.string.kernel_auth_email),
+            placeholder = stringResource(R.string.kernel_auth_emailPlaceholder),
+            kind = FieldKind.Email,
+            testTag = AppTags.EMAIL_FIELD,
+            error = error,
+            onImeAction = { onContinue(company, name, email) },
+            enabled = !busy,
+        )
+        PrimaryButton(stringResource(R.string.native_onboarding_cloudAction), { onContinue(company, name, email) }, enabled = !busy, testTag = AppTags.SIGNUP_CONTINUE)
+    }
+}
+
+/** "We've emailed you how to activate your workspace": no price, plan, button or link (S13b, S14). */
+@Composable
+fun SignupWaitingScreen(
+    expired: Boolean,
+    resent: Boolean,
+    error: String?,
+    busy: Boolean,
+    onResend: () -> Unit,
+    onStartAgain: () -> Unit,
+) {
+    PageScaffold(testTag = AppTags.SIGNUP_WAITING) {
+        if (expired) {
+            PageTitle(stringResource(R.string.native_signup_expiredTitle))
+            BodyText(stringResource(R.string.native_signup_expiredBody))
+            PrimaryButton(stringResource(R.string.native_signup_startAgain), onStartAgain, testTag = AppTags.SIGNUP_AGAIN)
+        } else {
+            PageTitle(stringResource(R.string.native_signup_waitingTitle))
+            BodyText(stringResource(R.string.native_signup_waitingBody))
+            if (resent) BodyText(stringResource(R.string.native_signup_resent), Modifier)
+            if (error != null) BodyText(error)
+            QuietAction(stringResource(R.string.native_signup_resend), onResend, AppTags.SIGNUP_RESEND, enabled = !busy)
+        }
+    }
+}

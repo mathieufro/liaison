@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+package sh.liaison.core.routing
+
+import sh.liaison.core.server.ServerOrigin
+
+/** A screen of the app a link or a push can open. */
+sealed interface Destination {
+    /** Home: the attention feed. */
+    data object Home : Destination
+
+    /** The conversations list (web `/chats`). */
+    data object ThreadsList : Destination
+
+    /**
+     * A conversation (web `/threads/<id>`). [replyRootId]: the reply thread to open (a
+     * push for a reply); [focusMessageId]: the message to bring into view.
+     */
+    data class Thread(
+        val threadId: String,
+        val replyRootId: String? = null,
+        val focusMessageId: String? = null,
+    ) : Destination
+
+    /** The node sessions list (web `/sessions`). */
+    data object SessionsList : Destination
+
+    /** A node session (web `/sessions/<id>`, a session push). */
+    data class Session(val sessionId: String) : Destination
+
+    /** The approvals list (web `/approvals`). */
+    data object ApprovalsList : Destination
+
+    /** One approval request (attention `kernel/approval_request/<id>`): it opens over Home. */
+    data class Approval(val approvalId: String) : Destination
+
+    /**
+     * Any other attention item (web `/?route=attention/<app>/<type>/<id>`): an entity such
+     * as a task, optionally with the thread and message of its discussion to bring into view.
+     * [entityId] is decoded (exactly once) and identifier-safe.
+     */
+    data class AttentionEntity(
+        val app: String,
+        val entityType: String,
+        val entityId: String,
+        val threadId: String? = null,
+        val messageId: String? = null,
+    ) : Destination
+
+    data object Work : Destination
+
+    data object Settings : Destination
+
+    data object Search : Destination
+
+    data object Help : Destination
+
+    /**
+     * A web view path of the server the native app has no screen for (an app's view such
+     * as `/invoicing/run/<id>`, a dashboard): opened on that server as is. Every segment
+     * is identifier-safe; no query, no fragment.
+     */
+    data class AppView(val path: String) : Destination
+}
+
+/** What a link or a push asks the app to do. */
+sealed interface RouteResult {
+    /**
+     * Open [destination] on [server] (null: the current server, or the one the user signs
+     * in to next) with [backStack] (root first, [destination] last), so back returns to the
+     * item's list. [switchesServer]: a push from another server this device is signed in
+     * to; the app makes it current first.
+     */
+    data class Open(
+        val server: ServerOrigin?,
+        val destination: Destination,
+        val backStack: List<Destination>,
+        val switchesServer: Boolean = false,
+    ) : RouteResult
+
+    /**
+     * The link names a server other than the current one (spec S12): show a confirm
+     * screen with [target]'s host, plus the "not a Liaison Cloud address" hint when
+     * [isLiaisonCloud] is false. Never a silent switch. On confirm: [then], when the link
+     * also named a screen; else the server's sign-in (or Home when [known]).
+     */
+    data class ConfirmServerSwitch(
+        val target: ServerOrigin,
+        val isLiaisonCloud: Boolean,
+        /** This device is already signed in to [target]. */
+        val known: Boolean,
+        val then: Open?,
+    ) : RouteResult
+
+    /** Not a link this app routes: dropped, silently (fail closed). */
+    data object Ignored : RouteResult
+}
+
+/** Where the app is when a link arrives. */
+data class RouterContext(
+    val currentServer: ServerOrigin?,
+    /** Servers this device holds a session for (a push from one of them may switch). */
+    val signedInServers: Set<ServerOrigin> = setOfNotNull(currentServer),
+    /** Debug or emulator builds only: a `connect` link may name plain http to the emulator host. */
+    val allowEmulatorHost: Boolean = false,
+)

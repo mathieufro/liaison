@@ -1,0 +1,299 @@
+-- SPDX-License-Identifier: FSL-1.1-ALv2
+-- The offline cache (spec S17), baseline schema. Every row a user sees is keyed by the
+-- server's origin, the orgId and the signed-in user it was fetched for (`viewer`,
+-- P1C-6): two servers, two orgs on one server, or two accounts on one device never share
+-- a row. Only the server and org lists are the device's.
+-- Entity rows keep the contract model as JSON (`json`) plus the columns a list sorts or
+-- filters on, so a server that adds a field never needs a migration here.
+
+CREATE TABLE server (
+  origin TEXT NOT NULL PRIMARY KEY,
+  label TEXT,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE org (
+  server TEXT NOT NULL,
+  org_id TEXT NOT NULL,
+  name TEXT,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (server, org_id)
+);
+
+-- A minimal profile: what a row needs to show who wrote something.
+CREATE TABLE user_profile (
+  server TEXT NOT NULL,
+  org_id TEXT NOT NULL,
+  viewer TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  name TEXT,
+  email TEXT,
+  avatar_url TEXT,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (server, org_id, viewer, user_id)
+);
+
+-- The thread list's rows (ListThreadsDataItem).
+CREATE TABLE thread (
+  server TEXT NOT NULL,
+  org_id TEXT NOT NULL,
+  viewer TEXT NOT NULL,
+  thread_id TEXT NOT NULL,
+  pinned INTEGER NOT NULL,
+  sort_at TEXT NOT NULL,
+  json TEXT NOT NULL,
+  PRIMARY KEY (server, org_id, viewer, thread_id)
+);
+
+-- One thread's messages (ListThreadMessagesDataItem). A reply lives in its root's reply
+-- thread; it shows in the channel too only when it was also posted there.
+CREATE TABLE message (
+  server TEXT NOT NULL,
+  org_id TEXT NOT NULL,
+  viewer TEXT NOT NULL,
+  thread_id TEXT NOT NULL,
+  message_id TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  reply_root_id TEXT,
+  in_channel INTEGER NOT NULL,
+  json TEXT NOT NULL,
+  PRIMARY KEY (server, org_id, viewer, message_id)
+);
+
+CREATE INDEX message_by_thread ON message(server, org_id, viewer, thread_id, created_at);
+
+-- Where the next older page of a thread's messages starts.
+CREATE TABLE message_page (
+  server TEXT NOT NULL,
+  org_id TEXT NOT NULL,
+  viewer TEXT NOT NULL,
+  thread_id TEXT NOT NULL,
+  older_cursor TEXT,
+  has_older INTEGER NOT NULL,
+  PRIMARY KEY (server, org_id, viewer, thread_id)
+);
+
+-- Home's attention feed (ListAttentionItemsDataItemsItem).
+CREATE TABLE attention_item (
+  server TEXT NOT NULL,
+  org_id TEXT NOT NULL,
+  viewer TEXT NOT NULL,
+  item_id TEXT NOT NULL,
+  urgency REAL NOT NULL,
+  occurred_at TEXT NOT NULL,
+  json TEXT NOT NULL,
+  PRIMARY KEY (server, org_id, viewer, item_id)
+);
+
+-- Approvals the user can decide or asked for (ListApprovalsDataItem).
+CREATE TABLE approval (
+  server TEXT NOT NULL,
+  org_id TEXT NOT NULL,
+  viewer TEXT NOT NULL,
+  approval_id TEXT NOT NULL,
+  status TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  json TEXT NOT NULL,
+  PRIMARY KEY (server, org_id, viewer, approval_id)
+);
+
+-- When each collection was last fetched whole, and whether an event has since made it
+-- out of date. A read is stale when there is no row, valid = 0, or it is too old.
+CREATE TABLE freshness (
+  server TEXT NOT NULL,
+  org_id TEXT NOT NULL,
+  viewer TEXT NOT NULL,
+  collection TEXT NOT NULL,
+  fetched_at INTEGER NOT NULL,
+  valid INTEGER NOT NULL,
+  PRIMARY KEY (server, org_id, viewer, collection)
+);
+
+-- servers, orgs, profiles ------------------------------------------------------------
+
+upsertServer:
+INSERT OR REPLACE INTO server(origin, label, updated_at) VALUES (?, ?, ?);
+
+servers:
+SELECT * FROM server ORDER BY origin;
+
+upsertOrg:
+INSERT OR REPLACE INTO org(server, org_id, name, updated_at) VALUES (?, ?, ?, ?);
+
+orgs:
+SELECT * FROM org WHERE server = ? ORDER BY org_id;
+
+upsertUser:
+INSERT OR REPLACE INTO user_profile(server, org_id, viewer, user_id, name, email, avatar_url, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+user:
+SELECT * FROM user_profile WHERE server = ? AND org_id = ? AND viewer = ? AND user_id = ?;
+
+-- threads ---------------------------------------------------------------------------
+
+upsertThread:
+INSERT OR REPLACE INTO thread(server, org_id, viewer, thread_id, pinned, sort_at, json) VALUES (?, ?, ?, ?, ?, ?, ?);
+
+threads:
+SELECT json FROM thread WHERE server = ? AND org_id = ? AND viewer = ? ORDER BY pinned DESC, sort_at DESC, thread_id;
+
+thread:
+SELECT json FROM thread WHERE server = ? AND org_id = ? AND viewer = ? AND thread_id = ?;
+
+deleteThread:
+DELETE FROM thread WHERE server = ? AND org_id = ? AND viewer = ? AND thread_id = ?;
+
+deleteThreads:
+DELETE FROM thread WHERE server = ? AND org_id = ? AND viewer = ?;
+
+-- messages --------------------------------------------------------------------------
+
+upsertMessage:
+INSERT OR REPLACE INTO message(server, org_id, viewer, thread_id, message_id, created_at, reply_root_id, in_channel, json)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+message:
+SELECT json FROM message WHERE server = ? AND org_id = ? AND viewer = ? AND message_id = ?;
+
+channelMessages:
+SELECT json FROM message
+WHERE server = ? AND org_id = ? AND viewer = ? AND thread_id = ? AND (reply_root_id IS NULL OR in_channel = 1)
+ORDER BY created_at, message_id;
+
+replyMessages:
+SELECT json FROM message
+WHERE server = ? AND org_id = ? AND viewer = ? AND thread_id = ? AND reply_root_id = ?
+ORDER BY created_at, message_id;
+
+deleteMessage:
+DELETE FROM message WHERE server = ? AND org_id = ? AND viewer = ? AND message_id = ?;
+
+deleteThreadMessages:
+DELETE FROM message WHERE server = ? AND org_id = ? AND viewer = ? AND thread_id = ?;
+
+upsertMessagePage:
+INSERT OR REPLACE INTO message_page(server, org_id, viewer, thread_id, older_cursor, has_older) VALUES (?, ?, ?, ?, ?, ?);
+
+messagePage:
+SELECT older_cursor, has_older FROM message_page WHERE server = ? AND org_id = ? AND viewer = ? AND thread_id = ?;
+
+deleteMessagePage:
+DELETE FROM message_page WHERE server = ? AND org_id = ? AND viewer = ? AND thread_id = ?;
+
+-- attention, approvals --------------------------------------------------------------
+
+upsertAttentionItem:
+INSERT OR REPLACE INTO attention_item(server, org_id, viewer, item_id, urgency, occurred_at, json) VALUES (?, ?, ?, ?, ?, ?, ?);
+
+attentionItems:
+SELECT json FROM attention_item WHERE server = ? AND org_id = ? AND viewer = ? ORDER BY urgency DESC, occurred_at DESC, item_id;
+
+deleteAttentionItems:
+DELETE FROM attention_item WHERE server = ? AND org_id = ? AND viewer = ?;
+
+upsertApproval:
+INSERT OR REPLACE INTO approval(server, org_id, viewer, approval_id, status, created_at, json) VALUES (?, ?, ?, ?, ?, ?, ?);
+
+approvals:
+SELECT json FROM approval WHERE server = ? AND org_id = ? AND viewer = ? ORDER BY created_at DESC, approval_id;
+
+approval:
+SELECT json FROM approval WHERE server = ? AND org_id = ? AND viewer = ? AND approval_id = ?;
+
+deleteApprovals:
+DELETE FROM approval WHERE server = ? AND org_id = ? AND viewer = ?;
+
+-- freshness -------------------------------------------------------------------------
+
+markFetched:
+INSERT OR REPLACE INTO freshness(server, org_id, viewer, collection, fetched_at, valid) VALUES (?, ?, ?, ?, ?, 1);
+
+freshness:
+SELECT fetched_at, valid FROM freshness WHERE server = ? AND org_id = ? AND viewer = ? AND collection = ?;
+
+invalidate:
+UPDATE freshness SET valid = 0 WHERE server = ? AND org_id = ? AND viewer = ? AND collection = ?;
+
+invalidateOrg:
+UPDATE freshness SET valid = 0 WHERE server = ? AND org_id = ? AND viewer = ?;
+
+deleteFreshness:
+DELETE FROM freshness WHERE server = ? AND org_id = ? AND viewer = ? AND collection = ?;
+
+-- sign-out: everything one server left on this device -------------------------------
+
+clearServerFreshness:
+DELETE FROM freshness WHERE server = ?;
+
+clearServerThreads:
+DELETE FROM thread WHERE server = ?;
+
+clearServerMessages:
+DELETE FROM message WHERE server = ?;
+
+clearServerMessagePages:
+DELETE FROM message_page WHERE server = ?;
+
+clearServerAttention:
+DELETE FROM attention_item WHERE server = ?;
+
+clearServerApprovals:
+DELETE FROM approval WHERE server = ?;
+
+clearServerUsers:
+DELETE FROM user_profile WHERE server = ?;
+
+clearServerOrgs:
+DELETE FROM org WHERE server = ?;
+
+deleteServer:
+DELETE FROM server WHERE origin = ?;
+
+-- the realtime resume cursor of one server + org + user (P1C-5, P1C-6) ---------------
+
+CREATE TABLE realtime_cursor (
+  server TEXT NOT NULL,
+  org_id TEXT NOT NULL,
+  viewer TEXT NOT NULL,
+  event_id INTEGER NOT NULL,
+  PRIMARY KEY (server, org_id, viewer)
+);
+
+upsertCursor:
+INSERT OR REPLACE INTO realtime_cursor(server, org_id, viewer, event_id) VALUES (?, ?, ?, ?);
+
+cursor:
+SELECT event_id FROM realtime_cursor WHERE server = ? AND org_id = ? AND viewer = ?;
+
+deleteCursor:
+DELETE FROM realtime_cursor WHERE server = ? AND org_id = ? AND viewer = ?;
+
+clearServerCursors:
+DELETE FROM realtime_cursor WHERE server = ?;
+
+-- an account switch: every other account's rows on this server go -------------------
+
+clearOtherFreshness:
+DELETE FROM freshness WHERE server = ? AND viewer != ?;
+
+clearOtherThreads:
+DELETE FROM thread WHERE server = ? AND viewer != ?;
+
+clearOtherMessages:
+DELETE FROM message WHERE server = ? AND viewer != ?;
+
+clearOtherMessagePages:
+DELETE FROM message_page WHERE server = ? AND viewer != ?;
+
+clearOtherAttention:
+DELETE FROM attention_item WHERE server = ? AND viewer != ?;
+
+clearOtherApprovals:
+DELETE FROM approval WHERE server = ? AND viewer != ?;
+
+clearOtherUsers:
+DELETE FROM user_profile WHERE server = ? AND viewer != ?;
+
+clearOtherCursors:
+DELETE FROM realtime_cursor WHERE server = ? AND viewer != ?;

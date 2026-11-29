@@ -1,0 +1,423 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+import Foundation
+import Observation
+
+/// The first screen: Liaison Cloud (email first) or a self-hosted server address.
+enum OnboardingRoot: Hashable, Sendable {
+    case cloud
+    case address
+}
+
+/// The screens pushed during sign-in.
+enum OnboardingStep: Hashable, Sendable, CaseIterable {
+    /// Cloud: the code Control emailed.
+    case cloudCode
+    /// Cloud: the email belongs to several workspaces.
+    case cloudWorkspaces
+    /// Cloud: a password in a named workspace.
+    case cloudPassword
+    /// Self-hosted: the email of the account on `server`.
+    case signIn
+    /// The server's emailed code.
+    case code
+    case password
+    case totp
+    /// A handoff answer: the workspace and account, then Continue.
+    case confirmAccount
+}
+
+/// What a screen says went wrong, as a catalog key (always a next step in the copy).
+enum OnboardingNotice: String, Equatable, Sendable {
+    case addressInvalid = "native.onboarding.addressInvalid"
+    case addressUnreachable = "native.onboarding.addressUnreachable"
+    case workspaceInvalid = "native.onboarding.cloudInvalid"
+    case workspaceNotFound = "native.onboarding.cloudNotFound"
+    case emailInvalid = "native.onboarding.emailInvalid"
+    case didNotWork = "kernel.auth.didNotWork"
+    case tooManyAttempts = "native.onboarding.tooManyAttempts"
+    case offline = "kernel.cannotReachTheServer"
+    case cloudUnavailable = "native.onboarding.cloudUnavailable"
+    case somethingWentWrong = "kernel.auth.somethingWentWrong"
+}
+
+/// Onboarding and sign-in (S12): Cloud email first by default, a self-hosted server one
+/// tap away, email code with the password one tap away, the TOTP step, and the handoff
+/// confirm. A server is saved only once it answered as a Liaison (as the Capacitor app).
+@Observable
+@MainActor
+final class OnboardingModel {
+    static let cloudDomain = "liaison.sh"
+    static let cloudSuffix = "." + cloudDomain
+
+    private let servers: ServerStore
+    private let cloud: CloudSignIn
+
+    var root: OnboardingRoot = .cloud
+    var path: [OnboardingStep] = []
+    var busy = false
+    var notice: OnboardingNotice?
+    /// Onboarding opened from a signed-in app (a link, a sign-out with another server left).
+    var canCancel = false
+
+    // Inputs
+    var email = ""
+    var code = ""
+    var password = ""
+    var totpCode = ""
+    var useRecoveryCode = false
+    var addressInput = ""
+    var workspaceInput = ""
+    /// An address a link offered: prefilled with the confirm line, never applied by itself.
+    private(set) var offeredAddress: ServerAddress?
+
+    // Flow state
+    /// The server being signed in to (self-hosted, or the Cloud workspace once chosen).
+    private(set) var server: ServerAddress?
+    private(set) var challengeId: String?
+    private(set) var totpChallenge: String?
+    private(set) var confirmation: (workspaceName: String, accountEmail: String)?
+    private(set) var workspaces: [CloudWorkspace] = []
+    private(set) var resendAvailableAt: Date?
+    private var cloudRequest: CloudCodeRequest?
+    private var cloudSelectToken: String?
+    private var pkce: Pkce?
+
+    var onSignedIn: ((ServerAddress) -> Void)?
+    /// A failure the whole app answers (426, server too old); true when it took over.
+    var onGate: ((CoreFailure, ServerAddress?) -> Bool)?
+    var onCancel: (() -> Void)?
+
+    init(servers: ServerStore, cloud: CloudSignIn) {
+        self.servers = servers
+        self.cloud = cloud
+    }
+
+    /// Back to the first screen; for a known server, straight to its sign-in.
+    func reset(for address: ServerAddress?) {
+        path = []
+        notice = nil
+        busy = false
+        code = ""
+        password = ""
+        totpCode = ""
+        challengeId = nil
+        totpChallenge = nil
+        confirmation = nil
+        workspaces = []
+        offeredAddress = nil
+        server = nil
+        if let address {
+            server = address
+            if address.isLiaisonCloud {
+                root = .cloud
+                workspaceInput = Self.slug(of: address) ?? ""
+            } else {
+                root = .address
+                addressInput = address.host
+            }
+            path = [.signIn]
+        } else {
+            root = .cloud
+        }
+    }
+
+    func useSelfHosted() {
+        notice = nil
+        root = .address
+        path = []
+    }
+
+    func useCloud() {
+        notice = nil
+        root = .cloud
+        path = []
+    }
+
+    func cancel() { onCancel?() }
+
+    // ---- self-hosted ---------------------------------------------------------------
+
+    /// A confirmed `liaison://connect` link: the address screen, then the server's sign-in.
+    func beginSelfHosted(_ address: ServerAddress) {
+        reset(for: nil)
+        root = address.isLiaisonCloud ? .cloud : .address
+        addressInput = address.isLiaisonCloud ? (Self.slug(of: address) ?? address.host) : address.host
+        workspaceInput = Self.slug(of: address) ?? ""
+        Task { await connect(to: address) }
+    }
+
+    /// Prefills an address a link named; the user still taps Connect.
+    func offer(_ address: ServerAddress) {
+        offeredAddress = address
+        root = address.isLiaisonCloud ? .cloud : .address
+        addressInput = address.host
+        workspaceInput = Self.slug(of: address) ?? ""
+    }
+
+    func submitAddress() async {
+        guard let address = servers.parse(addressInput) else {
+            notice = .addressInvalid
+            return
+        }
+        await connect(to: address)
+    }
+
+    /// The address is good only once the server behind it answers (then it is saved).
+    private func connect(to address: ServerAddress) async {
+        notice = nil
+        busy = true
+        defer { busy = false }
+        do {
+            try await servers.client(for: address).checkServer()
+        } catch {
+            if onGate?(error, address) == true { return }
+            notice = error == .offline || error == .server || error == .invalidAnswer || isNotFound(error)
+                ? .addressUnreachable : .somethingWentWrong
+            return
+        }
+        servers.add(address, name: nil)
+        server = address
+        offeredAddress = nil
+        path = [.signIn]
+    }
+
+    private func isNotFound(_ failure: CoreFailure) -> Bool {
+        if case .rejected = failure { return true }
+        return false
+    }
+
+    /// The server's email code (primary sign-in).
+    func submitEmail() async {
+        guard let client = server.map(servers.client(for:)) else { return }
+        guard Self.isEmail(email) else {
+            notice = .emailInvalid
+            return
+        }
+        await run { [self] () throws(CoreFailure) in
+            challengeId = try await client.requestCode(email: normalizedEmail)
+            code = ""
+            resendAvailableAt = Date().addingTimeInterval(60)
+            push(.code)
+        }
+    }
+
+    func resendCode() async {
+        guard let client = server.map(servers.client(for:)) else { return }
+        await run { [self] () throws(CoreFailure) in
+            challengeId = try await client.requestCode(email: normalizedEmail)
+            resendAvailableAt = Date().addingTimeInterval(60)
+        }
+    }
+
+    func submitCode(confirm: Bool = false) async {
+        guard let client = server.map(servers.client(for:)), let challengeId else { return }
+        let entered = code.filter(\.isNumber)
+        await run { [self] () throws(CoreFailure) in
+            settle(try await client.verifyCode(challengeId: challengeId, code: entered, confirm: confirm))
+        }
+    }
+
+    func showPassword() {
+        notice = nil
+        push(root == .cloud && server == nil ? .cloudPassword : .password)
+    }
+
+    func submitPassword() async {
+        if root == .cloud && server == nil || path.last == .cloudPassword {
+            guard let slug = Self.slugFromInput(workspaceInput),
+                  let address = servers.parse("\(slug).\(Self.cloudDomain)") else {
+                notice = .workspaceInvalid
+                return
+            }
+            server = address
+        }
+        guard let address = server else { return }
+        let client = servers.client(for: address)
+        await run { [self] () throws(CoreFailure) in
+            settle(try await client.password(email: normalizedEmail, password: password))
+        }
+    }
+
+    func submitTotp() async {
+        guard let client = server.map(servers.client(for:)), let token = totpChallenge else { return }
+        let entered = totpCode.trimmingCharacters(in: .whitespaces)
+        await run { [self] () throws(CoreFailure) in
+            settle(try await client.verifyTotp(
+                challengeToken: token,
+                code: useRecoveryCode ? nil : entered,
+                recoveryCode: useRecoveryCode ? entered : nil))
+        }
+    }
+
+    func confirmAccount() async { await submitCode(confirm: true) }
+
+    private func settle(_ step: SignInStep) {
+        switch step {
+        case .session:
+            guard let address = server else { return }
+            password = ""
+            totpCode = ""
+            onSignedIn?(address)
+        case .totp(let token):
+            totpChallenge = token
+            totpCode = ""
+            push(.totp)
+        case .confirm(let workspaceName, _, let accountEmail, _):
+            confirmation = (workspaceName, accountEmail)
+            push(.confirmAccount)
+        }
+    }
+
+    // ---- Liaison Cloud -------------------------------------------------------------
+
+    func submitCloudEmail() async {
+        guard Self.isEmail(email) else {
+            notice = .emailInvalid
+            return
+        }
+        let pair = Pkce.make()
+        pkce = pair
+        server = nil
+        await runCloud { [self] () throws(CloudSignInError) in
+            cloudRequest = try await cloud.requestCode(
+                email: normalizedEmail, codeChallenge: pair.challenge, locale: Self.locale)
+            code = ""
+            resendAvailableAt = Date().addingTimeInterval(TimeInterval(cloudRequest?.resendAfterSeconds ?? 60))
+            push(.cloudCode)
+        }
+    }
+
+    func resendCloudCode() async {
+        guard let pair = pkce else { return }
+        await runCloud { [self] () throws(CloudSignInError) in
+            cloudRequest = try await cloud.requestCode(
+                email: normalizedEmail, codeChallenge: pair.challenge, locale: Self.locale)
+            resendAvailableAt = Date().addingTimeInterval(TimeInterval(cloudRequest?.resendAfterSeconds ?? 60))
+        }
+    }
+
+    /// One code; then the workspace list (only now, after the code is verified).
+    func submitCloudCode() async {
+        guard let request = cloudRequest else { return }
+        let entered = code.filter(\.isNumber)
+        await runCloud { [self] () throws(CloudSignInError) in
+            let verified = try await cloud.verify(requestId: request.requestId, email: normalizedEmail, code: entered)
+            cloudSelectToken = verified.selectToken
+            workspaces = verified.workspaces
+            if verified.workspaces.count == 1, let only = verified.workspaces.first {
+                await pick(only)
+            } else if verified.workspaces.isEmpty {
+                notice = .didNotWork
+            } else {
+                push(.cloudWorkspaces)
+            }
+        }
+    }
+
+    /// Picks a workspace: no second code; the token is redeemed at that workspace's cell.
+    func pick(_ workspace: CloudWorkspace) async {
+        guard let request = cloudRequest, let token = cloudSelectToken else { return }
+        notice = nil
+        busy = true
+        defer { busy = false }
+        let selection: CloudSelection
+        do {
+            selection = try await cloud.select(requestId: request.requestId, selectToken: token, slug: workspace.slug)
+        } catch {
+            notice = Self.notice(for: error)
+            return
+        }
+        guard let address = servers.parse(selection.host), address.isLiaisonCloud else {
+            notice = .cloudUnavailable
+            return
+        }
+        server = address
+        let client = servers.client(for: address)
+        let verifier = pkce?.verifier
+        do {
+            settle(try await client.redeemLinkToken(
+                challengeId: selection.challengeId, token: selection.token, codeVerifier: verifier))
+        } catch {
+            if onGate?(error, address) == true { return }
+            notice = Self.notice(for: error)
+        }
+    }
+
+    // ---- helpers -------------------------------------------------------------------
+
+    private var normalizedEmail: String { email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+
+    private func push(_ step: OnboardingStep) {
+        notice = nil
+        if path.last != step { path.append(step) }
+    }
+
+    private func run(_ body: () async throws(CoreFailure) -> Void) async {
+        notice = nil
+        busy = true
+        defer { busy = false }
+        do {
+            try await body()
+        } catch {
+            if onGate?(error, server) == true { return }
+            notice = Self.notice(for: error)
+        }
+    }
+
+    private func runCloud(_ body: () async throws(CloudSignInError) -> Void) async {
+        notice = nil
+        busy = true
+        defer { busy = false }
+        do {
+            try await body()
+        } catch {
+            notice = Self.notice(for: error)
+        }
+    }
+
+    static func notice(for failure: CoreFailure) -> OnboardingNotice {
+        switch failure {
+        case .offline, .server: .offline
+        case .rateLimited: .tooManyAttempts
+        case .rejected: .didNotWork
+        default: .somethingWentWrong
+        }
+    }
+
+    static func notice(for failure: CloudSignInError) -> OnboardingNotice {
+        switch failure {
+        case .offline: .offline
+        case .wrongCode: .didNotWork
+        case .rateLimited: .tooManyAttempts
+        case .refused: .cloudUnavailable
+        }
+    }
+
+    static func isEmail(_ text: String) -> Bool {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard t.count <= 320, let at = t.firstIndex(of: "@") else { return false }
+        let domain = t[t.index(after: at)...]
+        return at != t.startIndex && domain.contains(".") && !domain.hasPrefix(".") && !domain.hasSuffix(".")
+            && !t.contains(where: \.isWhitespace)
+    }
+
+    /// `acme`, `acme.liaison.sh` or `https://acme.liaison.sh/...` to `acme`, or nil.
+    static func slugFromInput(_ input: String) -> String? {
+        var t = input.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if let r = t.range(of: "://") { t = String(t[r.upperBound...]) }
+        if let slash = t.firstIndex(of: "/") { t = String(t[..<slash]) }
+        if t.hasSuffix(".\(cloudDomain)") { t = String(t.dropLast(cloudDomain.count + 1)) }
+        let allowed = Set("abcdefghijklmnopqrstuvwxyz0123456789-")
+        guard (1...63).contains(t.count), t.allSatisfy(allowed.contains), !t.hasPrefix("-"), !t.hasSuffix("-") else {
+            return nil
+        }
+        return t
+    }
+
+    static func slug(of address: ServerAddress) -> String? {
+        guard address.isLiaisonCloud, address.host.hasSuffix(".\(cloudDomain)") else { return nil }
+        return String(address.host.dropLast(cloudDomain.count + 1))
+    }
+
+    static var locale: String { Locale.current.language.languageCode?.identifier == "fr" ? "fr" : "en" }
+}

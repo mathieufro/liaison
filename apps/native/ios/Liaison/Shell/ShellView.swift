@@ -1,0 +1,286 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+import SwiftUI
+
+/// The signed-in app: five tabs (a sidebar on iPad), each with its own navigation stack
+/// driven by the core Router's destinations.
+struct ShellView: View {
+    @Bindable var model: AppModel
+    let lock: AppLock
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    var body: some View {
+        TabView(selection: $model.selectedTab) {
+            Tab("kernel.nav.home", systemImage: "house", value: AppTab.home) {
+                listDetail(.home, placeholder: "native.shell.splitHomeTitle", systemImage: "house") { selection in
+                    HomeScreen(model: model, selection: selection)
+                }
+            }
+            .accessibilityIdentifier("tab-home")
+            Tab("kernel.threads", systemImage: "bubble.left.and.bubble.right", value: AppTab.threads) {
+                listDetail(.threads, placeholder: "native.shell.splitThreadsTitle", systemImage: "bubble.left.and.bubble.right") { selection in
+                    ThreadsScreen(model: model, selection: selection)
+                }
+            }
+            .accessibilityIdentifier("tab-threads")
+            Tab("kernel.shellUi.work", systemImage: "tray.full", value: AppTab.work) {
+                stack(.work) { WorkScreen() }
+            }
+            .accessibilityIdentifier("tab-work")
+            Tab("kernel.nav.search", systemImage: "magnifyingglass", value: AppTab.search, role: .search) {
+                stack(.search) { SearchScreen() }
+            }
+            .accessibilityIdentifier("tab-search")
+            Tab("native.shell.you", systemImage: "person.crop.circle", value: AppTab.you) {
+                stack(.you) { YouScreen(model: model, lock: lock) }
+            }
+            .accessibilityIdentifier("tab-you")
+        }
+        .tabViewStyle(.sidebarAdaptable)
+        .accessibilityIdentifier("shell")
+    }
+
+    /// Home and Threads on a regular width (iPad): the list beside the item it opened. The
+    /// tab's path stays the one the Router writes: its first screen is the detail, the rest
+    /// is pushed inside the detail column, so links and pushes land the same on both.
+    @ViewBuilder
+    private func listDetail<List: View>(
+        _ tab: AppTab, placeholder: LocalizedStringKey, systemImage: String,
+        @ViewBuilder list: @escaping (Binding<AppDestination?>?) -> List
+    ) -> some View {
+        if sizeClass == .regular {
+            let selection = Binding<AppDestination?>(
+                get: { model.path(for: tab).first },
+                set: { model.setPath($0.map { [$0] } ?? [], for: tab) })
+            let detailPath = Binding<[AppDestination]>(
+                get: { Array(model.path(for: tab).dropFirst()) },
+                set: { rest in
+                    if let first = model.path(for: tab).first { model.setPath([first] + rest, for: tab) }
+                })
+            NavigationSplitView {
+                list(selection)
+            } detail: {
+                NavigationStack(path: detailPath) {
+                    Group {
+                        if let first = selection.wrappedValue {
+                            DestinationScreen(model: model, destination: first)
+                        } else {
+                            EmptyState(title: placeholder, systemImage: systemImage, id: "split-placeholder-\(tab.rawValue)")
+                        }
+                    }
+                    .navigationDestination(for: AppDestination.self) { destination in
+                        DestinationScreen(model: model, destination: destination)
+                    }
+                }
+            }
+            .navigationSplitViewStyle(.balanced)
+            .safeAreaInset(edge: .top, spacing: 0) { offlineBanner }
+            .animation(.default, value: model.isOffline)
+            .accessibilityIdentifier("split-\(tab.rawValue)")
+        } else {
+            stack(tab) { list(nil) }
+        }
+    }
+
+    @ViewBuilder
+    private var offlineBanner: some View {
+        if model.isOffline {
+            OfflineBanner()
+                .padding(.horizontal, 16)
+                .padding(.vertical, 6)
+                .transition(.move(edge: .top).combined(with: .opacity))
+        }
+    }
+
+    private func stack<Root: View>(_ tab: AppTab, @ViewBuilder root: () -> Root) -> some View {
+        NavigationStack(path: Binding(get: { model.path(for: tab) }, set: { model.setPath($0, for: tab) })) {
+            root()
+                .navigationDestination(for: AppDestination.self) { destination in
+                    DestinationScreen(model: model, destination: destination)
+                }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) { offlineBanner }
+        .animation(.default, value: model.isOffline)
+    }
+}
+
+/// A pushed screen for a destination. Thread, approval and entity screens arrive with
+/// P3-P5; until then a destination says calmly where it opens.
+struct DestinationScreen: View {
+    let model: AppModel
+    let destination: AppDestination
+
+    var body: some View {
+        switch destination {
+        case .home: HomeScreen(model: model)
+        case .threadsList: ThreadsScreen(model: model)
+        case .work: WorkScreen()
+        case .search: SearchScreen()
+        default:
+            EmptyState(
+                title: "native.shell.destinationTitle", systemImage: "arrow.up.forward.app",
+                message: "native.shell.destinationMessage", id: "destination-pending")
+                .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+}
+
+/// The calm offer to turn notifications on (S18): on Home, once, after the first sign-in
+/// and Home's first fresh load. Its "Turn on" shows the system prompt.
+struct PushOfferCard: View {
+    let push: PushCoordinator
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("native.push.offerTitle", systemImage: "bell.badge")
+                .font(.headline)
+                .foregroundStyle(.primary)
+            Text("native.push.offerBody")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) { actions }
+                VStack(alignment: .leading, spacing: 8) { actions }
+            }
+        }
+        .padding(.vertical, 6)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("push-offer")
+    }
+
+    @ViewBuilder
+    private var actions: some View {
+        PrimaryButton(title: "native.push.offerAllow", id: "push-offer-allow") { Task { await push.acceptOffer() } }
+        SecondaryButton(title: "native.push.offerLater", id: "push-offer-later") { push.dismissOffer() }
+    }
+}
+
+/// Home: what needs the user's attention, most urgent first (order, never colour).
+struct HomeScreen: View {
+    let model: AppModel
+    /// The split view's selection on iPad; nil on iPhone.
+    var selection: Binding<AppDestination?>?
+
+    var body: some View {
+        let state = model.attention
+        SelectableList(selection: selection) {
+            if model.push.offerVisible {
+                Section { PushOfferCard(push: model.push) }
+            }
+            ForEach(state.rows) { row in
+                Button {
+                    if let link = row.link { model.open(link: link) }
+                } label: {
+                    ListRow(
+                        id: "attention-\(row.id)", title: row.summary,
+                        subtitle: row.occurredAt.map { $0.formatted(.relative(presentation: .named)) }
+                    ) {
+                        Image(systemName: Self.symbol(for: row))
+                            .font(.title3)
+                            .foregroundStyle(LiaisonColor.accent)
+                            .frame(width: 32)
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .listStyle(.insetGrouped)
+        .overlay { placeholder(state) }
+        .refreshable { await model.refreshHome() }
+        .navigationTitle("kernel.nav.home")
+        .accessibilityIdentifier("home-list")
+    }
+
+    @ViewBuilder
+    private func placeholder(_ state: ListState<AttentionRow>) -> some View {
+        if state.rows.isEmpty {
+            if !state.loaded {
+                ProgressView().accessibilityIdentifier("home-loading")
+            } else if let failure = state.failure, failure != .offline {
+                ErrorState(title: "native.shell.loadFailed", id: "home-error") { Task { await model.refreshHome() } }
+            } else {
+                EmptyState(title: "kernel.allClear", systemImage: "checkmark.circle", message: "native.shell.homeEmpty", id: "home-empty")
+            }
+        }
+    }
+
+    static func symbol(for row: AttentionRow) -> String {
+        switch row.kind {
+        case "approval_request": "checkmark.seal"
+        case "mention": "at"
+        default: row.app == "kernel" ? "bell" : "square.stack"
+        }
+    }
+}
+
+/// Threads: the conversations list (cached first, then fresh).
+struct ThreadsScreen: View {
+    let model: AppModel
+    /// The split view's selection on iPad (a row's link selects it); nil on iPhone.
+    var selection: Binding<AppDestination?>?
+
+    var body: some View {
+        let state = model.threads
+        SelectableList(selection: selection) {
+            ForEach(state.rows) { row in
+                NavigationLink(value: AppDestination.thread(id: row.id, replyRootId: nil, focusMessageId: nil)) {
+                    ListRow(id: "thread-\(row.id)", title: row.title, subtitle: row.preview) {
+                        Avatar(name: row.title, isAgent: row.isAgent, baseSize: 40)
+                    } accessory: {
+                        if let date = row.lastActivity {
+                            Text(date, format: .relative(presentation: .numeric, unitsStyle: .narrow))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+        }
+        .listStyle(.plain)
+        .overlay {
+            if state.rows.isEmpty {
+                if !state.loaded {
+                    ProgressView().accessibilityIdentifier("threads-loading")
+                } else if let failure = state.failure, failure != .offline {
+                    ErrorState(title: "native.shell.loadFailed", id: "threads-error") { Task { await model.refreshThreads() } }
+                } else {
+                    EmptyState(title: "native.shell.threadsEmptyTitle", systemImage: "bubble.left.and.bubble.right", message: "native.shell.threadsEmpty", id: "threads-empty")
+                }
+            }
+        }
+        .refreshable { await model.refreshThreads() }
+        .navigationTitle("kernel.threads")
+        .accessibilityIdentifier("threads-list")
+    }
+}
+
+/// Work: tickets, mail, projects and calendar arrive in P4/P5.
+struct WorkScreen: View {
+    var body: some View {
+        EmptyState(title: "native.shell.workTitle", systemImage: "tray.full", message: "native.shell.workMessage", id: "work-coming")
+            .navigationTitle("kernel.shellUi.work")
+    }
+}
+
+/// Search arrives in P3.
+struct SearchScreen: View {
+    var body: some View {
+        EmptyState(title: "native.shell.searchTitle", systemImage: "magnifyingglass", message: "native.shell.searchMessage", id: "search-coming")
+            .navigationTitle("kernel.nav.search")
+    }
+}
+
+/// A list that drives the split view's selection on iPad and is a plain list on iPhone
+/// (where its links push onto the tab's stack).
+struct SelectableList<Content: View>: View {
+    let selection: Binding<AppDestination?>?
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        if let selection {
+            List(selection: selection) { content }
+        } else {
+            List { content }
+        }
+    }
+}

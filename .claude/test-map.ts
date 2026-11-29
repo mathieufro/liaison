@@ -412,6 +412,8 @@ export const TEST_MAP: { glob: string; suites: string[] }[] = [
   // The native apps' HTTP contract: its generator and drift test, the route
   // list and the generated document (apps/api/src/lib/native-contract.ts).
   { glob: "scripts/native-contract*", suites: ["root"] },
+  // The Kotlin model generator's fixed input and golden output (native-contract-kotlin.test.ts).
+  { glob: "scripts/fixtures/native-contract-kotlin/**", suites: ["root"] },
   { glob: "docs/api-connector.md", suites: ["root"] },
   { glob: ".claude/skills/api-connector-authoring/**", suites: ["root"] },
   // The org-app skill's worked example is built by app-builder/org-app-skill-example.test.ts.

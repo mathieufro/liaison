@@ -1,0 +1,601 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+package sh.liaison.core.api
+
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.timeout
+import io.ktor.client.plugins.websocket.WebSockets
+import io.ktor.client.request.HttpRequestBuilder
+import io.ktor.client.request.header
+import io.ktor.client.request.prepareRequest
+import io.ktor.client.request.request
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsChannel
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
+import io.ktor.http.URLBuilder
+import io.ktor.http.content.TextContent
+import io.ktor.http.encodeURLPathPart
+import io.ktor.http.takeFrom
+import io.ktor.utils.io.readLine
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.TimeSource
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.encodeToJsonElement
+import sh.liaison.core.auth.AuthStore
+import sh.liaison.core.auth.RefreshOutcome
+import sh.liaison.core.auth.Refresher
+import sh.liaison.core.contract.ConfirmFileUploadData
+import sh.liaison.core.contract.ConfirmFileUploadRequest
+import sh.liaison.core.contract.ContractJson
+import sh.liaison.core.contract.CreateAgentDmData
+import sh.liaison.core.contract.CreateAgentDmRequest
+import sh.liaison.core.contract.CreateUploadSessionData
+import sh.liaison.core.contract.CreateUploadSessionRequest
+import sh.liaison.core.contract.CreateWsTicketData
+import sh.liaison.core.contract.DecideApprovalData
+import sh.liaison.core.contract.DecideApprovalRequest
+import sh.liaison.core.contract.DeletePushTokenRequest
+import sh.liaison.core.contract.EditApprovalPayloadData
+import sh.liaison.core.contract.EditApprovalPayloadRequest
+import sh.liaison.core.contract.Envelope
+import sh.liaison.core.contract.ErrorEnvelope
+import sh.liaison.core.contract.GetApprovalResultData
+import sh.liaison.core.contract.GetClientPolicyData
+import sh.liaison.core.contract.GetFileDownloadUrlData
+import sh.liaison.core.contract.GetFileMetadataData
+import sh.liaison.core.contract.GetOwnProfileData
+import sh.liaison.core.contract.GetThreadData
+import sh.liaison.core.contract.ListApprovalsDataItem
+import sh.liaison.core.contract.ListAttentionItemsData
+import sh.liaison.core.contract.ListThreadMessagesResponse
+import sh.liaison.core.contract.ListThreadsResponse
+import sh.liaison.core.contract.LoginRequest
+import sh.liaison.core.contract.LogoutData
+import sh.liaison.core.contract.LogoutRequest
+import sh.liaison.core.contract.MarkAttentionReadRequest
+import sh.liaison.core.contract.PostThreadMessageData
+import sh.liaison.core.contract.PostThreadMessageRequest
+import sh.liaison.core.contract.RefreshSessionData
+import sh.liaison.core.contract.RefreshSessionRequest
+import sh.liaison.core.contract.RegisterPushTokenData
+import sh.liaison.core.contract.RegisterPushTokenRequest
+import sh.liaison.core.contract.RequestFileUploadData
+import sh.liaison.core.contract.RequestFileUploadRequest
+import sh.liaison.core.contract.RequestMagicLinkData
+import sh.liaison.core.contract.RequestMagicLinkRequest
+import sh.liaison.core.contract.RouteAuth
+import sh.liaison.core.contract.RouteSpec
+import sh.liaison.core.contract.Routes
+import sh.liaison.core.contract.VerifyMagicLinkRequest
+import sh.liaison.core.contract.VerifyTotpRequest
+import sh.liaison.core.log.LogLevel
+import sh.liaison.core.log.Logger
+import sh.liaison.core.log.NoopLogger
+import sh.liaison.core.log.TraceId
+import sh.liaison.core.platform.ClientInfo
+import sh.liaison.core.platform.platformHttpEngine
+import sh.liaison.core.realtime.KtorWsTransport
+import sh.liaison.core.realtime.WsTransport
+import sh.liaison.core.server.ServerOrigin
+
+/** How the core handles a 429 by itself. */
+data class RetryPolicy(
+    /** A `Retry-After` up to this long is waited out once, then the call retried. */
+    val maxAutoRetryAfterSeconds: Long = 10,
+    /** The wait when a 429 names none. */
+    val defaultRetryAfterSeconds: Long = 1,
+)
+
+/** A 426 the server answered: the app shows "Update required" until it is updated. */
+data class ClientUpdateRequired(val minimum: String?, val message: String)
+
+/** One server-sent event: its `event:` name and its `data:` text (JSON for the turn events). */
+data class SseEvent(val event: String, val data: String)
+
+/**
+ * The typed client of one Liaison server (spec Components, S10, S11, S31): one call per
+ * contract route (`contract/Routes.kt`).
+ *
+ * Every request carries `X-Liaison-Native: 1` (native token mode: no Origin, no
+ * Sec-Fetch headers, no cookie, ever), `X-Liaison-Client: <platform>/<semver>`, a constant
+ * `User-Agent: Liaison/<v> (<platform>)` and `X-Request-Id: <traceId>`. Every call takes a
+ * [traceId] (fresh by default): it goes in `X-Request-Id`, in every [Logger] line of the
+ * call, and in any [ApiError] it throws, so the app logs the same id it passed.
+ *
+ * Bearer routes: a 401 runs one single-flight refresh ([AuthStore]) and retries once. 426
+ * throws [ApiError.ClientUpdateRequired] and sets [clientUpdateRequired]. 429 waits out a
+ * short `Retry-After` once ([RetryPolicy]), else throws [ApiError.RateLimited]. No answer
+ * throws [ApiError.Offline]; any other failure [ApiError.Http] from the error envelope.
+ */
+class LiaisonApi(
+    val server: ServerOrigin,
+    private val client: ClientInfo,
+    val auth: AuthStore,
+    private val logger: Logger = NoopLogger,
+    engine: HttpClientEngine = platformHttpEngine(),
+    private val retryPolicy: RetryPolicy = RetryPolicy(),
+) {
+    /** No cookie plugin, no redirects (a redirect would carry the bearer elsewhere). */
+    internal val http: HttpClient =
+        HttpClient(engine) {
+            expectSuccess = false
+            followRedirects = false
+            install(HttpTimeout) {
+                connectTimeoutMillis = 15_000
+                requestTimeoutMillis = 30_000
+                socketTimeoutMillis = 30_000
+            }
+            // The realtime socket (webSocketTransport): its liveness is the app-level ping
+            // of RealtimeClient, so the plugin's own ping stays off.
+            install(WebSockets)
+        }
+
+    private val updateRequired = MutableStateFlow<ClientUpdateRequired?>(null)
+
+    /** Set by the first 426 from this server; the app shows the update screen while it is set. */
+    val clientUpdateRequired: StateFlow<ClientUpdateRequired?> = updateRequired.asStateFlow()
+
+    private val refresher = Refresher { refreshToken, traceId -> presentRefreshToken(refreshToken, traceId) }
+
+    // ---- client policy, profile ------------------------------------------------------
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getClientPolicy(traceId: String = TraceId.next()): GetClientPolicyData =
+        data(send(Routes.getClientPolicy, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getOwnProfile(traceId: String = TraceId.next()): GetOwnProfileData =
+        data(send(Routes.getOwnProfile, traceId = traceId))
+
+    // ---- auth (sign-in flows wrap these: auth/SignIn.kt) -------------------------------
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun requestMagicLink(body: RequestMagicLinkRequest, traceId: String = TraceId.next()): RequestMagicLinkData =
+        data(send(Routes.requestMagicLink, body = encode(body), traceId = traceId))
+
+    /** The raw `data`: one of session / TOTP / confirm, parsed by [sh.liaison.core.auth.SignIn]. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun verifyMagicLink(body: VerifyMagicLinkRequest, traceId: String = TraceId.next()): JsonElement =
+        data(send(Routes.verifyMagicLink, body = encode(body), traceId = traceId))
+
+    /** The raw `data`: a session or TOTP required, parsed by [sh.liaison.core.auth.SignIn]. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun login(body: LoginRequest, traceId: String = TraceId.next()): JsonElement =
+        data(send(Routes.login, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun verifyTotp(body: VerifyTotpRequest, traceId: String = TraceId.next()): RefreshSessionData =
+        data(send(Routes.verifyTotp, body = encode(body), traceId = traceId))
+
+    /** Rotates [RefreshSessionRequest.refreshToken] (the session flow is [AuthStore]'s; see [refresher]). */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun refreshSession(body: RefreshSessionRequest, traceId: String = TraceId.next()): RefreshSessionData =
+        data(send(Routes.refreshSession, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun logout(body: LogoutRequest, traceId: String = TraceId.next()): LogoutData =
+        data(send(Routes.logout, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun createWsTicket(traceId: String = TraceId.next()): CreateWsTicketData =
+        data(send(Routes.createWsTicket, traceId = traceId))
+
+    // ---- threads -----------------------------------------------------------------------
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listThreads(
+        limit: Int? = null,
+        cursor: String? = null,
+        archived: Boolean? = null,
+        traceId: String = TraceId.next(),
+    ): ListThreadsResponse =
+        decode(
+            send(
+                Routes.listThreads,
+                query = query("limit" to limit, "cursor" to cursor, "archived" to archived),
+                traceId = traceId,
+            ),
+        )
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getThread(threadId: String, traceId: String = TraceId.next()): GetThreadData =
+        data(send(Routes.getThread, path = mapOf("threadId" to threadId), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listThreadMessages(
+        threadId: String,
+        limit: Int? = null,
+        before: String? = null,
+        after: String? = null,
+        traceId: String = TraceId.next(),
+    ): ListThreadMessagesResponse =
+        decode(
+            send(
+                Routes.listThreadMessages,
+                path = mapOf("threadId" to threadId),
+                query = query("limit" to limit, "before" to before, "after" to after),
+                traceId = traceId,
+            ),
+        )
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun postThreadMessage(
+        threadId: String,
+        body: PostThreadMessageRequest,
+        traceId: String = TraceId.next(),
+    ): PostThreadMessageData =
+        data(send(Routes.postThreadMessage, path = mapOf("threadId" to threadId), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun createAgentDm(body: CreateAgentDmRequest, traceId: String = TraceId.next()): CreateAgentDmData =
+        data(send(Routes.createAgentDm, body = encode(body), traceId = traceId))
+
+    // ---- agent stream ------------------------------------------------------------------
+
+    /** The thread's in-flight agent runs (snapshot + seq), raw: the realtime reducer reads it. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getAgentStreamState(threadId: String, traceId: String = TraceId.next()): JsonElement =
+        data(send(Routes.getAgentStreamState, path = mapOf("threadId" to threadId), traceId = traceId))
+
+    /**
+     * Re-attaches to a turn (server-sent events: attached, text-delta, rewind, done, error,
+     * restart). The flow ends when the server closes the stream; collecting it again
+     * re-attaches. Errors before the stream opens throw as for any call.
+     */
+    fun followAgentTurn(turnId: String, traceId: String = TraceId.next()): Flow<SseEvent> =
+        // channelFlow: the engine reads the body on its own dispatcher (Dispatchers.IO on
+        // iOS), which a plain flow may not emit from; and a collector's own failure stays
+        // the collector's (P1C-7), never wrapped as Offline here.
+        channelFlow {
+            val route = Routes.followAgentTurn
+            val url = url(route, mapOf("turnId" to turnId), emptyList())
+            var bearer = auth.accessToken(refresher, traceId)
+            var refreshed = false
+            while (true) {
+                logger.log(LogLevel.DEBUG, "→ ${route.method} ${route.path}", traceId)
+                val retry = try {
+                    http.prepareRequest(url) {
+                        build(route, bearer, null, traceId)
+                        header(HttpHeaders.Accept, "text/event-stream")
+                        timeout {
+                            requestTimeoutMillis = HttpTimeoutInfinite
+                            socketTimeoutMillis = HttpTimeoutInfinite
+                        }
+                    }.execute { response ->
+                        val status = response.status.value
+                        if (status == 401 && !refreshed) return@execute true
+                        if (status !in route.successStatuses) fail(route, response, traceId)
+                        val channel = response.bodyAsChannel()
+                        val parser = SseParser()
+                        while (true) {
+                            val line = channel.readLine() ?: break
+                            parser.line(line)?.let { send(it) }
+                        }
+                        parser.end()?.let { send(it) }
+                        false
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: ApiError) {
+                    throw e
+                } catch (e: Throwable) {
+                    throw ApiError.Offline(traceId, e)
+                }
+                if (!retry) return@channelFlow
+                refreshed = true
+                bearer = auth.refreshAfterRejected(bearer, refresher, traceId)
+            }
+        }
+
+    // ---- attention, approvals ----------------------------------------------------------
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listAttentionItems(traceId: String = TraceId.next()): ListAttentionItemsData =
+        data(send(Routes.listAttentionItems, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun markAttentionRead(body: MarkAttentionReadRequest, traceId: String = TraceId.next()) {
+        send(Routes.markAttentionRead, body = encode(body), traceId = traceId)
+    }
+
+    /** Approvals by one mode (the route's summary): pass the query of that mode. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listApprovals(query: ApprovalsQuery, traceId: String = TraceId.next()): List<ListApprovalsDataItem> =
+        data(send(Routes.listApprovals, query = query.toQuery(), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getApproval(id: String, traceId: String = TraceId.next()): ListApprovalsDataItem =
+        data(send(Routes.getApproval, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun decideApproval(id: String, body: DecideApprovalRequest, traceId: String = TraceId.next()): DecideApprovalData =
+        data(send(Routes.decideApproval, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun editApprovalPayload(
+        id: String,
+        body: EditApprovalPayloadRequest,
+        traceId: String = TraceId.next(),
+    ): EditApprovalPayloadData =
+        data(send(Routes.editApprovalPayload, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getApprovalResult(id: String, traceId: String = TraceId.next()): GetApprovalResultData =
+        data(send(Routes.getApprovalResult, path = mapOf("id" to id), traceId = traceId))
+
+    // ---- files -------------------------------------------------------------------------
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun requestFileUpload(body: RequestFileUploadRequest, traceId: String = TraceId.next()): RequestFileUploadData =
+        data(send(Routes.requestFileUpload, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun confirmFileUpload(body: ConfirmFileUploadRequest, traceId: String = TraceId.next()): ConfirmFileUploadData =
+        data(send(Routes.confirmFileUpload, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun createUploadSession(body: CreateUploadSessionRequest, traceId: String = TraceId.next()): CreateUploadSessionData =
+        data(send(Routes.createUploadSession, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getFileDownloadUrl(id: String, traceId: String = TraceId.next()): GetFileDownloadUrlData =
+        data(send(Routes.getFileDownloadUrl, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getFileMetadata(id: String, traceId: String = TraceId.next()): GetFileMetadataData =
+        data(send(Routes.getFileMetadata, path = mapOf("id" to id), traceId = traceId))
+
+    // ---- push --------------------------------------------------------------------------
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun registerPushToken(body: RegisterPushTokenRequest, traceId: String = TraceId.next()): RegisterPushTokenData =
+        data(send(Routes.registerPushToken, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun deletePushToken(body: DeletePushTokenRequest, traceId: String = TraceId.next()) {
+        send(Routes.deletePushToken, body = encode(body), traceId = traceId)
+    }
+
+    /** After a local sign-out: stops pushes to this device with its receipt credential (no session needed). */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun unregisterPushDevice(receiptCredential: String, traceId: String = TraceId.next()) {
+        send(Routes.unregisterPushDevice, receipt = receiptCredential, traceId = traceId)
+    }
+
+    // ---- realtime (S16) ----------------------------------------------------------------
+
+    /**
+     * A fresh access token now, whatever the one in memory (the socket's 4010 close or a
+     * 401 on the ticket exchange: the token's permission version is stale). Single flight
+     * with every other refresh of this server.
+     */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun refreshAccessToken(traceId: String = TraceId.next()): String =
+        auth.refreshAfterRejected(auth.currentAccessToken(), refresher, traceId)
+
+    /**
+     * The headers every native request carries, the socket's upgrade included: native
+     * mode, client and version, the constant User-Agent, and the trace id.
+     */
+    fun nativeHeaders(traceId: String): Map<String, String> =
+        mapOf(
+            NATIVE_HEADER to "1",
+            CLIENT_HEADER to client.clientHeader,
+            HttpHeaders.UserAgent to client.userAgent,
+            REQUEST_ID_HEADER to traceId,
+        )
+
+    /**
+     * The socket transport of this server: the same HTTP client as every call (the
+     * platform engine, cookies off, no redirects), the native headers on the upgrade.
+     */
+    fun webSocketTransport(): WsTransport = KtorWsTransport(http) { nativeHeaders(TraceId.next()) }
+
+    // ---- transport ---------------------------------------------------------------------
+
+    private suspend fun presentRefreshToken(refreshToken: String, traceId: String): RefreshOutcome =
+        try {
+            val session = refreshSession(RefreshSessionRequest(refreshToken = refreshToken), traceId)
+            RefreshOutcome.Rotated(session.accessToken, session.refreshToken)
+        } catch (e: ApiError.Http) {
+            when {
+                // A11: a race is never an ended session (409 is the server's answer; a 401
+                // that names the race is read the same way).
+                e.code == AuthStore.REFRESH_RACE_CODE && (e.status == 409 || e.status == 401) -> RefreshOutcome.Race
+                e.status == 401 -> RefreshOutcome.Rejected
+                else -> throw e
+            }
+        }
+
+    private class Answer(val status: Int, val text: String, val traceId: String)
+
+    /** One logical call: bearer (refresh on 401, once), 426, 429 (once), typed errors. */
+    private suspend fun send(
+        route: RouteSpec,
+        path: Map<String, String> = emptyMap(),
+        query: List<Pair<String, String>> = emptyList(),
+        body: JsonElement? = null,
+        receipt: String? = null,
+        traceId: String,
+    ): Answer {
+        val url = url(route, path, query)
+        var bearer: String? =
+            when (route.auth) {
+                RouteAuth.BEARER -> auth.accessToken(refresher, traceId)
+                RouteAuth.RECEIPT -> receipt
+                RouteAuth.NONE -> null
+            }
+        var refreshed = false
+        var rateRetried = false
+        while (true) {
+            val started = TimeSource.Monotonic.markNow()
+            logger.log(LogLevel.DEBUG, "→ ${route.method} ${route.path}", traceId)
+            val response: HttpResponse =
+                try {
+                    http.request(url) { build(route, bearer, body, traceId) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    logger.log(LogLevel.WARN, "✗ ${route.method} ${route.path}: unreachable (${e::class.simpleName})", traceId)
+                    throw ApiError.Offline(traceId, e)
+                }
+            val status = response.status.value
+            logger.log(LogLevel.DEBUG, "← $status ${route.method} ${route.path} (${started.elapsedNow().inWholeMilliseconds} ms)", traceId)
+            when {
+                status in route.successStatuses -> return Answer(status, response.bodyAsText(), traceId)
+                status == 401 && route.auth == RouteAuth.BEARER && !refreshed -> {
+                    refreshed = true
+                    bearer = auth.refreshAfterRejected(bearer, refresher, traceId)
+                }
+                status == 429 && !rateRetried -> {
+                    val wait = retryAfterSeconds(response) ?: retryPolicy.defaultRetryAfterSeconds
+                    if (wait > retryPolicy.maxAutoRetryAfterSeconds) throw ApiError.RateLimited(wait, traceId)
+                    logger.log(LogLevel.INFO, "429 ${route.path}: retrying in $wait s", traceId)
+                    rateRetried = true
+                    delay(wait * 1000)
+                }
+                else -> fail(route, response, traceId)
+            }
+        }
+    }
+
+    private suspend fun fail(route: RouteSpec, response: HttpResponse, traceId: String): Nothing {
+        val status = response.status.value
+        val envelope = runCatching { ContractJson.decodeFromString(ErrorEnvelope.serializer(), response.bodyAsText()).error }.getOrNull()
+        val message = envelope?.message ?: response.status.description
+        if (status == 426) {
+            updateRequired.value = ClientUpdateRequired(envelope?.minimum, message)
+            logger.log(LogLevel.WARN, "426 ${route.path}: client update required (minimum ${envelope?.minimum})", traceId)
+            throw ApiError.ClientUpdateRequired(envelope?.minimum, message, traceId)
+        }
+        if (status == 429) throw ApiError.RateLimited(retryAfterSeconds(response), traceId)
+        logger.log(LogLevel.INFO, "$status ${route.method} ${route.path}: ${envelope?.code ?: "error"}", traceId)
+        throw ApiError.Http(status, envelope?.code, message, traceId)
+    }
+
+    private fun HttpRequestBuilder.build(route: RouteSpec, bearer: String?, body: JsonElement?, traceId: String) {
+        method = HttpMethod.parse(route.method)
+        for ((name, value) in nativeHeaders(traceId)) header(name, value)
+        header(HttpHeaders.Accept, "application/json")
+        if (bearer != null) header(HttpHeaders.Authorization, "Bearer $bearer")
+        if (body != null) setBody(TextContent(ContractJson.encodeToString(JsonElement.serializer(), body), ContentType.Application.Json))
+    }
+
+    private fun url(route: RouteSpec, path: Map<String, String>, query: List<Pair<String, String>>): String {
+        var p = route.path
+        for ((name, value) in path) p = p.replace("{$name}", value.encodeURLPathPart())
+        require(!p.contains('{')) { "Missing path parameter in ${route.path}" }
+        val builder = URLBuilder().takeFrom(server.origin + p)
+        for ((name, value) in query) builder.parameters.append(name, value)
+        return builder.buildString()
+    }
+
+    private fun retryAfterSeconds(response: HttpResponse): Long? =
+        response.headers[HttpHeaders.RetryAfter]?.trim()?.toLongOrNull()?.coerceAtLeast(0)
+
+    private inline fun <reified T> encode(value: T): JsonElement = ContractJson.encodeToJsonElement(value)
+
+    private inline fun <reified T> decode(answer: Answer): T =
+        try {
+            ContractJson.decodeFromString<T>(answer.text)
+        } catch (e: Exception) {
+            throw ApiError.Decode("Undecodable answer: ${e.message}", answer.traceId, e)
+        }
+
+    private inline fun <reified T> data(answer: Answer): T {
+        val envelope = decode<Envelope<JsonElement>>(answer)
+        return try {
+            ContractJson.decodeFromJsonElement<T>(envelope.data)
+        } catch (e: Exception) {
+            throw ApiError.Decode("Undecodable data: ${e.message}", answer.traceId, e)
+        }
+    }
+
+    private fun query(vararg pairs: Pair<String, Any?>): List<Pair<String, String>> =
+        pairs.mapNotNull { (k, v) -> v?.let { k to it.toString() } }
+
+    companion object {
+        const val NATIVE_HEADER: String = "X-Liaison-Native"
+        const val CLIENT_HEADER: String = "X-Liaison-Client"
+        const val REQUEST_ID_HEADER: String = "X-Request-Id"
+        private const val HttpTimeoutInfinite: Long = Long.MAX_VALUE
+    }
+}
+
+/** The modes `GET /api/approvals` answers (one per call). */
+data class ApprovalsQuery(
+    val status: String? = null,
+    val decidableByMe: Boolean? = null,
+    val requestedByMe: Boolean? = null,
+    val app: String? = null,
+    val bundleId: String? = null,
+    val threadId: String? = null,
+    val ticketId: String? = null,
+    val conversationId: String? = null,
+) {
+    internal fun toQuery(): List<Pair<String, String>> =
+        listOfNotNull(
+            status?.let { "status" to it },
+            decidableByMe?.let { "decidableByMe" to it.toString() },
+            requestedByMe?.let { "requestedByMe" to it.toString() },
+            app?.let { "app" to it },
+            bundleId?.let { "bundleId" to it },
+            threadId?.let { "threadId" to it },
+            ticketId?.let { "ticketId" to it },
+            conversationId?.let { "conversationId" to it },
+        )
+
+    companion object {
+        /** Pending approvals the caller can decide. */
+        fun decidableByMe(app: String? = null): ApprovalsQuery = ApprovalsQuery(status = "pending", decidableByMe = true, app = app)
+
+        /** Pending approvals the caller asked for. */
+        fun requestedByMe(): ApprovalsQuery = ApprovalsQuery(status = "pending", requestedByMe = true)
+    }
+}
+
+/** Parses `text/event-stream` lines into events (blank line dispatches; `:` comments skipped). */
+internal class SseParser {
+    private var event = "message"
+    private val data = StringBuilder()
+    private var hasData = false
+
+    fun line(line: String): SseEvent? {
+        if (line.isEmpty()) return dispatch()
+        if (line.startsWith(":")) return null
+        val colon = line.indexOf(':')
+        val field = if (colon < 0) line else line.substring(0, colon)
+        val value = if (colon < 0) "" else line.substring(colon + 1).removePrefix(" ")
+        when (field) {
+            "event" -> event = value
+            "data" -> {
+                if (hasData) data.append('\n')
+                data.append(value)
+                hasData = true
+            }
+        }
+        return null
+    }
+
+    fun end(): SseEvent? = dispatch()
+
+    private fun dispatch(): SseEvent? {
+        val out = if (hasData) SseEvent(event, data.toString()) else null
+        event = "message"
+        data.clear()
+        hasData = false
+        return out
+    }
+}

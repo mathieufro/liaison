@@ -1079,7 +1079,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "core: LiaisonApi.deletePushToken (T1.4), PushRegistrar replaced-token delete (T1.7); UI pending"
     },
     {
       "id": "api:GET /api/agent/stream-state/:threadId",
@@ -1091,7 +1092,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "core: LiaisonApi.getAgentStreamState (T1.4); UI pending"
     },
     {
       "id": "api:GET /api/agent/turns/:turnId/events",
@@ -1103,7 +1105,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "core: LiaisonApi.followAgentTurn (T1.4); UI pending"
     },
     {
       "id": "api:GET /api/approvals",
@@ -1115,7 +1118,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "core: LiaisonApi.listApprovals (T1.4); UI pending"
     },
     {
       "id": "api:GET /api/approvals/:id",
@@ -1127,7 +1131,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "core: LiaisonApi.getApproval (T1.4); UI pending"
     },
     {
       "id": "api:GET /api/approvals/:id/result",
@@ -1139,7 +1144,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "core: LiaisonApi.getApprovalResult (T1.4); UI pending"
     },
     {
       "id": "api:GET /api/attention-items",
@@ -1151,7 +1157,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "core: LiaisonApi.listAttentionItems (T1.4); UI pending"
     },
     {
       "id": "api:GET /api/client-policy",
@@ -1163,7 +1170,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "core: LiaisonApi.getClientPolicy (T1.4); UI pending"
     },
     {
       "id": "api:GET /api/files/:id/download-url",
@@ -1175,7 +1183,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "core: LiaisonApi.getFileDownloadUrl (T1.4); UI pending"
     },
     {
       "id": "api:GET /api/files/:id/metadata",
@@ -1187,7 +1196,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "core: LiaisonApi.getFileMetadata (T1.4); UI pending"
     },
     {
       "id": "api:GET /api/threads",
@@ -1199,7 +1209,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "core: LiaisonApi.listThreads (T1.4); UI pending"
     },
     {
       "id": "api:GET /api/threads/:threadId",
@@ -1211,7 +1222,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "core: LiaisonApi.getThread (T1.4); UI pending"
     },
     {
       "id": "api:GET /api/threads/:threadId/messages",
@@ -1223,7 +1235,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "core: LiaisonApi.listThreadMessages (T1.4); UI pending"
     },
     {
       "id": "api:GET /api/users/me",
@@ -1235,7 +1248,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "core: LiaisonApi.getOwnProfile (T1.4); UI pending"
     },
     {
       "id": "api:POST /api/approvals/:id/decide",
@@ -1247,7 +1261,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "core: LiaisonApi.decideApproval (T1.4); UI pending"
     },
     {
       "id": "api:POST /api/approvals/:id/payload",
@@ -1259,7 +1274,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "core: LiaisonApi.editApprovalPayload (T1.4); UI pending"
     },
     {
       "id": "api:POST /api/attention-items/mark-read",
@@ -1271,7 +1287,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "core: LiaisonApi.markAttentionRead (T1.4); UI pending"
     },
     {
       "id": "api:POST /api/auth/login",
@@ -1283,7 +1300,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "core: LiaisonApi.login (T1.4); UI pending"
     },
     {
       "id": "api:POST /api/auth/logout",
@@ -1295,7 +1313,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "core: LiaisonApi.logout (T1.4); UI pending"
     },
     {
       "id": "api:POST /api/auth/magic-link/request",
@@ -1307,7 +1326,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "core: LiaisonApi.requestMagicLink (T1.4); UI pending"
     },
     {
       "id": "api:POST /api/auth/magic-link/verify",
@@ -1319,7 +1339,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "core: LiaisonApi.verifyMagicLink (T1.4); UI pending"
     },
     {
       "id": "api:POST /api/auth/refresh",
@@ -1331,7 +1352,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "core: LiaisonApi.refreshSession (T1.4); UI pending"
     },
     {
       "id": "api:POST /api/auth/totp/verify",
@@ -1343,7 +1365,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "core: LiaisonApi.verifyTotp (T1.4); UI pending"
     },
     {
       "id": "api:POST /api/auth/ws-ticket",
@@ -1355,7 +1378,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "core: LiaisonApi.createWsTicket (T1.4); UI pending"
     },
     {
       "id": "api:POST /api/files/confirm",
@@ -1367,7 +1391,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "core: LiaisonApi.confirmFileUpload (T1.4); UI pending"
     },
     {
       "id": "api:POST /api/files/upload-sessions",
@@ -1379,7 +1404,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "core: LiaisonApi.createUploadSession (T1.4); UI pending"
     },
     {
       "id": "api:POST /api/files/upload-url",
@@ -1391,7 +1417,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "core: LiaisonApi.requestFileUpload (T1.4); UI pending"
     },
     {
       "id": "api:POST /api/push/tokens",
@@ -1399,11 +1426,14 @@
       "source": "apps/native/contract/routes.json:51",
       "phase": "P1",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveServerClient.registerPush",
+        "testId": "push-offer"
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "core: LiaisonApi.registerPushToken (T1.4), PushRegistrar.register (T1.7); UI pending"
     },
     {
       "id": "api:POST /api/push/unregister",
@@ -1411,11 +1441,14 @@
       "source": "apps/native/contract/routes.json:61",
       "phase": "P1",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveServerClient.signOut",
+        "testId": "settings-sign-out"
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "core: LiaisonApi.unregisterPushDevice (T1.4), PushRegistrar.unregisterAfterSignOut (T1.7); UI pending"
     },
     {
       "id": "api:POST /api/threads/:threadId/messages",
@@ -1427,7 +1460,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "core: LiaisonApi.postThreadMessage (T1.4); UI pending"
     },
     {
       "id": "api:POST /api/threads/dm",
@@ -1439,7 +1473,8 @@
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "note": "core: LiaisonApi.createAgentDm (T1.4); UI pending"
     },
     {
       "id": "app-settings:calendar:accounts",
@@ -1922,6 +1957,33 @@
       }
     },
     {
+      "id": "gate:client-update-required",
+      "kind": "cross-cutting",
+      "source": "apps/api/src/modules/client-policy/minimum.ts:1",
+      "phase": "P2",
+      "ios": {
+        "status": "implemented",
+        "symbol": "ClientUpdateRequiredView",
+        "testId": "client-update-required"
+      },
+      "android": {
+        "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "\"Update required\", why in one sentence, and \"Update\" opening the store page"
+        ],
+        "mustNever": [
+          "The app's screens usable behind it once the server answered 426",
+          "A price or plan wording"
+        ],
+        "findings": [
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
+      }
+    },
+    {
       "id": "gate:org-suspended",
       "kind": "cross-cutting",
       "source": "apps/web/src/modules/shell/OrgSuspendedPage.tsx:1",
@@ -1955,6 +2017,33 @@
       },
       "android": {
         "status": "planned"
+      }
+    },
+    {
+      "id": "gate:server-update-required",
+      "kind": "cross-cutting",
+      "source": "apps/native/core/src/commonMain/kotlin/sh/liaison/core/api/ApiError.kt:31",
+      "phase": "P2",
+      "ios": {
+        "status": "implemented",
+        "symbol": "ServerUpdateRequiredView",
+        "testId": "server-update-required"
+      },
+      "android": {
+        "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "\"This server needs an update\" naming the host, and who can fix it",
+          "A way back to choose another server or sign out"
+        ],
+        "mustNever": [
+          "Sign-in retried in a loop against that server"
+        ],
+        "findings": [
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -2371,10 +2460,35 @@
       "source": "apps/web/src/App.tsx:159",
       "phase": "P2",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ShellView",
+        "testId": "shell"
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "Five destinations: Home, Threads, Work, Search, You (tab bar on iPhone, sidebar on iPad, rail/drawer on Android by width)",
+          "Each destination keeps its own navigation stack; switching tabs keeps where the user was",
+          "A link or a push opens its item with the item's list underneath, so back returns to that list",
+          "Home: the attention items of the signed-in user (summary, app, time), cached rows shown at once and refreshed",
+          "Threads: the conversation list (title, last message preview, unread weight), cached then refreshed",
+          "\"Update required\" full screen with \"Update\" when the server answers 426; \"This server needs an update\" naming the host when the server predates native mode",
+          "A link naming another server opens the confirm screen with its host (\"not a Liaison Cloud address\" hint outside *.liaison.sh)"
+        ],
+        "mustNever": [
+          "A blank screen while loading when cached rows exist",
+          "A silent switch to another server from a link",
+          "Loud colour or alarm styling for urgency (urgency orders rows, never colours them)",
+          "A placeholder or TODO text presented as a real screen"
+        ],
+        "findings": [
+          "Back from a deep-linked item leaves the app or lands on an unrelated screen",
+          "Data of another account or server visible after an account switch or sign out",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -2455,11 +2569,36 @@
       "source": "apps/web/src/App.tsx:136",
       "phase": "P2",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SignInScreen",
+        "testId": "onboarding-sign-in"
       },
       "android": {
         "status": "planned"
-      }
+      },
+      "charter": {
+        "mustShow": [
+          "The server or workspace host being signed in to, with a one-tap way back to change it",
+          "An email field and \"Continue\" as the one prominent action (email code is primary)",
+          "\"Sign in with a password\" reachable in one tap from the email screen, and \"Sign in with an email code instead\" back",
+          "The same answer after sending a code whether or not the email has an account",
+          "\"Too many attempts\" with when to retry on a rate limit; \"Cannot reach the server\" when offline, with retry"
+        ],
+        "mustNever": [
+          "Google or Sign in with Apple on iOS (D5); Google on Android 2.0 (A6)",
+          "A create-workspace or sign-up route on iOS (D10)",
+          "Different wording for an unknown email than for a known one (anti-enumeration)",
+          "A plan, price, billing or checkout surface or link (S14)",
+          "A popup/modal for entering the email or password (pushed screens only)"
+        ],
+        "findings": [
+          "Autofill (email, password, one-time code) not offered on the matching field",
+          "The primary action enabled while a request is in flight, so it can be sent twice",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
+      },
+      "note": "android: email-first, self-hosted, code, password and TOTP screens built in T2.4 (OnboardingHost); the attested Cloud client lands in T2.7"
     },
     {
       "id": "route:/login/magic",
@@ -2467,10 +2606,35 @@
       "source": "apps/web/src/App.tsx:137",
       "phase": "P2",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "CodeScreen",
+        "testId": "onboarding-code"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConfirmServerScreen",
+        "testId": "server.confirm"
+      },
+      "charter": {
+        "mustShow": [
+          "\"We sent a 6-digit code to {email}. It expires in 10 minutes.\"",
+          "A one-time-code field (number pad, OTP autofill) and \"Verify code\"",
+          "\"Send a new code\" with its cooldown (\"Send a new code in N s\")",
+          "\"Use a different email\"",
+          "Cloud with several workspaces: a chooser after the one code (name and host), no second code",
+          "A handoff/confirm answer: the workspace name and account email, Continue or Cancel, before any session is stored"
+        ],
+        "mustNever": [
+          "The workspace list before the code is verified",
+          "A second code to choose a workspace",
+          "Signing in to a workspace the user did not pick or confirm",
+          "The code or token in a log line or on screen after it was sent"
+        ],
+        "findings": [
+          "A wrong code that clears the field without saying why (\"That didn't work. Try again.\")",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -2491,10 +2655,30 @@
       "source": "apps/web/src/App.tsx:138",
       "phase": "P2",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TotpScreen",
+        "testId": "onboarding-totp"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TotpScreen",
+        "testId": "signin.totp"
+      },
+      "charter": {
+        "mustShow": [
+          "\"Two-factor authentication\" and \"Enter the 6-digit code from your authenticator app\"",
+          "A one-time-code field and \"Verify\"",
+          "\"Use recovery code\" in one tap, and \"Use authenticator code\" back",
+          "\"That didn't work. Try again.\" on a wrong code, field kept"
+        ],
+        "mustNever": [
+          "A session stored before the second factor is verified",
+          "A way past the step other than a valid code or recovery code"
+        ],
+        "findings": [
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -2531,6 +2715,20 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "Join: an invite link (universal link / app link on Cloud, liaison:// bounce or pasted link on self-hosted) opens the join flow on that server after the server confirm",
+          "Android only (D10): Create a workspace asks company, name, email, then the email code, then 'We've emailed you how to activate your workspace' with 'Resend the email'",
+          "Unpaid signup past 14 days: the app says it is gone and offers to start again"
+        ],
+        "mustNever": [
+          "iOS: any create-workspace route (test)",
+          "Any price, plan, button or link to checkout on the waiting screen (S14)"
+        ],
+        "findings": [
+          "The waiting screen offers a way to pay or names a plan"
+        ]
       }
     },
     {
@@ -2663,6 +2861,18 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "The web's notification groups and the device's push permission state",
+          "A way to the system notification settings when push is off"
+        ],
+        "mustNever": [
+          "A push permission prompt at launch (only after the first sign-in, at a meaningful moment)"
+        ],
+        "findings": [
+          "The row says on while the system permission is denied"
+        ]
       }
     },
     {
@@ -2699,6 +2909,17 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "Name, email, avatar from GET /api/users/me; the cached profile when offline with the calm offline indicator"
+        ],
+        "mustNever": [
+          "Editing that silently fails offline (writes offline are refused with a clear message, S17)"
+        ],
+        "findings": [
+          "Profile shows another account's name after an account switch"
+        ]
       }
     },
     {
@@ -2723,6 +2944,20 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "App lock (BiometricPrompt BIOMETRIC_STRONG or DEVICE_CREDENTIAL on Android, Face ID on iOS)",
+          "Two-factor state as on the web",
+          "Delete my account (S15, T2.9 follow-up)"
+        ],
+        "mustNever": [
+          "A lock that can be bypassed by backgrounding and returning",
+          "Biometric data leaving the device"
+        ],
+        "findings": [
+          "The lock screen shows workspace content behind it"
+        ]
       }
     },
     {
@@ -2987,10 +3222,31 @@
       "source": "apps/web/src/framework/bootstrap.ts:454",
       "phase": "P2",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "YouScreen",
+        "testId": "you-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "YouScreen",
+        "testId": "you.screen"
+      },
+      "charter": {
+        "mustShow": [
+          "You: a profile header (picture or initials, name, email, the server host)",
+          "Settings rows: Notifications, Security, App lock, Language, About, Sign out",
+          "Sign out asks once (trivial confirm), ends this server's session (server revoke + local tokens) and returns to sign-in",
+          "About: the app version, the core version and the server address"
+        ],
+        "mustNever": [
+          "A plan, seats, credits, upgrade, billing portal or checkout row or link on iOS (S14)",
+          "Sign out without a confirm, or a sign out that leaves the tokens on the device"
+        ],
+        "findings": [
+          "A row that opens nothing or a dead end with no way back",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -3029,6 +3285,36 @@
         "status": "planned"
       },
       "note": "G4: to be mapped"
+    },
+    {
+      "id": "ui:app-lock",
+      "kind": "cross-cutting",
+      "source": "apps/mobile/src/native/app-lock.ts:1",
+      "phase": "P2",
+      "ios": {
+        "status": "implemented",
+        "symbol": "LockView",
+        "testId": "app-lock"
+      },
+      "android": {
+        "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "An App lock switch in You > Settings; turning it on asks for Face ID / biometrics (or the passcode) first",
+          "When on: \"Liaison is locked\" and \"Unlock\" when the app comes back from the background, Face ID prompted at once",
+          "\"That did not unlock. Try again.\" after a failed attempt, with Unlock still there"
+        ],
+        "mustNever": [
+          "App content visible behind the lock, including in the app switcher snapshot",
+          "The Face ID prompt at launch when the lock is off",
+          "Biometrics used for anything but unlocking the app"
+        ],
+        "findings": [
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
+      }
     },
     {
       "id": "ui:attachments",
@@ -3100,7 +3386,9 @@
       "source": "apps/web/src/modules/notifications/NotificationBanner.tsx:1",
       "phase": "P2",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "PushCoordinator",
+        "testId": "push-offer"
       },
       "android": {
         "status": "planned"
@@ -3113,10 +3401,67 @@
       "source": "apps/web/src/modules/shell/OfflineBanner.tsx:1",
       "phase": "P2",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "OfflineBanner",
+        "testId": "offline-banner"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "OfflineBanner",
+        "testId": "kit.offlineBanner"
+      },
+      "charter": {
+        "mustShow": [
+          "\"Offline. You are seeing what is saved on this device.\" in a calm banner on system glass while offline",
+          "The cached content stays visible and scrollable under it",
+          "The banner goes away by itself when the network is back, and the screen refreshes"
+        ],
+        "mustNever": [
+          "Alarm colour, a modal, or a blocking overlay",
+          "A write accepted offline and queued silently (it is refused with a clear message)"
+        ],
+        "findings": [
+          "The banner fully covers a primary action",
+          "The banner shows while the device is online",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
+      }
+    },
+    {
+      "id": "ui:onboarding-server",
+      "kind": "cross-cutting",
+      "source": "apps/mobile/src/onboarding/server-address.ts:1",
+      "phase": "P2",
+      "ios": {
+        "status": "implemented",
+        "symbol": "ServerAddressScreen",
+        "testId": "onboarding-address"
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "Liaison Cloud email-first is the default first screen",
+          "\"Use a self-hosted server\" reachable in one tap from the Cloud screen, and \"Use Liaison Cloud\" back in one tap",
+          "The address screen with the Capacitor app's copy: \"Enter your Liaison org URL:\", the connect-link helper line, \"Connect\"",
+          "\"That is not a valid Liaison URL.\" for an address that does not parse (example.com means https://example.com; plain http only to this machine)",
+          "\"Cannot reach this Liaison. Check the URL and try again.\" when the server does not answer, with the field kept for correction",
+          "An address is saved only after the server behind it answered as a Liaison"
+        ],
+        "mustNever": [
+          "A create-workspace, sign-up, plan, price or checkout control or link on iOS (D10, S14)",
+          "A Google or Sign in with Apple button on iOS; none on Android 2.0 either",
+          "Saving or switching to an address the server never answered for",
+          "Applying an address from a link without the confirm screen"
+        ],
+        "findings": [
+          "The keyboard covers the field or the primary action with no way to scroll it into view",
+          "An error that does not say what to do next",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -3141,6 +3486,35 @@
       },
       "android": {
         "status": "planned"
+      }
+    },
+    {
+      "id": "ui:server-switch-confirm",
+      "kind": "cross-cutting",
+      "source": "apps/mobile/src/onboarding/server-address.ts:131",
+      "phase": "P2",
+      "ios": {
+        "status": "implemented",
+        "symbol": "ServerSwitchConfirmView",
+        "testId": "server-switch-confirm"
+      },
+      "android": {
+        "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "The target host in full and \"Connect to this Liaison org?\" (Cloud: \"Connect to this Liaison Cloud workspace?\")",
+          "\"This is not a Liaison Cloud address\" hint for any host outside *.liaison.sh",
+          "Connect and Cancel; Cancel leaves the app where it was"
+        ],
+        "mustNever": [
+          "A switch without this screen",
+          "A switch to an address that does not parse as a server origin"
+        ],
+        "findings": [
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {

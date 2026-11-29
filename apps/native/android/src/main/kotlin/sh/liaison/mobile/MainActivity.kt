@@ -1,51 +1,53 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.mobile
 
+import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.fragment.app.FragmentActivity
+import sh.liaison.mobile.platform.AndroidAppPlatform
 
-class MainActivity : ComponentActivity() {
+/**
+ * The single activity: edge to edge, predictive back (manifest), the app's one model.
+ * A FragmentActivity because BiometricPrompt (the app lock) needs one. Links (`liaison://`)
+ * and notification taps (the FCM data map as extras) go to the core router.
+ */
+class MainActivity : FragmentActivity() {
+    private val app get() = (application as LiaisonApplication).appModel
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent {
-            MaterialTheme {
-                Scaffold { insets ->
-                    HomeScreen(homeState(), Modifier.padding(insets))
-                }
-            }
+        val platform = AndroidAppPlatform(this, BuildConfig.VERSION_NAME)
+        setContent { LiaisonApp(app, platform) }
+        if (savedInstanceState == null) route(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        route(intent)
+    }
+
+    private fun route(intent: Intent?) {
+        intent ?: return
+        val link = intent.dataString
+        if (intent.action == Intent.ACTION_VIEW && link != null) {
+            app.handleLink(link)
+            return
+        }
+        pushPayload(intent)?.let(app::handlePush)
+    }
+
+    companion object {
+        /** The data key every Liaison push carries (core Router.routePush). */
+        private const val PUSH_DEEP_LINK = "deepLink"
+
+        /** The FCM data a notification tap carries as extras (PushNotifier.tapIntent), or null. */
+        fun pushPayload(intent: Intent): Map<String, String>? {
+            val extras = intent.extras ?: return null
+            if (!extras.containsKey(PUSH_DEEP_LINK)) return null
+            return extras.keySet().mapNotNull { key -> extras.getString(key)?.let { key to it } }.toMap()
         }
     }
-}
-
-@Composable
-fun HomeScreen(state: HomeState, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(stringResource(R.string.native_home_title), style = MaterialTheme.typography.headlineMedium)
-        Text(stringResource(R.string.native_home_coreVersion, state.coreVersion), style = MaterialTheme.typography.bodyMedium)
-    }
-}
-
-@Preview
-@Composable
-private fun HomeScreenPreview() {
-    MaterialTheme { HomeScreen(homeState()) }
 }

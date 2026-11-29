@@ -1,0 +1,13 @@
+{
+  "key": {
+    "native.push.android.channelMessages": "Messages",
+    "native.push.android.channelMentions": "Mentions",
+    "native.push.android.channelApprovals": "Approbations",
+    "native.push.android.channelOther": "Autres activités",
+    "native.push.android.redactedDm": "Nouveau message",
+    "native.push.android.redactedMention": "Vous avez été mentionné",
+    "native.push.android.redactedApproval": "Une approbation vous attend",
+    "native.push.android.redactedAttention": "Quelque chose demande votre attention",
+    "native.push.android.redactedSession": "Une session a besoin de vous"
+  }
+}

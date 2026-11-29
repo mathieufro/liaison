@@ -1,0 +1,285 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+package sh.liaison.core.api
+
+import io.ktor.client.plugins.cookies.HttpCookies
+import io.ktor.client.plugins.pluginOrNull
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import kotlin.test.Test
+import kotlinx.coroutines.flow.first
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runTest
+import sh.liaison.core.contract.DecideApprovalDataApproved
+import sh.liaison.core.contract.DecideApprovalRequestApprove
+import kotlinx.serialization.decodeFromString
+import sh.liaison.core.contract.ContractJson
+import sh.liaison.core.contract.DecideApprovalRequest
+import sh.liaison.core.contract.GeneratedSamples
+import sh.liaison.core.contract.RouteAuth
+import sh.liaison.core.contract.Routes
+import sh.liaison.core.log.TraceId
+
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+class LiaisonApiTest {
+    @Test
+    fun everyRequestCarriesTheNativeHeadersAndNoBrowserSignal() = runTest {
+        val server = FakeServer { json("""{"data":{"desktop":"0.1.33","ios":"2.0.0","android":"0.0.0","settingsSchema":1,"servedShell":false}}""") }
+        server.api(this).getClientPolicy()
+        val request = server.seen.single()
+        assertEquals("1", request.header("X-Liaison-Native"))
+        assertEquals("ios/2.0.0", request.header("X-Liaison-Client"))
+        assertEquals("Liaison/2.0.0 (ios)", request.header(HttpHeaders.UserAgent))
+        assertTrue(TraceId.PATTERN.matches(request.header("X-Request-Id")!!))
+        for (browserOnly in listOf(HttpHeaders.Origin, "Sec-Fetch-Site", "Sec-Fetch-Mode", HttpHeaders.Cookie, HttpHeaders.Authorization)) {
+            assertNull(request.header(browserOnly), "$browserOnly must not be sent")
+        }
+    }
+
+    @Test
+    fun theTraceIdIsTheRequestIdTheLoggerAndTheErrorCarry() = runTest {
+        val server = FakeServer { error(HttpStatusCode.NotFound, "personal_agent_missing") }
+        server.store.set("x", "y")
+        val trace = "trace-0123456789"
+        val api = server.api(this)
+        api.auth.saveSession("A0", "R0")
+        val e = assertFailsWith<ApiError.Http> { api.createAgentDm(sh.liaison.core.contract.CreateAgentDmRequest(), trace) }
+        assertEquals(trace, server.seen.single().header("X-Request-Id"))
+        assertEquals(trace, e.traceId)
+        val lines = server.logger.lines.value
+        assertTrue(lines.isNotEmpty() && lines.all { it.traceId == trace })
+        assertTrue(lines.none { "A0" in it.message || "R0" in it.message }, "no token in logs")
+        assertEquals(404, e.status)
+        assertEquals("personal_agent_missing", e.code)
+    }
+
+    @Test
+    fun eachCallGetsItsOwnTraceIdByDefault() = runTest {
+        val server = FakeServer { json("""{"data":{"desktop":"0.1.33","ios":"2.0.0","android":"0.0.0","settingsSchema":1,"servedShell":false}}""") }
+        val api = server.api(this)
+        api.getClientPolicy()
+        api.getClientPolicy()
+        val ids = server.seen.map { it.header("X-Request-Id") }
+        assertEquals(2, ids.toSet().size)
+    }
+
+    @Test
+    fun aCookieTheServerSetsIsNeverSentBack() = runTest {
+        val server = FakeServer { seen ->
+            json(tokens("A1", "R1"), HttpStatusCode.OK, HttpHeaders.SetCookie to "__Host-liaison_rt=stolen; Path=/; Secure; HttpOnly")
+        }
+        val api = server.api(this)
+        assertNull(api.http.pluginOrNull(HttpCookies), "no cookie plugin")
+        api.refreshSession(sh.liaison.core.contract.RefreshSessionRequest("R0"))
+        api.refreshSession(sh.liaison.core.contract.RefreshSessionRequest("R1"))
+        assertEquals(2, server.seen.size)
+        assertTrue(server.seen.all { it.header(HttpHeaders.Cookie) == null })
+    }
+
+    @Test
+    fun bearerRoutesSendTheAccessTokenAndOthersDoNot() = runTest {
+        val server = FakeServer { seen ->
+            if (seen.path == "/api/users/me") json(PROFILE) else json("""{"data":{"challengeId":"c1","message":"sent"}}""")
+        }
+        val api = server.api(this)
+        api.auth.saveSession("A0", "R0")
+        api.getOwnProfile()
+        api.requestMagicLink(sh.liaison.core.contract.RequestMagicLinkRequest("a@example.com"))
+        assertEquals("Bearer A0", server.seen("/api/users/me").single().header(HttpHeaders.Authorization))
+        assertNull(server.seen("/api/auth/magic-link/request").single().header(HttpHeaders.Authorization))
+    }
+
+    @Test
+    fun receiptRoutesSendTheReceiptCredentialWithoutASession() = runTest {
+        val server = FakeServer { noContent() }
+        val api = server.api(this)
+        api.unregisterPushDevice("lnr_abc")
+        assertEquals("Bearer lnr_abc", server.seen.single().header(HttpHeaders.Authorization))
+    }
+
+    @Test
+    fun a426SetsTheUpdateStateAndThrowsTheMinimum() = runTest {
+        val server = FakeServer { error(HttpStatusCode.UpgradeRequired, "client_update_required", "Update Liaison", ""","minimum":"2.1.0"""") }
+        val api = server.api(this)
+        api.auth.saveSession("A0", "R0")
+        assertNull(api.clientUpdateRequired.value)
+        val e = assertFailsWith<ApiError.ClientUpdateRequired> { api.listThreads() }
+        assertEquals("2.1.0", e.minimum)
+        assertEquals(ClientUpdateRequired("2.1.0", "Update Liaison"), api.clientUpdateRequired.value)
+        assertEquals(1, server.seen.size, "a 426 is not retried")
+    }
+
+    @Test
+    fun a429WaitsOutRetryAfterOnceThenRetries() = runTest {
+        var calls = 0
+        val server = FakeServer {
+            calls++
+            if (calls == 1) json("""{"error":{"code":"RATE_LIMITED","message":"slow"}}""", HttpStatusCode.TooManyRequests, HttpHeaders.RetryAfter to "3")
+            else json("""{"data":{"challengeId":"c1","message":"sent"}}""")
+        }
+        val before = currentTime
+        val data = server.api(this).requestMagicLink(sh.liaison.core.contract.RequestMagicLinkRequest("a@example.com"))
+        assertEquals("c1", data.challengeId)
+        assertEquals(2, server.seen.size)
+        assertTrue(currentTime - before >= 3_000, "waited ${currentTime - before} ms")
+    }
+
+    @Test
+    fun a429WithALongRetryAfterThrowsAtOnce() = runTest {
+        val server = FakeServer { json("""{"error":{"message":"slow"}}""", HttpStatusCode.TooManyRequests, HttpHeaders.RetryAfter to "120") }
+        val before = currentTime
+        val e = assertFailsWith<ApiError.RateLimited> {
+            server.api(this).requestMagicLink(sh.liaison.core.contract.RequestMagicLinkRequest("a@example.com"))
+        }
+        assertEquals(120, e.retryAfterSeconds)
+        assertEquals(1, server.seen.size)
+        assertEquals(before, currentTime)
+    }
+
+    @Test
+    fun aSecond429IsNotRetriedAgain() = runTest {
+        val server = FakeServer { json("""{"error":{"message":"slow"}}""", HttpStatusCode.TooManyRequests, HttpHeaders.RetryAfter to "1") }
+        assertFailsWith<ApiError.RateLimited> {
+            server.api(this).requestMagicLink(sh.liaison.core.contract.RequestMagicLinkRequest("a@example.com"))
+        }
+        assertEquals(2, server.seen.size)
+    }
+
+    @Test
+    fun serverErrorsAndUnreachableServersAreTyped() = runTest {
+        val down = FakeServer { json("<html>bad gateway</html>", HttpStatusCode.BadGateway) }
+        val e = assertFailsWith<ApiError.Http> { down.api(this).getClientPolicy() }
+        assertEquals(502, e.status)
+        assertTrue(e.isServerError)
+        assertNull(e.code)
+
+        val offline = FakeServer { throw IllegalStateException("connection refused") }
+        assertFailsWith<ApiError.Offline> { offline.api(this).getClientPolicy() }
+    }
+
+    @Test
+    fun anUndecodableSuccessIsADecodeError() = runTest {
+        val server = FakeServer { json("""{"data":{"unexpected":true}}""") }
+        assertFailsWith<ApiError.Decode> { server.api(this).getClientPolicy() }
+    }
+
+    @Test
+    fun pathParametersAreEncodedAndQueriesBuilt() = runTest {
+        val server = FakeServer { json("""{"data":[],"meta":{"hasMore":false,"hiddenRuns":[]}}""") }
+        val api = server.api(this)
+        api.auth.saveSession("A0", "R0")
+        api.listThreadMessages("t/1 2", limit = 20, before = "m9")
+        val url = server.seen.single().data.url
+        assertEquals("/api/threads/t%2F1%202/messages", url.encodedPath)
+        assertEquals("20", url.parameters["limit"])
+        assertEquals("m9", url.parameters["before"])
+        assertNull(url.parameters["after"])
+    }
+
+    @Test
+    fun aSealedRequestIsEncodedWithItsDiscriminator() = runTest {
+        val server = FakeServer { json("""{"data":{"status":"approved","id":"ap1","decidedAt":"2026-01-01T00:00:00Z","decidedBy":"u1"}}""") }
+        val api = server.api(this)
+        api.auth.saveSession("A0", "R0")
+        val result = api.decideApproval("ap1", DecideApprovalRequestApprove(payloadHash = "h"))
+        assertEquals("approve", server.seen.single().bodyString("decision"))
+        assertEquals("ap1", (result as DecideApprovalDataApproved).id)
+    }
+
+    @Test
+    fun followAgentTurnParsesServerSentEvents() = runTest {
+        val sse = "event: attached\ndata: {\"turnId\":\"t1\",\"threadId\":\"th1\"}\n\n: keepalive\n\nevent: done\ndata: {\"messageId\":null,\ndata: \"text\":\"hi\"}\n\n"
+        val server = FakeServer { json(sse, HttpStatusCode.OK, HttpHeaders.ContentType to "text/event-stream") }
+        val api = server.api(this)
+        api.auth.saveSession("A0", "R0")
+        val events = api.followAgentTurn("t1").toList()
+        assertEquals(listOf("attached", "done"), events.map { it.event })
+        assertEquals("{\"messageId\":null,\n\"text\":\"hi\"}", events[1].data)
+        assertEquals("/api/agent/turns/t1/events", server.seen.single().path)
+        assertEquals("1", server.seen.single().header("X-Liaison-Native"))
+    }
+
+    @Test
+    fun aCollectorsOwnFailureIsNotReportedAsOffline() = runTest {
+        // P1C-7: flow exception transparency; a throwing screen is its own bug, not the network.
+        val sse = "event: attached\ndata: {}\n\nevent: done\ndata: {}\n\n"
+        val server = FakeServer { json(sse, HttpStatusCode.OK, HttpHeaders.ContentType to "text/event-stream") }
+        val api = server.api(this)
+        api.auth.saveSession("A0", "R0")
+        val e = assertFailsWith<IllegalArgumentException> {
+            api.followAgentTurn("t1").collect { throw IllegalArgumentException("screen bug") }
+        }
+        assertEquals("screen bug", e.message)
+        // Stopping early (first()) still works: cancellation is not wrapped either.
+        assertEquals("attached", api.followAgentTurn("t1").first().event)
+    }
+
+    /** Calls every contract route once against answers synthesised from its schema. */
+    @Test
+    fun everyContractRouteHasATypedCallThatHitsIt() = runTest {
+        val samples = GeneratedSamples.all.associateBy { it.name }
+        fun response(op: String): String? = samples["${op.replaceFirstChar { it.uppercase() }}Response#0"]?.json
+        fun request(type: String): String = samples["$type#0"]!!.json
+        val server = FakeServer { seen ->
+            val route = Routes.all.first { r ->
+                r.method == seen.data.method.value &&
+                    Regex("^" + r.path.replace(Regex("\\{[^}]+}"), "[^/]+") + "$").matches(seen.path)
+            }
+            when {
+                route.successStatuses == listOf(204) -> noContent()
+                route.operationId == "followAgentTurn" ->
+                    json("event: done\ndata: {}\n\n", HttpStatusCode.OK, HttpHeaders.ContentType to "text/event-stream")
+                else -> json(response(route.operationId)!!, HttpStatusCode.fromValue(route.successStatuses.first()))
+            }
+        }
+        val api = server.api(this)
+        api.auth.saveSession("A0", "R0")
+        val j = ContractJson
+        val calls: Map<String, suspend () -> Unit> = mapOf(
+            "getAgentStreamState" to { api.getAgentStreamState("th1") },
+            "followAgentTurn" to { api.followAgentTurn("t1").toList() },
+            "listApprovals" to { api.listApprovals(ApprovalsQuery.decidableByMe()) },
+            "getApproval" to { api.getApproval("ap1") },
+            "decideApproval" to { api.decideApproval("ap1", j.decodeFromString<DecideApprovalRequest>(request("DecideApprovalRequest"))) },
+            "editApprovalPayload" to { api.editApprovalPayload("ap1", j.decodeFromString(request("EditApprovalPayloadRequest"))) },
+            "getApprovalResult" to { api.getApprovalResult("ap1") },
+            "listAttentionItems" to { api.listAttentionItems() },
+            "markAttentionRead" to { api.markAttentionRead(j.decodeFromString(request("MarkAttentionReadRequest"))) },
+            "login" to { api.login(j.decodeFromString(request("LoginRequest"))) },
+            "logout" to { api.logout(j.decodeFromString(request("LogoutRequest"))) },
+            "requestMagicLink" to { api.requestMagicLink(j.decodeFromString(request("RequestMagicLinkRequest"))) },
+            "verifyMagicLink" to { api.verifyMagicLink(j.decodeFromString(request("VerifyMagicLinkRequest"))) },
+            "refreshSession" to { api.refreshSession(j.decodeFromString(request("RefreshSessionRequest"))) },
+            "verifyTotp" to { api.verifyTotp(j.decodeFromString(request("VerifyTotpRequest"))) },
+            "createWsTicket" to { api.createWsTicket() },
+            "getClientPolicy" to { api.getClientPolicy() },
+            "confirmFileUpload" to { api.confirmFileUpload(j.decodeFromString(request("ConfirmFileUploadRequest"))) },
+            "createUploadSession" to { api.createUploadSession(j.decodeFromString(request("CreateUploadSessionRequest"))) },
+            "requestFileUpload" to { api.requestFileUpload(j.decodeFromString(request("RequestFileUploadRequest"))) },
+            "getFileDownloadUrl" to { api.getFileDownloadUrl("f1") },
+            "getFileMetadata" to { api.getFileMetadata("f1") },
+            "deletePushToken" to { api.deletePushToken(j.decodeFromString(request("DeletePushTokenRequest"))) },
+            "registerPushToken" to { api.registerPushToken(j.decodeFromString(request("RegisterPushTokenRequest"))) },
+            "unregisterPushDevice" to { api.unregisterPushDevice("lnr_1") },
+            "listThreads" to { api.listThreads(limit = 10) },
+            "createAgentDm" to { api.createAgentDm(j.decodeFromString(request("CreateAgentDmRequest"))) },
+            "getThread" to { api.getThread("th1") },
+            "listThreadMessages" to { api.listThreadMessages("th1") },
+            "postThreadMessage" to { api.postThreadMessage("th1", j.decodeFromString(request("PostThreadMessageRequest"))) },
+            "getOwnProfile" to { api.getOwnProfile() },
+        )
+        assertEquals(Routes.all.map { it.operationId }.toSet(), calls.keys, "one typed call per contract route")
+        for (route in Routes.all) {
+            val before = server.seen.size
+            calls.getValue(route.operationId)()
+            val hit = server.seen.drop(before).single()
+            assertEquals(route.method, hit.data.method.value, route.operationId)
+            val expectAuth = route.auth != RouteAuth.NONE
+            assertEquals(expectAuth, hit.header(HttpHeaders.Authorization) != null, "${route.operationId} credential")
+        }
+    }
+}

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- The `liaison://` links (pushes' deep links, liaison://connect), as 1.0 registered them. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>sh.liaison.mobile</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>liaison</string>
+			</array>
+		</dict>
+	</array>
+	<key>LiaisonKeychainGroup</key>
+	<string>$(AppIdentifierPrefix)sh.liaison.mobile.shared</string>
+</dict>
+</plist>
