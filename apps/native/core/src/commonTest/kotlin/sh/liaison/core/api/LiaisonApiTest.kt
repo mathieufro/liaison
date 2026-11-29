@@ -22,6 +22,21 @@ import sh.liaison.core.contract.DecideApprovalRequest
 import sh.liaison.core.contract.GeneratedSamples
 import sh.liaison.core.contract.RouteAuth
 import sh.liaison.core.contract.Routes
+import sh.liaison.core.contract.AddMessageReactionRequest
+import sh.liaison.core.contract.AddThreadParticipantRequest
+import sh.liaison.core.contract.AuthorizeSecretRequestRequest
+import sh.liaison.core.contract.CleanDictationRequest
+import sh.liaison.core.contract.CreateThreadRequest
+import sh.liaison.core.contract.DecideScopeRequestRequest
+import sh.liaison.core.contract.EditThreadMessageRequest
+import sh.liaison.core.contract.FileBugReportRequest
+import sh.liaison.core.contract.MarkAttentionReadBulkRequest
+import sh.liaison.core.contract.MarkAttentionUnreadRequest
+import sh.liaison.core.contract.MarkThreadReadRequest
+import sh.liaison.core.contract.PreviewBugReportForwardRequest
+import sh.liaison.core.contract.SendBugReportDraftRequest
+import sh.liaison.core.contract.SendNodeSessionCommandRequest
+import sh.liaison.core.contract.UpdateThreadStateRequest
 import sh.liaison.core.log.TraceId
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
@@ -271,6 +286,45 @@ class LiaisonApiTest {
             "listThreadMessages" to { api.listThreadMessages("th1") },
             "postThreadMessage" to { api.postThreadMessage("th1", j.decodeFromString(request("PostThreadMessageRequest"))) },
             "getOwnProfile" to { api.getOwnProfile() },
+            "createThread" to { api.createThread(j.decodeFromString<CreateThreadRequest>(request("CreateThreadRequest"))) },
+            "getThreadsUnreadCount" to { api.getThreadsUnreadCount() },
+            "editThreadMessage" to { api.editThreadMessage("th1", "m1", j.decodeFromString<EditThreadMessageRequest>(request("EditThreadMessageRequest"))) },
+            "deleteThreadMessage" to { api.deleteThreadMessage("th1", "m1") },
+            "addMessageReaction" to { api.addMessageReaction("th1", "m1", j.decodeFromString<AddMessageReactionRequest>(request("AddMessageReactionRequest"))) },
+            "removeMessageReaction" to { api.removeMessageReaction("th1", "m1", "x") },
+            "listMessageReplies" to { api.listMessageReplies("th1", "m1") },
+            "markRepliesRead" to { api.markRepliesRead("th1", "m1") },
+            "addThreadParticipant" to { api.addThreadParticipant("th1", j.decodeFromString<AddThreadParticipantRequest>(request("AddThreadParticipantRequest"))) },
+            "removeThreadParticipant" to { api.removeThreadParticipant("th1", "u1") },
+            "markThreadRead" to { api.markThreadRead("th1", j.decodeFromString<MarkThreadReadRequest>(request("MarkThreadReadRequest"))) },
+            "updateThreadState" to { api.updateThreadState("th1", j.decodeFromString<UpdateThreadStateRequest>(request("UpdateThreadStateRequest"))) },
+            "searchMentions" to { api.searchMentions("pi") },
+            "listMembers" to { api.listMembers(q = "pi") },
+            "searchAll" to { api.searchAll("pi") },
+            "searchPage" to { api.searchPage("pi", limit = 5) },
+            "markAttentionReadBulk" to { api.markAttentionReadBulk(j.decodeFromString<MarkAttentionReadBulkRequest>(request("MarkAttentionReadBulkRequest"))) },
+            "markAttentionUnread" to { api.markAttentionUnread(j.decodeFromString<MarkAttentionUnreadRequest>(request("MarkAttentionUnreadRequest"))) },
+            "listNodeSessions" to { api.listNodeSessions("running") },
+            "getNodeSession" to { api.getNodeSession("s1") },
+            "listNodeSessionEvents" to { api.listNodeSessionEvents("s1", after = 0) },
+            "sendNodeSessionCommand" to { api.sendNodeSessionCommand("s1", j.decodeFromString<SendNodeSessionCommandRequest>(request("SendNodeSessionCommandRequest"))) },
+            "fileBugReport" to { api.fileBugReport(j.decodeFromString<FileBugReportRequest>(request("FileBugReportRequest"))) },
+            "getBugReportForwarding" to { api.getBugReportForwarding() },
+            "previewBugReportForward" to { api.previewBugReportForward(j.decodeFromString<PreviewBugReportForwardRequest>(request("PreviewBugReportForwardRequest"))) },
+            "listBugReportDrafts" to { api.listBugReportDrafts() },
+            "getBugReportDraft" to { api.getBugReportDraft("d1") },
+            "discardBugReportDraft" to { api.discardBugReportDraft("d1") },
+            "sendBugReportDraft" to { api.sendBugReportDraft("d1", j.decodeFromString<SendBugReportDraftRequest>(request("SendBugReportDraftRequest"))) },
+            "getAssistCapabilities" to { api.getAssistCapabilities() },
+            "transcribeAudio" to { api.transcribeAudio(byteArrayOf(1, 2, 3), "audio/mp4") },
+            "cleanDictation" to { api.cleanDictation(j.decodeFromString<CleanDictationRequest>(request("CleanDictationRequest"))) },
+            "listScopeRequests" to { api.listScopeRequests(status = "pending") },
+            "getScopeRequest" to { api.getScopeRequest("sr1") },
+            "decideScopeRequest" to { api.decideScopeRequest("sr1", j.decodeFromString<DecideScopeRequestRequest>(request("DecideScopeRequestRequest"))) },
+            "getSecretRequest" to { api.getSecretRequest("x1") },
+            "completeSecretRequest" to { api.completeSecretRequest("x1") },
+            "authorizeSecretRequest" to { api.authorizeSecretRequest("x1", j.decodeFromString<AuthorizeSecretRequestRequest>(request("AuthorizeSecretRequestRequest"))) },
+            "cancelSecretRequest" to { api.cancelSecretRequest("x1") },
         )
         assertEquals(Routes.all.map { it.operationId }.toSet(), calls.keys, "one typed call per contract route")
         for (route in Routes.all) {

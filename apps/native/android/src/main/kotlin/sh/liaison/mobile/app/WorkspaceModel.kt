@@ -230,6 +230,7 @@ class WorkspaceModel(
             }
 
         fun messageRows(messages: List<ListThreadMessagesDataItem>): List<MessageRow> =
-            messages.map { MessageRow(it.id, it.authorName, it.content, it.createdAt) }
+            // A deleted message reads with no content.
+            messages.map { MessageRow(it.id, it.authorName, it.content.orEmpty(), it.createdAt) }
     }
 }

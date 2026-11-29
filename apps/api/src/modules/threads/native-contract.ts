@@ -4,11 +4,22 @@
 // schemas routes.ts validates with live here, so the contract and the
 // validation are one definition (lib/native-contract.ts). Response shapes are
 // read off thread.ts (listThreads, getThread, getDiscoverableChannelProjection,
-// createOrGetAgentDm) and message.ts (listMessages, sendMessage).
+// createOrGetAgentDm, createThread), message.ts (listMessages, sendMessage,
+// editMessage, deleteMessage, listReplies, markRepliesRead), reaction.ts,
+// participant.ts and mentions-routes.ts.
 //
 // Timestamps are strings on the wire (ISO from a Date, Postgres text from a raw
 // row); jsonb columns are loose objects (their keys are open).
-import { clientSurfaceSchema, sendMessageSchema } from "@liaison/shared"
+import {
+  addParticipantSchema,
+  addReactionSchema,
+  clientSurfaceSchema,
+  createThreadSchema,
+  editMessageSchema,
+  markReadSchema,
+  sendMessageSchema,
+  updateThreadStateSchema,
+} from "@liaison/shared"
 import { z } from "zod"
 import { registerNativeRoute } from "~/lib/native-contract"
 
@@ -150,6 +161,11 @@ const cursorMetaSchema = z.object({
   hasMore: z.boolean(),
 })
 
+/** A message page's cursor plus where the reader's hidden messages sit and how many: a marker, never their content. */
+const messagePageMetaSchema = cursorMetaSchema.extend({
+  hiddenRuns: z.array(z.object({ afterMessageId: z.string().nullable(), count: z.number().int() })),
+})
+
 /** The entity a thread belongs to, in the reader's own visibility (@liaison/shared ThreadAnchor). */
 const threadAnchorSchema = z.object({
   app: z.string(),
@@ -285,6 +301,8 @@ const messageCore = {
 
 export const threadMessageSchema = z.object({
   ...messageCore,
+  /** Null on a deleted message (`deletedAt` set), whose replies stay readable. */
+  content: z.string().nullable(),
   /** The reply summary a root shows; zero on every other row. */
   replyCount: z.number().int(),
   lastReplyAt: timestamp.nullable(),
@@ -342,12 +360,7 @@ registerNativeRoute({
     "A page of a thread's messages, newest first; `?limit` (max 100), `?before` or `?after` (message ids).",
   auth: "bearer",
   response: z.array(threadMessageSchema),
-  meta: cursorMetaSchema.extend({
-    /** Where the reader's hidden messages sit and how many: a marker, never their content. */
-    hiddenRuns: z.array(
-      z.object({ afterMessageId: z.string().nullable(), count: z.number().int() }),
-    ),
-  }),
+  meta: messagePageMetaSchema,
 })
 
 registerNativeRoute({
@@ -359,4 +372,214 @@ registerNativeRoute({
   auth: "bearer",
   requestBody: postMessageBodySchema,
   response: postedMessageSchema,
+})
+
+/** A seat as a new thread answers it. */
+const createdParticipantSchema = z.object({
+  id: z.string(),
+  name: z.string().nullable(),
+  avatarUrl: z.string().nullable(),
+})
+
+/** The thread a create answers: a new one, or the participants' existing plain thread (`deduplicated`). */
+const createdThreadSchema = z.discriminatedUnion("deduplicated", [
+  z.object({
+    deduplicated: z.literal(false),
+    id: z.string(),
+    handle: z.string(),
+    title: z.string().nullable(),
+    isPinned: z.boolean(),
+    discoverable: z.boolean(),
+    createdFrom: createdFromSchema,
+    participants: z.array(createdParticipantSchema),
+    /** The first message, when the create carried one. */
+    initialMessageId: z.string().optional(),
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  }),
+  z.object({
+    deduplicated: z.literal(true),
+    id: z.string(),
+    handle: z.string(),
+    title: z.string().nullable(),
+    isPinned: z.boolean(),
+    createdFrom: createdFromSchema,
+    participants: z.array(createdParticipantSchema),
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  }),
+])
+
+registerNativeRoute({
+  method: "POST",
+  path: "/api/threads",
+  operationId: "createThread",
+  summary:
+    "Create a conversation with people (a DM, or a titled group or channel). Untitled with the same people answers their existing thread (`deduplicated`); 409 duplicate_thread names it for a titled one.",
+  auth: "bearer",
+  requestBody: createThreadSchema,
+  response: createdThreadSchema,
+  errors: { 409: ["duplicate_thread"] },
+})
+
+registerNativeRoute({
+  method: "GET",
+  path: "/api/threads/unread-count",
+  operationId: "getThreadsUnreadCount",
+  summary: "Unread messages over the caller's threads (muted and archived ones skipped).",
+  auth: "bearer",
+  response: z.object({ count: z.number().int() }),
+})
+
+registerNativeRoute({
+  method: "PATCH",
+  path: "/api/threads/:threadId/messages/:messageId",
+  operationId: "editThreadMessage",
+  summary:
+    "Edit one's own message (an admin may edit any); 404 when it is not editable by the caller.",
+  auth: "bearer",
+  requestBody: editMessageSchema,
+  response: z.object({
+    id: z.string(),
+    content: z.string(),
+    mentions: z.array(mentionSchema).nullable(),
+    editedAt: timestamp.nullable(),
+    createdAt: timestamp,
+  }),
+})
+
+registerNativeRoute({
+  method: "DELETE",
+  path: "/api/threads/:threadId/messages/:messageId",
+  operationId: "deleteThreadMessage",
+  summary: "Delete one's own message (soft; an admin may delete any). Its reactions go with it.",
+  auth: "bearer",
+  response: z.object({ id: z.string(), deletedAt: timestamp.nullable() }),
+})
+
+registerNativeRoute({
+  method: "POST",
+  path: "/api/threads/:threadId/messages/:messageId/reactions",
+  operationId: "addMessageReaction",
+  summary: "React with one emoji; `added: false` when the caller had already reacted with it.",
+  auth: "bearer",
+  requestBody: addReactionSchema,
+  response: z.object({ added: z.boolean() }),
+})
+
+registerNativeRoute({
+  method: "DELETE",
+  path: "/api/threads/:threadId/messages/:messageId/reactions/:emoji",
+  operationId: "removeMessageReaction",
+  summary:
+    "Remove the caller's reaction (`emoji` URL-encoded); `removed: false` when there was none.",
+  auth: "bearer",
+  response: z.object({ removed: z.boolean() }),
+})
+
+registerNativeRoute({
+  method: "GET",
+  path: "/api/threads/:threadId/messages/:messageId/replies",
+  operationId: "listMessageReplies",
+  summary:
+    "A reply thread: its root and a page of replies, oldest first; `?limit` (max 100), `?before` or `?after` (message ids).",
+  auth: "bearer",
+  response: z.object({ root: threadMessageSchema, replies: z.array(threadMessageSchema) }),
+  meta: messagePageMetaSchema,
+})
+
+registerNativeRoute({
+  method: "POST",
+  path: "/api/threads/:threadId/messages/:messageId/replies/read",
+  operationId: "markRepliesRead",
+  summary: "The caller has read this reply thread up to now (and follows it).",
+  auth: "bearer",
+  response: z.object({ ok: z.literal(true), following: z.boolean() }),
+})
+
+registerNativeRoute({
+  method: "POST",
+  path: "/api/threads/:threadId/participants",
+  operationId: "addThreadParticipant",
+  summary:
+    "Seat a person (`userId`) or an agent (`agentId`); `added: false` when already seated. Participants are read with getThread.",
+  auth: "bearer",
+  requestBody: addParticipantSchema,
+  response: z.object({
+    added: z.boolean(),
+    /** An agent seat: the agent seated. */
+    agentHandle: z.string().optional(),
+    agentName: z.string().optional(),
+  }),
+})
+
+registerNativeRoute({
+  method: "DELETE",
+  path: "/api/threads/:threadId/participants/:userId",
+  operationId: "removeThreadParticipant",
+  summary:
+    "Remove a seat (leave, with the caller's own id); 404 when the caller may not remove it.",
+  auth: "bearer",
+  response: z.object({ removed: z.boolean() }),
+})
+
+registerNativeRoute({
+  method: "PATCH",
+  path: "/api/threads/:threadId/read",
+  operationId: "markThreadRead",
+  summary:
+    "Mark the thread read up to a message (the newest when omitted); answers what is still unread. A message earlier than the last read marks the rest unread.",
+  auth: "bearer",
+  requestBody: markReadSchema,
+  response: z.object({ ok: z.literal(true), unreadCount: z.number().int() }),
+})
+
+registerNativeRoute({
+  method: "PATCH",
+  path: "/api/threads/:threadId/state",
+  operationId: "updateThreadState",
+  summary: "The caller's own flags on a thread: archived, muted, pinned, notify on every post.",
+  auth: "bearer",
+  requestBody: updateThreadStateSchema,
+  response: z.object({ ok: z.literal(true) }),
+})
+
+/** Away today, on a person row: until when (null: no end given), or null when not away. */
+const awaySchema = z.object({ until: z.string().nullable() }).nullable()
+
+/** One autocomplete row of the composer's @ picker. */
+const mentionHitSchema = z.object({
+  /** `user`, `agent`, `thread`, or an app entity type. */
+  type: z.string(),
+  id: z.string(),
+  label: z.string(),
+  secondaryLabel: z.string().optional(),
+  app: z.string().optional(),
+  entityType: z.string().optional(),
+  threadId: z.string().optional(),
+  away: awaySchema.optional(),
+})
+
+registerNativeRoute({
+  method: "GET",
+  path: "/api/mentions",
+  operationId: "searchMentions",
+  summary:
+    "Mention autocomplete (people, agents, threads, entities the caller may read); `?q`, `?type`, `?limit` (max 10). 503 SEARCH_UNAVAILABLE while the index is down.",
+  auth: "bearer",
+  response: z.array(mentionHitSchema),
+  errors: { 503: ["SEARCH_UNAVAILABLE"] },
+})
+
+registerNativeRoute({
+  method: "GET",
+  path: "/api/mentions/members",
+  operationId: "listMembers",
+  summary:
+    "Active members for a people picker, from the database (answers while search is down); `?q` (name or email), `?limit`.",
+  auth: "bearer",
+  response: z.array(
+    z.object({ id: z.string(), name: z.string(), email: z.string(), away: awaySchema.optional() }),
+  ),
+  meta: z.object({ total: z.number().int(), limit: z.number().int() }),
 })

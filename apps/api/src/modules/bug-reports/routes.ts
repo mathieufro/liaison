@@ -11,6 +11,7 @@ import {
   readAgentDraft,
   sendAgentDraft,
 } from "~/modules/bug-reports/agent-drafts"
+import { draftSendSchema } from "~/modules/bug-reports/native-contract"
 import {
   BugReportError,
   bugReportSchema,
@@ -21,7 +22,6 @@ import {
 } from "~/modules/bug-reports/service"
 
 const draftParam = z.object({ draftId: z.uuid() })
-const draftSendSchema = z.object({ digest: z.string().regex(/^[0-9a-f]{64}$/) }).strict()
 
 export const bugReports = new Hono<AppEnv>()
 

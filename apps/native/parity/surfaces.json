@@ -1070,6 +1070,18 @@
       }
     },
     {
+      "id": "api:DELETE /api/bug-reports/drafts/:draftId",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:296",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "api:DELETE /api/push/tokens",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:56",
@@ -1081,6 +1093,42 @@
         "status": "planned"
       },
       "note": "core: LiaisonApi.deletePushToken (T1.4), PushRegistrar replaced-token delete (T1.7); UI pending"
+    },
+    {
+      "id": "api:DELETE /api/threads/:threadId/messages/:messageId",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:176",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:DELETE /api/threads/:threadId/messages/:messageId/reactions/:emoji",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:186",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:DELETE /api/threads/:threadId/participants/:userId",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:206",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
     },
     {
       "id": "api:GET /api/agent/stream-state/:threadId",
@@ -1148,6 +1196,18 @@
       "note": "core: LiaisonApi.getApprovalResult (T1.4); UI pending"
     },
     {
+      "id": "api:GET /api/assist/capabilities",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:306",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "api:GET /api/attention-items",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:101",
@@ -1159,6 +1219,42 @@
         "status": "planned"
       },
       "note": "core: LiaisonApi.listAttentionItems (T1.4); UI pending"
+    },
+    {
+      "id": "api:GET /api/bug-reports/drafts",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:286",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/bug-reports/drafts/:draftId",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:291",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/bug-reports/forwarding",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:276",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
     },
     {
       "id": "api:GET /api/client-policy",
@@ -1200,6 +1296,126 @@
       "note": "core: LiaisonApi.getFileMetadata (T1.4); UI pending"
     },
     {
+      "id": "api:GET /api/me/node-sessions",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:251",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/me/node-sessions/:id",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:256",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/me/node-sessions/:id/events",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:261",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/mentions",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:221",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/mentions/members",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:226",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/scope-requests",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:321",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/scope-requests/:id",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:326",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/search",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:231",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/search/page",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:236",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/secret-requests/:id",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:336",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "api:GET /api/threads",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:66",
@@ -1239,6 +1455,30 @@
       "note": "core: LiaisonApi.listThreadMessages (T1.4); UI pending"
     },
     {
+      "id": "api:GET /api/threads/:threadId/messages/:messageId/replies",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:191",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/threads/unread-count",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:166",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "api:GET /api/users/me",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:46",
@@ -1250,6 +1490,42 @@
         "status": "planned"
       },
       "note": "core: LiaisonApi.getOwnProfile (T1.4); UI pending"
+    },
+    {
+      "id": "api:PATCH /api/threads/:threadId/messages/:messageId",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:171",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:PATCH /api/threads/:threadId/read",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:211",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:PATCH /api/threads/:threadId/state",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:216",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
     },
     {
       "id": "api:POST /api/approvals/:id/decide",
@@ -1278,6 +1554,30 @@
       "note": "core: LiaisonApi.editApprovalPayload (T1.4); UI pending"
     },
     {
+      "id": "api:POST /api/assist/clean-dictation",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:316",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/assist/transcribe",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:311",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "api:POST /api/attention-items/mark-read",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:106",
@@ -1289,6 +1589,30 @@
         "status": "planned"
       },
       "note": "core: LiaisonApi.markAttentionRead (T1.4); UI pending"
+    },
+    {
+      "id": "api:POST /api/attention-items/mark-read-bulk",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:241",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/attention-items/mark-unread",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:246",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
     },
     {
       "id": "api:POST /api/auth/login",
@@ -1382,6 +1706,42 @@
       "note": "core: LiaisonApi.createWsTicket (T1.4); UI pending"
     },
     {
+      "id": "api:POST /api/bug-reports",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:271",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/bug-reports/drafts/:draftId/send",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:301",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/bug-reports/forward-preview",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:281",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "api:POST /api/files/confirm",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:141",
@@ -1421,6 +1781,18 @@
       "note": "core: LiaisonApi.requestFileUpload (T1.4); UI pending"
     },
     {
+      "id": "api:POST /api/me/node-sessions/:id/commands",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:266",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "api:POST /api/push/tokens",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:51",
@@ -1451,6 +1823,66 @@
       "note": "core: LiaisonApi.unregisterPushDevice (T1.4), PushRegistrar.unregisterAfterSignOut (T1.7); UI pending"
     },
     {
+      "id": "api:POST /api/scope-requests/:id/decide",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:331",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/secret-requests/:id/authorize",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:346",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/secret-requests/:id/cancel",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:351",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/secret-requests/:id/complete",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:341",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/threads",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:161",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "api:POST /api/threads/:threadId/messages",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:86",
@@ -1462,6 +1894,42 @@
         "status": "planned"
       },
       "note": "core: LiaisonApi.postThreadMessage (T1.4); UI pending"
+    },
+    {
+      "id": "api:POST /api/threads/:threadId/messages/:messageId/reactions",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:181",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/threads/:threadId/messages/:messageId/replies/read",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:196",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/threads/:threadId/participants",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:201",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
     },
     {
       "id": "api:POST /api/threads/dm",
@@ -1515,7 +1983,7 @@
     {
       "id": "app-settings:mail:accounts",
       "kind": "app-settings-section",
-      "source": "apps/api/src/apps/mail/app.manifest.json:1860",
+      "source": "apps/api/src/apps/mail/app.manifest.json:1866",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -1527,7 +1995,7 @@
     {
       "id": "app-settings:mail:google-client",
       "kind": "app-settings-section",
-      "source": "apps/api/src/apps/mail/app.manifest.json:1901",
+      "source": "apps/api/src/apps/mail/app.manifest.json:1907",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -1539,7 +2007,7 @@
     {
       "id": "app-settings:mail:providers",
       "kind": "app-settings-section",
-      "source": "apps/api/src/apps/mail/app.manifest.json:1875",
+      "source": "apps/api/src/apps/mail/app.manifest.json:1881",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -1815,7 +2283,7 @@
     {
       "id": "app-tab:mail:compose",
       "kind": "app-tab-type",
-      "source": "apps/api/src/apps/mail/app.manifest.json:1940",
+      "source": "apps/api/src/apps/mail/app.manifest.json:1946",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -1827,7 +2295,7 @@
     {
       "id": "app-tab:mail:conversation",
       "kind": "app-tab-type",
-      "source": "apps/api/src/apps/mail/app.manifest.json:1931",
+      "source": "apps/api/src/apps/mail/app.manifest.json:1937",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -1839,7 +2307,7 @@
     {
       "id": "app-tab:mail:inbox",
       "kind": "app-tab-type",
-      "source": "apps/api/src/apps/mail/app.manifest.json:1921",
+      "source": "apps/api/src/apps/mail/app.manifest.json:1927",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -2501,6 +2969,10 @@
       },
       "android": {
         "status": "planned"
+      },
+      "excluded": {
+        "reason": "a token page a customer opens from a mail: a customer web page",
+        "decision": "G4"
       }
     },
     {
@@ -2513,6 +2985,10 @@
       },
       "android": {
         "status": "planned"
+      },
+      "excluded": {
+        "reason": "opens in the system browser",
+        "decision": "G4"
       }
     },
     {
@@ -2525,6 +3001,10 @@
       },
       "android": {
         "status": "planned"
+      },
+      "excluded": {
+        "reason": "opens in the system browser",
+        "decision": "G4"
       }
     },
     {
@@ -2537,6 +3017,10 @@
       },
       "android": {
         "status": "planned"
+      },
+      "excluded": {
+        "reason": "demo signup pages: the app connects to a demo server by URL instead",
+        "decision": "G4"
       }
     },
     {
@@ -2549,6 +3033,10 @@
       },
       "android": {
         "status": "planned"
+      },
+      "excluded": {
+        "reason": "demo signup pages: the app connects to a demo server by URL instead",
+        "decision": "G4"
       }
     },
     {
@@ -2561,6 +3049,10 @@
       },
       "android": {
         "status": "planned"
+      },
+      "excluded": {
+        "reason": "demo signup pages: the app connects to a demo server by URL instead",
+        "decision": "G4"
       }
     },
     {
@@ -2691,6 +3183,10 @@
       },
       "android": {
         "status": "planned"
+      },
+      "excluded": {
+        "reason": "customer portal for the organization's external customers, not a member surface: customers use the web",
+        "decision": "G4"
       }
     },
     {
@@ -2703,6 +3199,10 @@
       },
       "android": {
         "status": "planned"
+      },
+      "excluded": {
+        "reason": "customer portal for the organization's external customers, not a member surface: customers use the web",
+        "decision": "G4"
       }
     },
     {
@@ -2789,13 +3289,17 @@
       },
       "android": {
         "status": "planned"
+      },
+      "excluded": {
+        "reason": "no purchase surface in the phone apps (S14)",
+        "decision": "G4"
       }
     },
     {
       "id": "settings:kernel:computers",
       "kind": "settings-section",
       "source": "apps/web/src/framework/bootstrap.ts:678",
-      "phase": "triage",
+      "phase": "P5",
       "ios": {
         "status": "planned"
       },
@@ -2843,7 +3347,7 @@
       "id": "settings:kernel:nodes",
       "kind": "settings-section",
       "source": "apps/web/src/framework/bootstrap.ts:696",
-      "phase": "triage",
+      "phase": "P5",
       "ios": {
         "status": "planned"
       },
@@ -2897,6 +3401,10 @@
       },
       "android": {
         "status": "planned"
+      },
+      "excluded": {
+        "reason": "no purchase surface in the phone apps (S14)",
+        "decision": "G4"
       }
     },
     {
@@ -3010,6 +3518,10 @@
       },
       "android": {
         "status": "planned"
+      },
+      "excluded": {
+        "reason": "desktop only: settings of the desktop app's own machine",
+        "decision": "G4"
       }
     },
     {
@@ -3058,6 +3570,10 @@
       },
       "android": {
         "status": "planned"
+      },
+      "excluded": {
+        "reason": "developer tooling: the app shows a \"Continue on desktop or web\" row (keeps add-on creation off the phone apps)",
+        "decision": "G4"
       }
     },
     {
@@ -3088,7 +3604,7 @@
       "id": "tab:kernel:client_action",
       "kind": "tab-type",
       "source": "apps/web/src/framework/bootstrap.ts:603",
-      "phase": "triage",
+      "phase": "P4",
       "ios": {
         "status": "planned"
       },
@@ -3184,7 +3700,7 @@
       "id": "tab:kernel:session",
       "kind": "tab-type",
       "source": "apps/web/src/framework/bootstrap.ts:414",
-      "phase": "triage",
+      "phase": "P3",
       "ios": {
         "status": "planned"
       },
@@ -3202,13 +3718,17 @@
       },
       "android": {
         "status": "planned"
+      },
+      "excluded": {
+        "reason": "desktop only: imports local sessions from this computer",
+        "decision": "G4"
       }
     },
     {
       "id": "tab:kernel:sessions",
       "kind": "tab-type",
       "source": "apps/web/src/framework/bootstrap.ts:427",
-      "phase": "triage",
+      "phase": "P3",
       "ios": {
         "status": "planned"
       },
@@ -3277,14 +3797,13 @@
       "id": "ui:agent-draft-card",
       "kind": "cross-cutting",
       "source": "apps/web/src/modules/bug-report/BugReportDraftCard.tsx:1",
-      "phase": "triage",
+      "phase": "P3",
       "ios": {
         "status": "planned"
       },
       "android": {
         "status": "planned"
-      },
-      "note": "G4: to be mapped"
+      }
     },
     {
       "id": "ui:app-lock",
@@ -3333,14 +3852,13 @@
       "id": "ui:bug-report-dialog",
       "kind": "cross-cutting",
       "source": "apps/web/src/modules/bug-report/BugReportDialog.tsx:1",
-      "phase": "triage",
+      "phase": "P3",
       "ios": {
         "status": "planned"
       },
       "android": {
         "status": "planned"
-      },
-      "note": "G4 candidate"
+      }
     },
     {
       "id": "ui:decision-toasts",
@@ -3540,7 +4058,10 @@
       "android": {
         "status": "planned"
       },
-      "note": "G4 candidate"
+      "excluded": {
+        "reason": "web onboarding tours: native onboarding and first-run hints replace them",
+        "decision": "G4"
+      }
     }
   ]
 }

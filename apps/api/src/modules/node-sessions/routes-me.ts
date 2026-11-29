@@ -61,6 +61,8 @@ import { zValidator } from "~/lib/validate"
 import { requireScope } from "~/middleware/require-scope"
 import { assertUnrestrictedSession } from "~/modules/auth/session-ceiling"
 import { createAppSession } from "./create"
+// The native apps' contract for these routes.
+import "./native-contract"
 import { deleteImportedSession, fanOut, publicRow, setSessionMuted, toStoredEvent } from "./store"
 
 export const meNodeSessionRoutes = new Hono<AppEnv>()

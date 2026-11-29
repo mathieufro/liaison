@@ -17,6 +17,8 @@ import {
   MEMBER_DIRECTORY_SCOPES,
 } from "~/modules/threads/member-directory"
 import { withAway } from "~/modules/users/away-today"
+// The native apps' contract for these routes (threads/native-contract.ts).
+import "~/modules/threads/native-contract"
 
 export const mentions = new Hono<AppEnv>()
 

@@ -10,7 +10,11 @@ import { success } from "~/lib/response"
 import { zValidator } from "~/lib/validate"
 import { dismissAwayRecap } from "~/modules/approvals/away-recap"
 import { aggregateAttentionItems } from "~/modules/apps/attention-aggregator"
-import { markAttentionReadEntitySchema } from "~/modules/apps/attention-native-contract"
+import {
+  markAttentionReadEntitySchema,
+  markReadBulkSchema,
+  markUnreadSchema,
+} from "~/modules/apps/attention-native-contract"
 import { nextMondayStart } from "~/modules/attention/set-aside"
 import { broadcastReadState } from "~/modules/threads/read-state-broadcast"
 
@@ -96,13 +100,6 @@ attentionRoutes.post("/mark-read", zValidator("json", markReadSchema), async (c)
 // and an approval clear through their decision, never through a bulk read.
 // Everything runs under the caller's RLS and is pinned to their own user id.
 
-/** Upper bound on one bulk read; the feed caps persisted rows at 200. */
-const MARK_READ_BULK_MAX = 1000
-
-const markReadBulkSchema = z.object({
-  items: z.array(markReadEntitySchema).min(1).max(MARK_READ_BULK_MAX),
-})
-
 /** Kinds a bulk read never clears: their row is a pending decision. */
 const DECISION_KINDS = ["scope_request", "approval_pending"] as const
 
@@ -138,13 +135,6 @@ attentionRoutes.post("/mark-read-bulk", zValidator("json", markReadBulkSchema), 
   }
   // `eventIds` is what the confirmation's Undo hands back to /mark-unread.
   return success(c, { marked, eventIds: rows.map((r) => r.id) })
-})
-
-const markUnreadSchema = z.object({
-  eventIds: z
-    .array(z.string().uuid())
-    .min(1)
-    .max(MARK_READ_BULK_MAX * 4),
 })
 
 /** Undo of a bulk read: puts back exactly the caller's rows it names. */

@@ -157,6 +157,201 @@
       "method": "GET",
       "path": "/api/files/:id/download-url",
       "source": "apps/api/src/modules/files/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/threads",
+      "source": "apps/api/src/modules/threads/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/threads/unread-count",
+      "source": "apps/api/src/modules/threads/native-contract.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/threads/:threadId/messages/:messageId",
+      "source": "apps/api/src/modules/threads/native-contract.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/threads/:threadId/messages/:messageId",
+      "source": "apps/api/src/modules/threads/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/threads/:threadId/messages/:messageId/reactions",
+      "source": "apps/api/src/modules/threads/native-contract.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/threads/:threadId/messages/:messageId/reactions/:emoji",
+      "source": "apps/api/src/modules/threads/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/threads/:threadId/messages/:messageId/replies",
+      "source": "apps/api/src/modules/threads/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/threads/:threadId/messages/:messageId/replies/read",
+      "source": "apps/api/src/modules/threads/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/threads/:threadId/participants",
+      "source": "apps/api/src/modules/threads/native-contract.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/threads/:threadId/participants/:userId",
+      "source": "apps/api/src/modules/threads/native-contract.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/threads/:threadId/read",
+      "source": "apps/api/src/modules/threads/native-contract.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/threads/:threadId/state",
+      "source": "apps/api/src/modules/threads/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/mentions",
+      "source": "apps/api/src/modules/threads/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/mentions/members",
+      "source": "apps/api/src/modules/threads/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/search",
+      "source": "apps/api/src/modules/search/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/search/page",
+      "source": "apps/api/src/modules/search/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/attention-items/mark-read-bulk",
+      "source": "apps/api/src/modules/apps/attention-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/attention-items/mark-unread",
+      "source": "apps/api/src/modules/apps/attention-native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/me/node-sessions",
+      "source": "apps/api/src/modules/node-sessions/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/me/node-sessions/:id",
+      "source": "apps/api/src/modules/node-sessions/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/me/node-sessions/:id/events",
+      "source": "apps/api/src/modules/node-sessions/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/me/node-sessions/:id/commands",
+      "source": "apps/api/src/modules/node-sessions/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/bug-reports",
+      "source": "apps/api/src/modules/bug-reports/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/bug-reports/forwarding",
+      "source": "apps/api/src/modules/bug-reports/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/bug-reports/forward-preview",
+      "source": "apps/api/src/modules/bug-reports/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/bug-reports/drafts",
+      "source": "apps/api/src/modules/bug-reports/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/bug-reports/drafts/:draftId",
+      "source": "apps/api/src/modules/bug-reports/native-contract.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/bug-reports/drafts/:draftId",
+      "source": "apps/api/src/modules/bug-reports/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/bug-reports/drafts/:draftId/send",
+      "source": "apps/api/src/modules/bug-reports/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/assist/capabilities",
+      "source": "apps/api/src/modules/assist/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/assist/transcribe",
+      "source": "apps/api/src/modules/assist/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/assist/clean-dictation",
+      "source": "apps/api/src/modules/assist/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/scope-requests",
+      "source": "apps/api/src/modules/scope-requests/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/scope-requests/:id",
+      "source": "apps/api/src/modules/scope-requests/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/scope-requests/:id/decide",
+      "source": "apps/api/src/modules/scope-requests/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/secret-requests/:id",
+      "source": "apps/api/src/modules/secret-requests/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/secret-requests/:id/complete",
+      "source": "apps/api/src/modules/secret-requests/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/secret-requests/:id/authorize",
+      "source": "apps/api/src/modules/secret-requests/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/secret-requests/:id/cancel",
+      "source": "apps/api/src/modules/secret-requests/native-contract.ts"
     }
   ]
 }

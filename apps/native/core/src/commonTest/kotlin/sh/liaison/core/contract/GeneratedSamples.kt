@@ -115,6 +115,60 @@ object GeneratedSamples {
         addAll(samples97())
         addAll(samples98())
         addAll(samples99())
+        addAll(samples100())
+        addAll(samples101())
+        addAll(samples102())
+        addAll(samples103())
+        addAll(samples104())
+        addAll(samples105())
+        addAll(samples106())
+        addAll(samples107())
+        addAll(samples108())
+        addAll(samples109())
+        addAll(samples110())
+        addAll(samples111())
+        addAll(samples112())
+        addAll(samples113())
+        addAll(samples114())
+        addAll(samples115())
+        addAll(samples116())
+        addAll(samples117())
+        addAll(samples118())
+        addAll(samples119())
+        addAll(samples120())
+        addAll(samples121())
+        addAll(samples122())
+        addAll(samples123())
+        addAll(samples124())
+        addAll(samples125())
+        addAll(samples126())
+        addAll(samples127())
+        addAll(samples128())
+        addAll(samples129())
+        addAll(samples130())
+        addAll(samples131())
+        addAll(samples132())
+        addAll(samples133())
+        addAll(samples134())
+        addAll(samples135())
+        addAll(samples136())
+        addAll(samples137())
+        addAll(samples138())
+        addAll(samples139())
+        addAll(samples140())
+        addAll(samples141())
+        addAll(samples142())
+        addAll(samples143())
+        addAll(samples144())
+        addAll(samples145())
+        addAll(samples146())
+        addAll(samples147())
+        addAll(samples148())
+        addAll(samples149())
+        addAll(samples150())
+        addAll(samples151())
+        addAll(samples152())
+        addAll(samples153())
     }
 
     private fun samples0(): List<ContractSample> {
@@ -1811,6 +1865,37 @@ object GeneratedSamples {
     }
 
     private fun samples65(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<GetAssistCapabilitiesResponse>(it) }
+        return listOf(
+            ContractSample("GetAssistCapabilitiesResponse#0", "{\"data\":{\"autoClean\":true,\"dictation\":true}}", decode),
+        )
+    }
+
+    private fun samples66(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<CleanDictationRequest>(it) }
+        return listOf(
+            ContractSample("CleanDictationRequest#0", "{\"text\":\"x\"}", decode),
+            ContractSample("CleanDictationRequest#1", "{\"language\":\"x\",\"text\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples67(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<CleanDictationResponse>(it) }
+        return listOf(
+            ContractSample("CleanDictationResponse#0", "{\"data\":{\"cleanModel\":null,\"cleaned\":\"x\"}}", decode),
+            ContractSample("CleanDictationResponse#1", "{\"data\":{\"cleanError\":true,\"cleanModel\":\"x\",\"cleaned\":\"x\"}}", decode),
+        )
+    }
+
+    private fun samples68(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<TranscribeAudioResponse>(it) }
+        return listOf(
+            ContractSample("TranscribeAudioResponse#0", "{\"data\":{\"cleanModel\":null,\"cleaned\":\"x\",\"durationSeconds\":null,\"model\":\"x\",\"raw\":\"x\"}}", decode),
+            ContractSample("TranscribeAudioResponse#1", "{\"data\":{\"cleanError\":true,\"cleanModel\":\"x\",\"cleaned\":\"x\",\"durationSeconds\":1,\"model\":\"x\",\"raw\":\"x\"}}", decode),
+        )
+    }
+
+    private fun samples69(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListAttentionItemsResponse>(it) }
         return listOf(
             ContractSample("ListAttentionItemsResponse#0", "{\"data\":{\"errors\":[],\"items\":[]}}", decode),
@@ -1823,14 +1908,45 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples66(): List<ContractSample> {
+    private fun samples70(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkAttentionReadRequest>(it) }
         return listOf(
             ContractSample("MarkAttentionReadRequest#0", "{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\"}", decode),
         )
     }
 
-    private fun samples67(): List<ContractSample> {
+    private fun samples71(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkAttentionReadBulkRequest>(it) }
+        return listOf(
+            ContractSample("MarkAttentionReadBulkRequest#0", "{\"items\":[]}", decode),
+            ContractSample("MarkAttentionReadBulkRequest#1", "{\"items\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\"}]}", decode),
+        )
+    }
+
+    private fun samples72(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkAttentionReadBulkResponse>(it) }
+        return listOf(
+            ContractSample("MarkAttentionReadBulkResponse#0", "{\"data\":{\"eventIds\":[],\"marked\":1}}", decode),
+            ContractSample("MarkAttentionReadBulkResponse#1", "{\"data\":{\"eventIds\":[\"x\"],\"marked\":1}}", decode),
+        )
+    }
+
+    private fun samples73(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkAttentionUnreadRequest>(it) }
+        return listOf(
+            ContractSample("MarkAttentionUnreadRequest#0", "{\"eventIds\":[]}", decode),
+            ContractSample("MarkAttentionUnreadRequest#1", "{\"eventIds\":[\"00000000-0000-4000-8000-000000000000\"]}", decode),
+        )
+    }
+
+    private fun samples74(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkAttentionUnreadResponse>(it) }
+        return listOf(
+            ContractSample("MarkAttentionUnreadResponse#0", "{\"data\":{\"restored\":1}}", decode),
+        )
+    }
+
+    private fun samples75(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<LoginRequest>(it) }
         return listOf(
             ContractSample("LoginRequest#0", "{\"email\":\"person@example.com\",\"password\":\"x\"}", decode),
@@ -1838,7 +1954,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples68(): List<ContractSample> {
+    private fun samples76(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<LoginResponse>(it) }
         return listOf(
             ContractSample("LoginResponse#0", "{\"data\":{\"accessToken\":\"x\"}}", decode),
@@ -1847,7 +1963,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples69(): List<ContractSample> {
+    private fun samples77(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<LogoutRequest>(it) }
         return listOf(
             ContractSample("LogoutRequest#0", "{}", decode),
@@ -1855,14 +1971,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples70(): List<ContractSample> {
+    private fun samples78(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<LogoutResponse>(it) }
         return listOf(
             ContractSample("LogoutResponse#0", "{\"data\":{\"message\":\"x\"}}", decode),
         )
     }
 
-    private fun samples71(): List<ContractSample> {
+    private fun samples79(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RequestMagicLinkRequest>(it) }
         return listOf(
             ContractSample("RequestMagicLinkRequest#0", "{\"email\":\"person@example.com\"}", decode),
@@ -1870,14 +1986,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples72(): List<ContractSample> {
+    private fun samples80(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RequestMagicLinkResponse>(it) }
         return listOf(
             ContractSample("RequestMagicLinkResponse#0", "{\"data\":{\"challengeId\":\"x\",\"message\":\"x\"}}", decode),
         )
     }
 
-    private fun samples73(): List<ContractSample> {
+    private fun samples81(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<VerifyMagicLinkRequest>(it) }
         return listOf(
             ContractSample("VerifyMagicLinkRequest#0", "{\"challengeId\":\"x\"}", decode),
@@ -1887,7 +2003,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples74(): List<ContractSample> {
+    private fun samples82(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<VerifyMagicLinkResponse>(it) }
         return listOf(
             ContractSample("VerifyMagicLinkResponse#0", "{\"data\":{\"accessToken\":\"x\"}}", decode),
@@ -1897,7 +2013,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples75(): List<ContractSample> {
+    private fun samples83(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RefreshSessionRequest>(it) }
         return listOf(
             ContractSample("RefreshSessionRequest#0", "{}", decode),
@@ -1905,7 +2021,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples76(): List<ContractSample> {
+    private fun samples84(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RefreshSessionResponse>(it) }
         return listOf(
             ContractSample("RefreshSessionResponse#0", "{\"data\":{\"accessToken\":\"x\"}}", decode),
@@ -1913,7 +2029,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples77(): List<ContractSample> {
+    private fun samples85(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<VerifyTotpRequest>(it) }
         return listOf(
             ContractSample("VerifyTotpRequest#0", "{\"challengeToken\":\"x\"}", decode),
@@ -1921,7 +2037,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples78(): List<ContractSample> {
+    private fun samples86(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<VerifyTotpResponse>(it) }
         return listOf(
             ContractSample("VerifyTotpResponse#0", "{\"data\":{\"accessToken\":\"x\"}}", decode),
@@ -1929,21 +2045,102 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples79(): List<ContractSample> {
+    private fun samples87(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateWsTicketResponse>(it) }
         return listOf(
             ContractSample("CreateWsTicketResponse#0", "{\"data\":{\"ticket\":\"x\"}}", decode),
         )
     }
 
-    private fun samples80(): List<ContractSample> {
+    private fun samples88(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<FileBugReportRequest>(it) }
+        return listOf(
+            ContractSample("FileBugReportRequest#0", "{\"description\":\"x\"}", decode),
+            ContractSample("FileBugReportRequest#1", "{\"attachments\":[{\"bytesBase64\":\"x\",\"filename\":\"x\",\"mimeType\":\"x\"}],\"clientLogs\":[\"x\"],\"context\":{\"appVersion\":\"x\",\"url\":\"x\",\"userAgent\":\"x\"},\"description\":\"x\",\"forward\":{\"attachmentIndexes\":[1],\"digest\":\"x\",\"includeEmail\":true,\"snapshotId\":\"00000000-0000-4000-8000-000000000000\",\"teamOnly\":true}}", decode),
+        )
+    }
+
+    private fun samples89(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<FileBugReportResponse>(it) }
+        return listOf(
+            ContractSample("FileBugReportResponse#0", "{\"data\":{\"attachmentsPersisted\":1,\"attachmentsSkipped\":[]}}", decode),
+            ContractSample("FileBugReportResponse#1", "{\"data\":{\"attachmentsPersisted\":1,\"attachmentsSkipped\":[{\"filename\":\"x\",\"reason\":\"x\"}],\"forwarded\":\"queued\",\"messageId\":\"x\",\"teamOnly\":true,\"ticketHandle\":\"x\",\"ticketId\":\"x\"}}", decode),
+            ContractSample("FileBugReportResponse#2", "{\"data\":{\"attachmentsPersisted\":1,\"attachmentsSkipped\":[{\"filename\":\"x\",\"reason\":\"x\"}],\"forwarded\":\"unavailable\",\"messageId\":\"x\",\"teamOnly\":true,\"ticketHandle\":\"x\",\"ticketId\":\"x\"}}", decode),
+            ContractSample("FileBugReportResponse#3", "{\"data\":{\"attachmentsPersisted\":1,\"attachmentsSkipped\":[{\"filename\":\"x\",\"reason\":\"x\"}],\"forwarded\":\"failed\",\"messageId\":\"x\",\"teamOnly\":true,\"ticketHandle\":\"x\",\"ticketId\":\"x\"}}", decode),
+        )
+    }
+
+    private fun samples90(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<ListBugReportDraftsResponse>(it) }
+        return listOf(
+            ContractSample("ListBugReportDraftsResponse#0", "{\"data\":[]}", decode),
+            ContractSample("ListBugReportDraftsResponse#1", "{\"data\":[{\"attachmentsNotSent\":[{\"filename\":\"x\",\"reason\":\"x\"}],\"createdAt\":\"x\",\"data\":{\"edition\":\"self_hosted\",\"report\":{\"attachments\":[{\"filename\":\"x\",\"index\":1,\"mimeType\":\"x\",\"sha256\":\"x\",\"sizeBytes\":1}],\"description\":\"x\",\"logs\":[\"x\"],\"logsTruncated\":true,\"page\":\"x\",\"serverErrors\":[{\"count1h\":1,\"signature\":\"x\"}],\"userAgent\":\"x\"},\"reporter\":{\"email\":\"person@example.com\"},\"version\":\"x\"},\"digest\":\"x\",\"draftId\":\"x\",\"sentMessageId\":\"x\"}]}", decode),
+            ContractSample("ListBugReportDraftsResponse#2", "{\"data\":[{\"attachmentsNotSent\":[{\"filename\":\"x\",\"reason\":\"x\"}],\"createdAt\":\"x\",\"data\":{\"edition\":\"managed\",\"report\":{\"attachments\":[{\"filename\":\"x\",\"index\":1,\"mimeType\":\"x\",\"sha256\":\"x\",\"sizeBytes\":1}],\"description\":\"x\",\"logs\":[\"x\"],\"logsTruncated\":true,\"page\":\"x\",\"serverErrors\":[{\"count1h\":1,\"signature\":\"x\"}],\"userAgent\":\"x\"},\"reporter\":{\"email\":\"person@example.com\"},\"version\":\"x\"},\"digest\":\"x\",\"draftId\":\"x\",\"sentMessageId\":\"x\"}]}", decode),
+        )
+    }
+
+    private fun samples91(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<DiscardBugReportDraftResponse>(it) }
+        return listOf(
+            ContractSample("DiscardBugReportDraftResponse#0", "{\"data\":{\"discarded\":true}}", decode),
+        )
+    }
+
+    private fun samples92(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<GetBugReportDraftResponse>(it) }
+        return listOf(
+            ContractSample("GetBugReportDraftResponse#0", "{\"data\":{\"attachmentsNotSent\":[],\"createdAt\":\"x\",\"data\":{\"edition\":\"self_hosted\",\"report\":{\"attachments\":[],\"description\":\"x\",\"logs\":[],\"logsTruncated\":true,\"page\":\"x\",\"userAgent\":\"x\"},\"version\":\"x\"},\"digest\":\"x\",\"draftId\":\"x\",\"sentMessageId\":null}}", decode),
+            ContractSample("GetBugReportDraftResponse#1", "{\"data\":{\"attachmentsNotSent\":[{\"filename\":\"x\",\"reason\":\"x\"}],\"createdAt\":\"x\",\"data\":{\"edition\":\"self_hosted\",\"report\":{\"attachments\":[{\"filename\":\"x\",\"index\":1,\"mimeType\":\"x\",\"sha256\":\"x\",\"sizeBytes\":1}],\"description\":\"x\",\"logs\":[\"x\"],\"logsTruncated\":true,\"page\":\"x\",\"serverErrors\":[{\"count1h\":1,\"signature\":\"x\"}],\"userAgent\":\"x\"},\"reporter\":{\"email\":\"person@example.com\"},\"version\":\"x\"},\"digest\":\"x\",\"draftId\":\"x\",\"sentMessageId\":\"x\"}}", decode),
+            ContractSample("GetBugReportDraftResponse#2", "{\"data\":{\"attachmentsNotSent\":[{\"filename\":\"x\",\"reason\":\"x\"}],\"createdAt\":\"x\",\"data\":{\"edition\":\"managed\",\"report\":{\"attachments\":[{\"filename\":\"x\",\"index\":1,\"mimeType\":\"x\",\"sha256\":\"x\",\"sizeBytes\":1}],\"description\":\"x\",\"logs\":[\"x\"],\"logsTruncated\":true,\"page\":\"x\",\"serverErrors\":[{\"count1h\":1,\"signature\":\"x\"}],\"userAgent\":\"x\"},\"reporter\":{\"email\":\"person@example.com\"},\"version\":\"x\"},\"digest\":\"x\",\"draftId\":\"x\",\"sentMessageId\":\"x\"}}", decode),
+        )
+    }
+
+    private fun samples93(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<SendBugReportDraftRequest>(it) }
+        return listOf(
+            ContractSample("SendBugReportDraftRequest#0", "{\"digest\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples94(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<SendBugReportDraftResponse>(it) }
+        return listOf(
+            ContractSample("SendBugReportDraftResponse#0", "{\"data\":{\"forwarded\":\"queued\",\"messageId\":\"x\"}}", decode),
+        )
+    }
+
+    private fun samples95(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<PreviewBugReportForwardRequest>(it) }
+        return listOf(
+            ContractSample("PreviewBugReportForwardRequest#0", "{\"description\":\"x\"}", decode),
+            ContractSample("PreviewBugReportForwardRequest#1", "{\"attachmentIndexes\":[1],\"attachments\":[{\"bytesBase64\":\"x\",\"filename\":\"x\",\"mimeType\":\"x\"}],\"clientLogs\":[\"x\"],\"context\":{\"appVersion\":\"x\",\"url\":\"x\",\"userAgent\":\"x\"},\"description\":\"x\",\"includeEmail\":true,\"snapshotId\":\"00000000-0000-4000-8000-000000000000\"}", decode),
+        )
+    }
+
+    private fun samples96(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<PreviewBugReportForwardResponse>(it) }
+        return listOf(
+            ContractSample("PreviewBugReportForwardResponse#0", "{\"data\":{\"attachments\":[],\"data\":{\"edition\":\"self_hosted\",\"report\":{\"attachments\":[],\"description\":\"x\",\"logs\":[],\"logsTruncated\":true,\"page\":\"x\",\"userAgent\":\"x\"},\"version\":\"x\"},\"digest\":\"x\",\"snapshotId\":\"x\"}}", decode),
+            ContractSample("PreviewBugReportForwardResponse#1", "{\"data\":{\"attachments\":[{\"blocked\":true,\"filename\":\"x\",\"index\":1,\"mimeType\":\"x\",\"sizeBytes\":1,\"tooLarge\":true}],\"data\":{\"edition\":\"self_hosted\",\"report\":{\"attachments\":[{\"filename\":\"x\",\"index\":1,\"mimeType\":\"x\",\"sha256\":\"x\",\"sizeBytes\":1}],\"description\":\"x\",\"logs\":[\"x\"],\"logsTruncated\":true,\"page\":\"x\",\"serverErrors\":[{\"count1h\":1,\"signature\":\"x\"}],\"userAgent\":\"x\"},\"reporter\":{\"email\":\"person@example.com\"},\"version\":\"x\"},\"digest\":\"x\",\"snapshotId\":\"x\"}}", decode),
+            ContractSample("PreviewBugReportForwardResponse#2", "{\"data\":{\"attachments\":[{\"blocked\":true,\"filename\":\"x\",\"index\":1,\"mimeType\":\"x\",\"sizeBytes\":1,\"tooLarge\":true}],\"data\":{\"edition\":\"managed\",\"report\":{\"attachments\":[{\"filename\":\"x\",\"index\":1,\"mimeType\":\"x\",\"sha256\":\"x\",\"sizeBytes\":1}],\"description\":\"x\",\"logs\":[\"x\"],\"logsTruncated\":true,\"page\":\"x\",\"serverErrors\":[{\"count1h\":1,\"signature\":\"x\"}],\"userAgent\":\"x\"},\"reporter\":{\"email\":\"person@example.com\"},\"version\":\"x\"},\"digest\":\"x\",\"snapshotId\":\"x\"}}", decode),
+        )
+    }
+
+    private fun samples97(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<GetBugReportForwardingResponse>(it) }
+        return listOf(
+            ContractSample("GetBugReportForwardingResponse#0", "{\"data\":{\"available\":true,\"teamOnly\":true}}", decode),
+        )
+    }
+
+    private fun samples98(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetClientPolicyResponse>(it) }
         return listOf(
             ContractSample("GetClientPolicyResponse#0", "{\"data\":{\"android\":\"x\",\"desktop\":\"x\",\"ios\":\"x\",\"servedShell\":true,\"settingsSchema\":1}}", decode),
         )
     }
 
-    private fun samples81(): List<ContractSample> {
+    private fun samples99(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ConfirmFileUploadRequest>(it) }
         return listOf(
             ContractSample("ConfirmFileUploadRequest#0", "{\"fileToken\":\"x\"}", decode),
@@ -1952,7 +2149,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples82(): List<ContractSample> {
+    private fun samples100(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ConfirmFileUploadResponse>(it) }
         return listOf(
             ContractSample("ConfirmFileUploadResponse#0", "{\"data\":{\"app\":\"x\",\"contentId\":null,\"createdAt\":\"x\",\"disposition\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"ordinal\":1,\"originalContentId\":null,\"sizeBytes\":1,\"storageKey\":\"x\",\"thumbnailKey\":null}}", decode),
@@ -1960,7 +2157,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples83(): List<ContractSample> {
+    private fun samples101(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateUploadSessionRequest>(it) }
         return listOf(
             ContractSample("CreateUploadSessionRequest#0", "{\"targetApp\":\"x\",\"targetEntityType\":\"x\"}", decode),
@@ -1968,7 +2165,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples84(): List<ContractSample> {
+    private fun samples102(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateUploadSessionResponse>(it) }
         return listOf(
             ContractSample("CreateUploadSessionResponse#0", "{\"data\":{\"id\":\"x\",\"targetApp\":\"x\",\"targetEntityId\":null,\"targetEntityType\":\"x\"}}", decode),
@@ -1976,14 +2173,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples85(): List<ContractSample> {
+    private fun samples103(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RequestFileUploadRequest>(it) }
         return listOf(
             ContractSample("RequestFileUploadRequest#0", "{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"filename\":\"x\",\"mimeType\":\"x\",\"sizeBytes\":1}", decode),
         )
     }
 
-    private fun samples86(): List<ContractSample> {
+    private fun samples104(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RequestFileUploadResponse>(it) }
         return listOf(
             ContractSample("RequestFileUploadResponse#0", "{\"data\":{\"fileToken\":\"x\",\"storageKey\":\"x\",\"uploadMode\":\"direct\",\"uploadUrl\":\"x\"}}", decode),
@@ -1991,7 +2188,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples87(): List<ContractSample> {
+    private fun samples105(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetFileDownloadUrlResponse>(it) }
         return listOf(
             ContractSample("GetFileDownloadUrlResponse#0", "{\"data\":{\"app\":\"x\",\"contentId\":null,\"createdAt\":\"x\",\"delivery\":\"direct\",\"disposition\":\"x\",\"downloadUrl\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"ordinal\":1,\"originalContentId\":null,\"sizeBytes\":1,\"storageKey\":\"x\",\"thumbnailKey\":null,\"uploadedBy\":null}}", decode),
@@ -2000,7 +2197,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples88(): List<ContractSample> {
+    private fun samples106(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetFileMetadataResponse>(it) }
         return listOf(
             ContractSample("GetFileMetadataResponse#0", "{\"data\":{\"app\":\"x\",\"contentId\":null,\"disposition\":\"x\",\"encryption\":null,\"entityId\":\"x\",\"entityType\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"sizeBytes\":1}}", decode),
@@ -2008,7 +2205,81 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples89(): List<ContractSample> {
+    private fun samples107(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<ListNodeSessionsResponse>(it) }
+        return listOf(
+            ContractSample("ListNodeSessionsResponse#0", "{\"data\":{\"nextCursor\":null,\"sessions\":[]}}", decode),
+            ContractSample("ListNodeSessionsResponse#1", "{\"data\":{\"nextCursor\":\"x\",\"sessions\":[{\"agentId\":\"x\",\"atelier\":{},\"autonomy\":\"x\",\"branch\":\"x\",\"claudeCode\":\"x\",\"configKind\":\"x\",\"createdAt\":\"x\",\"cwdSubdir\":\"x\",\"effort\":\"x\",\"endedAt\":\"x\",\"error\":\"x\",\"finishWith\":\"x\",\"folderName\":\"x\",\"following\":true,\"id\":\"x\",\"importFrom\":\"x\",\"importMode\":\"x\",\"jobId\":\"x\",\"lastSeq\":1,\"latestActivity\":\"x\",\"level\":\"x\",\"model\":\"x\",\"muted\":true,\"nodeId\":\"x\",\"ownerUserId\":\"x\",\"pendingCount\":1,\"prUrl\":\"x\",\"prompt\":\"x\",\"pushed\":true,\"reasonCode\":\"x\",\"repo\":\"x\",\"resultSummary\":\"x\",\"source\":\"x\",\"sourceMessageId\":\"x\",\"sourceThreadId\":\"x\",\"startedAt\":\"x\",\"state\":\"x\",\"status\":\"x\",\"title\":\"x\",\"tokensCacheRead\":1,\"tokensCacheWrite1h\":1,\"tokensCacheWrite5m\":1,\"tokensIn\":1,\"tokensOut\":1,\"updatedAt\":\"x\",\"waitingReason\":\"x\",\"worktreePath\":\"x\"}]}}", decode),
+        )
+    }
+
+    private fun samples108(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<GetNodeSessionResponse>(it) }
+        return listOf(
+            ContractSample("GetNodeSessionResponse#0", "{\"data\":{\"agentId\":\"x\",\"atelier\":null,\"autonomy\":\"x\",\"branch\":null,\"claudeCode\":null,\"configKind\":\"x\",\"createdAt\":\"x\",\"cwdSubdir\":null,\"effort\":null,\"endedAt\":null,\"error\":null,\"finishWith\":null,\"folderName\":null,\"following\":true,\"id\":\"x\",\"importFrom\":null,\"importMode\":null,\"jobId\":null,\"lastSeq\":1,\"latestActivity\":null,\"level\":\"x\",\"model\":\"x\",\"muted\":true,\"nodeId\":null,\"ownerUserId\":\"x\",\"pendingCount\":1,\"prUrl\":null,\"prompt\":\"x\",\"pushed\":true,\"reasonCode\":null,\"repo\":null,\"resultSummary\":null,\"source\":\"x\",\"sourceMessageId\":null,\"sourceThreadId\":null,\"startedAt\":null,\"state\":\"x\",\"status\":\"x\",\"title\":\"x\",\"tokensCacheRead\":1,\"tokensCacheWrite1h\":1,\"tokensCacheWrite5m\":1,\"tokensIn\":1,\"tokensOut\":1,\"updatedAt\":\"x\",\"waitingReason\":null,\"worktreePath\":null}}", decode),
+            ContractSample("GetNodeSessionResponse#1", "{\"data\":{\"agentId\":\"x\",\"atelier\":{},\"autonomy\":\"x\",\"branch\":\"x\",\"claudeCode\":\"x\",\"configKind\":\"x\",\"createdAt\":\"x\",\"cwdSubdir\":\"x\",\"effort\":\"x\",\"endedAt\":\"x\",\"error\":\"x\",\"finishWith\":\"x\",\"folderName\":\"x\",\"following\":true,\"id\":\"x\",\"importFrom\":\"x\",\"importMode\":\"x\",\"jobId\":\"x\",\"lastSeq\":1,\"latestActivity\":\"x\",\"level\":\"x\",\"model\":\"x\",\"muted\":true,\"nodeId\":\"x\",\"ownerUserId\":\"x\",\"pendingCount\":1,\"prUrl\":\"x\",\"prompt\":\"x\",\"pushed\":true,\"reasonCode\":\"x\",\"repo\":\"x\",\"resultSummary\":\"x\",\"source\":\"x\",\"sourceMessageId\":\"x\",\"sourceThreadId\":\"x\",\"startedAt\":\"x\",\"state\":\"x\",\"status\":\"x\",\"title\":\"x\",\"tokensCacheRead\":1,\"tokensCacheWrite1h\":1,\"tokensCacheWrite5m\":1,\"tokensIn\":1,\"tokensOut\":1,\"updatedAt\":\"x\",\"waitingReason\":\"x\",\"worktreePath\":\"x\"}}", decode),
+        )
+    }
+
+    private fun samples109(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<SendNodeSessionCommandRequest>(it) }
+        return listOf(
+            ContractSample("SendNodeSessionCommandRequest#0", "{\"payload\":{\"text\":\"x\"},\"type\":\"message\"}", decode),
+            ContractSample("SendNodeSessionCommandRequest#1", "{\"payload\":{\"confirmDrivenElsewhere\":true,\"text\":\"x\"},\"type\":\"message\"}", decode),
+            ContractSample("SendNodeSessionCommandRequest#2", "{\"payload\":{},\"type\":\"stop\"}", decode),
+            ContractSample("SendNodeSessionCommandRequest#3", "{\"payload\":{\"model\":\"x\"},\"type\":\"set_model\"}", decode),
+            ContractSample("SendNodeSessionCommandRequest#4", "{\"payload\":{\"confirmationId\":\"00000000-0000-4000-8000-000000000000\",\"level\":\"strict\"},\"type\":\"set_level\"}", decode),
+            ContractSample("SendNodeSessionCommandRequest#5", "{\"payload\":{\"allow\":true,\"requestId\":\"x\",\"scope\":\"once\"},\"type\":\"permission_decision\"}", decode),
+            ContractSample("SendNodeSessionCommandRequest#6", "{\"payload\":{\"answers\":{\"key\":\"x\"},\"requestId\":\"x\"},\"type\":\"answer\"}", decode),
+            ContractSample("SendNodeSessionCommandRequest#7", "{\"payload\":{\"summary\":\"x\"},\"type\":\"mark_done\"}", decode),
+            ContractSample("SendNodeSessionCommandRequest#8", "{\"payload\":{\"effort\":\"low\"},\"type\":\"set_effort\"}", decode),
+            ContractSample("SendNodeSessionCommandRequest#9", "{\"payload\":{\"taskId\":\"x\"},\"type\":\"stop_task\"}", decode),
+            ContractSample("SendNodeSessionCommandRequest#10", "{\"payload\":{\"autonomy\":\"guided\"},\"type\":\"set_autonomy\"}", decode),
+            ContractSample("SendNodeSessionCommandRequest#11", "{\"payload\":{},\"type\":\"take_over\"}", decode),
+            ContractSample("SendNodeSessionCommandRequest#12", "{\"payload\":{\"confirmationId\":\"00000000-0000-4000-8000-000000000000\",\"level\":\"standard\"},\"type\":\"set_level\"}", decode),
+            ContractSample("SendNodeSessionCommandRequest#13", "{\"payload\":{\"confirmationId\":\"00000000-0000-4000-8000-000000000000\",\"level\":\"open\"},\"type\":\"set_level\"}", decode),
+            ContractSample("SendNodeSessionCommandRequest#14", "{\"payload\":{\"allow\":true,\"requestId\":\"x\",\"scope\":\"session\"},\"type\":\"permission_decision\"}", decode),
+            ContractSample("SendNodeSessionCommandRequest#15", "{\"payload\":{\"effort\":\"medium\"},\"type\":\"set_effort\"}", decode),
+            ContractSample("SendNodeSessionCommandRequest#16", "{\"payload\":{\"effort\":\"high\"},\"type\":\"set_effort\"}", decode),
+            ContractSample("SendNodeSessionCommandRequest#17", "{\"payload\":{\"effort\":\"xhigh\"},\"type\":\"set_effort\"}", decode),
+            ContractSample("SendNodeSessionCommandRequest#18", "{\"payload\":{\"effort\":\"max\"},\"type\":\"set_effort\"}", decode),
+            ContractSample("SendNodeSessionCommandRequest#19", "{\"payload\":{\"autonomy\":\"autonomous\"},\"type\":\"set_autonomy\"}", decode),
+        )
+    }
+
+    private fun samples110(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<SendNodeSessionCommandResponse>(it) }
+        return listOf(
+            ContractSample("SendNodeSessionCommandResponse#0", "{\"data\":{\"commandId\":\"x\",\"seq\":1}}", decode),
+            ContractSample("SendNodeSessionCommandResponse#1", "{\"data\":{\"applied\":\"row_only\",\"commandId\":\"x\",\"seq\":1}}", decode),
+        )
+    }
+
+    private fun samples111(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<ListNodeSessionEventsResponse>(it) }
+        return listOf(
+            ContractSample("ListNodeSessionEventsResponse#0", "{\"data\":{\"events\":[],\"lastSeq\":1}}", decode),
+            ContractSample("ListNodeSessionEventsResponse#1", "{\"data\":{\"events\":[{\"at\":\"x\",\"fullBytes\":1,\"parentToolUseId\":\"x\",\"payload\":\"value\",\"receivedAt\":\"x\",\"seq\":1,\"truncated\":true,\"type\":\"x\"}],\"lastSeq\":1,\"through\":1}}", decode),
+        )
+    }
+
+    private fun samples112(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<SearchMentionsResponse>(it) }
+        return listOf(
+            ContractSample("SearchMentionsResponse#0", "{\"data\":[]}", decode),
+            ContractSample("SearchMentionsResponse#1", "{\"data\":[{\"app\":\"x\",\"away\":{\"until\":\"x\"},\"entityType\":\"x\",\"id\":\"x\",\"label\":\"x\",\"secondaryLabel\":\"x\",\"threadId\":\"x\",\"type\":\"x\"}]}", decode),
+        )
+    }
+
+    private fun samples113(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<ListMembersResponse>(it) }
+        return listOf(
+            ContractSample("ListMembersResponse#0", "{\"data\":[]}", decode),
+            ContractSample("ListMembersResponse#1", "{\"data\":[{\"away\":{\"until\":\"x\"},\"email\":\"x\",\"id\":\"x\",\"name\":\"x\"}],\"meta\":{\"limit\":1,\"total\":1}}", decode),
+        )
+    }
+
+    private fun samples114(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DeletePushTokenRequest>(it) }
         return listOf(
             ContractSample("DeletePushTokenRequest#0", "{\"platform\":\"ios\",\"token\":\"x\"}", decode),
@@ -2016,7 +2287,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples90(): List<ContractSample> {
+    private fun samples115(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RegisterPushTokenRequest>(it) }
         return listOf(
             ContractSample("RegisterPushTokenRequest#0", "{\"platform\":\"ios\",\"token\":\"x\"}", decode),
@@ -2031,14 +2302,136 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples91(): List<ContractSample> {
+    private fun samples116(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RegisterPushTokenResponse>(it) }
         return listOf(
             ContractSample("RegisterPushTokenResponse#0", "{\"data\":{\"id\":\"00000000-0000-4000-8000-000000000000\",\"receiptCredential\":\"x\"}}", decode),
         )
     }
 
-    private fun samples92(): List<ContractSample> {
+    private fun samples117(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<ListScopeRequestsResponse>(it) }
+        return listOf(
+            ContractSample("ListScopeRequestsResponse#0", "{\"data\":[]}", decode),
+            ContractSample("ListScopeRequestsResponse#1", "{\"data\":[{\"agentId\":\"x\",\"agentName\":\"x\",\"createdAt\":\"x\",\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decisionReason\":\"x\",\"grantedScopes\":[\"x\"],\"id\":\"x\",\"orgId\":\"x\",\"reason\":\"x\",\"requestedBy\":\"x\",\"requestedByName\":\"x\",\"requestedByType\":\"x\",\"requestedScopes\":[\"x\"],\"status\":\"x\",\"summary\":{\"lines\":[\"x\"],\"title\":\"x\"},\"targetUserId\":\"x\",\"updatedAt\":\"x\"}]}", decode),
+        )
+    }
+
+    private fun samples118(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<GetScopeRequestResponse>(it) }
+        return listOf(
+            ContractSample("GetScopeRequestResponse#0", "{\"data\":{\"agentId\":null,\"createdAt\":\"x\",\"decidedAt\":null,\"decidedBy\":null,\"decisionReason\":null,\"grantedScopes\":null,\"id\":\"x\",\"orgId\":\"x\",\"originatingThreadId\":null,\"reason\":null,\"requestedBy\":\"x\",\"requestedByType\":\"x\",\"requestedScopes\":[],\"status\":\"x\",\"summary\":null,\"targetUserId\":\"x\",\"updatedAt\":\"x\"}}", decode),
+            ContractSample("GetScopeRequestResponse#1", "{\"data\":{\"agentId\":\"x\",\"createdAt\":\"x\",\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decisionReason\":\"x\",\"grantedScopes\":[\"x\"],\"id\":\"x\",\"orgId\":\"x\",\"originatingThreadId\":\"x\",\"reason\":\"x\",\"requestedBy\":\"x\",\"requestedByType\":\"x\",\"requestedScopes\":[\"x\"],\"status\":\"x\",\"summary\":{\"lines\":[\"x\"],\"title\":\"x\"},\"targetUserId\":\"x\",\"updatedAt\":\"x\"}}", decode),
+        )
+    }
+
+    private fun samples119(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<DecideScopeRequestRequest>(it) }
+        return listOf(
+            ContractSample("DecideScopeRequestRequest#0", "{\"decision\":\"approve\"}", decode),
+            ContractSample("DecideScopeRequestRequest#1", "{\"decision\":\"deny\",\"reason\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples120(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<DecideScopeRequestResponse>(it) }
+        return listOf(
+            ContractSample("DecideScopeRequestResponse#0", "{\"data\":{\"agentGrantedScopes\":[],\"agentId\":null,\"agentName\":null,\"decidedBy\":\"x\",\"decisionReason\":null,\"grantedScopes\":[],\"id\":\"x\",\"originatingThreadId\":null,\"requestedByType\":\"x\",\"requestedScopes\":[],\"status\":\"approved\",\"targetUserId\":\"x\",\"userGrantedScopes\":[]}}", decode),
+            ContractSample("DecideScopeRequestResponse#1", "{\"data\":{\"agentGrantedScopes\":[\"x\"],\"agentId\":\"x\",\"agentName\":\"x\",\"decidedBy\":\"x\",\"decisionReason\":\"x\",\"grantedScopes\":[\"x\"],\"id\":\"x\",\"originatingThreadId\":\"x\",\"requestedByType\":\"x\",\"requestedScopes\":[\"x\"],\"status\":\"approved\",\"targetUserId\":\"x\",\"userGrantedScopes\":[\"x\"]}}", decode),
+            ContractSample("DecideScopeRequestResponse#2", "{\"data\":{\"agentGrantedScopes\":[\"x\"],\"agentId\":\"x\",\"agentName\":\"x\",\"decidedBy\":\"x\",\"decisionReason\":\"x\",\"grantedScopes\":[\"x\"],\"id\":\"x\",\"originatingThreadId\":\"x\",\"requestedByType\":\"x\",\"requestedScopes\":[\"x\"],\"status\":\"denied\",\"targetUserId\":\"x\",\"userGrantedScopes\":[\"x\"]}}", decode),
+        )
+    }
+
+    private fun samples121(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<SearchAllResponse>(it) }
+        return listOf(
+            ContractSample("SearchAllResponse#0", "{\"data\":{\"contacts\":[],\"entities\":[],\"externalCursors\":{},\"threads\":[],\"users\":[]}}", decode),
+            ContractSample("SearchAllResponse#1", "{\"data\":{\"contacts\":[{\"email\":\"x\",\"id\":\"x\",\"name\":\"x\"}],\"entities\":[{\"app\":\"x\",\"entityType\":\"x\",\"handle\":\"x\",\"id\":\"x\",\"label\":\"x\",\"source\":\"x\",\"title\":\"x\"}],\"externalCursors\":{\"key\":\"x\"},\"threads\":[{\"handle\":\"x\",\"id\":\"x\",\"title\":\"x\"}],\"users\":[{\"email\":\"x\",\"id\":\"x\",\"name\":\"x\"}]}}", decode),
+        )
+    }
+
+    private fun samples122(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<SearchPageResponse>(it) }
+        return listOf(
+            ContractSample("SearchPageResponse#0", "{\"data\":[]}", decode),
+            ContractSample("SearchPageResponse#1", "{\"data\":[{\"app\":\"x\",\"body\":\"x\",\"entity_id\":\"x\",\"entity_type\":\"x\",\"handle\":\"x\",\"id\":\"x\",\"source\":\"x\",\"title\":\"x\"}],\"meta\":{\"externalCursors\":{\"key\":\"x\"},\"limit\":1,\"offset\":1,\"total\":1}}", decode),
+        )
+    }
+
+    private fun samples123(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<GetSecretRequestResponse>(it) }
+        return listOf(
+            ContractSample("GetSecretRequestResponse#0", "{\"data\":{\"agentId\":null,\"agentName\":null,\"canCancel\":true,\"canSubmit\":true,\"completedAt\":null,\"connect\":null,\"createdAt\":\"x\",\"destination\":[],\"expiresAt\":\"x\",\"fields\":[],\"fixed\":{},\"guide\":null,\"hint\":null,\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":null,\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
+            ContractSample("GetSecretRequestResponse#1", "{\"data\":{\"agentId\":\"x\",\"agentName\":\"x\",\"canCancel\":true,\"canSubmit\":true,\"completedAt\":\"x\",\"connect\":{\"provider\":\"google\"},\"createdAt\":\"x\",\"destination\":[{\"name\":\"x\",\"value\":\"x\"}],\"expiresAt\":\"x\",\"fields\":[{\"label\":\"x\",\"name\":\"x\",\"required\":true,\"secret\":true}],\"fixed\":{\"key\":\"x\"},\"guide\":{\"provider\":\"google\",\"values\":{}},\"hint\":\"x\",\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":\"x\",\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
+            ContractSample("GetSecretRequestResponse#2", "{\"data\":{\"agentId\":\"x\",\"agentName\":\"x\",\"canCancel\":true,\"canSubmit\":true,\"completedAt\":\"x\",\"connect\":{\"provider\":\"shopify\"},\"createdAt\":\"x\",\"destination\":[{\"name\":\"x\",\"value\":\"x\"}],\"expiresAt\":\"x\",\"fields\":[{\"label\":\"x\",\"name\":\"x\",\"required\":true,\"secret\":true}],\"fixed\":{\"key\":\"x\"},\"guide\":{\"provider\":\"google\",\"values\":{}},\"hint\":\"x\",\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":\"x\",\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
+            ContractSample("GetSecretRequestResponse#3", "{\"data\":{\"agentId\":\"x\",\"agentName\":\"x\",\"canCancel\":true,\"canSubmit\":true,\"completedAt\":\"x\",\"connect\":{\"provider\":\"microsoft\"},\"createdAt\":\"x\",\"destination\":[{\"name\":\"x\",\"value\":\"x\"}],\"expiresAt\":\"x\",\"fields\":[{\"label\":\"x\",\"name\":\"x\",\"required\":true,\"secret\":true}],\"fixed\":{\"key\":\"x\"},\"guide\":{\"provider\":\"google\",\"values\":{}},\"hint\":\"x\",\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":\"x\",\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
+            ContractSample("GetSecretRequestResponse#4", "{\"data\":{\"agentId\":\"x\",\"agentName\":\"x\",\"canCancel\":true,\"canSubmit\":true,\"completedAt\":\"x\",\"connect\":{\"provider\":\"meta\"},\"createdAt\":\"x\",\"destination\":[{\"name\":\"x\",\"value\":\"x\"}],\"expiresAt\":\"x\",\"fields\":[{\"label\":\"x\",\"name\":\"x\",\"required\":true,\"secret\":true}],\"fixed\":{\"key\":\"x\"},\"guide\":{\"provider\":\"google\",\"values\":{}},\"hint\":\"x\",\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":\"x\",\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
+            ContractSample("GetSecretRequestResponse#5", "{\"data\":{\"agentId\":\"x\",\"agentName\":\"x\",\"canCancel\":true,\"canSubmit\":true,\"completedAt\":\"x\",\"connect\":{\"provider\":\"google\"},\"createdAt\":\"x\",\"destination\":[{\"name\":\"x\",\"value\":\"x\"}],\"expiresAt\":\"x\",\"fields\":[{\"label\":\"x\",\"name\":\"x\",\"required\":true,\"secret\":true}],\"fixed\":{\"key\":\"x\"},\"guide\":{\"provider\":\"shopify\",\"values\":{}},\"hint\":\"x\",\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":\"x\",\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
+            ContractSample("GetSecretRequestResponse#6", "{\"data\":{\"agentId\":\"x\",\"agentName\":\"x\",\"canCancel\":true,\"canSubmit\":true,\"completedAt\":\"x\",\"connect\":{\"provider\":\"google\"},\"createdAt\":\"x\",\"destination\":[{\"name\":\"x\",\"value\":\"x\"}],\"expiresAt\":\"x\",\"fields\":[{\"label\":\"x\",\"name\":\"x\",\"required\":true,\"secret\":true}],\"fixed\":{\"key\":\"x\"},\"guide\":{\"docsUrl\":\"x\",\"provider\":\"app\",\"steps\":[\"x\"],\"summary\":\"x\"},\"hint\":\"x\",\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":\"x\",\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
+            ContractSample("GetSecretRequestResponse#7", "{\"data\":{\"agentId\":\"x\",\"agentName\":\"x\",\"canCancel\":true,\"canSubmit\":true,\"completedAt\":\"x\",\"connect\":{\"provider\":\"shopify\"},\"createdAt\":\"x\",\"destination\":[{\"name\":\"x\",\"value\":\"x\"}],\"expiresAt\":\"x\",\"fields\":[{\"label\":\"x\",\"name\":\"x\",\"required\":true,\"secret\":true}],\"fixed\":{\"key\":\"x\"},\"guide\":{\"provider\":\"shopify\",\"values\":{}},\"hint\":\"x\",\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":\"x\",\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
+            ContractSample("GetSecretRequestResponse#8", "{\"data\":{\"agentId\":\"x\",\"agentName\":\"x\",\"canCancel\":true,\"canSubmit\":true,\"completedAt\":\"x\",\"connect\":{\"provider\":\"shopify\"},\"createdAt\":\"x\",\"destination\":[{\"name\":\"x\",\"value\":\"x\"}],\"expiresAt\":\"x\",\"fields\":[{\"label\":\"x\",\"name\":\"x\",\"required\":true,\"secret\":true}],\"fixed\":{\"key\":\"x\"},\"guide\":{\"docsUrl\":\"x\",\"provider\":\"app\",\"steps\":[\"x\"],\"summary\":\"x\"},\"hint\":\"x\",\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":\"x\",\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
+            ContractSample("GetSecretRequestResponse#9", "{\"data\":{\"agentId\":\"x\",\"agentName\":\"x\",\"canCancel\":true,\"canSubmit\":true,\"completedAt\":\"x\",\"connect\":{\"provider\":\"microsoft\"},\"createdAt\":\"x\",\"destination\":[{\"name\":\"x\",\"value\":\"x\"}],\"expiresAt\":\"x\",\"fields\":[{\"label\":\"x\",\"name\":\"x\",\"required\":true,\"secret\":true}],\"fixed\":{\"key\":\"x\"},\"guide\":{\"provider\":\"shopify\",\"values\":{}},\"hint\":\"x\",\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":\"x\",\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
+            ContractSample("GetSecretRequestResponse#10", "{\"data\":{\"agentId\":\"x\",\"agentName\":\"x\",\"canCancel\":true,\"canSubmit\":true,\"completedAt\":\"x\",\"connect\":{\"provider\":\"microsoft\"},\"createdAt\":\"x\",\"destination\":[{\"name\":\"x\",\"value\":\"x\"}],\"expiresAt\":\"x\",\"fields\":[{\"label\":\"x\",\"name\":\"x\",\"required\":true,\"secret\":true}],\"fixed\":{\"key\":\"x\"},\"guide\":{\"docsUrl\":\"x\",\"provider\":\"app\",\"steps\":[\"x\"],\"summary\":\"x\"},\"hint\":\"x\",\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":\"x\",\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
+            ContractSample("GetSecretRequestResponse#11", "{\"data\":{\"agentId\":\"x\",\"agentName\":\"x\",\"canCancel\":true,\"canSubmit\":true,\"completedAt\":\"x\",\"connect\":{\"provider\":\"meta\"},\"createdAt\":\"x\",\"destination\":[{\"name\":\"x\",\"value\":\"x\"}],\"expiresAt\":\"x\",\"fields\":[{\"label\":\"x\",\"name\":\"x\",\"required\":true,\"secret\":true}],\"fixed\":{\"key\":\"x\"},\"guide\":{\"provider\":\"shopify\",\"values\":{}},\"hint\":\"x\",\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":\"x\",\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
+            ContractSample("GetSecretRequestResponse#12", "{\"data\":{\"agentId\":\"x\",\"agentName\":\"x\",\"canCancel\":true,\"canSubmit\":true,\"completedAt\":\"x\",\"connect\":{\"provider\":\"meta\"},\"createdAt\":\"x\",\"destination\":[{\"name\":\"x\",\"value\":\"x\"}],\"expiresAt\":\"x\",\"fields\":[{\"label\":\"x\",\"name\":\"x\",\"required\":true,\"secret\":true}],\"fixed\":{\"key\":\"x\"},\"guide\":{\"docsUrl\":\"x\",\"provider\":\"app\",\"steps\":[\"x\"],\"summary\":\"x\"},\"hint\":\"x\",\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":\"x\",\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
+        )
+    }
+
+    private fun samples124(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AuthorizeSecretRequestRequest>(it) }
+        return listOf(
+            ContractSample("AuthorizeSecretRequestRequest#0", "{}", decode),
+            ContractSample("AuthorizeSecretRequestRequest#1", "{\"client\":\"x\",\"code_challenge\":\"x\",\"code_challenge_method\":\"x\",\"display\":\"popup\",\"shop\":\"x\",\"state\":\"x\"}", decode),
+            ContractSample("AuthorizeSecretRequestRequest#2", "{\"client\":\"x\",\"code_challenge\":\"x\",\"code_challenge_method\":\"x\",\"display\":\"tab\",\"shop\":\"x\",\"state\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples125(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AuthorizeSecretRequestResponse>(it) }
+        return listOf(
+            ContractSample("AuthorizeSecretRequestResponse#0", "{\"data\":{\"redirectUrl\":\"x\"}}", decode),
+        )
+    }
+
+    private fun samples126(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<CancelSecretRequestResponse>(it) }
+        return listOf(
+            ContractSample("CancelSecretRequestResponse#0", "{\"data\":{\"agentId\":null,\"agentName\":null,\"canCancel\":true,\"canSubmit\":true,\"completedAt\":null,\"connect\":null,\"createdAt\":\"x\",\"destination\":[],\"expiresAt\":\"x\",\"fields\":[],\"fixed\":{},\"guide\":null,\"hint\":null,\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":null,\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
+            ContractSample("CancelSecretRequestResponse#1", "{\"data\":{\"agentId\":\"x\",\"agentName\":\"x\",\"canCancel\":true,\"canSubmit\":true,\"completedAt\":\"x\",\"connect\":{\"provider\":\"google\"},\"createdAt\":\"x\",\"destination\":[{\"name\":\"x\",\"value\":\"x\"}],\"expiresAt\":\"x\",\"fields\":[{\"label\":\"x\",\"name\":\"x\",\"required\":true,\"secret\":true}],\"fixed\":{\"key\":\"x\"},\"guide\":{\"provider\":\"google\",\"values\":{}},\"hint\":\"x\",\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":\"x\",\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
+            ContractSample("CancelSecretRequestResponse#2", "{\"data\":{\"agentId\":\"x\",\"agentName\":\"x\",\"canCancel\":true,\"canSubmit\":true,\"completedAt\":\"x\",\"connect\":{\"provider\":\"shopify\"},\"createdAt\":\"x\",\"destination\":[{\"name\":\"x\",\"value\":\"x\"}],\"expiresAt\":\"x\",\"fields\":[{\"label\":\"x\",\"name\":\"x\",\"required\":true,\"secret\":true}],\"fixed\":{\"key\":\"x\"},\"guide\":{\"provider\":\"google\",\"values\":{}},\"hint\":\"x\",\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":\"x\",\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
+            ContractSample("CancelSecretRequestResponse#3", "{\"data\":{\"agentId\":\"x\",\"agentName\":\"x\",\"canCancel\":true,\"canSubmit\":true,\"completedAt\":\"x\",\"connect\":{\"provider\":\"microsoft\"},\"createdAt\":\"x\",\"destination\":[{\"name\":\"x\",\"value\":\"x\"}],\"expiresAt\":\"x\",\"fields\":[{\"label\":\"x\",\"name\":\"x\",\"required\":true,\"secret\":true}],\"fixed\":{\"key\":\"x\"},\"guide\":{\"provider\":\"google\",\"values\":{}},\"hint\":\"x\",\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":\"x\",\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
+            ContractSample("CancelSecretRequestResponse#4", "{\"data\":{\"agentId\":\"x\",\"agentName\":\"x\",\"canCancel\":true,\"canSubmit\":true,\"completedAt\":\"x\",\"connect\":{\"provider\":\"meta\"},\"createdAt\":\"x\",\"destination\":[{\"name\":\"x\",\"value\":\"x\"}],\"expiresAt\":\"x\",\"fields\":[{\"label\":\"x\",\"name\":\"x\",\"required\":true,\"secret\":true}],\"fixed\":{\"key\":\"x\"},\"guide\":{\"provider\":\"google\",\"values\":{}},\"hint\":\"x\",\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":\"x\",\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
+            ContractSample("CancelSecretRequestResponse#5", "{\"data\":{\"agentId\":\"x\",\"agentName\":\"x\",\"canCancel\":true,\"canSubmit\":true,\"completedAt\":\"x\",\"connect\":{\"provider\":\"google\"},\"createdAt\":\"x\",\"destination\":[{\"name\":\"x\",\"value\":\"x\"}],\"expiresAt\":\"x\",\"fields\":[{\"label\":\"x\",\"name\":\"x\",\"required\":true,\"secret\":true}],\"fixed\":{\"key\":\"x\"},\"guide\":{\"provider\":\"shopify\",\"values\":{}},\"hint\":\"x\",\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":\"x\",\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
+            ContractSample("CancelSecretRequestResponse#6", "{\"data\":{\"agentId\":\"x\",\"agentName\":\"x\",\"canCancel\":true,\"canSubmit\":true,\"completedAt\":\"x\",\"connect\":{\"provider\":\"google\"},\"createdAt\":\"x\",\"destination\":[{\"name\":\"x\",\"value\":\"x\"}],\"expiresAt\":\"x\",\"fields\":[{\"label\":\"x\",\"name\":\"x\",\"required\":true,\"secret\":true}],\"fixed\":{\"key\":\"x\"},\"guide\":{\"docsUrl\":\"x\",\"provider\":\"app\",\"steps\":[\"x\"],\"summary\":\"x\"},\"hint\":\"x\",\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":\"x\",\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
+            ContractSample("CancelSecretRequestResponse#7", "{\"data\":{\"agentId\":\"x\",\"agentName\":\"x\",\"canCancel\":true,\"canSubmit\":true,\"completedAt\":\"x\",\"connect\":{\"provider\":\"shopify\"},\"createdAt\":\"x\",\"destination\":[{\"name\":\"x\",\"value\":\"x\"}],\"expiresAt\":\"x\",\"fields\":[{\"label\":\"x\",\"name\":\"x\",\"required\":true,\"secret\":true}],\"fixed\":{\"key\":\"x\"},\"guide\":{\"provider\":\"shopify\",\"values\":{}},\"hint\":\"x\",\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":\"x\",\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
+            ContractSample("CancelSecretRequestResponse#8", "{\"data\":{\"agentId\":\"x\",\"agentName\":\"x\",\"canCancel\":true,\"canSubmit\":true,\"completedAt\":\"x\",\"connect\":{\"provider\":\"shopify\"},\"createdAt\":\"x\",\"destination\":[{\"name\":\"x\",\"value\":\"x\"}],\"expiresAt\":\"x\",\"fields\":[{\"label\":\"x\",\"name\":\"x\",\"required\":true,\"secret\":true}],\"fixed\":{\"key\":\"x\"},\"guide\":{\"docsUrl\":\"x\",\"provider\":\"app\",\"steps\":[\"x\"],\"summary\":\"x\"},\"hint\":\"x\",\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":\"x\",\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
+            ContractSample("CancelSecretRequestResponse#9", "{\"data\":{\"agentId\":\"x\",\"agentName\":\"x\",\"canCancel\":true,\"canSubmit\":true,\"completedAt\":\"x\",\"connect\":{\"provider\":\"microsoft\"},\"createdAt\":\"x\",\"destination\":[{\"name\":\"x\",\"value\":\"x\"}],\"expiresAt\":\"x\",\"fields\":[{\"label\":\"x\",\"name\":\"x\",\"required\":true,\"secret\":true}],\"fixed\":{\"key\":\"x\"},\"guide\":{\"provider\":\"shopify\",\"values\":{}},\"hint\":\"x\",\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":\"x\",\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
+            ContractSample("CancelSecretRequestResponse#10", "{\"data\":{\"agentId\":\"x\",\"agentName\":\"x\",\"canCancel\":true,\"canSubmit\":true,\"completedAt\":\"x\",\"connect\":{\"provider\":\"microsoft\"},\"createdAt\":\"x\",\"destination\":[{\"name\":\"x\",\"value\":\"x\"}],\"expiresAt\":\"x\",\"fields\":[{\"label\":\"x\",\"name\":\"x\",\"required\":true,\"secret\":true}],\"fixed\":{\"key\":\"x\"},\"guide\":{\"docsUrl\":\"x\",\"provider\":\"app\",\"steps\":[\"x\"],\"summary\":\"x\"},\"hint\":\"x\",\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":\"x\",\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
+            ContractSample("CancelSecretRequestResponse#11", "{\"data\":{\"agentId\":\"x\",\"agentName\":\"x\",\"canCancel\":true,\"canSubmit\":true,\"completedAt\":\"x\",\"connect\":{\"provider\":\"meta\"},\"createdAt\":\"x\",\"destination\":[{\"name\":\"x\",\"value\":\"x\"}],\"expiresAt\":\"x\",\"fields\":[{\"label\":\"x\",\"name\":\"x\",\"required\":true,\"secret\":true}],\"fixed\":{\"key\":\"x\"},\"guide\":{\"provider\":\"shopify\",\"values\":{}},\"hint\":\"x\",\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":\"x\",\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
+            ContractSample("CancelSecretRequestResponse#12", "{\"data\":{\"agentId\":\"x\",\"agentName\":\"x\",\"canCancel\":true,\"canSubmit\":true,\"completedAt\":\"x\",\"connect\":{\"provider\":\"meta\"},\"createdAt\":\"x\",\"destination\":[{\"name\":\"x\",\"value\":\"x\"}],\"expiresAt\":\"x\",\"fields\":[{\"label\":\"x\",\"name\":\"x\",\"required\":true,\"secret\":true}],\"fixed\":{\"key\":\"x\"},\"guide\":{\"docsUrl\":\"x\",\"provider\":\"app\",\"steps\":[\"x\"],\"summary\":\"x\"},\"hint\":\"x\",\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":\"x\",\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
+        )
+    }
+
+    private fun samples127(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<CompleteSecretRequestResponse>(it) }
+        return listOf(
+            ContractSample("CompleteSecretRequestResponse#0", "{\"data\":{\"agentId\":null,\"agentName\":null,\"canCancel\":true,\"canSubmit\":true,\"completedAt\":null,\"connect\":null,\"createdAt\":\"x\",\"destination\":[],\"expiresAt\":\"x\",\"fields\":[],\"fixed\":{},\"guide\":null,\"hint\":null,\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":null,\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
+            ContractSample("CompleteSecretRequestResponse#1", "{\"data\":{\"agentId\":\"x\",\"agentName\":\"x\",\"canCancel\":true,\"canSubmit\":true,\"completedAt\":\"x\",\"connect\":{\"provider\":\"google\"},\"createdAt\":\"x\",\"destination\":[{\"name\":\"x\",\"value\":\"x\"}],\"expiresAt\":\"x\",\"fields\":[{\"label\":\"x\",\"name\":\"x\",\"required\":true,\"secret\":true}],\"fixed\":{\"key\":\"x\"},\"guide\":{\"provider\":\"google\",\"values\":{}},\"hint\":\"x\",\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":\"x\",\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
+            ContractSample("CompleteSecretRequestResponse#2", "{\"data\":{\"agentId\":\"x\",\"agentName\":\"x\",\"canCancel\":true,\"canSubmit\":true,\"completedAt\":\"x\",\"connect\":{\"provider\":\"shopify\"},\"createdAt\":\"x\",\"destination\":[{\"name\":\"x\",\"value\":\"x\"}],\"expiresAt\":\"x\",\"fields\":[{\"label\":\"x\",\"name\":\"x\",\"required\":true,\"secret\":true}],\"fixed\":{\"key\":\"x\"},\"guide\":{\"provider\":\"google\",\"values\":{}},\"hint\":\"x\",\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":\"x\",\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
+            ContractSample("CompleteSecretRequestResponse#3", "{\"data\":{\"agentId\":\"x\",\"agentName\":\"x\",\"canCancel\":true,\"canSubmit\":true,\"completedAt\":\"x\",\"connect\":{\"provider\":\"microsoft\"},\"createdAt\":\"x\",\"destination\":[{\"name\":\"x\",\"value\":\"x\"}],\"expiresAt\":\"x\",\"fields\":[{\"label\":\"x\",\"name\":\"x\",\"required\":true,\"secret\":true}],\"fixed\":{\"key\":\"x\"},\"guide\":{\"provider\":\"google\",\"values\":{}},\"hint\":\"x\",\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":\"x\",\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
+            ContractSample("CompleteSecretRequestResponse#4", "{\"data\":{\"agentId\":\"x\",\"agentName\":\"x\",\"canCancel\":true,\"canSubmit\":true,\"completedAt\":\"x\",\"connect\":{\"provider\":\"meta\"},\"createdAt\":\"x\",\"destination\":[{\"name\":\"x\",\"value\":\"x\"}],\"expiresAt\":\"x\",\"fields\":[{\"label\":\"x\",\"name\":\"x\",\"required\":true,\"secret\":true}],\"fixed\":{\"key\":\"x\"},\"guide\":{\"provider\":\"google\",\"values\":{}},\"hint\":\"x\",\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":\"x\",\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
+            ContractSample("CompleteSecretRequestResponse#5", "{\"data\":{\"agentId\":\"x\",\"agentName\":\"x\",\"canCancel\":true,\"canSubmit\":true,\"completedAt\":\"x\",\"connect\":{\"provider\":\"google\"},\"createdAt\":\"x\",\"destination\":[{\"name\":\"x\",\"value\":\"x\"}],\"expiresAt\":\"x\",\"fields\":[{\"label\":\"x\",\"name\":\"x\",\"required\":true,\"secret\":true}],\"fixed\":{\"key\":\"x\"},\"guide\":{\"provider\":\"shopify\",\"values\":{}},\"hint\":\"x\",\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":\"x\",\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
+            ContractSample("CompleteSecretRequestResponse#6", "{\"data\":{\"agentId\":\"x\",\"agentName\":\"x\",\"canCancel\":true,\"canSubmit\":true,\"completedAt\":\"x\",\"connect\":{\"provider\":\"google\"},\"createdAt\":\"x\",\"destination\":[{\"name\":\"x\",\"value\":\"x\"}],\"expiresAt\":\"x\",\"fields\":[{\"label\":\"x\",\"name\":\"x\",\"required\":true,\"secret\":true}],\"fixed\":{\"key\":\"x\"},\"guide\":{\"docsUrl\":\"x\",\"provider\":\"app\",\"steps\":[\"x\"],\"summary\":\"x\"},\"hint\":\"x\",\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":\"x\",\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
+            ContractSample("CompleteSecretRequestResponse#7", "{\"data\":{\"agentId\":\"x\",\"agentName\":\"x\",\"canCancel\":true,\"canSubmit\":true,\"completedAt\":\"x\",\"connect\":{\"provider\":\"shopify\"},\"createdAt\":\"x\",\"destination\":[{\"name\":\"x\",\"value\":\"x\"}],\"expiresAt\":\"x\",\"fields\":[{\"label\":\"x\",\"name\":\"x\",\"required\":true,\"secret\":true}],\"fixed\":{\"key\":\"x\"},\"guide\":{\"provider\":\"shopify\",\"values\":{}},\"hint\":\"x\",\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":\"x\",\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
+            ContractSample("CompleteSecretRequestResponse#8", "{\"data\":{\"agentId\":\"x\",\"agentName\":\"x\",\"canCancel\":true,\"canSubmit\":true,\"completedAt\":\"x\",\"connect\":{\"provider\":\"shopify\"},\"createdAt\":\"x\",\"destination\":[{\"name\":\"x\",\"value\":\"x\"}],\"expiresAt\":\"x\",\"fields\":[{\"label\":\"x\",\"name\":\"x\",\"required\":true,\"secret\":true}],\"fixed\":{\"key\":\"x\"},\"guide\":{\"docsUrl\":\"x\",\"provider\":\"app\",\"steps\":[\"x\"],\"summary\":\"x\"},\"hint\":\"x\",\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":\"x\",\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
+            ContractSample("CompleteSecretRequestResponse#9", "{\"data\":{\"agentId\":\"x\",\"agentName\":\"x\",\"canCancel\":true,\"canSubmit\":true,\"completedAt\":\"x\",\"connect\":{\"provider\":\"microsoft\"},\"createdAt\":\"x\",\"destination\":[{\"name\":\"x\",\"value\":\"x\"}],\"expiresAt\":\"x\",\"fields\":[{\"label\":\"x\",\"name\":\"x\",\"required\":true,\"secret\":true}],\"fixed\":{\"key\":\"x\"},\"guide\":{\"provider\":\"shopify\",\"values\":{}},\"hint\":\"x\",\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":\"x\",\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
+            ContractSample("CompleteSecretRequestResponse#10", "{\"data\":{\"agentId\":\"x\",\"agentName\":\"x\",\"canCancel\":true,\"canSubmit\":true,\"completedAt\":\"x\",\"connect\":{\"provider\":\"microsoft\"},\"createdAt\":\"x\",\"destination\":[{\"name\":\"x\",\"value\":\"x\"}],\"expiresAt\":\"x\",\"fields\":[{\"label\":\"x\",\"name\":\"x\",\"required\":true,\"secret\":true}],\"fixed\":{\"key\":\"x\"},\"guide\":{\"docsUrl\":\"x\",\"provider\":\"app\",\"steps\":[\"x\"],\"summary\":\"x\"},\"hint\":\"x\",\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":\"x\",\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
+            ContractSample("CompleteSecretRequestResponse#11", "{\"data\":{\"agentId\":\"x\",\"agentName\":\"x\",\"canCancel\":true,\"canSubmit\":true,\"completedAt\":\"x\",\"connect\":{\"provider\":\"meta\"},\"createdAt\":\"x\",\"destination\":[{\"name\":\"x\",\"value\":\"x\"}],\"expiresAt\":\"x\",\"fields\":[{\"label\":\"x\",\"name\":\"x\",\"required\":true,\"secret\":true}],\"fixed\":{\"key\":\"x\"},\"guide\":{\"provider\":\"shopify\",\"values\":{}},\"hint\":\"x\",\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":\"x\",\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
+            ContractSample("CompleteSecretRequestResponse#12", "{\"data\":{\"agentId\":\"x\",\"agentName\":\"x\",\"canCancel\":true,\"canSubmit\":true,\"completedAt\":\"x\",\"connect\":{\"provider\":\"meta\"},\"createdAt\":\"x\",\"destination\":[{\"name\":\"x\",\"value\":\"x\"}],\"expiresAt\":\"x\",\"fields\":[{\"label\":\"x\",\"name\":\"x\",\"required\":true,\"secret\":true}],\"fixed\":{\"key\":\"x\"},\"guide\":{\"docsUrl\":\"x\",\"provider\":\"app\",\"steps\":[\"x\"],\"summary\":\"x\"},\"hint\":\"x\",\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":\"x\",\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
+        )
+    }
+
+    private fun samples128(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListThreadsResponse>(it) }
         return listOf(
             ContractSample("ListThreadsResponse#0", "{\"data\":[]}", decode),
@@ -2047,7 +2440,25 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples93(): List<ContractSample> {
+    private fun samples129(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateThreadRequest>(it) }
+        return listOf(
+            ContractSample("CreateThreadRequest#0", "{\"participantIds\":[]}", decode),
+            ContractSample("CreateThreadRequest#1", "{\"createdFrom\":{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\"},\"discoverable\":true,\"forceCreate\":true,\"initialMessage\":{\"content\":\"x\"},\"isPinned\":true,\"participantIds\":[\"00000000-0000-4000-8000-000000000000\"],\"references\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\"}],\"title\":\"x\",\"type\":\"thread\"}", decode),
+            ContractSample("CreateThreadRequest#2", "{\"createdFrom\":{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\"},\"discoverable\":true,\"forceCreate\":true,\"initialMessage\":{\"content\":\"x\"},\"isPinned\":true,\"participantIds\":[\"00000000-0000-4000-8000-000000000000\"],\"references\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\"}],\"title\":\"x\",\"type\":\"agent_chat\"}", decode),
+        )
+    }
+
+    private fun samples130(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateThreadResponse>(it) }
+        return listOf(
+            ContractSample("CreateThreadResponse#0", "{\"data\":{\"createdAt\":\"x\",\"createdFrom\":null,\"deduplicated\":false,\"discoverable\":true,\"handle\":\"x\",\"id\":\"x\",\"isPinned\":true,\"participants\":[],\"title\":null,\"updatedAt\":\"x\"}}", decode),
+            ContractSample("CreateThreadResponse#1", "{\"data\":{\"createdAt\":\"x\",\"createdFrom\":{\"actorId\":\"x\",\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\"},\"deduplicated\":false,\"discoverable\":true,\"handle\":\"x\",\"id\":\"x\",\"initialMessageId\":\"x\",\"isPinned\":true,\"participants\":[{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"}],\"title\":\"x\",\"updatedAt\":\"x\"}}", decode),
+            ContractSample("CreateThreadResponse#2", "{\"data\":{\"createdAt\":\"x\",\"createdFrom\":{\"actorId\":\"x\",\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\"},\"deduplicated\":true,\"handle\":\"x\",\"id\":\"x\",\"isPinned\":true,\"participants\":[{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"}],\"title\":\"x\",\"updatedAt\":\"x\"}}", decode),
+        )
+    }
+
+    private fun samples131(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateAgentDmRequest>(it) }
         return listOf(
             ContractSample("CreateAgentDmRequest#0", "{}", decode),
@@ -2055,14 +2466,21 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples94(): List<ContractSample> {
+    private fun samples132(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateAgentDmResponse>(it) }
         return listOf(
             ContractSample("CreateAgentDmResponse#0", "{\"data\":{\"created\":true,\"handle\":\"x\",\"id\":\"x\"}}", decode),
         )
     }
 
-    private fun samples95(): List<ContractSample> {
+    private fun samples133(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<GetThreadsUnreadCountResponse>(it) }
+        return listOf(
+            ContractSample("GetThreadsUnreadCountResponse#0", "{\"data\":{\"count\":1}}", decode),
+        )
+    }
+
+    private fun samples134(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetThreadResponse>(it) }
         return listOf(
             ContractSample("GetThreadResponse#0", "{\"data\":{\"access\":\"member\",\"agentContextAgentId\":null,\"agentContextAgentName\":null,\"agentContextFrom\":null,\"agentDefaultModelId\":null,\"agentModelId\":null,\"agentReasoningLevels\":{},\"anchor\":null,\"createdAt\":\"x\",\"createdBy\":\"x\",\"createdFrom\":null,\"description\":null,\"discoverable\":true,\"handle\":\"x\",\"hiddenFromList\":true,\"id\":\"x\",\"isArchived\":true,\"isMuted\":true,\"isPinned\":true,\"isPinnedByUser\":true,\"notifyAllPosts\":true,\"participants\":[],\"references\":[],\"tainted\":true,\"title\":null,\"topic\":null,\"type\":\"x\",\"updatedAt\":\"x\"}}", decode),
@@ -2072,7 +2490,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples96(): List<ContractSample> {
+    private fun samples135(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListThreadMessagesResponse>(it) }
         return listOf(
             ContractSample("ListThreadMessagesResponse#0", "{\"data\":[]}", decode),
@@ -2083,7 +2501,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples97(): List<ContractSample> {
+    private fun samples136(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<PostThreadMessageRequest>(it) }
         return listOf(
             ContractSample("PostThreadMessageRequest#0", "{}", decode),
@@ -2093,7 +2511,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples98(): List<ContractSample> {
+    private fun samples137(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<PostThreadMessageResponse>(it) }
         return listOf(
             ContractSample("PostThreadMessageResponse#0", "{\"data\":{\"alsoInChannel\":true,\"attachments\":[],\"authorAgentId\":null,\"authorAvatarUrl\":null,\"authorId\":\"x\",\"authorName\":null,\"authorType\":\"x\",\"content\":\"x\",\"createdAt\":\"x\",\"deletedAt\":null,\"editedAt\":null,\"id\":\"x\",\"mentions\":null,\"metadata\":null,\"parentMessageId\":null,\"reactions\":[],\"replyRootId\":null,\"threadId\":\"x\",\"threadType\":\"x\"}}", decode),
@@ -2104,7 +2522,137 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples99(): List<ContractSample> {
+    private fun samples138(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<DeleteThreadMessageResponse>(it) }
+        return listOf(
+            ContractSample("DeleteThreadMessageResponse#0", "{\"data\":{\"deletedAt\":null,\"id\":\"x\"}}", decode),
+            ContractSample("DeleteThreadMessageResponse#1", "{\"data\":{\"deletedAt\":\"x\",\"id\":\"x\"}}", decode),
+        )
+    }
+
+    private fun samples139(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<EditThreadMessageRequest>(it) }
+        return listOf(
+            ContractSample("EditThreadMessageRequest#0", "{\"content\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples140(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<EditThreadMessageResponse>(it) }
+        return listOf(
+            ContractSample("EditThreadMessageResponse#0", "{\"data\":{\"content\":\"x\",\"createdAt\":\"x\",\"editedAt\":null,\"id\":\"x\",\"mentions\":null}}", decode),
+            ContractSample("EditThreadMessageResponse#1", "{\"data\":{\"content\":\"x\",\"createdAt\":\"x\",\"editedAt\":\"x\",\"id\":\"x\",\"mentions\":[{\"id\":\"x\",\"type\":\"user\"}]}}", decode),
+            ContractSample("EditThreadMessageResponse#2", "{\"data\":{\"content\":\"x\",\"createdAt\":\"x\",\"editedAt\":\"x\",\"id\":\"x\",\"mentions\":[{\"id\":\"x\",\"type\":\"thread\"}]}}", decode),
+            ContractSample("EditThreadMessageResponse#3", "{\"data\":{\"content\":\"x\",\"createdAt\":\"x\",\"editedAt\":\"x\",\"id\":\"x\",\"mentions\":[{\"app\":\"x\",\"entityType\":\"x\",\"id\":\"x\",\"type\":\"entity\"}]}}", decode),
+            ContractSample("EditThreadMessageResponse#4", "{\"data\":{\"content\":\"x\",\"createdAt\":\"x\",\"editedAt\":\"x\",\"id\":\"x\",\"mentions\":[{\"type\":\"agent\"}]}}", decode),
+        )
+    }
+
+    private fun samples141(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AddMessageReactionRequest>(it) }
+        return listOf(
+            ContractSample("AddMessageReactionRequest#0", "{\"emoji\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples142(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AddMessageReactionResponse>(it) }
+        return listOf(
+            ContractSample("AddMessageReactionResponse#0", "{\"data\":{\"added\":true}}", decode),
+        )
+    }
+
+    private fun samples143(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<RemoveMessageReactionResponse>(it) }
+        return listOf(
+            ContractSample("RemoveMessageReactionResponse#0", "{\"data\":{\"removed\":true}}", decode),
+        )
+    }
+
+    private fun samples144(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<ListMessageRepliesResponse>(it) }
+        return listOf(
+            ContractSample("ListMessageRepliesResponse#0", "{\"data\":{\"replies\":[],\"root\":{\"alsoInChannel\":true,\"attachments\":[],\"authorAgentId\":null,\"authorAvatarUrl\":null,\"authorId\":\"x\",\"authorName\":null,\"authorType\":\"x\",\"content\":null,\"createdAt\":\"x\",\"deletedAt\":null,\"editedAt\":null,\"id\":\"x\",\"lastReplyAt\":null,\"mentions\":null,\"metadata\":null,\"parentMessageId\":null,\"reactions\":[],\"replyAuthors\":[],\"replyCount\":1,\"replyRootId\":null,\"threadId\":\"x\"}}}", decode),
+            ContractSample("ListMessageRepliesResponse#1", "{\"data\":{\"replies\":[{\"alsoInChannel\":true,\"attachments\":[{\"contentId\":\"x\",\"createdAt\":\"x\",\"disposition\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1,\"thumbnailKey\":\"x\"}],\"authorAgentId\":\"x\",\"authorAvatarUrl\":\"x\",\"authorId\":\"x\",\"authorName\":\"x\",\"authorType\":\"x\",\"content\":\"x\",\"createdAt\":\"x\",\"deletedAt\":\"x\",\"editedAt\":\"x\",\"id\":\"x\",\"lastReplyAt\":\"x\",\"mentions\":[{\"id\":\"x\",\"type\":\"user\"}],\"metadata\":{},\"parentMessageId\":\"x\",\"reactions\":[{\"count\":1,\"emoji\":\"x\",\"reacted\":true,\"users\":[{\"id\":\"x\",\"name\":\"x\"}]}],\"replyAuthors\":[{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"}],\"replyCount\":1,\"replyRootId\":\"x\",\"requiredScopes\":[\"x\"],\"threadId\":\"x\"}],\"root\":{\"alsoInChannel\":true,\"attachments\":[{\"contentId\":\"x\",\"createdAt\":\"x\",\"disposition\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1,\"thumbnailKey\":\"x\"}],\"authorAgentId\":\"x\",\"authorAvatarUrl\":\"x\",\"authorId\":\"x\",\"authorName\":\"x\",\"authorType\":\"x\",\"content\":\"x\",\"createdAt\":\"x\",\"deletedAt\":\"x\",\"editedAt\":\"x\",\"id\":\"x\",\"lastReplyAt\":\"x\",\"mentions\":[{\"id\":\"x\",\"type\":\"user\"}],\"metadata\":{},\"parentMessageId\":\"x\",\"reactions\":[{\"count\":1,\"emoji\":\"x\",\"reacted\":true,\"users\":[{\"id\":\"x\",\"name\":\"x\"}]}],\"replyAuthors\":[{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"}],\"replyCount\":1,\"replyRootId\":\"x\",\"requiredScopes\":[\"x\"],\"threadId\":\"x\"}},\"meta\":{\"cursor\":\"x\",\"hasMore\":true,\"hiddenRuns\":[{\"afterMessageId\":\"x\",\"count\":1}]}}", decode),
+            ContractSample("ListMessageRepliesResponse#2", "{\"data\":{\"replies\":[{\"alsoInChannel\":true,\"attachments\":[{\"contentId\":\"x\",\"createdAt\":\"x\",\"disposition\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1,\"thumbnailKey\":\"x\"}],\"authorAgentId\":\"x\",\"authorAvatarUrl\":\"x\",\"authorId\":\"x\",\"authorName\":\"x\",\"authorType\":\"x\",\"content\":\"x\",\"createdAt\":\"x\",\"deletedAt\":\"x\",\"editedAt\":\"x\",\"id\":\"x\",\"lastReplyAt\":\"x\",\"mentions\":[{\"id\":\"x\",\"type\":\"thread\"}],\"metadata\":{},\"parentMessageId\":\"x\",\"reactions\":[{\"count\":1,\"emoji\":\"x\",\"reacted\":true,\"users\":[{\"id\":\"x\",\"name\":\"x\"}]}],\"replyAuthors\":[{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"}],\"replyCount\":1,\"replyRootId\":\"x\",\"requiredScopes\":[\"x\"],\"threadId\":\"x\"}],\"root\":{\"alsoInChannel\":true,\"attachments\":[{\"contentId\":\"x\",\"createdAt\":\"x\",\"disposition\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1,\"thumbnailKey\":\"x\"}],\"authorAgentId\":\"x\",\"authorAvatarUrl\":\"x\",\"authorId\":\"x\",\"authorName\":\"x\",\"authorType\":\"x\",\"content\":\"x\",\"createdAt\":\"x\",\"deletedAt\":\"x\",\"editedAt\":\"x\",\"id\":\"x\",\"lastReplyAt\":\"x\",\"mentions\":[{\"id\":\"x\",\"type\":\"user\"}],\"metadata\":{},\"parentMessageId\":\"x\",\"reactions\":[{\"count\":1,\"emoji\":\"x\",\"reacted\":true,\"users\":[{\"id\":\"x\",\"name\":\"x\"}]}],\"replyAuthors\":[{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"}],\"replyCount\":1,\"replyRootId\":\"x\",\"requiredScopes\":[\"x\"],\"threadId\":\"x\"}},\"meta\":{\"cursor\":\"x\",\"hasMore\":true,\"hiddenRuns\":[{\"afterMessageId\":\"x\",\"count\":1}]}}", decode),
+            ContractSample("ListMessageRepliesResponse#3", "{\"data\":{\"replies\":[{\"alsoInChannel\":true,\"attachments\":[{\"contentId\":\"x\",\"createdAt\":\"x\",\"disposition\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1,\"thumbnailKey\":\"x\"}],\"authorAgentId\":\"x\",\"authorAvatarUrl\":\"x\",\"authorId\":\"x\",\"authorName\":\"x\",\"authorType\":\"x\",\"content\":\"x\",\"createdAt\":\"x\",\"deletedAt\":\"x\",\"editedAt\":\"x\",\"id\":\"x\",\"lastReplyAt\":\"x\",\"mentions\":[{\"app\":\"x\",\"entityType\":\"x\",\"id\":\"x\",\"type\":\"entity\"}],\"metadata\":{},\"parentMessageId\":\"x\",\"reactions\":[{\"count\":1,\"emoji\":\"x\",\"reacted\":true,\"users\":[{\"id\":\"x\",\"name\":\"x\"}]}],\"replyAuthors\":[{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"}],\"replyCount\":1,\"replyRootId\":\"x\",\"requiredScopes\":[\"x\"],\"threadId\":\"x\"}],\"root\":{\"alsoInChannel\":true,\"attachments\":[{\"contentId\":\"x\",\"createdAt\":\"x\",\"disposition\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1,\"thumbnailKey\":\"x\"}],\"authorAgentId\":\"x\",\"authorAvatarUrl\":\"x\",\"authorId\":\"x\",\"authorName\":\"x\",\"authorType\":\"x\",\"content\":\"x\",\"createdAt\":\"x\",\"deletedAt\":\"x\",\"editedAt\":\"x\",\"id\":\"x\",\"lastReplyAt\":\"x\",\"mentions\":[{\"id\":\"x\",\"type\":\"user\"}],\"metadata\":{},\"parentMessageId\":\"x\",\"reactions\":[{\"count\":1,\"emoji\":\"x\",\"reacted\":true,\"users\":[{\"id\":\"x\",\"name\":\"x\"}]}],\"replyAuthors\":[{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"}],\"replyCount\":1,\"replyRootId\":\"x\",\"requiredScopes\":[\"x\"],\"threadId\":\"x\"}},\"meta\":{\"cursor\":\"x\",\"hasMore\":true,\"hiddenRuns\":[{\"afterMessageId\":\"x\",\"count\":1}]}}", decode),
+            ContractSample("ListMessageRepliesResponse#4", "{\"data\":{\"replies\":[{\"alsoInChannel\":true,\"attachments\":[{\"contentId\":\"x\",\"createdAt\":\"x\",\"disposition\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1,\"thumbnailKey\":\"x\"}],\"authorAgentId\":\"x\",\"authorAvatarUrl\":\"x\",\"authorId\":\"x\",\"authorName\":\"x\",\"authorType\":\"x\",\"content\":\"x\",\"createdAt\":\"x\",\"deletedAt\":\"x\",\"editedAt\":\"x\",\"id\":\"x\",\"lastReplyAt\":\"x\",\"mentions\":[{\"type\":\"agent\"}],\"metadata\":{},\"parentMessageId\":\"x\",\"reactions\":[{\"count\":1,\"emoji\":\"x\",\"reacted\":true,\"users\":[{\"id\":\"x\",\"name\":\"x\"}]}],\"replyAuthors\":[{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"}],\"replyCount\":1,\"replyRootId\":\"x\",\"requiredScopes\":[\"x\"],\"threadId\":\"x\"}],\"root\":{\"alsoInChannel\":true,\"attachments\":[{\"contentId\":\"x\",\"createdAt\":\"x\",\"disposition\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1,\"thumbnailKey\":\"x\"}],\"authorAgentId\":\"x\",\"authorAvatarUrl\":\"x\",\"authorId\":\"x\",\"authorName\":\"x\",\"authorType\":\"x\",\"content\":\"x\",\"createdAt\":\"x\",\"deletedAt\":\"x\",\"editedAt\":\"x\",\"id\":\"x\",\"lastReplyAt\":\"x\",\"mentions\":[{\"id\":\"x\",\"type\":\"user\"}],\"metadata\":{},\"parentMessageId\":\"x\",\"reactions\":[{\"count\":1,\"emoji\":\"x\",\"reacted\":true,\"users\":[{\"id\":\"x\",\"name\":\"x\"}]}],\"replyAuthors\":[{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"}],\"replyCount\":1,\"replyRootId\":\"x\",\"requiredScopes\":[\"x\"],\"threadId\":\"x\"}},\"meta\":{\"cursor\":\"x\",\"hasMore\":true,\"hiddenRuns\":[{\"afterMessageId\":\"x\",\"count\":1}]}}", decode),
+            ContractSample("ListMessageRepliesResponse#5", "{\"data\":{\"replies\":[{\"alsoInChannel\":true,\"attachments\":[{\"contentId\":\"x\",\"createdAt\":\"x\",\"disposition\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1,\"thumbnailKey\":\"x\"}],\"authorAgentId\":\"x\",\"authorAvatarUrl\":\"x\",\"authorId\":\"x\",\"authorName\":\"x\",\"authorType\":\"x\",\"content\":\"x\",\"createdAt\":\"x\",\"deletedAt\":\"x\",\"editedAt\":\"x\",\"id\":\"x\",\"lastReplyAt\":\"x\",\"mentions\":[{\"id\":\"x\",\"type\":\"user\"}],\"metadata\":{},\"parentMessageId\":\"x\",\"reactions\":[{\"count\":1,\"emoji\":\"x\",\"reacted\":true,\"users\":[{\"id\":\"x\",\"name\":\"x\"}]}],\"replyAuthors\":[{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"}],\"replyCount\":1,\"replyRootId\":\"x\",\"requiredScopes\":[\"x\"],\"threadId\":\"x\"}],\"root\":{\"alsoInChannel\":true,\"attachments\":[{\"contentId\":\"x\",\"createdAt\":\"x\",\"disposition\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1,\"thumbnailKey\":\"x\"}],\"authorAgentId\":\"x\",\"authorAvatarUrl\":\"x\",\"authorId\":\"x\",\"authorName\":\"x\",\"authorType\":\"x\",\"content\":\"x\",\"createdAt\":\"x\",\"deletedAt\":\"x\",\"editedAt\":\"x\",\"id\":\"x\",\"lastReplyAt\":\"x\",\"mentions\":[{\"id\":\"x\",\"type\":\"thread\"}],\"metadata\":{},\"parentMessageId\":\"x\",\"reactions\":[{\"count\":1,\"emoji\":\"x\",\"reacted\":true,\"users\":[{\"id\":\"x\",\"name\":\"x\"}]}],\"replyAuthors\":[{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"}],\"replyCount\":1,\"replyRootId\":\"x\",\"requiredScopes\":[\"x\"],\"threadId\":\"x\"}},\"meta\":{\"cursor\":\"x\",\"hasMore\":true,\"hiddenRuns\":[{\"afterMessageId\":\"x\",\"count\":1}]}}", decode),
+            ContractSample("ListMessageRepliesResponse#6", "{\"data\":{\"replies\":[{\"alsoInChannel\":true,\"attachments\":[{\"contentId\":\"x\",\"createdAt\":\"x\",\"disposition\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1,\"thumbnailKey\":\"x\"}],\"authorAgentId\":\"x\",\"authorAvatarUrl\":\"x\",\"authorId\":\"x\",\"authorName\":\"x\",\"authorType\":\"x\",\"content\":\"x\",\"createdAt\":\"x\",\"deletedAt\":\"x\",\"editedAt\":\"x\",\"id\":\"x\",\"lastReplyAt\":\"x\",\"mentions\":[{\"id\":\"x\",\"type\":\"user\"}],\"metadata\":{},\"parentMessageId\":\"x\",\"reactions\":[{\"count\":1,\"emoji\":\"x\",\"reacted\":true,\"users\":[{\"id\":\"x\",\"name\":\"x\"}]}],\"replyAuthors\":[{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"}],\"replyCount\":1,\"replyRootId\":\"x\",\"requiredScopes\":[\"x\"],\"threadId\":\"x\"}],\"root\":{\"alsoInChannel\":true,\"attachments\":[{\"contentId\":\"x\",\"createdAt\":\"x\",\"disposition\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1,\"thumbnailKey\":\"x\"}],\"authorAgentId\":\"x\",\"authorAvatarUrl\":\"x\",\"authorId\":\"x\",\"authorName\":\"x\",\"authorType\":\"x\",\"content\":\"x\",\"createdAt\":\"x\",\"deletedAt\":\"x\",\"editedAt\":\"x\",\"id\":\"x\",\"lastReplyAt\":\"x\",\"mentions\":[{\"app\":\"x\",\"entityType\":\"x\",\"id\":\"x\",\"type\":\"entity\"}],\"metadata\":{},\"parentMessageId\":\"x\",\"reactions\":[{\"count\":1,\"emoji\":\"x\",\"reacted\":true,\"users\":[{\"id\":\"x\",\"name\":\"x\"}]}],\"replyAuthors\":[{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"}],\"replyCount\":1,\"replyRootId\":\"x\",\"requiredScopes\":[\"x\"],\"threadId\":\"x\"}},\"meta\":{\"cursor\":\"x\",\"hasMore\":true,\"hiddenRuns\":[{\"afterMessageId\":\"x\",\"count\":1}]}}", decode),
+            ContractSample("ListMessageRepliesResponse#7", "{\"data\":{\"replies\":[{\"alsoInChannel\":true,\"attachments\":[{\"contentId\":\"x\",\"createdAt\":\"x\",\"disposition\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1,\"thumbnailKey\":\"x\"}],\"authorAgentId\":\"x\",\"authorAvatarUrl\":\"x\",\"authorId\":\"x\",\"authorName\":\"x\",\"authorType\":\"x\",\"content\":\"x\",\"createdAt\":\"x\",\"deletedAt\":\"x\",\"editedAt\":\"x\",\"id\":\"x\",\"lastReplyAt\":\"x\",\"mentions\":[{\"id\":\"x\",\"type\":\"user\"}],\"metadata\":{},\"parentMessageId\":\"x\",\"reactions\":[{\"count\":1,\"emoji\":\"x\",\"reacted\":true,\"users\":[{\"id\":\"x\",\"name\":\"x\"}]}],\"replyAuthors\":[{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"}],\"replyCount\":1,\"replyRootId\":\"x\",\"requiredScopes\":[\"x\"],\"threadId\":\"x\"}],\"root\":{\"alsoInChannel\":true,\"attachments\":[{\"contentId\":\"x\",\"createdAt\":\"x\",\"disposition\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1,\"thumbnailKey\":\"x\"}],\"authorAgentId\":\"x\",\"authorAvatarUrl\":\"x\",\"authorId\":\"x\",\"authorName\":\"x\",\"authorType\":\"x\",\"content\":\"x\",\"createdAt\":\"x\",\"deletedAt\":\"x\",\"editedAt\":\"x\",\"id\":\"x\",\"lastReplyAt\":\"x\",\"mentions\":[{\"type\":\"agent\"}],\"metadata\":{},\"parentMessageId\":\"x\",\"reactions\":[{\"count\":1,\"emoji\":\"x\",\"reacted\":true,\"users\":[{\"id\":\"x\",\"name\":\"x\"}]}],\"replyAuthors\":[{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"}],\"replyCount\":1,\"replyRootId\":\"x\",\"requiredScopes\":[\"x\"],\"threadId\":\"x\"}},\"meta\":{\"cursor\":\"x\",\"hasMore\":true,\"hiddenRuns\":[{\"afterMessageId\":\"x\",\"count\":1}]}}", decode),
+            ContractSample("ListMessageRepliesResponse#8", "{\"data\":{\"replies\":[{\"alsoInChannel\":true,\"attachments\":[{\"contentId\":\"x\",\"createdAt\":\"x\",\"disposition\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1,\"thumbnailKey\":\"x\"}],\"authorAgentId\":\"x\",\"authorAvatarUrl\":\"x\",\"authorId\":\"x\",\"authorName\":\"x\",\"authorType\":\"x\",\"content\":\"x\",\"createdAt\":\"x\",\"deletedAt\":\"x\",\"editedAt\":\"x\",\"id\":\"x\",\"lastReplyAt\":\"x\",\"mentions\":[{\"id\":\"x\",\"type\":\"thread\"}],\"metadata\":{},\"parentMessageId\":\"x\",\"reactions\":[{\"count\":1,\"emoji\":\"x\",\"reacted\":true,\"users\":[{\"id\":\"x\",\"name\":\"x\"}]}],\"replyAuthors\":[{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"}],\"replyCount\":1,\"replyRootId\":\"x\",\"requiredScopes\":[\"x\"],\"threadId\":\"x\"}],\"root\":{\"alsoInChannel\":true,\"attachments\":[{\"contentId\":\"x\",\"createdAt\":\"x\",\"disposition\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1,\"thumbnailKey\":\"x\"}],\"authorAgentId\":\"x\",\"authorAvatarUrl\":\"x\",\"authorId\":\"x\",\"authorName\":\"x\",\"authorType\":\"x\",\"content\":\"x\",\"createdAt\":\"x\",\"deletedAt\":\"x\",\"editedAt\":\"x\",\"id\":\"x\",\"lastReplyAt\":\"x\",\"mentions\":[{\"id\":\"x\",\"type\":\"thread\"}],\"metadata\":{},\"parentMessageId\":\"x\",\"reactions\":[{\"count\":1,\"emoji\":\"x\",\"reacted\":true,\"users\":[{\"id\":\"x\",\"name\":\"x\"}]}],\"replyAuthors\":[{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"}],\"replyCount\":1,\"replyRootId\":\"x\",\"requiredScopes\":[\"x\"],\"threadId\":\"x\"}},\"meta\":{\"cursor\":\"x\",\"hasMore\":true,\"hiddenRuns\":[{\"afterMessageId\":\"x\",\"count\":1}]}}", decode),
+            ContractSample("ListMessageRepliesResponse#9", "{\"data\":{\"replies\":[{\"alsoInChannel\":true,\"attachments\":[{\"contentId\":\"x\",\"createdAt\":\"x\",\"disposition\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1,\"thumbnailKey\":\"x\"}],\"authorAgentId\":\"x\",\"authorAvatarUrl\":\"x\",\"authorId\":\"x\",\"authorName\":\"x\",\"authorType\":\"x\",\"content\":\"x\",\"createdAt\":\"x\",\"deletedAt\":\"x\",\"editedAt\":\"x\",\"id\":\"x\",\"lastReplyAt\":\"x\",\"mentions\":[{\"id\":\"x\",\"type\":\"thread\"}],\"metadata\":{},\"parentMessageId\":\"x\",\"reactions\":[{\"count\":1,\"emoji\":\"x\",\"reacted\":true,\"users\":[{\"id\":\"x\",\"name\":\"x\"}]}],\"replyAuthors\":[{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"}],\"replyCount\":1,\"replyRootId\":\"x\",\"requiredScopes\":[\"x\"],\"threadId\":\"x\"}],\"root\":{\"alsoInChannel\":true,\"attachments\":[{\"contentId\":\"x\",\"createdAt\":\"x\",\"disposition\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1,\"thumbnailKey\":\"x\"}],\"authorAgentId\":\"x\",\"authorAvatarUrl\":\"x\",\"authorId\":\"x\",\"authorName\":\"x\",\"authorType\":\"x\",\"content\":\"x\",\"createdAt\":\"x\",\"deletedAt\":\"x\",\"editedAt\":\"x\",\"id\":\"x\",\"lastReplyAt\":\"x\",\"mentions\":[{\"app\":\"x\",\"entityType\":\"x\",\"id\":\"x\",\"type\":\"entity\"}],\"metadata\":{},\"parentMessageId\":\"x\",\"reactions\":[{\"count\":1,\"emoji\":\"x\",\"reacted\":true,\"users\":[{\"id\":\"x\",\"name\":\"x\"}]}],\"replyAuthors\":[{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"}],\"replyCount\":1,\"replyRootId\":\"x\",\"requiredScopes\":[\"x\"],\"threadId\":\"x\"}},\"meta\":{\"cursor\":\"x\",\"hasMore\":true,\"hiddenRuns\":[{\"afterMessageId\":\"x\",\"count\":1}]}}", decode),
+            ContractSample("ListMessageRepliesResponse#10", "{\"data\":{\"replies\":[{\"alsoInChannel\":true,\"attachments\":[{\"contentId\":\"x\",\"createdAt\":\"x\",\"disposition\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1,\"thumbnailKey\":\"x\"}],\"authorAgentId\":\"x\",\"authorAvatarUrl\":\"x\",\"authorId\":\"x\",\"authorName\":\"x\",\"authorType\":\"x\",\"content\":\"x\",\"createdAt\":\"x\",\"deletedAt\":\"x\",\"editedAt\":\"x\",\"id\":\"x\",\"lastReplyAt\":\"x\",\"mentions\":[{\"id\":\"x\",\"type\":\"thread\"}],\"metadata\":{},\"parentMessageId\":\"x\",\"reactions\":[{\"count\":1,\"emoji\":\"x\",\"reacted\":true,\"users\":[{\"id\":\"x\",\"name\":\"x\"}]}],\"replyAuthors\":[{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"}],\"replyCount\":1,\"replyRootId\":\"x\",\"requiredScopes\":[\"x\"],\"threadId\":\"x\"}],\"root\":{\"alsoInChannel\":true,\"attachments\":[{\"contentId\":\"x\",\"createdAt\":\"x\",\"disposition\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1,\"thumbnailKey\":\"x\"}],\"authorAgentId\":\"x\",\"authorAvatarUrl\":\"x\",\"authorId\":\"x\",\"authorName\":\"x\",\"authorType\":\"x\",\"content\":\"x\",\"createdAt\":\"x\",\"deletedAt\":\"x\",\"editedAt\":\"x\",\"id\":\"x\",\"lastReplyAt\":\"x\",\"mentions\":[{\"type\":\"agent\"}],\"metadata\":{},\"parentMessageId\":\"x\",\"reactions\":[{\"count\":1,\"emoji\":\"x\",\"reacted\":true,\"users\":[{\"id\":\"x\",\"name\":\"x\"}]}],\"replyAuthors\":[{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"}],\"replyCount\":1,\"replyRootId\":\"x\",\"requiredScopes\":[\"x\"],\"threadId\":\"x\"}},\"meta\":{\"cursor\":\"x\",\"hasMore\":true,\"hiddenRuns\":[{\"afterMessageId\":\"x\",\"count\":1}]}}", decode),
+            ContractSample("ListMessageRepliesResponse#11", "{\"data\":{\"replies\":[{\"alsoInChannel\":true,\"attachments\":[{\"contentId\":\"x\",\"createdAt\":\"x\",\"disposition\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1,\"thumbnailKey\":\"x\"}],\"authorAgentId\":\"x\",\"authorAvatarUrl\":\"x\",\"authorId\":\"x\",\"authorName\":\"x\",\"authorType\":\"x\",\"content\":\"x\",\"createdAt\":\"x\",\"deletedAt\":\"x\",\"editedAt\":\"x\",\"id\":\"x\",\"lastReplyAt\":\"x\",\"mentions\":[{\"app\":\"x\",\"entityType\":\"x\",\"id\":\"x\",\"type\":\"entity\"}],\"metadata\":{},\"parentMessageId\":\"x\",\"reactions\":[{\"count\":1,\"emoji\":\"x\",\"reacted\":true,\"users\":[{\"id\":\"x\",\"name\":\"x\"}]}],\"replyAuthors\":[{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"}],\"replyCount\":1,\"replyRootId\":\"x\",\"requiredScopes\":[\"x\"],\"threadId\":\"x\"}],\"root\":{\"alsoInChannel\":true,\"attachments\":[{\"contentId\":\"x\",\"createdAt\":\"x\",\"disposition\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1,\"thumbnailKey\":\"x\"}],\"authorAgentId\":\"x\",\"authorAvatarUrl\":\"x\",\"authorId\":\"x\",\"authorName\":\"x\",\"authorType\":\"x\",\"content\":\"x\",\"createdAt\":\"x\",\"deletedAt\":\"x\",\"editedAt\":\"x\",\"id\":\"x\",\"lastReplyAt\":\"x\",\"mentions\":[{\"id\":\"x\",\"type\":\"thread\"}],\"metadata\":{},\"parentMessageId\":\"x\",\"reactions\":[{\"count\":1,\"emoji\":\"x\",\"reacted\":true,\"users\":[{\"id\":\"x\",\"name\":\"x\"}]}],\"replyAuthors\":[{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"}],\"replyCount\":1,\"replyRootId\":\"x\",\"requiredScopes\":[\"x\"],\"threadId\":\"x\"}},\"meta\":{\"cursor\":\"x\",\"hasMore\":true,\"hiddenRuns\":[{\"afterMessageId\":\"x\",\"count\":1}]}}", decode),
+            ContractSample("ListMessageRepliesResponse#12", "{\"data\":{\"replies\":[{\"alsoInChannel\":true,\"attachments\":[{\"contentId\":\"x\",\"createdAt\":\"x\",\"disposition\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1,\"thumbnailKey\":\"x\"}],\"authorAgentId\":\"x\",\"authorAvatarUrl\":\"x\",\"authorId\":\"x\",\"authorName\":\"x\",\"authorType\":\"x\",\"content\":\"x\",\"createdAt\":\"x\",\"deletedAt\":\"x\",\"editedAt\":\"x\",\"id\":\"x\",\"lastReplyAt\":\"x\",\"mentions\":[{\"app\":\"x\",\"entityType\":\"x\",\"id\":\"x\",\"type\":\"entity\"}],\"metadata\":{},\"parentMessageId\":\"x\",\"reactions\":[{\"count\":1,\"emoji\":\"x\",\"reacted\":true,\"users\":[{\"id\":\"x\",\"name\":\"x\"}]}],\"replyAuthors\":[{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"}],\"replyCount\":1,\"replyRootId\":\"x\",\"requiredScopes\":[\"x\"],\"threadId\":\"x\"}],\"root\":{\"alsoInChannel\":true,\"attachments\":[{\"contentId\":\"x\",\"createdAt\":\"x\",\"disposition\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1,\"thumbnailKey\":\"x\"}],\"authorAgentId\":\"x\",\"authorAvatarUrl\":\"x\",\"authorId\":\"x\",\"authorName\":\"x\",\"authorType\":\"x\",\"content\":\"x\",\"createdAt\":\"x\",\"deletedAt\":\"x\",\"editedAt\":\"x\",\"id\":\"x\",\"lastReplyAt\":\"x\",\"mentions\":[{\"app\":\"x\",\"entityType\":\"x\",\"id\":\"x\",\"type\":\"entity\"}],\"metadata\":{},\"parentMessageId\":\"x\",\"reactions\":[{\"count\":1,\"emoji\":\"x\",\"reacted\":true,\"users\":[{\"id\":\"x\",\"name\":\"x\"}]}],\"replyAuthors\":[{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"}],\"replyCount\":1,\"replyRootId\":\"x\",\"requiredScopes\":[\"x\"],\"threadId\":\"x\"}},\"meta\":{\"cursor\":\"x\",\"hasMore\":true,\"hiddenRuns\":[{\"afterMessageId\":\"x\",\"count\":1}]}}", decode),
+            ContractSample("ListMessageRepliesResponse#13", "{\"data\":{\"replies\":[{\"alsoInChannel\":true,\"attachments\":[{\"contentId\":\"x\",\"createdAt\":\"x\",\"disposition\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1,\"thumbnailKey\":\"x\"}],\"authorAgentId\":\"x\",\"authorAvatarUrl\":\"x\",\"authorId\":\"x\",\"authorName\":\"x\",\"authorType\":\"x\",\"content\":\"x\",\"createdAt\":\"x\",\"deletedAt\":\"x\",\"editedAt\":\"x\",\"id\":\"x\",\"lastReplyAt\":\"x\",\"mentions\":[{\"app\":\"x\",\"entityType\":\"x\",\"id\":\"x\",\"type\":\"entity\"}],\"metadata\":{},\"parentMessageId\":\"x\",\"reactions\":[{\"count\":1,\"emoji\":\"x\",\"reacted\":true,\"users\":[{\"id\":\"x\",\"name\":\"x\"}]}],\"replyAuthors\":[{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"}],\"replyCount\":1,\"replyRootId\":\"x\",\"requiredScopes\":[\"x\"],\"threadId\":\"x\"}],\"root\":{\"alsoInChannel\":true,\"attachments\":[{\"contentId\":\"x\",\"createdAt\":\"x\",\"disposition\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1,\"thumbnailKey\":\"x\"}],\"authorAgentId\":\"x\",\"authorAvatarUrl\":\"x\",\"authorId\":\"x\",\"authorName\":\"x\",\"authorType\":\"x\",\"content\":\"x\",\"createdAt\":\"x\",\"deletedAt\":\"x\",\"editedAt\":\"x\",\"id\":\"x\",\"lastReplyAt\":\"x\",\"mentions\":[{\"type\":\"agent\"}],\"metadata\":{},\"parentMessageId\":\"x\",\"reactions\":[{\"count\":1,\"emoji\":\"x\",\"reacted\":true,\"users\":[{\"id\":\"x\",\"name\":\"x\"}]}],\"replyAuthors\":[{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"}],\"replyCount\":1,\"replyRootId\":\"x\",\"requiredScopes\":[\"x\"],\"threadId\":\"x\"}},\"meta\":{\"cursor\":\"x\",\"hasMore\":true,\"hiddenRuns\":[{\"afterMessageId\":\"x\",\"count\":1}]}}", decode),
+            ContractSample("ListMessageRepliesResponse#14", "{\"data\":{\"replies\":[{\"alsoInChannel\":true,\"attachments\":[{\"contentId\":\"x\",\"createdAt\":\"x\",\"disposition\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1,\"thumbnailKey\":\"x\"}],\"authorAgentId\":\"x\",\"authorAvatarUrl\":\"x\",\"authorId\":\"x\",\"authorName\":\"x\",\"authorType\":\"x\",\"content\":\"x\",\"createdAt\":\"x\",\"deletedAt\":\"x\",\"editedAt\":\"x\",\"id\":\"x\",\"lastReplyAt\":\"x\",\"mentions\":[{\"type\":\"agent\"}],\"metadata\":{},\"parentMessageId\":\"x\",\"reactions\":[{\"count\":1,\"emoji\":\"x\",\"reacted\":true,\"users\":[{\"id\":\"x\",\"name\":\"x\"}]}],\"replyAuthors\":[{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"}],\"replyCount\":1,\"replyRootId\":\"x\",\"requiredScopes\":[\"x\"],\"threadId\":\"x\"}],\"root\":{\"alsoInChannel\":true,\"attachments\":[{\"contentId\":\"x\",\"createdAt\":\"x\",\"disposition\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1,\"thumbnailKey\":\"x\"}],\"authorAgentId\":\"x\",\"authorAvatarUrl\":\"x\",\"authorId\":\"x\",\"authorName\":\"x\",\"authorType\":\"x\",\"content\":\"x\",\"createdAt\":\"x\",\"deletedAt\":\"x\",\"editedAt\":\"x\",\"id\":\"x\",\"lastReplyAt\":\"x\",\"mentions\":[{\"id\":\"x\",\"type\":\"thread\"}],\"metadata\":{},\"parentMessageId\":\"x\",\"reactions\":[{\"count\":1,\"emoji\":\"x\",\"reacted\":true,\"users\":[{\"id\":\"x\",\"name\":\"x\"}]}],\"replyAuthors\":[{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"}],\"replyCount\":1,\"replyRootId\":\"x\",\"requiredScopes\":[\"x\"],\"threadId\":\"x\"}},\"meta\":{\"cursor\":\"x\",\"hasMore\":true,\"hiddenRuns\":[{\"afterMessageId\":\"x\",\"count\":1}]}}", decode),
+            ContractSample("ListMessageRepliesResponse#15", "{\"data\":{\"replies\":[{\"alsoInChannel\":true,\"attachments\":[{\"contentId\":\"x\",\"createdAt\":\"x\",\"disposition\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1,\"thumbnailKey\":\"x\"}],\"authorAgentId\":\"x\",\"authorAvatarUrl\":\"x\",\"authorId\":\"x\",\"authorName\":\"x\",\"authorType\":\"x\",\"content\":\"x\",\"createdAt\":\"x\",\"deletedAt\":\"x\",\"editedAt\":\"x\",\"id\":\"x\",\"lastReplyAt\":\"x\",\"mentions\":[{\"type\":\"agent\"}],\"metadata\":{},\"parentMessageId\":\"x\",\"reactions\":[{\"count\":1,\"emoji\":\"x\",\"reacted\":true,\"users\":[{\"id\":\"x\",\"name\":\"x\"}]}],\"replyAuthors\":[{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"}],\"replyCount\":1,\"replyRootId\":\"x\",\"requiredScopes\":[\"x\"],\"threadId\":\"x\"}],\"root\":{\"alsoInChannel\":true,\"attachments\":[{\"contentId\":\"x\",\"createdAt\":\"x\",\"disposition\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1,\"thumbnailKey\":\"x\"}],\"authorAgentId\":\"x\",\"authorAvatarUrl\":\"x\",\"authorId\":\"x\",\"authorName\":\"x\",\"authorType\":\"x\",\"content\":\"x\",\"createdAt\":\"x\",\"deletedAt\":\"x\",\"editedAt\":\"x\",\"id\":\"x\",\"lastReplyAt\":\"x\",\"mentions\":[{\"app\":\"x\",\"entityType\":\"x\",\"id\":\"x\",\"type\":\"entity\"}],\"metadata\":{},\"parentMessageId\":\"x\",\"reactions\":[{\"count\":1,\"emoji\":\"x\",\"reacted\":true,\"users\":[{\"id\":\"x\",\"name\":\"x\"}]}],\"replyAuthors\":[{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"}],\"replyCount\":1,\"replyRootId\":\"x\",\"requiredScopes\":[\"x\"],\"threadId\":\"x\"}},\"meta\":{\"cursor\":\"x\",\"hasMore\":true,\"hiddenRuns\":[{\"afterMessageId\":\"x\",\"count\":1}]}}", decode),
+            ContractSample("ListMessageRepliesResponse#16", "{\"data\":{\"replies\":[{\"alsoInChannel\":true,\"attachments\":[{\"contentId\":\"x\",\"createdAt\":\"x\",\"disposition\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1,\"thumbnailKey\":\"x\"}],\"authorAgentId\":\"x\",\"authorAvatarUrl\":\"x\",\"authorId\":\"x\",\"authorName\":\"x\",\"authorType\":\"x\",\"content\":\"x\",\"createdAt\":\"x\",\"deletedAt\":\"x\",\"editedAt\":\"x\",\"id\":\"x\",\"lastReplyAt\":\"x\",\"mentions\":[{\"type\":\"agent\"}],\"metadata\":{},\"parentMessageId\":\"x\",\"reactions\":[{\"count\":1,\"emoji\":\"x\",\"reacted\":true,\"users\":[{\"id\":\"x\",\"name\":\"x\"}]}],\"replyAuthors\":[{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"}],\"replyCount\":1,\"replyRootId\":\"x\",\"requiredScopes\":[\"x\"],\"threadId\":\"x\"}],\"root\":{\"alsoInChannel\":true,\"attachments\":[{\"contentId\":\"x\",\"createdAt\":\"x\",\"disposition\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1,\"thumbnailKey\":\"x\"}],\"authorAgentId\":\"x\",\"authorAvatarUrl\":\"x\",\"authorId\":\"x\",\"authorName\":\"x\",\"authorType\":\"x\",\"content\":\"x\",\"createdAt\":\"x\",\"deletedAt\":\"x\",\"editedAt\":\"x\",\"id\":\"x\",\"lastReplyAt\":\"x\",\"mentions\":[{\"type\":\"agent\"}],\"metadata\":{},\"parentMessageId\":\"x\",\"reactions\":[{\"count\":1,\"emoji\":\"x\",\"reacted\":true,\"users\":[{\"id\":\"x\",\"name\":\"x\"}]}],\"replyAuthors\":[{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"}],\"replyCount\":1,\"replyRootId\":\"x\",\"requiredScopes\":[\"x\"],\"threadId\":\"x\"}},\"meta\":{\"cursor\":\"x\",\"hasMore\":true,\"hiddenRuns\":[{\"afterMessageId\":\"x\",\"count\":1}]}}", decode),
+        )
+    }
+
+    private fun samples145(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkRepliesReadResponse>(it) }
+        return listOf(
+            ContractSample("MarkRepliesReadResponse#0", "{\"data\":{\"following\":true,\"ok\":true}}", decode),
+        )
+    }
+
+    private fun samples146(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AddThreadParticipantRequest>(it) }
+        return listOf(
+            ContractSample("AddThreadParticipantRequest#0", "{}", decode),
+            ContractSample("AddThreadParticipantRequest#1", "{\"agentId\":\"00000000-0000-4000-8000-000000000000\",\"userId\":\"00000000-0000-4000-8000-000000000000\"}", decode),
+        )
+    }
+
+    private fun samples147(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AddThreadParticipantResponse>(it) }
+        return listOf(
+            ContractSample("AddThreadParticipantResponse#0", "{\"data\":{\"added\":true}}", decode),
+            ContractSample("AddThreadParticipantResponse#1", "{\"data\":{\"added\":true,\"agentHandle\":\"x\",\"agentName\":\"x\"}}", decode),
+        )
+    }
+
+    private fun samples148(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<RemoveThreadParticipantResponse>(it) }
+        return listOf(
+            ContractSample("RemoveThreadParticipantResponse#0", "{\"data\":{\"removed\":true}}", decode),
+        )
+    }
+
+    private fun samples149(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkThreadReadRequest>(it) }
+        return listOf(
+            ContractSample("MarkThreadReadRequest#0", "{}", decode),
+            ContractSample("MarkThreadReadRequest#1", "{\"lastReadMessageId\":\"00000000-0000-4000-8000-000000000000\"}", decode),
+        )
+    }
+
+    private fun samples150(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkThreadReadResponse>(it) }
+        return listOf(
+            ContractSample("MarkThreadReadResponse#0", "{\"data\":{\"ok\":true,\"unreadCount\":1}}", decode),
+        )
+    }
+
+    private fun samples151(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateThreadStateRequest>(it) }
+        return listOf(
+            ContractSample("UpdateThreadStateRequest#0", "{}", decode),
+            ContractSample("UpdateThreadStateRequest#1", "{\"isArchived\":true,\"isMuted\":true,\"isPinned\":true,\"notifyAllPosts\":true}", decode),
+        )
+    }
+
+    private fun samples152(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateThreadStateResponse>(it) }
+        return listOf(
+            ContractSample("UpdateThreadStateResponse#0", "{\"data\":{\"ok\":true}}", decode),
+        )
+    }
+
+    private fun samples153(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetOwnProfileResponse>(it) }
         return listOf(
             ContractSample("GetOwnProfileResponse#0", "{\"data\":{\"avatarUrl\":null,\"createdAt\":\"2026-01-01T00:00:00.000Z\",\"email\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"locale\":null,\"name\":\"x\",\"orgId\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"active\",\"timezone\":null,\"totpEnabled\":true,\"updatedAt\":\"2026-01-01T00:00:00.000Z\"}}", decode),

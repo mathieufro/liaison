@@ -10,6 +10,7 @@ import { zValidator } from "~/lib/validate"
 import { requireScope } from "~/middleware/require-scope"
 import type { PermissionMutationContext } from "~/modules/permissions/types"
 import { announceScopeDecision } from "~/modules/scope-requests/announce"
+import { decideScopeRequestSchema } from "~/modules/scope-requests/native-contract"
 import {
   createScopeRequest,
   decideScopeRequest,
@@ -28,10 +29,7 @@ const listSchema = z.object({
 
 const idParam = z.object({ id: z.string().uuid() })
 
-const decideSchema = z.discriminatedUnion("decision", [
-  z.object({ decision: z.literal("approve") }),
-  z.object({ decision: z.literal("deny"), reason: z.string().max(2000).optional() }),
-])
+const decideSchema = decideScopeRequestSchema
 
 function actorContext(c: Context<AppEnv>): PermissionMutationContext {
   return {

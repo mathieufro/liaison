@@ -68,3 +68,40 @@ registerNativeRoute({
   status: 204,
   response: null,
 })
+
+/** Upper bound on one bulk read; the feed caps persisted rows at 200. */
+export const MARK_READ_BULK_MAX = 1000
+
+/** The entities on screen, cleared in one request (decision rows are never cleared by it). */
+export const markReadBulkSchema = z.object({
+  items: z.array(markAttentionReadEntitySchema).min(1).max(MARK_READ_BULK_MAX),
+})
+
+/** Undo of a bulk read: the event ids it answered. */
+export const markUnreadSchema = z.object({
+  eventIds: z
+    .array(z.string().uuid())
+    .min(1)
+    .max(MARK_READ_BULK_MAX * 4),
+})
+
+registerNativeRoute({
+  method: "POST",
+  path: "/api/attention-items/mark-read-bulk",
+  operationId: "markAttentionReadBulk",
+  summary:
+    "Mark the items on screen read in one request; answers how many entities were cleared and the event ids an Undo hands to mark-unread.",
+  auth: "bearer",
+  requestBody: markReadBulkSchema,
+  response: z.object({ marked: z.number().int(), eventIds: z.array(z.string()) }),
+})
+
+registerNativeRoute({
+  method: "POST",
+  path: "/api/attention-items/mark-unread",
+  operationId: "markAttentionUnread",
+  summary: "Undo a bulk read: the caller's events it names are unread again.",
+  auth: "bearer",
+  requestBody: markUnreadSchema,
+  response: z.object({ restored: z.number().int() }),
+})

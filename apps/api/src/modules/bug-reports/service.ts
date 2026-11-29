@@ -12,7 +12,7 @@
 // reporter's own click (agent-drafts.ts).
 import { randomUUID } from "node:crypto"
 import { and, eq } from "drizzle-orm"
-import { z } from "zod"
+import type { z } from "zod"
 import { createTicket } from "~/apps/tickets/create"
 import { persistInboundAttachments } from "~/apps/tickets/inbound"
 import { withPrivilegedDb } from "~/db/privileged"
@@ -34,96 +34,21 @@ import {
 } from "~/modules/liaison-team/bug-report-payload"
 import { createSnapshot, type ForwardSnapshot, readSnapshot } from "~/modules/liaison-team/snapshot"
 import { deleteStagedFiles, stageForwardFiles } from "~/modules/liaison-team/team-only"
+import {
+  bugReportSchema,
+  forwardPreviewSchema,
+  MAX_ATTACHMENT_BYTES,
+  MAX_ATTACHMENTS,
+} from "./native-contract"
+
+// The request schemas and their caps live beside the native contract; callers keep importing them from here.
+export { bugReportSchema, forwardPreviewSchema, MAX_ATTACHMENT_BYTES, MAX_ATTACHMENTS }
 
 const log = rootLogger.child({ service: "bug-reports" })
 
-// Per-entry and total caps keep a single report bounded: the client ring buffer
-// already trims to its own cap, but the payload limits are enforced server-side
-// so a hand-crafted request can't inflate a ticket body.
-const MAX_LOG_ENTRIES = 400
-const MAX_LOG_ENTRY_CHARS = 2_000
+// The total cap of the kept logs in a ticket body (the per-entry caps are in native-contract.ts).
 const MAX_LOGS_TOTAL_CHARS = 64_000
 const MAX_DIAG_SIGNATURES = 15
-
-// Screenshots / short recordings attached by the reporter. Sent inline as
-// base64 in the JSON body (the reporter may hold no tickets scopes, so the
-// staged-upload-session path — which enforces the target's writeScope at every
-// step — is not usable here; the persist runs privileged like the ticket
-// create itself). The /api/bug-reports body-limit exemption in app.ts is sized
-// to these caps.
-export const MAX_ATTACHMENTS = 5
-export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024
-// base64 inflates 3 bytes -> 4 chars (plus padding)
-const MAX_ATTACHMENT_B64_CHARS = Math.ceil(MAX_ATTACHMENT_BYTES / 3) * 4 + 4
-
-const attachmentIndexesSchema = z
-  .array(
-    z
-      .number()
-      .int()
-      .min(0)
-      .max(MAX_ATTACHMENTS - 1),
-  )
-  .max(MAX_ATTACHMENTS)
-
-/** What the reporter approved in the preview (S5.4): the submit must match it exactly. */
-const forwardSchema = z.object({
-  includeEmail: z.boolean(),
-  snapshotId: z.uuid(),
-  digest: z.string().regex(/^[0-9a-f]{64}$/),
-  attachmentIndexes: attachmentIndexesSchema,
-  /** The dialog showed "goes only to the Liaison team": refused (409) if that is no longer so. */
-  teamOnly: z.boolean().optional(),
-})
-
-const reportFields = {
-  description: z.string().trim().min(1).max(20_000),
-  // Trimmed, never refused: a log line one character over the cap (the web
-  // logger's own cut plus its ellipsis) once failed every preview with a 400,
-  // which left the team-only Send button dead. Logs are evidence, not input to
-  // validate: the newest MAX_LOG_ENTRIES lines are kept, each cut to its cap.
-  clientLogs: z
-    .array(z.string())
-    .transform((lines) =>
-      lines
-        .slice(-MAX_LOG_ENTRIES)
-        .map((line) =>
-          line.length > MAX_LOG_ENTRY_CHARS ? `${line.slice(0, MAX_LOG_ENTRY_CHARS - 1)}…` : line,
-        ),
-    )
-    .optional(),
-  context: z
-    .object({
-      url: z.string().max(2_000).optional(),
-      userAgent: z.string().max(500).optional(),
-      appVersion: z.string().max(100).optional(),
-    })
-    .optional(),
-  attachments: z
-    .array(
-      z.object({
-        filename: z.string().trim().min(1).max(255),
-        mimeType: z.string().trim().min(1).max(200),
-        bytesBase64: z.string().min(1).max(MAX_ATTACHMENT_B64_CHARS),
-      }),
-    )
-    .max(MAX_ATTACHMENTS)
-    .optional(),
-}
-
-export const bugReportSchema = z.object({
-  ...reportFields,
-  /** Also send to the Liaison team (web form only, after the reporter's ticks). */
-  forward: forwardSchema.optional(),
-})
-
-/** `POST /api/bug-reports/forward-preview`: the form plus the reporter's ticks. */
-export const forwardPreviewSchema = z.object({
-  ...reportFields,
-  includeEmail: z.boolean().default(false),
-  snapshotId: z.uuid().optional(),
-  attachmentIndexes: attachmentIndexesSchema.default([]),
-})
 
 /**
  * The last hour's server error signatures (already scrubbed by the error

@@ -16,6 +16,33 @@ import kotlinx.serialization.json.JsonClassDiscriminator
 import kotlinx.serialization.json.JsonElement
 
 @Serializable
+data class AddMessageReactionData(
+    val added: Boolean,
+)
+
+@Serializable
+data class AddMessageReactionRequest(
+    val emoji: String,
+)
+
+typealias AddMessageReactionResponse = Envelope<AddMessageReactionData>
+
+@Serializable
+data class AddThreadParticipantData(
+    val added: Boolean,
+    val agentHandle: String? = null,
+    val agentName: String? = null,
+)
+
+@Serializable
+data class AddThreadParticipantRequest(
+    val agentId: String? = null,
+    val userId: String? = null,
+)
+
+typealias AddThreadParticipantResponse = Envelope<AddThreadParticipantData>
+
+@Serializable
 data class CreateAgentDmData(
     val created: Boolean,
     val handle: String,
@@ -28,6 +55,90 @@ data class CreateAgentDmRequest(
 )
 
 typealias CreateAgentDmResponse = Envelope<CreateAgentDmData>
+
+@Serializable
+data class CreateThreadRequest(
+    val createdFrom: MarkAttentionReadRequest? = null,
+    val discoverable: Boolean? = null,
+    val forceCreate: Boolean? = null,
+    val initialMessage: CreateThreadRequestInitialMessage? = null,
+    val isPinned: Boolean? = null,
+    val participantIds: List<String>,
+    val references: List<MarkAttentionReadRequest>? = null,
+    val title: String? = null,
+    val type: CreateThreadRequestType? = null,
+)
+
+@Serializable
+data class CreateThreadRequestInitialMessage(
+    val content: String,
+)
+
+@Serializable(with = CreateThreadRequestTypeSerializer::class)
+enum class CreateThreadRequestType(val wire: String) {
+    @SerialName("thread") THREAD("thread"),
+    @SerialName("agent_chat") AGENT_CHAT("agent_chat"),
+    UNKNOWN(""),
+}
+
+object CreateThreadRequestTypeSerializer : EnumFallbackSerializer<CreateThreadRequestType>(
+    "sh.liaison.core.contract.CreateThreadRequestType",
+    CreateThreadRequestType.entries.toTypedArray(),
+    { it.wire },
+    CreateThreadRequestType.UNKNOWN,
+)
+
+typealias CreateThreadResponse = Envelope<JsonElement>
+
+@Serializable
+data class DeleteThreadMessageData(
+    val deletedAt: String? = null,
+    val id: String,
+)
+
+typealias DeleteThreadMessageResponse = Envelope<DeleteThreadMessageData>
+
+@Serializable
+data class EditThreadMessageData(
+    val content: String,
+    val createdAt: String,
+    val editedAt: String? = null,
+    val id: String,
+    val mentions: List<EditThreadMessageDataMentionsItem>? = null,
+)
+
+@OptIn(ExperimentalSerializationApi::class)
+@JsonClassDiscriminator("type")
+@Serializable
+sealed interface EditThreadMessageDataMentionsItem
+
+@Serializable
+@SerialName("user")
+data class EditThreadMessageDataMentionsItemUser(
+    val id: String,
+) : EditThreadMessageDataMentionsItem
+
+@Serializable
+@SerialName("thread")
+data class EditThreadMessageDataMentionsItemThread(
+    val id: String,
+) : EditThreadMessageDataMentionsItem
+
+@Serializable
+@SerialName("entity")
+data class EditThreadMessageDataMentionsItemEntity(
+    val app: String,
+    val entityType: String,
+    val id: String,
+) : EditThreadMessageDataMentionsItem
+
+@Serializable
+@SerialName("agent")
+data object EditThreadMessageDataMentionsItemAgent : EditThreadMessageDataMentionsItem
+
+typealias EditThreadMessageRequest = CreateThreadRequestInitialMessage
+
+typealias EditThreadMessageResponse = Envelope<EditThreadMessageData>
 
 @OptIn(ExperimentalSerializationApi::class)
 @JsonClassDiscriminator("access")
@@ -138,6 +249,21 @@ data class GetThreadDataPreviewAgentsItem(
 typealias GetThreadResponse = Envelope<GetThreadData>
 
 @Serializable
+data class GetThreadsUnreadCountData(
+    val count: Long,
+)
+
+typealias GetThreadsUnreadCountResponse = Envelope<GetThreadsUnreadCountData>
+
+@Serializable
+data class ListMessageRepliesData(
+    val replies: List<ListThreadMessagesDataItem>,
+    val root: ListThreadMessagesDataItem,
+)
+
+typealias ListMessageRepliesResponse = PagedEnvelope<ListMessageRepliesData, ListThreadMessagesMeta>
+
+@Serializable
 data class ListThreadMessagesDataItem(
     val alsoInChannel: Boolean,
     val attachments: List<ListThreadMessagesDataItemAttachmentsItem>,
@@ -146,7 +272,7 @@ data class ListThreadMessagesDataItem(
     val authorId: String,
     val authorName: String? = null,
     val authorType: String,
-    val content: String,
+    val content: String? = null,
     val createdAt: String,
     val deletedAt: String? = null,
     val editedAt: String? = null,
@@ -318,6 +444,27 @@ data class ListThreadsDataItemParticipantsItemAgent(
 typealias ListThreadsResponse = PagedEnvelope<List<ListThreadsDataItem>, PageMeta>
 
 @Serializable
+data class MarkRepliesReadData(
+    val following: Boolean,
+    val ok: Boolean,
+)
+
+typealias MarkRepliesReadResponse = Envelope<MarkRepliesReadData>
+
+@Serializable
+data class MarkThreadReadData(
+    val ok: Boolean,
+    val unreadCount: Long,
+)
+
+@Serializable
+data class MarkThreadReadRequest(
+    val lastReadMessageId: String? = null,
+)
+
+typealias MarkThreadReadResponse = Envelope<MarkThreadReadData>
+
+@Serializable
 data class PostThreadMessageData(
     val alsoInChannel: Boolean,
     val attachments: List<ListThreadMessagesDataItemAttachmentsItem>,
@@ -412,3 +559,27 @@ data class PostThreadMessageRequestQuote(
 )
 
 typealias PostThreadMessageResponse = Envelope<PostThreadMessageData>
+
+@Serializable
+data class RemoveMessageReactionData(
+    val removed: Boolean,
+)
+
+typealias RemoveMessageReactionResponse = Envelope<RemoveMessageReactionData>
+
+typealias RemoveThreadParticipantResponse = Envelope<RemoveMessageReactionData>
+
+@Serializable
+data class UpdateThreadStateData(
+    val ok: Boolean,
+)
+
+@Serializable
+data class UpdateThreadStateRequest(
+    val isArchived: Boolean? = null,
+    val isMuted: Boolean? = null,
+    val isPinned: Boolean? = null,
+    val notifyAllPosts: Boolean? = null,
+)
+
+typealias UpdateThreadStateResponse = Envelope<UpdateThreadStateData>

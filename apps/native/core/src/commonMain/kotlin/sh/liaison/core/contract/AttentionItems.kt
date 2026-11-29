@@ -88,8 +88,33 @@ data class ListAttentionItemsDataItemsItemActionDecideApproval(
 typealias ListAttentionItemsResponse = Envelope<ListAttentionItemsData>
 
 @Serializable
+data class MarkAttentionReadBulkData(
+    val eventIds: List<String>,
+    val marked: Long,
+)
+
+@Serializable
+data class MarkAttentionReadBulkRequest(
+    val items: List<MarkAttentionReadRequest>,
+)
+
+typealias MarkAttentionReadBulkResponse = Envelope<MarkAttentionReadBulkData>
+
+@Serializable
 data class MarkAttentionReadRequest(
     val app: String,
     val entityId: String,
     val entityType: String,
 )
+
+@Serializable
+data class MarkAttentionUnreadData(
+    val restored: Long,
+)
+
+@Serializable
+data class MarkAttentionUnreadRequest(
+    val eventIds: List<String>,
+)
+
+typealias MarkAttentionUnreadResponse = Envelope<MarkAttentionUnreadData>

@@ -35,8 +35,13 @@ object Routes {
     val decideApproval = RouteSpec("decideApproval", "POST", "/api/approvals/{id}/decide", RouteAuth.BEARER, listOf(200))
     val editApprovalPayload = RouteSpec("editApprovalPayload", "POST", "/api/approvals/{id}/payload", RouteAuth.BEARER, listOf(200))
     val getApprovalResult = RouteSpec("getApprovalResult", "GET", "/api/approvals/{id}/result", RouteAuth.BEARER, listOf(200))
+    val getAssistCapabilities = RouteSpec("getAssistCapabilities", "GET", "/api/assist/capabilities", RouteAuth.BEARER, listOf(200))
+    val cleanDictation = RouteSpec("cleanDictation", "POST", "/api/assist/clean-dictation", RouteAuth.BEARER, listOf(200))
+    val transcribeAudio = RouteSpec("transcribeAudio", "POST", "/api/assist/transcribe", RouteAuth.BEARER, listOf(200))
     val listAttentionItems = RouteSpec("listAttentionItems", "GET", "/api/attention-items", RouteAuth.BEARER, listOf(200))
     val markAttentionRead = RouteSpec("markAttentionRead", "POST", "/api/attention-items/mark-read", RouteAuth.BEARER, listOf(204))
+    val markAttentionReadBulk = RouteSpec("markAttentionReadBulk", "POST", "/api/attention-items/mark-read-bulk", RouteAuth.BEARER, listOf(200))
+    val markAttentionUnread = RouteSpec("markAttentionUnread", "POST", "/api/attention-items/mark-unread", RouteAuth.BEARER, listOf(200))
     val login = RouteSpec("login", "POST", "/api/auth/login", RouteAuth.NONE, listOf(200))
     val logout = RouteSpec("logout", "POST", "/api/auth/logout", RouteAuth.NONE, listOf(200))
     val requestMagicLink = RouteSpec("requestMagicLink", "POST", "/api/auth/magic-link/request", RouteAuth.NONE, listOf(200))
@@ -44,20 +49,54 @@ object Routes {
     val refreshSession = RouteSpec("refreshSession", "POST", "/api/auth/refresh", RouteAuth.NONE, listOf(200))
     val verifyTotp = RouteSpec("verifyTotp", "POST", "/api/auth/totp/verify", RouteAuth.NONE, listOf(200))
     val createWsTicket = RouteSpec("createWsTicket", "POST", "/api/auth/ws-ticket", RouteAuth.BEARER, listOf(200))
+    val fileBugReport = RouteSpec("fileBugReport", "POST", "/api/bug-reports", RouteAuth.BEARER, listOf(200))
+    val listBugReportDrafts = RouteSpec("listBugReportDrafts", "GET", "/api/bug-reports/drafts", RouteAuth.BEARER, listOf(200))
+    val discardBugReportDraft = RouteSpec("discardBugReportDraft", "DELETE", "/api/bug-reports/drafts/{draftId}", RouteAuth.BEARER, listOf(200))
+    val getBugReportDraft = RouteSpec("getBugReportDraft", "GET", "/api/bug-reports/drafts/{draftId}", RouteAuth.BEARER, listOf(200))
+    val sendBugReportDraft = RouteSpec("sendBugReportDraft", "POST", "/api/bug-reports/drafts/{draftId}/send", RouteAuth.BEARER, listOf(200))
+    val previewBugReportForward = RouteSpec("previewBugReportForward", "POST", "/api/bug-reports/forward-preview", RouteAuth.BEARER, listOf(200))
+    val getBugReportForwarding = RouteSpec("getBugReportForwarding", "GET", "/api/bug-reports/forwarding", RouteAuth.BEARER, listOf(200))
     val getClientPolicy = RouteSpec("getClientPolicy", "GET", "/api/client-policy", RouteAuth.NONE, listOf(200))
     val confirmFileUpload = RouteSpec("confirmFileUpload", "POST", "/api/files/confirm", RouteAuth.BEARER, listOf(200))
     val createUploadSession = RouteSpec("createUploadSession", "POST", "/api/files/upload-sessions", RouteAuth.BEARER, listOf(200))
     val requestFileUpload = RouteSpec("requestFileUpload", "POST", "/api/files/upload-url", RouteAuth.BEARER, listOf(200))
     val getFileDownloadUrl = RouteSpec("getFileDownloadUrl", "GET", "/api/files/{id}/download-url", RouteAuth.BEARER, listOf(200))
     val getFileMetadata = RouteSpec("getFileMetadata", "GET", "/api/files/{id}/metadata", RouteAuth.BEARER, listOf(200))
+    val listNodeSessions = RouteSpec("listNodeSessions", "GET", "/api/me/node-sessions", RouteAuth.BEARER, listOf(200))
+    val getNodeSession = RouteSpec("getNodeSession", "GET", "/api/me/node-sessions/{id}", RouteAuth.BEARER, listOf(200))
+    val sendNodeSessionCommand = RouteSpec("sendNodeSessionCommand", "POST", "/api/me/node-sessions/{id}/commands", RouteAuth.BEARER, listOf(201))
+    val listNodeSessionEvents = RouteSpec("listNodeSessionEvents", "GET", "/api/me/node-sessions/{id}/events", RouteAuth.BEARER, listOf(200))
+    val searchMentions = RouteSpec("searchMentions", "GET", "/api/mentions", RouteAuth.BEARER, listOf(200))
+    val listMembers = RouteSpec("listMembers", "GET", "/api/mentions/members", RouteAuth.BEARER, listOf(200))
     val deletePushToken = RouteSpec("deletePushToken", "DELETE", "/api/push/tokens", RouteAuth.BEARER, listOf(204))
     val registerPushToken = RouteSpec("registerPushToken", "POST", "/api/push/tokens", RouteAuth.BEARER, listOf(201))
     val unregisterPushDevice = RouteSpec("unregisterPushDevice", "POST", "/api/push/unregister", RouteAuth.RECEIPT, listOf(204))
+    val listScopeRequests = RouteSpec("listScopeRequests", "GET", "/api/scope-requests", RouteAuth.BEARER, listOf(200))
+    val getScopeRequest = RouteSpec("getScopeRequest", "GET", "/api/scope-requests/{id}", RouteAuth.BEARER, listOf(200))
+    val decideScopeRequest = RouteSpec("decideScopeRequest", "POST", "/api/scope-requests/{id}/decide", RouteAuth.BEARER, listOf(200))
+    val searchAll = RouteSpec("searchAll", "GET", "/api/search", RouteAuth.BEARER, listOf(200))
+    val searchPage = RouteSpec("searchPage", "GET", "/api/search/page", RouteAuth.BEARER, listOf(200))
+    val getSecretRequest = RouteSpec("getSecretRequest", "GET", "/api/secret-requests/{id}", RouteAuth.BEARER, listOf(200))
+    val authorizeSecretRequest = RouteSpec("authorizeSecretRequest", "POST", "/api/secret-requests/{id}/authorize", RouteAuth.BEARER, listOf(200))
+    val cancelSecretRequest = RouteSpec("cancelSecretRequest", "POST", "/api/secret-requests/{id}/cancel", RouteAuth.BEARER, listOf(200))
+    val completeSecretRequest = RouteSpec("completeSecretRequest", "POST", "/api/secret-requests/{id}/complete", RouteAuth.BEARER, listOf(200))
     val listThreads = RouteSpec("listThreads", "GET", "/api/threads", RouteAuth.BEARER, listOf(200))
+    val createThread = RouteSpec("createThread", "POST", "/api/threads", RouteAuth.BEARER, listOf(200))
     val createAgentDm = RouteSpec("createAgentDm", "POST", "/api/threads/dm", RouteAuth.BEARER, listOf(200, 201))
+    val getThreadsUnreadCount = RouteSpec("getThreadsUnreadCount", "GET", "/api/threads/unread-count", RouteAuth.BEARER, listOf(200))
     val getThread = RouteSpec("getThread", "GET", "/api/threads/{threadId}", RouteAuth.BEARER, listOf(200))
     val listThreadMessages = RouteSpec("listThreadMessages", "GET", "/api/threads/{threadId}/messages", RouteAuth.BEARER, listOf(200))
     val postThreadMessage = RouteSpec("postThreadMessage", "POST", "/api/threads/{threadId}/messages", RouteAuth.BEARER, listOf(200))
+    val deleteThreadMessage = RouteSpec("deleteThreadMessage", "DELETE", "/api/threads/{threadId}/messages/{messageId}", RouteAuth.BEARER, listOf(200))
+    val editThreadMessage = RouteSpec("editThreadMessage", "PATCH", "/api/threads/{threadId}/messages/{messageId}", RouteAuth.BEARER, listOf(200))
+    val addMessageReaction = RouteSpec("addMessageReaction", "POST", "/api/threads/{threadId}/messages/{messageId}/reactions", RouteAuth.BEARER, listOf(200))
+    val removeMessageReaction = RouteSpec("removeMessageReaction", "DELETE", "/api/threads/{threadId}/messages/{messageId}/reactions/{emoji}", RouteAuth.BEARER, listOf(200))
+    val listMessageReplies = RouteSpec("listMessageReplies", "GET", "/api/threads/{threadId}/messages/{messageId}/replies", RouteAuth.BEARER, listOf(200))
+    val markRepliesRead = RouteSpec("markRepliesRead", "POST", "/api/threads/{threadId}/messages/{messageId}/replies/read", RouteAuth.BEARER, listOf(200))
+    val addThreadParticipant = RouteSpec("addThreadParticipant", "POST", "/api/threads/{threadId}/participants", RouteAuth.BEARER, listOf(200))
+    val removeThreadParticipant = RouteSpec("removeThreadParticipant", "DELETE", "/api/threads/{threadId}/participants/{userId}", RouteAuth.BEARER, listOf(200))
+    val markThreadRead = RouteSpec("markThreadRead", "PATCH", "/api/threads/{threadId}/read", RouteAuth.BEARER, listOf(200))
+    val updateThreadState = RouteSpec("updateThreadState", "PATCH", "/api/threads/{threadId}/state", RouteAuth.BEARER, listOf(200))
     val getOwnProfile = RouteSpec("getOwnProfile", "GET", "/api/users/me", RouteAuth.BEARER, listOf(200))
 
     val all: List<RouteSpec> = listOf(
@@ -68,8 +107,13 @@ object Routes {
         decideApproval,
         editApprovalPayload,
         getApprovalResult,
+        getAssistCapabilities,
+        cleanDictation,
+        transcribeAudio,
         listAttentionItems,
         markAttentionRead,
+        markAttentionReadBulk,
+        markAttentionUnread,
         login,
         logout,
         requestMagicLink,
@@ -77,20 +121,54 @@ object Routes {
         refreshSession,
         verifyTotp,
         createWsTicket,
+        fileBugReport,
+        listBugReportDrafts,
+        discardBugReportDraft,
+        getBugReportDraft,
+        sendBugReportDraft,
+        previewBugReportForward,
+        getBugReportForwarding,
         getClientPolicy,
         confirmFileUpload,
         createUploadSession,
         requestFileUpload,
         getFileDownloadUrl,
         getFileMetadata,
+        listNodeSessions,
+        getNodeSession,
+        sendNodeSessionCommand,
+        listNodeSessionEvents,
+        searchMentions,
+        listMembers,
         deletePushToken,
         registerPushToken,
         unregisterPushDevice,
+        listScopeRequests,
+        getScopeRequest,
+        decideScopeRequest,
+        searchAll,
+        searchPage,
+        getSecretRequest,
+        authorizeSecretRequest,
+        cancelSecretRequest,
+        completeSecretRequest,
         listThreads,
+        createThread,
         createAgentDm,
+        getThreadsUnreadCount,
         getThread,
         listThreadMessages,
         postThreadMessage,
+        deleteThreadMessage,
+        editThreadMessage,
+        addMessageReaction,
+        removeMessageReaction,
+        listMessageReplies,
+        markRepliesRead,
+        addThreadParticipant,
+        removeThreadParticipant,
+        markThreadRead,
+        updateThreadState,
         getOwnProfile,
     )
 }

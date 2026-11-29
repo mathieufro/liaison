@@ -52,6 +52,7 @@ import {
   knownImapSettings,
 } from "~/modules/secret-requests/approved-settings"
 import { clientCardGuide, type SecretRequestGuide } from "~/modules/secret-requests/guides"
+import { authorizeSecretRequestSchema } from "~/modules/secret-requests/native-contract"
 import {
   cancelSecretRequest,
   completeSecretRequest,
@@ -369,19 +370,7 @@ const START_REFUSALS: Record<OAuthStartRefusedError["code"], string> = {
 const CONNECT_TURNED_OFF =
   "This connection is switched off for the organization. An admin turns it on in the app's settings (Gmail: Settings > Mail), or asks the agent to."
 
-const authorizeBody = z
-  .object({
-    /** Shopify: the store's domain, typed on the card. */
-    shop: z.string().trim().min(1).max(255).optional(),
-    /** How the card opened the consent: its popup, or this tab when the popup was blocked. */
-    display: z.enum(["popup", "tab"]).default("popup"),
-    // A desktop or mobile shell's own binding (shell-connect.ts), checked there.
-    client: z.string().optional(),
-    code_challenge: z.string().optional(),
-    code_challenge_method: z.string().optional(),
-    state: z.string().optional(),
-  })
-  .strict()
+const authorizeBody = authorizeSecretRequestSchema
 
 async function visibleRow(c: Context<AppEnv>, id: string): Promise<SecretRequest> {
   const row = await withRequestRls(c, (tx) => getSecretRequest(tx, id))

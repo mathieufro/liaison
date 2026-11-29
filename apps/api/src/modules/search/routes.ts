@@ -6,6 +6,8 @@ import { markOwnDependencyDown } from "~/lib/own-dependency-down"
 import { success } from "~/lib/response"
 import { zValidator } from "~/lib/validate"
 import { isSearchReady } from "~/modules/search/drift"
+// The native apps' contract for these routes.
+import "~/modules/search/native-contract"
 import {
   globalSearch,
   MeiliUnavailableError,

@@ -27,6 +27,8 @@ import { requireScope } from "~/middleware/require-scope"
 import { assertUnrestrictedSession } from "~/modules/auth/session-ceiling"
 import { NODE_CREDENTIAL_HEADER } from "~/modules/nodes/credentials"
 import { submitCommand } from "./commands"
+// The native apps' contract for these routes.
+import "./native-contract"
 
 export const meNodeSessionCommandRoutes = new Hono<AppEnv>()
 

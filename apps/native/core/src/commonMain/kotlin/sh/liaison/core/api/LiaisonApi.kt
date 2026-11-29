@@ -18,6 +18,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.URLBuilder
+import io.ktor.http.content.ByteArrayContent
 import io.ktor.http.content.TextContent
 import io.ktor.http.encodeURLPathPart
 import io.ktor.http.takeFrom
@@ -36,41 +37,85 @@ import kotlinx.serialization.json.encodeToJsonElement
 import sh.liaison.core.auth.AuthStore
 import sh.liaison.core.auth.RefreshOutcome
 import sh.liaison.core.auth.Refresher
+import sh.liaison.core.contract.AddMessageReactionRequest
+import sh.liaison.core.contract.AddMessageReactionResponse
+import sh.liaison.core.contract.AddThreadParticipantRequest
+import sh.liaison.core.contract.AddThreadParticipantResponse
+import sh.liaison.core.contract.AuthorizeSecretRequestRequest
+import sh.liaison.core.contract.AuthorizeSecretRequestResponse
+import sh.liaison.core.contract.CancelSecretRequestResponse
+import sh.liaison.core.contract.CleanDictationRequest
+import sh.liaison.core.contract.CleanDictationResponse
+import sh.liaison.core.contract.CompleteSecretRequestResponse
 import sh.liaison.core.contract.ConfirmFileUploadData
 import sh.liaison.core.contract.ConfirmFileUploadRequest
 import sh.liaison.core.contract.ContractJson
 import sh.liaison.core.contract.CreateAgentDmData
 import sh.liaison.core.contract.CreateAgentDmRequest
+import sh.liaison.core.contract.CreateThreadRequest
+import sh.liaison.core.contract.CreateThreadResponse
 import sh.liaison.core.contract.CreateUploadSessionData
 import sh.liaison.core.contract.CreateUploadSessionRequest
 import sh.liaison.core.contract.CreateWsTicketData
 import sh.liaison.core.contract.DecideApprovalData
 import sh.liaison.core.contract.DecideApprovalRequest
+import sh.liaison.core.contract.DecideScopeRequestRequest
+import sh.liaison.core.contract.DecideScopeRequestResponse
 import sh.liaison.core.contract.DeletePushTokenRequest
+import sh.liaison.core.contract.DeleteThreadMessageResponse
+import sh.liaison.core.contract.DiscardBugReportDraftResponse
 import sh.liaison.core.contract.EditApprovalPayloadData
 import sh.liaison.core.contract.EditApprovalPayloadRequest
+import sh.liaison.core.contract.EditThreadMessageRequest
+import sh.liaison.core.contract.EditThreadMessageResponse
 import sh.liaison.core.contract.Envelope
 import sh.liaison.core.contract.ErrorEnvelope
+import sh.liaison.core.contract.FileBugReportRequest
+import sh.liaison.core.contract.FileBugReportResponse
 import sh.liaison.core.contract.GetApprovalResultData
+import sh.liaison.core.contract.GetAssistCapabilitiesResponse
+import sh.liaison.core.contract.GetBugReportDraftResponse
+import sh.liaison.core.contract.GetBugReportForwardingResponse
 import sh.liaison.core.contract.GetClientPolicyData
 import sh.liaison.core.contract.GetFileDownloadUrlData
 import sh.liaison.core.contract.GetFileMetadataData
+import sh.liaison.core.contract.GetNodeSessionResponse
 import sh.liaison.core.contract.GetOwnProfileData
+import sh.liaison.core.contract.GetScopeRequestResponse
+import sh.liaison.core.contract.GetSecretRequestResponse
 import sh.liaison.core.contract.GetThreadData
+import sh.liaison.core.contract.GetThreadsUnreadCountResponse
 import sh.liaison.core.contract.ListApprovalsDataItem
 import sh.liaison.core.contract.ListAttentionItemsData
+import sh.liaison.core.contract.ListBugReportDraftsResponse
+import sh.liaison.core.contract.ListMembersResponse
+import sh.liaison.core.contract.ListMessageRepliesResponse
+import sh.liaison.core.contract.ListNodeSessionEventsResponse
+import sh.liaison.core.contract.ListNodeSessionsResponse
+import sh.liaison.core.contract.ListScopeRequestsResponse
 import sh.liaison.core.contract.ListThreadMessagesResponse
 import sh.liaison.core.contract.ListThreadsResponse
 import sh.liaison.core.contract.LoginRequest
 import sh.liaison.core.contract.LogoutData
 import sh.liaison.core.contract.LogoutRequest
+import sh.liaison.core.contract.MarkAttentionReadBulkRequest
+import sh.liaison.core.contract.MarkAttentionReadBulkResponse
 import sh.liaison.core.contract.MarkAttentionReadRequest
+import sh.liaison.core.contract.MarkAttentionUnreadRequest
+import sh.liaison.core.contract.MarkAttentionUnreadResponse
+import sh.liaison.core.contract.MarkRepliesReadResponse
+import sh.liaison.core.contract.MarkThreadReadRequest
+import sh.liaison.core.contract.MarkThreadReadResponse
 import sh.liaison.core.contract.PostThreadMessageData
 import sh.liaison.core.contract.PostThreadMessageRequest
+import sh.liaison.core.contract.PreviewBugReportForwardRequest
+import sh.liaison.core.contract.PreviewBugReportForwardResponse
 import sh.liaison.core.contract.RefreshSessionData
 import sh.liaison.core.contract.RefreshSessionRequest
 import sh.liaison.core.contract.RegisterPushTokenData
 import sh.liaison.core.contract.RegisterPushTokenRequest
+import sh.liaison.core.contract.RemoveMessageReactionResponse
+import sh.liaison.core.contract.RemoveThreadParticipantResponse
 import sh.liaison.core.contract.RequestFileUploadData
 import sh.liaison.core.contract.RequestFileUploadRequest
 import sh.liaison.core.contract.RequestMagicLinkData
@@ -78,6 +123,16 @@ import sh.liaison.core.contract.RequestMagicLinkRequest
 import sh.liaison.core.contract.RouteAuth
 import sh.liaison.core.contract.RouteSpec
 import sh.liaison.core.contract.Routes
+import sh.liaison.core.contract.SearchAllResponse
+import sh.liaison.core.contract.SearchMentionsResponse
+import sh.liaison.core.contract.SearchPageResponse
+import sh.liaison.core.contract.SendBugReportDraftRequest
+import sh.liaison.core.contract.SendBugReportDraftResponse
+import sh.liaison.core.contract.SendNodeSessionCommandRequest
+import sh.liaison.core.contract.SendNodeSessionCommandResponse
+import sh.liaison.core.contract.TranscribeAudioResponse
+import sh.liaison.core.contract.UpdateThreadStateRequest
+import sh.liaison.core.contract.UpdateThreadStateResponse
 import sh.liaison.core.contract.VerifyMagicLinkRequest
 import sh.liaison.core.contract.VerifyTotpRequest
 import sh.liaison.core.log.LogLevel
@@ -267,7 +322,7 @@ class LiaisonApi(
                 logger.log(LogLevel.DEBUG, "→ ${route.method} ${route.path}", traceId)
                 val retry = try {
                     http.prepareRequest(url) {
-                        build(route, bearer, null, traceId)
+                        build(route, bearer, null, null, traceId)
                         header(HttpHeaders.Accept, "text/event-stream")
                         timeout {
                             requestTimeoutMillis = HttpTimeoutInfinite
@@ -374,6 +429,327 @@ class LiaisonApi(
         send(Routes.unregisterPushDevice, receipt = receiptCredential, traceId = traceId)
     }
 
+    // ---- conversations: threads, messages, people (P3) -----------------------------
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun createThread(
+        body: CreateThreadRequest,
+        traceId: String = TraceId.next(),
+    ): CreateThreadResponse =
+        decode(send(Routes.createThread, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getThreadsUnreadCount(
+        traceId: String = TraceId.next(),
+    ): GetThreadsUnreadCountResponse =
+        decode(send(Routes.getThreadsUnreadCount, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun editThreadMessage(
+        threadId: String,
+        messageId: String,
+        body: EditThreadMessageRequest,
+        traceId: String = TraceId.next(),
+    ): EditThreadMessageResponse =
+        decode(send(Routes.editThreadMessage, path = mapOf("threadId" to threadId, "messageId" to messageId), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun deleteThreadMessage(
+        threadId: String,
+        messageId: String,
+        traceId: String = TraceId.next(),
+    ): DeleteThreadMessageResponse =
+        decode(send(Routes.deleteThreadMessage, path = mapOf("threadId" to threadId, "messageId" to messageId), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun addMessageReaction(
+        threadId: String,
+        messageId: String,
+        body: AddMessageReactionRequest,
+        traceId: String = TraceId.next(),
+    ): AddMessageReactionResponse =
+        decode(send(Routes.addMessageReaction, path = mapOf("threadId" to threadId, "messageId" to messageId), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun removeMessageReaction(
+        threadId: String,
+        messageId: String,
+        emoji: String,
+        traceId: String = TraceId.next(),
+    ): RemoveMessageReactionResponse =
+        decode(send(Routes.removeMessageReaction, path = mapOf("threadId" to threadId, "messageId" to messageId, "emoji" to emoji), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listMessageReplies(
+        threadId: String,
+        messageId: String,
+        limit: Int? = null,
+        before: String? = null,
+        after: String? = null,
+        traceId: String = TraceId.next(),
+    ): ListMessageRepliesResponse =
+        decode(send(Routes.listMessageReplies, path = mapOf("threadId" to threadId, "messageId" to messageId), query = query("limit" to limit, "before" to before, "after" to after), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun markRepliesRead(
+        threadId: String,
+        messageId: String,
+        traceId: String = TraceId.next(),
+    ): MarkRepliesReadResponse =
+        decode(send(Routes.markRepliesRead, path = mapOf("threadId" to threadId, "messageId" to messageId), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun addThreadParticipant(
+        threadId: String,
+        body: AddThreadParticipantRequest,
+        traceId: String = TraceId.next(),
+    ): AddThreadParticipantResponse =
+        decode(send(Routes.addThreadParticipant, path = mapOf("threadId" to threadId), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun removeThreadParticipant(
+        threadId: String,
+        userId: String,
+        traceId: String = TraceId.next(),
+    ): RemoveThreadParticipantResponse =
+        decode(send(Routes.removeThreadParticipant, path = mapOf("threadId" to threadId, "userId" to userId), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun markThreadRead(
+        threadId: String,
+        body: MarkThreadReadRequest,
+        traceId: String = TraceId.next(),
+    ): MarkThreadReadResponse =
+        decode(send(Routes.markThreadRead, path = mapOf("threadId" to threadId), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun updateThreadState(
+        threadId: String,
+        body: UpdateThreadStateRequest,
+        traceId: String = TraceId.next(),
+    ): UpdateThreadStateResponse =
+        decode(send(Routes.updateThreadState, path = mapOf("threadId" to threadId), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun searchMentions(
+        q: String,
+        type: String? = null,
+        limit: Int? = null,
+        traceId: String = TraceId.next(),
+    ): SearchMentionsResponse =
+        decode(send(Routes.searchMentions, query = query("q" to q, "type" to type, "limit" to limit), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listMembers(
+        q: String? = null,
+        limit: Int? = null,
+        traceId: String = TraceId.next(),
+    ): ListMembersResponse =
+        decode(send(Routes.listMembers, query = query("q" to q, "limit" to limit), traceId = traceId))
+
+    // ---- search ------------------------------------------------------------------------
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun searchAll(
+        q: String,
+        limit: Int? = null,
+        traceId: String = TraceId.next(),
+    ): SearchAllResponse =
+        decode(send(Routes.searchAll, query = query("q" to q, "limit" to limit), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun searchPage(
+        q: String,
+        limit: Int? = null,
+        offset: Int? = null,
+        app: String? = null,
+        entityType: String? = null,
+        traceId: String = TraceId.next(),
+    ): SearchPageResponse =
+        decode(send(Routes.searchPage, query = query("q" to q, "limit" to limit, "offset" to offset, "app" to app, "entityType" to entityType), traceId = traceId))
+
+    // ---- attention (bulk) --------------------------------------------------------------
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun markAttentionReadBulk(
+        body: MarkAttentionReadBulkRequest,
+        traceId: String = TraceId.next(),
+    ): MarkAttentionReadBulkResponse =
+        decode(send(Routes.markAttentionReadBulk, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun markAttentionUnread(
+        body: MarkAttentionUnreadRequest,
+        traceId: String = TraceId.next(),
+    ): MarkAttentionUnreadResponse =
+        decode(send(Routes.markAttentionUnread, body = encode(body), traceId = traceId))
+
+    // ---- sessions on the owner's computers ----------------------------------------------
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listNodeSessions(
+        group: String,
+        cursor: String? = null,
+        traceId: String = TraceId.next(),
+    ): ListNodeSessionsResponse =
+        decode(send(Routes.listNodeSessions, query = query("group" to group, "v" to "2", "cursor" to cursor), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getNodeSession(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): GetNodeSessionResponse =
+        decode(send(Routes.getNodeSession, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listNodeSessionEvents(
+        id: String,
+        after: Int? = null,
+        before: Int? = null,
+        limit: Int? = null,
+        scope: String? = null,
+        parent: String? = null,
+        traceId: String = TraceId.next(),
+    ): ListNodeSessionEventsResponse =
+        decode(send(Routes.listNodeSessionEvents, path = mapOf("id" to id), query = query("after" to after, "before" to before, "limit" to limit, "scope" to scope, "parent" to parent), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun sendNodeSessionCommand(
+        id: String,
+        body: SendNodeSessionCommandRequest,
+        traceId: String = TraceId.next(),
+    ): SendNodeSessionCommandResponse =
+        decode(send(Routes.sendNodeSessionCommand, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    // ---- bug reports ---------------------------------------------------------------------
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun fileBugReport(
+        body: FileBugReportRequest,
+        traceId: String = TraceId.next(),
+    ): FileBugReportResponse =
+        decode(send(Routes.fileBugReport, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getBugReportForwarding(
+        traceId: String = TraceId.next(),
+    ): GetBugReportForwardingResponse =
+        decode(send(Routes.getBugReportForwarding, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun previewBugReportForward(
+        body: PreviewBugReportForwardRequest,
+        traceId: String = TraceId.next(),
+    ): PreviewBugReportForwardResponse =
+        decode(send(Routes.previewBugReportForward, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listBugReportDrafts(
+        traceId: String = TraceId.next(),
+    ): ListBugReportDraftsResponse =
+        decode(send(Routes.listBugReportDrafts, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getBugReportDraft(
+        draftId: String,
+        traceId: String = TraceId.next(),
+    ): GetBugReportDraftResponse =
+        decode(send(Routes.getBugReportDraft, path = mapOf("draftId" to draftId), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun discardBugReportDraft(
+        draftId: String,
+        traceId: String = TraceId.next(),
+    ): DiscardBugReportDraftResponse =
+        decode(send(Routes.discardBugReportDraft, path = mapOf("draftId" to draftId), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun sendBugReportDraft(
+        draftId: String,
+        body: SendBugReportDraftRequest,
+        traceId: String = TraceId.next(),
+    ): SendBugReportDraftResponse =
+        decode(send(Routes.sendBugReportDraft, path = mapOf("draftId" to draftId), body = encode(body), traceId = traceId))
+
+    // ---- dictation -----------------------------------------------------------------------
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getAssistCapabilities(
+        traceId: String = TraceId.next(),
+    ): GetAssistCapabilitiesResponse =
+        decode(send(Routes.getAssistCapabilities, traceId = traceId))
+
+    /** One recording: [audio] is the file itself, [contentType] one of the accepted audio types (audio/mp4, ...). */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun transcribeAudio(
+        audio: ByteArray,
+        contentType: String,
+        clean: Boolean? = null,
+        language: String? = null,
+        traceId: String = TraceId.next(),
+    ): TranscribeAudioResponse =
+        decode(send(Routes.transcribeAudio, query = query("clean" to clean, "language" to language), bytes = audio to contentType, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun cleanDictation(
+        body: CleanDictationRequest,
+        traceId: String = TraceId.next(),
+    ): CleanDictationResponse =
+        decode(send(Routes.cleanDictation, body = encode(body), traceId = traceId))
+
+    // ---- access and secret request cards ------------------------------------------------
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listScopeRequests(
+        status: String? = null,
+        traceId: String = TraceId.next(),
+    ): ListScopeRequestsResponse =
+        decode(send(Routes.listScopeRequests, query = query("status" to status), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getScopeRequest(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): GetScopeRequestResponse =
+        decode(send(Routes.getScopeRequest, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun decideScopeRequest(
+        id: String,
+        body: DecideScopeRequestRequest,
+        traceId: String = TraceId.next(),
+    ): DecideScopeRequestResponse =
+        decode(send(Routes.decideScopeRequest, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getSecretRequest(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): GetSecretRequestResponse =
+        decode(send(Routes.getSecretRequest, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun completeSecretRequest(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): CompleteSecretRequestResponse =
+        decode(send(Routes.completeSecretRequest, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun authorizeSecretRequest(
+        id: String,
+        body: AuthorizeSecretRequestRequest,
+        traceId: String = TraceId.next(),
+    ): AuthorizeSecretRequestResponse =
+        decode(send(Routes.authorizeSecretRequest, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun cancelSecretRequest(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): CancelSecretRequestResponse =
+        decode(send(Routes.cancelSecretRequest, path = mapOf("id" to id), traceId = traceId))
+
     // ---- realtime (S16) ----------------------------------------------------------------
 
     /**
@@ -427,6 +803,7 @@ class LiaisonApi(
         path: Map<String, String> = emptyMap(),
         query: List<Pair<String, String>> = emptyList(),
         body: JsonElement? = null,
+        bytes: Pair<ByteArray, String>? = null,
         receipt: String? = null,
         traceId: String,
     ): Answer {
@@ -444,7 +821,7 @@ class LiaisonApi(
             logger.log(LogLevel.DEBUG, "→ ${route.method} ${route.path}", traceId)
             val response: HttpResponse =
                 try {
-                    http.request(url) { build(route, bearer, body, traceId) }
+                    http.request(url) { build(route, bearer, body, bytes, traceId) }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Throwable) {
@@ -485,12 +862,20 @@ class LiaisonApi(
         throw ApiError.Http(status, envelope?.code, message, traceId)
     }
 
-    private fun HttpRequestBuilder.build(route: RouteSpec, bearer: String?, body: JsonElement?, traceId: String) {
+    private fun HttpRequestBuilder.build(
+        route: RouteSpec,
+        bearer: String?,
+        body: JsonElement?,
+        bytes: Pair<ByteArray, String>?,
+        traceId: String,
+    ) {
         method = HttpMethod.parse(route.method)
         for ((name, value) in nativeHeaders(traceId)) header(name, value)
         header(HttpHeaders.Accept, "application/json")
         if (bearer != null) header(HttpHeaders.Authorization, "Bearer $bearer")
         if (body != null) setBody(TextContent(ContractJson.encodeToString(JsonElement.serializer(), body), ContentType.Application.Json))
+        // A route whose body is a file (dictation audio): the bytes with their own type.
+        if (bytes != null) setBody(ByteArrayContent(bytes.first, ContentType.parse(bytes.second)))
     }
 
     private fun url(route: RouteSpec, path: Map<String, String>, query: List<Pair<String, String>>): String {
