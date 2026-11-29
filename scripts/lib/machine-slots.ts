@@ -35,7 +35,14 @@
 //   - each record carries its pid AND that process's start time, so a pid the
 //     system reused after the holder died (or after a reboot) reads as free;
 //   - a slot leased to an ANCESTOR process covers its descendants: a CI job
-//     whose runner leased a slot for the whole job runs its steps inside it.
+//     whose runner leased a slot for the whole job runs its steps inside it;
+//   - a named exclusive lock, "native", for native builds (xcodebuild, Gradle,
+//     an iOS simulator, an Android emulator): one at a time machine-wide, since
+//     two of them exhaust a 16 GB machine's memory on their own. It is taken IN
+//     ADDITION to a slot (`with-test-lock.ts --slot-only --native`), native lock
+//     first, so a job waiting on the native lock holds no slot meanwhile. Same
+//     FIFO tickets, same stale-holder recovery; no load or memory gate of its
+//     own (the slot taken after it has them).
 //
 // This file uses node builtins only: scripts/slots.ts and this file can be
 // copied out of a checkout (a CI runner's job hook does) and still run.
@@ -45,6 +52,8 @@
 //   ticket-<ms>-<pid>.wait    a heavy waiter, in arrival order
 //   light-<i>.lock            a held light slot
 //   light-ticket-<ms>-<pid>.wait  a light waiter
+//   native-0.lock             the held native build lock
+//   native-ticket-<ms>-<pid>.wait  a native lock waiter
 // The old exclusive lock (<tmpdir>/liaison-test.lock) is read, never written:
 // a live holder there counts as one occupied slot.
 
@@ -127,15 +136,24 @@ export const DEFAULT_STARVE_SEC = 600
 /**
  * heavy: test suites and files, full typechecks, builds, Playwright.
  * light: tsgo, Biome and other jobs of about a minute that need no database.
+ * native: the exclusive native build lock (one holder), taken beside a slot.
  */
-export type Lane = "heavy" | "light"
+export type Lane = "heavy" | "light" | "native"
+/** The slot lanes: a job holds a slot in one of them. The native lock is not one. */
 export const LANES: readonly Lane[] = ["heavy", "light"]
 
 /** The file name prefixes of a lane's slots and tickets. */
 export function laneFiles(lane: Lane): { slot: string; ticket: string } {
-  return lane === "light"
-    ? { slot: "light-", ticket: "light-ticket-" }
-    : { slot: "slot-", ticket: "ticket-" }
+  if (lane === "light") return { slot: "light-", ticket: "light-ticket-" }
+  if (lane === "native") return { slot: "native-", ticket: "native-ticket-" }
+  return { slot: "slot-", ticket: "ticket-" }
+}
+
+/** How a lane's held capacity reads in waiting and timeout messages. */
+function laneHeldText(lane: Lane, free: number, slots: number): string {
+  if (lane === "native") return free === 0 ? "native build lock held" : "native build lock free"
+  const kind = lane === "light" ? "light slots" : "slots"
+  return free === 0 ? `all ${slots} ${kind} held` : `${free} of ${slots} ${kind} free`
 }
 /** A load at or above this idle share is I/O wait (indexing, disk), not CPU work: it does not hold a job back. */
 export const DEFAULT_MIN_IDLE_PCT = 25
@@ -161,6 +179,7 @@ export function lightSlotCount(env: NodeJS.ProcessEnv = process.env): number {
 }
 
 export function laneSlotCount(lane: Lane, env: NodeJS.ProcessEnv = process.env): number {
+  if (lane === "native") return 1
   return lane === "light" ? lightSlotCount(env) : slotCount(env)
 }
 
@@ -829,6 +848,8 @@ export function describeSlots(
       (h) => `${lane === "light" ? "light slot" : "slot"} ${h.slot}: ${describeHolder(h.record)}`,
     ),
   )
+  for (const h of liveHolders(env, probe, "native"))
+    lines.push(`native build lock: ${describeHolder(h.record)}`)
   const legacy = readRecord(legacyLockPath(env))
   if (legacy && holderAlive(legacy, probe))
     lines.push(`legacy exclusive lock: ${describeHolder(legacy)}`)
@@ -905,6 +926,16 @@ export function formatStatus(
   lightWaiters.forEach((w, i) => {
     out.push(`    ${i + 1}. ${line(w.record, now)}`)
   })
+  const native = liveHolders(env, probe, "native")[0]
+  out.push(
+    `native build lock (xcodebuild, Gradle, simulator, emulator; one at a time): ${native ? "held" : "free"}`,
+  )
+  if (native) out.push(`  native: ${line(native.record, now)}`)
+  const nativeWaiters = liveWaiters(env, probe, undefined, "native")
+  out.push(nativeWaiters.length === 0 ? "  waiting: none" : `  waiting (served in this order):`)
+  nativeWaiters.forEach((w, i) => {
+    out.push(`    ${i + 1}. ${line(w.record, now)}`)
+  })
   return out.join("\n")
 }
 
@@ -947,7 +978,8 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
   const minIdle = minIdlePct(env)
   const minFree = minFreeMb(env, opts.platform)
   const maxSwap = maxSwapMb(env, opts.platform)
-  const memGated = minFree > 0 || maxSwap > 0
+  // The native lock has no memory gate of its own: the slot taken after it does.
+  const memGated = lane !== "native" && (minFree > 0 || maxSwap > 0)
   const memory = opts.memory ?? memorySampler(() => readMemory(opts.platform))
   let memUnreadableLogged = false
   cpuIdle()
@@ -966,10 +998,11 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
   if (opts.pid === undefined) {
     const above = new Set(probe.ancestors())
     if (above.size > 0) {
-      // Either lane: a tsgo step inside a suite's tree is inside that suite's slot.
-      const covering = LANES.flatMap((l) => liveHolders(env, probe, l)).find((h) =>
-        above.has(h.record.pid),
-      )
+      // Either slot lane: a tsgo step inside a suite's tree is inside that suite's slot.
+      // The native lock covers only a nested native acquire, never a slot.
+      const covering = (lane === "native" ? [lane] : LANES)
+        .flatMap((l) => liveHolders(env, probe, l))
+        .find((h) => above.has(h.record.pid))
       if (covering) {
         return {
           path: null,
@@ -1076,7 +1109,7 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
       const why =
         decision.reasons.length > 0
           ? decision.reasons.join("; ")
-          : `${free.length === 0 ? `all ${slots} ${lane === "light" ? "light " : ""}slots held` : `${free.length} of ${slots} ${lane === "light" ? "light " : ""}slots free`}${position > 0 ? `, ${position} waiter(s) ahead` : ""}`
+          : `${laneHeldText(lane, free.length, slots)}${position > 0 ? `, ${position} waiter(s) ahead` : ""}`
       if (waited >= waitMs) {
         throw new Error(
           `machine slots: no slot after ${Math.round(waited / 1000)}s (${why}). Held by:\n  ${holders.join("\n  ") || "nobody"}\nSee \`bun run slots\`. Wait, or set TEST_LOCK_SKIP=1 only if you are certain the holders are not running.`,
@@ -1095,6 +1128,15 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
     dropTicket()
     if (install) process.off("exit", onExit)
   }
+}
+
+/**
+ * Waits for the machine-wide native build lock (one holder: xcodebuild, Gradle,
+ * a simulator or an emulator), FIFO, with the slots' stale-holder recovery. It
+ * holds no slot: take one after it (with-test-lock.ts --slot-only --native does).
+ */
+export function acquireNativeLock(opts: Omit<AcquireOptions, "lane">): Promise<TestLock> {
+  return acquireSlot({ ...opts, lane: "native" })
 }
 
 /**
@@ -1129,7 +1171,7 @@ export function releaseHeldBy(pid: number, env: NodeJS.ProcessEnv = process.env)
   let n = 0
   for (const name of names) {
     if (
-      !/^(slot-\d+\.lock|ticket-\d+-\d+\.wait|light-\d+\.lock|light-ticket-\d+-\d+\.wait)$/.test(
+      !/^(slot-\d+\.lock|ticket-\d+-\d+\.wait|light-\d+\.lock|light-ticket-\d+-\d+\.wait|native-\d+\.lock|native-ticket-\d+-\d+\.wait)$/.test(
         name,
       )
     )

@@ -4,6 +4,7 @@
 // `bun run scripts/with-test-lock.ts -- <command> [args...]`
 // `bun run scripts/with-test-lock.ts --slot-only -- <command> [args...]`
 // `bun run scripts/with-test-lock.ts --light -- <command> [args...]`
+// `bun run scripts/with-test-lock.ts --slot-only --native -- <command> [args...]`
 //
 // The one wrapper for heavy work on a shared machine. --slot-only holds a
 // machine-wide slot (scripts/lib/machine-slots.ts) and nothing else: a
@@ -11,7 +12,9 @@
 // It queues in the heavy lane, except a tsgo or Biome command, which goes to
 // the light lane (its own slots and queue, no load gate) so a one-minute check
 // never waits behind hour-long suites. --light asks for the light lane for any
-// other job of about a minute that needs no database.
+// other job of about a minute that needs no database. --native also takes the
+// machine-wide native build lock (one xcodebuild, Gradle, simulator or emulator
+// job at a time), before the slot, and holds both for the job.
 //
 // Without it, runs one command while holding a machine-wide test slot, inside this
 // checkout's run namespace (its own database, Redis/Meili prefixes and port
@@ -31,7 +34,7 @@ import {
   namespaceForCheckout,
   resolveTestCoordinates,
 } from "../packages/test-helpers/src/test-namespace"
-import { isLightCommand } from "./lib/machine-slots"
+import { acquireNativeLock, isLightCommand } from "./lib/machine-slots"
 import { computeMemBudget, formatMemBudget } from "./lib/mem-budget"
 import { resolveTestRedisPrefix } from "./lib/redis-prefix"
 import {
@@ -46,15 +49,28 @@ import { prepareNamespaceDb } from "./lib/test-template"
 const ROOT = path.resolve(import.meta.dir, "..")
 
 const rawArgv = process.argv.slice(2)
-const light = rawArgv[0] === "--light"
-const slotOnly = rawArgv[0] === "--slot-only" || light
-const argv = slotOnly ? rawArgv.slice(1) : rawArgv
-const cmd = argv[0] === "--" ? argv.slice(1) : argv
+const flags = new Set<string>()
+let rest = rawArgv
+while (rest[0] === "--slot-only" || rest[0] === "--light" || rest[0] === "--native") {
+  flags.add(rest[0])
+  rest = rest.slice(1)
+}
+const light = flags.has("--light")
+const slotOnly = flags.has("--slot-only") || light
+const native = flags.has("--native")
+const cmd = rest[0] === "--" ? rest.slice(1) : rest
 if (cmd.length === 0) {
   console.error(
-    "Usage: bun run scripts/with-test-lock.ts [--slot-only | --light] -- <command> [args...]",
+    "Usage: bun run scripts/with-test-lock.ts [--slot-only | --light] [--native] -- <command> [args...]",
   )
   process.exit(2)
+}
+
+// The native lock goes first: a job waiting its turn for it holds no slot.
+// A parent that holds it says so with LIAISON_NATIVE_LOCK_HELD=1.
+if (native && process.env.LIAISON_NATIVE_LOCK_HELD !== "1") {
+  await acquireNativeLock({ cmd: cmd.join(" ") })
+  process.env.LIAISON_NATIVE_LOCK_HELD = "1"
 }
 
 async function runChild(env: Record<string, string | undefined>): Promise<never> {

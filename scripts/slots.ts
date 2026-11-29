@@ -78,6 +78,10 @@ if (verb === "status") {
           lightWaiters: liveWaiters(process.env, realProbe, undefined, "light").map(
             (w) => w.record,
           ),
+          nativeHolder: liveHolders(process.env, realProbe, "native")[0]?.record ?? null,
+          nativeWaiters: liveWaiters(process.env, realProbe, undefined, "native").map(
+            (w) => w.record,
+          ),
           at: new Date(now).toISOString(),
         },
         null,

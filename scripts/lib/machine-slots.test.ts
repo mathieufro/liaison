@@ -5,13 +5,16 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import {
+  acquireNativeLock,
   acquireSlot,
+  describeSlots,
   formatStatus,
   type GateInput,
   gateDecision,
   isDeadProcessState,
   isLightCommand,
   lightSlotCount,
+  liveHolders,
   liveWaiters,
   type MemorySample,
   maxLoad,
@@ -878,3 +881,166 @@ describe("light lane", () => {
     releaseHeldBy(77, env)
   })
 })
+
+describe("native build lock", () => {
+  it("a second --native holder waits until the first releases, then takes it", async () => {
+    const env = freshEnv()
+    const procs = fakeProcs({ 1: "s1", 2: "s2" })
+    const first = await acquireNativeLock({
+      cmd: "xcodebuild test",
+      env,
+      pid: 1,
+      probe: procs.probe,
+      ...quiet,
+    })
+    expect(path.basename(first.path as string)).toBe("native-0.lock")
+    let tick = 0
+    const clock = fakeClock(() => {
+      tick++
+      if (tick === 3) first.release()
+    })
+    let got = false
+    const second = acquireNativeLock({
+      cmd: "./gradlew test",
+      env,
+      pid: 2,
+      probe: procs.probe,
+      now: clock.now,
+      sleep: clock.sleep,
+      ...quiet,
+    }).then((l) => {
+      got = true
+      return l
+    })
+    await new Promise((r) => setImmediate(r))
+    expect(got).toBe(false)
+    expect(liveWaiters(env, procs.probe, undefined, "native").map((w) => w.record.pid)).toEqual([2])
+    const lock = await second
+    expect(tick).toBeGreaterThanOrEqual(3)
+    expect(lock.slot).toBe(0)
+    expect(liveHolders(env, procs.probe, "native").map((h) => h.record.pid)).toEqual([2])
+    lock.release()
+  })
+
+  it("is exclusive: a second holder times out naming the native lock", async () => {
+    const env = freshEnv({ TEST_LOCK_WAIT_SEC: "0", LIAISON_TEST_SLOTS: "4" })
+    const procs = fakeProcs({ 1: "s1", 2: "s2" })
+    const a = await acquireNativeLock({ cmd: "a", env, pid: 1, probe: procs.probe, ...quiet })
+    await expect(
+      acquireNativeLock({ cmd: "b", env, pid: 2, probe: procs.probe, ...quiet }),
+    ).rejects.toThrow(/native build lock held/)
+    a.release()
+  })
+
+  it("a dead holder frees the lock, and a reused pid reads as free", async () => {
+    const env = freshEnv({ TEST_LOCK_WAIT_SEC: "0" })
+    const procs = fakeProcs({ 1: "s1", 2: "s2", 3: "s3" })
+    await acquireNativeLock({ cmd: "a", env, pid: 1, probe: procs.probe, ...quiet })
+    procs.table.delete(1)
+    const b = await acquireNativeLock({ cmd: "b", env, pid: 2, probe: procs.probe, ...quiet })
+    expect(b.slot).toBe(0)
+    procs.table.set(2, "reused")
+    const c = await acquireNativeLock({ cmd: "c", env, pid: 3, probe: procs.probe, ...quiet })
+    expect(readOwner(env)).toBe(3)
+    c.release()
+  })
+
+  it("takes no machine slot: both heavy slots stay free while it is held", async () => {
+    const env = freshEnv({ TEST_LOCK_WAIT_SEC: "0" })
+    const procs = fakeProcs({ 1: "s1", 2: "s2", 3: "s3" })
+    const n = await acquireNativeLock({
+      cmd: "xcodebuild",
+      env,
+      pid: 1,
+      probe: procs.probe,
+      ...quiet,
+    })
+    const h1 = await acquireSlot({ cmd: "h1", env, pid: 2, probe: procs.probe, ...quiet })
+    const h2 = await acquireSlot({ cmd: "h2", env, pid: 3, probe: procs.probe, ...quiet })
+    expect([h1.slot, h2.slot]).toEqual([0, 1])
+    expect(liveHolders(env, procs.probe).map((h) => h.record.pid)).toEqual([2, 3])
+    n.release()
+    h1.release()
+    h2.release()
+  })
+
+  it("the non-native path is unchanged: a native holder neither covers nor blocks a slot acquire", async () => {
+    const env = freshEnv({ TEST_LOCK_WAIT_SEC: "0", LIAISON_TEST_SLOTS: "1" })
+    const parent = fakeProcs({ 77: "s77" })
+    await acquireNativeLock({ cmd: "gradle", env, pid: 77, probe: parent.probe, ...quiet })
+    const child = fakeProcs({ 77: "s77" }, [77])
+    const lock = await acquireSlot({ cmd: "child", env, probe: child.probe, ...quiet })
+    expect(lock.inherited).toBe(false)
+    expect(path.basename(lock.path as string)).toBe("slot-0.lock")
+    lock.release()
+    releaseHeldBy(77, env)
+  })
+
+  it("a job inside the native holder's tree inherits the native lock", async () => {
+    const env = freshEnv({ TEST_LOCK_WAIT_SEC: "0" })
+    const parent = fakeProcs({ 77: "s77" })
+    await acquireNativeLock({ cmd: "outer", env, pid: 77, probe: parent.probe, ...quiet })
+    const child = fakeProcs({ 77: "s77" }, [77])
+    const lock = await acquireNativeLock({ cmd: "inner", env, probe: child.probe, ...quiet })
+    expect(lock.inherited).toBe(true)
+    expect(releaseHeldBy(77, env)).toBe(1)
+    expect(fs.existsSync(path.join(slotDir(env), "native-0.lock"))).toBe(false)
+  })
+
+  it("status shows the native holder and its waiters in order", async () => {
+    const env = freshEnv()
+    const procs = fakeProcs({ 1: "s1", 9: "s9" })
+    const t0 = Date.parse("2026-11-29T10:00:00Z")
+    const a = await acquireNativeLock({
+      cmd: "xcodebuild test",
+      env,
+      pid: 1,
+      probe: procs.probe,
+      now: () => t0,
+      ...quiet,
+    })
+    fs.writeFileSync(
+      path.join(
+        slotDir(env),
+        `native-ticket-${"5".padStart(15, "0")}-${"9".padStart(10, "0")}.wait`,
+      ),
+      JSON.stringify({
+        pid: 9,
+        startedAt: "2026-11-29T10:04:00Z",
+        cmd: "./gradlew test",
+        cwd: "/w",
+      }),
+    )
+    const out = formatStatus({
+      env,
+      probe: procs.probe,
+      now: t0 + 600_000,
+      load: 1,
+      memory: null,
+      platform: "darwin",
+    })
+    expect(out).toContain(
+      "native build lock (xcodebuild, Gradle, simulator, emulator; one at a time): held",
+    )
+    expect(out).toContain(`native: pid 1, 10m, cwd ${process.cwd()}, xcodebuild test`)
+    expect(out).toMatch(/native build lock[\s\S]*1\. pid 9, 6m, cwd \/w, \.\/gradlew test/)
+    // The heavy lane's own lines are unchanged.
+    expect(out).toContain("machine slots: 0/2 held")
+    expect(describeSlots(env, procs.probe)).toContain(
+      `native build lock: pid 1 (xcodebuild test) since ${new Date(t0).toISOString()}`,
+    )
+    a.release()
+    const free = formatStatus({ env, probe: procs.probe, now: t0, load: 1, memory: null })
+    expect(free).toContain(
+      "native build lock (xcodebuild, Gradle, simulator, emulator; one at a time): free",
+    )
+  })
+})
+
+function readOwner(env: NodeJS.ProcessEnv): number | undefined {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(slotDir(env), "native-0.lock"), "utf8")).pid
+  } catch {
+    return undefined
+  }
+}
