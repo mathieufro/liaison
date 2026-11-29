@@ -76,6 +76,7 @@ Scopes are hierarchical capability strings, `app:resource:action`. Granting `app
 | `kernel:threads:write` | Write threads |
 | `kernel:users:admin` | Manage users, roles, and invitations |
 | `kernel:users:read` | Read user list |
+| `mail:suppressions:approve` | Decide an agent's request to remove an address's opt-out from mail |
 | `mail:suppressions:read` | See which addresses opted out of mail |
 | `mail:suppressions:write` | Remove an address's opt-out from mail |
 
@@ -260,10 +261,11 @@ Read, write and reply to email from Gmail or any IMAP/SMTP mailbox.
 | `mail:accounts:admin` | settings section providers; tool providers.set |  |
 | `mail:accounts:read` | tools getAccount, getSyncStatus, listAccounts, providers.get |  |
 | `mail:accounts:write` | tool disconnectAccount |  |
-| `mail:approve` | approver scope | Decide (approve, edit, or deny) mail approvals raised by its gated tools |
+| `mail:approve` | approver scope; role approver | Decide (approve, edit, or deny) mail approvals raised by its gated tools |
 | `mail:conversations:read` | entities conversation, message; tools activity_read, export_conversations, read, search |  |
 | `mail:conversations:write` | tools appendInboundMessage, archive, compose, composeForApp, convertToTicket, createFromTicket and 4 more |  |
 | `mail:drafts:read` | entity draft |  |
+| `mail:suppressions:approve` | approver scope | Decide (approve, edit, or deny) mail approvals raised by its gated tools |
 | `mail:suppressions:read` | role member; tool suppression_check |  |
 | `mail:suppressions:write` | tool suppression_remove |  |
 

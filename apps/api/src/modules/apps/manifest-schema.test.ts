@@ -830,6 +830,42 @@ describe("manifest schema: where a call may run", () => {
   })
 })
 
+describe("manifest schema: a gated tool's own deciding scope (approveScope)", () => {
+  const withScope = (approveScope: unknown, gated = true) => ({
+    name: "x",
+    version: "1.0.0",
+    tools: {
+      lift: {
+        description: "l",
+        requiredScopes: ["x:items:write"],
+        handler: "h",
+        ...(gated ? { gated: true } : {}),
+        approveScope,
+      },
+    },
+  })
+
+  it("accepts an approve scope of the app's own, on a gated tool", () => {
+    expect(validateAppManifest(withScope("x:items:approve")).success).toBe(true)
+  })
+
+  it("refuses another app's scope, a work scope, the bare app default, or an ungated tool", () => {
+    for (const bad of ["y:items:approve", "x:items:write", "x:approve", "*", "x:items:*", 7]) {
+      const r = validateAppManifest(withScope(bad))
+      expect(r.success, String(bad)).toBe(false)
+    }
+    const ungated = validateAppManifest(withScope("x:items:approve", false))
+    expect(ungated.success).toBe(false)
+    expect(ungated.error).toContain("approveScope")
+  })
+
+  it("is first-party only: a third-party manifest cannot choose who decides its approvals", () => {
+    const errors = firstPartyOnlyToolKeyErrors(withScope("x:items:approve"))
+    expect(errors).toHaveLength(1)
+    expect(errors[0]).toContain("tools.lift.approveScope: only a first-party app may declare it")
+  })
+})
+
 describe("manifest schema: requires", () => {
   const minimal = { name: "acme", version: "0.1.0" }
 

@@ -21,12 +21,14 @@ import { acquireTestLock, releaseTestLock } from "~/tests/route-test-setup"
 type Roles = Record<string, { description?: string; extends?: string; scopes: string[] }>
 
 const BUNDLED = join(import.meta.dir, "../../../../../bundled-apps")
+const IN_TREE = join(import.meta.dir, "../../apps")
 
-/** Every bundled app with a reading `member` tier and a non-admin tier that decides its approvals. */
-const cases = readdirSync(BUNDLED)
+/** Every shipped app with a reading `member` tier and a non-admin tier that decides its approvals. */
+const cases = [BUNDLED, IN_TREE]
+  .flatMap((root) => readdirSync(root).map((dir) => join(root, dir)))
   .map((dir) => {
     try {
-      return JSON.parse(readFileSync(join(BUNDLED, dir, "app.manifest.json"), "utf8")) as {
+      return JSON.parse(readFileSync(join(dir, "app.manifest.json"), "utf8")) as {
         name: string
         roles?: Roles
       }
@@ -67,8 +69,9 @@ afterAll(async () => {
 })
 
 describe("app roles that decide their app's approvals", () => {
-  it("covers the payments app's billing tier", () => {
+  it("covers the payments app's billing tier and the mail approver", () => {
     expect(cases.some((c) => c.decider === "billing")).toBe(true)
+    expect(cases.some((c) => c.app === "mail" && c.decider === "approver")).toBe(true)
   })
 
   it("the deciding tier decides its app's cards; the reading tier does not", async () => {

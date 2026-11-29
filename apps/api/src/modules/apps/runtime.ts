@@ -99,6 +99,7 @@ import { apiConnectionOf } from "~/modules/apps/connections/api/declarations"
 import {
   firstPartyOnlyToolKeyErrors,
   manifestOwnScopes,
+  ownApproveScopeError,
   ownsTransactionsHolds,
   validateAppDescriptor,
   validateAppManifest,
@@ -3530,6 +3531,14 @@ async function registerSingleApp(
               // Where a call may run: a product rule of first-party apps (contract.ts).
               if (tool.humanTurnOnly === true) entry.humanTurnOnly = true
               if (tool.dmOnly === true) entry.dmOnly = true
+              // Who decides this gated tool's approvals, in place of `<app>:approve`: an approve
+              // scope of the app's own (contract.ts, ownApproveScopeError, checked again here).
+              if (
+                (tool.gated === true || tool.conditionalGate === true) &&
+                ownApproveScopeError(tool.approveScope, desc.name) === null
+              ) {
+                entry.approveScope = tool.approveScope
+              }
             }
             // Outbound text params: a placeholder there is refused before any gate (execute-tool.ts).
             if (Array.isArray(tool.outboundTextParams)) {

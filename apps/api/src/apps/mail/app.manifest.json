@@ -66,7 +66,7 @@
       }
     ]
   },
-  "version": "1.13.6",
+  "version": "1.14.0",
   "description": "Email integration: Gmail and IMAP/SMTP",
   "license": "FSL-1.1-ALv2",
   "listing": {
@@ -1329,13 +1329,14 @@
       }
     },
     "suppression_remove": {
-      "description": "Let an opted-out address receive commercial mail again. GATED: a mail admin approves.",
+      "description": "Let an opted-out address receive commercial mail again. GATED: someone holding mail:suppressions:approve (a mail admin) approves.",
       "searchKeywords": ["réinscrire", "réabonner", "resubscribe", "opt-in"],
       "requiredScopes": ["mail:suppressions:write"],
       "handler": "suppressionRemove",
       "preflight": "suppressionRemovePreflight",
       "summarizer": "summarizeSuppressionRemove",
       "gated": true,
+      "approveScope": "mail:suppressions:approve",
       "approvalImpact": "internal",
       "writesToTable": "kernel.suppressions",
       "params": {
@@ -1852,6 +1853,11 @@
     "member": {
       "description": "Mail member: sees who has opted out of mail, so nothing is written to them",
       "scopes": ["mail:suppressions:read"]
+    },
+    "approver": {
+      "description": "Mail approver: decides the mail agents draft (replies, new mail, forwards, reminders); lifting an opt-out stays with mail admins",
+      "extends": "member",
+      "scopes": ["mail:approve"]
     }
   },
   "kind": "app",

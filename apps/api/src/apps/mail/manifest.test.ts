@@ -69,7 +69,7 @@ describe("mail app manifest validation", () => {
       "smtpPort",
       "username",
     ])
-    expect(mailManifest.version).toBe("1.13.6")
+    expect(mailManifest.version).toBe("1.14.0")
   })
 
   it("passes manifest validation", () => {
@@ -654,5 +654,42 @@ describe("mail manifest: Gmail Primary on search (S13)", () => {
     expect(search.params.properties.category.enum).toEqual(["primary", "other", "all"])
     expect(search.description).toMatch(/category.*defaults to `?primary`? on personal Gmail/i)
     expect(search.description).toMatch(/`?all`? to include newsletters/i)
+  })
+})
+
+describe("mail manifest: who decides an agent's mail", () => {
+  type Roles = Record<string, { extends?: string; scopes: string[] }>
+  const roles = mailManifest.roles as unknown as Roles
+  const tools = mailManifest.tools as unknown as Record<
+    string,
+    { gated?: boolean; approveScope?: string }
+  >
+
+  it("lifting an opt-out is decided by its own scope, not by mail:approve", () => {
+    // mail:approve decides the mail drafts agents stage (replies, new mail, follow-ups). Lifting
+    // an opt-out is a privacy decision: when it shared mail:approve, mail:approve could not be
+    // given to anyone but an administrator, and payment reminders waited for one.
+    expect(tools.suppression_remove!.gated).toBe(true)
+    expect(tools.suppression_remove!.approveScope).toBe("mail:suppressions:approve")
+    for (const [name, tool] of Object.entries(tools)) {
+      if (name !== "suppression_remove") expect(tool.approveScope, name).toBeUndefined()
+    }
+  })
+
+  /** A role's scopes with the ones it extends, as registration seeds them. */
+  const flattenRoleScopes = (all: Roles, name: string): string[] => {
+    const role = all[name]
+    if (!role) return []
+    return [...(role.extends ? flattenRoleScopes(all, role.extends) : []), ...role.scopes]
+  }
+
+  it("has a role that decides agents' mail without lifting opt-outs", () => {
+    const approver = flattenRoleScopes(roles, "approver")
+    expect(approver).toContain("mail:approve")
+    expect(approver).toContain("mail:suppressions:read")
+    expect(approver).not.toContain("mail:suppressions:approve")
+    expect(approver).not.toContain("mail:suppressions:write")
+    // The member tier (and so Full Member) decides nothing.
+    expect(flattenRoleScopes(roles, "member")).not.toContain("mail:approve")
   })
 })

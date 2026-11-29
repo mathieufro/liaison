@@ -711,6 +711,10 @@ const toolSchema = {
     // sub-run or a job; `dmOnly` for an agent only in its DM with the person, never a shared thread.
     humanTurnOnly: { type: "boolean" },
     dmOnly: { type: "boolean" },
+    // First-party only (contract.ts, FIRST_PARTY_ONLY_TOOL_KEYS). The scope that decides this gated
+    // tool's approvals in place of `<app>:approve`: an approve scope of the app's own,
+    // `<app>:<what>:approve` (contract.ts, ownApproveScopeError), copied onto the registry entry.
+    approveScope: { type: "string", minLength: 1 },
     retryOnTransientDbError: { type: "boolean" },
     // Sandbox execution budget for one run of this tool handler (mirrors the
     // jobs-level timeoutMs). For read tools that fan out many cross-app calls

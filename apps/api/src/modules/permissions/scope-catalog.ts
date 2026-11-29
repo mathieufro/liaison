@@ -66,6 +66,11 @@ export const KERNEL_SCOPES: ScopeCatalogEntry[] = [
     description: "Remove an address's opt-out from mail",
   },
   {
+    scope: "mail:suppressions:approve",
+    app: "mail",
+    description: "Decide an agent's request to remove an address's opt-out from mail",
+  },
+  {
     scope: "kernel:products:read",
     app: "kernel",
     description: "Read product attributes (short codes)",

@@ -43,7 +43,7 @@ import { seedApprovalRequests } from "~/seed/factories/approvals/requests"
 import { insertSql } from "~/seed/factories/org/test-rows"
 import { resolveContacts } from "~/seed/factories/people/contacts"
 import * as minimal from "~/seed/tiers/minimal"
-import { bootstrapAdminCtx } from "~/tests/helpers/agent-ctx"
+import { bootstrapAdminCtx, buildUserContext } from "~/tests/helpers/agent-ctx"
 import {
   setTestCommercialIdentity,
   TEST_COMMERCIAL_IDENTITY,
@@ -358,6 +358,25 @@ describe("opt-outs", () => {
     const staged = await stageCompose(email)
     expect((await requestRow(staged)).status).toBe("pending")
   }, 90_000)
+
+  it("a lift is decided by mail:suppressions:approve, never by the mail approver role", async () => {
+    const mailApprover = (await minimal.person(orgId)).id
+    await minimal.assignRole(mailApprover, "mail.approver")
+    const lifter = (await minimal.person(orgId)).id
+    await minimal.grantScope(lifter, "mail:suppressions:approve")
+    const email = unique("lift-scope")
+    resultOf(await call("mail:suppression_add", { email }))
+    const id = blockedId(await call("mail:suppression_remove", { email }))
+    const [row] = await sql<Array<{ approve_scope: string | null; notify_user_ids: string[] }>>`
+      SELECT approve_scope, notify_user_ids FROM kernel.approval_requests WHERE id = ${id}`
+    expect(row?.approve_scope).toBe("mail:suppressions:approve")
+    expect(row?.notify_user_ids).toContain(lifter)
+    expect(row?.notify_user_ids).not.toContain(mailApprover)
+    await expect(approve(id, await buildUserContext(mailApprover, orgId))).rejects.toThrow()
+    expect(await suppressedAmong(orgId, [email])).toEqual([email])
+    await approve(id, await buildUserContext(lifter, orgId))
+    expect(await suppressedAmong(orgId, [email])).toEqual([])
+  }, 120_000)
 
   it("lifting an address that never opted out is answered at once and parks nothing", async () => {
     const email = unique("never")

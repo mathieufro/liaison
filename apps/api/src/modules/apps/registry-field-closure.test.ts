@@ -22,11 +22,13 @@
 // shape of the gap it existed to close. Any non-test file under apps/api/src
 // that touches `toolRegistry.get` is now a reader.
 //
-// HOST-ONLY FIELDS (`approveScope`, `approvalDimension`) are the documented
-// exception surface: they are set by host-registered tools (the skill tools in
-// skills-routines-tools.ts), deliberately NOT declarable in a third-party
-// manifest (privilege-escalation surface — see the comment in contract.ts), and
-// therefore deliberately NOT in runtime.ts's copy list. This oracle pins all
+// HOST-ONLY FIELDS (`approvalDimension`, ...) are the documented exception
+// surface: they are set by host-registered tools (the skill tools in
+// skills-routines-tools.ts), deliberately NOT declarable in a manifest
+// (privilege-escalation surface — see the comment in contract.ts), and
+// therefore deliberately NOT in runtime.ts's copy list. `approveScope` left that
+// list: a first-party manifest may name an approve scope of its own, and
+// runtime.ts copies it under that check. This oracle pins all
 // three legs of that decision, so the day someone adds the manifest field
 // without threading the runtime.ts copy, CI fails on the stale exception
 // instead of shipping a silent `undefined`.
@@ -58,7 +60,6 @@ const DASHBOARD_TOOLS = join(SRC, "modules", "dashboards", "tools.ts")
  * and the rest decide what a tool may do without an approval.
  */
 const HOST_ONLY_FIELDS: Record<string, string> = {
-  approveScope: SKILL_TOOLS,
   approvalDimension: SKILL_TOOLS,
   gatedAgentNotes: SKILL_TOOLS,
   sinkReadersSelf: SKILL_TOOLS,
@@ -226,6 +227,18 @@ describe("registry field closure", () => {
 
   // The specific regressions, stated directly so they cannot be lost in a
   // refactor of the generic check above.
+  it("copies approveScope onto the registry entry, for a first-party app's own approve scope only", () => {
+    // A first-party manifest may name the approve scope that decides a gated tool (mail's opt-out
+    // lift); anyone else's declaration is refused at registration (FIRST_PARTY_ONLY_TOOL_KEYS).
+    expect(/entry\.approveScope\s*=/.test(runtime)).toBe(true)
+    expect(/ownApproveScopeError\(tool\.approveScope, desc\.name\) === null/.test(runtime)).toBe(
+      true,
+    )
+    // The descriptor contract still has no such field: host tools set it in code.
+    const contract = readFileSync(CONTRACT, "utf8")
+    expect(/^\s*approveScope\s*:\s*z\./m.test(contract)).toBe(false)
+  })
+
   it("copies decideInContext onto the registry entry", () => {
     expect(/entry\.decideInContext\s*=/.test(runtime)).toBe(true)
   })

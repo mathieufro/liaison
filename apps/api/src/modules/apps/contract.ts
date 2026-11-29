@@ -88,12 +88,13 @@ const toolSchema = z.object({
   // reviewer cannot judge without the surrounding context (a customer-facing
   // ticket reply). Presentation-level by design, not a security boundary.
   decideInContext: z.boolean().optional(),
-  // DELIBERATELY ABSENT: `approveScope` / `approvalDimension`. These are
-  // HOST-ONLY registry fields (set by host-registered tools, e.g. the skill
-  // tools in skills-routines-tools.ts). Letting a sandboxed third-party
-  // manifest choose which scope decides its own approvals is a privilege-
-  // escalation surface (an app could name a weak scope to dodge
-  // `<app>:approve`) that needs its own validation design before exposure.
+  // DELIBERATELY ABSENT: `approveScope` / `approvalDimension`. On this
+  // descriptor path they are HOST-ONLY registry fields (set by host-registered
+  // tools, e.g. the skill tools in skills-routines-tools.ts). Letting a
+  // sandboxed third-party app choose which scope decides its own approvals is
+  // a privilege-escalation surface (an app could name a weak scope to dodge
+  // `<app>:approve`). A first-party MANIFEST may name an approve scope of its
+  // own (`ownApproveScopeError`, FIRST_PARTY_ONLY_TOOL_KEYS below).
   // The registry-field-closure oracle pins this: it asserts these fields stay
   // out of this schema AND are set on the host-registration path, so adding
   // the manifest field without threading the runtime.ts copy fails CI.
@@ -1207,6 +1208,9 @@ export function appIconErrors(manifest: { iconSvg?: unknown; iconName?: unknown 
  *   (rule 6l), which takes it off the scope-taint judgement on a turn that read only this app.
  * - `humanTurnOnly` and `dmOnly` say where a call may run (execute-tool.ts): product rules
  *   of Liaison's own apps, not a contract a third-party app is offered.
+ * - `approveScope` names the scope that decides a gated tool's approvals in place of
+ *   `<app>:approve`: a claim about who decides, so only an app the platform vouches for makes it,
+ *   and only for an approve scope of its own (`ownApproveScopeError`).
  */
 export const FIRST_PARTY_ONLY_TOOL_KEYS = [
   "sinkReadersSelf",
@@ -1214,6 +1218,7 @@ export const FIRST_PARTY_ONLY_TOOL_KEYS = [
   "taintReturnsToOwnApp",
   "humanTurnOnly",
   "dmOnly",
+  "approveScope",
 ] as const
 
 const FIRST_PARTY_ONLY_REASON: Record<(typeof FIRST_PARTY_ONLY_TOOL_KEYS)[number], string> = {
@@ -1222,6 +1227,24 @@ const FIRST_PARTY_ONLY_REASON: Record<(typeof FIRST_PARTY_ONLY_TOOL_KEYS)[number
   taintReturnsToOwnApp: "it narrows a scope-taint refusal",
   humanTurnOnly: "it is a rule of Liaison's own apps",
   dmOnly: "it is a rule of Liaison's own apps",
+  approveScope: "it chooses who decides the tool's approvals",
+}
+
+/**
+ * Why `scope` cannot be the deciding scope a gated tool of `appName` declares, or null when it
+ * can: an approve scope of the app's own below the app default, `<app>:<what>:approve`. Never
+ * another app's scope (its deciders would decide this app's calls), a work scope (whoever may
+ * read or write would decide), a wildcard, or `<app>:approve` itself (the default already).
+ */
+export function ownApproveScopeError(scope: unknown, appName: string): string | null {
+  const own =
+    typeof scope === "string" &&
+    /^[a-z0-9_-]+(:[a-z0-9_-]+)+:approve$/.test(scope) &&
+    scope.startsWith(`${appName}:`) &&
+    scope !== decidingScopeForToolDef({}, appName)
+  return own
+    ? null
+    : `must be an approve scope of this app below its default, '${appName}:<what>:approve'`
 }
 
 /**
@@ -1500,6 +1523,17 @@ export function validateAppManifest(manifest: any): ValidationResult {
         if (tool.gated !== true && tool.conditionalGate !== true) {
           errors.push(
             `tools.${toolName}.approvalImpact: only allowed on gated tools (gated: true) or handler-conditionally-gated tools (conditionalGate: true)`,
+          )
+        }
+      }
+      if (tool.approveScope !== undefined) {
+        // Who decides the approvals this tool parks: only a tool that parks one may say, only with
+        // an approve scope of its own app, and only in a first-party app (FIRST_PARTY_ONLY_TOOL_KEYS).
+        const scopeError = ownApproveScopeError(tool.approveScope, String(manifest.name ?? ""))
+        if (scopeError) errors.push(`tools.${toolName}.approveScope: ${scopeError}`)
+        if (tool.gated !== true && tool.conditionalGate !== true) {
+          errors.push(
+            `tools.${toolName}.approveScope: only allowed on gated tools (gated: true) or handler-conditionally-gated tools (conditionalGate: true)`,
           )
         }
       }

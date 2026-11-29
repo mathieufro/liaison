@@ -102,13 +102,14 @@ describe("scope catalog", () => {
       "kernel:companies:write",
       "mail:suppressions:read",
       "mail:suppressions:write",
+      "mail:suppressions:approve",
       "projects:deals:read",
       "projects:deals:write",
     ]) {
       expect(scopes, scope).toContain(scope)
     }
     const mail = getScopeCatalog(ORG).filter((s) => s.scope.startsWith("mail:suppressions:"))
-    expect(mail.map((s) => s.app)).toEqual(["mail", "mail"])
+    expect(mail.map((s) => s.app)).toEqual(["mail", "mail", "mail"])
   })
 
   it("includes manifest role, settings admin, and entity read scopes", () => {

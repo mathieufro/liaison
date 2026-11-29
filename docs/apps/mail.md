@@ -174,7 +174,7 @@ A new sender whose address is at a company's domain is linked to that company, w
 
 An agent can check up to 50 addresses at a time (`mail:suppression_check`, scope `mail:suppressions:read`). It says when and how each person opted out.
 
-Lifting an opt-out (`mail:suppression_remove`) waits for a mail admin's approval. The card says who opted out, when and how.
+Lifting an opt-out (`mail:suppression_remove`) waits for approval by someone who holds `mail:suppressions:approve` (a mail admin), not by every holder of `mail:approve`. The card says who opted out, when and how.
 
 ### Commercial mail: identity, opt-out link and one recipient
 
@@ -224,8 +224,11 @@ The link opens a page that asks once and records the opt-out with one button. Op
 | `mail:approve` | Approve, edit or deny the mail drafts agents propose |
 | `mail:suppressions:read` | See who has opted out of mail |
 | `mail:suppressions:write` | Lift an opt-out |
+| `mail:suppressions:approve` | Decide an agent's request to lift an opt-out |
 
 Mail's `member` role holds `mail:suppressions:read`, so everyone with the Full Member role sees who has opted out before writing to them. Anyone who holds `mail:conversations:write` can record an opt-out; lifting one stays with mail admins.
+
+Mail's `approver` role (`mail.approver`) adds `mail:approve`: the people in it decide the mail agents draft, such as replies, new mail and payment reminders, without being able to lift an opt-out. Give it to the people who should send what agents prepare, for example a finance team for reminders.
 
 See the [scope reference](../reference/scopes.md) and [roles](../admin/roles.md).
 
