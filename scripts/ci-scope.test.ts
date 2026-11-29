@@ -1,6 +1,15 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { describe, expect, it } from "bun:test"
-import { bundledApps, classify, docsRelevant, projects, testOutputs, testScope } from "./ci-scope"
+import { suitesFor } from "../.claude/test-map"
+import {
+  bundledApps,
+  classify,
+  docsRelevant,
+  nativeContractSources,
+  projects,
+  testOutputs,
+  testScope,
+} from "./ci-scope"
 
 const m = (path: string) => ({ status: "M", path })
 
@@ -98,6 +107,94 @@ describe("ci-scope testScope", () => {
     expect(testScope("merge_group", [], undefined)).toMatchObject({ relations: true })
     expect(testScope("push", [], undefined)).toMatchObject({ relations: false })
   })
+
+  it("attributes a change under apps/native to the native suites only, never the api or web jobs", () => {
+    const paths = [
+      "apps/native/core/src/commonMain/kotlin/sh/liaison/core/CoreInfo.kt",
+      "apps/native/android/src/main/kotlin/sh/liaison/mobile/MainActivity.kt",
+      "apps/native/ios/Liaison/ContentView.swift",
+      "apps/native/ios/Liaison.xcodeproj/project.pbxproj",
+      "apps/native/gradle/libs.versions.toml",
+    ]
+    for (const path of paths) {
+      const suites = suitesFor(path) ?? []
+      expect(suites.length, path).toBeGreaterThan(0)
+      expect(
+        suites.every((s) => s.startsWith("native")),
+        `${path}: ${suites}`,
+      ).toBe(true)
+    }
+    expect(suitesFor("apps/native/ios/Liaison/ContentView.swift")).toEqual(["native-ios"])
+    expect(suitesFor("apps/native/android/build.gradle.kts")).toEqual(["native"])
+    expect(pr(...paths)).toMatchObject({ unit: false, web: false, relations: false, native: true })
+    expect(testOutputs(pr(...paths))).toMatchObject({ unit: "false", web: "none", native: "true" })
+    expect(suitesFor("scripts/native-toolchain-check.ts")).toEqual(["guards"])
+  })
+
+  it("runs the native jobs for a native input outside apps/native, and never for a web or api change", () => {
+    for (const path of [
+      "apps/native/ios/Liaison/ContentView.swift",
+      "apps/native/contract/routes.json",
+      "apps/native/parity/surfaces.json",
+      "apps/native/strings/keys.json",
+      "packages/shared/src/i18n/locales/en/native.json",
+      "packages/shared/src/i18n/locales/fr/native.json",
+      "scripts/native-i18n.ts",
+      "scripts/native-hardcoded-strings.ts",
+      "scripts/native-toolchain-check.ts",
+      "apps/api/src/lib/native-contract.ts",
+    ]) {
+      const t = pr(path)
+      expect(t.native, path).toBe(true)
+      expect(t.web, path).toBe(false)
+    }
+    expect(pr("packages/shared/src/i18n/locales/en/native.json")).toMatchObject({ unit: false })
+    expect(pr("apps/web/src/ui/Button.tsx")).toMatchObject({ web: true, native: false })
+    expect(pr("apps/api/src/modules/threads/service.ts")).toMatchObject({
+      unit: true,
+      native: false,
+    })
+    expect(pr("packages/shared/src/i18n/locales/en/common.json").native).toBe(false)
+    expect(testOutputs(pr("apps/web/src/ui/Button.tsx"))).toMatchObject({ native: "false" })
+  })
+
+  it("runs the native jobs when a route registered in the native contract changes", () => {
+    // Every route source routes.json names, whatever the file is called.
+    expect(pr("apps/api/src/modules/auth/native-contract.ts")).toMatchObject({ native: true })
+    expect(nativeContractSources()).toContain("apps/api/src/modules/auth/native-contract.ts")
+    const sources = () => ["apps/api/src/modules/odd/routes.ts"]
+    const t = testScope(
+      "pull_request",
+      [m("apps/api/src/modules/odd/routes.ts")],
+      "origin/main",
+      suitesFor,
+      sources,
+    )
+    expect(t).toMatchObject({ unit: true, native: true })
+  })
+
+  it("runs the native jobs on every merge group and never on a push to main", () => {
+    expect(testScope("merge_group", [], undefined)).toMatchObject({ native: true })
+    expect(testOutputs(testScope("merge_group", [], undefined))).toMatchObject({ native: "true" })
+    expect(testScope("push", [], undefined)).toMatchObject({ native: false })
+  })
+
+  it.each([
+    ".github/workflows/ci.yml",
+    ".claude/test-map.ts",
+    "scripts/ci-scope.ts",
+    "some/unmapped/file.ts",
+  ])("runs the native jobs when %s changes (CI wiring, fail-safe)", (path) => {
+    expect(pr("docs/a.md", path)).toMatchObject({ native: true })
+  })
+
+  it.each(["package.json", "bun.lock", "apps/web/tsconfig.json", "biome.json"])(
+    "a %s change runs the bun suites in full but not the native jobs, which read none of it",
+    (path) => {
+      expect(pr(path)).toMatchObject({ unit: true, web: true, native: false })
+      expect(pr(path, "apps/native/android/build.gradle.kts")).toMatchObject({ native: true })
+    },
+  )
 
   it("runs nothing for a docs-only change", () => {
     expect(pr("docs/agents/models.md", "README.md")).toMatchObject({ unit: false, web: false })

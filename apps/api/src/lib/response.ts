@@ -36,8 +36,15 @@ import type { Context } from "hono"
 import type { StatusCode } from "hono/utils/http-status"
 import { parseOriginAllowlist, resolveCorsOrigin } from "~/lib/app-origins"
 import { env } from "~/lib/env"
+import { assertNativeResponse } from "~/lib/native-contract"
 
 const IS_PROD = env.NODE_ENV === "production"
+/**
+ * Answers of routes with a native contract are checked against it in tests
+ * only (lib/native-contract.ts). Decided once, at load: production never pays
+ * for it, not even the lookup.
+ */
+const CHECK_NATIVE_CONTRACT = env.NODE_ENV === "test"
 const REFRESH_TOKEN_MAX_AGE = 30 * 24 * 60 * 60 // 30 days in seconds
 
 /** The header a shell presents its stored refresh token in. */
@@ -170,7 +177,10 @@ export function success<T>(
   meta?: Record<string, unknown>,
   status?: StatusCode,
 ) {
-  return c.json(meta ? { data, meta } : { data }, (status ?? 200) as any)
+  const body = meta ? { data, meta } : { data }
+  if (CHECK_NATIVE_CONTRACT)
+    assertNativeResponse(c.req.method, c.req.routePath, status ?? 200, body)
+  return c.json(body, (status ?? 200) as any)
 }
 
 export function paginated<T>(

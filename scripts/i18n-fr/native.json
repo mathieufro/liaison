@@ -1,0 +1,33 @@
+{
+  "key": {
+    "native.onboarding.addressPrompt": "Saisissez l'URL de votre organisation Liaison :",
+    "native.onboarding.addressHelper": "Vous pouvez aussi ouvrir un lien de connexion depuis Liaison dans votre navigateur.",
+    "native.onboarding.addressInvalid": "Cette URL Liaison n'est pas valide.",
+    "native.onboarding.addressUnreachable": "Impossible de joindre cette organisation Liaison. Vérifiez l'URL et réessayez.",
+    "native.onboarding.connectAction": "Se connecter",
+    "native.onboarding.deepLinkConfirm": "Se connecter à cette organisation Liaison ?",
+    "native.onboarding.cloudPrompt": "Connectez-vous à votre espace de travail Liaison Cloud.",
+    "native.onboarding.cloudWorkspaceLabel": "Votre espace de travail",
+    "native.onboarding.cloudPlaceholder": "votreentreprise",
+    "native.onboarding.cloudAction": "Continuer",
+    "native.onboarding.cloudInvalid": "Ce nom d'espace de travail n'est pas valide.",
+    "native.onboarding.cloudNotFound": "Cet espace de travail est introuvable. Vérifiez le nom et votre connexion, puis réessayez.",
+    "native.onboarding.cloudDeepLinkConfirm": "Se connecter à cet espace de travail Liaison Cloud ?",
+    "native.onboarding.cloudForgot": "Vous l'avez oublié ? Recevoir mes espaces de travail par e-mail",
+    "native.onboarding.cloudSelfHosted": "Utiliser un serveur auto-hébergé",
+    "native.onboarding.useCloud": "Utiliser Liaison Cloud",
+    "native.push.noticeFallback": "Nouveau message",
+    "native.update.requiredTitle": "Mise à jour requise",
+    "native.update.requiredBody": "Votre espace de travail ne prend plus en charge cette version de l'app. Mettez Liaison à jour pour continuer.",
+    "native.update.requiredAction": "Mettre à jour",
+    "native.update.serverTitle": "Ce serveur doit être mis à jour",
+    "native.update.serverBody": "{{host}} utilise une version de Liaison que cette app ne prend pas encore en charge. Demandez à la personne qui gère le serveur de le mettre à jour.",
+    "native.permissions.faceId": "Liaison utilise Face ID uniquement si vous activez le verrouillage de l'app, pour déverrouiller l'app.",
+    "native.permissions.camera": "Liaison utilise l'appareil photo uniquement lorsque vous choisissez de prendre une photo, par exemple pour votre photo de profil ou une pièce jointe.",
+    "native.permissions.photoLibrary": "Liaison ouvre votre photothèque uniquement lorsque vous choisissez une image à joindre ou à utiliser comme photo de profil.",
+    "native.permissions.photoLibraryAdd": "Liaison enregistre une image dans votre photothèque uniquement lorsque vous le demandez.",
+    "native.permissions.microphone": "Liaison utilise le micro uniquement pendant que vous dictez un message, pour transformer votre voix en texte.",
+    "native.home.title": "Liaison",
+    "native.home.coreVersion": "Noyau {{version}}"
+  }
+}

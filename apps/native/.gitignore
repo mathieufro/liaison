@@ -1,0 +1,12 @@
+# Gradle and Kotlin build state
+.gradle/
+.kotlin/
+build/
+local.properties
+# Xcode
+DerivedData/
+xcuserdata/
+*.xcuserstate
+# IDEs
+.idea/
+*.iml

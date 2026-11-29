@@ -23,6 +23,7 @@ import {
   verifyHarnessContext,
 } from "~/lib/load-harness"
 import { rootLogger } from "~/lib/logger"
+import { nativeContractCheck } from "~/lib/native-contract-check"
 import {
   chaosInjectorModulePath,
   importOptionalModule,
@@ -658,6 +659,10 @@ app.use("/api/*", apiRequestTimeoutMiddleware)
 
 // Error handler
 app.onError(errorHandler)
+
+// Under test, every answer of a route the native apps call is checked against
+// its declared contract, whichever way the handler built it (lib/native-contract.ts).
+if (env.NODE_ENV === "test") app.use("/api/*", nativeContractCheck)
 
 // Public routes
 app.route("/api/health", health)

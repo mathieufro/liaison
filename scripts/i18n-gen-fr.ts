@@ -76,7 +76,7 @@ if (clashes.length > 0) {
 }
 
 const LOCALES = `${import.meta.dir}/../packages/shared/src/i18n/locales`
-const NS = ["kernel", "tickets", "mail", "projects", "contacts", "knowledge"]
+const NS = ["kernel", "tickets", "mail", "projects", "contacts", "knowledge", "native"]
 const CHECK = process.argv.includes("--check")
 
 // Keys intentionally English-only — must be ABSENT from `fr` so the i18n

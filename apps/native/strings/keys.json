@@ -1,0 +1,35 @@
+{
+  "keys": [
+    "native.onboarding.addressPrompt",
+    "native.onboarding.addressHelper",
+    "native.onboarding.addressInvalid",
+    "native.onboarding.addressUnreachable",
+    "native.onboarding.connectAction",
+    "native.onboarding.deepLinkConfirm",
+    "native.onboarding.cloudPrompt",
+    "native.onboarding.cloudWorkspaceLabel",
+    "native.onboarding.cloudPlaceholder",
+    "native.onboarding.cloudAction",
+    "native.onboarding.cloudInvalid",
+    "native.onboarding.cloudNotFound",
+    "native.onboarding.cloudDeepLinkConfirm",
+    "native.onboarding.cloudForgot",
+    "native.onboarding.cloudSelfHosted",
+    "native.onboarding.useCloud",
+    "native.push.noticeFallback",
+    "native.update.requiredTitle",
+    "native.update.requiredBody",
+    "native.update.requiredAction",
+    "native.update.serverTitle",
+    "native.update.serverBody",
+    "native.home.title",
+    "native.home.coreVersion"
+  ],
+  "infoPlist": {
+    "NSFaceIDUsageDescription": "native.permissions.faceId",
+    "NSCameraUsageDescription": "native.permissions.camera",
+    "NSPhotoLibraryUsageDescription": "native.permissions.photoLibrary",
+    "NSPhotoLibraryAddUsageDescription": "native.permissions.photoLibraryAdd",
+    "NSMicrophoneUsageDescription": "native.permissions.microphone"
+  }
+}

@@ -16,6 +16,7 @@
     "**/migrations/**",
     "apps/mobile/ios/**",
     "apps/mobile/android/**",
+    "apps/native/**",
     "apps/desktop/src-tauri/target/**",
     "apps/web/src/modules/sessions/__fixtures__/**",
     "apps/desktop/sidecar/vendor/**"

@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: FSL-1.1-ALv2
+# The native toolchain pins. scripts/native-toolchain-check.ts keeps kotlin
+# inside SKIE's supported list and agp/xcode inside the Kotlin line's tested
+# range: a Kotlin bump waits for SKIE.
+[versions]
+kotlin = "2.3.21"
+skie = "0.10.16"
+agp = "9.0.0"
+# Not read by Gradle: the Xcode the iOS app and the core's Apple targets are built with.
+xcode = "26.3"
+android-compileSdk = "36"
+android-minSdk = "28"
+android-targetSdk = "36"
+compose-bom = "2026.01.00"
+activity-compose = "1.12.2"
+junit = "4.13.2"
+
+[libraries]
+androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "compose-bom" }
+androidx-compose-material3 = { module = "androidx.compose.material3:material3" }
+androidx-compose-ui = { module = "androidx.compose.ui:ui" }
+androidx-compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
+androidx-compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity-compose" }
+junit = { module = "junit:junit", version.ref = "junit" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+android-kotlin-multiplatform-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
+kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+skie = { id = "co.touchlab.skie", version.ref = "skie" }

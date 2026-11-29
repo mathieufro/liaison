@@ -33,6 +33,37 @@ type Workflow = {
 const load = (f: string): Workflow =>
   Bun.YAML.parse(readFileSync(join(WORKFLOW_DIR, f), "utf8")) as Workflow
 
+/**
+ * The actions this repository's settings let a workflow use, besides GitHub's
+ * own (`actions/*`, `github/*`) and local ones (`./…`). A copy of Settings >
+ * Actions > General > "Allow select actions" (`gh api
+ * repos/liaison-sh/liaison/actions/permissions/selected-actions`: github_owned_allowed
+ * true, verified_allowed false, patterns_allowed below, read 2026-11-29). An
+ * action outside it fails the whole run at startup with no job reporting, so
+ * this test fails it in `static` instead. Widening it is an owner settings
+ * change first, then this list.
+ */
+const ALLOWED_ACTION_PATTERNS = [
+  "oven-sh/setup-bun@*",
+  "docker/setup-buildx-action@*",
+  "docker/login-action@*",
+  "docker/build-push-action@*",
+  "softprops/action-gh-release@*",
+  "sigstore/cosign-installer@*",
+  "contributor-assistant/github-action@*",
+]
+
+/** Whether the repository's action policy lets a workflow use `uses`. */
+function actionAllowed(uses: string): boolean {
+  if (uses.startsWith("./")) return true
+  if (/^(actions|github)\//.test(uses)) return true
+  return ALLOWED_ACTION_PATTERNS.some((p) => {
+    const [name, ref] = p.split("@") as [string, string]
+    const [usedName, usedRef = ""] = uses.split("@")
+    return usedName === name && (ref === "*" || ref === usedRef)
+  })
+}
+
 describe("workflow hardening", () => {
   it("finds the workflows", () => {
     expect(files).toContain("release.yml")
@@ -53,6 +84,11 @@ describe("workflow hardening", () => {
       for (const line of raw.split("\n")) {
         if (/^\s*(-\s+)?uses:\s*\S+@[0-9a-f]{40}/.test(line)) expect(line).toMatch(/#\s*v?\S+/)
       }
+    })
+
+    it(`${name}: uses only actions the repository's action policy allows`, () => {
+      const uses = action.runs.steps.flatMap((s) => (s.uses ? [s.uses] : []))
+      expect(uses.filter((u) => !actionAllowed(u))).toEqual([])
     })
 
     it(`${name}: runs no tests and no bun install`, () => {
@@ -78,6 +114,14 @@ describe("workflow hardening", () => {
       expect(unpinned).toEqual([])
     })
 
+    it(`${f}: uses only actions the repository's action policy allows`, () => {
+      const uses = Object.values(wf.jobs).flatMap((job) => [
+        ...(job.uses ? [job.uses] : []),
+        ...(job.steps ?? []).flatMap((s) => (s.uses ? [s.uses] : [])),
+      ])
+      expect(uses.filter((u) => !actionAllowed(u))).toEqual([])
+    })
+
     it(`${f}: pinned actions carry the tag as a comment`, () => {
       for (const line of raw.split("\n")) {
         if (/^\s*(-\s+)?uses:\s*\S+@[0-9a-f]{40}/.test(line)) expect(line).toMatch(/#\s*v?\S+/)
@@ -96,7 +140,8 @@ describe("workflow hardening", () => {
     it(`${f}: every job runs on a GitHub-hosted runner`, () => {
       for (const [name, job] of Object.entries(wf.jobs)) {
         if (job.uses) continue
-        expect(`${name}: ${job["runs-on"]}`).toMatch(/: ubuntu-[\w.-]+$/)
+        // Hosted Linux, or a hosted macOS image (the native iOS job): never self-hosted.
+        expect(`${name}: ${job["runs-on"]}`).toMatch(/: (ubuntu|macos)-[\w.-]+$/)
       }
     })
   }
@@ -357,5 +402,65 @@ describe("shell-build.yml", () => {
     // context leaves out: the web CSS names its sources instead.
     const theme = readFileSync(join(ROOT, "apps/web/src/styles/theme.css"), "utf8")
     expect(theme).toContain('@import "tailwindcss" source(none);')
+  })
+})
+
+describe("the repository's action policy", () => {
+  it("allows GitHub's own, local and listed actions, and nothing else", () => {
+    expect(actionAllowed("actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830")).toBe(true)
+    expect(actionAllowed("github/codeql-action/init@abc")).toBe(true)
+    expect(actionAllowed("./.github/actions/apt-install")).toBe(true)
+    expect(actionAllowed("oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6")).toBe(true)
+    // The one that broke PR #583 at startup.
+    expect(
+      actionAllowed("gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c"),
+    ).toBe(false)
+    expect(actionAllowed("oven-sh/setup-node@abc")).toBe(false)
+  })
+})
+
+describe("ci.yml native jobs", () => {
+  const ci = load("ci.yml")
+  const steps = (job: string) => ci.jobs[job]?.steps ?? []
+
+  for (const job of ["native-jvm", "native-ios"]) {
+    it(`${job}: verifies the Gradle wrapper jar before any Gradle run, against the pinned sha256`, () => {
+      const all = steps(job)
+      const verify = all.findIndex((s) => s.run?.includes("gradle-wrapper.jar.sha256"))
+      const firstGradle = all.findIndex((s) => /gradlew|xcodebuild test/.test(s.run ?? ""))
+      expect(verify).toBeGreaterThan(-1)
+      expect(firstGradle).toBeGreaterThan(verify)
+      expect(all[verify]?.run).toContain("shasum -a 256 -c")
+    })
+  }
+
+  it("the pinned wrapper sha256 is the committed jar's", () => {
+    const [pinned, file] = readFileSync(
+      join(ROOT, "apps/native/gradle/wrapper/gradle-wrapper.jar.sha256"),
+      "utf8",
+    )
+      .trim()
+      .split(/\s+/)
+    expect(file).toBe("apps/native/gradle/wrapper/gradle-wrapper.jar")
+    const jar = readFileSync(join(ROOT, "apps/native/gradle/wrapper/gradle-wrapper.jar"))
+    expect(new Bun.CryptoHasher("sha256").update(jar).digest("hex")).toBe(pinned as string)
+  })
+
+  it("native-ios selects exactly the catalog's Xcode, never the newest on the image", () => {
+    const select = steps("native-ios").find((s) => s.run?.includes("xcode-select"))
+    expect(select?.run).toContain("libs.versions.toml")
+    // The shell variable, not a JS placeholder.
+    expect(select?.run).toContain(`/Applications/Xcode_${"$"}{pin}.app`)
+    expect(select?.run).not.toMatch(/sort -V|tail -n 1/)
+  })
+
+  it("native-ios picks its simulator with the shared picker and boots it before the tests", () => {
+    const all = steps("native-ios")
+    const pick = all.findIndex((s) => s.run?.includes("scripts/lib/ios-simulator.ts"))
+    const boot = all.findIndex((s) => s.run?.includes("simctl bootstatus"))
+    const test = all.findIndex((s) => s.run?.includes("xcodebuild test"))
+    expect(pick).toBeGreaterThan(-1)
+    expect(boot).toBeGreaterThan(pick)
+    expect(test).toBeGreaterThan(boot)
   })
 })

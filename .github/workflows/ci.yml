@@ -17,8 +17,15 @@
 #     The relation cells (`relations`) run as a step of the first `unit` job
 #     when the map attributes a change to them (that job then runs for them
 #     alone if need be), and on every merge group.
+#     The native apps' two jobs (`native-jvm` on Linux, `native-ios` on a hosted
+#     Mac) run only when a native input changed: apps/native, the `native`
+#     strings, the native scripts, a route the native contract registers, or
+#     this CI wiring (ci-scope.ts `isNativeInput`). Their drift guards (contract,
+#     parity, strings, toolchain) are steps of `static`, so they cost no job.
 #   - merge_group: everything, split for wall clock (`unit` over three jobs,
-#     `web-unit` over two). The merge queue tests the exact tree main gets.
+#     `web-unit` over two, both native jobs). The merge queue tests the exact
+#     tree main gets. Simulator and emulator UI tests never run here: a flaky
+#     simulator must not eject a server PR (nightly or by hand only).
 #   - push to main: `static` only. The merge group already tested that tree.
 #
 # `checks` is the one job branch protection and the merge queue require: it
@@ -55,6 +62,7 @@ jobs:
     outputs:
       unit: ${{ steps.tests.outputs.unit }}
       relations: ${{ steps.tests.outputs.relations }}
+      native: ${{ steps.tests.outputs.native }}
       unit_of: ${{ steps.tests.outputs.unit_of }}
       unit_parts: ${{ steps.tests.outputs.unit_parts }}
       web: ${{ steps.tests.outputs.web }}
@@ -120,6 +128,19 @@ jobs:
       # entry is overwritten with English on the next regeneration.
       - name: Translations in sync
         run: bun run i18n:gen:check && bun run i18n:fr:check
+      # The native apps' inputs match what they were generated from: the OpenAPI
+      # contract and its routes, the parity manifest and the web surfaces, the
+      # String Catalogs and Android resources and the shared `native` strings; no
+      # Swift or Kotlin copy site holds a literal; the Kotlin, SKIE, AGP and Xcode
+      # pins agree. Pure file reads, no Gradle or Xcode.
+      - name: Native contract, parity, strings and toolchain
+        run: |
+          set -euo pipefail
+          bun run native:contract:check
+          bun run native:parity:check
+          bun run native:i18n:check
+          bun run scripts/native-hardcoded-strings.ts
+          bun run scripts/native-toolchain-check.ts
       - name: SPDX headers
         run: bun run check:spdx
       # Commits on main are authored by people: no AI co-author trailer or
@@ -392,11 +413,169 @@ jobs:
         working-directory: apps/web
         run: bunx --bun vitest run --shard=${{ matrix.part }}/${{ needs.scope.outputs.web_of }}
 
+  # The native apps on Linux: the shared Kotlin core's JVM tests, the Android
+  # app's unit tests, Android lint and a debug build. No emulator: UI tests run
+  # nightly or by hand. Budget 20 minutes in the merge group.
+  native-jvm:
+    needs: scope
+    if: needs.scope.outputs.native == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      # The wrapper jar runs first and fetches everything else, so it must be
+      # the one Gradle publishes: its sha256 is pinned beside it
+      # (gradle-wrapper.jar.sha256, Gradle's published checksum for the
+      # distribution in gradle-wrapper.properties, which pins the zip's own).
+      - name: Verify the Gradle wrapper jar
+        run: shasum -a 256 -c apps/native/gradle/wrapper/gradle-wrapper.jar.sha256
+      # The Gradle distribution and dependency caches.
+      - name: Cache Gradle
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/native/**/*.gradle.kts', 'apps/native/gradle/**') }}
+          restore-keys: gradle-${{ runner.os }}-${{ runner.arch }}-
+      - name: Android SDK present
+        run: |
+          [ -d "${ANDROID_HOME:-}" ] || { echo "::error::ANDROID_HOME is not set on this image"; exit 1; }
+          echo "ANDROID_HOME=$ANDROID_HOME"
+      - name: Core JVM tests, Android unit tests, lint, debug build
+        run: apps/native/gradlew -p apps/native core:jvmTest android:testDebugUnitTest android:lintDebug android:assembleDebug
+      - name: Keep the test and lint reports
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: native-jvm-reports
+          path: |
+            apps/native/*/build/reports/
+            apps/native/*/build/test-results/
+
+  # The iOS app on a hosted Mac: its XCTests on a simulator, which compiles the
+  # shared core through Gradle (the Xcode build phase runs
+  # :core:embedAndSignAppleFrameworkForXcode). Unsigned. Budget 30 minutes.
+  native-ios:
+    needs: scope
+    if: needs.scope.outputs.native == 'true'
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      # Exactly the Xcode the catalog pins (apps/native/gradle/libs.versions.toml
+      # `xcode`, which scripts/native-toolchain-check.ts holds to its own pin),
+      # never the image's newest: a runner image update must not change the
+      # compiler under a green toolchain check.
+      - name: Select the pinned Xcode
+        run: |
+          set -euo pipefail
+          pin=$(sed -nE 's/^xcode[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' apps/native/gradle/libs.versions.toml)
+          [ -n "$pin" ] || { echo "::error::no xcode pin in apps/native/gradle/libs.versions.toml"; exit 1; }
+          xcode=""
+          for app in "/Applications/Xcode_${pin}.app" "/Applications/Xcode_${pin}.0.app"; do
+            if [ -d "$app" ]; then xcode="$app"; break; fi
+          done
+          if [ -z "$xcode" ]; then
+            echo "::error::Xcode $pin (the pin) is not on this image; installed:"; ls -d /Applications/Xcode*.app || true
+            exit 1
+          fi
+          sudo xcode-select -s "$xcode/Contents/Developer"
+          version=$(xcodebuild -version)
+          echo "$version"
+          [ "$(echo "$version" | head -n 1)" = "Xcode $pin" ] || { echo "::error::the selected Xcode is not $pin"; exit 1; }
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      # The wrapper jar runs first and fetches everything else, so it must be
+      # the one Gradle publishes: its sha256 is pinned beside it
+      # (gradle-wrapper.jar.sha256, Gradle's published checksum for the
+      # distribution in gradle-wrapper.properties, which pins the zip's own).
+      - name: Verify the Gradle wrapper jar
+        run: shasum -a 256 -c apps/native/gradle/wrapper/gradle-wrapper.jar.sha256
+      # The Gradle distribution and dependency caches.
+      - name: Cache Gradle
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/native/**/*.gradle.kts', 'apps/native/gradle/**') }}
+          restore-keys: gradle-${{ runner.os }}-${{ runner.arch }}-
+      # The Kotlin/Native toolchain and its dependencies (about 1 GB), which the
+      # Gradle cache above does not hold.
+      - name: Cache the Kotlin/Native toolchain
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/native/gradle/libs.versions.toml') }}
+      # Gradle configures the Android module too, so the SDK must be there.
+      - name: Android SDK present
+        run: |
+          [ -d "${ANDROID_HOME:-}" ] || { echo "::error::ANDROID_HOME is not set on this image"; exit 1; }
+          echo "ANDROID_HOME=$ANDROID_HOME"
+      # Bun runs the simulator picker the local native-ios suite uses
+      # (scripts/lib/ios-simulator.ts, node builtins only, no install).
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: "1.4.x"
+      # An available iPhone on the newest iOS runtime the pinned Xcode can run.
+      - name: Pick an iPhone simulator
+        id: sim
+        run: |
+          set -euo pipefail
+          udid=$(bun scripts/lib/ios-simulator.ts)
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+      # Boot before the tests, so a hosted simulator's slow or failed boot is
+      # retried once here and never counted as a test failure. The tests
+      # themselves are never retried.
+      - name: Boot the simulator
+        env:
+          UDID: ${{ steps.sim.outputs.udid }}
+        run: |
+          set -uo pipefail
+          # `boot` fails on an already booted device; bootstatus decides.
+          boot() { xcrun simctl boot "$UDID" 2>/dev/null; xcrun simctl bootstatus "$UDID" -b; }
+          if ! boot; then
+            echo "::warning::simulator boot failed, retrying once"
+            xcrun simctl shutdown "$UDID" 2>/dev/null || true
+            boot || { echo "::error::the simulator did not boot twice"; exit 1; }
+          fi
+      - name: iOS unit tests
+        working-directory: apps/native
+        env:
+          UDID: ${{ steps.sim.outputs.udid }}
+        run: |
+          set -euo pipefail
+          xcodebuild test \
+            -project ios/Liaison.xcodeproj \
+            -scheme Liaison \
+            -destination "id=$UDID" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -resultBundlePath "$RUNNER_TEMP/native-ios.xcresult" \
+            CODE_SIGNING_ALLOWED=NO
+      - name: Keep the test results
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: native-ios-xcresult
+          path: ${{ runner.temp }}/native-ios.xcresult
+
   # The required check. It runs whatever happened above (`always()`), and fails
   # when a job that ran did not pass, or when a merge group skipped a test job
+  # (the native jobs included)
   # (a merge group is the full gate, so a skip there is a broken scope).
   checks:
-    needs: [scope, static, unit, web-unit]
+    needs: [scope, static, unit, web-unit, native-jvm, native-ios]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -408,6 +587,8 @@ jobs:
           STATIC: ${{ needs.static.result }}
           UNIT: ${{ needs.unit.result }}
           WEB_UNIT: ${{ needs['web-unit'].result }}
+          NATIVE_JVM: ${{ needs['native-jvm'].result }}
+          NATIVE_IOS: ${{ needs['native-ios'].result }}
         run: |
           set -euo pipefail
           fail=0
@@ -415,7 +596,7 @@ jobs:
             echo "$job"
             [ "${job#*=}" = success ] || fail=1
           done
-          for job in "unit=$UNIT" "web-unit=$WEB_UNIT"; do
+          for job in "unit=$UNIT" "web-unit=$WEB_UNIT" "native-jvm=$NATIVE_JVM" "native-ios=$NATIVE_IOS"; do
             echo "$job"
             case "${job#*=}" in
               success) ;;

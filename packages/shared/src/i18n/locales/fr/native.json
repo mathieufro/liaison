@@ -1,0 +1,41 @@
+{
+  "onboarding": {
+    "addressPrompt": "Saisissez l'URL de votre organisation Liaison :",
+    "addressHelper": "Vous pouvez aussi ouvrir un lien de connexion depuis Liaison dans votre navigateur.",
+    "addressInvalid": "Cette URL Liaison n'est pas valide.",
+    "addressUnreachable": "Impossible de joindre cette organisation Liaison. Vérifiez l'URL et réessayez.",
+    "connectAction": "Se connecter",
+    "deepLinkConfirm": "Se connecter à cette organisation Liaison ?",
+    "cloudPrompt": "Connectez-vous à votre espace de travail Liaison Cloud.",
+    "cloudWorkspaceLabel": "Votre espace de travail",
+    "cloudPlaceholder": "votreentreprise",
+    "cloudAction": "Continuer",
+    "cloudInvalid": "Ce nom d'espace de travail n'est pas valide.",
+    "cloudNotFound": "Cet espace de travail est introuvable. Vérifiez le nom et votre connexion, puis réessayez.",
+    "cloudDeepLinkConfirm": "Se connecter à cet espace de travail Liaison Cloud ?",
+    "cloudForgot": "Vous l'avez oublié ? Recevoir mes espaces de travail par e-mail",
+    "cloudSelfHosted": "Utiliser un serveur auto-hébergé",
+    "useCloud": "Utiliser Liaison Cloud"
+  },
+  "push": {
+    "noticeFallback": "Nouveau message"
+  },
+  "update": {
+    "requiredTitle": "Mise à jour requise",
+    "requiredBody": "Votre espace de travail ne prend plus en charge cette version de l'app. Mettez Liaison à jour pour continuer.",
+    "requiredAction": "Mettre à jour",
+    "serverTitle": "Ce serveur doit être mis à jour",
+    "serverBody": "{{host}} utilise une version de Liaison que cette app ne prend pas encore en charge. Demandez à la personne qui gère le serveur de le mettre à jour."
+  },
+  "permissions": {
+    "faceId": "Liaison utilise Face ID uniquement si vous activez le verrouillage de l'app, pour déverrouiller l'app.",
+    "camera": "Liaison utilise l'appareil photo uniquement lorsque vous choisissez de prendre une photo, par exemple pour votre photo de profil ou une pièce jointe.",
+    "photoLibrary": "Liaison ouvre votre photothèque uniquement lorsque vous choisissez une image à joindre ou à utiliser comme photo de profil.",
+    "photoLibraryAdd": "Liaison enregistre une image dans votre photothèque uniquement lorsque vous le demandez.",
+    "microphone": "Liaison utilise le micro uniquement pendant que vous dictez un message, pour transformer votre voix en texte."
+  },
+  "home": {
+    "title": "Liaison",
+    "coreVersion": "Noyau {{version}}"
+  }
+}

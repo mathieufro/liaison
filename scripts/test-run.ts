@@ -72,7 +72,7 @@ if (!suite) {
     "Usage: bun scripts/test-run.ts <suite> [--test NAME] [--file PATH] [--mode first-fail|collect-all]",
   )
   console.error(
-    "Suites: all, unit, integration, e2e, e2e-parallel, cell, playwright, web-unit, full, worker-env, unsplit-logins, guards, root, desktop, desktop-ui, mobile",
+    "Suites: all, unit, integration, e2e, e2e-parallel, cell, playwright, web-unit, full, worker-env, unsplit-logins, guards, root, desktop, desktop-ui, mobile, native, native-ios",
   )
   process.exit(1)
 }
@@ -964,6 +964,14 @@ const SUITES: Record<string, { cmd: string[]; cwd: string; env?: Record<string, 
             "scripts/check-bundled-app-version.test.ts",
             // Which CI jobs a pull request's paths need. Pure functions.
             "scripts/ci-scope.test.ts",
+            // Every web surface is listed in the native parity manifest (AST reads). Pure file reads.
+            "scripts/native-parity.test.ts",
+            // The native toolchain pins stay inside what SKIE and the Kotlin line support. Pure file reads.
+            "scripts/native-toolchain-check.test.ts",
+            // The native apps' String Catalogs and Android resources match the shared
+            // strings, and no Swift or Kotlin copy site holds a literal. Pure file reads.
+            "scripts/native-i18n.test.ts",
+            "scripts/native-hardcoded-strings.test.ts",
             // The raw test INSERT ratchet's counter and comparison. Pure file reads.
             "scripts/check-raw-insert.test.ts",
           ]),
@@ -987,6 +995,8 @@ const SUITES: Record<string, { cmd: string[]; cwd: string; env?: Record<string, 
             "scripts/lint-copy-dashes.test.ts",
             // SECURITY.md stays true to what the repository ships.
             "scripts/security-policy.test.ts",
+            // The native apps' OpenAPI document is current and generated stably.
+            "scripts/native-contract.test.ts",
             // Every manifest's gated tools, listing summary and routine templates have
             // their words in the shared catalog, so they read in the reader's language.
             "scripts/i18n-manifest-copy.test.ts",
@@ -2272,6 +2282,34 @@ const SUITES: Record<string, { cmd: string[]; cwd: string; env?: Record<string, 
     cmd: ["bun", "test", "--timeout", "120000", ...bailBun, ...bunTestFlags, ...fileArg],
     cwd: path.join(ROOT, "apps/mobile"),
   },
+  // The native apps (apps/native). Gradle: the shared core's JVM tests and the
+  // Android app's unit tests; needs a JDK 21 (JAVA_HOME) and the Android SDK
+  // (ANDROID_HOME). No --file: Gradle selects its own tests.
+  native: {
+    cmd: ["./gradlew", "--no-daemon", "core:jvmTest", "android:testDebugUnitTest"],
+    cwd: path.join(ROOT, "apps/native"),
+  },
+  // The iOS app's XCTests on a simulator; the build compiles the core through
+  // Gradle, so it needs the same JDK and SDK plus Xcode.
+  "native-ios": {
+    // The simulator is picked when the suite runs, the same way CI picks it
+    // (scripts/lib/ios-simulator.ts: an iPhone on the newest runtime the
+    // selected Xcode runs, or LIAISON_IOS_SIM_UDID), and put in for {udid}.
+    cmd: [
+      "bun",
+      path.join(ROOT, "scripts/lib/ios-simulator.ts"),
+      "--exec",
+      "xcodebuild",
+      "test",
+      "-project",
+      "ios/Liaison.xcodeproj",
+      "-scheme",
+      "Liaison",
+      "-destination",
+      "id={udid}",
+    ],
+    cwd: path.join(ROOT, "apps/native"),
+  },
   // The apps/api STATIC guards: pure source scans and pure env/config oracles
   // that open no database. They live in src/tests, which the `unit` suite's
   // path list does not reach and the `integration` suite enumerates by hand, so
@@ -2432,6 +2470,8 @@ if (suite === "full") {
     "desktop",
     "desktop-ui",
     "mobile",
+    "native",
+    "native-ios",
     "demo-seed",
   ]
   let allPassed = true

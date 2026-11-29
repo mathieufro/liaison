@@ -1,0 +1,189 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+//
+// A route with a native contract that answers something its contract does not
+// declare fails under test, through the same success() every handler uses.
+// The routes below are test doubles mounted at the seeded routes' real paths,
+// so they are checked against the real registered schemas.
+import { describe, expect, test } from "bun:test"
+import { Hono } from "hono"
+import {
+  assertNativeResponse,
+  NativeContractViolation,
+  unservedNativeContracts,
+} from "~/lib/native-contract"
+import { nativeContractCheck } from "~/lib/native-contract-check"
+import { success } from "~/lib/response"
+import "~/modules/auth/native-contract"
+import "~/modules/push/native-contract"
+import "~/modules/users/native-contract"
+
+/** One double at `path`; the error a violation throws comes back as the 500's body. */
+function double(
+  method: "get" | "post",
+  path: string,
+  answer: (c: Parameters<typeof success>[0]) => Response,
+) {
+  const app = new Hono()
+  app.onError((err, c) =>
+    c.json({ violation: err instanceof NativeContractViolation, message: err.message }, 500),
+  )
+  // Mounted the way app.ts mounts modules, so routePath is the full path.
+  const sub = new Hono()
+  const [prefix, rest] = [
+    path.split("/").slice(0, 3).join("/"),
+    `/${path.split("/").slice(3).join("/")}`,
+  ]
+  sub[method](rest === "/" ? "/" : rest, (c) => answer(c))
+  app.route(prefix, sub)
+  return (init?: RequestInit) => app.request(path, { method: method.toUpperCase(), ...init })
+}
+
+const PROFILE = {
+  id: "11111111-1111-1111-1111-111111111111",
+  name: "Ada",
+  email: "ada@example.test",
+  avatarUrl: null,
+  timezone: null,
+  locale: "en",
+  status: "active",
+  totpEnabled: false,
+  orgId: "22222222-2222-2222-2222-222222222222",
+  createdAt: new Date("2026-11-01T10:00:00Z"),
+  updatedAt: new Date("2026-11-02T10:00:00Z"),
+}
+
+describe("native contract checked by success() under test", () => {
+  test("login answering without accessToken fails, naming the route and the field", async () => {
+    const res = await double("post", "/api/auth/login", (c) => success(c, { refreshToken: "rt" }))()
+    expect(res.status).toBe(500)
+    const body = (await res.json()) as { violation: boolean; message: string }
+    expect(body.violation).toBe(true)
+    expect(body.message).toContain("POST /api/auth/login")
+    expect(body.message).toContain("accessToken")
+  })
+
+  test("login answering a session or a TOTP challenge passes", async () => {
+    const session = await double("post", "/api/auth/login", (c) =>
+      success(c, { accessToken: "at", refreshToken: "rt" }),
+    )()
+    expect(session.status).toBe(200)
+    const totp = await double("post", "/api/auth/login", (c) =>
+      success(c, { totpRequired: true, challengeToken: "ct" }),
+    )()
+    expect(totp.status).toBe(200)
+  })
+
+  test("a field the contract does not declare fails", async () => {
+    const res = await double("post", "/api/auth/login", (c) =>
+      success(c, { accessToken: "at", userId: "u1" }),
+    )()
+    expect(res.status).toBe(500)
+    expect(((await res.json()) as { message: string }).message).toContain("data.userId")
+  })
+
+  test("the profile is checked as the wire carries it (dates as ISO strings)", async () => {
+    const ok = await double("get", "/api/users/me", (c) => success(c, PROFILE))()
+    expect(ok.status).toBe(200)
+    const { email: _email, ...missingEmail } = PROFILE
+    const bad = await double("get", "/api/users/me", (c) => success(c, missingEmail))()
+    expect(bad.status).toBe(500)
+    expect(((await bad.json()) as { message: string }).message).toContain("data.email")
+  })
+
+  test("a declared 201 answered as 200 fails", async () => {
+    const res = await double("post", "/api/push/tokens", (c) =>
+      success(c, { id: PROFILE.id, receiptCredential: "rc" }),
+    )()
+    expect(res.status).toBe(500)
+    expect(((await res.json()) as { message: string }).message).toContain(
+      "status 200, declared 201",
+    )
+    const created = await double("post", "/api/push/tokens", (c) =>
+      success(c, { id: PROFILE.id, receiptCredential: "rc" }, undefined, 201),
+    )()
+    expect(created.status).toBe(201)
+  })
+
+  test("a route without a contract, and an error status, are not checked", () => {
+    expect(() =>
+      assertNativeResponse("GET", "/api/not-in-contract", 200, { data: 1 }),
+    ).not.toThrow()
+    expect(() => assertNativeResponse("POST", "/api/auth/login", 401, { data: {} })).not.toThrow()
+  })
+})
+
+/** Like double(), with the app-level check app.ts mounts under test, and any method. */
+function checked(
+  method: "get" | "post" | "delete",
+  path: string,
+  answer: (c: Parameters<typeof success>[0]) => Response,
+) {
+  const app = new Hono()
+  app.onError((err, c) =>
+    c.json({ violation: err instanceof NativeContractViolation, message: err.message }, 500),
+  )
+  app.use("/api/*", nativeContractCheck)
+  const sub = new Hono()
+  sub.use("*", async (_c, next) => next())
+  sub[method]("/tokens", (c) => answer(c))
+  sub.get("/me", (c) => answer(c))
+  app.route(path.split("/").slice(0, 3).join("/"), sub)
+  return () => app.request(path, { method: method.toUpperCase() })
+}
+
+describe("native contract checked at the app level under test", () => {
+  test("a declared 204 answering an empty body passes", async () => {
+    const res = await checked("delete", "/api/push/tokens", (c) => c.body(null, 204))()
+    expect(res.status).toBe(204)
+  })
+
+  test("a declared 204 answering a body fails", async () => {
+    const res = await checked("delete", "/api/push/tokens", (c) =>
+      c.json({ data: { ok: true } }, 204 as never),
+    )()
+    expect(res.status).toBe(500)
+    const body = (await res.json()) as { violation: boolean; message: string }
+    expect(body.violation).toBe(true)
+    expect(body.message).toContain("DELETE /api/push/tokens")
+    expect(body.message).toContain("answered a body, declared none")
+  })
+
+  test("a declared 204 answered as 200 fails", async () => {
+    const res = await checked("delete", "/api/push/tokens", (c) => c.body(null, 200))()
+    expect(res.status).toBe(500)
+    expect(((await res.json()) as { message: string }).message).toContain(
+      "status 200, declared 204",
+    )
+  })
+
+  test("an answer built with c.json instead of success() is still checked", async () => {
+    const { email: _email, ...missingEmail } = PROFILE
+    const bad = await checked("get", "/api/users/me", (c) => c.json({ data: missingEmail }))()
+    expect(bad.status).toBe(500)
+    expect(((await bad.json()) as { message: string }).message).toContain("data.email")
+    const ok = await checked("get", "/api/users/me", (c) => c.json({ data: PROFILE }))()
+    expect(ok.status).toBe(200)
+    expect(((await ok.json()) as { data: { email: string } }).data.email).toBe(PROFILE.email)
+  })
+
+  test("a registered route answering something other than JSON fails", async () => {
+    const res = await checked("get", "/api/users/me", (c) => c.text("hello"))()
+    expect(res.status).toBe(500)
+    expect(((await res.json()) as { message: string }).message).toContain("answered no JSON body")
+  })
+})
+
+describe("every registered contract is served by a mounted route", () => {
+  test("a registration with no matching route is named", () => {
+    expect(unservedNativeContracts([{ method: "GET", path: "/api/users/me" }])).toContain(
+      "POST /api/auth/login",
+    )
+    expect(unservedNativeContracts([{ method: "GET", path: "/api/users/me" }])).not.toContain(
+      "GET /api/users/me",
+    )
+    // Same path, wrong method: still unserved.
+    expect(unservedNativeContracts([{ method: "POST", path: "/api/users/me" }])).toContain(
+      "GET /api/users/me",
+    )
+  })
+})

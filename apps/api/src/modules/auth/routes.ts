@@ -94,6 +94,8 @@ import {
   takeSignInCodeSend,
   verifyMagicLink,
 } from "~/modules/auth/magic-link"
+// Registers these routes' native contract (lib/native-contract.ts).
+import "~/modules/auth/native-contract"
 import { assertUnrestrictedSession } from "~/modules/auth/session-ceiling"
 import { revokeSessions } from "~/modules/auth/session-revocation"
 import { isSetupTokenRequired, setupTokenMatches } from "~/modules/auth/setup-token"

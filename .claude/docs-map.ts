@@ -277,6 +277,11 @@ export const DOCS_EXEMPT: { glob: string; reason: string }[] = [
   { glob: "**/*.test.tsx", reason: "tests" },
   { glob: "**/__fixtures__/**", reason: "test fixtures" },
   {
+    glob: "apps/native/**",
+    reason:
+      "the native phone apps are a skeleton that ships to no one yet; the phone page moves to them when they replace apps/mobile",
+  },
+  {
     glob: "apps/api/src/modules/client-actions/**",
     reason:
       "client actions have no route, tool or screen yet; their page comes with the public action routes",

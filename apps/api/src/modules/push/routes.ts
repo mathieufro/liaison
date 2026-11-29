@@ -36,7 +36,6 @@
 // user's tokens off the outbox with no actor to borrow a context from.
 import { and, eq } from "drizzle-orm"
 import { Hono } from "hono"
-import { z } from "zod"
 import type { AppEnv } from "~/app"
 import { withRlsContext } from "~/db/rls"
 import { pushTokens } from "~/db/schema/kernel"
@@ -49,6 +48,8 @@ import {
   issueDeviceCredential,
   revokeDeviceCredentials,
 } from "~/modules/notifications/devices"
+// The request schemas, and the routes' native contract (lib/native-contract.ts).
+import { pushRegisterSchema, pushTokenSchema } from "~/modules/push/native-contract"
 
 export const pushRoutes = new Hono<AppEnv>()
 
@@ -56,22 +57,6 @@ const log = rootLogger.child({ module: "push-routes" })
 
 /** Said once per process: an iOS client too old to report its environment. */
 let missingEnvironmentNoticed = false
-
-const tokenSchema = z.object({
-  platform: z.enum(["ios", "android"]),
-  // APNs tokens are 64 hex characters, FCM tokens are long opaque strings, and
-  // both change shape between platform versions, so the bound is a sanity
-  // ceiling rather than a format claim.
-  token: z.string().min(1).max(4096),
-})
-
-const registerSchema = tokenSchema.extend({
-  environment: z.enum(["sandbox", "production"]).optional(),
-  // The app knows several servers: its pushes name their organisation. Sent
-  // on every registration and again when a server is added or removed; a
-  // client from before the field sends none and is single server.
-  multiServer: z.boolean().optional(),
-})
 
 function callerContext(c: {
   get: (key: "orgId" | "userId" | "scopes" | "dimensionGrants") => unknown
@@ -85,7 +70,7 @@ function callerContext(c: {
   }
 }
 
-pushRoutes.post("/tokens", zValidator("json", registerSchema), async (c) => {
+pushRoutes.post("/tokens", zValidator("json", pushRegisterSchema), async (c) => {
   // A push address receives the user's notifications at their stored grants,
   // beyond a restricted (device-flow) session's ceiling: refused.
   assertUnrestrictedSession(c, "register a push device")
@@ -126,7 +111,7 @@ pushRoutes.post("/tokens", zValidator("json", registerSchema), async (c) => {
 
 // Sign-out, and the "this device no longer wants notifications" toggle. Scoped
 // to the caller's own rows: naming a token never deletes another user's row.
-pushRoutes.delete("/tokens", zValidator("json", tokenSchema), async (c) => {
+pushRoutes.delete("/tokens", zValidator("json", pushTokenSchema), async (c) => {
   const orgId = c.get("orgId")
   const userId = c.get("userId")
   const { platform, token } = c.req.valid("json")

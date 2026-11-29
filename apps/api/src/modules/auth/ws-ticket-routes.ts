@@ -6,6 +6,8 @@ import { hostBindingEnabled } from "~/lib/org-host"
 import { redis } from "~/lib/redis"
 import { effectiveRequest } from "~/lib/request-context"
 import { success } from "~/lib/response"
+// Registers this route's native contract (lib/native-contract.ts).
+import "~/modules/auth/native-contract"
 import { assertUnrestrictedSession } from "~/modules/auth/session-ceiling"
 
 export const wsTicket = new Hono<AppEnv>()

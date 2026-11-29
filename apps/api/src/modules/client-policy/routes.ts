@@ -23,6 +23,8 @@ import type { AppEnv } from "~/app"
 import { env } from "~/lib/env"
 import { rootLogger } from "~/lib/logger"
 import { success } from "~/lib/response"
+// Registers this route's native contract (lib/native-contract.ts).
+import "~/modules/client-policy/native-contract"
 
 export const CLIENT_HEADER = "X-Liaison-Client"
 

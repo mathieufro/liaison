@@ -1,0 +1,2932 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "addon-detail:ads:campaign",
+      "kind": "addon-detail-view",
+      "source": "bundled-apps/ads/app.manifest.json:3254",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-detail:boxtal:shipment",
+      "kind": "addon-detail-view",
+      "source": "bundled-apps/boxtal/app.manifest.json:631",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-detail:monitoring:incident",
+      "kind": "addon-detail-view",
+      "source": "bundled-apps/monitoring/app.manifest.json:432",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-detail:shopify:customer",
+      "kind": "addon-detail-view",
+      "source": "bundled-apps/shopify/app.manifest.json:1041",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-detail:shopify:draftOrder",
+      "kind": "addon-detail-view",
+      "source": "bundled-apps/shopify/app.manifest.json:1055",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-detail:shopify:market",
+      "kind": "addon-detail-view",
+      "source": "bundled-apps/shopify/app.manifest.json:1076",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-detail:shopify:order",
+      "kind": "addon-detail-view",
+      "source": "bundled-apps/shopify/app.manifest.json:1035",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-detail:shopify:product",
+      "kind": "addon-detail-view",
+      "source": "bundled-apps/shopify/app.manifest.json:1048",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-detail:shopify:refund",
+      "kind": "addon-detail-view",
+      "source": "bundled-apps/shopify/app.manifest.json:1069",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-detail:shopify:return",
+      "kind": "addon-detail-view",
+      "source": "bundled-apps/shopify/app.manifest.json:1062",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-detail:social:dm_conversation",
+      "kind": "addon-detail-view",
+      "source": "bundled-apps/social/app.manifest.json:972",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-detail:social:finding",
+      "kind": "addon-detail-view",
+      "source": "bundled-apps/social/app.manifest.json:971",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings:ads:connections",
+      "kind": "addon-settings-section",
+      "source": "bundled-apps/ads/app.manifest.json:3159",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings:ads:status",
+      "kind": "addon-settings-section",
+      "source": "bundled-apps/ads/app.manifest.json:3173",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings:api-connector:connections",
+      "kind": "addon-settings-section",
+      "source": "bundled-apps/api-connector/app.manifest.json:556",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings:boxtal:connection",
+      "kind": "addon-settings-section",
+      "source": "bundled-apps/boxtal/app.manifest.json:368",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings:boxtal:labels",
+      "kind": "addon-settings-section",
+      "source": "bundled-apps/boxtal/app.manifest.json:533",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings:boxtal:pickup-points",
+      "kind": "addon-settings-section",
+      "source": "bundled-apps/boxtal/app.manifest.json:509",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings:boxtal:sender",
+      "kind": "addon-settings-section",
+      "source": "bundled-apps/boxtal/app.manifest.json:385",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings:calls:connection",
+      "kind": "addon-settings-section",
+      "source": "bundled-apps/calls/app.manifest.json:165",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings:database:connection",
+      "kind": "addon-settings-section",
+      "source": "bundled-apps/database/app.manifest.json:375",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings:database:report-access",
+      "kind": "addon-settings-section",
+      "source": "bundled-apps/database/app.manifest.json:395",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings:github:connection",
+      "kind": "addon-settings-section",
+      "source": "bundled-apps/github/app.manifest.json:672",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings:gitlab:connection",
+      "kind": "addon-settings-section",
+      "source": "bundled-apps/gitlab/app.manifest.json:579",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings:google-drive:connection",
+      "kind": "addon-settings-section",
+      "source": "bundled-apps/google-drive/app.manifest.json:543",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings:google-drive:shared-drives",
+      "kind": "addon-settings-section",
+      "source": "bundled-apps/google-drive/app.manifest.json:572",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings:invoicing:einvoicing",
+      "kind": "addon-settings-section",
+      "source": "bundled-apps/invoicing/app.manifest.json:8775",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings:invoicing:hs-codes",
+      "kind": "addon-settings-section",
+      "source": "bundled-apps/invoicing/app.manifest.json:8742",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings:invoicing:issuers",
+      "kind": "addon-settings-section",
+      "source": "bundled-apps/invoicing/app.manifest.json:8594",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings:invoicing:shop-mappings",
+      "kind": "addon-settings-section",
+      "source": "bundled-apps/invoicing/app.manifest.json:8620",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings:invoicing:tax-regimes",
+      "kind": "addon-settings-section",
+      "source": "bundled-apps/invoicing/app.manifest.json:8649",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings:monitoring:alert-source",
+      "kind": "addon-settings-section",
+      "source": "bundled-apps/monitoring/app.manifest.json:365",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings:monitoring:link",
+      "kind": "addon-settings-section",
+      "source": "bundled-apps/monitoring/app.manifest.json:332",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings:monitoring:sources",
+      "kind": "addon-settings-section",
+      "source": "bundled-apps/monitoring/app.manifest.json:350",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings:pennylane:connection",
+      "kind": "addon-settings-section",
+      "source": "bundled-apps/pennylane/app.manifest.json:44",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings:shopify:connection",
+      "kind": "addon-settings-section",
+      "source": "bundled-apps/shopify/app.manifest.json:870",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings:shopify:diagnostics",
+      "kind": "addon-settings-section",
+      "source": "bundled-apps/shopify/app.manifest.json:896",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings:shopify:shipping-emails",
+      "kind": "addon-settings-section",
+      "source": "bundled-apps/shopify/app.manifest.json:912",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings:social:connections",
+      "kind": "addon-settings-section",
+      "source": "bundled-apps/social/app.manifest.json:831",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings:social:quota",
+      "kind": "addon-settings-section",
+      "source": "bundled-apps/social/app.manifest.json:918",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings:social:terms",
+      "kind": "addon-settings-section",
+      "source": "bundled-apps/social/app.manifest.json:845",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings:stripe:connection",
+      "kind": "addon-settings-section",
+      "source": "bundled-apps/stripe/app.manifest.json:140",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings:stripe:webhook",
+      "kind": "addon-settings-section",
+      "source": "bundled-apps/stripe/app.manifest.json:148",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:ads:ads",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/ads/app.manifest.json:3234",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:ads:audiences",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/ads/app.manifest.json:3243",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:ads:campaigns",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/ads/app.manifest.json:3225",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:ads:dashboard",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/ads/app.manifest.json:3207",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:ads:guide",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/ads/app.manifest.json:3216",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:agreements:agreement",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/agreements/app.manifest.json:2764",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:agreements:editor",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/agreements/app.manifest.json:2775",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:agreements:home",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/agreements/app.manifest.json:2746",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:agreements:list",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/agreements/app.manifest.json:2755",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:agreements:new",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/agreements/app.manifest.json:2797",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:agreements:send",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/agreements/app.manifest.json:2786",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:boxtal:catalog",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/boxtal/app.manifest.json:610",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:boxtal:create",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/boxtal/app.manifest.json:619",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:boxtal:queue",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/boxtal/app.manifest.json:592",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:boxtal:returns",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/boxtal/app.manifest.json:601",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:boxtal:shipments",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/boxtal/app.manifest.json:583",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:invoicing:billing_plan",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/invoicing/app.manifest.json:8927",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:invoicing:dashboard",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/invoicing/app.manifest.json:8869",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:invoicing:deferred",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/invoicing/app.manifest.json:8908",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:invoicing:detail",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/invoicing/app.manifest.json:8897",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:invoicing:documents",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/invoicing/app.manifest.json:8878",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:invoicing:editor",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/invoicing/app.manifest.json:8887",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:invoicing:home",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/invoicing/app.manifest.json:8860",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:invoicing:identity",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/invoicing/app.manifest.json:8917",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:invoicing:pending",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/invoicing/app.manifest.json:8938",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:invoicing:readiness",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/invoicing/app.manifest.json:8966",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:invoicing:received",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/invoicing/app.manifest.json:8947",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:invoicing:received_detail",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/invoicing/app.manifest.json:8956",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:invoicing:recurring",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/invoicing/app.manifest.json:8975",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:invoicing:recurring_run",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/invoicing/app.manifest.json:8996",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:invoicing:schedule",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/invoicing/app.manifest.json:8985",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:monitoring:home",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/monitoring/app.manifest.json:393",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:monitoring:incident",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/monitoring/app.manifest.json:402",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:monitoring:source",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/monitoring/app.manifest.json:411",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:monitoring:status",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/monitoring/app.manifest.json:421",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:shopify:customers",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/shopify/app.manifest.json:1006",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:shopify:home",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/shopify/app.manifest.json:988",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:shopify:markets",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/shopify/app.manifest.json:1024",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:shopify:orders",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/shopify/app.manifest.json:997",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:shopify:products",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/shopify/app.manifest.json:1015",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:social:findings",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/social/app.manifest.json:942",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:social:messages",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/social/app.manifest.json:951",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:social:watched",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/social/app.manifest.json:960",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:stripe:customer",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/stripe/app.manifest.json:2031",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:stripe:customers",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/stripe/app.manifest.json:2022",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-tab:stripe:home",
+      "kind": "addon-tab-type",
+      "source": "bundled-apps/stripe/app.manifest.json:2013",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:DELETE /api/push/tokens",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:56",
+      "phase": "P1",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/client-policy",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:6",
+      "phase": "P1",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/users/me",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:46",
+      "phase": "P1",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/auth/login",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:21",
+      "phase": "P1",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/auth/logout",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:36",
+      "phase": "P1",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/auth/magic-link/request",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:11",
+      "phase": "P1",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/auth/magic-link/verify",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:16",
+      "phase": "P1",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/auth/refresh",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:31",
+      "phase": "P1",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/auth/totp/verify",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:26",
+      "phase": "P1",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/auth/ws-ticket",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:41",
+      "phase": "P1",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/push/tokens",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:51",
+      "phase": "P1",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-settings:calendar:accounts",
+      "kind": "app-settings-section",
+      "source": "apps/api/src/apps/calendar/app.manifest.json:980",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-settings:calendar:away",
+      "kind": "app-settings-section",
+      "source": "apps/api/src/apps/calendar/app.manifest.json:998",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-settings:knowledge:synced-sources",
+      "kind": "app-settings-section",
+      "source": "apps/api/src/apps/knowledge/app.manifest.json:1630",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-settings:mail:accounts",
+      "kind": "app-settings-section",
+      "source": "apps/api/src/apps/mail/app.manifest.json:1860",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-settings:mail:google-client",
+      "kind": "app-settings-section",
+      "source": "apps/api/src/apps/mail/app.manifest.json:1901",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-settings:mail:providers",
+      "kind": "app-settings-section",
+      "source": "apps/api/src/apps/mail/app.manifest.json:1875",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-settings:projects:ci",
+      "kind": "app-settings-section",
+      "source": "apps/api/src/apps/projects/app.manifest.json:6615",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-settings:projects:labels",
+      "kind": "app-settings-section",
+      "source": "apps/api/src/apps/projects/app.manifest.json:6632",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-settings:projects:time",
+      "kind": "app-settings-section",
+      "source": "apps/api/src/apps/projects/app.manifest.json:6654",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-settings:tickets:api-keys",
+      "kind": "app-settings-section",
+      "source": "apps/api/src/apps/tickets/app.manifest.json:4018",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-settings:tickets:categories",
+      "kind": "app-settings-section",
+      "source": "apps/api/src/apps/tickets/app.manifest.json:3813",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-settings:tickets:id-segments",
+      "kind": "app-settings-section",
+      "source": "apps/api/src/apps/tickets/app.manifest.json:4002",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-settings:tickets:inboxes",
+      "kind": "app-settings-section",
+      "source": "apps/api/src/apps/tickets/app.manifest.json:3790",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-settings:tickets:response-times",
+      "kind": "app-settings-section",
+      "source": "apps/api/src/apps/tickets/app.manifest.json:3835",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-settings:tickets:signature",
+      "kind": "app-settings-section",
+      "source": "apps/api/src/apps/tickets/app.manifest.json:3773",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-tab:calendar:event",
+      "kind": "app-tab-type",
+      "source": "apps/api/src/apps/calendar/app.manifest.json:1041",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-tab:calendar:month",
+      "kind": "app-tab-type",
+      "source": "apps/api/src/apps/calendar/app.manifest.json:1022",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-tab:calendar:week",
+      "kind": "app-tab-type",
+      "source": "apps/api/src/apps/calendar/app.manifest.json:1032",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-tab:contacts:company-detail",
+      "kind": "app-tab-type",
+      "source": "apps/api/src/apps/contacts/app.manifest.json:195",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-tab:contacts:company-list",
+      "kind": "app-tab-type",
+      "source": "apps/api/src/apps/contacts/app.manifest.json:184",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-tab:contacts:contact-detail",
+      "kind": "app-tab-type",
+      "source": "apps/api/src/apps/contacts/app.manifest.json:174",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-tab:contacts:contact-list",
+      "kind": "app-tab-type",
+      "source": "apps/api/src/apps/contacts/app.manifest.json:164",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-tab:knowledge:document",
+      "kind": "app-tab-type",
+      "source": "apps/api/src/apps/knowledge/app.manifest.json:1725",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-tab:knowledge:folder",
+      "kind": "app-tab-type",
+      "source": "apps/api/src/apps/knowledge/app.manifest.json:1734",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-tab:knowledge:home",
+      "kind": "app-tab-type",
+      "source": "apps/api/src/apps/knowledge/app.manifest.json:1714",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-tab:knowledge:import",
+      "kind": "app-tab-type",
+      "source": "apps/api/src/apps/knowledge/app.manifest.json:1752",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-tab:knowledge:source_link",
+      "kind": "app-tab-type",
+      "source": "apps/api/src/apps/knowledge/app.manifest.json:1744",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-tab:knowledge:synced-source-add",
+      "kind": "app-tab-type",
+      "source": "apps/api/src/apps/knowledge/app.manifest.json:1762",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-tab:mail:compose",
+      "kind": "app-tab-type",
+      "source": "apps/api/src/apps/mail/app.manifest.json:1940",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-tab:mail:conversation",
+      "kind": "app-tab-type",
+      "source": "apps/api/src/apps/mail/app.manifest.json:1931",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-tab:mail:inbox",
+      "kind": "app-tab-type",
+      "source": "apps/api/src/apps/mail/app.manifest.json:1921",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-tab:projects:automations",
+      "kind": "app-tab-type",
+      "source": "apps/api/src/apps/projects/app.manifest.json:6833",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-tab:projects:capacity",
+      "kind": "app-tab-type",
+      "source": "apps/api/src/apps/projects/app.manifest.json:6810",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-tab:projects:home",
+      "kind": "app-tab-type",
+      "source": "apps/api/src/apps/projects/app.manifest.json:6782",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-tab:projects:project",
+      "kind": "app-tab-type",
+      "source": "apps/api/src/apps/projects/app.manifest.json:6792",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-tab:projects:reconcile",
+      "kind": "app-tab-type",
+      "source": "apps/api/src/apps/projects/app.manifest.json:6821",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-tab:projects:task",
+      "kind": "app-tab-type",
+      "source": "apps/api/src/apps/projects/app.manifest.json:6801",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-tab:projects:timesheet",
+      "kind": "app-tab-type",
+      "source": "apps/api/src/apps/projects/app.manifest.json:6822",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-tab:tickets:inbox",
+      "kind": "app-tab-type",
+      "source": "apps/api/src/apps/tickets/app.manifest.json:4087",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "app-tab:tickets:ticket",
+      "kind": "app-tab-type",
+      "source": "apps/api/src/apps/tickets/app.manifest.json:4098",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "gate:org-suspended",
+      "kind": "cross-cutting",
+      "source": "apps/web/src/modules/shell/OrgSuspendedPage.tsx:1",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "gate:route-not-found",
+      "kind": "cross-cutting",
+      "source": "apps/web/src/modules/shell/RouteNotFound.tsx:1",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "gate:second-factor-enrollment",
+      "kind": "cross-cutting",
+      "source": "apps/web/src/modules/auth/SecondFactorEnrollment.tsx:1",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "gate:workspace-unreachable",
+      "kind": "cross-cutting",
+      "source": "apps/web/src/modules/auth/WorkspaceUnreachable.tsx:1",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:call:decideApproval",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:40",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:call:editApproval",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:41",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:call:fetch",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:25",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:call:fetchBlob",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:29",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:call:invokeTool",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:26",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:call:listDocumentTemplates",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:37",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:call:listMyApprovals",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:39",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:call:navigate",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:30",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:call:openApprovals",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:44",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:call:openConnect",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:27",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:call:openConnectDialog",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:28",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:call:openExternal",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:42",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:call:openFile",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:36",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:call:openRecord",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:43",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:call:openTab",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:31",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:call:printDocuments",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:38",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:call:setOpenRecord",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:33",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:call:toast",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:32",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:frame:height",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:109",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:frame:missingExport",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:111",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:frame:ready",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:103",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:frame:subscribe",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:107",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:frame:unsubscribe",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:108",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:frame:unsupported",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:106",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:legacy:closeTab",
+      "kind": "host-call",
+      "source": "packages/app-ui/src/ctx-iframe.ts:80",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:legacy:openTab",
+      "kind": "host-call",
+      "source": "packages/app-ui/src/ctx-iframe.ts:77",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:legacy:toast",
+      "kind": "host-call",
+      "source": "packages/app-ui/src/ctx-iframe.ts:83",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:page:entityChange",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:99",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:page:init",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:73",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:page:locale",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:96",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:page:path",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:95",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:page:props",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:93",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:page:result",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:97",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "route:/*",
+      "kind": "route",
+      "source": "apps/web/src/App.tsx:159",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "route:/a",
+      "kind": "route",
+      "source": "apps/web/src/App.tsx:153",
+      "phase": "triage",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "route:/auth/device",
+      "kind": "route",
+      "source": "apps/web/src/App.tsx:143",
+      "phase": "triage",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "route:/connect/link",
+      "kind": "route",
+      "source": "apps/web/src/App.tsx:145",
+      "phase": "triage",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "route:/demo",
+      "kind": "route",
+      "source": "apps/web/src/App.tsx:146",
+      "phase": "triage",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "route:/demo/unsubscribe",
+      "kind": "route",
+      "source": "apps/web/src/App.tsx:147",
+      "phase": "triage",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "route:/demo/verify",
+      "kind": "route",
+      "source": "apps/web/src/App.tsx:149",
+      "phase": "triage",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "route:/login",
+      "kind": "route",
+      "source": "apps/web/src/App.tsx:136",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "route:/login/magic",
+      "kind": "route",
+      "source": "apps/web/src/App.tsx:137",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "route:/login/oauth-complete",
+      "kind": "route",
+      "source": "apps/web/src/App.tsx:142",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "route:/login/totp",
+      "kind": "route",
+      "source": "apps/web/src/App.tsx:138",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "route:/portal",
+      "kind": "route",
+      "source": "apps/web/src/App.tsx:155",
+      "phase": "triage",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "route:/portal/:slug/*",
+      "kind": "route",
+      "source": "apps/web/src/App.tsx:156",
+      "phase": "triage",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "route:/register",
+      "kind": "route",
+      "source": "apps/web/src/App.tsx:139",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "route:/reset-password",
+      "kind": "route",
+      "source": "apps/web/src/App.tsx:140",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "route:/reset-password/confirm",
+      "kind": "route",
+      "source": "apps/web/src/App.tsx:141",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "settings:kernel:agent-behavior",
+      "kind": "settings-section",
+      "source": "apps/web/src/framework/bootstrap.ts:749",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "settings:kernel:ai-models",
+      "kind": "settings-section",
+      "source": "apps/web/src/framework/bootstrap.ts:737",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "settings:kernel:billing",
+      "kind": "settings-section",
+      "source": "apps/web/src/framework/bootstrap.ts:787",
+      "phase": "triage",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "settings:kernel:computers",
+      "kind": "settings-section",
+      "source": "apps/web/src/framework/bootstrap.ts:678",
+      "phase": "triage",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "settings:kernel:connected-tools",
+      "kind": "settings-section",
+      "source": "apps/web/src/framework/bootstrap.ts:726",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "settings:kernel:connectors",
+      "kind": "settings-section",
+      "source": "apps/web/src/framework/bootstrap.ts:898",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "settings:kernel:documents",
+      "kind": "settings-section",
+      "source": "apps/web/src/framework/bootstrap.ts:812",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "settings:kernel:nodes",
+      "kind": "settings-section",
+      "source": "apps/web/src/framework/bootstrap.ts:696",
+      "phase": "triage",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "settings:kernel:notifications",
+      "kind": "settings-section",
+      "source": "apps/web/src/framework/bootstrap.ts:656",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "settings:kernel:org",
+      "kind": "settings-section",
+      "source": "apps/web/src/framework/bootstrap.ts:801",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "settings:kernel:plan",
+      "kind": "settings-section",
+      "source": "apps/web/src/framework/bootstrap.ts:776",
+      "phase": "triage",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "settings:kernel:profile",
+      "kind": "settings-section",
+      "source": "apps/web/src/framework/bootstrap.ts:635",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "settings:kernel:roles",
+      "kind": "settings-section",
+      "source": "apps/web/src/framework/bootstrap.ts:848",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "settings:kernel:security",
+      "kind": "settings-section",
+      "source": "apps/web/src/framework/bootstrap.ts:644",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "settings:kernel:sidebar",
+      "kind": "settings-section",
+      "source": "apps/web/src/framework/bootstrap.ts:667",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "settings:kernel:store",
+      "kind": "settings-section",
+      "source": "apps/web/src/framework/bootstrap.ts:872",
+      "phase": "P6",
+      "ios": {
+        "status": "planned",
+        "excluded": {
+          "reason": "no app catalogue install on iOS; Android keeps the catalogue",
+          "decision": "D2"
+        }
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "settings:kernel:system",
+      "kind": "settings-section",
+      "source": "apps/web/src/framework/bootstrap.ts:888",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "settings:kernel:this-computer",
+      "kind": "settings-section",
+      "source": "apps/web/src/framework/bootstrap.ts:711",
+      "phase": "triage",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "settings:kernel:usage",
+      "kind": "settings-section",
+      "source": "apps/web/src/framework/bootstrap.ts:760",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "settings:kernel:users",
+      "kind": "settings-section",
+      "source": "apps/web/src/framework/bootstrap.ts:831",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "tab:agents:agent",
+      "kind": "tab-type",
+      "source": "apps/web/src/modules/agent/agent-app.ts:73",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "tab:kernel:app-builder",
+      "kind": "tab-type",
+      "source": "apps/web/src/framework/bootstrap.ts:613",
+      "phase": "triage",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "tab:kernel:approvals",
+      "kind": "tab-type",
+      "source": "apps/web/src/framework/bootstrap.ts:511",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "tab:kernel:chats",
+      "kind": "tab-type",
+      "source": "apps/web/src/framework/bootstrap.ts:490",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "tab:kernel:client_action",
+      "kind": "tab-type",
+      "source": "apps/web/src/framework/bootstrap.ts:603",
+      "phase": "triage",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "tab:kernel:dashboard",
+      "kind": "tab-type",
+      "source": "apps/web/src/framework/bootstrap.ts:573",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "tab:kernel:dashboard-table",
+      "kind": "tab-type",
+      "source": "apps/web/src/framework/bootstrap.ts:589",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "tab:kernel:dashboards",
+      "kind": "tab-type",
+      "source": "apps/web/src/framework/bootstrap.ts:561",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "tab:kernel:detail",
+      "kind": "tab-type",
+      "source": "apps/web/src/framework/bootstrap.ts:550",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "tab:kernel:help",
+      "kind": "tab-type",
+      "source": "apps/web/src/framework/bootstrap.ts:524",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "tab:kernel:home",
+      "kind": "tab-type",
+      "source": "apps/web/src/framework/bootstrap.ts:366",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "tab:kernel:search",
+      "kind": "tab-type",
+      "source": "apps/web/src/framework/bootstrap.ts:534",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "tab:kernel:session",
+      "kind": "tab-type",
+      "source": "apps/web/src/framework/bootstrap.ts:414",
+      "phase": "triage",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "tab:kernel:session-import",
+      "kind": "tab-type",
+      "source": "apps/web/src/framework/bootstrap.ts:439",
+      "phase": "triage",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "tab:kernel:sessions",
+      "kind": "tab-type",
+      "source": "apps/web/src/framework/bootstrap.ts:427",
+      "phase": "triage",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "tab:kernel:settings",
+      "kind": "tab-type",
+      "source": "apps/web/src/framework/bootstrap.ts:454",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "tab:kernel:thread",
+      "kind": "tab-type",
+      "source": "apps/web/src/framework/bootstrap.ts:376",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "tab:kernel:work",
+      "kind": "tab-type",
+      "source": "apps/web/src/framework/bootstrap.ts:474",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "ui:agent-draft-card",
+      "kind": "cross-cutting",
+      "source": "apps/web/src/modules/bug-report/BugReportDraftCard.tsx:1",
+      "phase": "triage",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      },
+      "note": "G4: to be mapped"
+    },
+    {
+      "id": "ui:attachments",
+      "kind": "cross-cutting",
+      "source": "apps/web/src/modules/files/AttachmentStrip.tsx:1",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      },
+      "note": "upload, download, lightbox, strip"
+    },
+    {
+      "id": "ui:bug-report-dialog",
+      "kind": "cross-cutting",
+      "source": "apps/web/src/modules/bug-report/BugReportDialog.tsx:1",
+      "phase": "triage",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      },
+      "note": "G4 candidate"
+    },
+    {
+      "id": "ui:decision-toasts",
+      "kind": "cross-cutting",
+      "source": "apps/web/src/modules/approvals/DecisionToasts.tsx:1",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      },
+      "note": "approval undo window"
+    },
+    {
+      "id": "ui:dictation-magic-wand",
+      "kind": "cross-cutting",
+      "source": "apps/web/src/modules/assist/ComposerAssist.tsx:1",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "ui:mailbox-encryption",
+      "kind": "cross-cutting",
+      "source": "apps/web/src/modules/mailbox/MailboxEnrollment.tsx:1",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      },
+      "note": "enroll, unlock, locked panel, verification, pending jobs, downgrade alarm, security settings (D9)"
+    },
+    {
+      "id": "ui:notifications-push",
+      "kind": "cross-cutting",
+      "source": "apps/web/src/modules/notifications/NotificationBanner.tsx:1",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      },
+      "note": "banner, badges and push registration"
+    },
+    {
+      "id": "ui:offline-banner",
+      "kind": "cross-cutting",
+      "source": "apps/web/src/modules/shell/OfflineBanner.tsx:1",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "ui:scope-request-card",
+      "kind": "cross-cutting",
+      "source": "apps/web/src/modules/admin-scope-requests/ScopeRequestToolCard.tsx:1",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "ui:secret-request-card",
+      "kind": "cross-cutting",
+      "source": "apps/web/src/modules/secret-request/SecretRequestToolCard.tsx:1",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "ui:share-dialog",
+      "kind": "cross-cutting",
+      "source": "apps/web/src/modules/sharing/ShareDialog.tsx:1",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "ui:tours",
+      "kind": "cross-cutting",
+      "source": "apps/web/src/modules/tours/TourHost.tsx:1",
+      "phase": "triage",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      },
+      "note": "G4 candidate"
+    }
+  ]
+}

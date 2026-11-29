@@ -24,10 +24,18 @@ function listDirs(p: string): string[] {
     .sort()
 }
 
+/**
+ * Namespaces the web and api never read, kept out of the dictionaries they
+ * load: `native` is the iOS and Android apps' copy, generated into their own
+ * catalogs by scripts/native-i18n.ts (the French parity check reads the files).
+ */
+const NOT_LOADED = new Set(["native"])
+
 function listNamespaces(localeDir: string): string[] {
   return readdirSync(localeDir)
     .filter((f) => f.endsWith(".json"))
     .map((f) => f.slice(0, -".json".length))
+    .filter((ns) => !NOT_LOADED.has(ns))
     .sort()
 }
 

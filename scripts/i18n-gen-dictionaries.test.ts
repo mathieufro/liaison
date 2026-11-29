@@ -62,4 +62,14 @@ describe("i18n locale generation is file-only (I7)", () => {
     // And the check the CI runs agrees with the file on disk.
     expect(runGen(["--check"]).exitCode).toBe(0)
   })
+
+  test("the native apps' namespace is not loaded by the web and api", () => {
+    // The files exist (scripts/native-i18n.ts reads them) ...
+    expect(existsSync(join(LOCALES, "en", "native.json"))).toBe(true)
+    // ... but the dictionaries the web bundle and api load leave them out.
+    expect(runGen().exitCode).toBe(0)
+    const generated = readFileSync(GEN, "utf8")
+    expect(generated).not.toContain("native.json")
+    expect(generated).not.toMatch(/\bnative:/)
+  })
 })

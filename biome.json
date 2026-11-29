@@ -25,6 +25,7 @@
       "!apps/desktop/sidecar/vendor/**",
       "!apps/mobile/ios/**",
       "!apps/mobile/android/**",
+      "!apps/native/**",
       "!**/__fixtures__/**/*.html"
     ]
   },

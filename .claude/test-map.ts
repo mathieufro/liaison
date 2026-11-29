@@ -35,6 +35,10 @@ export const TEST_MAP: { glob: string; suites: string[] }[] = [
   // Soak tests run only by hand with LIAISON_SOAK=1 (minutes each, GBs of temp
   // disk) and skip themselves otherwise: no gate runs them.
   { glob: "apps/api/src/**/*.soak.test.ts", suites: [] },
+  // A route's native contract (lib/native-contract.ts) is checked by the route's own tests
+  // under test and feeds the generated apps/native/contract/openapi.json (root suite).
+  { glob: "apps/api/src/lib/native-contract*", suites: ["unit", "root"] },
+  { glob: "apps/api/src/modules/*/native-contract.ts", suites: ["unit", "integration", "root"] },
   // The elevation helpers pick their path from the transaction's login: both
   // shapes run (split in unit, one login in unsplit-logins).
   { glob: "apps/api/src/db/privileged.ts", suites: ["unit", "integration", "unsplit-logins"] },
@@ -194,6 +198,10 @@ export const TEST_MAP: { glob: string; suites: string[] }[] = [
     suites: ["workspace-packages", "bundled-freeze", "web-unit", "playwright"],
   },
   // The demo worlds' tours and scenarios: the world packs they read run in demo-seed.
+  // The native apps' strings (namespace `native`): no api or web code reads them;
+  // the shared parity tests and the native catalog drift test (guards) do, and
+  // ci-scope runs the native jobs for them (NATIVE_INPUT_GLOBS).
+  { glob: "packages/shared/src/i18n/locales/*/native.json", suites: ["shared", "guards"] },
   { glob: "packages/shared/src/tours/demo/worlds/**", suites: ["demo-seed", "unit", "web-unit", "guards"] },
   // Tour definitions: their anchors are checked against the web source (guards).
   { glob: "packages/shared/src/tours/**", suites: ["unit", "web-unit", "integration", "guards"] },
@@ -285,6 +293,7 @@ export const TEST_MAP: { glob: string; suites: string[] }[] = [
   { glob: "scripts/dockerfile-workspaces*", suites: ["guards"] },
   { glob: "scripts/dockerfile-cli-shim*", suites: ["guards"] },
   { glob: "scripts/check-desktop-no-node*", suites: ["guards"] },
+  { glob: "scripts/native-toolchain-check*", suites: ["guards"] },
   { glob: "scripts/lint-copy-dashes.repo*", suites: ["guards"] },
   { glob: "scripts/test-run.suites*", suites: ["guards"] },
   { glob: "scripts/test-file-names*", suites: ["guards"] },
@@ -292,6 +301,14 @@ export const TEST_MAP: { glob: string; suites: string[] }[] = [
   { glob: "scripts/tour-anchors-check*", suites: ["guards"] },
   { glob: "scripts/check-migration-safety*", suites: ["guards"] },
   { glob: "scripts/check-bundled-app-version*", suites: ["guards"] },
+  { glob: "scripts/native-parity*", suites: ["guards"] },
+  // The native strings: catalog generator and drift check, and the hard-coded copy lint.
+  { glob: "scripts/native-i18n*", suites: ["guards"] },
+  { glob: "scripts/native-hardcoded-strings*", suites: ["guards"] },
+  // The iPhone simulator picker the native-ios suite and CI job share.
+  { glob: "scripts/lib/ios-simulator*", suites: ["guards", "native-ios"] },
+  { glob: "apps/native/strings/**", suites: ["guards", "native", "native-ios"] },
+  { glob: "apps/native/parity/**", suites: ["guards"] },
   { glob: "scripts/migration-safety-baseline.json", suites: ["guards"] },
   { glob: "scripts/manifest-regex-proven*", suites: ["guards"] },
   { glob: "scripts/gen-manifest-regex-proven*", suites: ["guards"] },
@@ -305,11 +322,20 @@ export const TEST_MAP: { glob: string; suites: string[] }[] = [
   // Desktop shell, demo seeder, and the compose files the root suite validates.
   { glob: "apps/desktop/**", suites: ["desktop", "desktop-ui"] },
   { glob: "apps/mobile/**", suites: ["mobile"] },
+  // The native apps (Gradle + Xcode, no package.json): the Swift app alone runs the
+  // iOS suite, the Android app alone the Gradle suite; the shared core and the
+  // Gradle build feed both (the iOS app links the core through Gradle).
+  // The contract document is checked by the root suite and compiled by both apps.
+  { glob: "apps/native/contract/**", suites: ["root", "native", "native-ios"] },
+  { glob: "apps/native/ios/**", suites: ["native-ios"] },
+  { glob: "apps/native/android/**", suites: ["native"] },
+  { glob: "apps/native/**", suites: ["native", "native-ios"] },
   // One-off api scripts (bake-offs, probes) run by hand; the guards scan them.
   { glob: "apps/api/scripts/**", suites: ["api-guards"] },
   // The French table feeds the fr dictionaries; its parity test is in shared.
   { glob: "scripts/i18n-*.ts", suites: ["shared"] },
   // The per-feature French string files are read by the same parity test.
+  { glob: "scripts/i18n-fr/native.json", suites: ["shared", "guards"] },
   { glob: "scripts/i18n-fr/**", suites: ["shared"] },
   // Which CI jobs a pull request needs: its pure tests run in guards.
   { glob: "scripts/ci-scope*.ts", suites: ["guards"] },
@@ -383,6 +409,9 @@ export const TEST_MAP: { glob: string; suites: string[] }[] = [
   },
   // The api-connector doc generator, its drift test, and the doc + skill it checks.
   { glob: "scripts/api-connector-schema-doc*", suites: ["root"] },
+  // The native apps' HTTP contract: its generator and drift test, the route
+  // list and the generated document (apps/api/src/lib/native-contract.ts).
+  { glob: "scripts/native-contract*", suites: ["root"] },
   { glob: "docs/api-connector.md", suites: ["root"] },
   { glob: ".claude/skills/api-connector-authoring/**", suites: ["root"] },
   // The org-app skill's worked example is built by app-builder/org-app-skill-example.test.ts.

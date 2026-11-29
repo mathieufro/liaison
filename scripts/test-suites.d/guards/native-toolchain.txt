@@ -1,0 +1,5 @@
+# The native apps' toolchain pins (Kotlin, SKIE, AGP, Xcode, Gradle) agree.
+# Pure file reads plus one spawn of the check.
+scripts/native-toolchain-check.test.ts
+# The iPhone simulator picker shared by the native-ios suite and the CI job. Pure.
+scripts/lib/ios-simulator.test.ts

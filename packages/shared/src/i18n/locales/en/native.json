@@ -1,0 +1,41 @@
+{
+  "onboarding": {
+    "addressPrompt": "Enter your Liaison org URL:",
+    "addressHelper": "You can also open a connect link from the web app.",
+    "addressInvalid": "That is not a valid Liaison URL.",
+    "addressUnreachable": "Cannot reach this Liaison. Check the URL and try again.",
+    "connectAction": "Connect",
+    "deepLinkConfirm": "Connect to this Liaison org?",
+    "cloudPrompt": "Sign in to your Liaison Cloud workspace.",
+    "cloudWorkspaceLabel": "Your workspace",
+    "cloudPlaceholder": "yourcompany",
+    "cloudAction": "Continue",
+    "cloudInvalid": "That is not a valid workspace name.",
+    "cloudNotFound": "That workspace was not found. Check the name and your connection, then try again.",
+    "cloudDeepLinkConfirm": "Connect to this Liaison Cloud workspace?",
+    "cloudForgot": "Forgot it? Email me my workspaces",
+    "cloudSelfHosted": "Use a self-hosted server",
+    "useCloud": "Use Liaison Cloud"
+  },
+  "push": {
+    "noticeFallback": "New message"
+  },
+  "update": {
+    "requiredTitle": "Update required",
+    "requiredBody": "This version of the app is no longer supported by your workspace. Update Liaison to continue.",
+    "requiredAction": "Update",
+    "serverTitle": "This server needs an update",
+    "serverBody": "{{host}} runs a version of Liaison this app cannot use yet. Ask the person who manages the server to update it."
+  },
+  "permissions": {
+    "faceId": "Liaison uses Face ID only if you turn on the app lock, to unlock the app.",
+    "camera": "Liaison uses the camera only when you choose to take a photo, for example for your profile picture or an attachment.",
+    "photoLibrary": "Liaison opens your photo library only when you choose a picture to attach or use as your profile picture.",
+    "photoLibraryAdd": "Liaison saves a picture to your photo library only when you ask it to.",
+    "microphone": "Liaison uses the microphone only while you dictate a message, to turn your speech into text."
+  },
+  "home": {
+    "title": "Liaison",
+    "coreVersion": "Core {{version}}"
+  }
+}

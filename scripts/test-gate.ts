@@ -121,7 +121,17 @@ export const NOT_HOSTED_SUITES: Record<string, string> = {
     "its session-broker tests drive the Mac shell's zsh shims, sockets and signed app bundle; they hang on a Linux runner",
 }
 
-export const PR_CI_SUITES = ["unit", "web-unit", "root", "guards", "relations"]
+// `native` and `native-ios` are the ci workflow's `native-jvm` and `native-ios`
+// jobs (attributed by ci-scope.ts like the api and web unit suites).
+export const PR_CI_SUITES = [
+  "unit",
+  "web-unit",
+  "root",
+  "guards",
+  "relations",
+  "native",
+  "native-ios",
+]
 
 export interface GateShard {
   suite: string

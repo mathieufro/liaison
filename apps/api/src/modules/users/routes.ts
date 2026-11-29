@@ -44,6 +44,8 @@ import {
   UserAuthorityError,
   updateProfile,
 } from "~/modules/users/service"
+// Registers GET /me's native contract (lib/native-contract.ts).
+import "~/modules/users/native-contract"
 
 export const userRoutes = new Hono<AppEnv>()
 

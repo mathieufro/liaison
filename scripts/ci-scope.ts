@@ -19,7 +19,10 @@
 //              them, and on every full run. A merge group, or any run without a base,
 //              runs both split over several runners: it is the full gate before
 //              main. A push to main runs neither, the merge group already tested
-//              that tree. Writes the outputs of `testOutputs` to $GITHUB_OUTPUT.
+//              that tree. The native apps' jobs (`native-jvm`, `native-ios`) run
+//              on a pull request that touches a native input ({@link isNativeInput})
+//              or the CI wiring, and on every merge group.
+//              Writes the outputs of `testOutputs` to $GITHUB_OUTPUT.
 //   biome      Biome on the changed files (all files on a full run).
 //   typecheck  every TypeScript project whose program contains a changed file.
 //              The program is the project's own file list (`tsgo --listFilesOnly`),
@@ -133,6 +136,54 @@ export function classify(changed: Change[], base?: string): Scope {
 /** Changes that run every test job: the full-run triggers, and the map itself. */
 export const TEST_FULL_RUN_GLOBS = [...FULL_RUN_GLOBS, ".claude/test-map.ts"]
 
+/**
+ * What the native apps' builds read beyond apps/native: the shared strings they
+ * are generated from (namespace `native`), the scripts that generate and check
+ * them, and the contract the generated clients follow. A change to one of these,
+ * or to a route source routes.json registers ({@link nativeContractSources}),
+ * runs the `native-jvm` and `native-ios` jobs.
+ */
+export const NATIVE_INPUT_GLOBS = [
+  "apps/native/**",
+  "scripts/native-*",
+  "packages/shared/src/i18n/locales/*/native.json",
+  "scripts/i18n-fr/native.json",
+  "apps/api/src/lib/native-contract.ts",
+  "apps/api/src/modules/*/native-contract.ts",
+]
+
+/**
+ * Full-run triggers that also run the native jobs: the CI wiring itself. A
+ * package.json, lockfile, tsconfig or Biome change does not: Gradle and Xcode
+ * read none of them.
+ */
+export const NATIVE_FULL_RUN_GLOBS = [
+  ".github/workflows/**",
+  "scripts/ci-scope.ts",
+  ".claude/test-map.ts",
+]
+
+/** The route sources apps/native/contract/routes.json registers (empty if it is absent). */
+export function nativeContractSources(): string[] {
+  const file = join(ROOT, "apps/native/contract/routes.json")
+  if (!existsSync(file)) return []
+  const list = JSON.parse(readFileSync(file, "utf8")) as { routes?: { source?: string }[] }
+  return [...new Set((list.routes ?? []).flatMap((r) => (r.source ? [r.source] : [])))]
+}
+
+/** True when a change to `file` can change what the native apps build or run. */
+export function isNativeInput(
+  file: string,
+  mapped: string[] | null,
+  contractSources: string[],
+): boolean {
+  return (
+    NATIVE_INPUT_GLOBS.some((g) => match(g, file)) ||
+    contractSources.includes(file) ||
+    (mapped ?? []).some((s) => s === "native" || s === "native-ios")
+  )
+}
+
 export type TestScope = {
   /** The api unit suite (the `unit` job or jobs). */
   unit: boolean
@@ -140,6 +191,8 @@ export type TestScope = {
   web: boolean
   /** The relation cells: a step of the first `unit` job, which then runs even without `unit`. */
   relations: boolean
+  /** The native apps' jobs (`native-jvm`, `native-ios`). */
+  native: boolean
   /**
    * The full gate (a merge group, or any run that is not a pull request): the
    * suites split over several runners for wall clock. A pull request runs each
@@ -165,6 +218,7 @@ export function testOutputs(t: TestScope): Record<string, string> {
   return {
     unit: String(t.unit),
     relations: String(t.relations),
+    native: String(t.native),
     unit_of: String(unitOf),
     unit_parts: parts(unitOf),
     // `shards`: the web-unit jobs; `inline`: a step of the static job.
@@ -183,24 +237,31 @@ export function testScope(
   changed: Change[],
   base: string | undefined,
   mapFor: (file: string) => string[] | null = suitesFor,
+  contractSources: () => string[] = nativeContractSources,
 ): TestScope {
   if (event === "push") {
     return {
       unit: false,
       web: false,
       relations: false,
+      native: false,
       gate: false,
       reason: "push: the merge queue tested this tree",
     }
   }
   if (!base) {
     const reason = event === "merge_group" ? "merge group: full gate" : "not a pull request"
-    return { unit: true, web: true, relations: true, gate: true, reason }
+    return { unit: true, web: true, relations: true, native: true, gate: true, reason }
   }
-  const all = (reason: string): TestScope => ({
+  const sources = contractSources()
+  const native =
+    changed.some((c) => NATIVE_FULL_RUN_GLOBS.some((g) => match(g, c.path))) ||
+    changed.some((c) => isNativeInput(c.path, mapFor(c.path), sources))
+  const all = (reason: string, nativeToo = native): TestScope => ({
     unit: true,
     web: true,
     relations: true,
+    native: nativeToo,
     gate: false,
     reason,
   })
@@ -211,12 +272,13 @@ export function testScope(
     const mapped = mapFor(c.path)
     if (mapped) for (const s of mapped) suites.add(s)
     else if (!NO_CODE_PATHS.some((re) => re.test(c.path)))
-      return all(`${c.path} is not in the test map`)
+      return all(`${c.path} is not in the test map`, true)
   }
   return {
     unit: suites.has("unit"),
     web: suites.has("web-unit"),
     relations: suites.has("relations"),
+    native,
     gate: false,
     reason: `${changed.length} changed files mapped to ${[...suites].sort().join(", ") || "no suite"}`,
   }

@@ -1,0 +1,62 @@
+{
+  "$comment": "The HTTP routes the native apps call. Each one registers its schemas in the colocated file named by source (apps/api/src/lib/native-contract.ts). Regenerate openapi.json with `bun run native:contract`.",
+  "title": "Liaison native apps API",
+  "version": "1",
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/api/client-policy",
+      "source": "apps/api/src/modules/client-policy/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/magic-link/request",
+      "source": "apps/api/src/modules/auth/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/magic-link/verify",
+      "source": "apps/api/src/modules/auth/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/login",
+      "source": "apps/api/src/modules/auth/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/totp/verify",
+      "source": "apps/api/src/modules/auth/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/refresh",
+      "source": "apps/api/src/modules/auth/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/logout",
+      "source": "apps/api/src/modules/auth/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/ws-ticket",
+      "source": "apps/api/src/modules/auth/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/users/me",
+      "source": "apps/api/src/modules/users/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/push/tokens",
+      "source": "apps/api/src/modules/push/native-contract.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/push/tokens",
+      "source": "apps/api/src/modules/push/native-contract.ts"
+    }
+  ]
+}
