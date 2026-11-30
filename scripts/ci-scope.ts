@@ -193,6 +193,11 @@ export type TestScope = {
   nativeIos: boolean
   /** The call engine package's tests, a step of `native-ios`. */
   iosCalls: boolean
+  /**
+   * The integration and security suites (the `integration` job): when the test
+   * map attributes either to a changed file, or cannot attribute one.
+   */
+  integration: boolean
   reason: string
 }
 
@@ -208,6 +213,7 @@ export function testOutputs(t: TestScope): Record<string, string> {
     native_jvm: String(t.nativeJvm),
     native_ios: String(t.nativeIos),
     ios_calls: String(t.iosCalls),
+    integration: String(t.integration),
     unit_of: String(GATE_PARTS.unit),
     unit_parts: parts(GATE_PARTS.unit),
     web: String(t.web),
@@ -252,6 +258,24 @@ export function nativeJobsFor(
   return { jvm, ios, iosCalls }
 }
 
+/** Suites the `integration` job runs, as the test map names them. */
+export const INTEGRATION_SUITES = ["integration", "security"]
+
+/**
+ * Whether a merge group runs the integration and security suites: a changed
+ * file the test map attributes to either, or one it cannot attribute (the
+ * fail-safe), runs both, whole.
+ */
+export function integrationFor(
+  changed: Change[],
+  mapFor: (file: string) => string[] | null = suitesFor,
+): boolean {
+  return changed.some((c) => {
+    const suites = mapFor(c.path)
+    return suites === null || suites.some((s) => INTEGRATION_SUITES.includes(s))
+  })
+}
+
 /**
  * Which test jobs a run needs. `event` is GITHUB_EVENT_NAME; `base` is the
  * merge group's base commit (or `--base` on a local run).
@@ -271,7 +295,7 @@ export function testScope(
   contractSources: () => string[] = nativeContractSources,
 ): TestScope {
   const none = { unit: false, web: false, relations: false }
-  const noNative = { nativeJvm: false, nativeIos: false, iosCalls: false }
+  const noNative = { nativeJvm: false, nativeIos: false, iosCalls: false, integration: false }
   if (event === "push") {
     return { ...none, ...noNative, reason: "push: the merge queue tested this tree" }
   }
@@ -285,6 +309,7 @@ export function testScope(
       nativeJvm: true,
       nativeIos: true,
       iosCalls: true,
+      integration: true,
       reason:
         event === "merge_group" ? "merge group with no base: everything" : "not CI: everything",
     }
@@ -295,6 +320,7 @@ export function testScope(
     nativeJvm: n.jvm,
     nativeIos: n.ios,
     iosCalls: n.iosCalls,
+    integration: integrationFor(changed, mapFor),
     reason: `${changed.length} changed files vs ${base.slice(0, 12)}`,
   }
 }
@@ -454,7 +480,7 @@ async function main(argv: string[]): Promise<number> {
     const t = testScope(event, changed, effectiveBase)
     const out = testOutputs(t)
     console.log(
-      `api unit: ${t.unit ? `runs on ${out.unit_of} runner(s)` : "skipped"}; web unit: ${t.web ? `runs on ${out.web_of} runner(s)` : "skipped"}; relations: ${t.relations ? "runs" : "skipped"}; native-jvm: ${t.nativeJvm}; native-ios: ${t.nativeIos} (call engine package: ${t.iosCalls}) (${t.reason})`,
+      `api unit: ${t.unit ? `runs on ${out.unit_of} runner(s)` : "skipped"}; web unit: ${t.web ? `runs on ${out.web_of} runner(s)` : "skipped"}; relations: ${t.relations ? "runs" : "skipped"}; native-jvm: ${t.nativeJvm}; native-ios: ${t.nativeIos} (call engine package: ${t.iosCalls}); integration+security: ${t.integration} (${t.reason})`,
     )
     if (process.env.GITHUB_OUTPUT) {
       const lines = Object.entries(out).map(([k, v]) => `${k}=${v}\n`)

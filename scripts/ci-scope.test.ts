@@ -5,6 +5,7 @@ import {
   bundledApps,
   classify,
   docsRelevant,
+  integrationFor,
   nativeContractSources,
   projects,
   testOutputs,
@@ -78,6 +79,39 @@ describe("ci-scope testScope", () => {
       })
       expect(testOutputs(t)).toMatchObject({ unit: "false", web: "false", native_ios: "false" })
     }
+  })
+
+  it("runs the integration and security suites only when the test map attributes them", () => {
+    const map = (f: string) =>
+      f.startsWith("docs/")
+        ? ["docs"]
+        : f.startsWith("apps/web/")
+          ? ["web-unit"]
+          : f.startsWith("apps/api/src/tests/security/")
+            ? ["security"]
+            : f.startsWith("apps/api/")
+              ? ["unit", "integration"]
+              : null
+    const at = (...paths: string[]) =>
+      testScope("merge_group", paths.map(m), "0123456789ab", map, () => []).integration
+    expect(at("docs/a.md", "apps/web/src/x.tsx")).toBe(false)
+    expect(at("docs/a.md", "apps/api/src/lib/x.ts")).toBe(true)
+    expect(at("apps/api/src/tests/security/route.test.ts")).toBe(true)
+    // A path the map cannot attribute runs it (fail-safe).
+    expect(at("somewhere/new.ts")).toBe(true)
+    expect(
+      testOutputs(testScope("merge_group", [m("docs/a.md")], "0123456789ab", map, () => [])),
+    ).toMatchObject({
+      integration: "false",
+    })
+    expect(testScope("pull_request", [m("apps/api/src/lib/x.ts")], "origin/main").integration).toBe(
+      false,
+    )
+    expect(testScope("push", [], undefined).integration).toBe(false)
+    expect(testScope("merge_group", [], undefined).integration).toBe(true)
+    // The real map: the security suite's own files and a kernel library run it.
+    expect(integrationFor([m("apps/api/src/tests/security/x.test.ts")])).toBe(true)
+    expect(integrationFor([m("apps/web/src/modules/mail/MailView.tsx")])).toBe(false)
   })
 
   it("runs no test job on a push to main: the merge group tested that tree", () => {

@@ -357,7 +357,7 @@ describe("merge queue", () => {
   // fails, holds `actions: write` and runs no repository code (no checkout, no
   // bun), and `checks` still runs after the cancel and reports the failure.
   it("every test job's failure cancels the rest of its run", () => {
-    const watched = ["static", "unit", "web-unit", "native-jvm", "native-ios"]
+    const watched = ["static", "unit", "web-unit", "integration", "native-jvm", "native-ios"]
     for (const name of watched) {
       const stop = ci.jobs[`stop-${name}`]
       expect(stop?.needs, name).toEqual(["scope", name])
