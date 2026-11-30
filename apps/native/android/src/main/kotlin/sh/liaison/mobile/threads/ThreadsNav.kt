@@ -251,6 +251,7 @@ fun ConversationHost(
         ConversationScreen(
             state = state,
             me = me,
+            threadId = model.threadId,
             offline = offline(),
             composer = composer,
             onComposer = { composer = it },

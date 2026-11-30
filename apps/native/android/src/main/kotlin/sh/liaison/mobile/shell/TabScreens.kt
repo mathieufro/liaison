@@ -78,8 +78,22 @@ private fun <T> ListBody(
     onRetry: () -> Unit,
     row: @Composable (T) -> Unit,
     key: (T) -> String,
+    header: (@Composable () -> Unit)? = null,
 ) {
     val items = state.items
+    if (header != null) {
+        // A header (Home's decision queue) scrolls with the list and shows whatever the list holds.
+        LazyColumn(Modifier.fillMaxSize()) {
+            item(key = "header") { header() }
+            when {
+                items != null && items.isNotEmpty() -> items(items, key = key) { row(it) }
+                items == null && state.loading -> Unit
+                state.failed && items.isNullOrEmpty() -> item(key = "failed") { ErrorState(failedTitle, onRetry = onRetry) }
+                else -> item(key = "empty") { EmptyState(emptyTitle) }
+            }
+        }
+        return
+    }
     when {
         items != null && items.isNotEmpty() -> LazyColumn(Modifier.fillMaxSize()) { items(items, key = key) { row(it) } }
         items == null && state.loading -> Box(Modifier.fillMaxSize())
@@ -95,10 +109,13 @@ fun HomeScreen(
     offline: Boolean,
     onOpen: (AttentionRow) -> Unit,
     onRetry: () -> Unit,
+    /** Home's decision queue, above the feed; its approvals then leave the feed (shown once). */
+    decisions: (@Composable () -> Unit)? = null,
 ) {
     TabPage(stringResource(R.string.kernel_phoneTabHome), offline, AppTags.HOME) {
         ListBody(
-            state = state,
+            state = if (decisions == null) state else state.copy(items = state.items?.filterNot { it.destination is sh.liaison.core.routing.Destination.Approval }),
+            header = decisions,
             emptyTitle = stringResource(R.string.kernel_homeStatusNothingUrgent),
             failedTitle = stringResource(R.string.native_shell_loadFailed),
             onRetry = onRetry,

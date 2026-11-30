@@ -37,7 +37,7 @@ class RoutesTest {
     @Test
     fun anApprovalOpensOverHome() {
         val plan = planOf("liaison://attention/kernel/approval_request/ap1")
-        assertEquals(NavPlan(AppTab.HOME, listOf(ElsewhereRoute("approval", AppTab.HOME, "ap1"))), plan)
+        assertEquals(NavPlan(AppTab.HOME, listOf(ApprovalsRoute, ApprovalRoute("ap1"))), plan)
     }
 
     @Test

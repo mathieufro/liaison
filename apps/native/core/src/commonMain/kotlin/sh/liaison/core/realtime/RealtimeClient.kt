@@ -104,6 +104,11 @@ class RealtimeClient(
     private val _lastEventId = MutableStateFlow(0L)
     val lastEventId: StateFlow<Long> = _lastEventId.asStateFlow()
 
+    private val _opened = MutableStateFlow(0)
+
+    /** How many times a socket opened: past the first, each is a reconnect (the client resyncs). */
+    val opened: StateFlow<Int> = _opened.asStateFlow()
+
     private sealed interface Signal {
         data object Probe : Signal
         data object Offline : Signal
@@ -322,6 +327,7 @@ class RealtimeClient(
     private suspend fun runSession(open: WsConnection): Outcome = coroutineScope {
         connection = open
         _status.value = RealtimeStatus.CONNECTED
+        _opened.value += 1
         attempt = 0
         orgMovingUntil = 0
         // A probe queued while connecting is about the socket that just opened: moot.

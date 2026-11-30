@@ -41,14 +41,29 @@ class AgentStreamReducer(
     private val scope: CoroutineScope,
     private val clock: Clock,
 ) {
-    private class Run(val kind: Kind, var text: String, val toolCallId: String?, val itemId: String?) {
+    /** A run of the timeline; its text grows in a builder (a long turn is never re-copied per delta). */
+    private class Run(val kind: Kind, text: String, val toolCallId: String?, val itemId: String?) {
         enum class Kind { REASONING, TEXT, TOOL }
+
+        private val buf = StringBuilder(text)
+        private var cached: String? = text
+
+        val text: String get() = cached ?: buf.toString().also { cached = it }
+
+        fun append(delta: String) {
+            buf.append(delta)
+            cached = null
+        }
     }
 
+    /**
+     * One live block. Its text grows in builders, and its published state is kept until it
+     * changes ([touch]): a frame of one turn re-materializes that block alone, never the others.
+     */
     private class Block(
         var state: AgentStreamPhase = AgentStreamPhase.IDLE,
-        var content: String = "",
-        var reasoning: String = "",
+        content: String = "",
+        reasoning: String = "",
         var reasoningStreaming: Boolean = false,
         var toolCalls: MutableList<ToolCallState> = mutableListOf(),
         var timeline: MutableList<Run> = mutableListOf(),
@@ -60,7 +75,40 @@ class AgentStreamReducer(
         var lastSeq: Long = 0,
         var heldReplyIds: MutableList<String> = mutableListOf(),
     ) {
-        fun toState() = AgentStreamState(
+        private val contentBuf = StringBuilder(content)
+        private val reasoningBuf = StringBuilder(reasoning)
+        private var published: AgentStreamState? = null
+
+        var content: String
+            get() = contentBuf.toString()
+            set(value) {
+                contentBuf.setLength(0)
+                contentBuf.append(value)
+            }
+
+        var reasoning: String
+            get() = reasoningBuf.toString()
+            set(value) {
+                reasoningBuf.setLength(0)
+                reasoningBuf.append(value)
+            }
+
+        fun appendContent(delta: String) {
+            contentBuf.append(delta)
+        }
+
+        fun appendReasoning(delta: String) {
+            reasoningBuf.append(delta)
+        }
+
+        /** Something changed: the next publish re-materializes this block. */
+        fun touch() {
+            published = null
+        }
+
+        fun state(): AgentStreamState = published ?: toState().also { published = it }
+
+        private fun toState() = AgentStreamState(
             state = state,
             content = content,
             reasoning = reasoning,
@@ -219,11 +267,12 @@ class AgentStreamReducer(
                 stream.turnId == null || runTurn == null || runTurn == stream.turnId
             }
             if (run != null) {
+                stream.touch()
                 stream.lastActivityAt = askedAt
                 val snapSeq = run.num("seq")?.takeIf { it > 0 }?.toLong()
                 if (snapSeq != null && snapSeq > stream.lastSeq) {
-                    stream.content = run.str("content") ?: stream.content
-                    stream.reasoning = run.str("reasoning") ?: stream.reasoning
+                    run.str("content")?.let { stream.content = it }
+                    run.str("reasoning")?.let { stream.reasoning = it }
                     stream.reasoningStreaming = run.bool("reasoningStreaming") == true
                     parseToolCalls(run["toolCalls"])?.let { stream.toolCalls = it.toMutableList() }
                     parseTimeline(run["timeline"])?.let { stream.timeline = it.map { runOf(it) }.toMutableList() }
@@ -345,6 +394,7 @@ class AgentStreamReducer(
         val block = blocks[current(threadId, agentId)]
         if (block != null && block.state != AgentStreamPhase.IDLE && (turnId == null || block.turnId == null || block.turnId == turnId)) {
             block.lastSeq = min(block.lastSeq, rewindTo)
+            block.touch()
         }
         if (source == null) return
         scope.launch {
@@ -572,6 +622,7 @@ class AgentStreamReducer(
         }
         val stream = if (key == currentKey) blocks.getOrPut(currentKey) { Block() } else blocks.getValue(key)
         val now = clock.nowMs()
+        stream.touch()
         if (action != "clear") stream.lastActivityAt = now
         if (seq != null && action != "start") stream.lastSeq = max(stream.lastSeq, seq)
         val rootId = data.str("replyRootId")?.ifEmpty { null }
@@ -591,7 +642,7 @@ class AgentStreamReducer(
                 if (delta.isNullOrEmpty()) return
                 stream.state = AgentStreamPhase.STREAMING
                 stream.reasoningStreaming = true
-                stream.reasoning += delta
+                stream.appendReasoning(delta)
                 appendRun(stream, Run.Kind.REASONING, delta, itemId)
             }
             "delta" -> {
@@ -600,7 +651,7 @@ class AgentStreamReducer(
                 stream.state = AgentStreamPhase.STREAMING
                 // The answer has started: the live thinking block collapses.
                 stream.reasoningStreaming = false
-                stream.content += delta
+                stream.appendContent(delta)
                 appendRun(stream, Run.Kind.TEXT, delta, itemId)
             }
             "tool_call" -> {
@@ -656,11 +707,11 @@ class AgentStreamReducer(
     private fun appendRun(stream: Block, kind: Run.Kind, delta: String, itemId: String?) {
         if (itemId != null) {
             val entry = stream.timeline.firstOrNull { it.itemId == itemId }
-            if (entry != null && entry.kind == kind) entry.text += delta else stream.timeline += Run(kind, delta, null, itemId)
+            if (entry != null && entry.kind == kind) entry.append(delta) else stream.timeline += Run(kind, delta, null, itemId)
             return
         }
         val last = stream.timeline.lastOrNull()
-        if (last?.kind == kind) last.text += delta else stream.timeline += Run(kind, delta, null, null)
+        if (last?.kind == kind) last.append(delta) else stream.timeline += Run(kind, delta, null, null)
     }
 
     /** A reply landed: it ends the block of the turn it names (`endLandedTurn`). */
@@ -686,6 +737,7 @@ class AgentStreamReducer(
             // the turn's only view until the copy naming the turn lands.
             if (messageId != null && sameAnswer(cur.content, content) && messageId !in cur.heldReplyIds) {
                 cur.heldReplyIds += messageId
+                cur.touch()
             }
             return
         }
@@ -712,7 +764,7 @@ class AgentStreamReducer(
     }
 
     private fun publish() {
-        _streams.value = blocks.entries.associate { it.key to it.value.toState() }
+        _streams.value = blocks.entries.associate { it.key to it.value.state() }
     }
 
     companion object {

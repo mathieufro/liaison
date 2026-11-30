@@ -1078,7 +1078,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "BugDraftCard",
+        "testId": "bugDraft.<id>.discard"
       }
     },
     {
@@ -1168,7 +1170,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "rememberLiveTurns",
+        "testId": "agentTurn.working"
       },
       "note": "core: LiaisonApi.getAgentStreamState (T1.4); UI pending"
     },
@@ -1194,7 +1198,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ApprovalsModel.refresh",
+        "testId": "approvals.screen"
       },
       "note": "core: LiaisonApi.listApprovals (T1.4); UI pending"
     },
@@ -1207,7 +1213,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ApprovalsModel.load",
+        "testId": "approval.<id>"
       },
       "note": "core: LiaisonApi.getApproval (T1.4); UI pending"
     },
@@ -1270,7 +1278,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "BugDraftCard",
+        "testId": "bugDraft.<id>"
       }
     },
     {
@@ -1475,7 +1485,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ApprovalsModel.refresh",
+        "testId": "access.<id>"
       }
     },
     {
@@ -1523,7 +1535,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SecretRequestCard",
+        "testId": "secretRequest.<id>"
       }
     },
     {
@@ -1711,7 +1725,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ApiDecisionSender.send",
+        "testId": "approval.<id>.approve"
       },
       "note": "core: LiaisonApi.decideApproval (T1.4); UI pending"
     },
@@ -1724,7 +1740,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ApprovalsModel.saveEdit",
+        "testId": "approval.editScreen.save"
       },
       "note": "core: LiaisonApi.editApprovalPayload (T1.4); UI pending"
     },
@@ -1949,7 +1967,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "BugDraftCard",
+        "testId": "bugDraft.<id>.send"
       }
     },
     {
@@ -2198,7 +2218,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ApiDecisionSender.send",
+        "testId": "access.<id>.grant"
       }
     },
     {
@@ -2210,7 +2232,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SecretRequestCard",
+        "testId": "secretRequest.<id>.connect"
       }
     },
     {
@@ -2222,7 +2246,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "CancelButton",
+        "testId": "secretRequest.<id>.cancel"
       }
     },
     {
@@ -4026,7 +4052,43 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ApprovalsBody",
+        "testId": "approvals.screen",
+        "note": "Routine mailbox waits are not listed: running one (Run now) needs the private mailbox's key, which only the web and desktop apps hold; a row the phone cannot act on is left out rather than shown dead."
+      },
+      "charter": {
+        "mustShow": [
+          "A large \"Approvals\" title with the count of what waits on the user, the line \"Soonest expires in {{value}}\" (or \"Nothing expiring soon\"), and the workspace name under it",
+          "Only requests this user may decide (the server's decidable-by-me list), plus access requests for a user who may grant access and the routine mailbox waits, in the web's order",
+          "Each approval card: the action in plain words (the per-tool summary line, e.g. \"Reply to {{to}} on {{handle}}\"), a preview of what will happen (recipients, body, fields, attachments by name), \"{{minutes}} min left\" when it expires soon, \"Requested by {{name}}\" with the requester as the server names it (\"{User}'s agent\" for a personal agent, the role agent or routine by its name) and the age, and the governing scope, private-owner or sign-off facts when they apply",
+          "\"Exact payload\" / \"Technical details\" disclosure with the full payload, and a multi-step request as its numbered steps (\"Approve sequence\", which steps run automatically and which need a separate approval)",
+          "The decide row on every pending card in the order Approve, Edit, Deny (the web labels Deny \"Reject\"), each at least 44 pt / 48 dp, Approve the one filled primary button",
+          "Approve sends the payloadHash of the version the user saw; when the request changed after it was first shown, \"This request was changed after you first saw it...\" with \"I have read the new version\" next to the decide row, and Approve stays bound to the seen version until then",
+          "Edit opens the editable fields as a pushed screen (or full-height sheet) with Save and Cancel; Save posts the edited payload, and the card then shows and binds to the new version's hash",
+          "Deny asks \"Why are you rejecting this?\" in a small native sheet with an optional reason and \"Reject\"; that is the only confirm",
+          "A decided card hides at once and the decision toast (ui:decision-toasts) carries the 8 s Undo window; Undo puts the card back where it was",
+          "A failed decision brings the card back with the server's reason in calm words (\"This request was just decided by someone else.\", \"This request was edited after you opened it. Review the current version, then decide again.\", \"Couldn't reach server.\"...)",
+          "\"Nothing waiting on you.\" when empty; pull to refresh; requests decided elsewhere leave the list live",
+          "The same card, with the same rules, inline in a conversation under the tool call that raised it and in Home's decision queue; tapping a pushed approval opens it with back returning to its list"
+        ],
+        "mustNever": [
+          "An approval sent without the payloadHash of the version the user saw, or bound to a version the user has not been shown",
+          "An agent's request attributed to the human it acts for (\"Requested by\" shows the agent or routine, never the accountable person)",
+          "A decision posted before its Undo window ends, or no Undo at all (window parity with the web: 8 s, Undo and Undo all)",
+          "A modal popup or small dialog for editing a payload (pushed screen or full-height sheet only)",
+          "Alarm colour, flashing, a red badge storm or a blocking overlay for expiry or urgency; urgency changes order and the muted expiry line only",
+          "Approve, Edit or Deny offered to a user the server does not let decide the request, or a request this user cannot decide listed as waiting on them",
+          "A plan, credit, upgrade, billing or checkout link or wording in a card, error or empty state (S14)"
+        ],
+        "findings": [
+          "The count in the title, the tab badge and the number of cards disagree",
+          "A card decided on another device stays decidable here, or a decided card comes back without a failure",
+          "The decide row is hidden under the tab bar or home indicator",
+          "Decisions made in a row lose one, or an app sent to the background inside the Undo window drops a decision instead of sending it",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -4400,7 +4462,29 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "BugDraftCard",
+        "testId": "bugDraft.<id>.send"
+      },
+      "charter": {
+        "mustShow": [
+          "Under the agent's report_bug call, to the reporter only: \"Bug report for the Liaison team, prepared by your agent\" and \"Exactly what the Liaison team receives, with your email. Nothing is sent until you click Send, and only you see this.\"",
+          "Every field the team receives, read-only: Report, Page, Filed through, \"Your email, so the team can reply\", Attachments (\"Attached but not sent\" for those left out), Recent server errors, Recent app logs (\"oldest lines left out\" when truncated)",
+          "\"Send to the Liaison team\" (primary) and \"Discard\"; after sending \"Sent to the Liaison team (reference {{reference}})\"",
+          "\"This report was sent or has expired.\" for a gone draft; calm failure lines (\"Could not send the report. Try again.\", the hourly limit line)",
+          "The full report opens as a pushed screen or full-height sheet when it does not fit the card (the bug-report dialog is a full-height sheet too)"
+        ],
+        "mustNever": [
+          "A report sent without the reporter's own tap on Send",
+          "The draft shown to anyone but the reporter, or presented as an approval for someone else to decide",
+          "Content sent that the card did not show",
+          "A modal popup for reading or editing the report"
+        ],
+        "findings": [
+          "Discard leaves the draft listed in Report a bug",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -4469,9 +4553,34 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DecisionToasts",
+        "testId": "decisionToasts"
       },
-      "note": "approval undo window"
+      "note": "approval undo window",
+      "charter": {
+        "mustShow": [
+          "One calm toast per decision on system glass / M3 surface, naming the item: \"Approving in {{seconds}}s\" / \"Rejecting in {{seconds}}s\" (access requests: \"Granting in...\" / \"Denying in...\") with the item's title, a countdown bar and \"Undo\"",
+          "After the window: \"Approving…\" / \"Rejecting…\" while it is carried out, then \"Approved\" / \"Rejected\" briefly, then the toast leaves by itself",
+          "Several decisions grouped into one toast: \"{{count}} decisions\", \"{{count}} waiting\", \"{{count}} in progress\", \"{{count}} done\", each row with its own countdown and Undo, \"Undo all\", and \"Hide decisions\" / \"Show decisions\"",
+          "A multi-step request shown as \"{{count}} steps\" with the steps in order",
+          "The 8 s Undo window, the same as the web; a queued decision survives leaving the screen and is sent at once when the app goes to the background",
+          "A queued decision older than 15 minutes (app killed, reopened later) is never sent: its card says \"Not sent: this decision was more than 15 minutes old. Decide again.\""
+        ],
+        "mustNever": [
+          "Alarm colour, a modal, a blocking overlay, sound or a vibration storm for a decision",
+          "A decision sent during its Undo window, or Undo offered after the decision has been posted",
+          "A failure shown only in the toast: the toast leaves and the deciding surface shows why and restores the item",
+          "A queued decision kept after sign-out or sent under another account or server"
+        ],
+        "findings": [
+          "The toast covers the decide row or the tab bar so the next card cannot be decided",
+          "The countdown and the actual send time differ by more than a second",
+          "Undo leaves the card hidden, or the card reappears in the wrong place",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
+      }
     },
     {
       "id": "ui:dictation-magic-wand",
@@ -4633,7 +4742,27 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "InlineAccessRequestCard",
+        "testId": "access.<id>.grant"
+      },
+      "charter": {
+        "mustShow": [
+          "Under the agent's access-request tool call, for a user who may grant access only and only while the request is pending: \"{{name}} asks for access\" (or \"... to {{app}}\"), \"Allows: {{access}}\", \"Why: “{{reason}}”\" and \"Requested by {{name}} · {{age}}\"",
+          "\"Grant\" (primary) and \"Deny\" on the card itself; the verbs are Grant / Deny, never Approve",
+          "The decision goes through the same 8 s Undo window and decision toast as an approval (\"Granting in {{seconds}}s\" / \"Denying in {{seconds}}s\")",
+          "The same request also listed in Approvals and Home for that user, decided once for all"
+        ],
+        "mustNever": [
+          "The card shown to a user without the grant-access permission, or after the request was decided",
+          "A request filed by an agent shown as filed by the human it acts for",
+          "A decision without the Undo window, or alarm styling"
+        ],
+        "findings": [
+          "Granting here leaves the same request pending in Approvals or Home",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -4645,7 +4774,34 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "stubbed",
+        "symbol": "SecretRequestCard",
+        "testId": "secretRequest.<id>.connect",
+        "note": "Connect cards (system browser), cancel and every state are native; typed-secret entry waits for the destination routes in the native contract (SecretSaver seam), and an API key card cannot create its key natively (native mode is refused on /api/apps/*)."
+      },
+      "charter": {
+        "mustShow": [
+          "Under the agent's request_secret call: the title for its kind (\"{{provider}} API key\", \"Sign-in for {{app}}\", \"Connect {{app}}\", \"New API key: {{label}}\"...), \"Asked for by the agent. You type it here: the agent never sees it.\", who asked (\"Asked by {{agent}} for {{requester}}.\") and where it goes (read-only named rows: Provider, App, Connection, Sends to...)",
+          "Each secret field a platform secure field (SecureField / password input with no autocorrect, no suggestions, no autofill learning), values cleared from memory once saved; \"Save\" and \"Cancel\" (Cancel posts the request's cancel)",
+          "After saving: \"Saved.\" (or \"Saved ({{hint}}).\" with the server's masked hint only)",
+          "A new API key created by the user here shown once with \"Copy\" and \"Copy it now: it will not be shown again.\"; leaving the conversation drops it",
+          "A connect card's \"Connect with {{provider}}\" opens the provider's consent in the system browser session (ASWebAuthenticationSession / Custom Tab, D15), \"Finish signing in in the window that opened. This card updates by itself.\", and the result from the server's event: \"Connected.\" or the calm failure line for its code with \"Try again\"",
+          "\"Waiting for an admin to enter it.\" / \"Waiting for {{requester}} to connect it.\" for a user who cannot submit it; \"This request expired...\" and \"Cancelled.\" when closed",
+          "The takeover notice (\"This replaces {{member}}'s personal account...\") with \"Replace it\" before replacing another member's connection"
+        ],
+        "mustNever": [
+          "A secret shown in plain text after entry (in the card, a toast, an error, the conversation, a notification or a screenshot preview), echoed back from the server, or written to logs, traces, crash reports or analytics",
+          "A secret stored anywhere on the device: not in the cache, user defaults / shared preferences, the pasteboard history beyond the one Copy of a new key, nor outside the platform keystore",
+          "The secret passed through the agent, the thread or any route other than the one that stores that kind of secret",
+          "An embedded web view for provider consent, or OAuth codes or tokens reaching the app",
+          "The form offered to a user the request is not for"
+        ],
+        "findings": [
+          "The app switcher snapshot shows a typed secret",
+          "The card does not update to Connected / Saved without a manual refresh",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -4736,6 +4892,49 @@
       "excluded": {
         "reason": "web onboarding tours: native onboarding and first-run hints replace them",
         "decision": "G4"
+      }
+    },
+    {
+      "id": "ui:agent-turn-stream",
+      "kind": "cross-cutting",
+      "source": "apps/web/src/modules/agent/AgentTurnBlock.tsx:1",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "AgentTurnBlock",
+        "testId": "agentTurn.working"
+      },
+      "note": "agent turn streaming in conversations: ThinkingBlock, ToolCallRow/ToolCard, text deltas, concurrent agents, resume (S16)",
+      "charter": {
+        "mustShow": [
+          "Each agent's live turn as its own block, labelled with the agent's name and an \"Agent\" mark (a personal agent as \"{User}'s agent\", a role agent by its name), so several agents working in one conversation each stream into their own block at the same time",
+          "Text arriving as deltas from the core AgentStream reducer and rendered as Markdown progressively, with a working indicator (\"Generating...\") until the turn ends",
+          "A thinking block: a live \"Thinking\" label while reasoning streams, collapsed by default, \"Thought\" (\"summary\" when it is a summary) once done, opening to the reasoning text; a turn with only redacted reasoning shows the label without a body, and none at all shows nothing",
+          "Tool calls in timeline order as compact rows (\"Reading {{app}}\", \"Used {{count}} tools\" when grouped), each expanding to its arguments and result, and a server-resolved result card drawn natively when the call has one (card actions call the tool route with the stored card ref)",
+          "A gated call shows its approval card inline under the row (\"Waiting for approval. Nothing ran yet.\"), decided with the same rules as tab:kernel:approvals, and the turn continues when it is approved",
+          "The agent's access-request, secret-request and bug-report tool calls draw ui:scope-request-card, ui:secret-request-card and ui:agent-draft-card under the call",
+          "After a reconnect, a gap in seq or an unsequenced frame (D11), the turn reseeds from GET /api/agent/stream-state/:threadId and continues without duplicating or losing text; opening a conversation mid-turn shows the running turn at once",
+          "An ended turn becomes the persisted agent message in place (same position, no flash); an interrupted turn says \"Interrupted\" and a failed one shows the error in calm words"
+        ],
+        "mustNever": [
+          "An agent's turn, tool call or result attributed to the human who triggered it, or a human's message shown as the agent's",
+          "Alarm colour, flashing or a blocking overlay for a running turn, an error or a pending approval",
+          "A finished turn left as a live block (a typing cursor under the answer, then \"Stuck\") after its done frame or reply arrived",
+          "Text from one agent's turn appended into another agent's block",
+          "Purchase guidance, a plan, credit top-up, upgrade or checkout link in agent output or a credit-cap message on a native session; the cap reads \"Your workspace admin can manage this on the web\" with no URL (S14)",
+          "Tool result content parsed as markup or a link opening anything other than a registered view or an https address"
+        ],
+        "findings": [
+          "Text is duplicated or missing after a reconnect or app resume mid-turn",
+          "Streaming a long answer drops frames or makes the message list jump while the user reads older messages",
+          "A tool row stays \"Working…\" after its result arrived",
+          "The thinking block opens by itself or pushes the answer out of view while streaming",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     }
   ]

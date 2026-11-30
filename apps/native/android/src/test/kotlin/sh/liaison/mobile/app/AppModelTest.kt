@@ -10,6 +10,11 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import sh.liaison.core.approvals.DecisionBody
+import sh.liaison.core.approvals.DecisionKind
+import sh.liaison.core.approvals.DecisionLabel
+import sh.liaison.core.approvals.DecisionOwner
+import sh.liaison.core.approvals.DecisionQueue
 import sh.liaison.core.auth.SignOutReason
 import sh.liaison.core.realtime.RealtimeStatus
 import sh.liaison.core.routing.Destination
@@ -177,6 +182,38 @@ class AppModelTest {
         val other = ServerOrigin.parse("https://other.example.org")!!
         assertEquals(SignInStep.ServerEmail(other), w.app.signIn.value!!.state.value.step)
         assertFalse("nothing is saved before a sign-in", w.registry.contains(other))
+    }
+
+    @Test
+    fun aDecisionInsideItsUndoWindowIsSentWhenALinkOpensAnotherServersSignIn() {
+        val w = world()
+        w.signInWithPassword()
+        w.server.ok("/api/approvals/ap1/decide", """{"data":{"status":"approved","id":"ap1","decidedAt":"2026-11-30T10:00:00Z","decidedBy":"u1"}}""")
+        eventually(message = "desk") { w.app.desk.value != null }
+        val desk = w.app.desk.value!!
+        w.onModel { desk.queue.queue(DecisionKind.APPROVAL, "ap1", DecisionBody.approve("h1"), DecisionLabel("Reply")) }
+        // Still signed in here, the person follows a link to a server they are not signed in to.
+        w.onModel { w.app.handleLink("liaison://connect?server=https://other.example.org") }
+        w.onModel { w.app.confirmSwitch() }
+        assertEquals(AppPhase.Onboarding, w.app.state.value.phase)
+        eventually(message = "the queued approve sent under its own session") { "/api/approvals/ap1/decide" in w.server.seen }
+        assertTrue("still signed in to the first server", w.app.connection(SERVER).auth.isSignedIn)
+    }
+
+    @Test
+    fun aDecisionTheServerCannotTakeWhileLeavingStaysStoredForThatUser() {
+        val w = world()
+        w.signInWithPassword()
+        w.server.fail("/api/approvals/ap1/decide", HttpStatusCode.ServiceUnavailable, "unavailable")
+        eventually(message = "desk") { w.app.desk.value != null }
+        val desk = w.app.desk.value!!
+        w.onModel { desk.queue.queue(DecisionKind.APPROVAL, "ap1", DecisionBody.approve("h1"), null) }
+        w.onModel { w.app.backToSignIn() }
+        eventually(message = "the send was tried") { "/api/approvals/ap1/decide" in w.server.seen }
+        val userId = w.app.connection(SERVER).sessionScope.value!!.userId
+        eventually(message = "kept for the next start") {
+            w.store.get(DecisionQueue.storageKey(DecisionOwner(userId, SERVER.origin)))?.contains("ap1") == true
+        }
     }
 
     @Test

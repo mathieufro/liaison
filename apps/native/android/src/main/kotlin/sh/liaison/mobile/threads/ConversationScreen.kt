@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.mobile.threads
 
+import kotlinx.serialization.json.JsonObject
+import sh.liaison.mobile.agent.AgentReply
+import sh.liaison.mobile.agent.LiveTurn
+import sh.liaison.mobile.agent.liveTurnKey
+import sh.liaison.mobile.agent.rememberLiveTurns
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -144,6 +149,8 @@ fun ConversationScreen(
     toasts: SnackbarHostState = remember { SnackbarHostState() },
     zone: ZoneId = ZoneId.systemDefault(),
     listState: LazyListState = rememberLazyListState(),
+    /** Whose agent turns stream live at the foot of the list (null in previews). */
+    threadId: String? = null,
 ) {
     var sheetFor by remember { mutableStateOf<ChatMessage?>(null) }
     var reactionsFor by remember { mutableStateOf<ChatMessage?>(null) }
@@ -199,6 +206,7 @@ fun ConversationScreen(
                     else -> MessageList(
                         state = state,
                         me = me,
+                        threadId = threadId,
                         zone = zone,
                         listState = listState,
                         actions = actions,
@@ -361,6 +369,7 @@ private fun DetailsSheet(header: ThreadHeader, onDismiss: () -> Unit) {
 private fun MessageList(
     state: ConversationState,
     me: String,
+    threadId: String?,
     zone: ZoneId,
     listState: LazyListState,
     actions: ConversationActions,
@@ -373,6 +382,8 @@ private fun MessageList(
         ChatLogic.timeline(messages, zone, state.firstUnreadId, state.unreadAtOpen).asReversed()
     }
     val scope = rememberCoroutineScope()
+    val rootId = state.root?.item?.id
+    val liveTurns = if (threadId == null) emptyList() else rememberLiveTurns(threadId).filter { it.stream.replyRootId == rootId }
     // "New activity below": a message arrived while the user reads older ones.
     var seenNewest by remember { mutableStateOf(rows.firstOrNull()?.key) }
     val newest = rows.firstOrNull()?.key
@@ -391,6 +402,13 @@ private fun MessageList(
             modifier = Modifier.fillMaxSize().testTag(ThreadTags.MESSAGES),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp),
         ) {
+            // Live agent turns sit below the newest message (the list is reversed): each agent its own block.
+            for (live in liveTurns.asReversed()) {
+                item(key = liveTurnKey(threadId.orEmpty(), live), contentType = "liveTurn") {
+                    val raw = live.agentId?.let { state.agentNames[it] }?.takeIf { it.isNotBlank() }
+                    LiveTurn(threadId.orEmpty(), live, raw?.let { agentDisplayName(it) }, Modifier.padding(start = 12.dp, end = 16.dp, top = 10.dp))
+                }
+            }
             items(rows, key = { it.key }, contentType = { it::class }) { row ->
                 when (row) {
                     is ChatLogic.TimelineItem.Day -> DaySeparator(row)
@@ -516,6 +534,11 @@ fun MessageRow(
             when {
                 deleted -> Text(stringResource(R.string.kernel_messageDeleted), fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 editing -> EditField(m.id, m.content.orEmpty(), actions)
+                agent && m.metadata.carriesTurn() -> {
+                    // The landed reply keeps the turn it streamed: thinking, tools and their cards.
+                    AgentReply(m.id, m.content, JsonObject(m.metadata.orEmpty()), name, showHeader = false)
+                    for (a in m.attachments.sortedBy { it.ordinal }) AttachmentView(a, actions)
+                }
                 else -> {
                     val content = m.content.orEmpty()
                     if (content.isNotBlank() || m.editedAt != null) {
@@ -889,4 +912,12 @@ private fun AttachSheet(onDismiss: () -> Unit, onPick: (Int) -> Unit) {
         SheetAction(R.string.native_conversation_files, ThreadIcons.File, ThreadTags.ATTACH_FILES) { onPick(2) }
         Spacer(Modifier.padding(bottom = 16.dp))
     }
+}
+
+/** A persisted agent message that carries its turn (tool calls, a timeline or reasoning). */
+private fun Map<String, kotlinx.serialization.json.JsonElement>?.carriesTurn(): Boolean {
+    if (this == null) return false
+    fun nonEmpty(k: String) = (this[k] as? kotlinx.serialization.json.JsonArray)?.isNotEmpty() == true
+    val reasoning = (this["reasoning"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.isNotBlank() == true
+    return nonEmpty("toolCalls") || nonEmpty("timeline") || reasoning
 }

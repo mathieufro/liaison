@@ -1,0 +1,14 @@
+{
+  "key": {
+    "native.agent.editTitle": "Modifier la demande",
+    "native.agent.editInvalid": "Cette valeur n'est pas valide. Vérifiez son format.",
+    "native.agent.readFullReport": "Lire le rapport complet",
+    "native.agent.seeAll": "Tout voir",
+    "native.agent.secretOnWeb": "Saisissez-la dans Liaison sur le web ou dans l'application de bureau. L'agent l'attend.",
+    "native.agent.requestedByAge": "Demandé par {{name}} · {{age}}",
+    "native.agent.numberedStep": "{{n}}. {{title}}",
+    "native.agent.approvalsLoadFailed": "Impossible de charger les validations. Vérifiez votre connexion et réessayez.",
+    "native.agent.approvalsStale": "Actualisation impossible. Voici la dernière liste chargée.",
+    "native.agent.reviewBeforeSend": "Une partie de ce rapport est masquée ici. Ouvrez le rapport complet pour vérifier tout ce qu'il envoie, puis envoyez-le."
+  }
+}

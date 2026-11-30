@@ -240,6 +240,18 @@
     "mentionSuggestions": "Personnes et agents à mentionner",
     "attachmentTooLarge": "plus de {{limit}} Mo"
   },
+  "agent": {
+    "editTitle": "Modifier la demande",
+    "editInvalid": "Cette valeur n'est pas valide. Vérifiez son format.",
+    "readFullReport": "Lire le rapport complet",
+    "seeAll": "Tout voir",
+    "secretOnWeb": "Saisissez-la dans Liaison sur le web ou dans l'application de bureau. L'agent l'attend.",
+    "requestedByAge": "Demandé par {{name}} · {{age}}",
+    "numberedStep": "{{n}}. {{title}}",
+    "approvalsLoadFailed": "Impossible de charger les validations. Vérifiez votre connexion et réessayez.",
+    "approvalsStale": "Actualisation impossible. Voici la dernière liste chargée.",
+    "reviewBeforeSend": "Une partie de ce rapport est masquée ici. Ouvrez le rapport complet pour vérifier tout ce qu'il envoie, puis envoyez-le."
+  },
   "chat": {
     "actionFailed": "L'action n'a pas abouti. Rien n'a changé.",
     "agentWorking": "Agent au travail",

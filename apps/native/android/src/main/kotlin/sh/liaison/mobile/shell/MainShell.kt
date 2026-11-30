@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.mobile.shell
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Alignment
+import sh.liaison.mobile.agent.DecisionToasts
+import sh.liaison.mobile.agent.HomeDecisionQueue
+import sh.liaison.mobile.agent.LocalAgentDesk
+import sh.liaison.mobile.agent.LocalEditApproval
+import sh.liaison.mobile.agent.agentGraph
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
@@ -173,14 +181,22 @@ fun MainShell(
     val fullScreen = entry?.destination?.let { d ->
         d.hasRoute(ThreadRoute::class) || d.hasRoute(RepliesRoute::class) || d.hasRoute(NewConversationRoute::class)
     } == true
+    val desk = LocalAgentDesk.current
     ShellFrame(selected = tabOf(entry), onTab = navController::selectTab, fullScreen = fullScreen) {
-        ShellNavHost(navController, workspace, offline, you, actions)
+        CompositionLocalProvider(LocalEditApproval provides { id: String -> navController.navigate(EditApprovalRoute(id)) }) {
+            Box(Modifier.fillMaxSize()) {
+                ShellNavHost(navController, workspace, offline, you, actions)
+                // Above the tab bar, never over a modal: the decision's Undo window.
+                if (desk != null) DecisionToasts(desk, Modifier.align(Alignment.BottomCenter))
+            }
+        }
     }
 }
 
 @Composable
 fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, offline: Boolean, you: YouState, actions: ShellActions) {
     val home by workspace.home.collectAsStateWithLifecycle()
+    val desk = LocalAgentDesk.current
     val threadsDeps = rememberThreadsDeps(workspace)
     val offlineNow by rememberUpdatedState(offline)
     NavHost(navController, startDestination = HomeRoute) {
@@ -192,9 +208,22 @@ fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, of
                     val d = row.destination
                     navController.applyPlan(Routes.plan(RouteResult.Open(null, d, Router.backStackFor(d))))
                 },
-                onRetry = workspace::refreshHome,
+                onRetry = {
+                    workspace.refreshHome()
+                    desk?.approvals?.refresh()
+                },
+                decisions = desk?.let { d ->
+                    {
+                        HomeDecisionQueue(
+                            d,
+                            onEdit = { navController.navigate(EditApprovalRoute(it)) },
+                            onSeeAll = { navController.navigate(ApprovalsRoute) },
+                        )
+                    }
+                },
             )
         }
+        if (desk != null) agentGraph(navController, desk, workspace.server.host) { offlineNow }
         threadsGraph(navController, threadsDeps) { offlineNow }
         composable<WorkRoute> { NotOnMobileYetScreen(stringResource(R.string.kernel_phoneTabWork), offline, AppTags.WORK, AppIcons.Work) }
         composable<SearchRoute> { NotOnMobileYetScreen(stringResource(R.string.kernel_phoneTabSearch), offline, AppTags.SEARCH, AppIcons.Search) }

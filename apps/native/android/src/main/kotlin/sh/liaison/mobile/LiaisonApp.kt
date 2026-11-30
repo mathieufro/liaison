@@ -167,6 +167,8 @@ private fun AppContent(
             is AppPhase.Signed -> {
                 val ws = workspace ?: return StartingScreen()
                 val profile by ws.profile.collectAsStateWithLifecycle()
+                val desk by app.desk.collectAsStateWithLifecycle()
+                androidx.compose.runtime.CompositionLocalProvider(sh.liaison.mobile.agent.LocalAgentDesk provides desk) {
                 MainShell(
                     workspace = ws,
                     offline = ui.offline,
@@ -206,6 +208,7 @@ private fun AppContent(
                         onOpenSystemSettings = platform::openSystemSettings,
                     ),
                 )
+                }
             }
         }
     }

@@ -141,6 +141,8 @@ class LiaisonApplication : Application() {
                 sdk = Build.VERSION.SDK_INT,
             ),
             notices = AndroidPushNotices(this),
+            monotonic = sh.liaison.mobile.agent.AndroidMonotonicClock(this),
+            decisionWindowMs = { sh.liaison.mobile.agent.accessibleDecisionWindowMs(this) },
         )
     }
 }

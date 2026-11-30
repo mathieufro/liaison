@@ -43,6 +43,15 @@ enum class AppTab {
 
 @Serializable data object ArchivedThreadsRoute
 
+/** Approvals (tab:kernel:approvals): everything waiting on the person, under Home. */
+@Serializable data object ApprovalsRoute
+
+/** One approval request (a push, a link, a Home row). */
+@Serializable data class ApprovalRoute(val approvalId: String)
+
+/** An approval's editable fields, as a pushed screen. */
+@Serializable data class EditApprovalRoute(val approvalId: String)
+
 @Serializable data object WorkRoute
 
 @Serializable data object SearchRoute
@@ -90,8 +99,8 @@ object Routes {
             Destination.Settings -> YouRoute
             Destination.SessionsList -> ElsewhereRoute("sessions", AppTab.WORK)
             is Destination.Session -> ElsewhereRoute("session", AppTab.WORK, destination.sessionId)
-            Destination.ApprovalsList -> ElsewhereRoute("approvals", AppTab.HOME)
-            is Destination.Approval -> ElsewhereRoute("approval", AppTab.HOME, destination.approvalId)
+            Destination.ApprovalsList -> ApprovalsRoute
+            is Destination.Approval -> ApprovalRoute(destination.approvalId)
             is Destination.AttentionEntity -> ElsewhereRoute("attention", AppTab.HOME, "${destination.app}/${destination.entityType}/${destination.entityId}")
             Destination.Help -> ElsewhereRoute("help", AppTab.HOME)
             is Destination.AppView -> ElsewhereRoute("app", AppTab.HOME, destination.path)
@@ -106,7 +115,10 @@ object Routes {
      */
     fun plan(open: RouteResult.Open): NavPlan {
         val stack = open.backStack.ifEmpty { listOf(open.destination) }
-        val routes = stack.map(::routeOf).dropWhile { it == HomeRoute }
+        val routes = stack.map(::routeOf).dropWhile { it == HomeRoute }.let { r ->
+            // An approval opens above Approvals: back returns to its list.
+            if (r.firstOrNull() is ApprovalRoute) listOf(ApprovalsRoute) + r else r
+        }
         return NavPlan(tabOf(stack.first()), routes)
     }
 
@@ -118,6 +130,7 @@ object Routes {
             SearchRoute -> AppTab.SEARCH
             YouRoute, is YouSectionRoute -> AppTab.YOU
             is ElsewhereRoute -> route.tab
+            ApprovalsRoute, is ApprovalRoute, is EditApprovalRoute -> AppTab.HOME
             else -> AppTab.HOME
         }
 }

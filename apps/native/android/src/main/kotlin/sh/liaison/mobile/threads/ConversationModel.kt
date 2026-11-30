@@ -47,6 +47,7 @@ import sh.liaison.core.contract.PostThreadMessageRequestClientSurface
 import sh.liaison.core.contract.PostThreadMessageRequestQuote
 import sh.liaison.core.contract.UpdateThreadStateRequest
 import sh.liaison.core.realtime.AgentStreamPhase
+import sh.liaison.core.realtime.LandedMessage
 import sh.liaison.core.realtime.RealtimeEvent
 import sh.liaison.core.realtime.RealtimeStatus
 import sh.liaison.mobile.app.WorkspaceModel
@@ -100,6 +101,8 @@ data class ConversationState(
     val editingId: String? = null,
     /** The agent working in this conversation now, by its raw name, else null. */
     val agentWorking: String? = null,
+    /** The conversation's agents by id (raw names), for the live turn blocks. */
+    val agentNames: Map<String, String> = emptyMap(),
     val reconnecting: Boolean = false,
     val onlineCount: Int = 0,
     /** Removed files still being deleted from the upload session: a send waits for them. */
@@ -181,7 +184,17 @@ class ConversationModel(
                         _state.update { it.copy(agentWorking = if (live != null) name ?: "" else null) }
                     }
                 }
-                session.events.collect(::onEvent)
+                // Open for the session's resync: on every reconnect or `sync` it reloads the
+                // messages (their replies end turns that finished meanwhile), then reseeds the turns.
+                val open = session.openThread(threadId) {
+                    load()
+                    _state.value.messages?.filter { it.state == SendState.SENT }?.map { landed(it.item) }
+                }
+                try {
+                    session.events.collect(::onEvent)
+                } finally {
+                    open.close()
+                }
             }
         }
         scope.launch {
@@ -206,6 +219,7 @@ class ConversationModel(
                 loadHeader()
                 val page = api.listThreadMessages(threadId, limit = PAGE)
                 olderCursor = page.meta?.cursor
+                landedPage(page.data)
                 val unread = workspace.threads.value.items?.firstOrNull { it.id == threadId }?.unreadCount?.toInt() ?: 0
                 val msgs = page.data.map { ChatMessage(it) }
                 val firstUnread = if (unread > 0) msgs.sortedWith(ChatLogic.MESSAGE_ORDER).takeLast(unread).firstOrNull { !ChatLogic.isOwn(it.item, me) }?.item?.id else null
@@ -222,6 +236,7 @@ class ConversationModel(
             } else {
                 val page = api.listMessageReplies(threadId, replyRootId, limit = PAGE)
                 olderCursor = page.meta?.cursor
+                landedPage(page.data.replies)
                 _state.update { s ->
                     s.copy(
                         root = ChatMessage(page.data.root),
@@ -272,6 +287,7 @@ class ConversationModel(
         }
         recountOnline(workspace.presence.value)
         agentNames = t.participants.filterIsInstance<GetThreadDataMemberParticipantsItemAgent>().associate { it.agentId to (it.name ?: "") }
+        _state.update { it.copy(agentNames = agentNames) }
     }
 
     private var agentNames: Map<String, String> = emptyMap()
@@ -298,6 +314,7 @@ class ConversationModel(
                     page.data.replies to page.meta
                 }
                 olderCursor = meta?.cursor
+                landedPage(older)
                 _state.update { it.copy(messages = merge(it.messages.orEmpty(), older.map { m -> ChatMessage(m) }), loadingOlder = false, hasOlder = meta?.hasMore == true) }
             } catch (e: CancellationException) {
                 throw e
@@ -305,6 +322,11 @@ class ConversationModel(
                 _state.update { it.copy(loadingOlder = false) }
             }
         }
+    }
+
+    /** A page loaded: its agent replies end the live blocks of their turns (no finished turn stays live). */
+    private fun landedPage(items: List<ListThreadMessagesDataItem>) {
+        workspace.realtime.value?.onMessagesLoaded(threadId, items.map { landed(it) })
     }
 
     // ---- read marks ---------------------------------------------------------------------------
@@ -334,7 +356,8 @@ class ConversationModel(
 
     internal fun onEvent(event: RealtimeEvent) {
         when (event) {
-            is RealtimeEvent.ResyncRequired -> scope.launch { load() }
+            // A `sync` reloads through the session's resync of this open thread (start()).
+            is RealtimeEvent.ResyncRequired -> if (workspace.realtime.value == null) scope.launch { load() }
             is RealtimeEvent.VisibilityInvalidate -> if (threadId in event.threadIds) scope.launch { load() }
             is RealtimeEvent.Event -> {
                 val p = event.payload
@@ -913,6 +936,10 @@ class ConversationModel(
         }
 
         /** A `message:create` frame as a row (defaults for what a frame leaves out), else null. */
+        /** A message as the agent stream reads it (its author, turn and timeline). */
+        fun landed(item: ListThreadMessagesDataItem): LandedMessage =
+            LandedMessage.fromJson(ContractJson.encodeToJsonElement(ListThreadMessagesDataItem.serializer(), item) as JsonObject)
+
         fun decodeFrame(data: JsonObject): ListThreadMessagesDataItem? {
             if (data.str("id") == null || data.str("threadId") == null || data.str("createdAt") == null) return null
             val withDefaults = buildJsonObject {

@@ -84,4 +84,8 @@ class AppEnvironment(
     val attachments: AttachmentStore? = null,
     /** Tests only: the realtime socket; null is the server's own WebSocket. */
     val realtimeTransport: ((ServerConnection) -> WsTransport)? = null,
+    /** Ages stored decisions across wall-clock changes (null: the wall clock alone). */
+    val monotonic: sh.liaison.core.approvals.MonotonicClock? = null,
+    /** The Undo window an accessibility setting asks for (null: the 8 s window). */
+    val decisionWindowMs: (() -> Long)? = null,
 )

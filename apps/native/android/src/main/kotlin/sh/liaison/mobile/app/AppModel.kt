@@ -26,6 +26,7 @@ import sh.liaison.core.contract.WsClientFrameHelloNotificationPermission
 import sh.liaison.core.contract.WsClientFrameHelloViewing
 import sh.liaison.core.realtime.RealtimePresence
 import sh.liaison.core.realtime.RealtimeSession
+import sh.liaison.mobile.agent.AgentDesk
 import sh.liaison.core.routing.Destination
 import sh.liaison.core.routing.RouteResult
 import sh.liaison.core.routing.Router
@@ -100,6 +101,7 @@ class AppModel(
 
     private val _state = MutableStateFlow(AppUiState(appLockEnabled = env.appLock.enabled.value, locked = env.appLock.enabled.value))
     private val _workspace = MutableStateFlow<WorkspaceModel?>(null)
+    private val _desk = MutableStateFlow<AgentDesk?>(null)
     private val _signIn = MutableStateFlow<SignInFlow?>(null)
     private val _navigation = MutableStateFlow<RouteResult.Open?>(null)
     private val networkOnline = MutableStateFlow(env.connectivity.online.value)
@@ -107,6 +109,9 @@ class AppModel(
 
     val state: StateFlow<AppUiState> = _state.asStateFlow()
     val workspace: StateFlow<WorkspaceModel?> = _workspace.asStateFlow()
+
+    /** The workspace's agent side: decision queue, approvals, live agent turns (null before sign-in). */
+    val desk: StateFlow<AgentDesk?> = _desk.asStateFlow()
     val signIn: StateFlow<SignInFlow?> = _signIn.asStateFlow()
 
     private val _webPage = MutableStateFlow<String?>(null)
@@ -210,6 +215,11 @@ class AppModel(
     private fun enterOnboarding(initial: SignInStep = SignInStep.CloudEmail) {
         stopRealtime()
         _workspace.value = null
+        // The desk left behind may still hold a session (a link to another server, back to the
+        // sign-in): its queued decisions go now under that session, never dropped; one the
+        // server cannot take stays stored for that user. A session already ended cleared it.
+        leaveDesk()
+        _desk.value = null
         _signIn.value = SignInFlow(
             scope = scope,
             host = this,
@@ -243,14 +253,27 @@ class AppModel(
             onError = { updateRequired(it) },
         )
         _workspace.value = ws
+        // Another server's queued decisions go now, under the session that made them; the new
+        // desk resends its stored ones only after, so nothing is posted twice (P3A-9).
+        val leaving = leaveDesk()
+        val desk = AgentDesk(conn, scope, env.secureStore, monotonic = env.monotonic, window = env.decisionWindowMs)
+        _desk.value = desk
         _signIn.value = null
         setPhase(AppPhase.Signed(server))
         scope.launch {
             val bound = ws.open()
+            leaving?.join()
+            if (bound != null && _desk.value === desk) desk.opened()
             if (bound != null && foreground && _workspace.value === ws) startRealtime(ws)
         }
         pushPermission.onSignedIn()
         awaitCalmMoment(ws)
+    }
+
+    /** Sends the current desk's queued decisions under its own session; the job ends when they are answered. */
+    private fun leaveDesk(): Job? {
+        val old = _desk.value ?: return null
+        return scope.launch { old.leave() }
     }
 
     /**
@@ -308,6 +331,7 @@ class AppModel(
 
     /** The server refused the refresh (revoked, reuse, expired): that server signs out. */
     private fun sessionEnded(server: ServerOrigin) {
+        _desk.value?.takeIf { it.connection.origin == server }?.sessionEnded()
         val ws = _workspace.value
         if (ws?.server == server) ws.forget()
         // A delete whose answer was lost, then this: the account is gone, and the notice says so.
@@ -339,6 +363,8 @@ class AppModel(
     fun signOut() {
         val ws = _workspace.value ?: return
         scope.launch {
+            // What this user queued goes first, while the session still authenticates it.
+            _desk.value?.takeIf { it.connection === ws.connection }?.beforeSignOut(online = env.connectivity.online.value)
             stopRealtime()
             // With the push row's id the server drops it together with the session.
             ws.connection.signIn.logout(push.deviceId(ws.server))
@@ -523,6 +549,8 @@ class AppModel(
         if (_state.value.appLockEnabled && !authenticating) _state.update { it.copy(locked = true) }
         // Away at once (P2A-12): the server pushes what arrives during the grace period.
         realtime?.client?.sendPresence()
+        // A decision inside its Undo window is sent now: the app may not come back.
+        _desk.value?.onBackground()
         backgroundJob?.cancel()
         backgroundJob = scope.launch {
             delay(realtimeGraceMs)
@@ -559,6 +587,7 @@ class AppModel(
         }
         realtime = session
         ws.attachRealtime(session)
+        _desk.value?.takeIf { it.connection === conn }?.attachRealtime(session)
         session.connect()
     }
 
@@ -578,6 +607,7 @@ class AppModel(
         realtime?.disconnect()
         realtime = null
         _workspace.value?.attachRealtime(null)
+        _desk.value?.attachRealtime(null)
     }
 
     /** The live socket, for tests and the debug screen. */

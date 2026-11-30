@@ -240,6 +240,18 @@
     "mentionSuggestions": "People and agents to mention",
     "attachmentTooLarge": "larger than {{limit}} MB"
   },
+  "agent": {
+    "editTitle": "Edit request",
+    "editInvalid": "This value is not valid. Check its format.",
+    "readFullReport": "Read the full report",
+    "seeAll": "See all",
+    "secretOnWeb": "Enter it in Liaison on the web or in the desktop app. The agent waits for it.",
+    "requestedByAge": "Requested by {{name}} · {{age}}",
+    "numberedStep": "{{n}}. {{title}}",
+    "approvalsLoadFailed": "Approvals could not be loaded. Check your connection and try again.",
+    "approvalsStale": "Could not refresh. This is the last list loaded.",
+    "reviewBeforeSend": "Part of this report is hidden here. Open the full report to check everything it sends, then send it."
+  },
   "chat": {
     "actionFailed": "That did not go through. Nothing changed.",
     "agentWorking": "Agent at work",

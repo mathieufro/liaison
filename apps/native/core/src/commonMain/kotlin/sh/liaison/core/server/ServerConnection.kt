@@ -151,6 +151,7 @@ class ServerConnection(
             },
             invalidator = cache?.let { CacheInvalidator(it, sessionScope) },
             cacheDispatcher = cacheDispatcher,
+            clock = clock,
         )
         realtimeSessions.update { it + session }
         return session
