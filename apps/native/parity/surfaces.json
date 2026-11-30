@@ -3826,6 +3826,29 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "Workspace > Calls, only for a user with kernel:org:admin (absent from the list otherwise), titled \"Calls\" with \"Voice and video calls in conversations, with a transcript and a summary for the people in the call.\"",
+          "Calls section: \"Calls on for the organization\" switch, and the health line from GET /api/settings/calls: \"The media server is up.\", or the reason (not configured, \"Calls need a domain with TLS…\", not answering with its reason, not checked yet, \"Calls are off for the organization.\")",
+          "\"How to set up the media server\" opening the self-hosting doc in the system browser when the server is down (not when an admin switched calls off)",
+          "\"Phones will not ring: this server has no push credentials for iPhone (APNs) or Android (FCM). …\" when neither credential is present",
+          "Transcripts section with its help line: \"Transcribe new calls by default\" switch; \"Calls use the same transcription model as voice dictation.\" with \"Choose it in AI > Models\" going to that settings section; each reason transcripts are off (no transcription model, Knowledge app off) as its own line",
+          "A switch change PATCHes /api/settings/calls, shows the state the server answered, is disabled while saving, and on failure reverts with \"The change could not be saved.\"; \"The call settings could not be loaded.\" when the read fails"
+        ],
+        "mustNever": [
+          "The section, or a working switch, for a non-admin (the server refuses the PATCH; the app does not offer it)",
+          "A transcription model picker here (one place: AI > Models), or a \"Choose it in AI > Models\" link that opens nothing on a build where that section is not native yet (then the line names where to change it without a dead link)",
+          "Media server keys, URLs with secrets, APNs/FCM credential values or file paths",
+          "A switch showing a state the server did not confirm",
+          "Alarm colour or a warning banner for the health line or \"Phones will not ring\": calm text, like the web"
+        ],
+        "findings": [
+          "The health line says up while calls are unavailable, or the reverse",
+          "\"Phones will not ring\" shown while the server has APNs or FCM credentials, or absent while it has neither",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -4183,6 +4206,28 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "\"Call transcript\" as a pushed screen, opened from the call card's \"Transcript\" (or a link to /call-transcript/:id), with back to the conversation it came from",
+          "The lines from GET /api/calls/:id/transcript in time order across speakers: speaker name, a \"Guest\" tag on a guest's lines, the time (hh:mm in the reader's locale), then the text with its line breaks",
+          "\"Loading the transcript…\" while loading; \"The transcript could not be loaded\" on failure with a way to try again",
+          "\"The transcript is visible to the people in the call\" when the server answers 403 (the reader was not in the call); \"This call has no transcript\" on 404 or no lines",
+          "Text is selectable and copyable like a message; the screen scrolls a long call (4 h) smoothly"
+        ],
+        "mustNever": [
+          "Transcript text for a reader the server refused (no cached copy from another account or server shown, no text kept after sign-out)",
+          "Audio playback or an audio file: Liaison keeps no call audio",
+          "An edit, delete or re-transcribe control (the web has none)",
+          "Transcript text in a notification, widget, Spotlight / app search index or share extension",
+          "A guest's line shown without the Guest tag, or a member's line marked as a guest"
+        ],
+        "findings": [
+          "Lines out of time order, or a speaker name missing on a line",
+          "The members-only message shown to someone who was in the call, or the transcript shown to someone who was not",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -4812,6 +4857,191 @@
           "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
         ]
       }
+    },
+    {
+      "id": "ui:call-card",
+      "kind": "cross-cutting",
+      "source": "apps/web/src/modules/calls/CallCard.tsx:1",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "The call card message in the conversation (metadata.type \"call\"): icon and status (\"Calling…\", \"Call in progress\", \"Call · {duration}\", \"Missed call\", \"Declined call\", \"Call ended: connection lost\") and participant avatars, for every thread member",
+          "\"Transcribed until {time}\" when transcription was switched off during the call",
+          "For call members only (people who joined): the summary (collapsed, \"Show more\" / \"Show less\" with its points) from GET /api/calls/:id/summary, \"Suggested follow-ups\" (at most 5), \"Share summary in thread\" and \"Transcript\" (opens tab:kernel:call-transcript)",
+          "For thread members who were not in the call: \"Summary visible to the people in the call\"",
+          "\"Loading the summary…\" and \"The summary could not be loaded\" states",
+          "A task follow-up (\"Create task: {title}\") asks for its project first (last used first, \"Project\", \"Create task\", Cancel; \"No project to put the task in\" when none), then reads \"Task created: {title}\" and opens the task; an email follow-up (\"Draft email: {subject}\") creates a draft in the user's mailbox and opens it, or \"Connect a mailbox to draft this email\""
+        ],
+        "mustNever": [
+          "A summary, follow-up or Transcript link shown to someone who was not in the call",
+          "Transcript text inline beyond the summary",
+          "A follow-up created, a task made or an email drafted or sent without the member's tap",
+          "A summary on a call with transcription off",
+          "Alarm colour for Missed, Declined or a failed call: the missed-call icon and calm text carry it"
+        ],
+        "findings": [
+          "No card for an ended call of 5 s or more, or a card with the wrong participants",
+          "A second tap on an applied task follow-up makes a second task",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
+      },
+      "note": "T3.4: rendered in the thread message list for metadata.type \"call\" (web CallCard)."
+    },
+    {
+      "id": "ui:call-entry",
+      "kind": "cross-cutting",
+      "source": "apps/web/src/modules/calls/CallButton.tsx:1",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "A Call control in the conversation's nav bar (icon-only, at least 44 pt / 48 dp), labelled \"Call {name}\" in a 1:1, \"Start a call (rings nobody)\" in a group, \"Join the call\" while a call runs there",
+          "Shown only when GET /api/calls/capability says available and the conversation can hold a call (a DM, group or channel with at least one other human; not an agent DM, a routine or sub-run thread, or a hidden entity discussion), and not while this device is already in that call",
+          "1:1: Call starts the call and rings the other person (POST /api/threads/:threadId/calls), then the in-call screen opens with \"Calling {name}…\" and a ringback",
+          "Group: Call starts the call and rings nobody; \"Ring…\" beside it opens \"Ring people in this conversation\" (human members only, \"Find a person\", \"No one to ring\") as a sheet, and \"Call and ring\" starts the call ringing the picked people",
+          "In a group whose call runs without this device: a quiet \"Call in progress\" bar under the nav bar with avatars, \"With {names}\" and Join (join from thread); Join joins the running call",
+          "A tap on a \"call in progress\" notification opens the conversation (back stack: Chats) where Join is one tap"
+        ],
+        "mustNever": [
+          "A Call control when the capability is false, on an agent DM, or one that leads to an error the server could have predicted",
+          "Ringing an agent, or ringing group members who were not picked through Ring…",
+          "A ring sound, vibration or full-screen UI for the Call in progress bar or its notification",
+          "Any of the call's content (transcript, summary) in the Call in progress bar",
+          "A second call started on a thread that already has one (the press joins it)"
+        ],
+        "findings": [
+          "The Join bar stays after the call ended, or is missing while a call runs and the device is not in it",
+          "Call shown on a thread with no other human",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
+      },
+      "note": "T3.4: the thread nav bar Call control, Ring… picker and the group Call in progress / Join bar (web CallButton, RingPicker, CallJoinBar)."
+    },
+    {
+      "id": "ui:call-guests",
+      "kind": "cross-cutting",
+      "source": "apps/web/src/modules/calls/GuestInvite.tsx:1",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "\"Invite a guest\" from the in-call screen opens a sheet: a \"Name or email\" field and Invite (disabled while empty or sending); a name must match one contact with an address",
+          "After Invite: \"Invitation sent to {email}\" or \"{email} is already invited\", or the server's error in words",
+          "\"Guests\": each guest of this call with name and state (Invited, Code entered, In the call, Left, Withdrawn) and Withdraw for any not withdrawn; Withdraw removes them from the call within seconds (DELETE /api/calls/:id/guests/:linkId)",
+          "A guest in the call shows on their tile and in the transcript as a guest"
+        ],
+        "mustNever": [
+          "A guest link minted, mailed or shared without the member pressing Invite; the join link's URL or code shown, copied or offered to the share sheet",
+          "Invite offered to someone not in the call, or after the call ended",
+          "Other guests' email addresses shown beyond the inviting member's own guest list",
+          "Guest management as a popup over cognitive work: it is a sheet that keeps the call screen and its controls reachable"
+        ],
+        "findings": [
+          "A withdrawn guest still heard or shown in the call after 5 s",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
+      },
+      "note": "T3.4: guest invite and withdraw from the call screen (web GuestInvite; routes GET/POST /api/calls/:id/guests, DELETE …/:linkId)."
+    },
+    {
+      "id": "ui:call-incoming",
+      "kind": "cross-cutting",
+      "source": "apps/web/src/modules/calls/CallShellLayer.tsx:1",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "iOS: every VoIP push is reported to CallKit at once inside the PushKit callback (reportNewIncomingCall), before any network or core work; an unusable, expired or duplicate payload is still reported, then ended at once",
+          "iOS: the native CallKit incoming call (lock screen and banner) with the caller name from the payload and Liaison as the app; answer and decline from there; audio connects within 3 s of answer from the lock screen and continues locked and in the background; speaker and Bluetooth routing work",
+          "Android: a self-managed Telecom call with a CallStyle incoming notification (caller name, Answer, Decline) on a ringtone channel, full-screen over the lock screen when full-screen intents are allowed, else a heads-up notification with the same two actions; the foreground service (phoneCall + microphone) starts from Answer",
+          "In the foreground (both platforms): the same system incoming-call UI, or an in-app ring with \"{name} is calling\", \"In {thread}\" for a group, Answer and Decline",
+          "\"You are in another call: answering leaves it\" when this device is already in a call; Answer leaves that call first",
+          "The ring ends on every device within 2 s when it is answered elsewhere (CallKit reason answeredElsewhere), declined, cancelled by the caller or expired at 45 s: WS call_ring_cancel while awake plus the 2 s GET /api/calls/:id/ring poll while ringing",
+          "Answer joins (POST /api/calls/:id/join) and opens the in-call screen in that conversation on the server the ring came from; Decline posts /decline",
+          "The microphone permission is asked at the first Call or Answer, never at launch; if it is denied, the call screen says the microphone is off for Liaison with a button to the system settings"
+        ],
+        "mustNever": [
+          "A VoIP push not reported to CallKit (iOS terminates the app and stops delivering VoIP pushes), or a report delayed behind a network call, the core or the app lock",
+          "Auto-answer, or audio / microphone live before the user answers",
+          "Ringing after another device answered, after the caller hung up, or after expiry",
+          "On the lock screen or in the ring notification: anything beyond the caller name and the app (no thread name, message text, summary or transcript)",
+          "A Liaison call listed in the system Phone app's Recents (CallKit includesCallsInRecents is off)",
+          "The app's own screens (conversation, call card, transcript) shown without the app lock when it is on; CallKit audio may connect without it",
+          "Loud alarm styling: red banners, flashing or extra alert sounds beyond the system ringtone; the system red of Decline is the only red"
+        ],
+        "findings": [
+          "A ring that keeps sounding on the phone after it was answered on the desktop or the web",
+          "A missed ring leaves no \"Missed call\" card in the conversation, or leaves two",
+          "Answering a ring from a second server opens the wrong server's conversation",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
+      },
+      "note": "T3.4: engines in apps/native/ios/Packages/LiaisonCalls (PushKit + CallKit) and apps/native/android-calls (Telecom + RingNotifier); the shells wire them in. Web equivalent: CallShellLayer ring toasts."
+    },
+    {
+      "id": "ui:call-screen",
+      "kind": "cross-cutting",
+      "source": "apps/web/src/modules/calls/CallPanel.tsx:1",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "A native in-call screen for this device's call (pushed full-screen from the conversation or the call bar): the status line (\"Connecting…\", \"Calling {name}…\" in a ringing 1:1, \"Reconnecting…\" while the connection recovers, else the duration)",
+          "One tile per participant: camera video when on, else the avatar initial; \"You\" for this device, \"{name} (guest)\" and a \"Guest\" badge for a guest; who is speaking; a muted mark; the connection quality as a labelled icon (\"Connection excellent / good / poor / lost / unknown\")",
+          "Controls: Mute / Unmute, Turn camera on / off (camera permission asked at the first tap), speaker / audio route, \"Ring…\" in a group (people not in the call), \"Invite a guest\" (ui:call-guests), \"Leave call\"",
+          "The transcription consent state always visible while in the call: a \"Transcribing\" badge when this device records, \"Transcribing on your other device\", or \"Transcription off\"; the \"Transcription\" switch with \"Turning it off stops the transcript for everyone, for the rest of the call\" (off only, never back on)",
+          "Away from the call's conversation, one call bar in the app (\"Call in {thread}\": thread name, duration or \"Reconnecting…\", the Transcribing badge, Mute, \"Back to call\", \"Leave call\"); the iOS system call indicator returns to the call",
+          "Navigating to other tabs, threads or screens, backgrounding or locking keeps the call, its audio and its recorder; on Android the ongoing-call notification (CallStyle, Hang up) stays while the call runs",
+          "When the call ends the screen and the call bar go away at once and the conversation shows the call card"
+        ],
+        "mustNever": [
+          "Recording or uploading audio when this call's transcription is off, before the user joined, after it was switched off (stops on every device within 2 s), or from a second device of the same user while another of their devices records",
+          "Microphone capture or remote audio continuing after Leave call, after the call ends or after the system ended it; the audio session / foreground service and the system mic indicator stay active after the call",
+          "Audio chunks kept on the device after upload or after the call",
+          "A claim that the call is recorded as audio (we keep no audio), or the Transcribing badge hidden while chunks are recorded or uploaded",
+          "A screen-share control on the phone (the web shows none on phones), or a ReplayKit / MediaProjection prompt",
+          "Two call screens or two call bars, or a call bar with no live call",
+          "Loud alarm styling: red banners or flashing for reconnecting or poor quality; the system red of Leave call is the only red"
+        ],
+        "findings": [
+          "The transcription switch turned off on one device and another device still shows Transcribing after 2 s",
+          "The call drops when the user opens another thread or tab, or locks the phone",
+          "The call bar stays after the call ended",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
+      },
+      "note": "T3.4: the native call screen and the app-wide call bar (web CallPanel + CallMiniBar, D27 of the calls pipeline)."
     },
     {
       "id": "ui:cloud-sign-in",
