@@ -32,3 +32,5 @@ checks is the required job: fails when a job that had to run did not pass -> .gi
 pr:land checks the PR, then adds it to the merge queue pinned to the checked head; --wait follows it to merge or removal -> scripts/pr-land.ts:1-28 ; scripts/pr-land.ts:140-182
 macOS load gate 1.5x cores; anti-starvation after LIAISON_SLOT_STARVE_SEC (600) with a free slot, never over memory -> scripts/lib/machine-slots.ts:122-126 ; scripts/lib/machine-slots.ts:171-176 ; scripts/lib/machine-slots.ts:211-223 ; scripts/lib/machine-slots.ts:498-510
 light lane: LIAISON_LIGHT_SLOTS (2), own queue, memory gate, no load gate; --slot-only tsgo/Biome and --light go there -> scripts/lib/machine-slots.ts:158-161 ; scripts/lib/machine-slots.ts:186-192 ; scripts/with-test-lock.ts:49-74
+pr:land runs the local pre-queue gate (ci.yml static job steps, temp worktree, machine slot) before queuing; --skip-local needs a reason, posted on the PR -> scripts/pre-queue-gate.ts:1-21 ; scripts/pr-land.ts:275-345
+the first failed merge-group job cancels the rest of the run -> .github/workflows/ci.yml:660-683
