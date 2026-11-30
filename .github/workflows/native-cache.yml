@@ -29,8 +29,12 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# One group per ref: a newer push to main supersedes main's older warm, but a
+# dispatch on another branch must never cancel main's warm (and vice versa).
+# With one shared group, main's push on 2026-11-30 cancelled a branch's
+# dispatched run; the reverse would leave main's head without a warm entry.
 concurrency:
-  group: native-cache
+  group: native-cache-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   ios:
@@ -188,3 +192,34 @@ jobs:
           exit 1
       - name: The native-jvm tasks (fill the dependency cache)
         run: apps/native/gradlew -p apps/native core:jvmTest android:testDebugUnitTest android:verifyRoborazziDebug android:lintDebug android:assembleDebug calls:testDebugUnitTest calls:lintDebug
+
+  # Hosted macOS arm64 capacity is short: on 2026-11-30 two main pushes in a
+  # row had their ios job cancelled after 15 min with "The job was not
+  # acquired by Runner of type hosted even after multiple attempts", so main
+  # kept an old build-cache entry and every merge group recompiled the core.
+  # A push or scheduled run whose ios job never ran dispatches one fresh run
+  # of this workflow on the same ref (a dispatched run never retries again).
+  # always() also runs this job when the run itself was cancelled by a newer
+  # run of the same ref; the step then finds that newer run and does nothing,
+  # so a superseded run never dispatches one that would cancel its successor.
+  retry-ios:
+    needs: ios
+    if: always() && needs.ios.result == 'cancelled' && github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Dispatch a fresh warm run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          newer=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/native-cache.yml/runs?branch=$REF&per_page=20" \
+            --jq "[.workflow_runs[] | select(.id > $GITHUB_RUN_ID)] | length")
+          if [ "$newer" -gt 0 ]; then
+            echo "A newer native-cache run on $REF exists; not dispatching."
+            exit 0
+          fi
+          gh workflow run native-cache.yml -R "$GITHUB_REPOSITORY" --ref "$REF"
