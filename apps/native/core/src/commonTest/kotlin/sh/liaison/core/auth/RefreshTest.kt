@@ -164,6 +164,24 @@ class RefreshTest {
         assertFailsWith<ApiError.ServerUpdateRequired> { api.getOwnProfile() }
     }
 
+    /**
+     * A call still in flight when the server ended the session finds no refresh token and
+     * clears again; that must not replace SESSION_ENDED with NOT_SIGNED_IN, or a watcher that
+     * reads the state a moment late never learns the server ended it (and never cleans up).
+     */
+    @Test
+    fun aCallAfterTheServerEndedTheSessionKeepsTheReason() = runTest {
+        val server = server("A1") { HttpStatusCode.Unauthorized to """{"error":{"message":"Invalid session"}}""" }
+        val api = server.api(this)
+        api.auth.saveSession("A0", "R0")
+        assertFailsWith<ApiError.SignedOut> { api.getOwnProfile() }
+        assertEquals(AuthState.SignedOut(SignOutReason.SESSION_ENDED), api.auth.state.value)
+        assertFailsWith<ApiError.SignedOut> { api.getOwnProfile() }
+        assertEquals(AuthState.SignedOut(SignOutReason.SESSION_ENDED), api.auth.state.value, "a later call keeps the reason")
+        api.auth.signOutLocally(SignOutReason.NOT_SIGNED_IN)
+        assertEquals(AuthState.SignedOut(SignOutReason.SESSION_ENDED), api.auth.state.value, "a clear with no session keeps it too")
+    }
+
     @Test
     fun withoutAStoredSessionABearerCallIsSignedOutWithoutARequest() = runTest {
         val server = server("A1") { HttpStatusCode.OK to tokens("A1", "R1") }

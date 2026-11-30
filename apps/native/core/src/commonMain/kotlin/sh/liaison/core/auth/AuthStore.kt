@@ -231,7 +231,12 @@ class AuthStore(
         val hadSession = accessToken != null || _state.value == AuthState.SignedIn
         accessToken = null
         withContext(io) { store.remove(storageKey) }
-        _state.value = AuthState.SignedOut(reason)
+        // Already signed out with no session to clear: keep the first reason. A call in flight
+        // when the server ended the session clears again (no refresh token left); replacing
+        // SESSION_ENDED with NOT_SIGNED_IN would hide the end from a watcher that reads the
+        // state a moment late (a StateFlow keeps only the latest value).
+        val current = _state.value
+        _state.value = if (!hadSession && current is AuthState.SignedOut) current else AuthState.SignedOut(reason)
         if (hadSession) {
             for (listener in sessionEndListeners.value) {
                 try {
