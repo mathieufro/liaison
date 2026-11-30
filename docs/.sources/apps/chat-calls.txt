@@ -30,6 +30,7 @@ Guest words transcribed, marked as a guest -> apps/api/src/modules/calls/content
 Guest list states and Withdraw; out of the call within seconds -> apps/api/src/modules/calls/routes.ts:227 ; apps/api/src/modules/calls/routes.ts:230 ; apps/api/src/modules/calls/guest.ts:219 ; apps/api/src/modules/calls/removal.ts:155
 Link dies with the call; "This call has ended" -> apps/api/src/modules/calls/guest-target.ts:23 ; packages/shared/src/i18n/locales/en/calls.json:122
 Scheduled call: Add a Liaison call, conversation of the member attendees, link on the event, first join starts it -> apps/api/src/modules/calls/schedule.ts:1 ; apps/api/src/modules/apps/sandbox/bridge/calendar.ts:656 ; apps/api/src/modules/calls/service.ts:926 ; packages/shared/src/i18n/locales/en/calendar.json:163
+Meeting card shows its time; Join from 15 minutes before; Call in the thread joins the due meeting -> apps/api/src/modules/calls/service.ts:799 ; apps/web/src/modules/calls/CallCard.tsx:244 ; packages/shared/src/i18n/locales/en/calls.json:63
 Agent meeting with invites; outside invitations wait for approval -> apps/api/src/apps/calendar/app.manifest.json:19 ; apps/api/src/modules/client-actions/tools.ts:1
 Guests marked as guests in the call, whatever name they typed -> apps/web/src/modules/calls/room-view.ts:87 ; apps/api/src/modules/calls/guest.ts
 Invite only to a call of a conversation you are in -> apps/api/src/modules/calls/guest-target.ts:110

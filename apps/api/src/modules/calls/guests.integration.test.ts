@@ -714,6 +714,42 @@ describe("call guests", () => {
     expect(await sql`SELECT 1 FROM kernel.threads WHERE id = ${made.threadId}`).toHaveLength(0)
   })
 
+  it("S16: Call in a meeting's thread joins its scheduled call when due (first join starts it); a later meeting is left alone", async () => {
+    const thread = await minimal.thread(admin.orgId, admin.userId, {
+      participantIds: [member.userId],
+    })
+    const later = await scheduled(new Date(Date.now() + 3 * 3600_000), thread)
+    const due = await scheduled(new Date(Date.now() + 5 * 60_000), thread)
+    const g = await admitted(due, "early.guest@outside.example")
+    expect((await guest(due, "join", g.cookie)).status).toBe(409) // not started yet
+    const joined = await startCall(thread)
+    expect(joined).toBe(due)
+    const rows = await sql<{ id: string; status: string }[]>`
+      SELECT id, status FROM kernel.calls WHERE id IN (${due}, ${later})`
+    const status = Object.fromEntries(rows.map((r) => [r.id, r.status]))
+    expect(status[due]).toBe("active")
+    expect(status[later]).toBe("scheduled")
+    expect((await guest(due, "join", g.cookie)).status).toBe(200)
+    // The other member's Call joins the same, now live, call.
+    const res = await api("POST", `/api/threads/${thread}/calls`, member.bearer, {
+      deviceId: "web2",
+    })
+    expect(((await res.json()) as { data: { call: { id: string } } }).data.call.id).toBe(due)
+  })
+
+  it("S16: a meeting not due yet leaves Call to start a call of its own", async () => {
+    const thread = await minimal.thread(admin.orgId, admin.userId, {
+      participantIds: [member.userId],
+    })
+    const later = await scheduled(new Date(Date.now() + 3 * 3600_000), thread)
+    const fresh = await startCall(thread)
+    expect(fresh).not.toBe(later)
+    const [row] = await sql<
+      { status: string }[]
+    >`SELECT status FROM kernel.calls WHERE id = ${later}`
+    expect(row?.status).toBe("scheduled")
+  })
+
   it("m8: two scheduled calls of one thread started together: one starts, the other is 409 call_busy (never 500)", async () => {
     const thread = await minimal.thread(admin.orgId, admin.userId, {
       participantIds: [member.userId],

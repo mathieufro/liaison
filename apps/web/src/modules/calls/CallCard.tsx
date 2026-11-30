@@ -11,7 +11,15 @@
 // email follow-up opens a draft in the composer.
 
 import { ChevronDown, ChevronUp, FileText, Phone, PhoneMissed } from "lucide-solid"
-import { type Component, createMemo, createResource, createSignal, For, Show } from "solid-js"
+import {
+  type Component,
+  createMemo,
+  createResource,
+  createSignal,
+  For,
+  onCleanup,
+  Show,
+} from "solid-js"
 import { ApiError } from "~/lib/api-error"
 import { userFromToken } from "~/modules/auth/auth-store"
 import { useI18n } from "~/modules/i18n/i18n-context"
@@ -26,6 +34,7 @@ import { threadForTab } from "~/modules/threads/thread-tab-names"
 import { AvatarStack } from "~/ui/AvatarStack"
 import { formatCallDuration } from "./call-status"
 import { applyCallFollowup, fetchCallSummary, shareCallSummary } from "./calls-api"
+import { callsCapability, callsStore, isInCallOnThread } from "./store"
 import type { CallCardMeta, CallFollowup, CallSummaryView } from "./types"
 
 const LAST_PROJECT_KEY = "liaison.calls.lastProjectId"
@@ -60,6 +69,7 @@ export function callCardMeta(raw: unknown): CallCardMeta | null {
     startedBy: m.startedBy ?? null,
     startedAt: m.startedAt ?? null,
     endedAt: m.endedAt ?? null,
+    scheduledAt: m.scheduledAt ?? null,
     durationSec: typeof m.durationSec === "number" ? m.durationSec : null,
     participantIds: strings(m.participantIds),
     inCallIds: m.inCallIds === undefined ? undefined : strings(m.inCallIds),
@@ -69,6 +79,9 @@ export function callCardMeta(raw: unknown): CallCardMeta | null {
     transcriptOffReason: m.transcriptOffReason,
   }
 }
+
+/** Mirrors the api's SCHEDULED_JOIN_EARLY_MS (calls/service.ts). */
+const SCHEDULED_JOIN_EARLY_MS = 15 * 60_000
 
 interface CallCardProps {
   messageId: string
@@ -128,9 +141,41 @@ export const CallCard: Component<CallCardProps> = (props) => {
     if (m.status === "missed") return i18n.t("calls.ui.cardMissed")
     if (m.status === "declined") return i18n.t("calls.ui.cardDeclined")
     if (m.status === "failed") return i18n.t("calls.ui.cardFailed")
+    if (m.status === "scheduled") {
+      const at = m.scheduledAt ? new Date(m.scheduledAt) : null
+      return at && !Number.isNaN(at.getTime())
+        ? i18n.t("calls.ui.cardScheduled", {
+            when: at.toLocaleString(i18n.locale(), {
+              weekday: "short",
+              day: "numeric",
+              month: "short",
+              hour: "2-digit",
+              minute: "2-digit",
+            }),
+          })
+        : i18n.t("calls.ui.cardTitle")
+    }
     return m.durationSec !== null
       ? i18n.t("calls.ui.cardDuration", { duration: formatCallDuration(m.durationSec) })
       : i18n.t("calls.ui.cardTitle")
+  }
+  // A scheduled meeting can be joined from 15 minutes before its start (the
+  // server's SCHEDULED_JOIN_EARLY_MS, calls/service.ts): Join presses Call,
+  // which joins the meeting's call and so starts it (S16).
+  const [now, setNow] = createSignal(Date.now())
+  const tick = setInterval(() => setNow(Date.now()), 30_000)
+  onCleanup(() => clearInterval(tick))
+  const canJoinScheduled = () => {
+    const m = meta()
+    if (m?.status !== "scheduled" || !m.scheduledAt) return false
+    const at = new Date(m.scheduledAt).getTime()
+    return (
+      !Number.isNaN(at) &&
+      now() >= at - SCHEDULED_JOIN_EARLY_MS &&
+      callsStore() !== null &&
+      callsCapability()?.available === true &&
+      !isInCallOnThread(props.threadId)
+    )
   }
   const transcribedUntil = () => {
     const at = meta()?.transcriptionOffAt
@@ -193,6 +238,17 @@ export const CallCard: Component<CallCardProps> = (props) => {
               </span>
             </Show>
           </div>
+          <Show when={canJoinScheduled()}>
+            <button
+              type="button"
+              data-testid="call-card-join"
+              class="mt-2 inline-flex items-center gap-1.5 rounded-md bg-accent px-2.5 py-1 text-[12px] font-medium text-accent-foreground"
+              onClick={() => void callsStore()?.startCall(props.threadId)}
+            >
+              <Phone size={12} />
+              {i18n.t("calls.ui.join")}
+            </button>
+          </Show>
           <Show when={transcribedUntil()}>
             {(time) => (
               <p

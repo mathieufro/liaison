@@ -81,6 +81,8 @@ export interface CallCardMeta {
   startedBy: string | null
   startedAt: string | null
   endedAt: string | null
+  /** A scheduled meeting's start (status `scheduled`, S16). */
+  scheduledAt?: string | null
   durationSec: number | null
   /** Everyone who joined (the call members, D16). */
   participantIds: string[]

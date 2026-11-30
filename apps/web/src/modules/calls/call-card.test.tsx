@@ -24,6 +24,14 @@ vi.mock("~/modules/auth/auth-store", () => ({
   onAuthCleared: () => () => {},
 }))
 
+const startCall = vi.hoisted(() => vi.fn())
+vi.mock("./store", async (orig) => ({
+  ...((await orig()) as object),
+  callsStore: () => ({ startCall }),
+  callsCapability: () => ({ available: true, reason: null, transcription: true }),
+  isInCallOnThread: () => false,
+}))
+
 const me = { id: "me", name: "Me", avatarUrl: null, participantType: "user" as const }
 const ana = { id: "ana", name: "Ana Lopez", avatarUrl: null, participantType: "user" as const }
 const ben = { id: "ben", name: "Ben Ito", avatarUrl: null, participantType: "user" as const }
@@ -252,6 +260,36 @@ describe("call card, a call member", () => {
       "Task created: Send it",
     )
     expect(screen.queryByTestId("call-card-followup-0-apply")).toBeNull()
+  })
+})
+
+describe("call card, a scheduled meeting (S16)", () => {
+  const scheduled = (inMs: number) =>
+    meta({
+      status: "scheduled",
+      scheduledAt: new Date(Date.now() + inMs).toISOString(),
+      startedAt: null,
+      endedAt: null,
+      durationSec: null,
+      participantIds: [],
+      hasSummary: false,
+      transcript: "pending",
+    })
+
+  it("says when it is and offers Join from 15 minutes before; Join presses Call", () => {
+    startCall.mockClear()
+    const api = makeApi()
+    card(api, scheduled(10 * 60_000))
+    expect(screen.getByTestId("call-card-status").textContent).toMatch(/^Meeting · /)
+    fireEvent.click(screen.getByTestId("call-card-join"))
+    expect(startCall).toHaveBeenCalledWith("t-1")
+    expect(summaryCalls(api)).toBe(0)
+  })
+
+  it("a meeting further away shows its time and no Join yet", () => {
+    card(makeApi(), scheduled(3 * 3600_000))
+    expect(screen.getByTestId("call-card-status").textContent).toMatch(/^Meeting · /)
+    expect(screen.queryByTestId("call-card-join")).toBeNull()
   })
 })
 

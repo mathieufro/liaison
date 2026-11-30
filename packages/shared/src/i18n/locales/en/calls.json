@@ -60,6 +60,7 @@
     "qualityUnknown": "Connection unknown",
     "miniBarLabel": "Call in {{thread}}",
     "cardTitle": "Call",
+    "cardScheduled": "Meeting · {{when}}",
     "cardDuration": "Call · {{duration}}",
     "cardRinging": "Calling…",
     "cardMissed": "Missed call",

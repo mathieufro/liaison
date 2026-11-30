@@ -786,12 +786,60 @@ export interface StartInput {
   ring?: string[]
 }
 
+/** A scheduled meeting can be joined from its thread this long before its start (S16, D26). */
+export const SCHEDULED_JOIN_EARLY_MS = 15 * 60_000
+/** ... and until this long after it, while no one has started it. */
+export const SCHEDULED_JOIN_LATE_MS = 12 * 60 * 60_000
+
+/**
+ * The thread's scheduled call that is due now (from 15 minutes before its start to 12 hours
+ * after), when no call is live on the thread: Call in the meeting's thread joins it, and the
+ * first join starts it (activateScheduled). The nearest start wins.
+ */
+async function dueScheduledCallId(
+  orgId: string,
+  threadId: string,
+  now: number,
+): Promise<string | null> {
+  const [row] = await withPrivilegedDb(orgId, "calls:start-scheduled", (tx) =>
+    tx
+      .select({ id: calls.id })
+      .from(calls)
+      .where(
+        and(
+          eq(calls.orgId, orgId),
+          eq(calls.threadId, threadId),
+          eq(calls.status, "scheduled"),
+          drizzleSql`${calls.scheduledAt} <= ${new Date(now + SCHEDULED_JOIN_EARLY_MS).toISOString()}::timestamptz`,
+          drizzleSql`${calls.scheduledAt} >= ${new Date(now - SCHEDULED_JOIN_LATE_MS).toISOString()}::timestamptz`,
+          drizzleSql`NOT EXISTS (SELECT 1 FROM ${calls} live
+            WHERE live.org_id = ${orgId} AND live.thread_id = ${threadId}
+              AND live.status IN ('ringing', 'active'))`,
+        ),
+      )
+      .orderBy(
+        drizzleSql`abs(extract(epoch FROM ${calls.scheduledAt} - ${new Date(now).toISOString()}::timestamptz))`,
+      )
+      .limit(1),
+  )
+  return row?.id ?? null
+}
+
 export async function startCall(
   input: StartInput,
   deps: CallsDeps = callsDeps(),
 ): Promise<JoinGrant & { created: boolean }> {
   const cap = await assertAvailable(deps, input.orgId)
   const now = deps.now()
+  // A meeting scheduled on this thread and due now: Call joins (and so starts) it.
+  const due = await dueScheduledCallId(input.orgId, input.threadId, now)
+  if (due) {
+    const grant = await joinCall(
+      { orgId: input.orgId, userId: input.userId, callId: due, deviceId: input.deviceId },
+      deps,
+    )
+    return { ...grant, created: false }
+  }
   const outcome = await withPrivilegedDb(input.orgId, "calls:start", async (tx) => {
     const thread = await loadThread(tx, input.orgId, input.threadId)
     const me = memberOf(thread, input.userId)

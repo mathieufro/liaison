@@ -60,6 +60,7 @@
     "qualityUnknown": "Connexion inconnue",
     "miniBarLabel": "Appel dans {{thread}}",
     "cardTitle": "Appel",
+    "cardScheduled": "Réunion · {{when}}",
     "cardDuration": "Appel · {{duration}}",
     "cardRinging": "Appel en cours…",
     "cardMissed": "Appel manqué",
