@@ -453,6 +453,20 @@ jobs:
         run: |
           [ -d "${ANDROID_HOME:-}" ] || { echo "::error::ANDROID_HOME is not set on this image"; exit 1; }
           echo "ANDROID_HOME=$ANDROID_HOME"
+      # The Gradle plugin portal now and then answers a plugin lookup with an
+      # error ("Plugin [id: 'co.touchlab.skie' ...] was not found"), which
+      # failed whole merge groups on a download. Resolve the build's plugins
+      # first, retried with a pause; the build below then runs from the
+      # cache. Only this resolution is retried, never a test or the build.
+      - name: Resolve the Gradle plugins (retried)
+        run: |
+          for attempt in 1 2 3; do
+            if apps/native/gradlew -p apps/native --console=plain help > /dev/null; then exit 0; fi
+            echo "::warning::Gradle plugin resolution failed (attempt $attempt of 3)"
+            [ "$attempt" -lt 3 ] && sleep $((attempt * 20))
+          done
+          echo "::error::Gradle could not resolve the build's plugins three times"
+          exit 1
       - name: Core JVM tests, Android and call engine unit tests, screenshot goldens, lint, debug build
         run: apps/native/gradlew -p apps/native core:jvmTest android:testDebugUnitTest android:verifyRoborazziDebug android:lintDebug android:assembleDebug calls:testDebugUnitTest calls:lintDebug
       - name: Keep the test and lint reports
@@ -532,6 +546,20 @@ jobs:
         run: |
           [ -d "${ANDROID_HOME:-}" ] || { echo "::error::ANDROID_HOME is not set on this image"; exit 1; }
           echo "ANDROID_HOME=$ANDROID_HOME"
+      # The Gradle plugin portal now and then answers a plugin lookup with an
+      # error ("Plugin [id: 'co.touchlab.skie' ...] was not found"), which
+      # failed whole merge groups on a download. Resolve the build's plugins
+      # first, retried with a pause; the build below then runs from the
+      # cache. Only this resolution is retried, never a test or the build.
+      - name: Resolve the Gradle plugins (retried)
+        run: |
+          for attempt in 1 2 3; do
+            if apps/native/gradlew -p apps/native --console=plain help > /dev/null; then exit 0; fi
+            echo "::warning::Gradle plugin resolution failed (attempt $attempt of 3)"
+            [ "$attempt" -lt 3 ] && sleep $((attempt * 20))
+          done
+          echo "::error::Gradle could not resolve the build's plugins three times"
+          exit 1
       # Bun runs the simulator picker the local native-ios suite uses
       # (scripts/lib/ios-simulator.ts, node builtins only, no install).
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
