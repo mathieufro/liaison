@@ -54,6 +54,7 @@ const liveKit: LiveKitApi = {
   removeParticipant: async (_room, identity) => {
     media.removed.push(identity)
   },
+  updateRoomMetadata: async () => {},
   probeReady: async () => ({ ok: true, status: 200 }),
 }
 

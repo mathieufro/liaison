@@ -62,3 +62,20 @@ After a transcribed call, Liaison writes a short summary, its key points, and up
 Your personal agent can find the calls you were in and read what was said. For example: "add a task for the follow-up from my call with Sam". It finds your latest call with that person, reads its summary and transcript, and creates the task with the usual tools. It never reads a call you did not join.
 
 Words a guest said are outside text for the agent: after reading them, actions that reach people may wait for your approval ([Approvals](../agents/approvals.md)).
+
+## For developers: the call room's transcription state
+
+The server keeps each call's transcription state in its media room's metadata, so every device in the call learns it over its media connection, even a locked phone whose app connection is asleep. A device reads it from the room's metadata when it connects and again on every metadata change, and stops recording for the transcript as soon as it reads `"transcription": false`.
+
+The metadata is a JSON string, version 1:
+
+```json
+{"v":1,"transcription":true,"transcriptionOffAt":null}
+{"v":1,"transcription":false,"transcriptionOffAt":"2026-11-29T10:01:00.000Z"}
+```
+
+- `transcription`: true while the call is being transcribed; false when it never was or was switched off.
+- `transcriptionOffAt`: the moment it was switched off, or null.
+- Ignore a `v` you do not know and any key you do not know.
+
+The server still refuses audio captured after the switch-off, so a device that misses the change records nothing that reaches the transcript.

@@ -16,6 +16,7 @@
 import { type Component, createSignal, For, Match, onCleanup, Show, Switch } from "solid-js"
 import { createStore } from "solid-js/store"
 import { ApiError } from "~/lib/api-error"
+import { transcriptionOffIn } from "~/modules/calls/room-metadata"
 import { useI18n } from "~/modules/i18n/i18n-context"
 import { guestChunkApi, guestJoin, guestLeave, guestLeaveBeacon } from "./call-guest-api"
 import { postPublic } from "./public-api"
@@ -55,6 +56,8 @@ export interface GuestRoom {
   micTrack: () => MediaStreamTrack | null
   onMicTrack: (fn: (t: MediaStreamTrack | null) => void) => () => void
   onDisconnected: (fn: (reason: string | null) => void) => () => void
+  /** The room's metadata now and on each change (the transcription state, S8). */
+  onRoomMetadata: (fn: (metadata: string) => void) => () => void
   /** Remote people by name, and remote media elements to show or play. */
   onRemote: (fn: (names: string[]) => void) => () => void
   mountMedia: (el: HTMLElement) => void
@@ -100,6 +103,7 @@ export const defaultGuestDeps: CallGuestDeps = {
       micTrack: handle.micTrack,
       onMicTrack: handle.onMicTrack,
       onDisconnected: handle.onDisconnected,
+      onRoomMetadata: handle.onRoomMetadata,
       onRemote: (fn) => {
         remoteListeners.add(fn)
         fn(names())
@@ -277,6 +281,13 @@ const CallGuestPage: Component<CallGuestPageProps> = (props) => {
       })
       recorder.bind(room.micTrack())
       unsubs.push(room.onMicTrack((t) => recorder?.bind(t)))
+      // A guest has no app socket: the room's metadata is how a switch-off
+      // (by a member, or a spent reservation) reaches this recorder (S8).
+      unsubs.push(
+        room.onRoomMetadata((metadata) => {
+          if (transcriptionOffIn(metadata)) void recorder?.stop("transcription_off")
+        }),
+      )
     }
     set({ step: "in_call", busy: false, muted: false })
   }

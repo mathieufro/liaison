@@ -36,6 +36,12 @@ export interface CallRoomHandle {
    * Reconnecting follows when ICE failed), "connected" once Reconnected.
    */
   onConnection: (listener: (state: CallConnection) => void) => () => void
+  /**
+   * The room's metadata (the server's transcription state, contract v1 in
+   * `room-metadata.ts`): called at once with the current metadata when there
+   * is one, then on every RoomMetadataChanged.
+   */
+  onRoomMetadata: (listener: (metadata: string) => void) => () => void
   /** The room ended without us leaving it (server closed it, removed, network gone). */
   onDisconnected: (listener: (reason: string | null) => void) => () => void
   setMicrophoneEnabled: (enabled: boolean) => Promise<void>
@@ -67,6 +73,7 @@ export const connectCallRoom: ConnectCallRoom = async ({ url, token }) => {
   const micListeners = new Set<(track: MediaStreamTrack | null) => void>()
   const endListeners = new Set<(reason: string | null) => void>()
   const connectionListeners = new Set<(state: CallConnection) => void>()
+  const metadataListeners = new Set<(metadata: string) => void>()
   const tellConnection = (state: CallConnection) => {
     for (const listener of connectionListeners) listener(state)
   }
@@ -103,6 +110,9 @@ export const connectCallRoom: ConnectCallRoom = async ({ url, token }) => {
     .on(RoomEvent.SignalReconnecting, () => tellConnection("reconnecting"))
     .on(RoomEvent.Reconnecting, () => tellConnection("reconnecting"))
     .on(RoomEvent.Reconnected, () => tellConnection("connected"))
+    .on(RoomEvent.RoomMetadataChanged, (metadata) => {
+      for (const listener of metadataListeners) listener(metadata)
+    })
     .on(RoomEvent.Disconnected, (reason) => {
       watch(undefined)
       if (leaving) return
@@ -122,6 +132,11 @@ export const connectCallRoom: ConnectCallRoom = async ({ url, token }) => {
     onConnection: (listener) => {
       connectionListeners.add(listener)
       return () => connectionListeners.delete(listener)
+    },
+    onRoomMetadata: (listener) => {
+      metadataListeners.add(listener)
+      if (room.metadata) listener(room.metadata)
+      return () => metadataListeners.delete(listener)
     },
     onDisconnected: (listener) => {
       endListeners.add(listener)

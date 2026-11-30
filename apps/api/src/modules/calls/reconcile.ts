@@ -22,7 +22,11 @@ import { calls } from "~/db/schema/kernel"
 import { schemaRef } from "~/db/schema-ref"
 import { rootLogger } from "~/lib/logger"
 import { redis } from "~/lib/redis"
-import { CALL_ROOM_EMPTY_TIMEOUT_SEC, CALL_ROOM_MAX_PARTICIPANTS } from "~/modules/calls/livekit"
+import {
+  CALL_ROOM_EMPTY_TIMEOUT_SEC,
+  CALL_ROOM_MAX_PARTICIPANTS,
+  callRoomMetadata,
+} from "~/modules/calls/livekit"
 import { ONE_TO_ONE_GONE_GRACE_MS, oneToOneSideGoneSql } from "~/modules/calls/one-to-one"
 import { type CallsDeps, callsDeps, endCallInternal } from "~/modules/calls/service"
 import { pruneWebhookEvents } from "~/modules/calls/webhook"
@@ -40,13 +44,21 @@ interface LiveCall {
   id: string
   orgId: string
   createdAt: Date
+  transcription: boolean
+  transcriptionOffAt: Date | null
 }
 
 async function liveCalls(): Promise<LiveCall[]> {
   return sweepSkippingMoving((notMoving) =>
     withSystemDb("calls:reconcile-list", (db) =>
       db
-        .select({ id: calls.id, orgId: calls.orgId, createdAt: calls.createdAt })
+        .select({
+          id: calls.id,
+          orgId: calls.orgId,
+          createdAt: calls.createdAt,
+          transcription: calls.transcription,
+          transcriptionOffAt: calls.transcriptionOffAt,
+        })
         .from(calls)
         .where(and(inArray(calls.status, ["ringing", "active"]), notMoving(calls.orgId))),
     ),
@@ -79,6 +91,7 @@ export async function reconcileLiveCalls(
           name: call.id,
           maxParticipants: CALL_ROOM_MAX_PARTICIPANTS,
           emptyTimeoutSec: CALL_ROOM_EMPTY_TIMEOUT_SEC,
+          metadata: callRoomMetadata(call),
         })
       } catch (err) {
         log.warn({ err, callId: call.id }, "lost media room not recreated")

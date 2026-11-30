@@ -30,6 +30,7 @@ import {
   ringCallerKey,
   ringUsers,
   startCall,
+  stopTranscriptionForCall,
   switchTranscriptionOff,
 } from "~/modules/calls/service"
 import { handleLiveKitEvent } from "~/modules/calls/webhook"
@@ -67,6 +68,9 @@ let pushes: Array<{ userId: string; callId: string; expiresAt: Date }> = []
 let expiries: Array<{ userId: string; callId: string; expiresAt: Date }> = []
 let rooms = new Map<string, LiveKitRoom>()
 let createdRooms: string[] = []
+let createdMetadata = new Map<string, string>()
+let metadataUpdates: Array<{ room: string; metadata: string }> = []
+let failMetadata = false
 let deletedRooms: string[] = []
 let denied = new Set<string>()
 let now = Date.now()
@@ -86,6 +90,7 @@ function presenceOf(userId: string): NotifyPresenceEntry[] {
 const liveKit: LiveKitApi = {
   createRoom: async (room) => {
     createdRooms.push(room.name)
+    createdMetadata.set(room.name, room.metadata)
     rooms.set(room.name, { name: room.name, numParticipants: 0 })
   },
   listRooms: async (names) =>
@@ -96,6 +101,14 @@ const liveKit: LiveKitApi = {
   },
   revokeParticipant: async () => {},
   removeParticipant: async () => {},
+  updateRoomMetadata: async (room, metadata) => {
+    // Sent after the commit: another connection already sees the switch-off.
+    const [row] = await sql<Array<{ off: Date | null }>>`
+      SELECT transcription_off_at AS off FROM kernel.calls WHERE id = ${room}`
+    if (!row?.off) throw new Error("room metadata sent before the switch-off committed")
+    if (failMetadata) throw new Error("twirp: unavailable")
+    metadataUpdates.push({ room, metadata })
+  },
   probeReady: async () => ({ ok: true, status: 200 }),
 }
 
@@ -251,6 +264,9 @@ beforeEach(async () => {
   expiries = []
   rooms = new Map()
   createdRooms = []
+  createdMetadata = new Map()
+  metadataUpdates = []
+  failMetadata = false
   deletedRooms = []
   denied = new Set()
   now = Date.now()
@@ -671,6 +687,43 @@ describe("in the call (S8) and leaving", () => {
     expect(second.transcriptionOffAt).toBe(first.transcriptionOffAt)
     const off = (await callEvents(call.id)).filter((e) => e.data.transcriptionOffBy)
     expect(off).toHaveLength(1)
+  })
+
+  it("the room carries the transcription state: set at creation, updated once after the switch-off commits", async () => {
+    const { call } = await startCall({ orgId: ORG, userId: ANA, threadId: DM, deviceId: "web1" })
+    expect(JSON.parse(createdMetadata.get(call.id) ?? "null")).toEqual({
+      v: 1,
+      transcription: true,
+      transcriptionOffAt: null,
+    })
+    const first = await switchTranscriptionOff({ orgId: ORG, userId: ANA, callId: call.id })
+    await switchTranscriptionOff({ orgId: ORG, userId: ANA, callId: call.id })
+    expect(metadataUpdates).toHaveLength(1)
+    expect(metadataUpdates[0]?.room).toBe(call.id)
+    expect(JSON.parse(metadataUpdates[0]?.metadata ?? "null")).toEqual({
+      v: 1,
+      transcription: false,
+      transcriptionOffAt: first.transcriptionOffAt,
+    })
+  })
+
+  it("a media server that refuses the metadata never fails the switch-off", async () => {
+    const { call } = await startCall({ orgId: ORG, userId: ANA, threadId: DM, deviceId: "web1" })
+    failMetadata = true
+    const off = await switchTranscriptionOff({ orgId: ORG, userId: ANA, callId: call.id })
+    expect(off.transcriptionOffAt).not.toBeNull()
+    expect(metadataUpdates).toHaveLength(0)
+  })
+
+  it("a spent demo reservation tells the room too", async () => {
+    const { call } = await startCall({ orgId: ORG, userId: ANA, threadId: DM, deviceId: "web1" })
+    await stopTranscriptionForCall(ORG, call.id)
+    await stopTranscriptionForCall(ORG, call.id)
+    expect(metadataUpdates).toHaveLength(1)
+    expect(JSON.parse(metadataUpdates[0]?.metadata ?? "null")).toMatchObject({
+      v: 1,
+      transcription: false,
+    })
   })
 
   it("the last one out ends the call; the card says ended, who was in it and how long", async () => {

@@ -56,8 +56,10 @@ import {
   sendRingFrames,
 } from "~/modules/calls/frames"
 import {
+  announceTranscriptionOff,
   CALL_ROOM_EMPTY_TIMEOUT_SEC,
   CALL_ROOM_MAX_PARTICIPANTS,
+  callRoomMetadata,
   type LiveKitApi,
   liveKitApi,
 } from "~/modules/calls/livekit"
@@ -867,6 +869,8 @@ export async function startCall(
       name: call.id,
       maxParticipants: CALL_ROOM_MAX_PARTICIPANTS,
       emptyTimeoutSec: CALL_ROOM_EMPTY_TIMEOUT_SEC,
+      // Late joiners read the transcription state from here on connect (S8).
+      metadata: callRoomMetadata(call),
     })
   } catch (err) {
     log.error({ err, callId: call.id, orgId: input.orgId }, "media room not created; call failed")
@@ -931,6 +935,8 @@ export async function openRoomOfActivatedCall(deps: CallsDeps, call: Call): Prom
       name: call.id,
       maxParticipants: CALL_ROOM_MAX_PARTICIPANTS,
       emptyTimeoutSec: CALL_ROOM_EMPTY_TIMEOUT_SEC,
+      // Late joiners read the transcription state from here on connect (S8).
+      metadata: callRoomMetadata(call),
     })
   } catch (err) {
     log.error(
@@ -1225,8 +1231,11 @@ export async function getMyRing(
 // Transcription off (R1-C7, S8).
 // ---------------------------------------------------------------------------
 
-export async function switchTranscriptionOff(input: CallActor): Promise<CallView> {
-  return withPrivilegedDb(input.orgId, "calls:transcription-off", async (tx) => {
+export async function switchTranscriptionOff(
+  input: CallActor,
+  deps: CallsDeps = callsDeps(),
+): Promise<CallView> {
+  const outcome = await withPrivilegedDb(input.orgId, "calls:transcription-off", async (tx) => {
     const call = await lockCall(tx, input.orgId, input.callId)
     if (!call) throw new CallError(404, "call_not_found", "Call not found")
     memberOf(await loadThread(tx, input.orgId, call.threadId), input.userId)
@@ -1246,10 +1255,19 @@ export async function switchTranscriptionOff(input: CallActor): Promise<CallView
       .returning()
     if (changed) {
       await queueCallUpdated(tx, changed, input.userId, { transcriptionOffBy: input.userId })
-      return callView(changed)
+      return { call: changed, changed: true }
     }
-    return callView(call)
+    return { call, changed: false }
   })
+  // After the commit: every device in the room hears it over its media
+  // connection, a locked phone whose app socket sleeps included (S8).
+  if (outcome.changed && outcome.call.transcriptionOffAt) {
+    await announceTranscriptionOff(deps.liveKit(), {
+      id: outcome.call.id,
+      transcriptionOffAt: outcome.call.transcriptionOffAt,
+    })
+  }
+  return callView(outcome.call)
 }
 
 /**
@@ -1257,19 +1275,30 @@ export async function switchTranscriptionOff(input: CallActor): Promise<CallView
  * visitor's transcription reservation ran out (spec C2). Same once-only
  * moment as a participant's switch; the call itself goes on.
  */
-export async function stopTranscriptionForCall(orgId: string, callId: string): Promise<void> {
-  await withPrivilegedDb(orgId, "calls:transcription-off-system", async (tx) => {
+export async function stopTranscriptionForCall(
+  orgId: string,
+  callId: string,
+  deps: CallsDeps = callsDeps(),
+): Promise<void> {
+  const changed = await withPrivilegedDb(orgId, "calls:transcription-off-system", async (tx) => {
     const call = await lockCall(tx, orgId, callId)
-    if (!call) return
-    const [changed] = await tx
+    if (!call) return null
+    const [row] = await tx
       .update(calls)
       .set({ transcriptionOffAt: new Date() })
       .where(and(eq(calls.id, call.id), isNull(calls.transcriptionOffAt)))
       .returning()
-    if (changed) {
-      await queueCallUpdated(tx, changed, null, { transcriptionOffReason: "reservation_exhausted" })
+    if (row) {
+      await queueCallUpdated(tx, row, null, { transcriptionOffReason: "reservation_exhausted" })
     }
+    return row ?? null
   })
+  if (changed?.transcriptionOffAt) {
+    await announceTranscriptionOff(deps.liveKit(), {
+      id: changed.id,
+      transcriptionOffAt: changed.transcriptionOffAt,
+    })
+  }
 }
 
 // ---------------------------------------------------------------------------

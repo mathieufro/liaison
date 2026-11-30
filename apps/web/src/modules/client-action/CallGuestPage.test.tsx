@@ -16,6 +16,20 @@ import CallGuestPage, {
 import ClientActionPage from "~/modules/client-action/ClientActionPage"
 import { I18nProvider } from "~/modules/i18n/i18n-context"
 
+const recorderStop = vi.hoisted(() => ({ calls: [] as Array<string | undefined> }))
+vi.mock("~/modules/calls/chunk-recorder", () => ({
+  createCallRecorder: () => ({
+    bind: () => {},
+    stop: async (reason?: string) => {
+      recorderStop.calls.push(reason)
+      return { finalSeq: -1 }
+    },
+    lastSeq: () => -1,
+    stopReason: () => null,
+    idle: async () => {},
+  }),
+}))
+
 const TOKEN = "tok_".padEnd(43, "x")
 const CALL = "11111111-1111-4111-8111-111111111111"
 
@@ -64,7 +78,11 @@ function serve(over: Record<string, (body: Record<string, unknown>) => Reply> = 
   })
 }
 
-function fakeRoom(): { deps: CallGuestDeps; room: GuestRoom; connectedWith: unknown[] } {
+function fakeRoom(metadata = ""): {
+  deps: CallGuestDeps
+  room: GuestRoom
+  connectedWith: unknown[]
+} {
   const connectedWith: unknown[] = []
   const room: GuestRoom = {
     setMicrophoneEnabled: vi.fn(async () => {}),
@@ -73,6 +91,10 @@ function fakeRoom(): { deps: CallGuestDeps; room: GuestRoom; connectedWith: unkn
     micTrack: () => null,
     onMicTrack: () => () => {},
     onDisconnected: () => () => {},
+    onRoomMetadata: (fn) => {
+      if (metadata) fn(metadata)
+      return () => {}
+    },
     onRemote: (fn) => {
       fn(["Léa Roux"])
       return () => {}
@@ -179,6 +201,39 @@ describe("call guest page", () => {
     expect(await screen.findByTestId("call-guest-left")).toBeTruthy()
     expect(room.disconnect).toHaveBeenCalled()
     expect(calls.some((c) => c.url.endsWith(`/public/calls/${CALL}/leave`))).toBe(true)
+  })
+
+  it("the room's metadata saying transcription is off stops the guest's recorder (S8)", async () => {
+    recorderStop.calls = []
+    let admitted = false
+    serve({
+      verify: () => {
+        admitted = true
+        return { status: 200, body: { state: "admitted", call_id: CALL, name: "Ana" } }
+      },
+      join: () =>
+        admitted
+          ? {
+              status: 200,
+              body: { data: { ...grant.data, call: { ...grant.data.call, transcription: true } } },
+            }
+          : { status: 401, body: { error: { code: "guest_session_required" } } },
+    })
+    const { deps } = fakeRoom(
+      '{"v":1,"transcription":false,"transcriptionOffAt":"2026-11-29T10:01:00.000Z"}',
+    )
+    render(() => (
+      <I18nProvider>
+        <CallGuestPage token={TOKEN} open={OPEN} deps={deps} />
+      </I18nProvider>
+    ))
+    fireEvent.input(screen.getByTestId("call-guest-name"), { target: { value: "Ana" } })
+    fireEvent.click(screen.getByTestId("call-guest-send-code"))
+    expect(await screen.findByTestId("call-guest-code-sent")).toBeTruthy()
+    fireEvent.input(screen.getByTestId("call-guest-code"), { target: { value: "123456" } })
+    fireEvent.click(screen.getByTestId("call-guest-join"))
+    expect(await screen.findByTestId("call-guest-in-call")).toBeTruthy()
+    expect(recorderStop.calls).toEqual(["transcription_off"])
   })
 
   it("a withdrawn invitation says so when the guest tries to join", async () => {

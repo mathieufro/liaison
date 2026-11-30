@@ -45,6 +45,8 @@ function fakeRoom() {
   let micListener: ((t: MediaStreamTrack | null) => void) | null = null
   let endListener: ((reason: string | null) => void) | null = null
   let connectionListener: ((state: "connected" | "reconnecting") => void) | null = null
+  let metadataListener: ((metadata: string) => void) | null = null
+  let metadata = ""
   const mic = { id: "mic-1" } as MediaStreamTrack
   const handle: CallRoomHandle & { mic: MediaStreamTrack } = {
     room: null,
@@ -62,6 +64,13 @@ function fakeRoom() {
         connectionListener = null
       }
     },
+    onRoomMetadata: (l) => {
+      metadataListener = l
+      if (metadata) l(metadata)
+      return () => {
+        metadataListener = null
+      }
+    },
     onDisconnected: (l) => {
       endListener = l
       return () => {
@@ -77,6 +86,15 @@ function fakeRoom() {
     handle,
     connection: (state: "connected" | "reconnecting") => connectionListener?.(state),
     restartMic: (t: MediaStreamTrack | null) => micListener?.(t),
+    /** The metadata the room holds when this device connects. */
+    joinWithMetadata: (m: string) => {
+      metadata = m
+    },
+    /** The server rewrote the room's metadata (RoomMetadataChanged). */
+    metadataChanged: (m: string) => {
+      metadata = m
+      metadataListener?.(m)
+    },
     dropFromServer: () => endListener?.("SERVER_SHUTDOWN"),
   }
 }
@@ -357,6 +375,41 @@ describe("calls store", () => {
     })
     expect(store.state.active?.transcription).toBe(false)
     expect(t.recorders.made[0]?.rec.stop).toHaveBeenCalledWith("transcription_off")
+  })
+
+  it("the room metadata switching transcription off stops the recorder, socket or not (S8)", async () => {
+    const t = setup()
+    const store = createCallsStore(t.deps)
+    await store.startCall("thread-1")
+    t.room.metadataChanged('{"v":1,"transcription":true,"transcriptionOffAt":null}')
+    expect(t.recorders.made[0]?.rec.stop).not.toHaveBeenCalled()
+    t.room.metadataChanged(
+      '{"v":1,"transcription":false,"transcriptionOffAt":"2026-11-29T10:01:00.000Z"}',
+    )
+    expect(store.state.active?.transcription).toBe(false)
+    expect(t.recorders.made[0]?.rec.stop).toHaveBeenCalledWith("transcription_off")
+    expect(store.state.active?.recorder).toBe("transcription_off")
+  })
+
+  it("a late joiner reads the switch-off from the room's metadata on connect", async () => {
+    const t = setup()
+    t.room.joinWithMetadata(
+      '{"v":1,"transcription":false,"transcriptionOffAt":"2026-11-29T10:01:00.000Z"}',
+    )
+    const store = createCallsStore(t.deps)
+    await store.startCall("thread-1")
+    expect(t.recorders.made[0]?.rec.stop).toHaveBeenCalledWith("transcription_off")
+    expect(store.state.active?.recorder).toBe("transcription_off")
+  })
+
+  it("metadata of an unknown version or not JSON leaves the recorder alone", async () => {
+    const t = setup()
+    const store = createCallsStore(t.deps)
+    await store.startCall("thread-1")
+    t.room.metadataChanged('{"v":2,"transcription":false}')
+    t.room.metadataChanged("not json")
+    expect(t.recorders.made[0]?.rec.stop).not.toHaveBeenCalled()
+    expect(store.state.active?.transcription).toBe(true)
   })
 
   it("the recorder's own stop (409 on the other device, D32) shows on the call", async () => {

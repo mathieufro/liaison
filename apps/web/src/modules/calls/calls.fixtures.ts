@@ -127,6 +127,7 @@ export function fakeHandle(room: RoomLike | null = null) {
         room.off("reconnected", up)
       }
     },
+    onRoomMetadata: () => () => {},
     onDisconnected: (l) => {
       endListener = l
       return () => {

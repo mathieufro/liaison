@@ -37,3 +37,4 @@ Guest session is a secure cookie: HTTPS only -> apps/api/src/modules/client-acti
 Guest before the meeting starts waits; the first member's join starts it -> apps/api/src/modules/calls/guest.ts:461 ; apps/web/src/modules/client-action/CallGuestPage.tsx
 Moving the event moves the call; deleting it cancels the call and its guest links -> apps/api/src/modules/calls/schedule.ts:210 ; apps/api/src/modules/calls/schedule.ts:255 ; apps/api/src/modules/apps/sandbox/bridge/calendar.ts
 An invitation lasts at most 30 days -> apps/api/src/modules/calls/guest-target.ts:50
+The call room's transcription state in its metadata, version 1 -> apps/api/src/modules/calls/livekit.ts:45 ; apps/api/src/modules/calls/service.ts:1234 ; apps/web/src/modules/calls/room-metadata.ts:1 ; apps/api/src/modules/calls/chunks.ts:387

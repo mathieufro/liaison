@@ -31,6 +31,7 @@ const fake = vi.hoisted(() => {
   }
   class FakeRoom extends Emitter {
     options: unknown
+    metadata: string | undefined = undefined
     publication: { source: string; track: FakeTrack } | undefined
     localParticipant = {
       getTrackPublication: (source: string) =>
@@ -64,6 +65,7 @@ vi.mock("livekit-client", () => ({
     SignalReconnecting: "signalReconnecting",
     Reconnecting: "reconnecting",
     Reconnected: "reconnected",
+    RoomMetadataChanged: "roomMetadataChanged",
   },
   TrackEvent: { Restarted: "restarted" },
   Track: { Source: { Microphone: "microphone", ScreenShare: "screen_share" } },
@@ -131,6 +133,22 @@ describe("connectCallRoom", () => {
     off()
     room?.emit("signalReconnecting")
     expect(seen).toHaveLength(3)
+  })
+
+  it("gives the room's metadata on subscribe and on every change (S8)", async () => {
+    const handle = await connectCallRoom({ url: "wss://x", token: "t" })
+    const room = fake.state.rooms[0]
+    if (room) room.metadata = '{"v":1,"transcription":true,"transcriptionOffAt":null}'
+    const seen: string[] = []
+    const off = handle.onRoomMetadata((m) => seen.push(m))
+    room?.emit("roomMetadataChanged", '{"v":1,"transcription":false,"transcriptionOffAt":"x"}')
+    expect(seen).toEqual([
+      '{"v":1,"transcription":true,"transcriptionOffAt":null}',
+      '{"v":1,"transcription":false,"transcriptionOffAt":"x"}',
+    ])
+    off()
+    room?.emit("roomMetadataChanged", "{}")
+    expect(seen).toHaveLength(2)
   })
 
   it("an unasked disconnect is reported; our own leave is not", async () => {

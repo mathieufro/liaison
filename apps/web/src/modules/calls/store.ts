@@ -37,6 +37,7 @@ import {
 import { clockOffset } from "./clock"
 import { callDeviceId } from "./device-id"
 import { type CallRoomHandle, type ConnectCallRoom, connectCallRoom } from "./livekit-room"
+import { transcriptionOffIn } from "./room-metadata"
 import { userIdOfIdentity } from "./room-view"
 import { noteScreenShareFailure } from "./screen-share-support"
 import type {
@@ -227,6 +228,13 @@ export function createCallsStore(deps: CallsDeps): CallsStore {
       setState("active", "recorder", "recording")
       rec.bind(handle.micTrack())
       roomCleanup.push(handle.onMicTrack((track) => rec.bind(track)))
+      // The same switch-off as the call event, over the media connection:
+      // it arrives while the app socket is down or missed the frame (S8).
+      roomCleanup.push(
+        handle.onRoomMetadata((metadata) => {
+          if (transcriptionOffIn(metadata)) transcriptionWentOff(callId)
+        }),
+      )
     }
     roomCleanup.push(
       handle.onConnection((connection) => {

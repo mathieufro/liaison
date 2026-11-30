@@ -64,6 +64,7 @@ const liveKit: LiveKitApi = {
   removeParticipant: async (room, identity) => {
     calls.push({ op: "remove", room, identity })
   },
+  updateRoomMetadata: async () => {},
   probeReady: async () => ({ ok: true, status: 200 }),
 }
 
