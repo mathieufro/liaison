@@ -18,6 +18,7 @@ export const FR: Record<string, string> = {
   "We can't send email right now. Try again later, or sign in with your password if you have one.":
     "Nous ne pouvons pas envoyer d'e-mails pour le moment. R\u00e9essayez plus tard, ou connectez-vous avec votre mot de passe si vous en avez un.",
   "Send me occasional news about Liaison": "M'envoyer de temps en temps des nouvelles de Liaison",
+  "stock - sold + cumsum(expected)": "stock - vendu + cumsum(prevu)",
   "We use your email to send your confirmation code. Unless you tick the box and confirm your email, your name and email are deleted when your demo ends, after 72 hours.":
     "Nous utilisons votre mail pour vous envoyer votre code de confirmation. Sauf si vous cochez la case et confirmez votre mail, votre nom et votre mail sont supprimés à la fin de votre démo, après 72 heures.",
   "Which looks most like your company?": "Qu'est-ce qui ressemble le plus à votre entreprise ?",

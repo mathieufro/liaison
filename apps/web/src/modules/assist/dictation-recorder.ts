@@ -43,6 +43,13 @@ export interface RecordedSegment {
   levels: number[]
 }
 
+/** A segment handed over as soon as it closes (a call's live recorder). */
+export interface LiveSegment extends RecordedSegment {
+  /** Local clock (Date.now) when its recorder started and stopped. */
+  startedAt: number
+  endedAt: number
+}
+
 export interface SegmentRecorder {
   /** Stop and answer every non-empty segment, in recording order. */
   stop: () => Promise<RecordedSegment[]>
@@ -56,6 +63,12 @@ export function recordSegments(
   segmentMs: number = SEGMENT_MS,
   /** The live RMS of the stream, read every SPEECH_FRAME_MS (null: no reading now). */
   level?: () => number | null,
+  /**
+   * Hand each segment over as soon as it closes, in recording order, instead
+   * of keeping it for `stop` (which then answers none). A call records for an
+   * hour: nothing is held once delivered.
+   */
+  onSegment?: (segment: LiveSegment) => void,
 ): SegmentRecorder {
   const slots: Array<RecordedSegment | null> = []
   /** Each segment's readings, by index; a segment stops reading when its recorder stops. */
@@ -81,6 +94,7 @@ export function recordSegments(
     reading.add(index)
     open += 1
     const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined)
+    const startedAt = Date.now()
     const chunks: Blob[] = []
     recorder.addEventListener("dataavailable", (event) => {
       if (event.data.size > 0) chunks.push(event.data)
@@ -93,6 +107,12 @@ export function recordSegments(
           audio: new Blob(chunks, { type: recorder.mimeType || mimeType || "audio/webm" }),
           levels: readings[index] ?? [],
         }
+      }
+      if (onSegment) {
+        const segment = slots[index]
+        slots[index] = null
+        readings[index] = []
+        if (segment) onSegment({ ...segment, startedAt, endedAt: Date.now() })
       }
       settle()
     })

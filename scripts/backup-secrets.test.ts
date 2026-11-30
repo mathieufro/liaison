@@ -54,6 +54,8 @@ const HOST_SETTINGS: Record<string, string> = {
   MEILISEARCH_API_KEY: "this host's search service; the index is rebuilt on restore",
   OBJECT_STORAGE_ACCESS_KEY: "this host's object store login; objects are copied, not the store",
   OBJECT_STORAGE_SECRET_KEY: "this host's object store login; objects are copied, not the store",
+  LIVEKIT_API_KEY: "this host's media server login for calls; nothing stored is keyed by it",
+  LIVEKIT_API_SECRET: "this host's media server login for calls; nothing stored is keyed by it",
   RESEND_API_KEY: "this host's mail provider",
   SYSTEM_RESEND_API_KEY: "this host's mail provider",
   EXPOSE_REFRESH_TOKEN_IN_BODY: "a behaviour switch, not a secret",

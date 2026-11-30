@@ -22,6 +22,9 @@ import {
   ensureCreditsBalance,
 } from "~/modules/agent/credits/credits-store"
 import { hasScope, userFromToken } from "~/modules/auth/auth-store"
+import { CallJoinBar } from "~/modules/calls/CallJoinBar"
+import { CallPanel } from "~/modules/calls/CallPanel"
+import { visibleCallSurface } from "~/modules/calls/call-surface"
 import { useI18n } from "~/modules/i18n/i18n-context"
 import { ThreadNodePermissions } from "~/modules/nodes/ThreadNodePermissions"
 import { useApi } from "~/modules/shell/ApiContext"
@@ -123,6 +126,8 @@ const ThreadView: Component<ThreadViewProps> = (props) => {
     createdFrom?: { app: string; entityType: string; entityId: string } | null
     /** The entity the thread belongs to, with its words (GET /threads/:id). */
     anchor?: unknown
+    /** An anchor thread kept off the chat lists: it cannot hold a call. */
+    hiddenFromList?: boolean
     isPinned: boolean
     isPinnedByUser?: boolean
     isMuted?: boolean
@@ -459,6 +464,10 @@ const ThreadView: Component<ThreadViewProps> = (props) => {
   // The list's copy, else the one the tab keeps current once the conversation
   // left the list (archived while open), else the detail this view read.
   const thread = () => getThread(threadId()) ?? threadForTab(threadId()) ?? detailLoaded() ?? null
+  // A hidden anchor thread (an entity's discussion) never offers a call; the
+  // list's copy may not carry the flag, the detail read does.
+  const threadHidden = () =>
+    thread()?.hiddenFromList === true || detailLoaded()?.hiddenFromList === true
   /** A task's comments opened as a thread: the task they belong to (ThreadAnchorHeader). */
   const anchor = createMemo(() => {
     const detail = detailLoaded()
@@ -839,6 +848,7 @@ const ThreadView: Component<ThreadViewProps> = (props) => {
                 isMuted={isMuted()}
                 isArchived={isArchived()}
                 threadType={t().type}
+                threadHidden={threadHidden()}
                 discoverable={t().discoverable ?? false}
                 tainted={t().tainted === true}
                 topic={t().topic ?? null}
@@ -857,6 +867,25 @@ const ThreadView: Component<ThreadViewProps> = (props) => {
                 onLeave={handleLeave}
                 onAddParticipant={handleAddParticipant}
                 onRemoveParticipant={handleRemoveParticipant}
+              />
+            </Show>
+            {/* The thread's call (spec C4): docked under the header, one per
+                thread. On the tab surface; in the dock window only while the
+                conversation is not the active tab, so the two copies of one
+                conversation never both show it (call-surface.ts). */}
+            <Show when={(surface() === "dock") === (visibleCallSurface(threadId()) === "dock")}>
+              <CallPanel
+                threadId={threadId()}
+                threadType={t().type}
+                participants={t().participants}
+                currentUserId={currentUser().id}
+              />
+              <CallJoinBar
+                threadId={threadId()}
+                threadType={t().type}
+                threadHidden={threadHidden()}
+                participants={t().participants}
+                currentUserId={currentUser().id}
               />
             </Show>
             <Show when={anchor()}>{(a) => <ThreadAnchorHeader anchor={a()} />}</Show>

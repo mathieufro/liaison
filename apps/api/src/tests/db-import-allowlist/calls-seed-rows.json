@@ -1,0 +1,7 @@
+{
+  "privileged": {
+    "seed/factories/calls/rows.ts": "Bare call rows for tests (a call, its participants, a ring, an audio chunk, a summary, a webhook dedupe row; a finished, finalised call), written over the system connection as the calls service, the chunk route and the finaliser write them (0365: request sessions only read the calls tables), each bound to the org the test names.",
+    "seed/factories/people/push-tokens.ts": "Bare device rows for tests (an alert or VoIP push token), written over the system connection as the registration route writes them, bound to the org and user the test names.",
+    "seed/factories/approvals/client-actions.ts": "A bare client action row for tests (a link on a target the mint path does not reach yet), written over the system connection as the mint path writes it, bound to the org the test names."
+  }
+}

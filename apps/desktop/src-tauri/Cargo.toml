@@ -91,11 +91,12 @@ regex = "1"
 [target.'cfg(target_os = "macos")'.dependencies]
 block2 = "0.6"
 objc2 = "0.6"
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSProcessInfo", "NSString", "NSDictionary", "NSError"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSProcessInfo", "NSString", "NSDictionary", "NSError", "NSArray", "NSSet"] }
 # Raising a notification with UNUserNotificationCenter (content, request, the
 # `route` in its userInfo) and hearing its click through the center's delegate
 # (desktop_notifications.rs): the plugin's NSUserNotification never reports one.
-objc2-user-notifications = { version = "0.3", default-features = false, features = ["std", "bitflags", "block2", "UNUserNotificationCenter", "UNNotificationSettings", "UNNotification", "UNNotificationContent", "UNNotificationRequest", "UNNotificationResponse", "UNNotificationSound", "UNNotificationTrigger"] }
+# A ring carries Answer / Decline buttons: a notification category with two actions.
+objc2-user-notifications = { version = "0.3", default-features = false, features = ["std", "bitflags", "block2", "UNUserNotificationCenter", "UNNotificationSettings", "UNNotification", "UNNotificationContent", "UNNotificationRequest", "UNNotificationResponse", "UNNotificationSound", "UNNotificationTrigger", "UNNotificationAction", "UNNotificationCategory"] }
 
 [dev-dependencies]
 # `test`: the mock runtime, to resolve a served index.html through tauri's own

@@ -4,6 +4,7 @@
 
 import {
   BookOpen,
+  FileText,
   Hammer,
   Home,
   LayoutDashboard,
@@ -64,6 +65,8 @@ import {
 } from "~/modules/auth/auth-store"
 import { authManager } from "~/modules/auth/createAuthManager"
 import { registerEntityPreviews as registerUserPreviews } from "~/modules/auth/entity-preview-renderers"
+import { forwardCallEvent } from "~/modules/calls/store"
+import { noteCallEvent } from "~/modules/calls/thread-calls"
 import { subscribeContactDetailResync } from "~/modules/contacts/contact-detail-store"
 import { subscribeContactsResync } from "~/modules/contacts/contact-list-store"
 import {
@@ -421,6 +424,18 @@ export function bootstrapKernelApps(): void {
         defaultLabel: "Session",
         defaultLabelKey: "kernel.nodeSessions.view.title",
         preserveSubRoutes: true,
+        referenceable: false,
+      },
+      // A call's transcript (D38): the call card's "Transcript", for the
+      // people who were in the call; the route answers everyone else 403. Its
+      // own top-level segment: `/calls` is the bundled calls app's namespace.
+      "call-transcript": {
+        component: lazy(() => import("~/modules/calls/CallTranscriptView")),
+        sidebar: HomeSidebar,
+        icon: FileText,
+        urlPattern: "/call-transcript/:entityId",
+        defaultLabel: "Transcript",
+        defaultLabelKey: "calls.ui.transcriptTitle",
         referenceable: false,
       },
       // The Sessions app with no session picked (`/sessions`).
@@ -810,6 +825,18 @@ export function bootstrapKernelApps(): void {
         order: 19,
       },
       {
+        // Workspace > Calls (CH-CALL-SETTINGS): calls on or off, the media
+        // server's health and why, transcripts by default, phones ringing.
+        id: "calls",
+        label: "Calls",
+        labelKey: "kernel.nav.section.calls",
+        href: "/settings/admin/calls",
+        component: lazy(() => import("~/modules/settings/CallsSettings")),
+        group: "admin",
+        adminScope: "kernel:org:admin",
+        order: 19.2,
+      },
+      {
         // Workspace > Documents: the organisation's document templates; one
         // template's page at /settings/admin/documents/<id>.
         id: "documents",
@@ -948,6 +975,12 @@ export function bootstrapKernelApps(): void {
       node_session_event: (_action, data) => applyEvent(data),
       // Owner-only too (S18): a node change; the nodes store refetches.
       node: (_action, data) => applyNodeFrame(data),
+      // A call started, changed (transcription off, S8) or ended: the calls store.
+      // The thread-level view of it too: the group's "Call in progress, Join" bar.
+      call: (action, data) => {
+        forwardCallEvent(action, data)
+        noteCallEvent(action, data)
+      },
       // A file landed on (or left) a record: the shelf showing that record refetches.
       file: (action, data) => handleFileEvent(action, data),
       thread: (action, data) => {

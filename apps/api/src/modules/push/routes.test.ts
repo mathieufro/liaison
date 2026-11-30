@@ -6,6 +6,8 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "bun:test"
 import { app } from "~/app"
 import { sql } from "~/db"
+import { createSession } from "~/modules/auth/auth"
+import { seedPushTokenRow } from "~/seed/factories/people/push-tokens"
 import * as minimal from "~/seed/tiers/minimal"
 import { createTestOrg } from "~/tests/helpers/org"
 import { acquireTestLock, releaseTestLock } from "~/tests/route-test-setup"
@@ -23,6 +25,18 @@ describe("push token routes", () => {
       body: JSON.stringify(body),
     })
 
+  /**
+   * The bearer of a signed-in native app: the access token of a sign-in
+   * (`createSession`), whose `sid` names its session row, since a native
+   * registration records its sign-in.
+   * A VoIP token is only ever the native iOS app's.
+   */
+  async function nativeBearer(who: minimal.Session): Promise<string> {
+    const { accessToken } = await createSession(who.userId, who.orgId)
+    return accessToken
+  }
+  let phone: string
+
   const rows = (userId: string) =>
     sql<Array<{ id: string; token: string; platform: string; environment: string }>>`
       SELECT id, token, platform, environment FROM kernel.push_tokens WHERE user_id = ${userId}`
@@ -34,10 +48,12 @@ describe("push token routes", () => {
     other = await minimal.session(org.id, { role: "member" })
     const elsewhere = await minimal.secondOrg()
     stranger = await minimal.session(elsewhere.orgId, { role: "member" })
+    phone = await nativeBearer(session)
   })
 
   afterAll(async () => {
     await sql`DELETE FROM kernel.push_tokens WHERE org_id = ${session.orgId}`
+    await sql`DELETE FROM kernel.sessions WHERE user_id = ${session.userId}`
     await releaseTestLock()
   })
 
@@ -84,6 +100,188 @@ describe("push token routes", () => {
     const secondId = ((await second.json()) as { data: { id: string } }).data.id
     expect(secondId).toBe(firstId)
     expect(await rows(session.userId)).toHaveLength(1)
+  })
+
+  it("registers an alert token and re-registers it without touching the handset's VoIP token", async () => {
+    await seedPushTokenRow({
+      orgId: session.orgId,
+      userId: session.userId,
+      platform: "ios",
+      token: "voip-token-1",
+      kind: "voip",
+    })
+    for (let i = 0; i < 2; i++) {
+      const response = await request("POST", session.bearer, {
+        platform: "ios",
+        token: "device-token-1",
+      })
+      expect(response.status).toBe(201)
+    }
+    const kinds = await sql<Array<{ token: string; kind: string }>>`
+      SELECT token, kind FROM kernel.push_tokens WHERE user_id = ${session.userId} ORDER BY token`
+    expect(kinds.map((r) => ({ token: r.token, kind: r.kind }))).toEqual([
+      { token: "device-token-1", kind: "alert" },
+      { token: "voip-token-1", kind: "voip" },
+    ])
+  })
+
+  it("registers a VoIP token beside the alert token of the same phone, without a receipt credential", async () => {
+    const alertRes = await request("POST", session.bearer, {
+      platform: "ios",
+      token: "alert-token",
+    })
+    expect(alertRes.status).toBe(201)
+    const alertId = ((await alertRes.json()) as { data: { id: string } }).data.id
+    const voipRes = await request("POST", phone, {
+      platform: "ios",
+      token: "voip-token",
+      kind: "voip",
+      app: "native",
+      pairedTokenId: alertId,
+    })
+    expect(voipRes.status).toBe(201)
+    const voip = (await voipRes.json()) as { data: { id: string; receiptCredential: unknown } }
+    expect(voip.data.receiptCredential).toBeNull()
+    // Re-registering the VoIP token is an upsert of the VoIP row.
+    const again = await request("POST", phone, {
+      platform: "ios",
+      token: "voip-token",
+      kind: "voip",
+      app: "native",
+      pairedTokenId: alertId,
+    })
+    expect(((await again.json()) as { data: { id: string } }).data.id).toBe(voip.data.id)
+    const kinds = await sql<Array<{ kind: string }>>`
+      SELECT kind FROM kernel.push_tokens WHERE user_id = ${session.userId} ORDER BY kind`
+    expect(kinds.map((r) => r.kind)).toEqual(["alert", "voip"])
+    // The devices list shows the phone once.
+    const devices = await app.request("/api/notifications/devices", {
+      headers: { Authorization: `Bearer ${session.bearer}` },
+    })
+    expect(devices.status).toBe(200)
+    const listed = (await devices.json()) as { data: Array<{ deviceId: string }> }
+    expect(listed.data.map((d) => d.deviceId)).not.toContain(voip.data.id)
+  })
+
+  it("pairs a VoIP token with its phone's alert token, and forgetting the phone drops both (D34)", async () => {
+    const alertRes = await request("POST", session.bearer, { platform: "ios", token: "alert-p" })
+    const alertId = ((await alertRes.json()) as { data: { id: string } }).data.id
+    const voipRes = await request("POST", phone, {
+      platform: "ios",
+      token: "voip-p",
+      kind: "voip",
+      app: "native",
+      pairedTokenId: alertId,
+    })
+    expect(voipRes.status).toBe(201)
+    const [paired] = await sql<Array<{ paired_token_id: string | null }>>`
+      SELECT paired_token_id FROM kernel.push_tokens WHERE token = 'voip-p'`
+    expect(paired?.paired_token_id).toBe(alertId)
+    // A re-registration naming no pair is refused (D34) and leaves the pair as it was.
+    const unpaired = await request("POST", phone, {
+      platform: "ios",
+      token: "voip-p",
+      kind: "voip",
+      app: "native",
+    })
+    expect(unpaired.status).toBe(422)
+    const [kept] = await sql<Array<{ paired_token_id: string | null }>>`
+      SELECT paired_token_id FROM kernel.push_tokens WHERE token = 'voip-p'`
+    expect(kept?.paired_token_id).toBe(alertId)
+
+    const { forgetPushDevice } = await import("~/modules/notifications/devices")
+    await forgetPushDevice({ orgId: session.orgId, userId: session.userId, deviceId: alertId })
+    expect(await rows(session.userId)).toHaveLength(0)
+  })
+
+  it("refuses a VoIP token that names no alert token (422, D34): an unpaired one would outlive sign-out", async () => {
+    const res = await request("POST", phone, {
+      platform: "ios",
+      token: "voip-alone",
+      kind: "voip",
+      app: "native",
+    })
+    expect(res.status).toBe(422)
+    expect(await rows(session.userId)).toHaveLength(0)
+  })
+
+  it("refuses to pair a VoIP token with another user's, an Android or an unknown row (422), and an alert token naming a pair (400)", async () => {
+    const theirs = await request("POST", other.bearer, { platform: "ios", token: "their-alert" })
+    const theirId = ((await theirs.json()) as { data: { id: string } }).data.id
+    const android = await request("POST", session.bearer, { platform: "android", token: "fcm-1" })
+    const androidId = ((await android.json()) as { data: { id: string } }).data.id
+    for (const pairedTokenId of [theirId, androidId, crypto.randomUUID()]) {
+      const res = await request("POST", phone, {
+        platform: "ios",
+        token: "voip-x",
+        kind: "voip",
+        app: "native",
+        pairedTokenId,
+      })
+      expect(res.status).toBe(422)
+    }
+    const alertNamingPair = await request("POST", session.bearer, {
+      platform: "ios",
+      token: "alert-x",
+      pairedTokenId: androidId,
+    })
+    expect(alertNamingPair.status).toBe(400)
+    await sql`DELETE FROM kernel.push_tokens WHERE user_id = ${other.userId}`
+  })
+
+  it("refuses a VoIP token for Android and an unknown kind with 400", async () => {
+    const android = await request("POST", phone, {
+      platform: "android",
+      token: "fcm-token",
+      kind: "voip",
+      app: "native",
+    })
+    expect(android.status).toBe(400)
+    const unknown = await request("POST", session.bearer, {
+      platform: "ios",
+      token: "t",
+      kind: "pager",
+    })
+    expect(unknown.status).toBe(400)
+    expect(await rows(session.userId)).toHaveLength(0)
+  })
+
+  it("a VoIP row is the native app's: it records app 'native' and the sign-in, and the Capacitor app cannot register one (400)", async () => {
+    const alertRes = await request("POST", phone, {
+      platform: "ios",
+      token: "alert-native",
+      app: "native",
+    })
+    expect(alertRes.status).toBe(201)
+    const alertId = ((await alertRes.json()) as { data: { id: string } }).data.id
+    const voipRes = await request("POST", phone, {
+      platform: "ios",
+      token: "voip-native",
+      kind: "voip",
+      app: "native",
+      pairedTokenId: alertId,
+    })
+    expect(voipRes.status).toBe(201)
+    const [voip] = await sql<Array<{ app: string; session_family_id: string | null }>>`
+      SELECT app, session_family_id FROM kernel.push_tokens WHERE token = 'voip-native'`
+    const [alert] = await sql<Array<{ session_family_id: string | null }>>`
+      SELECT session_family_id FROM kernel.push_tokens WHERE id = ${alertId}`
+    expect(voip?.app).toBe("native")
+    expect(voip?.session_family_id).toBeString()
+    expect(voip?.session_family_id).toBe(alert?.session_family_id ?? "")
+    for (const app of [undefined, "capacitor"]) {
+      const res = await request("POST", phone, {
+        platform: "ios",
+        token: "voip-capacitor",
+        kind: "voip",
+        pairedTokenId: alertId,
+        ...(app ? { app } : {}),
+      })
+      expect(res.status).toBe(400)
+    }
+    const [n] = await sql<Array<{ n: number }>>`
+      SELECT count(*)::int AS n FROM kernel.push_tokens WHERE token = 'voip-capacitor'`
+    expect(n?.n).toBe(0)
   })
 
   it("stores environment and updates it on re-register", async () => {

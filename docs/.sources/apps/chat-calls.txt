@@ -1,0 +1,25 @@
+Calls show only when a media server is configured, healthy, and not turned off -> apps/api/src/modules/calls/capability.ts:5 ; apps/api/src/modules/calls/capability.ts:75 ; apps/api/src/modules/calls/capability.ts:89
+Start a call in a conversation; a second start joins the live call -> apps/api/src/modules/calls/routes.ts:78 ; apps/api/src/db/migrations/0365_calls.sql
+Agents never take part -> apps/api/src/modules/calls/service.ts:670
+1:1 rings the other person; a group rings the people picked -> apps/api/src/modules/calls/service.ts:670 ; apps/api/src/modules/calls/routes.ts:151
+Ring lasts 45 seconds -> apps/api/src/modules/calls/service.ts:72
+Answering on one device stops the ring on the others; decline -> apps/api/src/modules/calls/routes.ts:116 ; apps/api/src/modules/calls/routes.ts:128
+Missed and declined lines -> packages/shared/src/i18n/locales/en/calls.json:4 ; packages/shared/src/i18n/locales/en/calls.json:5
+Room holds 25 people -> apps/api/src/modules/calls/livekit.ts:33
+Last one out ends the call; the starter ends it for everyone -> apps/api/src/modules/calls/service.ts:1098 ; apps/api/src/modules/calls/routes.ts:147
+Transcript lines: speaker, time, words; guest flagged -> apps/api/src/modules/calls/content.ts:188 ; apps/api/src/modules/calls/routes.ts:177
+[inaudible] for a span that never became text -> apps/api/src/modules/calls/transcript.ts:25
+Only call members read transcript, summary and follow-ups; others get not_call_member -> apps/api/src/modules/calls/content.ts:206 ; apps/api/src/db/migrations/0365_calls.sql
+Leaving the conversation loses access -> apps/api/src/modules/calls/finalise.ts:560
+Transcription off for the rest of the call -> apps/api/src/modules/calls/routes.ts:168 ; apps/api/src/modules/calls/service.ts:1008
+Up to 5 follow-ups -> apps/api/src/modules/calls/summary.ts:23
+Task follow-up created as the clicking member, linked, idempotent -> apps/api/src/modules/calls/routes.ts:186 ; apps/api/src/modules/calls/content.ts:1
+Email follow-up is a draft -> apps/api/src/modules/calls/content.ts:1
+Share summary as your own message -> apps/api/src/modules/calls/routes.ts:203
+Agent finds and reads calls you were in only -> apps/api/src/modules/agent/tools/call-tools.ts:275 ; apps/api/src/modules/agent/tools/call-tools.ts:297 ; apps/api/src/modules/agent/prompts/kernel/calls.md:1
+Guest words mark the turn -> apps/api/src/modules/agent/tools/call-tools.ts:310 ; apps/api/src/modules/calls/outside-text.ts:1
+Call button: label Call, Join when a call is live; arrow beside it (More call options) rings as you start (Call and ring) -> apps/web/src/modules/calls/CallButton.tsx:49 ; apps/web/src/modules/calls/CallButton.tsx:74 ; apps/web/src/modules/calls/CallButton.tsx:82 ; packages/shared/src/i18n/locales/en/calls.json (ui.moreCallOptions, ui.ringStartAndRing)
+Ring… in the call; Find a person; Ring; Answer; Decline -> apps/web/src/modules/calls/RingPicker.tsx:75 ; apps/web/src/modules/calls/CallPanel.tsx:343 ; packages/shared/src/i18n/locales/en/calls.json (ui.ringMenu, ui.ringPickerFilter, ui.ringSend, ui.answer, ui.decline)
+Call in progress, Join, Leave call; no End control in the web UI -> apps/web/src/modules/calls/CallJoinBar.tsx:56 ; apps/web/src/modules/calls/CallPanel.tsx:350
+Transcription switch; Transcribed until; Summary visible to the people in the call -> apps/web/src/modules/calls/CallPanel.tsx:202 ; apps/web/src/modules/calls/CallCard.tsx:200 ; apps/web/src/modules/calls/CallCard.tsx:210
+Project picker, Create task, Share summary in thread, Transcript -> apps/web/src/modules/calls/CallCard.tsx:453 ; apps/web/src/modules/calls/CallCard.tsx:294 ; apps/web/src/modules/calls/CallCard.tsx:310 ; packages/shared/src/i18n/locales/en/calls.json (ui.followupProject, ui.followupCreateTask)

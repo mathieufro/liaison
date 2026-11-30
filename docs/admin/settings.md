@@ -58,6 +58,7 @@ See [Choose models](../agents/models.md) and [Approve what agents do](../agents/
 | Page | What you change | Scope |
 |---|---|---|
 | **Organization** | **Details**: **Organization name**, **Timezone**, **Default locale**. **Usage and limits**: seats, mailboxes, storage and background jobs this hour, each used of its limit or unlimited (read only). **Export your data**: a copy of the organization's data. **Export organization**: the whole organization as one archive. **Imports**: the import runs and **Undo** | `kernel:org:admin` (export your data: `kernel:users:admin`; imports: `kernel:imports:read`, undo: `kernel:imports:undo`) |
+| **Calls** | **Calls on for the organization**; whether the media server is up, and if not why, with **How to set up the media server** (**Calls need a domain with TLS** when the media server's public address does not start with `wss://`); **Transcribe new calls by default**; a link to the transcription model in **AI › Models** (the one voice dictation uses); why transcripts are off (no transcription model, or the Knowledge app off); **Phones will not ring** when the server has no push credentials for iPhone or Android | `kernel:org:admin` |
 | **Billing** | The plan and next invoice, **Change plan**, the payment card, **Invoices** (PDF), **Buy credits**, **Automatic top-up** and **Cancel subscription**, on a managed instance only | `kernel:org:admin` |
 | **Documents** | The organization's document templates: rich text templates and uploaded PDF forms, their fields, and a preview | `kernel:org:admin` |
 | **Users** | Invitations, roles per person, deactivation (with who takes over the companies a person manages) | `kernel:users:admin` |
@@ -208,6 +209,25 @@ Below the switches, **State** reads Off, Registering, Registered, Leaving or Err
 ### Which documents a record needs
 
 Document rules say which templates a record needs, by SKU, destination country, carrier or product attribute ([Generate shipping papers automatically](shipping-documents.md)). Apps and agents can ask which templates a whole list of records needs in one call; the answer names the matching rules and templates, and only says what is needed, never that a document was printed. Anyone who can read files can ask; listing the rules themselves needs an organization admin.
+
+### Set up calls
+
+Calls in conversations need a media server on your Liaison server ([Calls on your server](../self-hosting/calls.md)). **Settings › Calls** shows whether calls work for your organization, and why not when they don't. The page links to **How to set up the media server**. The reasons:
+
+- the server has no media server configured;
+- the media server did not answer its health check (checked every 20 seconds; a check older than a minute counts as failed), or no check has run yet;
+- an admin turned calls off for the organization.
+
+Admins (`kernel:org:admin`) change two switches, both on by default:
+
+- **Calls on for the organization** turns calls on or off;
+- **Transcribe new calls by default** says whether new calls are transcribed.
+
+People in a call can still turn **Transcription** off for that call.
+
+Transcripts also need a transcription model ([Models](../agents/models.md)) and the Knowledge app. Calls use the model voice dictation uses: **Choose it in AI > Models**. Without one of them, calls still work, and **Settings › Calls** says why transcripts are off. Phones ring like a phone call only when the server has iPhone (APNs) or Android (FCM) push credentials; **Phones will not ring** says so on the page.
+
+A finished call's transcript is saved as a Knowledge document that only the people who joined the call can read, never the whole organization. See [Call from a conversation](../apps/chat-calls.md).
 
 ## Configure an app (Apps)
 

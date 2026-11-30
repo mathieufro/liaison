@@ -532,7 +532,8 @@ export async function defaultInsertAttentionRow(
 
 /**
  * Production default for `loadPushDeviceUsers`: the candidates holding at
- * least one `push_tokens` row in this org, in one query.
+ * least one alert `push_tokens` row in this org, in one query (a VoIP token
+ * only rings calls, D20).
  */
 export async function defaultLoadPushDeviceUsers(
   userIds: string[],
@@ -547,7 +548,7 @@ export async function defaultLoadPushDeviceUsers(
     )
     const rows = (await tx.execute(
       sql`SELECT DISTINCT user_id FROM ${K}.push_tokens
-          WHERE org_id = ${orgId} AND user_id IN (${idList})`,
+          WHERE org_id = ${orgId} AND user_id IN (${idList}) AND kind = 'alert'`,
     )) as unknown as Array<{ user_id: string }>
     return new Set(rows.map((r) => r.user_id))
   })

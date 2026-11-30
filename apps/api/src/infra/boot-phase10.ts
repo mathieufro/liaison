@@ -30,6 +30,7 @@ import { appSchemaApplied } from "~/modules/apps/ddl-stamp"
 import { registerDigestScheduledJobs } from "~/modules/attention/digest-jobs"
 import { registerStateMaterializerScheduledJob } from "~/modules/attention/state-materializer"
 import { registerTranslatorConsumer } from "~/modules/attention/translator"
+import { registerCallJobs } from "~/modules/calls/jobs"
 import { wireRestrictedAccessFollow } from "~/modules/client-actions/restricted-follow"
 import { demoSpendBootCheck, registerDemoPriceCheckSingleton } from "~/modules/demo/demo-alerts"
 import { isDemoModeEnabled } from "~/modules/demo/demo-mode"
@@ -658,6 +659,8 @@ export async function runPhase10Boot(): Promise<void> {
   await registerDigestScheduledJobs()
   log.info("Phase 10 boot: digest jobs registered")
   await registerOrphanGcScheduledJob()
+  // Calls: ring expiry, the stale-call sweep, the leader's media server probe.
+  await registerCallJobs()
   await registerImportUploadReaper()
   void warnOnImportUploadCors()
   log.info("Phase 10 boot: orphan gc registered")

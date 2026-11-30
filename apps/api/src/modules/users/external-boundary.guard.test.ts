@@ -227,6 +227,26 @@ const TREATED: Record<string, [Treatment, string]> = {
     "member-filter",
     "a flow notifies active members only; a portal account is refused",
   ],
+  "modules/calls/chunks.ts": [
+    "one-row",
+    "the caller's own thread membership and status, by the id of the session posting a chunk",
+  ],
+  "modules/calls/content.ts": [
+    "stored-ids",
+    "the caller's own participant row, and the names of the people a call's participant rows name",
+  ],
+  "modules/calls/finalise.ts": [
+    "stored-ids",
+    "the names and status of the people who joined the call, from its participant rows",
+  ],
+  "modules/calls/service.ts": [
+    "member-filter",
+    "a thread's people for a call (who may start, join or be rung): members only",
+  ],
+  "modules/calls/webhook.ts": [
+    "one-row",
+    "the media server's joining participant, by the user id its identity names",
+  ],
   "modules/demo/demo-pool.ts": ["one-row", "a demo org's own owner"],
   "modules/demo/demo-verification.ts": ["one-row", "a demo org's own visitor"],
   "modules/demo/worlds/studio/scenario-start.ts": [

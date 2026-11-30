@@ -260,6 +260,11 @@ export const KEPT_COLUMNS: Readonly<Record<string, string>> = {
   "kernel.users.totp_enabled": "whether two-step verification is on",
   "kernel.client_actions.code_verified_at": "when the client passed the emailed code (a time)",
   "kernel.client_actions.words_key": "the translation key of the consent words shown",
+  "kernel.call_chunks.object_key": "object storage path of a call's audio chunk",
+  "kernel.call_chunks.participant_key": "the call participant a chunk was recorded from",
+  "kernel.push_tokens.paired_token_id": "the id of the alert row a VoIP token row belongs to",
+  "kernel.call_rings.state":
+    "a call ring's state (ringing, answered, declined...), not an OAuth state",
   "kernel.companies.portal_require_totp": "whether the company's portal requires a second factor",
   "kernel.users.totp_last_used_at": "a timestamp",
 }

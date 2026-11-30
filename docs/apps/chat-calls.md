@@ -1,0 +1,45 @@
+---
+title: Call from a conversation
+description: "Start an audio or video call in a direct message or a group conversation, ring people, and read the transcript, summary and follow-ups afterwards."
+---
+
+You can call the people of a conversation without leaving Liaison. A call belongs to its conversation: the conversation shows when it started, who took part and for how long. Calls show only when your organization's server runs a media server and an admin has not turned calls off ([**Settings › Calls**](../admin/settings.md#set-up-calls)).
+
+## Start a call
+
+1. Open a direct message, a group conversation or a channel with at least one other person in it.
+2. Click **Call** in the conversation's header. On a phone, the button is a handset icon in the top bar.
+
+You cannot call an agent: agents never take part in calls. A conversation has one call at a time. If someone already started one, the button reads **Join** and joins it.
+
+In a direct message, **Call** rings the other person. In a group conversation or a channel, **Call** rings nobody. To ring people as you start, open **More call options** (the arrow beside **Call**), tick them and click **Call and ring**. In a channel, only people who are in the channel's conversation can join.
+
+## Ring someone
+
+People in the call can ring more people of the conversation: click **Ring…** in the call, tick the people (**Find a person** narrows the list) and click **Ring**. A ring lasts 45 seconds. The person sees who is calling and clicks **Answer** or **Decline** on any of their devices: answering on one stops the ring on the others. A missed or declined ring shows as a line in the conversation.
+
+## Join and leave
+
+While a call runs, the conversation shows **Call in progress** and who is in it. Click **Join** to enter. Click **Leave call** to leave. A call holds up to 25 people. When the last person leaves, the call ends.
+
+## Read the transcript
+
+When the **Transcription** switch is on, Liaison writes down what each person says from their own microphone. After the call, the people who were in the call click **Transcript** on the call's card to read it in a tab: each line shows who spoke, when, and what they said. A part nobody could understand reads `[inaudible]`. Words from a guest are marked as coming from a guest.
+
+Only the people who joined the call read its transcript, summary and follow-ups. Someone in the conversation who did not join sees who was in the call and for how long, and reads **Summary visible to the people in the call** instead of the summary. Someone who leaves the conversation loses access.
+
+Anyone in the call can turn the **Transcription** switch off. This stops the transcript for everyone, for the rest of the call. It cannot be turned back on in that call. The call's card then reads **Transcribed until** and the time.
+
+## Read the summary and follow-ups
+
+After a transcribed call, Liaison writes a short summary, its key points, and up to 5 suggested follow-ups: a task to do or an email to send.
+
+- Nothing is created until you click a follow-up. A task follow-up asks for a **Project**, then **Create task** makes a real task in that project, created in your name. Its description links to the call transcript. Applying it again gives the same task.
+- An email follow-up opens as a draft in your mailbox. Sending it follows the normal mail path.
+- Click **Share summary in thread** to post the summary in the conversation. It is posted as your own message, so everyone in the conversation reads it.
+
+## Ask your agent about a call
+
+Your personal agent can find the calls you were in and read what was said. For example: "add a task for the follow-up from my call with Sam". It finds your latest call with that person, reads its summary and transcript, and creates the task with the usual tools. It never reads a call you did not join.
+
+Words a guest said are outside text for the agent: after reading them, actions that reach people may wait for your approval ([Approvals](../agents/approvals.md)).

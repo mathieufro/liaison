@@ -638,6 +638,7 @@ async function loadStoredRecipientContext(
       const tokens = (await tx.execute(
         sql`SELECT 1 FROM ${K}.push_tokens
             WHERE user_id = ${recipient.userId} AND org_id = ${recipient.orgId}
+              AND kind = 'alert'
             LIMIT 1`,
       )) as unknown as unknown[]
 

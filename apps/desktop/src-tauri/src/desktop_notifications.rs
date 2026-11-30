@@ -451,9 +451,11 @@ pub fn install_click_handler<R: Runtime>(app: &AppHandle<R>, may_raise: bool) {
     #[cfg(target_os = "macos")]
     {
         let handle = app.clone();
-        mac::install_delegate(Box::new(move |route, server| {
-            on_click(&handle, route, server, may_raise)
-        }));
+        let action_handle = app.clone();
+        mac::install_delegate(
+            Box::new(move |route, server| on_click(&handle, route, server, may_raise)),
+            Box::new(move |action| on_call_action(&action_handle, action, may_raise)),
+        );
     }
     #[cfg(not(target_os = "macos"))]
     {
@@ -655,6 +657,193 @@ pub async fn raise_notification<R: Runtime>(
     .await
 }
 
+
+// A RING (calls, S19): a notification with Answer and Decline buttons.
+//
+// The server sends every desktop app of the person rung a `notify_action`
+// frame beside the page's own ring (apps/api calls/frames.ts). The page hands
+// it to `raise_call_notification`; on a bundled macOS app it is raised through
+// UNUserNotificationCenter under the `CALL_CATEGORY` category, whose two
+// actions are the buttons, with the call id (and the server the window was on)
+// in its userInfo. A button press keeps `{ callId, action }` in ONE pending
+// slot and emits `NOTIFICATION_ACTION_EVENT`; the page takes it with
+// `take_notification_action` (on the event, and once when it starts listening,
+// so a press that launched the app still answers) and calls its store's
+// answer or decline. Answer brings the window forward (the action is a
+// foreground one); Decline does not. A body click opens the call's thread like
+// any notification. `withdraw_call_notification` takes the ring down when it
+// stops (answered elsewhere, declined, hung up, expired).
+//
+// Elsewhere (Windows, Linux, an unbundled build) the ring is a plain
+// notification with the system's sound and no buttons; the page's own ring
+// toast still offers Answer and Decline.
+
+/// The category a ring is raised under: its two actions are the buttons.
+pub const CALL_CATEGORY: &str = "liaison.call";
+/// The Answer button's action identifier.
+pub const ANSWER_ACTION: &str = "liaison.call.answer";
+/// The Decline button's action identifier.
+pub const DECLINE_ACTION: &str = "liaison.call.decline";
+/// The userInfo key the call id travels under.
+pub const CALL_KEY: &str = "callId";
+/// The userInfo key the server the window was on when the ring was raised
+/// travels under: an action is delivered only to that server's page.
+pub const CALL_SERVER_KEY: &str = "callServer";
+/// The event a button press emits to the page. Its payload is
+/// `{ callId, action }`; the page still takes it with `take_notification_action`.
+pub const NOTIFICATION_ACTION_EVENT: &str = "liaison://notification-action";
+
+/// The page's word for a button: "answer" or "decline", or None for any other
+/// response (a body click, a dismissal).
+pub fn call_action_of(action_identifier: &str) -> Option<&'static str> {
+    match action_identifier {
+        ANSWER_ACTION => Some("answer"),
+        DECLINE_ACTION => Some("decline"),
+        _ => None,
+    }
+}
+
+/// A call id as the shell carries it (a UUID, or any short id of letters,
+/// digits and dashes), or None.
+pub fn clean_call_id(raw: &str) -> Option<String> {
+    let id = raw.trim();
+    if id.is_empty() || id.len() > 64 || !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+    {
+        return None;
+    }
+    Some(id.to_string())
+}
+
+/// One ring per call: raising it again replaces it, and its stop withdraws it.
+pub fn call_request_identifier(call_id: &str) -> String {
+    format!("call.{call_id}")
+}
+
+/// A button press the page has not taken yet.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CallAction {
+    pub call_id: String,
+    pub action: &'static str,
+    #[serde(skip)]
+    pub server: Option<String>,
+}
+
+static PENDING_ACTION: std::sync::Mutex<Option<CallAction>> = std::sync::Mutex::new(None);
+
+fn note_action(action: CallAction) {
+    *PENDING_ACTION.lock().unwrap_or_else(|e| e.into_inner()) = Some(action);
+}
+
+/// The pending press, taken, when it belongs to the server the window is on
+/// (or names none). A press for another server's call is dropped: that call's
+/// own page never heard it, and answering it from here would join the wrong
+/// server's call id.
+pub fn take_action_for(current: Option<&str>) -> Option<CallAction> {
+    let mut slot = PENDING_ACTION.lock().unwrap_or_else(|e| e.into_inner());
+    let action = slot.take()?;
+    let deliverable = match (action.server.as_deref(), current) {
+        (None, _) => true,
+        (Some(server), Some(current)) => crate::servers::same_server(current, server),
+        (Some(_), None) => false,
+    };
+    deliverable.then_some(action)
+}
+
+/// What a button press does: Answer brings the window forward (unless a debug
+/// background walk forbids it), and the press waits for the page.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn on_call_action<R: Runtime>(app: &AppHandle<R>, action: CallAction, may_raise: bool) {
+    if may_raise && action.action == "answer" {
+        crate::tray::show_window(app);
+    }
+    let payload = serde_json::json!({ "callId": action.call_id, "action": action.action });
+    note_action(action);
+    let _ = app.emit(NOTIFICATION_ACTION_EVENT, payload);
+}
+
+/// The pending button press (`{ callId, action }`), taken once.
+#[tauri::command]
+pub fn take_notification_action<R: Runtime>(app: AppHandle<R>) -> Option<CallAction> {
+    let current = crate::sidecar::app_config_dir(&app)
+        .and_then(|dir| crate::servers::current_address_at(&dir));
+    take_action_for(current.as_deref())
+}
+
+/// Raises a ring for the server the window is on. `answer_label` and
+/// `decline_label` are the page's translated button titles. True when it was
+/// shown (with buttons on a bundled macOS app, plain elsewhere).
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub async fn raise_call_notification<R: Runtime>(
+    app: AppHandle<R>,
+    title: String,
+    body: String,
+    call_id: String,
+    route: Option<String>,
+    answer_label: Option<String>,
+    decline_label: Option<String>,
+) -> bool {
+    let Some(call_id) = clean_call_id(&call_id) else {
+        return false;
+    };
+    let list = crate::sidecar::app_config_dir(&app)
+        .map(|dir| crate::servers::load_list_at(&dir))
+        .unwrap_or_default();
+    let label = list
+        .current
+        .as_deref()
+        .and_then(|current| server_label_for(&list, current));
+    let id = call_request_identifier(&call_id);
+    #[cfg(target_os = "macos")]
+    if mac::clicks_installed() {
+        let ring = mac::Ring {
+            title: title.clone(),
+            body: body.clone(),
+            subtitle: label.clone(),
+            id: id.clone(),
+            call_id: call_id.clone(),
+            route: clean_route(route.as_deref()),
+            server: list.current.clone(),
+            answer: answer_label.clone().unwrap_or_else(|| "Answer".to_string()),
+            decline: decline_label.clone().unwrap_or_else(|| "Decline".to_string()),
+        };
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        std::thread::spawn(move || {
+            let _ = tx.send(mac::raise_call(&ring));
+        });
+        if rx.await.unwrap_or(false) {
+            return true;
+        }
+    }
+    let _ = (&answer_label, &decline_label);
+    raise(
+        &app,
+        Raise {
+            title,
+            body,
+            tag: Some(id),
+            route,
+            label,
+            server: None,
+            sound: true,
+        },
+    )
+    .await
+}
+
+/// Takes a ring down (it stopped). A no op where the shell raised none.
+#[tauri::command]
+pub fn withdraw_call_notification(call_id: String) {
+    let Some(call_id) = clean_call_id(&call_id) else {
+        return;
+    };
+    #[cfg(target_os = "macos")]
+    mac::withdraw(&call_request_identifier(&call_id));
+    #[cfg(not(target_os = "macos"))]
+    let _ = call_id;
+}
+
 #[cfg(target_os = "macos")]
 fn fresh_identifier() -> String {
     let mut bytes = [0u8; 8];
@@ -750,8 +939,10 @@ mod mac {
     use std::sync::OnceLock;
 
     type ClickHandler = Box<dyn Fn(Option<String>, Option<String>) + Send + Sync>;
+    type ActionHandler = Box<dyn Fn(super::CallAction) + Send + Sync>;
 
     static CLICK_HANDLER: OnceLock<ClickHandler> = OnceLock::new();
+    static ACTION_HANDLER: OnceLock<ActionHandler> = OnceLock::new();
     static CLICKS_INSTALLED: AtomicBool = AtomicBool::new(false);
 
     pub fn clicks_installed() -> bool {
@@ -790,9 +981,21 @@ mod mac {
                 response: &UNNotificationResponse,
                 completion_handler: &block2::DynBlock<dyn Fn()>,
             ) {
-                if super::opens_item(&response.actionIdentifier().to_string()) {
+                let action = response.actionIdentifier().to_string();
+                if super::opens_item(&action) {
                     if let Some(handler) = CLICK_HANDLER.get() {
                         handler(route_of(response), info_of(response, super::SERVER_KEY));
+                    }
+                } else if let Some(word) = super::call_action_of(&action) {
+                    let call_id = info_of(response, super::CALL_KEY)
+                        .and_then(|id| super::clean_call_id(&id));
+                    if let (Some(call_id), Some(handler)) = (call_id, ACTION_HANDLER.get()) {
+                        handler(super::CallAction {
+                            call_id,
+                            action: word,
+                            server: info_of(response, super::CALL_SERVER_KEY)
+                                .filter(|server| !server.is_empty()),
+                        });
                     }
                 }
                 completion_handler.call(());
@@ -825,10 +1028,14 @@ mod mac {
 
     /// Installs the delegate once. Outside a bundle the center does not
     /// exist, so nothing is installed and raising stays with the plugin.
-    pub fn install_delegate(handler: ClickHandler) {
+    pub fn install_delegate(handler: ClickHandler, actions: ActionHandler) {
         if !bundled() || CLICK_HANDLER.set(handler).is_err() {
             return;
         }
+        let _ = ACTION_HANDLER.set(actions);
+        // The ring's buttons, in English until the page raises its first ring
+        // with its own labels.
+        register_call_category("Answer", "Decline");
         let delegate = ClickDelegate::new();
         let center = UNUserNotificationCenter::currentNotificationCenter();
         center.setDelegate(Some(ProtocolObject::from_ref(&*delegate)));
@@ -902,6 +1109,108 @@ mod mac {
         UNUserNotificationCenter::currentNotificationCenter()
             .addNotificationRequest_withCompletionHandler(&request, Some(&block));
         rx.recv_timeout(ANSWER_TIMEOUT).unwrap_or(false)
+    }
+
+    // ---- a ring's buttons (calls, S19) ----
+
+    use objc2_foundation::{NSArray, NSSet};
+    use objc2_user_notifications::{
+        UNNotificationAction, UNNotificationActionOptions, UNNotificationCategory,
+        UNNotificationCategoryOptions,
+    };
+
+    /// Registers the ring's category with the two buttons. The center keeps
+    /// one set for the app, and this shell defines no other category.
+    pub fn register_call_category(answer: &str, decline: &str) {
+        let answer = UNNotificationAction::actionWithIdentifier_title_options(
+            &NSString::from_str(super::ANSWER_ACTION),
+            &NSString::from_str(answer),
+            UNNotificationActionOptions::Foreground,
+        );
+        let decline = UNNotificationAction::actionWithIdentifier_title_options(
+            &NSString::from_str(super::DECLINE_ACTION),
+            &NSString::from_str(decline),
+            UNNotificationActionOptions::Destructive,
+        );
+        let actions = NSArray::from_retained_slice(&[answer, decline]);
+        let category = UNNotificationCategory::categoryWithIdentifier_actions_intentIdentifiers_options(
+            &NSString::from_str(super::CALL_CATEGORY),
+            &actions,
+            &NSArray::new(),
+            UNNotificationCategoryOptions::empty(),
+        );
+        let set = NSSet::from_retained_slice(&[category]);
+        UNUserNotificationCenter::currentNotificationCenter().setNotificationCategories(&set);
+    }
+
+    /// What a ring shows and carries.
+    pub struct Ring {
+        pub title: String,
+        pub body: String,
+        pub subtitle: Option<String>,
+        pub id: String,
+        pub call_id: String,
+        pub route: Option<String>,
+        pub server: Option<String>,
+        pub answer: String,
+        pub decline: String,
+    }
+
+    /// Raises a ring under the call category. Blocking, like `raise`.
+    pub fn raise_call(ring: &Ring) -> bool {
+        register_call_category(&ring.answer, &ring.decline);
+        let content = UNMutableNotificationContent::new();
+        content.setTitle(&NSString::from_str(&ring.title));
+        if let Some(subtitle) = ring.subtitle.as_deref() {
+            content.setSubtitle(&NSString::from_str(subtitle));
+        }
+        content.setBody(&NSString::from_str(&ring.body));
+        content.setSound(Some(&UNNotificationSound::defaultSound()));
+        content.setCategoryIdentifier(&NSString::from_str(super::CALL_CATEGORY));
+        let mut keys = vec![
+            NSString::from_str(super::CALL_KEY),
+            NSString::from_str(super::CALL_SERVER_KEY),
+        ];
+        let mut values = vec![
+            NSString::from_str(&ring.call_id),
+            NSString::from_str(ring.server.as_deref().unwrap_or("")),
+        ];
+        if let Some(route) = ring.route.as_deref() {
+            content.setThreadIdentifier(&NSString::from_str(&super::thread_identifier(route)));
+            keys.push(NSString::from_str(super::ROUTE_KEY));
+            values.push(NSString::from_str(route));
+        }
+        let key_refs: Vec<&NSString> = keys.iter().map(|k| &**k).collect();
+        let value_refs: Vec<&AnyObject> = values.iter().map(|v| -> &AnyObject { v }).collect();
+        let info = NSDictionary::<NSString, AnyObject>::from_slices(&key_refs, &value_refs);
+        // SAFETY: as in `raise`: string keys and values are property list types.
+        unsafe {
+            let info: Retained<NSDictionary> = Retained::cast_unchecked(info);
+            content.setUserInfo(&info);
+        }
+        let request = UNNotificationRequest::requestWithIdentifier_content_trigger(
+            &NSString::from_str(&ring.id),
+            &content,
+            None,
+        );
+        let (tx, rx) = mpsc::channel::<bool>();
+        let block = RcBlock::new(move |error: *mut NSError| {
+            let _ = tx.send(error.is_null());
+        });
+        UNUserNotificationCenter::currentNotificationCenter()
+            .addNotificationRequest_withCompletionHandler(&request, Some(&block));
+        rx.recv_timeout(ANSWER_TIMEOUT).unwrap_or(false)
+    }
+
+    /// Takes a ring down, shown or still pending.
+    pub fn withdraw(id: &str) {
+        if !clicks_installed() {
+            return;
+        }
+        let ids = NSArray::from_retained_slice(&[NSString::from_str(id)]);
+        let center = UNUserNotificationCenter::currentNotificationCenter();
+        center.removeDeliveredNotificationsWithIdentifiers(&ids);
+        center.removePendingNotificationRequestsWithIdentifiers(&ids);
     }
 }
 
@@ -1282,7 +1591,12 @@ mod click_tests {
         const SOURCE: &str = include_str!("desktop_notifications.rs");
         let shell = &SOURCE[..SOURCE.find("#[cfg(test)]").expect("a test module")];
         assert_eq!(ROUTE_KEY, "route");
-        assert_eq!(shell.matches("NSString::from_str(super::ROUTE_KEY)").count(), 1);
+        // Written by a notification's raise and by a ring's.
+        assert_eq!(shell.matches("NSString::from_str(super::ROUTE_KEY)").count(), 2);
+        assert_eq!(shell.matches("NSString::from_str(super::CALL_KEY)").count(), 1);
+        assert_eq!(shell.matches("info_of(response, super::CALL_KEY)").count(), 1);
+        assert_eq!(shell.matches("NSString::from_str(super::CALL_SERVER_KEY)").count(), 1);
+        assert_eq!(shell.matches("info_of(response, super::CALL_SERVER_KEY)").count(), 1);
         assert_eq!(shell.matches("info_of(response, super::ROUTE_KEY)").count(), 1);
         assert_eq!(shell.matches("NSString::from_str(super::SERVER_KEY)").count(), 1);
         assert_eq!(shell.matches("info_of(response, super::SERVER_KEY)").count(), 1);
@@ -1321,5 +1635,60 @@ mod click_tests {
         assert!(shell.contains("notification.sound_name(name);"));
         assert!(shell.contains("builder = builder.sound(name);"));
         assert!(shell.contains("shown.sound,"));
+    }
+
+    #[test]
+    fn a_rings_buttons_map_to_the_pages_words_and_nothing_else_does() {
+        assert_eq!(call_action_of(ANSWER_ACTION), Some("answer"));
+        assert_eq!(call_action_of(DECLINE_ACTION), Some("decline"));
+        assert_eq!(call_action_of(DEFAULT_ACTION), None);
+        assert_eq!(call_action_of("com.apple.UNNotificationDismissActionIdentifier"), None);
+        assert!(!opens_item(ANSWER_ACTION));
+    }
+
+    #[test]
+    fn a_call_id_is_carried_only_when_it_looks_like_one() {
+        assert_eq!(
+            clean_call_id(" 0b9c3d4e-1f2a-4b5c-8d9e-0f1a2b3c4d5e "),
+            Some("0b9c3d4e-1f2a-4b5c-8d9e-0f1a2b3c4d5e".to_string())
+        );
+        assert_eq!(clean_call_id(""), None);
+        assert_eq!(clean_call_id("../x"), None);
+        assert_eq!(clean_call_id(&"a".repeat(65)), None);
+        assert_eq!(call_request_identifier("abc"), "call.abc");
+    }
+
+    #[test]
+    fn a_press_is_taken_once_and_only_by_the_server_it_was_rung_on() {
+        let press = |server: Option<&str>| CallAction {
+            call_id: "c1".to_string(),
+            action: "answer",
+            server: server.map(str::to_string),
+        };
+        note_action(press(None));
+        assert_eq!(take_action_for(None).map(|a| a.action), Some("answer"));
+        assert_eq!(take_action_for(None), None);
+
+        note_action(press(Some("https://a.example.com")));
+        assert_eq!(take_action_for(Some("https://b.example.com")), None);
+        // Dropped, not kept for later: the other server's page never rang.
+        assert_eq!(take_action_for(Some("https://a.example.com")), None);
+
+        note_action(press(Some("https://a.example.com")));
+        assert_eq!(
+            take_action_for(Some("https://a.example.com")).map(|a| a.call_id),
+            Some("c1".to_string())
+        );
+    }
+
+    #[test]
+    fn a_press_reaches_the_page_as_call_id_and_action() {
+        let json = serde_json::to_value(CallAction {
+            call_id: "c1".to_string(),
+            action: "decline",
+            server: Some("https://a.example.com".to_string()),
+        })
+        .unwrap();
+        assert_eq!(json, serde_json::json!({ "callId": "c1", "action": "decline" }));
     }
 }

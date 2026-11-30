@@ -293,6 +293,40 @@ data class WsAgentStreamEventOpenTabDataTab(
     val type: String,
 )
 
+@Serializable
+data class WsCallRingCancelFrame(
+    val callId: String,
+    val reason: WsCallRingCancelFrameReason,
+    val type: String,
+)
+
+@Serializable(with = WsCallRingCancelFrameReasonSerializer::class)
+enum class WsCallRingCancelFrameReason(val wire: String) {
+    @SerialName("answered") ANSWERED("answered"),
+    @SerialName("declined") DECLINED("declined"),
+    @SerialName("cancelled") CANCELLED("cancelled"),
+    @SerialName("expired") EXPIRED("expired"),
+    UNKNOWN(""),
+}
+
+object WsCallRingCancelFrameReasonSerializer : EnumFallbackSerializer<WsCallRingCancelFrameReason>(
+    "sh.liaison.core.contract.WsCallRingCancelFrameReason",
+    WsCallRingCancelFrameReason.entries.toTypedArray(),
+    { it.wire },
+    WsCallRingCancelFrameReason.UNKNOWN,
+)
+
+@Serializable
+data class WsCallRingFrame(
+    val callId: String,
+    val callerId: String,
+    val callerName: String,
+    val expiresAt: Long,
+    val inCallId: String? = null,
+    val threadId: String,
+    val type: String,
+)
+
 @OptIn(ExperimentalSerializationApi::class)
 @JsonClassDiscriminator("type")
 @Serializable
@@ -379,6 +413,36 @@ object WsCloseCodes {
     const val UNAUTHORIZED: Long = 4001L
 }
 
+@Serializable
+data class WsNotifyActionFrame(
+    val actions: List<WsNotifyActionFrameActionsItem>,
+    val body: String,
+    val callId: String,
+    val notifyId: String,
+    val route: String,
+    val title: String,
+    val type: String,
+)
+
+@Serializable
+data class WsNotifyActionFrameActionsItem(
+    val id: WsNotifyActionFrameActionsItemId,
+)
+
+@Serializable(with = WsNotifyActionFrameActionsItemIdSerializer::class)
+enum class WsNotifyActionFrameActionsItemId(val wire: String) {
+    @SerialName("answer") ANSWER("answer"),
+    @SerialName("decline") DECLINE("decline"),
+    UNKNOWN(""),
+}
+
+object WsNotifyActionFrameActionsItemIdSerializer : EnumFallbackSerializer<WsNotifyActionFrameActionsItemId>(
+    "sh.liaison.core.contract.WsNotifyActionFrameActionsItemId",
+    WsNotifyActionFrameActionsItemId.entries.toTypedArray(),
+    { it.wire },
+    WsNotifyActionFrameActionsItemId.UNKNOWN,
+)
+
 @OptIn(ExperimentalSerializationApi::class)
 @JsonClassDiscriminator("type")
 @Serializable
@@ -422,6 +486,35 @@ data class WsServerFrameNotify(
     val tag: String? = null,
     val title: String,
     val urgent: Boolean,
+) : WsServerFrame
+
+@Serializable
+@SerialName("call_ring")
+data class WsServerFrameCallRing(
+    val callId: String,
+    val callerId: String,
+    val callerName: String,
+    val expiresAt: Long,
+    val inCallId: String? = null,
+    val threadId: String,
+) : WsServerFrame
+
+@Serializable
+@SerialName("call_ring_cancel")
+data class WsServerFrameCallRingCancel(
+    val callId: String,
+    val reason: WsCallRingCancelFrameReason,
+) : WsServerFrame
+
+@Serializable
+@SerialName("notify_action")
+data class WsServerFrameNotifyAction(
+    val actions: List<WsNotifyActionFrameActionsItem>,
+    val body: String,
+    val callId: String,
+    val notifyId: String,
+    val route: String,
+    val title: String,
 ) : WsServerFrame
 
 @Serializable

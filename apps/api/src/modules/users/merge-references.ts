@@ -46,6 +46,9 @@ export const USER_FK_DISPOSITION: Record<string, ReferenceDisposition> = {
   // ── history and work: moves to the person ───────────────────────────────
   "kernel.message_reactions.user_id": repoint,
   "kernel.thread_participants.user_id": repoint,
+  // Who started a call and who took part in it: thread history (0365).
+  "kernel.calls.started_by": repoint,
+  "kernel.call_participants.user_id": repoint,
   "kernel.reply_thread_followers.user_id": repoint,
   "kernel.files.uploaded_by": repoint,
   "kernel.contact_segments.created_by": repoint,
@@ -152,6 +155,10 @@ export const USER_FK_DISPOSITION: Record<string, ReferenceDisposition> = {
   "kernel.app_scope_grant_audit.target_user_id": repoint,
 
   // ── the placeholder's own deliveries and rules: dropped ──────────────────
+  "kernel.call_rings.user_id": {
+    kind: "drop",
+    reason: "calls that rang the placeholder, which nobody answered",
+  },
   "kernel.attention_events.user_id": {
     kind: "drop",
     reason: "notifications addressed to the placeholder, which nobody read",

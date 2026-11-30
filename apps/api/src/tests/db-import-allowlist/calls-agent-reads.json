@@ -1,0 +1,5 @@
+{
+  "privileged": {
+    "modules/calls/outside-text.ts": "Calls outside text: whether a guest took part in one call (by id) or in the call behind a Knowledge document, in the session's org only; a yes/no that decides whether the reading turn is marked as having read outside text, never content."
+  }
+}

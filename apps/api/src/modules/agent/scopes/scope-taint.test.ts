@@ -546,9 +546,12 @@ describe("writesToTable annotations on kernel tools", () => {
         "approval_policy_get",
         "approvals_list",
         "audit_search",
+        // One call the acting user was in, and the list of them (call-tools.ts): selects only.
+        "call_get",
         // The entry a deferred tool is called through (call-tool.ts, #499): marked readOnly
         // as it runs nothing itself; the tool it reaches carries its own annotation.
         "call_tool",
+        "calls_list",
         // The client actions of a record, with their state: one select.
         "client_actions_list",
         // Listing the sessions importable from the person's computer: its only write is

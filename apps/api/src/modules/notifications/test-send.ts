@@ -135,7 +135,14 @@ export async function sendTestNotification(
         app: pushTokens.app,
       })
       .from(pushTokens)
-      .where(and(eq(pushTokens.orgId, orgId), eq(pushTokens.userId, userId))),
+      .where(
+        and(
+          eq(pushTokens.orgId, orgId),
+          eq(pushTokens.userId, userId),
+          // A VoIP token only rings calls (D20).
+          eq(pushTokens.kind, "alert"),
+        ),
+      ),
   )
   if (tokens.length > 0) {
     const badge = await computeBadgeCount(userId, orgId).catch(() => 0)

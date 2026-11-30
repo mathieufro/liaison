@@ -22,5 +22,9 @@
   {
     "name": "template_save",
     "reason": "Projects saves a project as a template and agreements saves an agreement template version; the app prefix tells them apart and each description names what it saves."
+  },
+  {
+    "name": "calls_list",
+    "reason": "The kernel lists calls held in Liaison conversations that the user joined; the Calls connector lists transcripts an outside service sent in. The app prefix tells them apart and each description names its source."
   }
 ]

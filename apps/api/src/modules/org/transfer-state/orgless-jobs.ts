@@ -29,6 +29,9 @@ const audited = (reason: string): OrglessJobEntry => ({ status: "audited", reaso
 export const ORGLESS_JOB_AUDIT: Readonly<Record<string, OrglessJobEntry>> = {
   "kernel:imports-stale-sweep": skips("modules/imports/sweep.ts"),
   "kernel:secret-request-expiry": skips("modules/secret-requests/service.ts"),
+  "kernel:calls-stale-sweep": skips("modules/calls/reconcile.ts"),
+  "kernel:calls-finalise-sweep": skips("modules/calls/finalise.ts"),
+  "kernel:call-chunks-sweep": skips("modules/calls/chunks.ts"),
   "kernel:check-device-flow-expiry": skips("infra/jobs/kernel-jobs.ts"),
   "kernel:org-export-sweep": skips("modules/export/org-archive/store.ts"),
   "kernel:cleanup-expired-sessions": skips("infra/jobs/kernel-jobs.ts"),
@@ -169,6 +172,10 @@ export const ORGLESS_WORKER_AUDIT: Readonly<Record<string, OrglessJobEntry>> = {
     "app jobs run per org through the cron fan-out, each job carrying orgId",
   ),
   "modules/attention/digest-jobs.ts": skips("modules/attention/digest-jobs.ts"),
+  // The ring expiry carries orgId (held per org); the stale sweep reads live calls skipping moving orgs.
+  "modules/calls/jobs.ts": skips("modules/calls/reconcile.ts"),
+  // The leader's media server probe writes one Redis key; its reconcile reads live calls skipping moving orgs.
+  "modules/calls/health.ts": skips("modules/calls/reconcile.ts"),
   "modules/attention/state-materializer.ts": skips("modules/attention/state-materializer.ts"),
   "modules/demo/demo-alerts.ts": audited(
     "checks model price drift on a demo box; writes no per-org rows",

@@ -1344,3 +1344,140 @@ links:
       Dl: an archived or deleted task is never late work, so its id on the card matches nothing; no generated cell yet
       Mv: a task moved to another project leaves the card's project, so its id on the card matches nothing; no generated cell yet
       Mi: a card made before the list was kept has only a count, and then only work closed after it is offered (tested beside the late work); no generated cell yet
+
+  - name: call-thread
+    what: a call to the chat thread it happens in
+    storedIn: kernel.calls.thread_id
+    columns: [kernel.calls.thread_id]
+    paths:
+      - apps/api/src/db/schema/kernel/calls.ts
+      - apps/api/src/modules/calls/
+    visibleState: [ended]
+    whoIsTold: [thread members]
+    copiedNameAt: []
+    cells: { Rn: a, Mg: a, Dl: C, Dx: a, Pm: H, Ap: a, Mv: a, Rs: a, Dr: e, Ex: E, Mi: a, Rv: V, Aw: a }
+    open:
+      Dl: a deleted thread deletes its calls (ON DELETE CASCADE); ending a live call when its thread is archived is not built yet
+      Pm: a person removed from the thread stops reading its calls (RLS on thread membership); no generated cell yet
+      Ex: the org export does not list the calls tables yet
+      Rv: a person added back to the thread reads its calls again (RLS); no generated cell yet
+
+  - name: call-content
+    what: the participants, rings, audio chunks and summary of a call to the call
+    storedIn: kernel.call_participants.call_id, kernel.call_rings.call_id, kernel.call_chunks.call_id, kernel.call_summaries.call_id
+    columns: [kernel.call_participants.call_id, kernel.call_rings.call_id, kernel.call_chunks.call_id, kernel.call_summaries.call_id]
+    paths:
+      - apps/api/src/db/schema/kernel/calls.ts
+      - apps/api/src/modules/calls/
+    visibleState: [usual]
+    whoIsTold: [call members]
+    copiedNameAt: []
+    cells: { Rn: a, Mg: a, Dl: C, Dx: a, Pm: H, Ap: a, Mv: a, Rs: a, Dr: e, Ex: E, Mi: a, Rv: a, Aw: a }
+    open:
+      Dl: the rows of a call go with it (ON DELETE CASCADE); no generated cell yet
+      Pm: only call members still in the thread read the summary and chunks (kernel.is_call_member); no generated cell yet
+      Ex: the org export does not list the calls tables yet
+
+  - name: call-starter
+    what: a call to the person who started it
+    storedIn: kernel.calls.started_by
+    columns: [kernel.calls.started_by]
+    paths:
+      - apps/api/src/db/schema/kernel/calls.ts
+      - apps/api/src/modules/calls/
+      - apps/api/src/modules/users/merge-references.ts
+      - apps/api/src/modules/erasure/erase-user.ts
+    visibleState: [usual]
+    whoIsTold: [thread members]
+    copiedNameAt: []
+    cells: { Rn: c, Mg: P, Dl: K, Dx: K, Pm: a, Ap: a, Mv: a, Rs: a, Dr: e, Ex: E, Mi: a, Rv: a, Aw: a }
+    open:
+      Mg: a placeholder merge repoints who started a call (USER_FK_DISPOSITION); no generated cell yet
+      Dl: an erased person stays the starter of a call in a shared thread (retained, like threads.created_by); no generated cell yet
+      Dx: a call keeps who started it after they leave; no generated cell yet
+      Ex: the data subject export does not carry the calls a person started yet
+
+  - name: call-participant
+    what: a call participant row to the person, the device, or the guest request it stands for
+    storedIn: kernel.call_participants.user_id, device_id, client_action_id
+    columns: [kernel.call_participants.user_id, kernel.call_participants.device_id, kernel.call_participants.client_action_id]
+    paths:
+      - apps/api/src/db/schema/kernel/calls.ts
+      - apps/api/src/modules/calls/
+      - apps/api/src/modules/users/merge-references.ts
+      - apps/api/src/modules/erasure/erase-user.ts
+    visibleState: [usual]
+    whoIsTold: [thread members]
+    copiedNameAt: []
+    cells: { Rn: c, Mg: P, Dl: K, Dx: K, Pm: H, Ap: a, Mv: a, Rs: a, Dr: e, Ex: E, Mi: a, Rv: a, Aw: a }
+    open:
+      Mg: a placeholder merge repoints who took part in a call (USER_FK_DISPOSITION); no generated cell yet
+      Dl: an erased person stays in the participant list of a shared call (retained, like thread_participants); a withdrawn guest request removes its row (ON DELETE CASCADE); no generated cell yet
+      Dx: a call keeps who took part after they leave; no generated cell yet
+      Pm: a person removed from the thread is removed from its live call and loses its content; the removal is not built yet
+      Ex: the data subject export does not carry the calls a person took part in yet
+
+  - name: call-ring
+    what: a call's ring to the person it rang
+    storedIn: kernel.call_rings.user_id
+    columns: [kernel.call_rings.user_id]
+    paths:
+      - apps/api/src/db/schema/kernel/calls.ts
+      - apps/api/src/modules/calls/
+      - apps/api/src/modules/users/merge-references.ts
+    visibleState: [cancelled, expired, declined]
+    whoIsTold: [caller]
+    copiedNameAt: []
+    cells: { Rn: c, Mg: C, Dl: K, Dx: C, Pm: C, Ap: a, Mv: a, Rs: a, Dr: e, Ex: c, Mi: a, Rv: a, Aw: a }
+    open:
+      Mg: a placeholder's rings are dropped on merge (USER_FK_DISPOSITION); no generated cell yet
+      Dl: an erased person's past rings stay (retained); no generated cell yet
+      Dx: cancelling a ring when its person is deactivated is not built yet
+      Pm: cancelling a ring when its person leaves the thread is not built yet
+
+  - name: call-document
+    what: a call to the knowledge document its transcript is written to
+    storedIn: kernel.calls.document_id
+    columns: [kernel.calls.document_id]
+    paths:
+      - apps/api/src/db/schema/kernel/calls.ts
+      - apps/api/src/modules/calls/
+    visibleState: [usual]
+    whoIsTold: [call members]
+    copiedNameAt: []
+    cells: { Rn: K, Mg: a, Dl: C, Dx: a, Pm: H, Ap: H, Mv: a, Rs: H, Dr: e, Ex: E, Mi: a, Rv: a, Aw: a }
+    open:
+      Rn: the card links the document by id, never by a copied title; the finaliser is not built yet
+      Dl: a deleted call document leaves the call without a transcript link; not built yet
+      Pm: the transcript link is disabled without knowledge:documents:read; not built yet
+      Ap: without the Knowledge app transcription is off and no document is written; not built yet
+      Rs: the call document is shared with call members only (org_access none + grants); not built yet
+      Ex: the org export does not list the calls tables yet
+
+  - name: call-webhook-event
+    what: a media server delivery seen, by the delivery's own id
+    storedIn: kernel.call_webhook_events.event_id
+    columns: [kernel.call_webhook_events.event_id]
+    paths:
+      - apps/api/src/db/schema/kernel/calls.ts
+      - apps/api/src/modules/calls/
+    visibleState: []
+    whoIsTold: [nobody]
+    copiedNameAt: []
+    cells: { Rn: a, Mg: a, Dl: a, Dx: a, Pm: a, Ap: a, Mv: a, Rs: a, Dr: e, Ex: a, Mi: a, Rv: a, Aw: a }
+
+  - name: voip-token-pair
+    what: a phone's PushKit (VoIP) token to the alert token row of the same phone
+    storedIn: kernel.push_tokens.paired_token_id
+    columns: [kernel.push_tokens.paired_token_id]
+    paths:
+      - apps/api/src/db/schema/kernel/push-tokens.ts
+      - apps/api/src/modules/push/
+      - apps/api/src/modules/notifications/devices.ts
+    visibleState: []
+    whoIsTold: [nobody]
+    copiedNameAt: []
+    cells: { Rn: a, Mg: a, Dl: C, Dx: C, Pm: a, Ap: a, Mv: a, Rs: a, Dr: e, Ex: a, Mi: a, Rv: a, Aw: a }
+    open:
+      Dl: forgetting the alert device forgets its VoIP row (ON DELETE CASCADE and notifications/devices.ts); proven in auth/native-mode-routes.test.ts, no generated cell yet
+      Dx: a deactivated person's session families are revoked and their VoIP rows with them; proven in auth/native-mode-routes.test.ts, no generated cell yet

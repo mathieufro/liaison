@@ -81,13 +81,16 @@ import {
   notificationClickSupport,
   notificationDeviceId,
   notificationPermission,
+  onNotificationAction,
   onNotificationClick,
   onNotificationPermissionChange,
+  raiseCallNotification,
   raiseNotification,
   requestNotificationPermission,
   setLaunchAtLogin,
   setUnreadBadge,
   storeNotificationCredential,
+  withdrawCallNotification,
 } from "./notifications"
 import {
   clearConnectProposal,
@@ -1977,6 +1980,10 @@ function buildBridge(): DesktopBridge {
     // LIF-18: a click opens the item (macOS bundled; elsewhere the page offers it).
     notificationClickSupport: () => notificationClickSupport(),
     onNotificationClick: (listener) => onNotificationClick(listener),
+    // Calls (S19): a ring with Answer / Decline buttons, and the button pressed.
+    raiseCallNotification: (ring) => raiseCallNotification(ring),
+    withdrawCallNotification: (callId) => withdrawCallNotification(callId),
+    onNotificationAction: (listener) => onNotificationAction(listener),
     // P1-T6: this install as a notification device (notification_device.rs).
     notificationDeviceId: () => notificationDeviceId(),
     storeNotificationCredential: (server, credential) =>

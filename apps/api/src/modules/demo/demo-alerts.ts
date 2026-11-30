@@ -247,7 +247,7 @@ async function priceWatches(pinId: string): Promise<PriceWatch[]> {
   const { OPENROUTER_WEB_SEARCH_MODEL } = await import(
     "~/modules/agent/tools/web-search-openrouter"
   )
-  const { TRANSCRIPTION_MODELS } = await import("~/modules/assist/transcription-models")
+  const { TRANSCRIPTION_MODELS } = await import("~/modules/voice/transcription-models")
   return [
     {
       id: pinId,

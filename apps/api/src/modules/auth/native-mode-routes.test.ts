@@ -94,6 +94,23 @@ async function registerPush(accessToken: string, token: string, app_?: "native" 
   return data<{ id: string; receiptCredential: string }>(res)
 }
 
+/** The iPhone's PushKit token, paired with its alert row (`alertId`), as the native app registers it. */
+async function registerVoip(accessToken: string, token: string, alertId: string) {
+  const res = await app.request("/api/push/tokens", {
+    method: "POST",
+    headers: { ...NATIVE, Authorization: `Bearer ${accessToken}` },
+    body: JSON.stringify({
+      platform: "ios",
+      token,
+      kind: "voip",
+      app: "native",
+      pairedTokenId: alertId,
+    }),
+  })
+  expect(res.status).toBe(201)
+  return data<{ id: string; receiptCredential: null }>(res)
+}
+
 async function pushRow(id: string) {
   const [row] = await sql<
     { id: string; app: string; session_family_id: string | null }[]
@@ -419,6 +436,8 @@ describe("native mode", () => {
       const other = await nativeLogin()
       const mine = await registerPush(phone.accessToken, "apns-reuse-mine", "native")
       const theirs = await registerPush(other.accessToken, "apns-reuse-other", "native")
+      const myVoip = await registerVoip(phone.accessToken, "voip-reuse-mine", mine.id)
+      const theirVoip = await registerVoip(other.accessToken, "voip-reuse-other", theirs.id)
 
       const rotated = await nativeRefresh(phone.refreshToken)
       expect(rotated.status).toBe(200)
@@ -434,6 +453,7 @@ describe("native mode", () => {
 
       // Family revoked -> no push to that token: the row and its credential are gone.
       expect(await pushRow(mine.id)).toBeNull()
+      expect(await pushRow(myVoip.id)).toBeNull()
       expect(await liveCredentials(mine.id)).toBe(0)
       const receipt = await app.request("/api/notifications/receipts", {
         method: "POST",
@@ -444,8 +464,9 @@ describe("native mode", () => {
         body: JSON.stringify({ notificationId: crypto.randomUUID(), outcome: "received" }),
       })
       expect(receipt.status).toBe(401)
-      // The person's other sign-in keeps its phone.
+      // The person's other sign-in keeps its phone, both rows.
       expect(await pushRow(theirs.id)).not.toBeNull()
+      expect(await pushRow(theirVoip.id)).not.toBeNull()
       expect(await liveCredentials(theirs.id)).toBe(1)
     })
 
@@ -454,6 +475,10 @@ describe("native mode", () => {
       const other = await nativeLogin()
       const mine = await registerPush(phone.accessToken, "apns-logout-mine", "native")
       const theirs = await registerPush(other.accessToken, "apns-logout-other", "native")
+      const myVoip = await registerVoip(phone.accessToken, "voip-logout-mine", mine.id)
+      const theirVoip = await registerVoip(other.accessToken, "voip-logout-other", theirs.id)
+      // A VoIP row goes with its alert row even when it records no sign-in of its own.
+      await sql`UPDATE kernel.push_tokens SET session_family_id = NULL WHERE id = ${myVoip.id}`
       const res = await app.request("/api/auth/logout", {
         method: "POST",
         headers: { ...NATIVE, [REFRESH_TOKEN_HEADER]: phone.refreshToken },
@@ -462,13 +487,16 @@ describe("native mode", () => {
       expect(res.status).toBe(200)
       expect(setCookies(res)).toEqual([])
       expect(await pushRow(mine.id)).toBeNull()
+      expect(await pushRow(myVoip.id)).toBeNull()
       expect(await liveCredentials(mine.id)).toBe(0)
       expect(await pushRow(theirs.id)).not.toBeNull()
+      expect(await pushRow(theirVoip.id)).not.toBeNull()
     })
 
     it("a sign-in the session cap evicts takes its phone's push rows and credential", async () => {
       const phone = await nativeLogin()
       const device = await registerPush(phone.accessToken, "apns-evicted", "native")
+      const voip = await registerVoip(phone.accessToken, "voip-evicted", device.id)
       // Ten newer sign-ins: the cap (10 live sessions) evicts the phone's.
       let newest = phone
       for (let i = 0; i < 10; i++) newest = await nativeLogin()
@@ -478,6 +506,7 @@ describe("native mode", () => {
         WHERE refresh_token_hash = ${hashToken(phone.refreshToken)}`
       expect(left.n).toBe(0)
       expect(await pushRow(device.id)).toBeNull()
+      expect(await pushRow(voip.id)).toBeNull()
       expect(await liveCredentials(device.id)).toBe(0)
       // The newest sign-in's phone is untouched by the next eviction check.
       const kept = await registerPush(newest.accessToken, "apns-evicted-newest", "native")
@@ -488,24 +517,29 @@ describe("native mode", () => {
     it("a sign-in that expires takes its phone's push: at its refresh, and at another sign-in", async () => {
       const atRefresh = await nativeLogin()
       const a = await registerPush(atRefresh.accessToken, "apns-expired-refresh", "native")
+      const aVoip = await registerVoip(atRefresh.accessToken, "voip-expired-refresh", a.id)
       await sql`UPDATE kernel.sessions SET expires_at = now() - interval '1 minute'
         WHERE refresh_token_hash = ${hashToken(atRefresh.refreshToken)}`
       expect((await nativeRefresh(atRefresh.refreshToken)).status).toBe(401)
       expect(await pushRow(a.id)).toBeNull()
+      expect(await pushRow(aVoip.id)).toBeNull()
       expect(await liveCredentials(a.id)).toBe(0)
 
       const atSignIn = await nativeLogin()
       const b = await registerPush(atSignIn.accessToken, "apns-expired-signin", "native")
+      const bVoip = await registerVoip(atSignIn.accessToken, "voip-expired-signin", b.id)
       await sql`UPDATE kernel.sessions SET expires_at = now() - interval '1 minute'
         WHERE refresh_token_hash = ${hashToken(atSignIn.refreshToken)}`
       await nativeLogin()
       expect(await pushRow(b.id)).toBeNull()
+      expect(await pushRow(bVoip.id)).toBeNull()
       expect(await liveCredentials(b.id)).toBe(0)
     })
 
     it("a refresh that finds the account inactive takes the phone's push with the session", async () => {
       const phone = await nativeLogin()
       const device = await registerPush(phone.accessToken, "apns-inactive", "native")
+      const voip = await registerVoip(phone.accessToken, "voip-inactive", device.id)
       await sql`UPDATE kernel.users SET status = 'deactivated' WHERE email = ${EMAIL}`
       try {
         expect((await nativeRefresh(phone.refreshToken)).status).toBe(401)
@@ -513,6 +547,7 @@ describe("native mode", () => {
         await sql`UPDATE kernel.users SET status = 'active' WHERE email = ${EMAIL}`
       }
       expect(await pushRow(device.id)).toBeNull()
+      expect(await pushRow(voip.id)).toBeNull()
       expect(await liveCredentials(device.id)).toBe(0)
     })
 
@@ -521,6 +556,8 @@ describe("native mode", () => {
       const live = await nativeLogin()
       const gone = await registerPush(ended.accessToken, "apns-swept", "native")
       const kept = await registerPush(live.accessToken, "apns-swept-live", "native")
+      const goneVoip = await registerVoip(ended.accessToken, "voip-swept", gone.id)
+      const keptVoip = await registerVoip(live.accessToken, "voip-swept-live", kept.id)
       // A row with no family (registered before 0364): nothing says it ended.
       const legacy = await registerPush(live.accessToken, "apns-swept-legacy")
       await sql`UPDATE kernel.push_tokens SET session_family_id = NULL WHERE id = ${legacy.id}`
@@ -531,8 +568,10 @@ describe("native mode", () => {
       const swept = await withSystemDb("test", (db) => sweepPushDeliveryOfEndedFamilies(db))
       expect(swept.phones).toBeGreaterThanOrEqual(1)
       expect(await pushRow(gone.id)).toBeNull()
+      expect(await pushRow(goneVoip.id)).toBeNull()
       expect(await liveCredentials(gone.id)).toBe(0)
       expect(await pushRow(kept.id)).not.toBeNull()
+      expect(await pushRow(keptVoip.id)).not.toBeNull()
       expect(await liveCredentials(kept.id)).toBe(1)
       expect(await pushRow(legacy.id)).not.toBeNull()
       expect(await liveCredentials(legacy.id)).toBe(1)

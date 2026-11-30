@@ -36,7 +36,9 @@ The tools an agent can call. An agent sees a tool only when its role holds the t
 | `apps_set_enabled` | Turn an installed app On or Off (enable or disable it) for EVERYONE (admin). | yes | `kernel:apps:admin` |
 | `assign_role` | Assign an existing team member to a role. | yes | `kernel:users:admin` |
 | `audit_search` | Search the org audit log by action + optional date window (since/until ISO dates). |  | `kernel:audit:read` |
+| `call_get` | Read one call the user was in, by the id kernel__calls_list gave: its summary, suggested follow-ups, who took part, the transcript (one line per speaker turn, with its time from the start), and the call document's reference to link in a task or reply. |  | `kernel:threads:read` |
 | `call_tool` | Call a loaded tool that is not in your tool list (one a "tools just loaded" note describes). |  | `kernel:threads:read` |
+| `calls_list` | List the calls the user was in (audio or video calls in conversations), newest first, with who took part, when, how long, and whether a summary and transcript exist. |  | `kernel:threads:read` |
 | `capture_business_knowledge` | Capture a piece of company knowledge (a policy, a process, a shared fact) as an ORGANIZATION scoped Knowledge document every member can find, auto-enabling the Knowledge app if needed. | yes | `knowledge:documents:create` |
 | `client_action_create` | Send a person outside the organization a link to sign, accept or approve one document an app offers for it. | yes | `kernel:client_actions:write` |
 | `client_action_revoke` | Withdraw an open request to sign, accept or approve: its link and codes stop working at once. |  | `kernel:client_actions:write` |
@@ -567,6 +569,7 @@ Invoices, quotes, proformas, purchase orders and credit notes.
 | `documents_correct_issued` | Correct an ISSUED invoice or credit note IN PLACE after a TOOL error: same number and date, no new document, no credit note, no mail. | yes | `invoicing:documents:write` |
 | `documents_correct_issued_preview` | What documents_correct_issued would change, without changing anything: lines, VAT and totals before and after, or why it would be refused. |  | `invoicing:documents:read` |
 | `documents_download_pdf` | Resolve a document's rendered-PDF file id + URL for download. |  | `invoicing:documents:read` |
+| `documents_for_card_payments` | The Liaison invoice behind each Stripe payment, by its charge (ch_) and PaymentIntent (pi_). |  | `invoicing:documents:read` |
 | `documents_for_orders` | Resolve the invoicing documents linked to Shopify orders. |  | `invoicing:documents:read` |
 | `documents_get` | Get one invoicing document by id, including lines. |  | `invoicing:documents:read` |
 | `documents_issue_preview` | The issuer profiles plus the VAT status of a buyer about to be issued a document: VAT number (as given or found on an earlier document), its VIES check, or why a business buyer without one is refused. |  | `invoicing:settings:read` |
@@ -981,7 +984,9 @@ Stripe: customers, subscriptions, invoices and payments from your Stripe account
 | --- | --- | --- | --- |
 | `activity_read` | A company's or a contact's Stripe rows for their timeline: customer created, payment failed, retry failed, subscription started or cancelled, refund, dispute. |  | `stripe:customers:read` |
 | `approval_route_read` | Which company a pending approval about a Stripe customer, subscription or charge is for. |  | `stripe:customers:read` |
+| `balance_read` | The Stripe page's balance block, read live from Stripe: available and pending balance per currency, never converted, and the 5 latest payouts. |  | `stripe:payments:read` |
 | `billing_status_for_counterparty` | Whether a contact or company, or a Stripe customer with one of their emails, pays a live Stripe subscription; unavailable until the import is complete. |  | `stripe:internal` |
+| `buyers_list` | Who paid, from the mirror's paid payments: one row per billing email with the name typed at checkout, the number of payments, what they came to per currency net of refunds, and the newest payment. |  | `stripe:customers:read`, `stripe:payments:read` |
 | `card_update_link` | A Stripe page where a customer can pay with a new card: the customer portal login link when set, else their open invoice's page. |  | `stripe:customers:read` |
 | `connection_check` | Check the saved Stripe key: one read per permission Liaison uses and a refund probe that creates nothing. |  | `stripe:admin:connection` |
 | `connection_precheck` | The key check run on a key before it is stored: a key Stripe refuses, of another account or of the other mode is not kept. |  | `stripe:admin:connection` |
@@ -997,7 +1002,9 @@ Stripe: customers, subscriptions, invoices and payments from your Stripe account
 | `invoices_search` | Stripe invoices from the mirror by customer or status, with number, amounts due and paid, next retry, and the Liaison document it became. |  | `stripe:invoices:read` |
 | `mrr_query` | Stripe MRR from the mirror, per currency: now, past due, plan split, movements since the month start. |  | `stripe:subscriptions:read` |
 | `payment_payload` | One charge read again in the payment:unmatched shape, with its status and its Stripe invoice, for a person's decision in invoicing. |  | `stripe:internal` |
-| `payments_search` | Stripe charges from the mirror by customer, invoice or status, card as brand and last 4; unmatched: charges no Stripe invoice explains. |  | `stripe:payments:read` |
+| `payments_invoices` | The Liaison invoice behind each of these Stripe payments (ch_), asked of Invoicing: its id, number and status. |  | `stripe:payments:read` |
+| `payments_search` | Stripe charges from the mirror by customer, invoice or status, card as brand and last 4, the buyer as the charge names them (billing email and name, also for a guest Checkout payment with no Stripe customer); unmatched: charges no Stripe invoice explains. |  | `stripe:payments:read` |
+| `payments_summary` | The Stripe page's payments block: over the last days (30 by default), per currency and never converted, what succeeded charges took, what was refunded of them, the net, and how many failed or were disputed; and when the newest payment was. |  | `stripe:payments:read` |
 | `reconcile_candidates` | Stripe invoices with no Liaison document, recently paid invoices, and succeeded refunds with no credit note, for invoicing's safety job. |  | `stripe:internal` |
 | `refund_document_link` | Record the credit note a Stripe refund became, or that none follows it. |  | `stripe:internal` |
 | `refunds_create` | Refund a Stripe charge, in full or in part (amountMinor in cents). | yes | `stripe:refunds:write` |

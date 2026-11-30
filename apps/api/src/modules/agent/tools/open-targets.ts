@@ -108,6 +108,11 @@ export const KERNEL_OPEN_VIEWS: readonly OpenView[] = [
     type: "kernel:dashboard-table",
   }),
   kernelRecord("app-builder", "App builder", { kind: "tab", type: "kernel:app-builder" }),
+  // A call's transcript, for the people who were in the call: its page answers everyone else 403.
+  kernelRecord("call-transcript", "Call transcript", {
+    kind: "tab",
+    type: "kernel:call-transcript",
+  }),
   // A staff signer's own Read and sign: the page mints its link in their session, never the agent.
   kernelRecord("client_action", "Read and sign", { kind: "tab", type: "kernel:client_action" }),
   kernelTab("home", "Home"),
@@ -142,6 +147,8 @@ const RECORDS_INSIDE_A_TAB: Readonly<Record<string, readonly OpenView[]>> = {
 /** The kernel's reading scope of a kernel record; anything else is gated by RLS alone. */
 const KERNEL_READ_SCOPES: Readonly<Record<string, string>> = {
   thread: "kernel:threads:read",
+  // GET /api/calls/:id/transcript's own scope (a call lives in a thread).
+  "call-transcript": "kernel:threads:read",
   contact: "kernel:contacts:read",
   company: "kernel:companies:read",
   routine: "kernel:routines:read",

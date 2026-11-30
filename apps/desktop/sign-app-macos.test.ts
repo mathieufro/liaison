@@ -167,13 +167,14 @@ describe("the outer app entitlements", () => {
     expect(plist).not.toEqual(readFileSync(path.join(CI, "entitlements-sidecar.plist"), "utf8"))
   })
 
-  it("grants audio input, which dictation records through (S9), and no other device", () => {
-    // Under the hardened runtime a missing audio-input grant makes
-    // getUserMedia fail silently in the web view, with no prompt at all. The
-    // grant sits on the OUTER app only: the sidecar never records.
+  it("grants audio input (dictation, calls) and the camera (calls), and no other device", () => {
+    // Under the hardened runtime a missing device grant makes getUserMedia
+    // fail silently in the web view, with no prompt at all. The grants sit on
+    // the OUTER app only: the sidecar never records.
     expect(keys).toContain("com.apple.security.device.audio-input")
     expect(keys.filter((key) => key?.startsWith("com.apple.security.device."))).toEqual([
       "com.apple.security.device.audio-input",
+      "com.apple.security.device.camera",
     ])
   })
 })
@@ -202,14 +203,18 @@ describe("the macOS Info.plist merged into the app", () => {
     expect(existsSync(INFO)).toBe(true)
   })
 
-  it("carries the microphone usage text and nothing the generated plist owns", () => {
+  it("carries the microphone and camera usage texts and nothing the generated plist owns", () => {
     const body = readFileSync(INFO, "utf8").replace(/<!--[\s\S]*?-->/g, "")
     expect([...body.matchAll(/<key>([^<]+)<\/key>/g)].map((m) => m[1])).toEqual([
       "NSMicrophoneUsageDescription",
+      "NSCameraUsageDescription",
     ])
-    const text = stringEntries(INFO).NSMicrophoneUsageDescription ?? ""
-    expect(text.length).toBeGreaterThan(20)
-    expect(text.toLowerCase()).toContain("dictat")
+    const mic = stringEntries(INFO).NSMicrophoneUsageDescription ?? ""
+    expect(mic.length).toBeGreaterThan(20)
+    expect(mic.toLowerCase()).toContain("dictat")
+    expect(mic.toLowerCase()).toContain("call")
+    const camera = stringEntries(INFO).NSCameraUsageDescription ?? ""
+    expect(camera.toLowerCase()).toContain("call")
   })
 })
 

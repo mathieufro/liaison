@@ -44,6 +44,7 @@ import {
   UserAuthorityError,
   updateProfile,
 } from "~/modules/users/service"
+import { SystemUserError } from "~/modules/users/system-user"
 // Registers GET /me's native contract (lib/native-contract.ts).
 import "~/modules/users/native-contract"
 
@@ -262,7 +263,7 @@ adminUserRoutes.post("/:id/reactivate", zValidator("param", idParam), async (c) 
     if (err instanceof UserAuthorityError) {
       throw new HTTPException(403, { message: err.message })
     }
-    if (err instanceof ImportPlaceholderError) {
+    if (err instanceof ImportPlaceholderError || err instanceof SystemUserError) {
       return c.json({ error: { message: err.message, code: err.code } }, 409)
     }
     throw err

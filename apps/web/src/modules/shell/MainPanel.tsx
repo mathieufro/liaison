@@ -27,6 +27,7 @@ import { isAppUnavailable } from "~/framework/unavailable-apps"
 import { isAppAccessLostError } from "~/lib/api-error"
 import { cn } from "~/lib/cn"
 import { isStaleChunkError, recoverFromStaleChunk } from "~/lib/stale-chunk"
+import { CallMiniBar } from "~/modules/calls/CallMiniBar"
 import { DemoHost } from "~/modules/demo/DemoHost"
 import { useI18n } from "~/modules/i18n/i18n-context"
 import { AppUnavailableNotice } from "~/modules/shell/AppUnavailableNotice"
@@ -259,6 +260,9 @@ export const MainPanel: ParentComponent<MainPanelProps> = (props) => {
           server said it is restarting, else a neutral connection line
           (ServerPauseNotice.tsx). Nothing otherwise. */}
       <ServerPauseNotice />
+      {/* In a call, away from its thread: the mini call bar (D27, S29). A band
+          in the flow, so it never covers the content or the composer. */}
+      <CallMiniBar />
       {/* The demo's standing banner, the seed's honest state, the model-key
           invitation and the expired takeover. Renders nothing at all unless the
           SERVER said this is a demo deployment (branding-store.demoMode). */}

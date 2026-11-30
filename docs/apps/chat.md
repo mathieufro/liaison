@@ -90,6 +90,34 @@ A routine can post its runs in a conversation: your chat with your personal agen
 
 The summary and the approval posts count as unread for the members, with the usual notification. That includes the routine's owner in their own chat with their agent. The **is running** line never counts as unread.
 
+## Call from a conversation
+
+When calls are on for your workspace, a conversation with at least one other person shows **Call** in its header. A conversation with only an agent, or a routine's run, has none.
+
+- With one other person, **Call** rings them on every device they are signed in on. They see who is calling with **Answer** and **Decline**. A ring nobody answers leaves a **Missed call from** line in the conversation, a declined one says the person **declined the call**.
+- In a group, **Call** starts the call without ringing anyone. The others see **Call in progress**, who is in it, and **Join** above the messages. To ring some of them, open **More call options** (the arrow beside **Call**), tick them and click **Call and ring**. Or click **Ring…** in the call.
+
+During the call, the conversation shows the call under its header: a tile for each person, **Mute**, **Turn camera on**, **Share screen** and **Leave call**. Calls start with audio only. **Transcribing** shows while the call is transcribed. Turning **Transcription** off stops it for everyone, for the rest of the call. If you are in the call on another device too, the older one says **Transcribing on your other device**.
+
+In the desktop app, a ring also shows as a system notification with **Answer** and **Decline**; it goes away when the call is answered on another device, declined, hung up or no longer ringing. The first call asks macOS for the microphone, and turning the camera on or sharing your screen asks for the camera or for **Screen Recording**. If the desktop app cannot share your screen, **Share screen** is greyed out and says **Share your screen from the web app**.
+
+On a phone, **Call** sits in the conversation's top bar. A task's or an approval's discussion has no **Call**.
+
+You can open other conversations and apps during a call. A bar under the tabs keeps the call's name, its duration, mute and leave, and **Back to call** takes you back to it. When the conversation is open in a chat window at the bottom of the screen, the call shows in that window instead.
+
+### After the call
+
+The conversation keeps a card for the call: how long it lasted and who was in it. While the call runs, it shows who is in it now. If someone turned transcription off, it says **Transcribed until** and the time.
+
+What was said is for the people who were in the call only. Everyone else in the conversation reads **Summary visible to the people in the call**. If you were in it, the card shows:
+
+- the summary, with **Show more** for the whole of it;
+- suggested follow-ups. Nothing is created until you click one. A task asks for its **Project**, the last one you used first, then **Create task**. An email opens a draft in your mailbox, ready to edit and send. A follow-up made once opens its task from then on;
+- **Share summary in thread**, which posts the summary as your own message, for everyone in the conversation;
+- **Transcript**, which opens the whole transcript in a tab, with each person's words and when they were said. A guest's words are marked **Guest**.
+
+A call with transcription off from the start has no summary and no transcript.
+
 ## Organise conversations
 
 From a conversation's header menu you can:

@@ -632,6 +632,31 @@ describe("WebSocketManager", () => {
     })
   })
 
+  // A call's events (modules/calls) are thread-scoped: a member of the call's
+  // thread receives them, anyone else in the org does not (S1-S3, R1-H6).
+  describe("call events", () => {
+    it("reach the thread's members only", async () => {
+      const member = { send: mock(() => {}), readyState: 1 } as any
+      const outsider = { send: mock(() => {}), readyState: 1 } as any
+      manager.addConnection("member", member, ["kernel:threads:read"], "org-1")
+      manager.addConnection("outsider", outsider, ["kernel:threads:read"], "org-1")
+      manager.setThreadMembership(member, new Set(["call-thread"]))
+      manager.setThreadMembership(outsider, new Set(["other-thread"]))
+      for (const action of ["started", "updated", "ended"]) {
+        await manager.broadcast({
+          app: "kernel",
+          entity: "call",
+          action,
+          entityId: "call-1",
+          orgId: "org-1",
+          data: { callId: "call-1", threadId: "call-thread", status: "active" },
+        })
+      }
+      expect(member.send).toHaveBeenCalledTimes(3)
+      expect(outsider.send).not.toHaveBeenCalled()
+    })
+  })
+
   // THE WITHHELD BLOCK IS THE REQUESTER'S ALONE, live as well as stored. The
   // end of turn copy of an agent reply carries it so the card draws when the
   // turn lands rather than on the next open; the room gets the same event, so

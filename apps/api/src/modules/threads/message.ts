@@ -3,7 +3,7 @@ import { agentSpeakerName, maskWithNote, PERSONAL_AGENT_DISPLAY_NAME } from "@li
 import { and, sql as drizzleSql, eq, inArray, isNull } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import { HTTPException } from "hono/http-exception"
-import type { RlsClient, RlsTx } from "~/db"
+import type { PrivilegedDb, RlsClient, RlsTx } from "~/db"
 import { extractRows } from "~/db"
 import { withPrivilegedDb } from "~/db/privileged"
 import {
@@ -2020,7 +2020,9 @@ export async function postAgentAutoAddSystemMessage(
  * the room is open reaches it live rather than only on the next reload.
  */
 export async function postThreadSystemMessage(
-  db: RlsClient,
+  // A request's own RLS handle, or the privileged handle of a writer with no
+  // user (a call's ring expiry, its end by the media server).
+  db: RlsClient | PrivilegedDb,
   params: {
     orgId: string
     threadId: string
@@ -2111,6 +2113,67 @@ export async function postThreadSystemMessage(
     },
   })
   return { id: msg.id, content, createdAt: msg.createdAt }
+}
+
+/**
+ * Rewrite a system line in place (a call card whose call moved on: ringing,
+ * active, ended, its duration and who was in it). Only `system` rows of the
+ * thread are touched; the row's metadata is replaced, its content too when
+ * given. Emits `message:update` with the row's visibility facts, so open rooms
+ * follow it live. Returns false when no such line exists.
+ */
+export async function updateThreadSystemMessage(
+  db: RlsClient | PrivilegedDb,
+  params: {
+    orgId: string
+    threadId: string
+    messageId: string
+    actorUserId: string
+    metadata: Record<string, unknown>
+    content?: string
+  },
+): Promise<boolean> {
+  const content = params.content === undefined ? undefined : maskWithNote(params.content).text
+  const [row] = await db
+    .update(messages)
+    .set({ metadata: params.metadata, ...(content === undefined ? {} : { content }) })
+    .where(
+      and(
+        eq(messages.id, params.messageId),
+        eq(messages.threadId, params.threadId),
+        eq(messages.orgId, params.orgId),
+        eq(messages.authorType, "system"),
+      ),
+    )
+    .returning({
+      content: messages.content,
+      requiredScopes: messages.requiredScopes,
+      disclosureList: messages.disclosureList,
+      replyRootId: messages.replyRootId,
+    })
+  if (!row) return false
+  await db.queueEvent({
+    app: "kernel",
+    entity: "message",
+    action: "update",
+    entityId: params.messageId,
+    orgId: params.orgId,
+    actorId: params.actorUserId,
+    actorType: "system",
+    data: {
+      id: params.messageId,
+      threadId: params.threadId,
+      content: row.content,
+      metadata: params.metadata,
+      replyRootId: row.replyRootId ?? null,
+      alsoInChannel: false,
+      ...messageVisibilityFacts({
+        requiredScopes: row.requiredScopes,
+        disclosureList: row.disclosureList,
+      }),
+    },
+  })
+  return true
 }
 
 /**

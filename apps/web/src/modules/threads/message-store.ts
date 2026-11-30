@@ -82,6 +82,11 @@ export interface MessageMetadata {
   askId?: string
   type?:
     | "compaction_summary"
+    /** A call's card (calls service `cardMetadata`; the card itself is T2.4). */
+    | "call"
+    /** A ring nobody answered, or one the callee declined: a muted line. */
+    | "call_missed"
+    | "call_declined"
     | "approval-created"
     | "approval-decision"
     | "approval-error"

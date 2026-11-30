@@ -1,0 +1,7 @@
+{
+  "privileged": {
+    "modules/calls/service.ts": "Calls: every write to the calls tables is privileged (0365: request sessions only read them) because most writers have no user (ring expiry, the stale sweep, the media server's webhook). Each entry point re-checks the caller's thread membership and active status before writing; it writes the call, its participants and rings, the call card and missed/declined lines, and call events.",
+    "modules/calls/settings.ts": "Calls settings: reads and merges the org's own settings.calls (enabled, transcriptionDefault); the PATCH route is kernel:org:admin.",
+    "modules/calls/reconcile.ts": "Calls sweeps: a cross-org read of live calls (skipping moving orgs) to end calls nobody is in and calls whose media room the server lost; the end itself goes through the service per org."
+  }
+}

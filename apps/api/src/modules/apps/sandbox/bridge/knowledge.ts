@@ -521,9 +521,24 @@ export function createKnowledgeMethods(ctx: BridgeContext): Record<string, any> 
           },
         },
       )
+      const searchHits = result.hits as Array<{
+        source?: string
+        type?: string
+        sourceEntityId?: string
+      }>
       if (
-        (result.hits as Array<{ source?: string; type?: string }>).some(
+        searchHits.some(
           (h) => (h.source !== undefined && h.source !== "knowledge") || h.type === "source_link",
+        )
+      ) {
+        await taintTurnForExternalText()
+      } else if (
+        // A call document's snippet can quote a guest's words (outside text, D22).
+        await (await import("~/modules/calls/outside-text")).callDocumentsWithGuests(
+          orgId,
+          searchHits.flatMap((h) =>
+            h.source === "knowledge" && h.sourceEntityId ? [h.sourceEntityId] : [],
+          ),
         )
       ) {
         await taintTurnForExternalText()
@@ -595,6 +610,10 @@ export function createKnowledgeMethods(ctx: BridgeContext): Record<string, any> 
             })
           }
         }
+        // A call document holds a guest's words (fenced in its body) when the call had one:
+        // outside text, so the turn is marked like any outside read (D22, R1-S7).
+        const { callDocumentsWithGuests } = await import("~/modules/calls/outside-text")
+        if (await callDocumentsWithGuests(orgId, [row.id])) await taintTurnForExternalText()
         return JSON.stringify({ status: "available", document: row })
       }
       if (params.source && params.sourceEntityId) {

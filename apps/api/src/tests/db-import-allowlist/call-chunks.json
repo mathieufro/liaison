@@ -1,0 +1,5 @@
+{
+  "privileged": {
+    "modules/calls/chunks.ts": "Call chunks: call_chunks has no request-role write policy (0365), so the chunk route writes on the privileged pool after checking, in the session's org, that the caller joined the call, is still an active member of its thread and posts from their newest identity (D32); the transcription worker and the minute re-enqueue sweep write only rows of the org named by the row they were handed (the sweep's cross-org read skips moving orgs)."
+  }
+}

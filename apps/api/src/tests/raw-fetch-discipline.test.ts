@@ -130,6 +130,10 @@ describe("raw fetch discipline", () => {
     // internal URL comes from this cell's own instance registry (a private
     // address by design), never from the request, and the body is signed.
     "modules/apps/workers/bridge-forward.ts",
+    // The media server's readiness probe (GET / on LIVEKIT_API_URL): an operator
+    // deployment endpoint that usually sits on a private address beside the
+    // server, which the SSRF-safe helper refuses; no org or user input reaches it.
+    "modules/calls/livekit.ts",
     // APNs and FCM. `fetch` under Bun speaks HTTP/2, which APNs REQUIRES; the
     // pinned-host helper dials undici's fetch by resolved IP, which drops to
     // HTTP/1.1 and would break push outright. Fixed provider hosts, URLs built

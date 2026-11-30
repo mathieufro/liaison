@@ -3,9 +3,12 @@
 <plist version="1.0">
 <dict>
     <!-- Merged by Tauri into the Info.plist it generates (bundle and dev
-         binary). macOS shows this text when dictation first asks for the
-         microphone; without it the request is refused. -->
+         binary). macOS shows these texts when dictation or a call first asks
+         for the microphone or the camera; without them the request is
+         refused. English only: the app ships no localized InfoPlist.strings. -->
     <key>NSMicrophoneUsageDescription</key>
-    <string>Liaison uses the microphone only while you dictate a message, to turn your speech into text.</string>
+    <string>Liaison uses the microphone while you dictate a message, to turn your speech into text, and while you are in a call.</string>
+    <key>NSCameraUsageDescription</key>
+    <string>Liaison uses the camera only while you turn on your video in a call.</string>
 </dict>
 </plist>

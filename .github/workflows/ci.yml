@@ -453,8 +453,8 @@ jobs:
         run: |
           [ -d "${ANDROID_HOME:-}" ] || { echo "::error::ANDROID_HOME is not set on this image"; exit 1; }
           echo "ANDROID_HOME=$ANDROID_HOME"
-      - name: Core JVM tests, Android unit tests, screenshot goldens, lint, debug build
-        run: apps/native/gradlew -p apps/native core:jvmTest android:testDebugUnitTest android:verifyRoborazziDebug android:lintDebug android:assembleDebug
+      - name: Core JVM tests, Android and call engine unit tests, screenshot goldens, lint, debug build
+        run: apps/native/gradlew -p apps/native core:jvmTest android:testDebugUnitTest android:verifyRoborazziDebug android:lintDebug android:assembleDebug calls:testDebugUnitTest calls:lintDebug
       - name: Keep the test and lint reports
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -575,6 +575,15 @@ jobs:
             CODE_SIGNING_REQUIRED=YES \
             CODE_SIGNING_ALLOWED=YES \
             DEVELOPMENT_TEAM=""
+      # The call engine's SwiftPM package (apps/native/ios/Packages/LiaisonCalls):
+      # its Foundation-only core and the reference API run on the Mac itself,
+      # with the pinned Xcode's toolchain selected above.
+      - name: Call engine package tests
+        run: |
+          set -euo pipefail
+          swift test \
+            --package-path apps/native/ios/Packages/LiaisonCalls \
+            --scratch-path "$RUNNER_TEMP/liaison-calls-build"
       - name: Keep the test results
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

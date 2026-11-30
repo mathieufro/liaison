@@ -165,4 +165,57 @@ describe("native:contract output", () => {
     expect(schemas.NativePushApns["x-liaison-push"]).toBe("apns")
     expect(schemas.NativePushApns.properties.aps.required).toContain("category")
   })
+
+  test("lists every success status of a route that answers several, the usual one first", () => {
+    const doc = JSON.parse(rendered)
+    const start = doc.paths["/api/threads/{threadId}/calls"].post
+    expect(Object.keys(start.responses)).toEqual(["200", "201", "default"])
+    expect(start.responses["201"]).toEqual(start.responses["200"])
+  })
+
+  test("declares path parameters, request headers and a raw upload body", () => {
+    const doc = JSON.parse(rendered)
+    const apply = doc.paths["/api/calls/{id}/followups/{n}/apply"].post
+    expect(apply.parameters.map((p: { name: string; in: string }) => `${p.in}:${p.name}`)).toEqual([
+      "path:id",
+      "path:n",
+    ])
+    expect(apply.parameters[1].schema.type).toBe("integer")
+    const chunk = doc.paths["/api/calls/{id}/chunks"].post
+    const headers = chunk.parameters.filter((p: { in: string }) => p.in === "header")
+    expect(headers.map((p: { name: string }) => p.name)).toContain("x-call-seq")
+    expect(headers.find((p: { name: string }) => p.name === "x-call-final").required).toBe(false)
+    expect(headers.find((p: { name: string }) => p.name === "x-call-device").required).toBe(true)
+    expect(Object.keys(chunk.requestBody.content).sort()).toEqual(["audio/mp4", "audio/webm"])
+    expect(chunk.requestBody.content["audio/webm"].schema.format).toBe("binary")
+    // A static path has no parameters at all.
+    expect(doc.paths["/api/users/me"].get.parameters).toBeUndefined()
+  })
+  test("a route that declares no headers, path parameters or raw body renders as before them", () => {
+    const doc = JSON.parse(rendered)
+    const plain = contracts.filter(
+      (c) =>
+        !c.headers &&
+        !c.pathParams &&
+        (c.requestBody === undefined || "_zod" in (c.requestBody as object)),
+    )
+    // Every route of the native apps' first slice (auth, threads, agent, approvals, files, push).
+    expect(plain.length).toBeGreaterThanOrEqual(30)
+    for (const c of plain) {
+      const op = doc.paths[c.path.replace(/:([A-Za-z0-9_]+)/g, "{$1}")][c.method.toLowerCase()]
+      expect(op.parameters).toBeUndefined()
+      if (op.requestBody) expect(Object.keys(op.requestBody.content)).toEqual(["application/json"])
+      // Declaring the new fields adds parameters and nothing else.
+      const typed = renderNativeContract(list, [
+        { ...c, headers: z.object({ "x-probe": z.string() }) },
+      ])
+      const typedOp =
+        JSON.parse(typed).paths[c.path.replace(/:([A-Za-z0-9_]+)/g, "{$1}")][c.method.toLowerCase()]
+      const { parameters, ...rest } = typedOp
+      expect(parameters).toEqual([
+        { in: "header", name: "x-probe", required: true, schema: { type: "string" } },
+      ])
+      expect(rest).toEqual(op)
+    }
+  })
 })

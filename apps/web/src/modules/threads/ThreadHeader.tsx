@@ -21,6 +21,7 @@ import { type Component, createMemo, createSignal, For, onCleanup, Show } from "
 import { searchMentions } from "~/lib/mention-service"
 import { ambiguousNameKeys, foldName } from "~/lib/name-collision"
 import { rovingFocus } from "~/lib/roving-focus"
+import { CallButton } from "~/modules/calls/CallButton"
 import { tNow, useI18n } from "~/modules/i18n/i18n-context"
 import { useApi } from "~/modules/shell/ApiContext"
 import { copyLink, entityRoute } from "~/modules/shell/entity-link"
@@ -61,6 +62,8 @@ interface ThreadHeaderProps {
   isArchived: boolean
   /** `kernel.threads.type`, so a titled agent DM is not mistaken for a channel. */
   threadType?: string
+  /** A hidden anchor thread: no Call button (calls R1-P9). */
+  threadHidden?: boolean
   /** A35: whether this channel is public (any member can find and join it). */
   discoverable: boolean
   /** The conversation read outside text (`threads.tainted`): the globe shows beside the name. */
@@ -426,6 +429,14 @@ const ThreadHeader: Component<ThreadHeaderProps> = (props) => {
           RuntimeControl renders nothing at all, so this header is byte
           identical to what it was before the desktop UI moved in.
         */}
+        {/* Call (spec C4): renders nothing where this thread cannot call. */}
+        <CallButton
+          threadId={props.threadId}
+          threadType={props.threadType}
+          threadHidden={props.threadHidden}
+          participants={displayParticipants()}
+          currentUserId={props.currentUserId}
+        />
         <ThreadRuntimeSlot
           threadId={props.threadId}
           title={props.title}

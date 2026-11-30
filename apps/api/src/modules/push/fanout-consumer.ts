@@ -316,7 +316,15 @@ export async function loadTokens(
         app: pushTokens.app,
       })
       .from(pushTokens)
-      .where(and(eq(pushTokens.orgId, orgId), inArray(pushTokens.userId, userIds))),
+      .where(
+        and(
+          eq(pushTokens.orgId, orgId),
+          inArray(pushTokens.userId, userIds),
+          // A VoIP token only ever carries a ring (sendRing, D20): APNs stops
+          // delivering to an app that gets a VoIP push without a call.
+          eq(pushTokens.kind, "alert"),
+        ),
+      ),
   )
 }
 

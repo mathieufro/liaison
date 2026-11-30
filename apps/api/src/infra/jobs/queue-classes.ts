@@ -176,6 +176,18 @@ export const KERNEL_JOBS: Readonly<Record<string, KernelJobSpec>> = {
   // demo-reap is not: behind a busy box's per-org fan-outs the refill sat in
   // the queue for minutes while signups drained the pool.
   "demo-pool-refill": { queueClass: "cron" },
+  // Calls (modules/calls/jobs.ts): a ring's 45 s deadline, and the minute sweep
+  // that ends calls nobody is in. Short timers: never YIELD.
+  "call-ring-expiry": { queueClass: "cron" },
+  "calls-stale-sweep": { queueClass: "cron" },
+  // The minute sweep that re-enqueues call chunks whose transcription job was lost.
+  "call-chunks-sweep": { queueClass: "cron" },
+  // After a call (modules/calls/finalise.ts): the finaliser (re-armed while it
+  // waits for final chunks), the end + 5 min orphan sweep of the call's
+  // objects, and the minute sweep that finalises calls a lost job left.
+  "call-finalise": { queueClass: "cron" },
+  "call-orphan-sweep": { queueClass: "cron" },
+  "calls-finalise-sweep": { queueClass: "cron" },
 
   // agent: LLM loops. A sub-run or a re-invocation has a user waiting on it.
   "agent-subrun": { queueClass: "agent" },
@@ -203,6 +215,8 @@ export const KERNEL_JOBS: Readonly<Record<string, KernelJobSpec>> = {
   "files-delete-object": { queueClass: "media" },
   "files-link-ingest": { queueClass: "media" },
   "files-media-analysis": { queueClass: "media", priority: 5 },
+  // One call chunk to text (modules/calls/chunks.ts), its object deleted after.
+  "call-chunk-transcribe": { queueClass: "media" },
 
   // bulk: background volume. The live search flusher has its own queue
   // (`app-search-index`); these are the per-entity names it superseded, which

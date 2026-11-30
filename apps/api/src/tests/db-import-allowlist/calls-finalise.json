@@ -1,0 +1,6 @@
+{
+  "privileged": {
+    "modules/calls/finalise.ts": "Calls finaliser: runs from the call-finalise / call-orphan-sweep jobs (org and call from the job payload the call's end enqueued) and the minute sweep (a cross-org read of ended, unfinalised calls, skipping moving orgs). It writes only that org's call: the call document with its per-member grants (org_access none, author_reads false), call_summaries, nulled call_chunks text, the thread_references link and the call card. The participant-removal subscriber revokes that user's grants on that thread's call documents, org and thread from the durable event.",
+    "modules/calls/content.ts": "Call content: the summary and the transcript are read through the caller's own RLS (call_summaries is call members only); the privileged pool only says why a read came back empty (thread member or not) in the session's org, resolves the transcript's speaker names for that call after the RLS read proved the caller a call member, and records a clicked follow-up's claim and task on that call's call_summaries row after the RLS read proved the caller a call member."
+  }
+}

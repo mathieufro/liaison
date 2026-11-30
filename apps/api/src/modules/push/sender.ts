@@ -81,6 +81,11 @@ function serverOrigin(raw: string): string {
   }
 }
 
+/** The server a push (a notification or a ring) names: the injected one, else this server's own. */
+function pushServer(deps: { server?: string }): string {
+  return serverOrigin(deps.server ?? env.BASE_URL)
+}
+
 // ---------------------------------------------------------------------------
 // Credentials, read from the environment BY NAME.
 // ---------------------------------------------------------------------------
@@ -583,6 +588,7 @@ async function postApns(
       method: "POST",
       headers: {
         authorization: `bearer ${apnsProviderToken(credentials, nowMs)}`,
+        // The defaults of a notification; a ring overrides both (voip, `.voip` topic).
         "apns-topic": credentials.bundleId,
         "apns-push-type": "alert",
         ...headers,
@@ -618,7 +624,7 @@ export async function sendPush(
   const transport = deps.transport ?? new FetchPushTransport()
   const credentials = deps.credentials ?? resolvePushCredentials()
   const nowMs = deps.now ? deps.now() : Date.now()
-  const server = serverOrigin(deps.server ?? env.BASE_URL)
+  const server = pushServer(deps)
 
   if (token.platform === "ios") {
     if (!credentials.apns) {
@@ -632,24 +638,135 @@ export async function sendPush(
     noticeOnce(`push disabled: ${FCM_ENV_NAMES.join(", ")}`, deps.onDisabled)
     return { kind: "disabled" }
   }
-  const accessToken = await fcmAccessToken(credentials.fcm, transport, nowMs)
+  return postFcm(
+    credentials.fcm,
+    transport,
+    nowMs,
+    isNativePushApp(token.app)
+      ? fcmNativeBody(token.token, payload, server)
+      : fcmBody(token.token, payload, server, alertLabelOf(token, payload)),
+  )
+}
+
+/** One FCM v1 send. Every FCM send goes through it. */
+async function postFcm(
+  credentials: FcmCredentials,
+  transport: PushTransport,
+  nowMs: number,
+  body: string,
+): Promise<PushSendResult> {
+  const accessToken = await fcmAccessToken(credentials, transport, nowMs)
   if (!accessToken) return { kind: "transient", detail: "fcm oauth exchange failed" }
   const response = await transport.request({
-    url: `https://fcm.googleapis.com/v1/projects/${credentials.fcm.projectId}/messages:send`,
+    url: `https://fcm.googleapis.com/v1/projects/${credentials.projectId}/messages:send`,
     method: "POST",
     headers: {
       authorization: `Bearer ${accessToken}`,
       "content-type": "application/json",
     },
-    body: isNativePushApp(token.app)
-      ? fcmNativeBody(token.token, payload, server)
-      : fcmBody(token.token, payload, server, alertLabelOf(token, payload)),
+    body,
   })
   const result = classifyFcmResponse(response)
   return {
     ...result,
     hosts: [{ status: response.status, ...(result.detail ? { reason: result.detail } : {}) }],
   }
+}
+
+// ---------------------------------------------------------------------------
+// The ring (D20).
+// ---------------------------------------------------------------------------
+
+/** What a ring push carries: enough for the phone to show the call before it connects. */
+export interface RingPush {
+  callId: string
+  threadId: string
+  callerName: string
+  /** The ring's deadline (`call_rings.expires_at`). */
+  expiresAt: Date
+}
+
+/** FCM keeps a ring this long for an offline phone: a ring's whole life. */
+export const RING_FCM_TTL = "45s"
+
+function ringData(ring: RingPush, server: string): Record<string, string> {
+  return {
+    type: "call_ring",
+    callId: ring.callId,
+    threadId: ring.threadId,
+    callerName: ring.callerName,
+    expiresAt: ring.expiresAt.toISOString(),
+    server,
+  }
+}
+
+/**
+ * A PushKit payload. `aps` is empty: a VoIP push is never a banner, the app
+ * reports it to CallKit, which is the ringing screen.
+ */
+export function apnsRingBody(ring: RingPush, server: string): string {
+  return JSON.stringify({ aps: {}, ...ringData(ring, server) })
+}
+
+/**
+ * Data only: no `notification` block, so Android hands the message to the
+ * app's own handler (which shows the full-screen call) instead of drawing a
+ * notification itself. HIGH priority wakes a dozing phone; the ttl drops a
+ * ring the phone could only receive after it ended.
+ */
+export function fcmRingBody(token: string, ring: RingPush, server: string): string {
+  return JSON.stringify({
+    message: {
+      token,
+      data: ringData(ring, server),
+      android: { priority: "HIGH", ttl: RING_FCM_TTL },
+    },
+  })
+}
+
+/**
+ * A ring, to one device token: an iOS PushKit (VoIP) token or an Android
+ * token. There is no cancel push: Apple stops delivering VoIP pushes to an app
+ * that receives one without reporting a call, so a cancel travels as a WS frame
+ * and through the phone's ring poll (D18). A ring past its deadline is not sent.
+ */
+export async function sendRingPush(
+  token: PushTokenRow,
+  ring: RingPush,
+  deps: SendPushDeps = {},
+): Promise<PushSendResult> {
+  const transport = deps.transport ?? new FetchPushTransport()
+  const credentials = deps.credentials ?? resolvePushCredentials()
+  const nowMs = deps.now ? deps.now() : Date.now()
+  const server = pushServer(deps)
+  if (ring.expiresAt.getTime() <= nowMs) return { kind: "permanent", detail: "ring expired" }
+
+  if (token.platform === "ios") {
+    if (!credentials.apns) {
+      noticeOnce(`push disabled: ${APNS_ENV_NAMES.join(", ")}`, deps.onDisabled)
+      return { kind: "disabled" }
+    }
+    return postApns(
+      token,
+      credentials.apns,
+      transport,
+      nowMs,
+      {
+        "apns-push-type": "voip",
+        "apns-topic": `${credentials.apns.bundleId}.voip`,
+        "apns-priority": "10",
+        // Seconds since the epoch: APNs stops trying once the ring is over.
+        "apns-expiration": String(Math.floor(ring.expiresAt.getTime() / 1000)),
+      },
+      apnsRingBody(ring, server),
+    )
+  }
+
+  if (!credentials.fcm) {
+    noticeOnce(`push disabled: ${FCM_ENV_NAMES.join(", ")}`, deps.onDisabled)
+    return { kind: "disabled" }
+  }
+  return postFcm(credentials.fcm, transport, nowMs, fcmRingBody(token.token, ring, server))
 }
 
 /**

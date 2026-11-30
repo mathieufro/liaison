@@ -56,6 +56,21 @@ object Routes {
     val sendBugReportDraft = RouteSpec("sendBugReportDraft", "POST", "/api/bug-reports/drafts/{draftId}/send", RouteAuth.BEARER, listOf(200))
     val previewBugReportForward = RouteSpec("previewBugReportForward", "POST", "/api/bug-reports/forward-preview", RouteAuth.BEARER, listOf(200))
     val getBugReportForwarding = RouteSpec("getBugReportForwarding", "GET", "/api/bug-reports/forwarding", RouteAuth.BEARER, listOf(200))
+    val leaveCallByBeacon = RouteSpec("leaveCallByBeacon", "POST", "/api/call-beacon/leave", RouteAuth.NONE, listOf(200))
+    val getCallsCapability = RouteSpec("getCallsCapability", "GET", "/api/calls/capability", RouteAuth.BEARER, listOf(200))
+    val getCall = RouteSpec("getCall", "GET", "/api/calls/{id}", RouteAuth.BEARER, listOf(200))
+    val stopCallTranscription = RouteSpec("stopCallTranscription", "PATCH", "/api/calls/{id}", RouteAuth.BEARER, listOf(200))
+    val uploadCallChunk = RouteSpec("uploadCallChunk", "POST", "/api/calls/{id}/chunks", RouteAuth.BEARER, listOf(200, 201))
+    val declineCall = RouteSpec("declineCall", "POST", "/api/calls/{id}/decline", RouteAuth.BEARER, listOf(200))
+    val endCall = RouteSpec("endCall", "POST", "/api/calls/{id}/end", RouteAuth.BEARER, listOf(200))
+    val applyCallFollowup = RouteSpec("applyCallFollowup", "POST", "/api/calls/{id}/followups/{n}/apply", RouteAuth.BEARER, listOf(200, 201))
+    val joinCall = RouteSpec("joinCall", "POST", "/api/calls/{id}/join", RouteAuth.BEARER, listOf(200))
+    val leaveCall = RouteSpec("leaveCall", "POST", "/api/calls/{id}/leave", RouteAuth.BEARER, listOf(200))
+    val getMyCallRing = RouteSpec("getMyCallRing", "GET", "/api/calls/{id}/ring", RouteAuth.BEARER, listOf(200))
+    val ringCallMembers = RouteSpec("ringCallMembers", "POST", "/api/calls/{id}/ring", RouteAuth.BEARER, listOf(200))
+    val getCallSummary = RouteSpec("getCallSummary", "GET", "/api/calls/{id}/summary", RouteAuth.BEARER, listOf(200))
+    val shareCallSummary = RouteSpec("shareCallSummary", "POST", "/api/calls/{id}/summary/share", RouteAuth.BEARER, listOf(201))
+    val getCallTranscript = RouteSpec("getCallTranscript", "GET", "/api/calls/{id}/transcript", RouteAuth.BEARER, listOf(200))
     val getClientPolicy = RouteSpec("getClientPolicy", "GET", "/api/client-policy", RouteAuth.NONE, listOf(200))
     val confirmFileUpload = RouteSpec("confirmFileUpload", "POST", "/api/files/confirm", RouteAuth.BEARER, listOf(200))
     val createUploadSession = RouteSpec("createUploadSession", "POST", "/api/files/upload-sessions", RouteAuth.BEARER, listOf(200))
@@ -80,11 +95,14 @@ object Routes {
     val authorizeSecretRequest = RouteSpec("authorizeSecretRequest", "POST", "/api/secret-requests/{id}/authorize", RouteAuth.BEARER, listOf(200))
     val cancelSecretRequest = RouteSpec("cancelSecretRequest", "POST", "/api/secret-requests/{id}/cancel", RouteAuth.BEARER, listOf(200))
     val completeSecretRequest = RouteSpec("completeSecretRequest", "POST", "/api/secret-requests/{id}/complete", RouteAuth.BEARER, listOf(200))
+    val getCallSettings = RouteSpec("getCallSettings", "GET", "/api/settings/calls", RouteAuth.BEARER, listOf(200))
+    val updateCallSettings = RouteSpec("updateCallSettings", "PATCH", "/api/settings/calls", RouteAuth.BEARER, listOf(200))
     val listThreads = RouteSpec("listThreads", "GET", "/api/threads", RouteAuth.BEARER, listOf(200))
     val createThread = RouteSpec("createThread", "POST", "/api/threads", RouteAuth.BEARER, listOf(200))
     val createAgentDm = RouteSpec("createAgentDm", "POST", "/api/threads/dm", RouteAuth.BEARER, listOf(200, 201))
     val getThreadsUnreadCount = RouteSpec("getThreadsUnreadCount", "GET", "/api/threads/unread-count", RouteAuth.BEARER, listOf(200))
     val getThread = RouteSpec("getThread", "GET", "/api/threads/{threadId}", RouteAuth.BEARER, listOf(200))
+    val startCall = RouteSpec("startCall", "POST", "/api/threads/{threadId}/calls", RouteAuth.BEARER, listOf(200, 201))
     val listThreadMessages = RouteSpec("listThreadMessages", "GET", "/api/threads/{threadId}/messages", RouteAuth.BEARER, listOf(200))
     val postThreadMessage = RouteSpec("postThreadMessage", "POST", "/api/threads/{threadId}/messages", RouteAuth.BEARER, listOf(200))
     val deleteThreadMessage = RouteSpec("deleteThreadMessage", "DELETE", "/api/threads/{threadId}/messages/{messageId}", RouteAuth.BEARER, listOf(200))
@@ -128,6 +146,21 @@ object Routes {
         sendBugReportDraft,
         previewBugReportForward,
         getBugReportForwarding,
+        leaveCallByBeacon,
+        getCallsCapability,
+        getCall,
+        stopCallTranscription,
+        uploadCallChunk,
+        declineCall,
+        endCall,
+        applyCallFollowup,
+        joinCall,
+        leaveCall,
+        getMyCallRing,
+        ringCallMembers,
+        getCallSummary,
+        shareCallSummary,
+        getCallTranscript,
         getClientPolicy,
         confirmFileUpload,
         createUploadSession,
@@ -152,11 +185,14 @@ object Routes {
         authorizeSecretRequest,
         cancelSecretRequest,
         completeSecretRequest,
+        getCallSettings,
+        updateCallSettings,
         listThreads,
         createThread,
         createAgentDm,
         getThreadsUnreadCount,
         getThread,
+        startCall,
         listThreadMessages,
         postThreadMessage,
         deleteThreadMessage,

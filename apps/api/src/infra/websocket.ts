@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
+
+import type { WsCallRingCancelFrame, WsCallRingFrame, WsNotifyActionFrame } from "@liaison/shared"
 import type Redis from "ioredis"
 import { INSTANCE_ID } from "~/infra/instance-id"
 import { onDeadInstance, onInstanceRecovered } from "~/infra/instance-registry"
@@ -115,6 +117,10 @@ const THREAD_SCOPED_ENTITIES = new Set([
   // side scope gate (websocket.ts `hasAccess`) rejects `kernel:sub_run` for
   // anyone holding only `kernel:threads:read`.
   "sub_run",
+  // A call in a thread (modules/calls): `call:started|updated|ended` carry
+  // `data.threadId` and reach the thread's members only. They carry who and
+  // when, never a summary (D16).
+  "call",
 ])
 
 // Org-wide entities visible to all authenticated users (no scope check needed).
@@ -387,9 +393,24 @@ export interface NodeImportRequestFrame {
   requestId: string
 }
 
+/**
+ * A call ringing for this user (modules/calls, D18): sent to EVERY presence
+ * entry of the person rung (browser tabs, desktop app, phone app awake), never
+ * through `selectNotifyTargets`, which picks one browser. The shapes are the
+ * realtime contract's (packages/shared/src/realtime/ws-frames.ts).
+ */
+export type CallRingFrame = WsCallRingFrame
+/** The ring stopped: answered on another device, declined, the caller hung up, or it expired. */
+export type CallRingCancelFrame = WsCallRingCancelFrame
+/** A desktop notification with action buttons: today a ring's Answer / Decline. */
+export type NotifyActionFrame = WsNotifyActionFrame
+
 /** Every connection-addressed frame the presence registry carries. */
 export type ConnectionFrame =
   | NotifyFrame
+  | CallRingFrame
+  | CallRingCancelFrame
+  | NotifyActionFrame
   | NodeJobOfferFrame
   | NodeSessionCommandFrame
   | NodeSessionFullOutputFrame

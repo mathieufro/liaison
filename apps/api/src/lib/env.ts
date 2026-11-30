@@ -1076,6 +1076,16 @@ export const envSchema = z
     VAPID_PUBLIC_KEY: z.string().optional(),
     VAPID_PRIVATE_KEY: z.string().optional(),
     VAPID_SUBJECT: z.string().optional(),
+    // Calls in chat threads (modules/calls) through a LiveKit media server.
+    // All optional: without the URL, key and secret the calls capability is
+    // false and no call button shows. LIVEKIT_URL is where this server reaches
+    // LiveKit's API (http://host.docker.internal:7880 beside the compose stack);
+    // LIVEKIT_PUBLIC_URL is the signalling URL browsers and phones connect to
+    // (wss://rtc.<domain>), defaulting to LIVEKIT_URL.
+    LIVEKIT_URL: z.string().url().optional(),
+    LIVEKIT_PUBLIC_URL: z.string().url().optional(),
+    LIVEKIT_API_KEY: z.string().min(1).optional(),
+    LIVEKIT_API_SECRET: z.string().min(1).optional(),
     // How a new personal mailbox is encrypted at rest when its owner has not
     // chosen. `managed`: encrypted with a per-mailbox key the server holds, so
     // the owner and the owner's agent read it with no mailbox password.

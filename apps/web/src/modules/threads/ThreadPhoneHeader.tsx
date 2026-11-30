@@ -23,6 +23,7 @@ import {
 } from "lucide-solid"
 import { type Component, createMemo, createSignal, onCleanup, Show } from "solid-js"
 import { hasScope, userFromToken } from "~/modules/auth/auth-store"
+import { CallButton } from "~/modules/calls/CallButton"
 import { useI18n } from "~/modules/i18n/i18n-context"
 import { useApi } from "~/modules/shell/ApiContext"
 import { closeTab, makeTabId } from "~/modules/shell/tab-store"
@@ -324,6 +325,16 @@ const ThreadPhoneHeader: Component<ThreadPhoneHeaderProps> = (props) => {
       {/* Where this conversation's turns run (P4 N-D T6, S24): on the phone it
           is My node or Liaison, offered only to a person with an enabled node;
           the slot renders nothing otherwise. */}
+      {/* Call (spec C4): the phone has no desktop header, so the bar carries
+          it; renders nothing where this thread cannot call. */}
+      <CallButton
+        threadId={threadId()}
+        threadType={thread()?.type}
+        threadHidden={thread()?.hiddenFromList === true}
+        participants={thread()?.participants ?? []}
+        currentUserId={currentUserId()}
+        phone
+      />
       <ThreadRuntimeSlot
         threadId={threadId()}
         title={thread()?.title ?? null}

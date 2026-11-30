@@ -1,12 +1,21 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
-// VOICE DICTATION, THE SERVER HALF (S2, S3, S8, S10).
+// THE VOICE LAYER: SPEECH TO TEXT FOR DICTATION AND CALLS (S2, S3, S8, S10).
 //
-// One recording (or one client-cut segment of one, at most 45 s) arrives as its
-// raw bytes. It is transcribed in memory by the org's transcription model and,
-// when asked, cleaned up by the wand's dictation mode. The audio is never
-// written anywhere: not to object storage, not to a log line (the logger only
-// ever sees the org, the model and the error), not to the usage row.
+// Dictation (`transcribe`): one recording (or one client-cut segment of one,
+// at most 45 s) arrives as its raw bytes. It is transcribed in memory by the
+// org's transcription model and, when asked, cleaned up by the wand's
+// dictation mode. A dictation's audio is never written anywhere: not to object
+// storage, not to a log line (the logger only ever sees the org, the model and
+// the error), not to the usage row.
+//
+// Calls (`transcribeChunk`): one participant's ~30 s chunk of their own
+// microphone. Unlike dictation, a call chunk IS stored: it sits in object
+// storage from its upload until a background worker has transcribed it, and is
+// deleted then. This file only ever sees its bytes in memory; it never logs
+// them and the usage row holds its seconds, not its audio. A chunk runs on one
+// model (no hedge: nobody is waiting on it), and only in a container the
+// model is known to accept (CHUNK_CONTAINERS).
 //
 // The order is the money order. Model and key first (a visitor org on a demo
 // box without a key of its own gets 503 with nothing sent upstream), then the
@@ -24,6 +33,7 @@ import {
   DICTATION_SEGMENT_SECONDS,
   dictationErrorCodeSchema,
   OUT_OF_CREDITS_CODE,
+  transcribeAudioTypeOf,
 } from "@liaison/shared"
 import { generateText } from "ai"
 import { rootLogger } from "~/lib/logger"
@@ -34,6 +44,11 @@ import {
   registerBoxKeyModel,
 } from "~/modules/agent/providers/openrouter"
 import { resolveSideCallModel } from "~/modules/agent/providers/side-call-model"
+import {
+  cleanDictation,
+  DICTATION_CLEAN_TIMEOUT_MS,
+  type DictationCleanup,
+} from "~/modules/assist/proofread-service"
 import { PaymentRequiredError } from "~/modules/cloud/suspension"
 import {
   type DemoReservation,
@@ -59,11 +74,6 @@ import {
 } from "~/modules/demo/demo-spend-ceiling"
 import { type ServerTParams, serverT } from "~/modules/i18n/server-i18n"
 import { containerDurationSeconds, maximumSecondsOf, minimumSecondsOf } from "./audio-duration"
-import {
-  cleanDictation,
-  DICTATION_CLEAN_TIMEOUT_MS,
-  type DictationCleanup,
-} from "./proofread-service"
 import {
   resolveTranscriptionPlan,
   TRANSCRIPTION_MODELS,
@@ -100,6 +110,42 @@ export const DICTATION_REQUEST_MAX_SECONDS = DICTATION_SEGMENT_SECONDS + 15
  * A 60 s take at 128 kbit/s (about 960 KB of Opus, bounded at 1,280 s) fits.
  */
 export const VISITOR_TRANSCRIPTION_MAX_RESERVED_SECONDS = 2_400
+
+/** What a transcription is for: a person's dictation, or a call participant's chunk. */
+export type TranscriptionPurpose = "dictation" | "call"
+
+/** The longest call chunk accepted, in seconds, read off its container (D21). */
+export const CALL_CHUNK_MAX_SECONDS = 45
+
+/** The containers a call chunk may come in (D21): WebM/Opus, and MP4 (Safari, desktop, iOS). */
+export const CALL_CHUNK_AUDIO_TYPES = ["audio/webm", "audio/mp4"] as const
+export type CallChunkAudioType = (typeof CALL_CHUNK_AUDIO_TYPES)[number]
+
+function isCallChunkAudioType(t: TranscribeAudioType): t is CallChunkAudioType {
+  return (CALL_CHUNK_AUDIO_TYPES as readonly string[]).includes(t)
+}
+
+/**
+ * What each transcription model takes, per call chunk container, and how it is
+ * named on the wire: OpenRouter's `input_audio.format`, or the media type of
+ * Gemini's file part (Gemini lists `audio/m4a`, not `audio/mp4`). A model, or a
+ * container, absent here is never sent a chunk: the chunk fails with the
+ * reason instead (a provider that needs WAV gets an entry once the server
+ * converts). Dictation keeps sending what it always has.
+ */
+export const CHUNK_CONTAINERS: Readonly<
+  Record<string, Readonly<Partial<Record<CallChunkAudioType, string>>>>
+> = Object.freeze({
+  "openrouter/openai/whisper-large-v3-turbo": { "audio/webm": "webm", "audio/mp4": "m4a" },
+  "openrouter/qwen/qwen3-asr-1.7b": { "audio/webm": "webm", "audio/mp4": "m4a" },
+  "openrouter/qwen/qwen3-asr-0.6b": { "audio/webm": "webm", "audio/mp4": "m4a" },
+  "gemini-flash-lite-latest": { "audio/webm": "audio/webm", "audio/mp4": "audio/m4a" },
+})
+
+/** The wire name of `contentType` for this model's chunks, or null when it does not take it. */
+export function chunkWireFormat(modelKey: string, contentType: CallChunkAudioType): string | null {
+  return CHUNK_CONTAINERS[modelKey]?.[contentType] ?? null
+}
 
 /** What the clean-up leaves of the request budget for the response itself. */
 const CLEAN_DEADLINE_MARGIN_MS = 2_000
@@ -227,6 +273,11 @@ interface ProviderCall {
   apiKey: string
   audio: Uint8Array
   contentType: TranscribeAudioType
+  /**
+   * How the container is named on the wire, when the caller looked it up
+   * (CHUNK_CONTAINERS, call chunks); absent, the dictation mapping applies.
+   */
+  wireFormat?: string
   language?: string
   signal: AbortSignal
 }
@@ -322,7 +373,7 @@ async function callOpenRouter(call: ProviderCall): Promise<ProviderTranscript> {
         model: call.model.upstreamId,
         input_audio: {
           data: Buffer.from(call.audio).toString("base64"),
-          format: OPENROUTER_AUDIO_FORMAT[call.contentType],
+          format: call.wireFormat ?? OPENROUTER_AUDIO_FORMAT[call.contentType],
         },
         ...(call.language ? { language: call.language } : {}),
         // Speech to text takes no parameters to require: only the retention rule.
@@ -380,7 +431,7 @@ async function callGemini(call: ProviderCall): Promise<ProviderTranscript> {
               "Transcribe this recording verbatim, in the language spoken. " +
               "Return only the transcript, nothing else.",
           },
-          { type: "file", data: call.audio, mediaType: call.contentType },
+          { type: "file", data: call.audio, mediaType: call.wireFormat ?? call.contentType },
         ],
       },
     ],
@@ -470,33 +521,68 @@ function graceDelay(ms: number, stop: AbortSignal): Promise<void> {
   })
 }
 
-export async function transcribe(
-  input: {
-    orgId: string
-    userId: string
-    audio: Uint8Array
-    contentType: TranscribeAudioType
-    language?: string
-    clean: boolean
-    signal: AbortSignal
-    /** When the request's budget runs out (epoch ms); defaults to its full budget from now. */
-    deadline?: number
-  },
-  deps: TranscribeDeps = defaultTranscribeDeps,
-): Promise<TranscribeResponse> {
-  const { orgId, userId } = input
-  const deadline = input.deadline ?? Date.now() + TRANSCRIBE_REQUEST_TIMEOUT_MS
+/** A call chunk's container the org's transcription model does not take: nothing was sent or spent. */
+class ChunkContainerUnsupportedError extends Error {
+  constructor(
+    readonly modelKey: string,
+    readonly contentType: TranscribeAudioType,
+  ) {
+    super(`transcription model ${modelKey} does not take ${contentType} chunks`)
+    this.name = "ChunkContainerUnsupportedError"
+  }
+}
+
+/** One transcription, whatever it is for: what the shared path below needs. */
+interface TranscriptionRun {
+  orgId: string
+  /** The person metered; null for a call guest (metered to the org, inviter recorded). */
+  userId: string | null
+  /** A guest's inviter, recorded on the usage row. */
+  inviterUserId?: string
+  audio: Uint8Array
+  contentType: TranscribeAudioType
+  language?: string
+  purpose: TranscriptionPurpose
+  /** The longest one request may be, in seconds (read off the container, then the provider's answer). */
+  maxSeconds: number
+  /**
+   * The wire name of the container for a model, or null when that model does
+   * not take it (refused before anything is spent). Absent: every model is
+   * sent the dictation mapping.
+   */
+  wireFormatOf?: (model: TranscriptionModel) => string | null
+  signal: AbortSignal
+}
+
+/** What the shared path returns: the chosen call, and the length the container declared. */
+interface TranscriptionOutcome {
+  model: TranscriptionModel
+  transcript: ProviderTranscript
+  declaredSeconds: number | null
+}
+
+/**
+ * The money path every transcription takes: bounds, model and key, spend gate,
+ * demo reservation, the call (hedged for dictation only), the meter. Throws a
+ * TranscribeError for a refusal or a failure; returns the winning transcript
+ * otherwise (its text may be empty: the caller decides what that means).
+ */
+async function runTranscription(
+  input: TranscriptionRun,
+  deps: TranscribeDeps,
+): Promise<TranscriptionOutcome> {
+  const { orgId, userId, maxSeconds } = input
 
   // 0. The length, read off the container before anything is spent (SK4): one
   //    request is one client segment. A file whose container says nothing is
   //    bounded by its bytes at the highest plausible bitrate.
   const declared = containerDurationSeconds(input.audio, input.contentType)
   const atLeast = declared ?? minimumSecondsOf(input.audio.byteLength)
-  if (atLeast > DICTATION_REQUEST_MAX_SECONDS) {
-    throw new TranscribeError("too_large", { seconds: DICTATION_REQUEST_MAX_SECONDS })
+  if (atLeast > maxSeconds) {
+    throw new TranscribeError("too_large", { seconds: maxSeconds })
   }
   /** The length to meter at when the provider reports neither seconds nor cost. */
-  const boundedSeconds = declared ?? DICTATION_REQUEST_MAX_SECONDS
+  const boundedSeconds = declared ?? maxSeconds
 
   // 1. Model and key. No model: say which (a demo visitor org needs its own key).
   const plan = await deps.resolvePlan(orgId)
@@ -542,7 +628,7 @@ export async function transcribe(
     maximumSecondsOf(input.audio.byteLength, input.contentType),
   )
   if (visitorBoxKey && visitorSeconds > VISITOR_TRANSCRIPTION_MAX_RESERVED_SECONDS) {
-    throw new TranscribeError("too_large", { seconds: DICTATION_REQUEST_MAX_SECONDS })
+    throw new TranscribeError("too_large", { seconds: maxSeconds })
   }
   const reservations = new Map<TranscriptionModel, DemoReservation>()
   const reserveStep = spend.reserveVisitorStep ?? reserveVisitorStep
@@ -558,6 +644,9 @@ export async function transcribe(
   //    below logs them.
   const attempts: Attempt[] = []
   const start = async (model: TranscriptionModel): Promise<boolean> => {
+    // A container this model does not take is never sent blind (nor paid for).
+    const wireFormat = input.wireFormatOf ? input.wireFormatOf(model) : undefined
+    if (wireFormat === null) throw new ChunkContainerUnsupportedError(model.key, input.contentType)
     let apiKey = key.key
     if (visitorBoxKey) {
       try {
@@ -601,7 +690,7 @@ export async function transcribe(
     }
     if (key.source === "liaison" && !visitorBoxKey) {
       await spend.recordReservedDemoSideSpend(orgId, {
-        label: "dictation-transcription",
+        label: `${input.purpose}-transcription`,
         tokens: TRANSCRIPTION_TOKEN_EQUIVALENT,
       })
     }
@@ -619,6 +708,7 @@ export async function transcribe(
         apiKey,
         audio: input.audio,
         contentType: input.contentType,
+        ...(wireFormat !== undefined ? { wireFormat } : {}),
         ...(input.language ? { language: input.language } : {}),
         signal: AbortSignal.any([input.signal, abort.signal]),
       })
@@ -649,7 +739,11 @@ export async function transcribe(
   // PRIMARY_GRACE_MS of its start; past that, or once it failed (whatever the
   // failure), the first transcript there is, normally the 0.6B's, already done.
   // Not for a demo visitor on the box key: the hedge would double its spend.
-  if (plan.hedge && !visitorBoxKey && !input.signal.aborted) await start(plan.hedge)
+  // Not for a call chunk: a background worker waits on it, nobody is, so the
+  // second paid request would buy nothing.
+  if (plan.hedge && input.purpose !== "call" && !visitorBoxKey && !input.signal.aborted) {
+    await start(plan.hedge)
+  }
 
   let winner: Chosen | null = null
   if (attempts.length > 1) {
@@ -681,6 +775,11 @@ export async function transcribe(
   // A managed cell bills the dictation once, at the pushed per-minute credit
   // price for what the winner heard; a hedge's second call is ours.
   const dictated = winner?.transcript.seconds ?? winner?.transcript.heardSeconds ?? boundedSeconds
+  /** What every usage row of this transcription carries: its purpose, and a guest's inviter. */
+  const usageTags = {
+    purpose: input.purpose,
+    ...(input.inviterUserId ? { inviterUserId: input.inviterUserId } : {}),
+  }
   const unitOf = (attempt: Attempt) => ({
     item: "dictationMinute" as const,
     quantity: attempt === winner?.attempt ? dictated / 60 : 0,
@@ -733,7 +832,13 @@ export async function transcribe(
           outputTokens: 0,
           fixedCostUsd: heard * attempt.model.pricePerSecondUsd,
           unit: unitOf(attempt),
-          metadata: { kind: "transcription", seconds: heard, estimated: true, hedgeLoser: true },
+          metadata: {
+            kind: "transcription",
+            ...usageTags,
+            seconds: heard,
+            estimated: true,
+            hedgeLoser: true,
+          },
           description: `transcription (cut off), about ${Math.round(heard)} s`,
           keySource: key.source,
           userId,
@@ -770,7 +875,12 @@ export async function transcribe(
             ? { fixedCostUsd: outcome.transcript.estimatedCostUsd }
             : { fixedCostUsd: boundedSeconds * attempt.model.pricePerSecondUsd }),
         unit: unitOf(attempt),
-        metadata: { kind: "transcription", seconds, ...(reported ? {} : { estimated: true }) },
+        metadata: {
+          kind: "transcription",
+          ...usageTags,
+          seconds,
+          ...(reported ? {} : { estimated: true }),
+        },
         description: seconds !== null ? `transcription, ${seconds} s` : "transcription",
         keySource: key.source,
         userId,
@@ -792,13 +902,42 @@ export async function transcribe(
       status: err instanceof UpstreamError ? err.httpStatus : 0,
     })
   }
-  const model = winner.attempt.model
-  const transcript = winner.transcript
-  const seconds = transcript.seconds
-
-  if (seconds !== null && seconds > DICTATION_REQUEST_MAX_SECONDS) {
-    throw new TranscribeError("too_large", { seconds: DICTATION_REQUEST_MAX_SECONDS })
+  if (winner.transcript.seconds !== null && winner.transcript.seconds > maxSeconds) {
+    throw new TranscribeError("too_large", { seconds: maxSeconds })
   }
+  return { model: winner.attempt.model, transcript: winner.transcript, declaredSeconds: declared }
+}
+
+export async function transcribe(
+  input: {
+    orgId: string
+    userId: string
+    audio: Uint8Array
+    contentType: TranscribeAudioType
+    language?: string
+    clean: boolean
+    signal: AbortSignal
+    /** When the request's budget runs out (epoch ms); defaults to its full budget from now. */
+    deadline?: number
+  },
+  deps: TranscribeDeps = defaultTranscribeDeps,
+): Promise<TranscribeResponse> {
+  const { orgId, userId } = input
+  const deadline = input.deadline ?? Date.now() + TRANSCRIBE_REQUEST_TIMEOUT_MS
+  const { model, transcript } = await runTranscription(
+    {
+      orgId,
+      userId,
+      audio: input.audio,
+      contentType: input.contentType,
+      ...(input.language ? { language: input.language } : {}),
+      purpose: "dictation",
+      maxSeconds: DICTATION_REQUEST_MAX_SECONDS,
+      signal: input.signal,
+    },
+    deps,
+  )
+  const seconds = transcript.seconds
   const raw = transcript.text.trim()
   if (raw === "") throw new TranscribeError("empty_audio")
 
@@ -826,6 +965,93 @@ export async function transcribe(
     cleanModel: cleaned.cleanModel,
     durationSeconds: seconds,
     ...(cleaned.cleanError ? { cleanError: true as const } : {}),
+  }
+}
+
+/** One call chunk's outcome: its text (empty for silence), or why it was not sent. */
+export type ChunkTranscript =
+  | {
+      status: "transcribed"
+      text: string
+      /** The seconds the provider heard, else the container's own length, else null. */
+      seconds: number | null
+      model: string
+    }
+  | { status: "failed"; reason: "model_container_unsupported"; detail: string }
+  /** A demo visitor's transcription reservation is spent: the call stops being transcribed. */
+  | { status: "failed"; reason: "reservation_exhausted"; detail: DictationErrorCode }
+
+/**
+ * The demo refusals that mean a visitor's transcription is spent for good (as
+ * opposed to busy or rate limited, which pass): the caller switches the call's
+ * transcription off instead of retrying (spec C2). No cap is raised.
+ */
+const RESERVATION_EXHAUSTED_CODES = new Set<DictationErrorCode>([
+  "demo_budget_exhausted",
+  "demo_box_exhausted",
+  "demo_network_exhausted",
+])
+
+/**
+ * Transcribe one call participant's chunk (D3, D21, D22). One model, no hedge
+ * for a call; only `audio/webm` and `audio/mp4` (anything else is a 415
+ * `unsupported_format`), at most CALL_CHUNK_MAX_SECONDS, and only in a
+ * container the org's model takes (else `failed`, nothing sent or spent). A
+ * guest's chunk meters to the org with no user and the inviter recorded. A
+ * demo visitor's chunks on the box key take the same visitor reservation as
+ * their dictation: once it is spent the result is `failed` with
+ * `reservation_exhausted` (the caller switches transcription off for the
+ * call). Other refusals and upstream failures throw a TranscribeError, as
+ * dictation's do.
+ */
+export async function transcribeChunk(
+  input: {
+    orgId: string
+    userId: string | null
+    inviterUserId?: string
+    audio: Uint8Array
+    /** The chunk's media type, as uploaded (parameters such as `;codecs=opus` allowed). */
+    contentType: string
+    language?: string
+    purpose?: TranscriptionPurpose
+    signal?: AbortSignal
+  },
+  deps: TranscribeDeps = defaultTranscribeDeps,
+): Promise<ChunkTranscript> {
+  const contentType = transcribeAudioTypeOf(input.contentType)
+  if (!contentType || !isCallChunkAudioType(contentType)) {
+    throw new TranscribeError("unsupported_format")
+  }
+  try {
+    const { model, transcript, declaredSeconds } = await runTranscription(
+      {
+        orgId: input.orgId,
+        userId: input.userId,
+        ...(input.inviterUserId ? { inviterUserId: input.inviterUserId } : {}),
+        audio: input.audio,
+        contentType,
+        ...(input.language ? { language: input.language } : {}),
+        purpose: input.purpose ?? "call",
+        maxSeconds: CALL_CHUNK_MAX_SECONDS,
+        wireFormatOf: (m) => chunkWireFormat(m.key, contentType),
+        signal: input.signal ?? AbortSignal.timeout(TRANSCRIBE_REQUEST_TIMEOUT_MS),
+      },
+      deps,
+    )
+    return {
+      status: "transcribed",
+      text: transcript.text.trim(),
+      seconds: transcript.seconds ?? declaredSeconds ?? transcript.heardSeconds ?? null,
+      model: model.key,
+    }
+  } catch (err) {
+    if (err instanceof ChunkContainerUnsupportedError) {
+      return { status: "failed", reason: "model_container_unsupported", detail: err.message }
+    }
+    if (err instanceof TranscribeError && RESERVATION_EXHAUSTED_CODES.has(err.code)) {
+      return { status: "failed", reason: "reservation_exhausted", detail: err.code }
+    }
+    throw err
   }
 }
 

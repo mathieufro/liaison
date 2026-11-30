@@ -146,6 +146,10 @@ const JWT_SECRET_USES: Record<string, string> = {
     "credential cache version (Redis cache key): recomputed on the target, nothing persisted",
   "apps/tickets/self-send-marker.ts":
     "marker on mail the org sent: the post-move history sync starts at the freeze's historyId after a full drain, so mail sent before the move is not re-read",
+  "modules/calls/service.ts":
+    "call leave tokens (the page-close beacon's body): at most 12 h, nothing persisted; one minted before the move fails 401 and LiveKit's participant_left marks the person out instead",
+  "modules/calls/routes.ts": "the leave beacon's token check: as above",
+  "modules/calls/tokens.ts": "a comment: the leave token's key is derived from it",
   "modules/auth/setup-token.ts": "first-run setup token of the instance: not an org's",
   "cli/agent/ask.ts": "a token the CLI mints for itself on this instance",
   "seed/tiers/minimal.ts": "seed tokens on this instance",

@@ -130,6 +130,9 @@ const DENY_ALL_LEDGERS = new Set<string>([
   // public routes before any org is known, so privileged pool only (modules/buyer-invoices).
   "kernel.buyer_invoice_keys",
   "kernel.buyer_invoice_links",
+  // The media server's webhook deliveries seen, by event id (migration 0365): written by
+  // POST /webhooks/livekit before any org or user is known, privileged pool only.
+  "kernel.call_webhook_events",
   // The moves an org took part in, per instance (migration 0270): privileged
   // pool only, never read by a person.
   "kernel.org_transfer_ledger",

@@ -39,6 +39,7 @@
     "cron-parser": "^5.10.1",
     "dompurify": "^3.4.17",
     "flexsearch": "0.8.212",
+    "livekit-client": "^2.25.0",
     "lucide-solid": "^1.49.0",
     "marked": "^18.0.14",
     "pino": "^10.3.1",

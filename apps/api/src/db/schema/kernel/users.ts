@@ -40,9 +40,11 @@ export const users = kernel.table(
     status: userStatusEnum("status").notNull().default("active"),
     settings: jsonb("settings").$type<Record<string, unknown>>().notNull().default({}),
     invitedBy: uuid("invited_by"),
-    // `member` or `external` (someone from a client's company, who signs in to the
-    // portal). It never changes for a user (trigger users_type_immutable), and a
-    // restrictive policy hides external rows under liaison_rls (users_members_only).
+    // `member`, `external` (someone from a client's company, who signs in to the
+    // portal) or `system` (a per-org placeholder author that is no person, 0366,
+    // modules/users/system-user.ts). It never changes for a user (trigger
+    // users_type_immutable), and a restrictive policy hides external rows under
+    // liaison_rls (users_members_only).
     userType: text("user_type").notNull().default("member"),
     // The client company of an external user, set exactly when user_type is external.
     // FK users_company_fk -> kernel.companies ON DELETE RESTRICT (0293).

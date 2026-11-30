@@ -38,14 +38,16 @@ object DeletePushTokenRequestPlatformSerializer : EnumFallbackSerializer<DeleteP
 @Serializable
 data class RegisterPushTokenData(
     val id: String,
-    val receiptCredential: String,
+    val receiptCredential: String? = null,
 )
 
 @Serializable
 data class RegisterPushTokenRequest(
     val app: RegisterPushTokenRequestApp? = null,
     val environment: RegisterPushTokenRequestEnvironment? = null,
+    val kind: RegisterPushTokenRequestKind? = null,
     val multiServer: Boolean? = null,
+    val pairedTokenId: String? = null,
     val platform: DeletePushTokenRequestPlatform,
     val token: String,
 )
@@ -76,6 +78,20 @@ object RegisterPushTokenRequestEnvironmentSerializer : EnumFallbackSerializer<Re
     RegisterPushTokenRequestEnvironment.entries.toTypedArray(),
     { it.wire },
     RegisterPushTokenRequestEnvironment.UNKNOWN,
+)
+
+@Serializable(with = RegisterPushTokenRequestKindSerializer::class)
+enum class RegisterPushTokenRequestKind(val wire: String) {
+    @SerialName("alert") ALERT("alert"),
+    @SerialName("voip") VOIP("voip"),
+    UNKNOWN(""),
+}
+
+object RegisterPushTokenRequestKindSerializer : EnumFallbackSerializer<RegisterPushTokenRequestKind>(
+    "sh.liaison.core.contract.RegisterPushTokenRequestKind",
+    RegisterPushTokenRequestKind.entries.toTypedArray(),
+    { it.wire },
+    RegisterPushTokenRequestKind.UNKNOWN,
 )
 
 typealias RegisterPushTokenResponse = Envelope<RegisterPushTokenData>

@@ -316,6 +316,49 @@ export const wsNotifyFrameSchema = z.looseObject({
   tag: z.string().optional(),
 })
 
+/** Why a ring stopped: answered on another device, declined, the caller hung up, or it expired. */
+export const CALL_RING_CANCEL_REASONS = ["answered", "declined", "cancelled", "expired"] as const
+
+/**
+ * A call ringing for this person: sent to every connection of the person rung
+ * (browser tabs, desktop app, a phone app in the foreground). `inCallId` is the
+ * callee's own live call when they are already in one.
+ */
+export const wsCallRingFrameSchema = z.looseObject({
+  type: z.literal("call_ring"),
+  callId: z.string().min(1),
+  threadId: z.string().min(1),
+  callerId: z.string().min(1),
+  callerName: z.string(),
+  /** The ring's deadline, epoch milliseconds. */
+  expiresAt: z.number().int().nonnegative(),
+  inCallId: z.string().nullable(),
+})
+export type WsCallRingFrame = z.infer<typeof wsCallRingFrameSchema>
+
+/** The ring stopped on every device of the person rung. */
+export const wsCallRingCancelFrameSchema = z.looseObject({
+  type: z.literal("call_ring_cancel"),
+  callId: z.string().min(1),
+  reason: z.enum(CALL_RING_CANCEL_REASONS),
+})
+export type WsCallRingCancelFrame = z.infer<typeof wsCallRingCancelFrameSchema>
+
+/**
+ * A desktop notification with action buttons (desktop app connections only):
+ * a ring's Answer / Decline. The app posts the chosen action back.
+ */
+export const wsNotifyActionFrameSchema = z.looseObject({
+  type: z.literal("notify_action"),
+  notifyId: z.string().min(1),
+  title: z.string(),
+  body: z.string(),
+  route: z.string(),
+  actions: z.array(z.looseObject({ id: z.enum(["answer", "decline"]) })),
+  callId: z.string().min(1),
+})
+export type WsNotifyActionFrame = z.infer<typeof wsNotifyActionFrameSchema>
+
 /** Desktop app node frames: never sent to a mobile connection. */
 const nodeFrames = [
   z.looseObject({ type: z.literal("node_job_offer"), jobId: z.string(), agentId: z.string() }),
@@ -336,6 +379,9 @@ export const wsServerFrameSchema = z.discriminatedUnion("type", [
   wsSyncFrameSchema,
   wsVisibilityInvalidateFrameSchema,
   wsNotifyFrameSchema,
+  wsCallRingFrameSchema,
+  wsCallRingCancelFrameSchema,
+  wsNotifyActionFrameSchema,
   ...nodeFrames,
 ])
 export type WsServerFrame = z.infer<typeof wsServerFrameSchema>
@@ -370,4 +416,7 @@ export const WS_CONTRACT_SCHEMAS = {
   WsClientFrame: { direction: "client-to-server", schema: wsClientFrameSchema },
   WsServerFrame: { direction: "server-to-client", schema: wsServerFrameSchema },
   WsAgentStreamEvent: { direction: "server-to-client", schema: agentStreamEventPayloadSchema },
+  WsCallRingFrame: { direction: "server-to-client", schema: wsCallRingFrameSchema },
+  WsCallRingCancelFrame: { direction: "server-to-client", schema: wsCallRingCancelFrameSchema },
+  WsNotifyActionFrame: { direction: "server-to-client", schema: wsNotifyActionFrameSchema },
 } as const

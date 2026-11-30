@@ -21,6 +21,7 @@ import type { SeedContext } from "~/seed/context"
 import { seedBaseAgent, upsertRoleAgent } from "~/seed/factories/agent/agents"
 import { seedOrgSkills } from "~/seed/factories/agent/skills"
 import { seedOrgBillingState } from "~/seed/factories/billing/billing"
+import { seedFinishedCall } from "~/seed/factories/calls/rows"
 import { actorFor } from "~/seed/factories/people/actors"
 import { resolveContacts } from "~/seed/factories/people/contacts"
 import {
@@ -542,6 +543,38 @@ export const SEED_FACTORIES: Record<string, SeedRouteFactory> = {
         participantIds: a.participantUserIds.filter((id) => id !== a.userId),
       }),
     }),
+  ),
+
+  /**
+   * A call of the thread that ended `startedAgoMin - durationMin` minutes ago and was finalised,
+   * as the finaliser leaves it: its members joined and gone, and their summary row (summary,
+   * follow-ups, transcript lines). The first member started it. Its id.
+   */
+  "calls.finished": factory(
+    zod.object({
+      threadId: uuid,
+      memberIds: zod.array(uuid).min(1),
+      startedAgoMin: zod.number().int().positive(),
+      durationMin: zod.number().int().positive().default(20),
+      summary: zod.unknown(),
+      followups: zod.array(zod.unknown()).default([]),
+      transcript: zod.array(zod.unknown()).default([]),
+    }),
+    async (ctx, a) => {
+      const startedAt = new Date(Date.now() - a.startedAgoMin * 60_000)
+      return {
+        callId: await seedFinishedCall({
+          orgId: ctx.orgId,
+          threadId: a.threadId,
+          memberIds: a.memberIds,
+          startedAt,
+          endedAt: new Date(startedAt.getTime() + a.durationMin * 60_000),
+          summary: a.summary ?? null,
+          followups: a.followups,
+          transcript: a.transcript,
+        }),
+      }
+    },
   ),
 
   /** A new agent conversation the person starts; its id. */

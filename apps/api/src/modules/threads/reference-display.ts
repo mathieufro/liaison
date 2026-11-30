@@ -5,6 +5,7 @@ import { withPrivilegedDb } from "~/db/privileged"
 import {
   agents,
   appDrafts,
+  calls,
   clientActions,
   dashboards,
   dashboardTables,
@@ -413,6 +414,25 @@ async function loadKnownEntityLabelAndSnippet(
       return {
         label: row.title,
         snippet: `[Entity: kernel:app-builder, id: ${entityId}] { title: "${row.title}" }`,
+      }
+    }
+    if (app === "kernel" && entityType === "call-transcript") {
+      // A call has no name of its own: it is named by its conversation, read under the same
+      // visibility (a thread member reads the call row; the transcript itself stays members-only).
+      const [row] = await tx
+        .select({
+          title: drizzleSql<
+            string | null
+          >`(SELECT COALESCE(${threads.title}, '#' || ${threads.handle}) FROM ${threads} WHERE ${threads.id} = ${calls.threadId})`,
+        })
+        .from(calls)
+        .where(and(eq(calls.id, entityId), eq(calls.orgId, orgId)))
+        .limit(1)
+      if (!row) return null
+      const label = row.title ?? "Call"
+      return {
+        label,
+        snippet: `[Entity: kernel:call-transcript, id: ${entityId}] { call in: "${label}" }`,
       }
     }
     if (app === "kernel" && entityType === "client_action") {

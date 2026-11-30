@@ -31,6 +31,8 @@
 // Nothing here throws into the page: a refused, missing or broken command
 // costs the notification and answers false, "default" or null.
 import type {
+  DesktopCallAction,
+  DesktopCallNotification,
   DesktopNotification,
   DesktopNotificationPermission,
 } from "@liaison/web/lib/desktop-shell-contract"
@@ -48,6 +50,11 @@ export const SWITCH_EVENT = "liaison://notification-switch"
 export const OS_PERMISSION_COMMAND = "notification_os_permission"
 export const REQUEST_PERMISSION_COMMAND = "request_notification_os_permission"
 export const PERMISSION_EVENT = "liaison://notification-permission"
+/** A ring with Answer / Decline buttons (calls, S19). */
+export const CALL_NOTIFY_COMMAND = "raise_call_notification"
+export const CALL_WITHDRAW_COMMAND = "withdraw_call_notification"
+export const TAKE_ACTION_COMMAND = "take_notification_action"
+export const ACTION_EVENT = "liaison://notification-action"
 /** The global src-tauri/src/notification_device.rs publishes (DEVICE_ID_GLOBAL). */
 export const DEVICE_ID_GLOBAL = "__LIAISON_NOTIFICATION_DEVICE_ID__"
 
@@ -63,6 +70,75 @@ export async function raiseNotification(notification: DesktopNotification): Prom
     return shown === true
   } catch {
     return false
+  }
+}
+
+/**
+ * A RING (calls, S19): the shell raises it with Answer and Decline buttons on
+ * a bundled macOS app (plain elsewhere). True when it was shown. Never throws.
+ */
+export async function raiseCallNotification(ring: DesktopCallNotification): Promise<boolean> {
+  try {
+    const shown = await invoke<boolean>(CALL_NOTIFY_COMMAND, {
+      title: ring.title,
+      body: ring.body,
+      callId: ring.callId,
+      route: ring.route ?? null,
+      answerLabel: ring.answerLabel ?? null,
+      declineLabel: ring.declineLabel ?? null,
+    })
+    return shown === true
+  } catch {
+    return false
+  }
+}
+
+/** Takes a ring down (it stopped). Never throws. */
+export async function withdrawCallNotification(callId: string): Promise<void> {
+  try {
+    await invoke<void>(CALL_WITHDRAW_COMMAND, { callId })
+  } catch {
+    // A shell without the command raised no ring to take down.
+  }
+}
+
+function asCallAction(value: unknown): DesktopCallAction | null {
+  if (!value || typeof value !== "object") return null
+  const { callId, action } = value as Record<string, unknown>
+  if (typeof callId !== "string" || callId.length === 0) return null
+  if (action !== "answer" && action !== "decline") return null
+  return { callId, action }
+}
+
+/**
+ * Calls back with every ring button pressed, once each, including a press
+ * that launched the app before anything listened. Returns the unsubscribe.
+ */
+export function onNotificationAction(listener: (action: DesktopCallAction) => void): () => void {
+  let stopped = false
+  let unlisten: (() => void) | null = null
+  const take = async (): Promise<void> => {
+    try {
+      const action = asCallAction(await invoke<unknown>(TAKE_ACTION_COMMAND))
+      if (!stopped && action) listener(action)
+    } catch {
+      // A shell without the command has nothing to deliver.
+    }
+  }
+  void listen<unknown>(ACTION_EVENT, () => {
+    if (!stopped) void take()
+  })
+    .then((stop) => {
+      if (stopped) stop()
+      else unlisten = stop
+    })
+    .catch(() => undefined)
+    .then(() => {
+      if (!stopped) void take()
+    })
+  return () => {
+    stopped = true
+    unlisten?.()
   }
 }
 

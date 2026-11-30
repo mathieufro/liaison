@@ -1,0 +1,6 @@
+{
+  "privileged": {
+    "modules/calls/webhook.ts": "Calls webhook: the media server's verified events name no org and no user; the room name (the call id) is looked up on the system pool to find the call's org, then every write (the event-id dedupe row, participant joined/left times, the call's end) runs on the privileged pool pinned to that org and that call.",
+    "modules/calls/removal.ts": "Calls removal: a member removed from a thread (the kernel/participant/remove durable event, org from the event) or a withdrawn guest is marked out of that org's live calls of that thread and the call ends when nobody is left; writes only call_participants and the call's end, pinned to the org and call."
+  }
+}

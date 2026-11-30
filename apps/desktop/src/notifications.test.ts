@@ -14,7 +14,10 @@ const { invoke, listen } = vi.hoisted(() => ({
 vi.mock("./tauri", () => ({ invoke, listen }))
 
 import {
+  ACTION_EVENT,
   BADGE_COMMAND,
+  CALL_NOTIFY_COMMAND,
+  CALL_WITHDRAW_COMMAND,
   CLICK_EVENT,
   CLICK_SERVER_COMMAND,
   CLICK_SUPPORT_COMMAND,
@@ -26,18 +29,22 @@ import {
   notificationDeviceId,
   notificationPermission,
   OS_PERMISSION_COMMAND,
+  onNotificationAction,
   onNotificationClick,
   onNotificationPermissionChange,
   onNotificationServerClick,
   PERMISSION_EVENT,
   REQUEST_PERMISSION_COMMAND,
+  raiseCallNotification,
   raiseNotification,
   requestNotificationPermission,
   SWITCH_EVENT,
   setLaunchAtLogin,
   setUnreadBadge,
   storeNotificationCredential,
+  TAKE_ACTION_COMMAND,
   TAKE_CLICK_COMMAND,
+  withdrawCallNotification,
 } from "./notifications"
 
 beforeEach(() => {
@@ -364,5 +371,73 @@ describe("onNotificationClick", () => {
     click.fire()
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(routes).toEqual([])
+  })
+})
+
+describe("a ring (calls, S19)", () => {
+  it("names the shell's own commands and event", () => {
+    expect(CALL_NOTIFY_COMMAND).toBe("raise_call_notification")
+    expect(CALL_WITHDRAW_COMMAND).toBe("withdraw_call_notification")
+    expect(TAKE_ACTION_COMMAND).toBe("take_notification_action")
+    expect(ACTION_EVENT).toBe("liaison://notification-action")
+  })
+
+  it("raises with the call id, route and button labels, and answers the shell's yes", async () => {
+    invoke.mockImplementation(async () => true)
+    const shown = await raiseCallNotification({
+      title: "Ana is calling",
+      body: "Incoming call",
+      callId: "c-1",
+      route: "/threads/t-1",
+      answerLabel: "Answer",
+      declineLabel: "Decline",
+    })
+    expect(shown).toBe(true)
+    expect(invoke).toHaveBeenCalledWith(CALL_NOTIFY_COMMAND, {
+      title: "Ana is calling",
+      body: "Incoming call",
+      callId: "c-1",
+      route: "/threads/t-1",
+      answerLabel: "Answer",
+      declineLabel: "Decline",
+    })
+  })
+
+  it("a refused or missing command costs the ring, never throws", async () => {
+    invoke.mockImplementation(async () => {
+      throw new Error("unknown command")
+    })
+    expect(await raiseCallNotification({ title: "t", body: "b", callId: "c" })).toBe(false)
+    await expect(withdrawCallNotification("c")).resolves.toBeUndefined()
+  })
+
+  it("withdraws by call id", async () => {
+    await withdrawCallNotification("c-1")
+    expect(invoke).toHaveBeenCalledWith(CALL_WITHDRAW_COMMAND, { callId: "c-1" })
+  })
+
+  it("takes a pending press when it starts listening, and on each event; ignores junk", async () => {
+    const fire: { current?: (event: { payload: unknown }) => void } = {}
+    listen.mockImplementation(async (_event, handler) => {
+      fire.current = handler
+      return () => {}
+    })
+    const answers = [
+      { callId: "c-1", action: "answer" },
+      { callId: "c-2", action: "ring" },
+      { callId: "c-3", action: "decline" },
+    ]
+    invoke.mockImplementation(async (command) =>
+      command === TAKE_ACTION_COMMAND ? (answers.shift() ?? null) : undefined,
+    )
+    const heard: unknown[] = []
+    const stop = onNotificationAction((action) => heard.push(action))
+    await vi.waitFor(() => expect(heard).toEqual([{ callId: "c-1", action: "answer" }]))
+    expect(listen).toHaveBeenCalledWith(ACTION_EVENT, expect.any(Function))
+    fire.current?.({ payload: null })
+    fire.current?.({ payload: null })
+    await vi.waitFor(() => expect(heard).toHaveLength(2))
+    expect(heard[1]).toEqual({ callId: "c-3", action: "decline" })
+    stop()
   })
 })

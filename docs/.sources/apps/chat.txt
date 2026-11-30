@@ -1,4 +1,4 @@
-Messages activity bar entry opens chats list -> apps/web/src/framework/bootstrap.ts:1115
+Messages activity bar entry opens chats list -> apps/web/src/framework/bootstrap.ts:1139
 Messages label -> packages/shared/src/i18n/locales/en/kernel.json:1570
 New message button -> apps/web/src/modules/threads/ChatsList.tsx:332
 To field -> apps/web/src/modules/threads/NewMessageDialog.tsx:310
@@ -22,19 +22,19 @@ Enter sends -> apps/web/src/modules/threads/ComposeBar.tsx:201
 Reply in thread -> packages/shared/src/i18n/locales/en/kernel.json:4051
 Quote -> packages/shared/src/i18n/locales/en/kernel.json:4058
 Copy text -> packages/shared/src/i18n/locales/en/kernel.json:2825
-Edit / Delete own messages -> apps/web/src/modules/threads/MessageRow.tsx:471
+Edit / Delete own messages -> apps/web/src/modules/threads/MessageRow.tsx:472
 Followed threads -> packages/shared/src/i18n/locales/en/kernel.json:4063
 Agent chat dispatches every message; @-mention of an agent invokes it -> apps/api/src/modules/threads/posted-message-dispatch.ts:120
-Add participant -> apps/web/src/modules/threads/ThreadHeader.tsx:314
+Add participant -> apps/web/src/modules/threads/ThreadHeader.tsx:316
 Hidden history warning -> packages/shared/src/i18n/locales/en/kernel.json:12
-Pin / Pin for all -> apps/web/src/modules/threads/ThreadHeader.tsx:448
-Mute -> apps/web/src/modules/threads/ThreadHeader.tsx:484
-Archive / Unarchive thread -> apps/web/src/modules/threads/ThreadHeader.tsx:501
+Pin / Pin for all -> apps/web/src/modules/threads/ThreadHeader.tsx:451
+Mute -> apps/web/src/modules/threads/ThreadHeader.tsx:487
+Archive / Unarchive thread -> apps/web/src/modules/threads/ThreadHeader.tsx:504
 Archived threads -> packages/shared/src/i18n/locales/en/kernel.json:492
 The next message by a person or an agent brings an archived thread back, unless the member muted it -> apps/api/src/modules/threads/message.ts:782
-Set topic / Edit description -> apps/web/src/modules/threads/ThreadHeader.tsx:523
+Set topic / Edit description -> apps/web/src/modules/threads/ThreadHeader.tsx:526
 Discoverable and help -> packages/shared/src/i18n/locales/en/kernel.json:1855
-Leave thread -> apps/web/src/modules/threads/ThreadHeader.tsx:745
+Leave thread -> apps/web/src/modules/threads/ThreadHeader.tsx:748
 Search threads... -> packages/shared/src/i18n/locales/en/kernel.json:1764
 kernel:threads:read / write / admin scopes -> apps/api/src/modules/permissions/scope-catalog.ts:24
 threads_list -> apps/api/src/modules/agent/tools/kernel-tools.ts:760
@@ -45,17 +45,17 @@ threads_reply -> apps/api/src/modules/agent/tools/kernel-tools.ts:980
 agents_ask -> apps/api/src/modules/agent/tools/kernel-tools.ts:1023
 agents_invite -> apps/api/src/modules/agent/tools/kernel-tools.ts:1453
 create_pinned_thread, kernel:threads:admin -> apps/api/src/modules/agent/tools/kernel-tools.ts:2216
-Approved action result muted line -> apps/web/src/modules/threads/MessageRow.tsx:873
-Globe beside the conversation name, click to see or clear -> apps/web/src/modules/threads/ThreadHeader.tsx:281
-Setup card in the first admin's agent conversation -> apps/web/src/modules/threads/MessageRow.tsx:808
+Approved action result muted line -> apps/web/src/modules/threads/MessageRow.tsx:874
+Globe beside the conversation name, click to see or clear -> apps/web/src/modules/threads/ThreadHeader.tsx:283
+Setup card in the first admin's agent conversation -> apps/web/src/modules/threads/MessageRow.tsx:809
 Demo link on the setup card -> apps/web/src/modules/threads/SetupKickoffRow.tsx:81
-A computer chat's permission request shows above the message box -> apps/web/src/modules/threads/ThreadView.tsx:848
-Routine run line, finished / did not finish, owner's full-run link -> apps/web/src/modules/threads/MessageRow.tsx:947
+A computer chat's permission request shows above the message box -> apps/web/src/modules/threads/ThreadView.tsx:856
+Routine run line, finished / did not finish, owner's full-run link -> apps/web/src/modules/threads/MessageRow.tsx:959
 Run line settles in place on message update -> apps/web/src/modules/threads/message-store.ts:1920
-Routine approval row drawn as the request's card -> apps/web/src/modules/threads/MessageRow.tsx:371
+Routine approval row drawn as the request's card -> apps/web/src/modules/threads/MessageRow.tsx:372
 Run line labels -> packages/shared/src/i18n/locales/en/kernel.json:2904
 Routine post is unread news to its owner too -> apps/api/src/modules/threads/message.ts:64
-Routine post pops the conversation in the dock -> apps/web/src/framework/bootstrap.ts:173
+Routine post pops the conversation in the dock -> apps/web/src/framework/bootstrap.ts:174
 Running line is never unread -> apps/api/src/modules/threads/status-line-sql.ts:5
 After answering a computer chat's request, a muted line says what was allowed or denied -> apps/web/src/modules/nodes/ThreadNodePermissions.tsx:91
 A computer chat turn's steps show live -> apps/api/src/modules/nodes/turn-live.ts:48
@@ -64,12 +64,12 @@ The web keeps a seat's color for every disc of that agent -> apps/web/src/module
 The chats list draws the agent's stored color -> apps/web/src/modules/threads/ChatsList.tsx:769
 Colors are chosen per org and set under Settings, Color -> packages/shared/src/i18n/locales/en/kernel.json:302
 A message counts as read only in a window the user is looking at (visible and focused; a phone app when visible) -> apps/web/src/modules/threads/reading-focus.ts:17
-A message arriving in the active conversation is read only while the window has the focus -> apps/web/src/framework/bootstrap.ts:835
-An open conversation is read when its window is focused again -> apps/web/src/modules/threads/ThreadView.tsx:373
+A message arriving in the active conversation is read only while the window has the focus -> apps/web/src/framework/bootstrap.ts:859
+An open conversation is read when its window is focused again -> apps/web/src/modules/threads/ThreadView.tsx:376
 Reading clears the unread pill on the reader's other devices -> apps/web/src/modules/threads/read-state-sync.ts:41
-Run line reads Routine name is waiting for an approval while the run waits -> apps/web/src/modules/threads/MessageRow.tsx:979
+Run line reads Routine name is waiting for an approval while the run waits -> apps/web/src/modules/threads/MessageRow.tsx:991
 Waiting line key -> packages/shared/src/i18n/locales/en/kernel.json:2920
-A failed approved action shows as a muted line, not a member's message -> apps/web/src/modules/threads/MessageRow.tsx:977
+A failed approved action shows as a muted line, not a member's message -> apps/web/src/modules/threads/MessageRow.tsx:989
 Failed turn: short line in your language then the error itself -> apps/web/src/modules/threads/MessageList.tsx:423
 Error detail never a stack trace or a key -> packages/shared/src/threads/agent-notice.ts:87
 Message sent again with the same correlationId posted once -> apps/web/src/modules/threads/message-store.ts:1361 ; apps/api/src/modules/threads/routes.ts:885-914
@@ -83,17 +83,42 @@ Open conversation follows the carried-on answer, cut part not repeated -> apps/a
 agents_ask without adding; agents_invite asks a person first -> apps/api/src/modules/agent/tools/kernel-tools.ts:1063-1067 ; apps/api/src/modules/agent/tools/kernel-tools.ts:1493-1521
 Managed payment failed: turn shows the paused line with an Open Billing link -> apps/web/src/modules/threads/MessageList.tsx:726 ; apps/web/src/modules/threads/PaymentRequiredNotice.tsx:19 ; packages/shared/src/i18n/locales/en/cloud-limits.json:16
 Managed payment failed: a refused send says the same -> apps/web/src/modules/threads/thread-send.ts:101
-Personal agent messages signed "<Owner>'s agent" with the Agent badge, older messages and reply authors too; routine posts "Routine name" -> packages/shared/src/agents/personal-agent-name.ts:42 ; apps/api/src/modules/threads/message.ts:389 ; apps/api/src/modules/threads/message.ts:418 ; apps/web/src/modules/threads/agent-name.ts:21 ; packages/shared/src/i18n/locales/en/kernel.json:230 ; apps/web/src/modules/threads/MessageRow.tsx:566
+Personal agent messages signed "<Owner>'s agent" with the Agent badge, older messages and reply authors too; routine posts "Routine name" -> packages/shared/src/agents/personal-agent-name.ts:42 ; apps/api/src/modules/threads/message.ts:389 ; apps/api/src/modules/threads/message.ts:418 ; apps/web/src/modules/threads/agent-name.ts:21 ; packages/shared/src/i18n/locales/en/kernel.json:230 ; apps/web/src/modules/threads/MessageRow.tsx:567
 Agent post some participant cannot see waits for the requester; approving shares it -> apps/api/src/modules/apps/execute-tool.ts:3910 ; apps/api/src/modules/agent/tools/chat-tools.ts:60
 Message stamps never hold a grant wildcard -> apps/api/src/modules/threads/message.ts:496
 desktop app icon counts unread direct messages and mentions only -> apps/web/src/modules/threads/direct-unread-count.ts:31
 A task's discussion opened as a conversation shows the task and Open task -> apps/web/src/modules/threads/ThreadAnchorHeader.tsx:14
 Open task -> packages/shared/src/i18n/locales/en/kernel.json:6280
 AI service stops answering mid-turn: the step is tried again, then the reply says it stopped responding, say "continue" -> apps/api/src/modules/agent/runtime/agent-service.ts:3748 ; packages/shared/src/threads/agent-notice.ts:64
-Notify me of every message switch in the channel menu -> apps/web/src/modules/threads/ThreadHeader.tsx:600
+Notify me of every message switch in the channel menu -> apps/web/src/modules/threads/ThreadHeader.tsx:603
 Notify me of every message label -> packages/shared/src/i18n/locales/en/kernel.json:2124
 A linked dashboard shows as a chip with its title -> apps/api/src/modules/threads/reference-display.ts:342
-Dashboards in the bar on the left -> apps/web/src/framework/bootstrap.ts:1271
+Dashboards in the bar on the left -> apps/web/src/framework/bootstrap.ts:1295
 The agent's turn shows as soon as the server takes it on -> apps/api/src/modules/agent/runtime/agent-service.ts:4967, apps/web/src/modules/threads/message-store.ts:2540
 A newer request while the agent still answers shows both turns -> apps/web/src/modules/threads/message-store.ts:2661
 Group post waits for approval once per conversation; DM always posted; never hidden -> apps/api/src/modules/apps/execute-tool.ts:4131 ; apps/api/src/modules/agent/scopes/post-disclosure.ts:167 ; apps/api/src/modules/agent/tools/chat-tools.ts:160
+Call in the header only when calls are on and the conversation has another person; none in agent-only or run threads -> apps/web/src/modules/calls/CallButton.tsx:41-34 ; apps/web/src/modules/calls/thread-calls.ts:33 ; apps/api/src/modules/calls/service.ts:274
+1:1 Call rings the other person on every device; Answer and Decline -> apps/web/src/modules/calls/CallShellLayer.tsx:115 ; apps/web/src/modules/calls/CallShellLayer.tsx:165 ; apps/api/src/modules/calls/service.ts:667
+Missed call from / declined the call lines -> apps/web/src/modules/threads/MessageRow.tsx:929 ; apps/api/src/modules/calls/service.ts:421-414
+Group Call rings nobody; Call in progress, who is in it, Join; Ring… beside Call and in the call -> apps/web/src/modules/calls/CallJoinBar.tsx:52 ; apps/web/src/modules/calls/CallButton.tsx:79 ; apps/web/src/modules/calls/CallPanel.tsx:340
+Call panel under the header: tiles, Mute, Turn camera on, Share screen, Leave call -> apps/web/src/modules/calls/CallPanel.tsx:147 ; apps/web/src/modules/calls/CallPanel.tsx:294 ; apps/web/src/modules/calls/CallPanel.tsx:307 ; apps/web/src/modules/calls/CallPanel.tsx:323 ; apps/web/src/modules/calls/CallPanel.tsx:349
+Calls start with audio only -> apps/web/src/modules/calls/store.ts:183
+Transcribing badge; Transcription off for everyone for the rest of the call -> apps/web/src/modules/calls/CallPanel.tsx:165 ; apps/web/src/modules/calls/CallPanel.tsx:209 ; apps/api/src/modules/calls/service.ts:1041
+Transcribing on your other device -> apps/web/src/modules/calls/CallPanel.tsx:173
+Bar under the tabs during a call elsewhere, Back to call -> apps/web/src/modules/calls/CallMiniBar.tsx:47 ; apps/web/src/modules/calls/CallMiniBar.tsx:91 ; apps/web/src/modules/shell/MainPanel.tsx:265
+Call in the phone top bar -> apps/web/src/modules/threads/ThreadPhoneHeader.tsx:330
+No Call in a hidden anchor thread (task, approval discussion) -> apps/web/src/modules/calls/thread-calls.ts:45 ; apps/api/src/modules/calls/service.ts:280
+Call shows in the open chat window instead of the bar -> apps/web/src/modules/calls/call-surface.ts:15 ; apps/web/src/modules/calls/CallMiniBar.tsx:35 ; apps/web/src/modules/threads/ThreadView.tsx:876
+Call card: duration and who was in it; who is in it now while live -> apps/web/src/modules/calls/CallCard.tsx:123 ; apps/web/src/modules/calls/CallCard.tsx:91 ; apps/api/src/modules/calls/service.ts:395
+Transcribed until -> apps/web/src/modules/calls/CallCard.tsx:196 ; packages/shared/src/i18n/locales/en/calls.json:66
+Summary for call members only; Summary visible to the people in the call -> apps/web/src/modules/calls/CallCard.tsx:105 ; apps/web/src/modules/calls/CallCard.tsx:210 ; packages/shared/src/i18n/locales/en/calls.json:67
+Summary, Show more -> apps/web/src/modules/calls/CallCard.tsx:233
+Follow-ups created only on a click; task asks for the project, last used first; Create task; email opens a draft -> apps/web/src/modules/calls/CallCard.tsx:258 ; apps/web/src/modules/calls/CallCard.tsx:340 ; apps/web/src/modules/calls/CallCard.tsx:372 ; apps/web/src/modules/calls/CallCard.tsx:400 ; packages/shared/src/i18n/locales/en/calls.json:76
+A follow-up made once opens its task -> apps/api/src/modules/calls/content.ts:204
+Share summary in thread posts it as your message -> apps/web/src/modules/calls/CallCard.tsx:289 ; apps/api/src/modules/calls/routes.ts:189
+Transcript opens in a tab, each person's words and time, Guest marked -> apps/web/src/modules/calls/CallCard.tsx:305 ; apps/web/src/modules/calls/CallTranscriptView.tsx:76 ; apps/web/src/framework/bootstrap.ts:431
+No summary when transcription was off -> apps/web/src/modules/calls/CallCard.tsx:105 ; apps/api/src/modules/calls/service.ts:414
+More call options (arrow beside Call), Call and ring; Project picker -> apps/web/src/modules/calls/CallButton.tsx:82 ; apps/web/src/modules/calls/RingPicker.tsx:68 ; apps/web/src/modules/calls/CallCard.tsx:453
+Desktop ring is a system notification with Answer and Decline, withdrawn when the ring stops -> apps/web/src/modules/calls/desktop-ring.ts:42 ; apps/web/src/modules/calls/desktop-ring.ts:69 ; apps/web/src/modules/calls/desktop-ring.ts:77 ; apps/web/src/modules/shell/Shell.tsx:185 ; apps/desktop/src-tauri/src/desktop_notifications.rs:1124
+macOS asks for microphone, camera, Screen Recording -> apps/desktop/src-tauri/Info.plist:9 ; apps/desktop/src-tauri/Info.plist:11 ; apps/desktop/src-tauri/src/media_permissions.rs:40
+Share screen greyed out with Share your screen from the web app -> apps/web/src/modules/calls/CallPanel.tsx:320 ; apps/web/src/modules/calls/screen-share-support.ts:19

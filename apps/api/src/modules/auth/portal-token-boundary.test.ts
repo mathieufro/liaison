@@ -274,6 +274,14 @@ const NO_SESSION_ROUTES = new Set([
   // loader's signature (modules/apps/workers/bundle-route.ts), never a session, and it answers
   // 404 while custom apps on Workers are off.
   "GET /api/app-bridge/bundles/:sha256",
+  // A call page's closing beacon: `navigator.sendBeacon` carries no Authorization, so its
+  // only credential is the short-lived leave token in its body (modules/calls/routes.ts,
+  // callBeaconRoutes), never a session; a body without a valid one answers 400 or 401.
+  "POST /api/call-beacon/leave",
+  // The media server's call events: their only credential is LiveKit's signature
+  // (modules/calls/webhook-routes.ts), never a session, and the route answers 404
+  // while calls are not configured.
+  "POST /webhooks/livekit",
   // Mounted, answering 404 unless a flag or a managed edition is on.
   "GET /api/qa/notifications/log",
   "POST /api/qa/notifications/inject",

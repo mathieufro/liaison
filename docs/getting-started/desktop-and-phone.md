@@ -37,6 +37,10 @@ To use another organization, use **Change server**. **Remove this server** signs
 
 To reload the window (a page that stopped updating), use **View › Reload** on a Mac, or Ctrl+R or F5 on Windows and Linux; you stay signed in. When a message you have not sent, an attached file or unsaved settings would be lost, the app first asks **Reload and lose unsaved work?** and lists them: **Keep editing** cancels, **Discard and reload** goes ahead.
 
+## Microphone, camera and screen
+
+The desktop app asks macOS for the microphone the first time you dictate a message or join a call, for the camera when you turn your video on in a call, and for **Screen Recording** when you share your screen. Only the system asks: the app adds no prompt of its own. A ring shows as a system notification with **Answer** and **Decline**.
+
 ## Run agent sessions on this computer
 
 The desktop app can run a conversation's agent on your machine, in a folder you choose.

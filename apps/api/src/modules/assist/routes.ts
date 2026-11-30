@@ -20,15 +20,15 @@ import { zValidator } from "~/lib/validate"
 import { checkRateLimit } from "~/middleware/rate-limiter"
 import { getRequestSignal } from "~/middleware/request-timeout"
 import { recipientLocale } from "~/modules/push/fanout-consumer"
-import { cleanDictation, ProofreadError, proofread } from "./proofread-service"
-// The native apps' contract for these routes.
-import "./native-contract"
 import {
   dictationAvailable,
   TRANSCRIBE_REQUEST_TIMEOUT_MS,
   TranscribeError,
   transcribe,
-} from "./transcribe-service"
+} from "~/modules/voice/transcribe-service"
+// The native apps' contract for these routes.
+import "./native-contract"
+import { cleanDictation, ProofreadError, proofread } from "./proofread-service"
 
 const log = rootLogger.child({ module: "assist" })
 

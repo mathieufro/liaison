@@ -86,7 +86,6 @@ import { APP_BRIDGE_BODY_MAX_BYTES } from "~/modules/apps/workers/bridge-call"
 import { APP_BRIDGE_PATH_PREFIX, appBridgeRoutes } from "~/modules/apps/workers/bridge-route"
 import { appBridgeBundleRoutes } from "~/modules/apps/workers/bundle-route"
 import { assistRoutes } from "~/modules/assist/routes"
-import { TRANSCRIBE_REQUEST_TIMEOUT_MS } from "~/modules/assist/transcribe-service"
 import { attentionSubscriptionsRoutes } from "~/modules/attention/subscriptions-routes"
 import { auditRoutes } from "~/modules/audit/routes"
 import { timeline } from "~/modules/audit/timeline-routes"
@@ -102,6 +101,15 @@ import { brandingRoutes } from "~/modules/branding/routes"
 import { bugReports } from "~/modules/bug-reports/routes"
 import { buyerKeyAdminRoutes } from "~/modules/buyer-invoices/admin-routes"
 import { BUYER_INVOICES_PREFIX, buyerInvoicesRoutes } from "~/modules/buyer-invoices/routes"
+import { callChunkRoutes } from "~/modules/calls/chunk-routes"
+import { CALL_CHUNK_MAX_BYTES } from "~/modules/calls/chunks"
+import {
+  callBeaconRoutes,
+  callRoutes,
+  callSettingsRoutes,
+  threadCallRoutes,
+} from "~/modules/calls/routes"
+import { liveKitWebhookRoutes } from "~/modules/calls/webhook-routes"
 import {
   CLIENT_ACTIONS_PUBLIC_PREFIX,
   clientActionPublicRoutes,
@@ -205,6 +213,7 @@ import { tourRoutes } from "~/modules/tours/routes"
 import { invites } from "~/modules/users/invites-routes"
 import { preferencesRoutes } from "~/modules/users/preferences-routes"
 import { adminUserRoutes, avatarPublicRoutes, userRoutes } from "~/modules/users/routes"
+import { TRANSCRIBE_REQUEST_TIMEOUT_MS } from "~/modules/voice/transcribe-service"
 import { setUpOrgForInboundWebhook } from "~/modules/webhooks/org-setup"
 import { webhookRoutes } from "~/modules/webhooks/routes"
 import {
@@ -503,6 +512,15 @@ export const apiBodyLimitMiddleware: MiddlewareHandler<AppEnv> = async (c, next)
           },
           413,
         ),
+    })(c, next)
+  }
+  // A call chunk: one participant's ~30 s of audio as its raw bytes (D21),
+  // refused past CALL_CHUNK_MAX_BYTES with the calls' own error shape.
+  if (c.req.method === "POST" && /^\/api\/calls\/[^/]+\/chunks$/.test(c.req.path)) {
+    return bodyLimit({
+      maxSize: CALL_CHUNK_MAX_BYTES,
+      onError: (ctx) =>
+        ctx.json({ error: { code: "too_large", message: "A call chunk is at most 2 MB" } }, 413),
     })(c, next)
   }
   // An agent's picture rides the same raw-image body as a user's.
@@ -1546,6 +1564,19 @@ app.route("/api/mail-sender", mailSenderRoutes)
 app.use("/api/threads", authMw, orgLimiter)
 app.use("/api/threads/*", authMw, orgLimiter)
 app.route("/api/threads", threads)
+// Starting a call in a thread (modules/calls/routes.ts).
+app.route("/api/threads", threadCallRoutes)
+
+// Calls (modules/calls): session auth, membership re-checked per route. The
+// closing beacon carries a leave token in its body instead of a bearer.
+app.route("/api/call-beacon", callBeaconRoutes)
+app.use("/api/calls", authMw, orgLimiter)
+app.use("/api/calls/*", authMw, orgLimiter)
+app.route("/api/calls", callRoutes)
+app.route("/api/calls", callChunkRoutes)
+app.use("/api/settings/calls", authMw, orgLimiter)
+app.use("/api/settings/calls/*", authMw, orgLimiter)
+app.route("/api/settings/calls", callSettingsRoutes)
 
 // Approval decide route (authenticated; per-row authorization in service)
 app.use("/api/approvals", authMw, orgLimiter)
@@ -1664,9 +1695,16 @@ app.use("/webhooks/*", async (c, next) => {
 if (env.NODE_ENV !== "test") {
   app.use("/webhooks/*", async (c, next) => {
     if (isTicketsPublicCreatePath(c.req.path) || isTicketsPublicCsatPath(c.req.path)) return next()
+    // The media server posts every org's call events from one address (the
+    // box itself); each delivery is signature-checked, and a 429 would drop
+    // the participant_joined re-check that keeps removed people out (D19).
+    if (c.req.path === "/webhooks/livekit") return next()
     return rateLimiter(redis)(c, next)
   })
 }
+// The media server's call events (modules/calls/webhook-routes.ts): mounted
+// before the per-org gate below, since its URL names no org (the call does).
+app.route("/webhooks/livekit", liveKitWebhookRoutes)
 // An inbound webhook may be the first touch of an org this process never
 // registered: set it up before the route looks up the org's handlers (S3).
 app.use("/webhooks/:orgId/*", async (c, next) => {

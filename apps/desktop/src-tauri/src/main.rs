@@ -76,6 +76,9 @@ mod walk_seam;
 /// Which permission answers the page may give and which only the shell's own
 /// dialog may (D11).
 mod permission_gate;
+/// The webview's microphone, camera and screen requests: the app's own page
+/// gets the shell's yes, so the OS prompt is the only prompt.
+mod media_permissions;
 mod sidecar;
 /// Following a running sidecar: its boot line, its stderr tail, its exit and
 /// its log file.
@@ -92,7 +95,7 @@ mod verified_apps;
 /// Every command a RELEASE build registers. Pinned as a list so a debug only
 /// command that leaked into the release arm is a failing test rather than a
 /// command shipped to every user.
-pub const RELEASE_COMMANDS: [&str; 97] = [
+pub const RELEASE_COMMANDS: [&str; 100] = [
     "start_session",
     "stop_session",
     "cancel_device_approval",
@@ -136,6 +139,9 @@ pub const RELEASE_COMMANDS: [&str; 97] = [
     "set_unread_badge",
     "notification_click_support",
     "take_notification_click",
+    "raise_call_notification",
+    "withdraw_call_notification",
+    "take_notification_action",
     "notification_click_server",
     "server_notices",
     "open_server_notice",
@@ -381,6 +387,9 @@ fn main() {
         dock_badge::set_unread_badge,
         desktop_notifications::notification_click_support,
         desktop_notifications::take_notification_click,
+        desktop_notifications::raise_call_notification,
+        desktop_notifications::withdraw_call_notification,
+        desktop_notifications::take_notification_action,
         desktop_notifications::notification_click_server,
         desktop_notifications::server_notices,
         desktop_notifications::open_server_notice,
@@ -481,6 +490,9 @@ fn main() {
         dock_badge::set_unread_badge,
         desktop_notifications::notification_click_support,
         desktop_notifications::take_notification_click,
+        desktop_notifications::raise_call_notification,
+        desktop_notifications::withdraw_call_notification,
+        desktop_notifications::take_notification_action,
         desktop_notifications::notification_click_server,
         desktop_notifications::server_notices,
         desktop_notifications::open_server_notice,
@@ -629,6 +641,10 @@ fn main() {
                     })
                     .on_web_resource_request(move |_request, response| {
                         served_shell::add_csp_header(csp_state.status().served, &csp, response);
+                    })
+                    .on_permission_request(|webview, kind| {
+                        let url = webview.url().map(|url| url.to_string()).unwrap_or_default();
+                        media_permissions::decide(kind, &url)
                     })
                     .background_throttling(tray::throttling_policy(node_on))
                     .initialization_script(&device_script)

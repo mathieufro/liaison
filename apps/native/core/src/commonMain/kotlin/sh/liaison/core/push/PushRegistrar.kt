@@ -108,7 +108,13 @@ class PushRegistrar(
                     token = deviceToken,
                 ),
             )
-            val registration = PushRegistration(answer.id, answer.receiptCredential, deviceToken)
+            // The server answers no credential for a voip token (rings write no receipts).
+            // This registrar registers alert tokens, so a null keeps the credential already
+            // held for this server rather than dropping the receipt path.
+            val credential = answer.receiptCredential
+                ?: previous?.receiptCredential
+                ?: throw ApiError.Decode("push: the server answered no receipt credential", null, null)
+            val registration = PushRegistration(answer.id, credential, deviceToken)
             write(registration)
             logger.log(LogLevel.INFO, "push: registered on ${server.host}", null)
             if (previous != null && previous.token != deviceToken) {

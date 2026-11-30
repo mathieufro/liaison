@@ -51,7 +51,7 @@ describe("db import enforcement", () => {
     // preference by user id, as proofread-service reads the wand instructions;
     // the transcription model resolver reads the org's settings row and keys.
     "modules/assist/routes.ts",
-    "modules/assist/transcription-models.ts",
+    "modules/voice/transcription-models.ts",
     // AI models (admin, kernel:org:admin): reads and writes the org's own settings row
     // (`ai.models`, provider keys) under the row lock, and the global model catalogue.
     "modules/settings/ai-models-admin.ts",

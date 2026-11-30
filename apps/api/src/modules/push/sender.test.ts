@@ -19,6 +19,7 @@ import {
   type PushCredentials,
   PushSenderTestAccess,
   sendPush,
+  sendRingPush,
 } from "~/modules/push/sender"
 import { FakePushTransport } from "~/modules/push/transport-fake"
 import type { PushKind, PushPayload, PushTokenRow } from "~/modules/push/types"
@@ -724,5 +725,104 @@ describe("push sender", () => {
     const { category, ...aps } = native.aps
     expect(category).toBe("liaison.mention")
     expect({ ...native, aps }).toEqual(capacitor)
+  })
+})
+
+// D20: a ring is not a notification. iOS gets a PushKit VoIP push on the
+// `.voip` topic that CallKit must report; Android gets a data-only FCM message
+// (no `notification` block, so the app's own handler shows the call screen).
+describe("ring push", () => {
+  const ring = {
+    callId: "c0ffee00-0000-4000-8000-000000000001",
+    threadId: "8e0b6d6e-0e0f-4f1e-9c2a-0a1b2c3d4e5f",
+    callerName: "Alice",
+    expiresAt: new Date(1_900_000_045_000),
+  }
+  const now = () => 1_900_000_000_000
+
+  beforeEach(() => {
+    PushSenderTestAccess.resetDisabledNotice()
+  })
+
+  it("APNs: voip push type, the .voip topic, priority 10 and the ring deadline as expiration", async () => {
+    const transport = new FakePushTransport()
+    transport.enqueue({ status: 200, body: "" })
+    const result = await sendRingPush(iosProductionToken, ring, { transport, credentials, now })
+    expect(result.kind).toBe("sent")
+    const [request] = transport.requests
+    expect(request.url).toBe("https://api.push.apple.com/3/device/APNS-DEVICE-TOKEN")
+    expect(request.headers["apns-push-type"]).toBe("voip")
+    expect(request.headers["apns-topic"]).toBe("com.liaison.app.voip")
+    expect(request.headers["apns-priority"]).toBe("10")
+    expect(request.headers["apns-expiration"]).toBe("1900000045")
+    expect(request.headers["apns-collapse-id"]).toBeUndefined()
+    const body = JSON.parse(request.body) as Record<string, unknown>
+    expect(body).toMatchObject({
+      type: "call_ring",
+      callId: ring.callId,
+      threadId: ring.threadId,
+      callerName: "Alice",
+      expiresAt: ring.expiresAt.toISOString(),
+    })
+    expect(body.server).toBe(new URL(env.BASE_URL).origin)
+    // No alert: a VoIP push is reported to CallKit, never shown as a banner.
+    expect((body.aps as Record<string, unknown>).alert).toBeUndefined()
+  })
+
+  it("APNs: a sandbox voip token still falls back to the other host on BadDeviceToken", async () => {
+    const transport = new FakePushTransport()
+    transport.enqueue({ status: 400, body: '{"reason":"BadDeviceToken"}' })
+    transport.enqueue({ status: 200, body: "" })
+    const result = await sendRingPush(iosToken, ring, { transport, credentials, now })
+    expect(result.kind).toBe("sent")
+    expect(result.environment).toBe("production")
+    expect(transport.requests[1].headers["apns-push-type"]).toBe("voip")
+  })
+
+  it("FCM: data only, android priority HIGH, ttl 45s", async () => {
+    const transport = new FakePushTransport()
+    transport.enqueue({
+      status: 200,
+      body: JSON.stringify({ access_token: "ya29.x", expires_in: 3600 }),
+    })
+    transport.enqueue({ status: 200, body: "{}" })
+    const result = await sendRingPush(androidToken, ring, { transport, credentials, now })
+    expect(result.kind).toBe("sent")
+    const send = transport.requests.find((r) => r.url.endsWith("/messages:send"))
+    const message = (JSON.parse(send?.body ?? "{}") as { message: Record<string, unknown> }).message
+    expect(message.notification).toBeUndefined()
+    expect(message.token).toBe("FCM-DEVICE-TOKEN")
+    expect(message.android).toEqual({ priority: "HIGH", ttl: "45s" })
+    expect(message.data).toMatchObject({
+      type: "call_ring",
+      callId: ring.callId,
+      threadId: ring.threadId,
+      callerName: "Alice",
+      expiresAt: ring.expiresAt.toISOString(),
+    })
+    for (const value of Object.values(message.data as Record<string, unknown>)) {
+      expect(typeof value).toBe("string")
+    }
+  })
+
+  it("a ring past its deadline is not sent", async () => {
+    const transport = new FakePushTransport()
+    const late = { ...ring, expiresAt: new Date(now() - 1) }
+    const result = await sendRingPush(iosToken, late, { transport, credentials, now })
+    expect(result.kind).toBe("permanent")
+    expect(transport.requests).toHaveLength(0)
+  })
+
+  it("without credentials it is the loud no-op", async () => {
+    const transport = new FakePushTransport()
+    const notices: string[] = []
+    const result = await sendRingPush(iosToken, ring, {
+      transport,
+      credentials: {},
+      now,
+      onDisabled: (m) => notices.push(m),
+    })
+    expect(result.kind).toBe("disabled")
+    expect(notices).toHaveLength(1)
   })
 })

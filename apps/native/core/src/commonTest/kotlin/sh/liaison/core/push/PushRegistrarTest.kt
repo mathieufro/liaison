@@ -23,6 +23,8 @@ import sh.liaison.core.platform.ClientPlatform
 class PushRegistrarTest {
     private var registrations = 0
     private var unregisterAnswer: HttpStatusCode = HttpStatusCode.NoContent
+    /** The server answers `receiptCredential: null` (its voip-token answer). */
+    private var answerNoCredential = false
     private lateinit var api: LiaisonApi
 
     private val server = FakeServer { seen ->
@@ -32,7 +34,8 @@ class PushRegistrarTest {
                     noContent()
                 } else {
                     registrations++
-                    json("""{"data":{"id":"row$registrations","receiptCredential":"lnr_$registrations"}}""", HttpStatusCode.Created)
+                    val credential = if (answerNoCredential) "null" else "\"lnr_$registrations\""
+                    json("""{"data":{"id":"row$registrations","receiptCredential":$credential}}""", HttpStatusCode.Created)
                 }
             "/api/push/unregister" ->
                 if (unregisterAnswer == HttpStatusCode.NoContent) noContent() else error(unregisterAnswer, "nope")
@@ -61,6 +64,24 @@ class PushRegistrarTest {
         assertEquals("true", sent.bodyString("multiServer"))
         assertEquals("lnr_1", registrar.receiptCredential())
         assertTrue(server.store.get(PushRegistrar.storageKeyFor(TEST_SERVER))!!.contains("lnr_1"))
+    }
+
+    @Test
+    fun aNullCredentialKeepsTheOneAlreadyHeld() = runTest {
+        val registrar = signedIn()
+        registrar.register("apns-token-1", multiServer = false)
+        answerNoCredential = true
+        val again = registrar.register("apns-token-1", multiServer = false)
+        assertEquals(PushRegistration("row2", "lnr_1", "apns-token-1"), again)
+        assertEquals("lnr_1", registrar.receiptCredential())
+    }
+
+    @Test
+    fun aNullCredentialWithNoneHeldFailsAndStoresNothing() = runTest {
+        val registrar = signedIn()
+        answerNoCredential = true
+        assertFailsWith<ApiError.Decode> { registrar.register("apns-token-1", multiServer = false) }
+        assertNull(registrar.registration())
     }
 
     @Test

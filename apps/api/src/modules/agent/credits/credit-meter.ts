@@ -1975,7 +1975,8 @@ interface FinalizeParams {
   /** A visitor call's reservations (`preCheck`'s `demo`): settled here at the call's cost. */
   demo?: DemoStepMeter
   keySource: "liaison" | "byok"
-  userId: string
+  /** The person the call is metered to; null for one made for no member (a call guest's chunk). */
+  userId: string | null
 }
 
 // Prompt-cache-hit input is billed by every supported provider at ~10% of the

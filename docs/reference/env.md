@@ -140,6 +140,10 @@ Every variable the server reads at boot is a key of its environment schema. A mi
 | `VAPID_PUBLIC_KEY` | `string` |  | no | Web Push (VAPID) for the browser computer channel (A6). All optional: without them the browser rule is skipped, never a crash. |
 | `VAPID_PRIVATE_KEY` | `string` |  | no |  |
 | `VAPID_SUBJECT` | `string` |  | no |  |
+| `LIVEKIT_URL` | `string (URL)` |  | no | Calls in chat threads (modules/calls) through a LiveKit media server. All optional: without the URL, key and secret the calls capability is false and no call button shows. LIVEKIT_URL is where this server reaches LiveKit's API (http://host.docker.internal:7880 beside the compose stack); LIVEKIT_PUBLIC_URL is the signalling URL browsers and phones connect to (wss://rtc.&lt;domain&gt;), defaulting to LIVEKIT_URL. |
+| `LIVEKIT_PUBLIC_URL` | `string (URL)` |  | no |  |
+| `LIVEKIT_API_KEY` | `string` |  | no |  |
+| `LIVEKIT_API_SECRET` | `string` |  | no |  |
 | `MAILBOX_ENCRYPTION_DEFAULT` | `"managed" \| "private"` |  | no | How a new personal mailbox is encrypted at rest when its owner has not chosen. `managed`: encrypted with a per-mailbox key the server holds, so the owner and the owner's agent read it with no mailbox password. `private`: zero-access, sealed to a key only the owner's browser holds (mailbox password + passkey). A default, not a lock: people may still pick the other mode for themselves. Unset: decided once, on first use, and stored: `private` when anyone on the deployment had set up a private mailbox by then, else `managed`, so an upgraded zero-access deployment keeps behaving exactly as before. |
 | `MAILBOX_ENCRYPTION_ALLOW_MANAGED` | `boolean` | `true` | no | `false` LOCKS personal mailboxes to private (zero-access): no mailbox is ever made transparent, nobody can pick transparent, and the default above is private whatever it says. Default `true`. |
 | `LEGAL_ARCHIVE_RECIPIENT` | `string` |  | no | Org deletion (`liaison org delete`, modules/org/delete): before an org is deleted, its legal records (the rows of issued invoices and credit notes and their lines, their PDFs, legal originals, e-invoicing transmissions, its audit log; never drafts or quotes) are written to one archive encrypted to this age recipient (a public key, `age1...`) and stored at `legal-archives/<org id>/`. The server can write such an archive but never read it: the matching identity stays with the operator. Unset: a deletion refuses unless `--no-legal-archive` waives the archive. Checked at boot. |
@@ -320,7 +324,7 @@ Variables the code under `apps/` and `bundled-apps/` reads directly (`process.en
 | `LIAISON_DB_ALLOW_PLAINTEXT_LOCAL` | `apps/api/src/modules/apps/connections/sql/credentials.ts:145`, `apps/api/src/modules/apps/connections/sql/credentials.ts:165` |
 | `LIAISON_DB_ALLOW_PRIVILEGED_SESSION` | `apps/api/src/modules/apps/connections/sql/credentials.ts:154` |
 | `LIAISON_DEBUG_GEMINI_REQ` | `apps/api/src/modules/agent/providers/provider.ts:157` |
-| `LIAISON_OFFLINE_SIDE_CALLS` | `apps/api/src/lib/env.ts:1922` |
+| `LIAISON_OFFLINE_SIDE_CALLS` | `apps/api/src/lib/env.ts:1932` |
 | `LIAISON_ONESHOT` | `apps/api/src/db/process-pool-plan.ts:17` |
 | `LIAISON_PUBLIC_DIR` | `apps/api/src/lib/web-shell-builds.ts:27`, `apps/api/src/modules/apps/app-frame.ts:35` |
 | `LIAISON_PUBLIC_NATIVE_DIR` | `apps/api/src/lib/web-shell-builds.ts:34` |
@@ -346,7 +350,7 @@ Variables the code under `apps/` and `bundled-apps/` reads directly (`process.en
 | `ORG_MAINTENANCE_FLAG_PATH` | `apps/api/src/middleware/org-maintenance.ts:25` |
 | `QA_DRIVE_REFRESH_TOKEN` | `apps/api/src/seed/tiers/standard/knowledge.ts:79` |
 | `QA_GMAIL_REFRESH_TOKEN` | `apps/api/src/seed/tiers/standard/rows.ts:473` |
-| `RATE_LIMIT_FORCE_ENABLED` | `apps/api/src/app.ts:594`, `apps/api/src/middleware/public-surface-limits.ts:147`, `apps/api/src/middleware/rate-limiter.ts:261` and 2 more |
+| `RATE_LIMIT_FORCE_ENABLED` | `apps/api/src/app.ts:612`, `apps/api/src/middleware/public-surface-limits.ts:147`, `apps/api/src/middleware/rate-limiter.ts:261` and 2 more |
 | `RECHECK_SYNC_BACKEND` | `apps/api/src/lib/manifest-regex.ts:33` |
 | `ROUTINE_EVENT_RECONCILE_LOOKBACK_DAYS` | `apps/api/src/modules/agent/routines/routine-event-reconciler.ts:71` |
 | `ROUTINE_EVENT_RECONCILE_MAX_RETRIES` | `apps/api/src/modules/agent/routines/routine-event-reconciler.ts:74` |

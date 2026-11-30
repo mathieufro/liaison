@@ -1,0 +1,8 @@
+{
+  "reviewedOutsideRoutes": {
+    "apps/api/src/modules/calls/service.ts#ringPush": "the ring's own org: fanOutRings passes call.orgId of the call row the start or Ring… request locked in the caller's own org (c.get('orgId')); it reads only that org's push tokens of the person rung",
+    "apps/api/src/modules/calls/service.ts#leaveCall": "the caller's org from the session (POST /api/calls/:id/leave), or from the beacon's leave token, HMAC-signed by this server at join for that org, user, call and identity (tokens.ts verifyLeaveToken); the update matches call, user and identity together, so it can only mark that identity out of that call",
+    "apps/api/src/modules/calls/service.ts#endCallInternal": "a live call row's own org: the failed start passes the caller's org; the stale sweep and the restart reconcile pass org_id from the kernel.calls row they read (skipping moving orgs)",
+    "apps/api/src/modules/calls/settings.ts#readCallSettings": "the caller's own org (GET/PATCH /api/settings/calls and the capability read c.get('orgId')); reads only that org's settings.calls"
+  }
+}

@@ -104,6 +104,7 @@ import {
   handleApprovalWithdraw,
 } from "~/modules/agent/tools/approval-tools"
 import { handleCallTool } from "~/modules/agent/tools/call-tool"
+import { registerCallTools } from "~/modules/agent/tools/call-tools"
 import {
   handleThreadsCreate,
   handleThreadsList,
@@ -1978,6 +1979,9 @@ When NOT to use: to browse a conversation (kernel__memory_search finds the right
   registerApprovalSummarizer(orgId, "kernel", "contacts_write", summarizeContactsWrite)
 
   registerCompanyTools(orgId)
+
+  // Calls the user was in: find one, read its summary and transcript (call-tools.ts).
+  registerCallTools(orgId)
 
   toolRegistry.set([orgId, "kernel", "contacts_export"], {
     appName: "kernel",

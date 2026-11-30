@@ -11,8 +11,8 @@
 // The provider and the spend path are injected; nothing leaves the process.
 import { describe, expect, it } from "bun:test"
 import { DICTATION_SEGMENT_SECONDS } from "@liaison/shared"
+import { DICTATION_CLEAN_TIMEOUT_MS } from "~/modules/assist/proofread-service"
 import { containerDurationSeconds, minimumSecondsOf } from "./audio-duration"
-import { DICTATION_CLEAN_TIMEOUT_MS } from "./proofread-service"
 import {
   DICTATION_REQUEST_MAX_SECONDS,
   defaultTranscribeDeps,
@@ -94,7 +94,9 @@ describe("reading a recording's length off its container", () => {
 
   it("a real WebM fixture: what ffprobe says (27.958 s)", async () => {
     const bytes = new Uint8Array(
-      await Bun.file(`${import.meta.dir}/__fixtures__/dictation/en-ami-01.webm`).arrayBuffer(),
+      await Bun.file(
+        `${import.meta.dir}/../assist/__fixtures__/dictation/en-ami-01.webm`,
+      ).arrayBuffer(),
     )
     expect(containerDurationSeconds(bytes, "audio/webm")).toBeCloseTo(27.958, 0)
   })

@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
-import { describe, expect, it } from "bun:test"
+import { afterEach, describe, expect, it } from "bun:test"
 import { createHash } from "node:crypto"
 import { Hono } from "hono"
 import { env } from "~/lib/env"
+import { CallsConfigTestAccess } from "~/modules/calls/config"
 import { DemoModeTestAccess } from "~/modules/demo/demo-mode"
 import {
   contentSecurityPolicy,
   inlineScriptHashes,
+  rtcConnectSources,
   securityHeaders,
   TURNSTILE_ORIGIN,
   webShellHeaders,
@@ -32,20 +34,51 @@ describe("securityHeaders middleware", () => {
     expect(res.headers.get("Referrer-Policy")).toBe("strict-origin-when-cross-origin")
   })
 
-  it("sets Permissions-Policy: microphone for the app origin only (dictation), camera and geolocation off", async () => {
-    const res = await app.request("/test")
-    expect(res.headers.get("Permissions-Policy")).toBe(
-      "camera=(), microphone=(self), geolocation=()",
-    )
+  const RTC = {
+    apiUrl: "http://127.0.0.1:7880",
+    publicUrl: "wss://rtc.example.test",
+    apiKey: "APIkey",
+    apiSecret: "secret-secret-secret-secret-secret-0123",
+  }
+  const WITH_CALLS = "camera=(self), microphone=(self), display-capture=(self), geolocation=()"
+  const WITHOUT_CALLS = "camera=(), microphone=(self), geolocation=()"
+
+  it("sets Permissions-Policy: with calls configured, microphone, camera and screen capture for the app origin only, geolocation off", async () => {
+    CallsConfigTestAccess.set(RTC)
+    try {
+      const res = await app.request("/test")
+      expect(res.headers.get("Permissions-Policy")).toBe(WITH_CALLS)
+    } finally {
+      CallsConfigTestAccess.set(undefined)
+    }
+  })
+
+  it("keeps the policy without calls (no LIVEKIT_*): microphone only, no camera or screen capture", async () => {
+    CallsConfigTestAccess.set(null)
+    try {
+      const res = await app.request("/test")
+      expect(res.headers.get("Permissions-Policy")).toBe(WITHOUT_CALLS)
+      for (const html of ["<html></html>", null]) {
+        expect(webShellHeaders({ html })["Permissions-Policy"]).toBe(WITHOUT_CALLS)
+      }
+    } finally {
+      CallsConfigTestAccess.set(undefined)
+    }
   })
 
   it("gives the web shell the same Permissions-Policy, so the SPA document may record", () => {
     // lib/server.ts answers the SPA document itself, before Hono: the
     // document's own header is the one getUserMedia is judged against.
-    for (const html of ["<html></html>", null]) {
-      expect(webShellHeaders({ html })["Permissions-Policy"]).toBe(
-        "camera=(), microphone=(self), geolocation=()",
+    CallsConfigTestAccess.set(RTC)
+    try {
+      for (const html of ["<html></html>", null]) {
+        expect(webShellHeaders({ html })["Permissions-Policy"]).toBe(WITH_CALLS)
+      }
+      expect(webShellHeaders({ html: null, rtcUrl: null })["Permissions-Policy"]).toBe(
+        WITHOUT_CALLS,
       )
+    } finally {
+      CallsConfigTestAccess.set(undefined)
     }
   })
 
@@ -230,5 +263,61 @@ describe("inlineScriptHashes", () => {
 
   it("does not end a script at a longer tag name", () => {
     expect(inlineScriptHashes("<script>x</scripts>y</script>")).toEqual([hash("x</scripts>y")])
+  })
+})
+
+describe("the media server in connect-src (calls)", () => {
+  const directive = (csp: string, name: string) =>
+    csp.split("; ").find((d) => d.startsWith(`${name} `))
+  const config = (publicUrl: string) => ({
+    apiUrl: "http://127.0.0.1:7880",
+    publicUrl,
+    apiKey: "k",
+    apiSecret: "s",
+  })
+  afterEach(() => CallsConfigTestAccess.set(undefined))
+
+  it("leaves connect-src unchanged when calls are not configured", async () => {
+    CallsConfigTestAccess.set(null)
+    const app = new Hono()
+    app.use("*", securityHeaders({ storageOrigin: null }))
+    app.get("/t", (c) => c.text("ok"))
+    const csp = (await app.request("/t")).headers.get("Content-Security-Policy") ?? ""
+    expect(directive(csp, "connect-src")).toBe("connect-src 'self' wss:")
+    expect(
+      directive(
+        webShellHeaders({ html: "<html></html>", storageOrigin: null })[
+          "Content-Security-Policy"
+        ] ?? "",
+        "connect-src",
+      ),
+    ).toBe("connect-src 'self' wss:")
+  })
+
+  it("adds https:// and wss:// of the configured LIVEKIT_PUBLIC_URL host", async () => {
+    CallsConfigTestAccess.set(config("wss://rtc.example.test"))
+    const app = new Hono()
+    app.use("*", securityHeaders({ storageOrigin: null }))
+    app.get("/t", (c) => c.text("ok"))
+    const csp = (await app.request("/t")).headers.get("Content-Security-Policy") ?? ""
+    const want = "connect-src 'self' wss: https://rtc.example.test wss://rtc.example.test"
+    expect(directive(csp, "connect-src")).toBe(want)
+    const shell = webShellHeaders({ html: "<html></html>", storageOrigin: null })
+    expect(directive(shell["Content-Security-Policy"] ?? "", "connect-src")).toBe(want)
+  })
+
+  it("maps each URL form to its sources, keeping the port", () => {
+    expect(rtcConnectSources("wss://rtc.example.test")).toBe(
+      " https://rtc.example.test wss://rtc.example.test",
+    )
+    expect(rtcConnectSources("https://rtc.example.test:8443/x")).toBe(
+      " https://rtc.example.test:8443 wss://rtc.example.test:8443",
+    )
+    expect(rtcConnectSources("ws://localhost:7880")).toBe(
+      " http://localhost:7880 ws://localhost:7880",
+    )
+    expect(rtcConnectSources(null)).toBe("")
+    expect(rtcConnectSources("ftp://x.test")).toBe("")
+    expect(rtcConnectSources("nonsense")).toBe("")
   })
 })

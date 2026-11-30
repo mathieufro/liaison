@@ -81,6 +81,11 @@ export async function removeAllPushDeliveryForUser(
  * credential of that family (or of a device row just deleted) is revoked, in
  * the transaction that ends the family. Scoped to the family, never the user:
  * the person's other phones and browsers are other sign-ins and keep theirs.
+ *
+ * An iPhone's VoIP row (`kind = 'voip'`, the ring token) goes with its alert
+ * row in every delete here: it records the same family, and its
+ * `paired_token_id` cascades from the alert row (0365), so a signed-out phone
+ * never rings even when the VoIP row named no family of its own.
  */
 export async function removePushDeliveryForFamily(
   tx: PrivilegedDb,

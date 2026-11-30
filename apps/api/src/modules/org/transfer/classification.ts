@@ -35,6 +35,8 @@ export const GLOBAL_TABLES: Record<string, string> = {
  * entry says why, and what the target does instead.
  */
 export const EXCLUDED_TABLES: Record<string, string> = {
+  "kernel.call_webhook_events":
+    "the media server's delivery ids seen by the source, to drop redeliveries; the target's media server sends its own",
   "kernel.org_transfer_ledger":
     "each instance's own record of the moves it took part in (the reverse-move proof reads it)",
   "app_mcp_manager.mcp_oauth_state":
@@ -48,6 +50,7 @@ export const EXCLUDED_TABLES: Record<string, string> = {
  * The check matches the column name in every table.
  */
 export const OBJECT_KEY_COLUMNS: Record<string, string> = {
+  "kernel.call_chunks.object_key": "a call's uploaded audio chunk, until it is transcribed",
   "kernel.files.storage_key": "the file's bytes",
   "kernel.files.thumbnail_key": "the file's thumbnail",
   "kernel.import_uploads.storage_key": "an uploaded import file",
@@ -66,6 +69,7 @@ export const NOT_OBJECT_KEY_COLUMNS: Record<string, string> = {
   "app_projects.projects.key": "the project's short code",
   "kernel.agent_local_claims.holder_key": "a lease holder id",
   "kernel.agent_memory.path": "a memory note's name",
+  "kernel.call_chunks.participant_key": "the call participant a chunk was recorded from",
   "kernel.client_actions.words_key": "the translation key of the consent words shown",
   "kernel.contact_segments.system_key": "the app and name a contact group is kept under",
   "kernel.app_sequences.key": "a sequence name",

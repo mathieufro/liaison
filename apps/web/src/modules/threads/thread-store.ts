@@ -90,6 +90,9 @@ export interface Thread {
   topic: string | null
   description: string | null
   createdBy?: string
+  /** An anchor thread (an approval, a task's or another entity's
+   *  discussion): kept off the chat lists and never callable (calls R1-P9). */
+  hiddenFromList?: boolean
   participants: ThreadParticipant[]
   lastMessage: ThreadLastMessage | null
   unreadCount: number
@@ -274,6 +277,7 @@ export function normalizeThread(data: any): Thread {
     discoverable: data.discoverable ?? false,
     topic: data.topic ?? null,
     description: data.description ?? null,
+    hiddenFromList: data.hiddenFromList === true,
     participants: (data.participants ?? []).map(normalizeParticipant),
     lastMessage: data.lastMessage ?? null,
     unreadCount: data.unreadCount ?? 0,

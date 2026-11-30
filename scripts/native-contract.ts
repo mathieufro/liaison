@@ -18,6 +18,7 @@ import { WS_CLOSE, WS_CONTRACT_SCHEMAS } from "@liaison/shared"
 import { z } from "zod"
 import {
   declaredStatuses,
+  isRawRequestBody,
   type NativeRouteContract,
   nativeMessageSchemas,
   nativeRouteContract,
@@ -79,6 +80,57 @@ function jsonSchema(schema: z.ZodType): Record<string, unknown> {
 /** Hono `:param` to OpenAPI `{param}`. */
 const openApiPath = (path: string) => path.replace(/:([A-Za-z0-9_]+)/g, "{$1}")
 
+/**
+ * The path's `:params` and the declared headers, as OpenAPI parameters. Path
+ * parameters are listed only for a contract that types them (`pathParams`), so
+ * a route that declares neither renders exactly as it did before these fields.
+ */
+function parameters(contract: NativeRouteContract): Array<Record<string, unknown>> {
+  const out: Array<Record<string, unknown>> = []
+  const declared = contract.pathParams?.shape
+  for (const [, name] of declared ? contract.path.matchAll(/:([A-Za-z0-9_]+)/g) : []) {
+    const schema = declared?.[name] as z.ZodType | undefined
+    out.push({
+      name,
+      in: "path",
+      required: true,
+      schema: schema ? jsonSchema(schema) : { type: "string" },
+    })
+  }
+  for (const [name, schema] of Object.entries(contract.headers?.shape ?? {})) {
+    const s = schema as z.ZodType
+    out.push({
+      name,
+      in: "header",
+      required: !s.safeParse(undefined).success,
+      schema: jsonSchema(s),
+    })
+  }
+  return out
+}
+
+/**
+ * The request body: a JSON schema, or for a raw upload one binary media type
+ * per accepted content type (`format: binary`, so a generated client sends
+ * bytes), with the size cap as `maxLength`.
+ */
+function requestBody(contract: NativeRouteContract): Record<string, unknown> | null {
+  const body = contract.requestBody
+  if (!body) return null
+  if (isRawRequestBody(body)) {
+    const schema = {
+      type: "string",
+      format: "binary",
+      ...(body.maxBytes !== undefined ? { maxLength: body.maxBytes } : {}),
+    }
+    return {
+      required: true,
+      content: Object.fromEntries(body.contentType.map((t) => [t, { schema }])),
+    }
+  }
+  return { required: true, content: { "application/json": { schema: jsonSchema(body) } } }
+}
+
 function successResponse(contract: NativeRouteContract): Record<string, unknown> {
   if (contract.events) {
     // One SSE stream: `event: <name>` lines, each with one JSON `data:` line.
@@ -139,6 +191,8 @@ function operation(contract: NativeRouteContract): Record<string, unknown> {
       },
     }
   }
+  const params = parameters(contract)
+  const body = requestBody(contract)
   return {
     operationId: contract.operationId,
     summary: contract.summary,
@@ -148,14 +202,8 @@ function operation(contract: NativeRouteContract): Record<string, unknown> {
         : contract.auth === "receipt"
           ? [{ receipt: [] }]
           : [],
-    ...(contract.requestBody
-      ? {
-          requestBody: {
-            required: true,
-            content: { "application/json": { schema: jsonSchema(contract.requestBody) } },
-          },
-        }
-      : {}),
+    ...(params.length > 0 ? { parameters: params } : {}),
+    ...(body ? { requestBody: body } : {}),
     responses,
   }
 }

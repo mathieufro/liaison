@@ -69,7 +69,8 @@ const REVIEWED: Record<string, Disposition> = {
   "modules/agent/tools/web-tools.ts": "meters", // web_search finalizeUsage, extraction meterSideCall
   "modules/apps/sandbox/bridge/tickets.ts": "meters", // ticket summary finalizeUsage
   "modules/assist/proofread-service.ts": "meters", // magic wand finalizeUsage
-  "modules/assist/transcribe-service.ts": "meters", // dictation finalizeUsage
+  "modules/calls/summary.ts": "meters", // a call's summary and follow-ups: finalizeUsage
+  "modules/voice/transcribe-service.ts": "meters", // dictation finalizeUsage
   "modules/search/message-indexer.ts": "meters", // managed embed batch finalizeUsage (self-hosted Google: no credits, S19)
   "modules/settings/ai-models-admin.ts": "meters", // add-model test call: finalizeUsage on the cell's key
   "modules/agent/credits/unreported-generations.ts": "meters", // GET /generation recovers a stopped step's cost into finalizeUsage
@@ -90,7 +91,8 @@ const REVIEWED: Record<string, Disposition> = {
       "modules/agent/tools/web-tools.ts",
       "modules/apps/sandbox/bridge/tickets.ts",
       "modules/assist/proofread-service.ts",
-      "modules/assist/transcribe-service.ts",
+      "modules/calls/summary.ts",
+      "modules/voice/transcribe-service.ts",
     ],
   },
   "modules/agent/providers/provider.ts": {
@@ -151,9 +153,9 @@ const DELEGATED: Record<string, string> = {
     "the managed embedder finalizes each batch",
   "modules/agent/tools/web-search-openrouter.ts#openRouterWebSearch":
     "searchOnOpenRouter finalizes it",
-  "modules/assist/transcribe-service.ts#callOpenRouter": "behind callProvider",
-  "modules/assist/transcribe-service.ts#callGemini": "behind callProvider",
-  "modules/assist/transcribe-service.ts#callProvider": "transcribe finalizes each provider call",
+  "modules/voice/transcribe-service.ts#callOpenRouter": "behind callProvider",
+  "modules/voice/transcribe-service.ts#callGemini": "behind callProvider",
+  "modules/voice/transcribe-service.ts#callProvider": "transcribe finalizes each provider call",
 }
 
 /** Functions whose sites were reviewed by hand. */

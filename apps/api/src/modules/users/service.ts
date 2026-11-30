@@ -21,6 +21,7 @@ import { assertSeatRoom } from "~/modules/org/caps"
 import { resolveEffectivePermissions } from "~/modules/permissions/permissions"
 import { removeAllPushDeliveryForUser } from "~/modules/push/end-user-push"
 import { deleteAwayRangesOf } from "~/modules/users/away"
+import { SYSTEM_USER_TYPE, SystemUserError } from "~/modules/users/system-user"
 
 /**
  * Which org users a list shows. `people` (the default) are the accounts of
@@ -487,12 +488,14 @@ export async function reactivateUser(
   // password and an undeliverable address, so reactivating it cannot let
   // anyone in and only adds a second "person" beside the real colleague.
   const [target] = await db
-    .select({ email: users.email, status: users.status })
+    .select({ email: users.email, status: users.status, userType: users.userType })
     .from(users)
     .where(and(eq(users.id, targetId), eq(users.orgId, orgId)))
   if (target && isImportPlaceholderEmail(target.email)) {
     throw new ImportPlaceholderError()
   }
+  // A system user (modules/users/system-user.ts) stands in for no person: it never takes a seat.
+  if (target?.userType === SYSTEM_USER_TYPE) throw new SystemUserError()
   // A reactivated person takes a seat again (modules/org/caps.ts): checked
   // under the org's seats lock, in this transaction.
   if (target?.status === "deactivated") await assertSeatRoom(db, orgId)

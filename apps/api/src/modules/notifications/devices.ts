@@ -117,6 +117,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
  * /api/push/tokens; the logout it does send names the device (the push row's
  * id), and that row is the caller's own by the session that just ended. Any
  * other id (a desktop install's `d.<hex>`, a browser profile) matches nothing.
+ *
+ * The phone's VoIP row (`paired_token_id` = this row, D34) goes with it: a
+ * phone that signed out must never ring for a call. The foreign key cascades
+ * too; naming it here keeps the rule in the code that states it.
  */
 export async function forgetPushDevice(device: DeviceIdentity): Promise<void> {
   if (!UUID.test(device.deviceId)) return
@@ -127,7 +131,7 @@ export async function forgetPushDevice(device: DeviceIdentity): Promise<void> {
         and(
           eq(pushTokens.orgId, device.orgId),
           eq(pushTokens.userId, device.userId),
-          eq(pushTokens.id, device.deviceId),
+          or(eq(pushTokens.id, device.deviceId), eq(pushTokens.pairedTokenId, device.deviceId)),
         ),
       ),
   )
@@ -302,7 +306,14 @@ export async function ownsDevice(
     const rows = await tx
       .select({ id: pushTokens.id })
       .from(pushTokens)
-      .where(and(eq(pushTokens.id, deviceId), eq(pushTokens.platform, surface)))
+      .where(
+        and(
+          eq(pushTokens.id, deviceId),
+          eq(pushTokens.platform, surface),
+          // Receipts belong to alert devices; a VoIP row has no credential (D20).
+          eq(pushTokens.kind, "alert"),
+        ),
+      )
       .limit(1)
     return rows.length > 0
   }
@@ -411,7 +422,8 @@ export async function listDevices(tx: RlsClient, userId: string): Promise<Device
       lastSeenAt: pushTokens.lastSeenAt,
     })
     .from(pushTokens)
-    .where(eq(pushTokens.userId, userId))
+    // One entry per phone: its VoIP token (D20) is the same handset.
+    .where(and(eq(pushTokens.userId, userId), eq(pushTokens.kind, "alert")))
   const desktops = await tx.select().from(desktopDevices).where(eq(desktopDevices.userId, userId))
   const browsers = await tx
     .select()

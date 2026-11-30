@@ -53,6 +53,7 @@ import type { PermissionMutationContext } from "~/modules/permissions/types"
 import { awayOf, readWhoIsAway } from "~/modules/users/away-today"
 import { createInvitation } from "~/modules/users/invites"
 import { getUserDetail, listUsers } from "~/modules/users/service"
+import { SYSTEM_USER_REFUSAL, SYSTEM_USER_TYPE } from "~/modules/users/system-user"
 
 // --- Reads -----------------------------------------------------------------
 
@@ -1055,7 +1056,10 @@ async function roleExistsInOrg(orgId: string, roleId: string): Promise<boolean> 
 }
 
 /** Existence-only, org-scoped user probe. See {@link roleExistsInOrg} on why it is privileged. */
-async function userKindInOrg(orgId: string, userId: string): Promise<"member" | "external" | null> {
+async function userKindInOrg(
+  orgId: string,
+  userId: string,
+): Promise<"member" | "external" | "system" | null> {
   return withPrivilegedDb(orgId, "admin-preflight-user", async (tx) => {
     const [u] = await tx
       .select({ userType: usersTable.userType })
@@ -1063,7 +1067,8 @@ async function userKindInOrg(orgId: string, userId: string): Promise<"member" | 
       .where(and(eq(usersTable.id, userId), eq(usersTable.orgId, orgId)))
       .limit(1)
     if (!u) return null
-    return u.userType === "external" ? "external" : "member"
+    if (u.userType === "external" || u.userType === SYSTEM_USER_TYPE) return u.userType
+    return "member"
   })
 }
 
@@ -1078,12 +1083,24 @@ export const EXTERNAL_USER_REFUSAL = {
     "This person is a client with a portal account, not a team member: a client holds no role, scope or dimension grant. Nothing was changed. What they see is set in the company's client access panel.",
 } as const
 
-/** The refusal for a target that is a client's portal account, or null for anyone else. */
+/** The refusal for a target of this kind that is no team member, or null for a member. */
+function nonMemberRefusal(
+  kind: "member" | "external" | "system" | null,
+): typeof EXTERNAL_USER_REFUSAL | typeof SYSTEM_USER_REFUSAL | null {
+  if (kind === "external") return EXTERNAL_USER_REFUSAL
+  if (kind === "system") return SYSTEM_USER_REFUSAL
+  return null
+}
+
+/**
+ * The refusal for a target that is a client's portal account or a system user
+ * (modules/users/system-user.ts), or null for anyone else.
+ */
 export async function externalTargetRefusal(
   orgId: string,
   userId: string,
-): Promise<typeof EXTERNAL_USER_REFUSAL | null> {
-  return (await userKindInOrg(orgId, userId)) === "external" ? EXTERNAL_USER_REFUSAL : null
+): Promise<typeof EXTERNAL_USER_REFUSAL | typeof SYSTEM_USER_REFUSAL | null> {
+  return nonMemberRefusal(await userKindInOrg(orgId, userId))
 }
 
 /** Shared NO_OP guard for grant_user_scope: called by BOTH the preflight and
@@ -1207,7 +1224,8 @@ export async function assignRoleStagingRefusal(
     return { code: "NOT_FOUND", message: `role id ${params.roleId} not found` }
   }
   const kind = await userKindInOrg(ctx.orgId, params.userId)
-  if (kind === "external") return EXTERNAL_USER_REFUSAL
+  const nonMember = nonMemberRefusal(kind)
+  if (nonMember) return nonMember
   if (!kind) return { code: "NOT_FOUND", message: `user id ${params.userId} not found` }
   return null
 }
@@ -1237,7 +1255,8 @@ export async function setUserScopeStagingRefusal(
   const noOp = setUserScopeNoOpRefusal(params)
   if (noOp) return noOp
   const kind = await userKindInOrg(ctx.orgId, params.userId)
-  if (kind === "external") return EXTERNAL_USER_REFUSAL
+  const nonMember = nonMemberRefusal(kind)
+  if (nonMember) return nonMember
   if (!kind) return { code: "USER_NOT_FOUND" }
   return null
 }
@@ -1349,7 +1368,8 @@ export async function grantDimensionValueStagingRefusal(
   const catalog = grantDimensionValueCatalogRefusal(ctx.orgId, params)
   if (catalog) return catalog
   const kind = await userKindInOrg(ctx.orgId, params.userId)
-  if (kind === "external") return EXTERNAL_USER_REFUSAL
+  const nonMember = nonMemberRefusal(kind)
+  if (nonMember) return nonMember
   if (!kind) return { code: "USER_NOT_FOUND" }
   return null
 }

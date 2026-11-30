@@ -687,6 +687,27 @@ export interface DesktopNotification {
 export type DesktopNotificationPermission = "granted" | "denied" | "default"
 
 /**
+ * A RING on the desktop (calls, S19): a notification with Answer and Decline
+ * buttons, raised from the server's `notify_action` frame. `route` opens the
+ * call's thread on a body click, like any notification's.
+ */
+export interface DesktopCallNotification {
+  title: string
+  body: string
+  callId: string
+  route?: string
+  /** The buttons' titles, in the page's language. */
+  answerLabel?: string
+  declineLabel?: string
+}
+
+/** A ring button the person pressed. */
+export interface DesktopCallAction {
+  callId: string
+  action: "answer" | "decline"
+}
+
+/**
  * THIS COMPUTER AS THE USER'S NODE (P4 N-D T4, S19): what the shell keeps for
  * the current server after "Use this computer as my node" registered it. The
  * credential is the server's node credential (A25), kept by the shell in a
@@ -1085,6 +1106,23 @@ export interface DesktopBridge {
    * app is delivered when this subscribes. Returns the unsubscribe.
    */
   onNotificationClick?(listener: (route: string) => void): () => void
+
+  /**
+   * RAISES A RING (calls, S19) with Answer and Decline buttons: on a bundled
+   * macOS app through the notification center, elsewhere a plain notification
+   * with the system's sound (the page's ring toast still offers both). True
+   * when the shell showed it. Optional: an older shell has none.
+   */
+  raiseCallNotification?(ring: DesktopCallNotification): Promise<boolean>
+
+  /** Takes a ring down: it was answered elsewhere, declined, hung up or expired. */
+  withdrawCallNotification?(callId: string): Promise<void>
+
+  /**
+   * Calls back with each ring button pressed, once per press; a press that
+   * launched the app is delivered when this subscribes. Returns the unsubscribe.
+   */
+  onNotificationAction?(listener: (action: DesktopCallAction) => void): () => void
 
   /**
    * THIS INSTALL'S NOTIFICATION DEVICE ID (`d.<hex>`), stable for the

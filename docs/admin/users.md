@@ -97,6 +97,8 @@ On a managed instance whose subscription is suspended (unpaid, or ended), only a
 
 There is no admin action that deletes a user. Each person can delete their own account in **Settings › Security › Delete my account**, after confirming a 6-digit code sent by email. Their profile, personal agent and its memory, preferences, connected accounts and registered devices are deleted. What they shared with the team (messages, tickets, documents) stays, without their name: it is signed **Deleted user** (in French, "Utilisateur supprimé"). The only admin of an organization cannot delete their account until another member is an admin.
 
+**Deleted user**, and **Liaison** (the author of call notes), are system accounts, not people. They never appear in the members list, in pickers or in seat counts, and they cannot be reactivated or given a role.
+
 ## Link an imported author to a person
 
 Imports (for example a Slack import) create accounts for the authors of imported history, so messages keep their original author. These accounts cannot sign in and cannot be reactivated.

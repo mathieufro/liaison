@@ -6,6 +6,7 @@ import { appFrameHostOf, appFrameSource } from "~/lib/app-frame-host"
 import { isManagedEdition } from "~/lib/edition"
 import { env } from "~/lib/env"
 import { effectiveRequest } from "~/lib/request-context"
+import { liveKitConfig } from "~/modules/calls/config"
 import { isDemoModeEnabled } from "~/modules/demo/demo-mode"
 
 /** Cloudflare Turnstile's script and challenge frame origin (demo forms only). */
@@ -30,6 +31,31 @@ export interface SecurityHeadersOptions {
    * cache, and are never framed, whatever the route set.
    */
   publicPrefixes?: readonly string[]
+  /**
+   * The media server's signalling URL (LIVEKIT_PUBLIC_URL, else LIVEKIT_URL), or
+   * null when calls are not configured. Its host joins `connect-src` over both
+   * schemes livekit-client uses: the WebSocket and the HTTP region and validate
+   * requests (`wss://` + `https://`, or `ws://` + `http://` for a local plain
+   * server). Defaults to the deployment's own (modules/calls/config.ts).
+   */
+  rtcUrl?: string | null
+}
+
+/** The `connect-src` sources for the media server, or "" when there is none. */
+export function rtcConnectSources(url: string | null): string {
+  if (!url) return ""
+  let parsed: URL
+  try {
+    parsed = new URL(url)
+  } catch {
+    return ""
+  }
+  const secure = parsed.protocol === "wss:" || parsed.protocol === "https:"
+  const plain = parsed.protocol === "ws:" || parsed.protocol === "http:"
+  if (!secure && !plain) return ""
+  return secure
+    ? ` https://${parsed.host} wss://${parsed.host}`
+    : ` http://${parsed.host} ws://${parsed.host}`
 }
 
 /** What every response under a public prefix carries. */
@@ -86,6 +112,9 @@ export function contentSecurityPolicy(options: ContentSecurityPolicyOptions = {}
   const storageOrigin =
     options.storageOrigin === undefined ? browserStorageOrigin() : options.storageOrigin
   const storageSource = storageOrigin ? ` ${storageOrigin}` : ""
+  const rtcSource = rtcConnectSources(
+    options.rtcUrl === undefined ? (liveKitConfig()?.publicUrl ?? null) : options.rtcUrl,
+  )
   const shell = options.scriptHashes !== undefined
   const scriptHashes = (options.scriptHashes ?? []).map((h) => ` ${h}`).join("")
   const turnstile =
@@ -113,7 +142,7 @@ export function contentSecurityPolicy(options: ContentSecurityPolicyOptions = {}
     "worker-src 'self' blob:",
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data:${shell ? " blob:" : ""} https:${storageSource}`,
-    `connect-src 'self' wss:${storageSource}`,
+    `connect-src 'self' wss:${storageSource}${rtcSource}`,
     `font-src 'self'${shell ? " data:" : ""}`,
     // Web shell only: a document PDF shows in a frame from a blob: URL this page
     // made from bytes it fetched (object-src stays 'none'). Such a frame inherits
@@ -142,8 +171,23 @@ export const BASE_SECURITY_HEADERS: Readonly<Record<string, string>> = {
   "Strict-Transport-Security": "max-age=63072000; includeSubDomains",
   "Referrer-Policy": "strict-origin-when-cross-origin",
   // Microphone for the app's own origin only: dictation records through
-  // getUserMedia in the composer. Embedded frames get nothing.
+  // getUserMedia in the composer. Embedded frames get nothing. With calls
+  // configured the camera and screen capture join it (`permissionsPolicy`).
   "Permissions-Policy": "camera=(), microphone=(self), geolocation=()",
+}
+
+/**
+ * The Permissions-Policy for this deployment. Calls configured (LIVEKIT_*,
+ * modules/calls/config.ts): a call publishes the mic, the camera and a shared
+ * screen (getDisplayMedia), for the app's own origin only. Not configured: the
+ * policy stays the base one, so a deployment without calls grants no camera.
+ * `rtcUrl` as for `contentSecurityPolicy` (undefined: the deployment's own).
+ */
+export function permissionsPolicy(rtcUrl?: string | null): string {
+  const configured = rtcUrl === undefined ? liveKitConfig() !== null : rtcUrl !== null
+  return configured
+    ? "camera=(self), microphone=(self), display-capture=(self), geolocation=()"
+    : (BASE_SECURITY_HEADERS["Permissions-Policy"] as string)
 }
 
 /** CSP hash sources for each inline (src-less) `<script>` of an HTML document. */
@@ -170,13 +214,18 @@ export function inlineScriptHashes(html: string | Uint8Array): string[] {
 export function webShellHeaders(options: {
   html: string | Uint8Array | null
   storageOrigin?: string | null
+  rtcUrl?: string | null
   /** The document answers a public page's path (`isPublicPagePath`). */
   publicPage?: boolean
 }): Record<string, string> {
-  const headers: Record<string, string> = { ...BASE_SECURITY_HEADERS }
+  const headers: Record<string, string> = {
+    ...BASE_SECURITY_HEADERS,
+    "Permissions-Policy": permissionsPolicy(options.rtcUrl),
+  }
   if (options.html !== null) {
     headers["Content-Security-Policy"] = contentSecurityPolicy({
       storageOrigin: options.storageOrigin,
+      rtcUrl: options.rtcUrl,
       scriptHashes: inlineScriptHashes(options.html),
       publicPage: options.publicPage,
     })
@@ -219,7 +268,7 @@ export function securityHeaders(options: SecurityHeadersOptions = {}): Middlewar
       c.header("X-Frame-Options", BASE_SECURITY_HEADERS["X-Frame-Options"] as string)
     if (!own.has("Referrer-Policy"))
       c.header("Referrer-Policy", BASE_SECURITY_HEADERS["Referrer-Policy"] as string)
-    c.header("Permissions-Policy", BASE_SECURITY_HEADERS["Permissions-Policy"] as string)
+    c.header("Permissions-Policy", permissionsPolicy())
     if (own.has("Content-Security-Policy")) return
     c.header("Content-Security-Policy", contentSecurityPolicy(cspOptions))
   }

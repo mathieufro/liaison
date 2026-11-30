@@ -141,7 +141,7 @@ Turn refused payment_required while the renewal is unpaid -> apps/api/src/module
 Platform key refused while unpaid -> apps/api/src/modules/agent/credits/credit-meter.ts:380
 Web search refused while unpaid -> apps/api/src/modules/agent/tools/web-tools.ts:476
 Proofreading carries the code -> apps/api/src/modules/assist/proofread-service.ts:56
-Dictation 402 payment_required -> apps/api/src/modules/assist/transcribe-service.ts:121
+Dictation 402 payment_required -> apps/api/src/modules/voice/transcribe-service.ts:171
 Managed embeddings on OpenRouter, zero retention, metered -> apps/api/src/modules/search/message-indexer.ts:1161 ; apps/api/src/modules/agent/providers/openrouter-embeddings.ts:34 ; apps/api/src/modules/search/message-indexer.ts:1111
 Managed embeddings asked at EMBEDDING_DIMENSIONS (dimensions field), cut and normalised -> apps/api/src/modules/agent/providers/openrouter-embeddings.ts (buildOpenRouterEmbeddingRequest) ; apps/api/src/modules/search/message-indexer.ts (managedOrgEmbedder) ; apps/api/src/modules/search/embedding-dimensions.ts (fitEmbedding)
 Managed media analysis on OpenRouter with zero retention -> apps/api/src/modules/agent/media/media-analysis-client.ts:285

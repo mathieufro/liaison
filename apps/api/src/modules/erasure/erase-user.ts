@@ -38,6 +38,7 @@ import { erasedUserEmail } from "~/modules/erasure/erased-user"
 import { enqueueIndexerDelete } from "~/modules/search/indexer"
 import { collectSearchableRegistrations } from "~/modules/search/searchable-entities"
 import { avatarStorageKey } from "~/modules/users/avatar-service"
+import { SYSTEM_USER_TYPE } from "~/modules/users/system-user"
 
 /** Schema-prefixed kernel schema fragment for use in raw SQL. */
 const K = drizzleSql.raw(schemaRef("kernel"))
@@ -116,19 +117,21 @@ function sentinelUserId(orgId: string): string {
 }
 
 /**
- * Ensure the per-org sentinel "deleted user" exists. Idempotent: re-running
+ * Ensure the per-org sentinel "deleted user" exists, as a system user (modules/users/system-user.ts):
+ * no list, count or picker of people shows it, and it can never be reactivated. Idempotent: re-running
  * erase-user (or erasing multiple users in the same org) reuses the same row.
  */
-async function ensureSentinelUser(tx: PrivilegedDb, orgId: string): Promise<string> {
+export async function ensureSentinelUser(tx: PrivilegedDb, orgId: string): Promise<string> {
   const id = sentinelUserId(orgId)
   await tx.execute(
     drizzleSql`
-      INSERT INTO ${K}.users (id, org_id, email, name, status)
+      INSERT INTO ${K}.users (id, org_id, email, name, status, user_type)
       VALUES (
         ${id}, ${orgId},
         ${`deleted-user-sentinel-${id}`},
         ${ERASED_USER_DISPLAY_NAME},
-        'deactivated'
+        'deactivated',
+        ${SYSTEM_USER_TYPE}
       )
       ON CONFLICT (id) DO NOTHING
     `,
@@ -747,6 +750,27 @@ export const KERNEL_USER_COLUMN_DISPOSITION: Record<string, KernelColumnDisposit
     reason:
       "RETAIN: read audience of a shared message, like thread_participants.user_id; the tombstoned user is deactivated and cannot read it.",
   },
+  // Calls in shared threads (0365): who started a call and who joined it are part of the
+  // thread's history, like thread_participants and messages.author_id; the finished
+  // transcript (call document, call_summaries.transcript) is shared history like messages,
+  // and names its speakers by identity, read through the tombstoned user. What is the
+  // person's alone goes: the rings addressed to them (a delivery, like attention_events;
+  // the missed or declined line in the thread is a message and stays) and the audio chunks
+  // of their own microphone not yet in a transcript (rows keyed by their identity
+  // `<userId>:<deviceId>`, their text and their objects, deleted after the commit).
+  "calls.started_by": {
+    kind: "retain",
+    reason: "RETAIN: shared call provenance in a thread, like threads.created_by.",
+  },
+  "call_participants.user_id": {
+    kind: "retain",
+    reason: "RETAIN: who took part in a shared call, like thread_participants.user_id.",
+  },
+  "call_rings.user_id": {
+    kind: "handled",
+    reason:
+      "delete (rings addressed to the user: a delivery, like attention_events; with their own audio chunks of unfinished transcripts)",
+  },
   "message_reactions.user_id": {
     kind: "retain",
     reason: "RETAIN: reactions on shared messages (tombstoned user).",
@@ -994,6 +1018,8 @@ export async function eraseUser(
     const deletedEntityDocs: Array<{ app: string; entityType: string; entityId: string }> = []
     // The person's profile picture object, removed from storage after the commit.
     let erasedAvatarKey: string | null = null
+    // The erased person's call audio chunks (object keys), removed from storage after the commit.
+    let erasedCallChunkKeys: Array<{ object_key: string; org_id: string }> = []
     // The person's connections with something left to do at the provider after the commit.
     const teardownAfterCommit: string[] = []
     // The sign-in sessions the erasure ends: their access tokens are revoked
@@ -1236,6 +1262,17 @@ export async function eraseUser(
         DELETE FROM ${K}.agent_memory
         WHERE owner_agent_id IN (SELECT id FROM ${K}.agents WHERE owner_user_id = ${userId})
       `)
+      // Calls (0365): the rings addressed to the person, and the audio chunks of their own
+      // microphone that no transcript holds yet (identity `<userId>:<deviceId>`); the
+      // chunks' objects are removed after the commit.
+      await tx.execute(drizzleSql`DELETE FROM ${K}.call_rings WHERE user_id = ${userId}`)
+      erasedCallChunkKeys = extractRows<{ object_key: string; org_id: string }>(
+        await tx.execute(drizzleSql`
+          DELETE FROM ${K}.call_chunks
+           WHERE participant_key LIKE ${`${userId}:%`}
+          RETURNING object_key, org_id
+        `),
+      )
       await tx.execute(drizzleSql`DELETE FROM ${K}.user_preferences WHERE user_id = ${userId}`)
       await tx.execute(drizzleSql`DELETE FROM ${K}.tour_progress WHERE user_id = ${userId}`)
       await tx.execute(
@@ -1694,6 +1731,16 @@ export async function eraseUser(
       await deleteObject(avatarStorageKey(result.orgId, erasedAvatarKey)).catch((err: unknown) => {
         log.warn({ err, userId }, "erase-user: could not delete the erased user's avatar object")
       })
+    }
+
+    // Their call audio not yet transcribed (best effort; a call's finaliser and orphan
+    // sweep purge its prefix anyway).
+    if (result.exitCode === 0) {
+      for (const chunk of erasedCallChunkKeys) {
+        await deleteObject(chunk.object_key).catch((err: unknown) => {
+          log.warn({ err, userId }, "erase-user: could not delete an erased user's call chunk")
+        })
+      }
     }
 
     // The search documents of the app rows the cascade deleted.

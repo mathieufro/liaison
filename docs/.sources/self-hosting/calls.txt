@@ -1,0 +1,12 @@
+LiveKit media server; capability false without it -> apps/api/src/modules/calls/config.ts:1 ; apps/api/src/modules/calls/capability.ts:75
+Rooms created by Liaison, 60 s tokens -> apps/api/src/modules/calls/livekit.ts:33 ; apps/api/src/modules/calls/tokens.ts:22
+Env LIVEKIT_URL / LIVEKIT_PUBLIC_URL / LIVEKIT_API_KEY / LIVEKIT_API_SECRET; public URL defaults to LIVEKIT_URL -> apps/api/src/lib/env.ts:1079 ; apps/api/src/lib/env.ts:1085 ; apps/api/src/modules/calls/config.ts:49
+Calls off until URL, key and secret are set -> apps/api/src/modules/calls/config.ts:48
+Health check every 20 s, stale after 60 s -> apps/api/src/modules/calls/health.ts:29 ; apps/api/src/modules/calls/health.ts:32
+Webhook /webhooks/livekit, signature verified, repeats ignored -> apps/api/src/modules/calls/webhook-routes.ts:3 ; apps/api/src/modules/calls/webhook.ts:1
+DNS rtc + turn, UDP 50000-60000, TCP 7881, UDP 3478, TURN/TLS 443 via a layer-4 edge -> apps/api/src/modules/calls/config.ts:9
+Bandwidth 50 / 5 Mbit/s, under 15 % CPU -> apps/api/src/modules/calls/config.ts:19
+25 per call -> apps/api/src/modules/calls/livekit.ts:33
+Transcripts need a model and Knowledge; audio deleted; transcript after the call -> apps/api/src/modules/calls/capability.ts:106 ; apps/api/src/modules/calls/finalise.ts:17 ; apps/api/src/modules/calls/chunks.ts:1
+Settings > Calls: Transcribe new calls by default switch -> apps/web/src/modules/settings/CallsSettings.tsx:132 ; packages/shared/src/i18n/locales/en/calls.json (settings.transcriptionDefault)
+Settings page links to this page -> apps/web/src/modules/settings/CallsSettings.tsx:22

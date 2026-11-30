@@ -47,14 +47,14 @@ import {
   wordErrorRate,
 } from "~/modules/assist/dictation-scorer"
 import { cleanDictation } from "~/modules/assist/proofread-service"
+import { openRouterEntry } from "~/modules/settings/ai-models-routes"
 import {
   defaultTranscribeDeps,
   type TranscribeDeps,
   TranscribeError,
   transcribe,
-} from "~/modules/assist/transcribe-service"
-import { TRANSCRIPTION_MODELS } from "~/modules/assist/transcription-models"
-import { openRouterEntry } from "~/modules/settings/ai-models-routes"
+} from "~/modules/voice/transcribe-service"
+import { TRANSCRIPTION_MODELS } from "~/modules/voice/transcription-models"
 
 const FIXTURES = path.join(import.meta.dir, "../src/modules/assist/__fixtures__/dictation")
 const DEFAULT_OUT = path.join(import.meta.dir, "dictation-bakeoff-results")

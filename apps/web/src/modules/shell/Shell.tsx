@@ -40,6 +40,18 @@ import { insideAppShell } from "~/lib/web-build"
 import { accessToken, userFromToken } from "~/modules/auth/auth-store"
 import { authManager } from "~/modules/auth/createAuthManager"
 import { createSessionApiClient } from "~/modules/auth/session-api-client"
+import { CallShellLayer, openCallThread } from "~/modules/calls/CallShellLayer"
+import {
+  handleNotifyActionFrame,
+  installDesktopRingActions,
+  withdrawDesktopRing,
+} from "~/modules/calls/desktop-ring"
+import {
+  callsStore,
+  forwardCallRingCancelFrame,
+  forwardCallRingFrame,
+  installCalls,
+} from "~/modules/calls/store"
 import ClaudeSignInDialog from "~/modules/desktop/ClaudeSignInDialog"
 import DesktopConnectDialog from "~/modules/desktop/DesktopConnectDialog"
 import DesktopDeviceApprovalDialog from "~/modules/desktop/DesktopDeviceApprovalDialog"
@@ -164,6 +176,24 @@ const AttentionLifecycle: Component = () => {
     // LIF-18: a notification click (desktop, browser, service worker, phone)
     // opens its item from here on, the ones that arrived before the shell too.
     onCleanup(installNotificationRoutes(api))
+    // Calls (D27): the store lives at shell level, so navigating between
+    // threads, tabs and views keeps the call and its recorder.
+    onCleanup(installCalls({ api }))
+    // The desktop app's ring (S19): Answer / Decline on its system
+    // notification do what the ring toast's buttons do.
+    onCleanup(
+      installDesktopRingActions({
+        answer: async (callId, threadId, callerName) => {
+          const store = callsStore()
+          if (!store) return
+          await store.answer(callId)
+          if (threadId && store.state.active?.callId === callId) {
+            openCallThread(threadId, callerName)
+          }
+        },
+        decline: (callId) => callsStore()?.decline(callId),
+      }),
+    )
     // A new workspace's first open: its own agent conversation, not Home.
     void openPersonalAgentOnFirstOpen(api).catch(() => {
       /* no personal agent yet: Home stays */
@@ -402,6 +432,16 @@ export const Shell: Component = () => {
   // P4 N-D T5: a job offered to this computer as the owner's node; the shell
   // claims and runs it. "Review" on the backlog prompt opens the queue.
   ws.on("node_job_offer", (msg: unknown) => forwardNodeJobOffer(msg))
+  // Calls (D27): a ring reaches every device of the person rung (D18); the
+  // store is installed by AttentionLifecycle, above every view.
+  ws.on("call_ring", (msg: unknown) => forwardCallRingFrame(msg))
+  ws.on("call_ring_cancel", (msg: unknown) => {
+    forwardCallRingCancelFrame(msg)
+    const callId = (msg as { callId?: unknown } | null)?.callId
+    if (typeof callId === "string") withdrawDesktopRing(callId)
+  })
+  // The desktop app's own ring, with Answer / Decline (desktop-ring.ts).
+  ws.on("notify_action", (msg: unknown) => void handleNotifyActionFrame(msg))
   // P3 (C5, D36): a steering command waits for one of this node's sessions;
   // and each reconnect after the first makes the shell report its live runs.
   ws.on("node_session_command", (msg: unknown) => forwardNodeSessionCommand(msg))
@@ -1018,6 +1058,8 @@ export const Shell: Component = () => {
         failedLabel={i18n.t("kernel.appLockFailed")}
       />
       <AttentionLifecycle />
+      {/* Calls at shell level (D27): ring toasts, ring tone, the call's audio. */}
+      <CallShellLayer currentUserId={userFromToken()?.userId ?? ""} />
       <WsProvider send={ws.send} status={ws.status} unstable={ws.unstable}>
         <WsStatusContext.Provider value={ws.status}>
           <PanelProvider>

@@ -64,6 +64,7 @@
     "imapflow": "^2.1.2",
     "ioredis": "^6.0.0",
     "jose": "^6.2.12",
+    "livekit-server-sdk": "^2.20.1",
     "luxon": "^3",
     "mailparser": "^3.14.1",
     "meilisearch": "^0.63.0",

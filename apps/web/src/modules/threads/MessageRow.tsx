@@ -9,6 +9,7 @@ import AgentActivity from "~/modules/agent/AgentActivity"
 import ThinkingBlock from "~/modules/agent/ThinkingBlock"
 import ToolCallRow, { splitCardCalls } from "~/modules/agent/ToolCallRow"
 import ApprovalCard from "~/modules/approvals/ApprovalCard"
+import { CallCard } from "~/modules/calls/CallCard"
 import { AttachmentStrip } from "~/modules/files/AttachmentStrip"
 import { downloadFile } from "~/modules/files/file-service"
 import { tNow, useI18n } from "~/modules/i18n/i18n-context"
@@ -906,6 +907,43 @@ const MessageRow: Component<MessageRowProps> = (props) => {
         threadId={props.message.threadId}
         view={setupKickoff}
       />
+    )
+  }
+  // The call card (CH-CALL-CARD): who was in the call and how long for every
+  // member; summary, follow-ups and transcript for the call's members only.
+  if (props.message.authorType === "system" && props.message.metadata?.type === "call") {
+    return (
+      <CallCard
+        messageId={props.message.id}
+        threadId={props.message.threadId}
+        metadata={props.message.metadata}
+      />
+    )
+  }
+  // A ring nobody answered, or one the callee declined (calls service
+  // `postRingLine`): the platform's line, in the reader's language. The row is
+  // stamped with the caller (missed) or the callee (declined), whose name the
+  // server wrote as the row's author name.
+  if (
+    props.message.authorType === "system" &&
+    (props.message.metadata?.type === "call_missed" ||
+      props.message.metadata?.type === "call_declined")
+  ) {
+    const missed = props.message.metadata?.type === "call_missed"
+    const name = localizeAgentName(props.message.authorName ?? "")
+    return (
+      <div
+        data-testid="message-row-system-line"
+        data-message-id={props.message.id}
+        data-system-line={missed ? "call-missed" : "call-declined"}
+        class="mt-2 flex justify-center px-1 py-0.5"
+      >
+        <span class="text-[11.5px] text-text-tertiary">
+          {missed
+            ? i18n.t("calls.lineMissed", { caller: name })
+            : i18n.t("calls.lineDeclined", { callee: name })}
+        </span>
+      </div>
     )
   }
   if (props.message.metadata?.type === "participant-added") {

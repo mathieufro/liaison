@@ -1,6 +1,15 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { sql } from "drizzle-orm"
-import { boolean, check, index, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core"
+import {
+  type AnyPgColumn,
+  boolean,
+  check,
+  index,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core"
 import { kernel, organizations } from "./organizations"
 import { users } from "./users"
 
@@ -22,6 +31,14 @@ export function isNativePushApp(holder: string | undefined): boolean {
 /** The APNs host a token belongs to (S11). FCM tokens carry `production`. */
 export const PUSH_ENVIRONMENTS = ["sandbox", "production"] as const
 export type PushEnvironment = (typeof PUSH_ENVIRONMENTS)[number]
+
+/**
+ * What a token is for (0365): `alert` is the ordinary notification token every
+ * row held before; `voip` is an iOS PushKit token that only rings calls. Every
+ * notification reader filters `kind = 'alert'`.
+ */
+export const PUSH_TOKEN_KINDS = ["alert", "voip"] as const
+export type PushTokenKind = (typeof PUSH_TOKEN_KINDS)[number]
 
 /**
  * One registered device token per (user, platform, token).
@@ -62,6 +79,15 @@ export const pushTokens = kernel.table(
     environment: text("environment", { enum: PUSH_ENVIRONMENTS }).notNull().default("production"),
     /** The app knows several servers: its pushes name their organisation (0158). */
     multiServer: boolean("multi_server").notNull().default(false),
+    kind: text("kind", { enum: PUSH_TOKEN_KINDS }).notNull().default("alert"),
+    /**
+     * A VoIP row's alert row on the same phone (D34, 0365). Deleting the alert
+     * row (sign-out, `forgetPushDevice`, a claim by another user) cascades to
+     * the VoIP row, so a phone that signed out never rings.
+     */
+    pairedTokenId: uuid("paired_token_id").references((): AnyPgColumn => pushTokens.id, {
+      onDelete: "cascade",
+    }),
     app: text("app", { enum: PUSH_APPS }).notNull().default("capacitor"),
     sessionFamilyId: uuid("session_family_id"),
     lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
@@ -70,8 +96,20 @@ export const pushTokens = kernel.table(
   },
   (t) => [
     uniqueIndex("push_tokens_user_platform_token_idx").on(t.userId, t.platform, t.token),
+    // The registration upsert's target once it names a kind (0365); the index
+    // above goes in a later contract migration.
+    uniqueIndex("push_tokens_user_platform_kind_token_idx").on(
+      t.userId,
+      t.platform,
+      t.kind,
+      t.token,
+    ),
     index("push_tokens_org_user_idx").on(t.orgId, t.userId),
+    index("push_tokens_paired_token_idx")
+      .on(t.pairedTokenId)
+      .where(sql`${t.pairedTokenId} IS NOT NULL`),
     check("push_tokens_environment_check", sql`${t.environment} IN ('sandbox', 'production')`),
+    check("push_tokens_kind_check", sql`${t.kind} IN ('alert', 'voip')`),
     check("push_tokens_app_check", sql`${t.app} IN ('capacitor', 'native')`),
   ],
 )

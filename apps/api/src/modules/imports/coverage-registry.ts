@@ -466,6 +466,24 @@ export const IMPORT_COVERAGE: Readonly<Record<string, CoverageEntry>> = {
   },
   "kernel.attention_events": { exempt: "system", reason: "per-user and per-device state" },
   "kernel.away_ranges": { exempt: "system", reason: "per-user and per-device state" },
+  "kernel.calls": { exempt: "system", reason: "calls happen in a thread, never imported" },
+  "kernel.call_participants": {
+    exempt: "system",
+    reason: "who joined a call, written by the call itself",
+  },
+  "kernel.call_rings": { exempt: "system", reason: "a call's ring state, written by the call" },
+  "kernel.call_summaries": {
+    exempt: "derived",
+    reason: "a call's summary, derived from its transcript",
+  },
+  "kernel.call_chunks": {
+    exempt: "system",
+    reason: "a call's audio chunks in transcription, written by the call",
+  },
+  "kernel.call_webhook_events": {
+    exempt: "system",
+    reason: "the media server's delivery ids, for dedupe",
+  },
   "kernel.client_actions": {
     exempt: "system",
     reason: "requests to clients and their tokens: made by sending, never imported",

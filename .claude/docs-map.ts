@@ -53,6 +53,7 @@ export const DOCS_MAP: { glob: string; pages: string[] }[] = [
   { glob: "packages/shared/src/agents/**", pages: ["agents/how-agents-work", "agents/models"] },
   { glob: "packages/shared/src/reasoning.ts", pages: ["agents/models"] },
   { glob: "apps/api/src/modules/assist/**", pages: ["agents/how-agents-work"] },
+  { glob: "apps/api/src/modules/voice/**", pages: ["agents/how-agents-work"] },
   { glob: "apps/web/src/modules/assist/**", pages: ["agents/how-agents-work"] },
   { glob: "apps/api/src/apps/mcp-manager/**", pages: ["agents/mcp-servers", "mcp-servers"] },
   { glob: "apps/web/src/modules/mcp-manager/**", pages: ["agents/mcp-servers"] },
@@ -101,6 +102,7 @@ export const DOCS_MAP: { glob: string; pages: string[] }[] = [
   { glob: "apps/api/src/modules/threads/**", pages: ["apps/chat"] },
   { glob: "apps/api/src/modules/messages/**", pages: ["apps/chat"] },
   { glob: "apps/web/src/modules/threads/**", pages: ["apps/chat"] },
+  { glob: "apps/web/src/modules/calls/**", pages: ["apps/chat"] },
   { glob: "packages/shared/src/threads/**", pages: ["apps/chat"] },
   { glob: "apps/api/src/apps/knowledge/**", pages: ["apps/knowledge"] },
   { glob: "apps/web/src/modules/knowledge/**", pages: ["apps/knowledge"] },
@@ -160,6 +162,14 @@ export const DOCS_MAP: { glob: string; pages: string[] }[] = [
   { glob: "apps/web/src/modules/auth/**", pages: ["admin/users"] },
   { glob: "apps/web/src/modules/members/**", pages: ["admin/users", "admin/roles"] },
   { glob: "apps/api/src/modules/settings/**", pages: ["admin/settings"] },
+  // Calls: Settings > Calls (capability, reasons, transcription), and the media server a self-host runs.
+  {
+    glob: "apps/api/src/modules/calls/**",
+    pages: ["apps/chat-calls", "admin/settings", "self-hosting/calls"],
+  },
+  { glob: "apps/web/src/modules/calls/**", pages: ["apps/chat-calls"] },
+  { glob: "apps/api/src/modules/agent/tools/call-tools.ts", pages: ["apps/chat-calls", "agents/tools"] },
+  { glob: "apps/api/src/modules/agent/prompts/kernel/calls.md", pages: ["apps/chat-calls"] },
   { glob: "apps/api/src/modules/billing-managed/**", pages: ["admin/settings"] },
   // An org moving to another server: the 503 `org_moving` answer of the API and webhooks.
   { glob: "apps/api/src/modules/org/transfer-state/**", pages: ["developers/rest-api", "app-webhooks"] },
@@ -276,6 +286,7 @@ export const DOCS_EXEMPT: { glob: string; reason: string }[] = [
   { glob: "**/*.test.ts", reason: "tests" },
   { glob: "**/*.test.tsx", reason: "tests" },
   { glob: "**/__fixtures__/**", reason: "test fixtures" },
+  { glob: "apps/api/scripts/dictation-bakeoff.ts", reason: "developer bake-off script for transcription models, never run by users" },
   {
     glob: "apps/native/**",
     reason:

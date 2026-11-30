@@ -14,6 +14,7 @@ import {
 import { nativeContractCheck } from "~/lib/native-contract-check"
 import { success } from "~/lib/response"
 import "~/modules/auth/native-contract"
+import "~/modules/calls/native-contract"
 import "~/modules/push/native-contract"
 import "~/modules/users/native-contract"
 
@@ -102,6 +103,23 @@ describe("native contract checked by success() under test", () => {
       success(c, { id: PROFILE.id, receiptCredential: "rc" }, undefined, 201),
     )()
     expect(created.status).toBe(201)
+  })
+
+  test("a route declaring several statuses accepts each of them and nothing else", async () => {
+    const answer = { seq: 3, stored: true }
+    for (const status of [201, 200] as const) {
+      const res = await double("post", "/api/calls/:id/chunks", (c) =>
+        success(c, answer, undefined, status),
+      )()
+      expect(res.status).toBe(status)
+    }
+    const accepted = await double("post", "/api/calls/:id/chunks", (c) =>
+      success(c, answer, undefined, 202),
+    )()
+    expect(accepted.status).toBe(500)
+    expect(((await accepted.json()) as { message: string }).message).toContain(
+      "status 202, declared 201|200",
+    )
   })
 
   test("a route without a contract, and an error status, are not checked", () => {

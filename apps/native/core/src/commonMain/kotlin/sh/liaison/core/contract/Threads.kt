@@ -570,6 +570,25 @@ typealias RemoveMessageReactionResponse = Envelope<RemoveMessageReactionData>
 typealias RemoveThreadParticipantResponse = Envelope<RemoveMessageReactionData>
 
 @Serializable
+data class StartCallData(
+    val call: GetCallData,
+    val created: Boolean,
+    val identity: String,
+    val leaveToken: String,
+    val serverNowMs: Long,
+    val token: String,
+    val url: String,
+)
+
+@Serializable
+data class StartCallRequest(
+    val deviceId: String,
+    val ring: List<String>? = null,
+)
+
+typealias StartCallResponse = Envelope<StartCallData>
+
+@Serializable
 data class UpdateThreadStateData(
     val ok: Boolean,
 )

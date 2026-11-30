@@ -52,10 +52,6 @@ import {
 } from "~/modules/agent/providers/model-server"
 import { resolveModel } from "~/modules/agent/providers/provider"
 import {
-  setTranscriptionModel,
-  transcriptionSettingsView,
-} from "~/modules/assist/transcription-models"
-import {
   addedReply,
   addOpenRouterModel,
   aiModelsPatchSchema,
@@ -71,6 +67,10 @@ import {
   testCallRateLimitKey,
   withModels,
 } from "~/modules/settings/ai-models-admin"
+import {
+  setTranscriptionModel,
+  transcriptionSettingsView,
+} from "~/modules/voice/transcription-models"
 
 export { isNoZeroRetentionRefusal, testCallRateLimitKey }
 

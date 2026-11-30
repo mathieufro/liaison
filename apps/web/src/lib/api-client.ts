@@ -162,6 +162,8 @@ export interface RequestInitLike {
   userInitiated?: boolean
   /** Let the request outlive the page (fetch `keepalive`): a send made as the page goes away. */
   keepalive?: boolean
+  /** Extra request headers (a call chunk's x-call-*). Never Authorization or Content-Type. */
+  headers?: Record<string, string>
 }
 
 export interface ApiClient {
@@ -484,7 +486,7 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
     const raw = body !== undefined && isRawBody(body)
     // A shell names itself once its server answered the client policy
     // (lib/client-version.ts); a browser never does.
-    const headers: Record<string, string> = clientHeaders()
+    const headers: Record<string, string> = { ...init?.headers, ...clientHeaders() }
     // JSON bodies are serialized and typed here; raw bodies (image upload,
     // multipart) let fetch set the Content-Type from the body itself.
     if (body !== undefined && !raw) {

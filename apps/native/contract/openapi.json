@@ -1593,6 +1593,81 @@
         ],
         "x-liaison-ws": "server-to-client"
       },
+      "WsCallRingCancelFrame": {
+        "additionalProperties": {},
+        "properties": {
+          "callId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "answered",
+              "declined",
+              "cancelled",
+              "expired"
+            ],
+            "type": "string"
+          },
+          "type": {
+            "const": "call_ring_cancel",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "callId",
+          "reason"
+        ],
+        "type": "object",
+        "x-liaison-ws": "server-to-client"
+      },
+      "WsCallRingFrame": {
+        "additionalProperties": {},
+        "properties": {
+          "callId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "callerId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "callerName": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "inCallId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "threadId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": {
+            "const": "call_ring",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "callId",
+          "threadId",
+          "callerId",
+          "callerName",
+          "expiresAt",
+          "inCallId"
+        ],
+        "type": "object",
+        "x-liaison-ws": "server-to-client"
+      },
       "WsClientFrame": {
         "oneOf": [
           {
@@ -1774,6 +1849,62 @@
           "UNAUTHORIZED": 4001
         }
       },
+      "WsNotifyActionFrame": {
+        "additionalProperties": {},
+        "properties": {
+          "actions": {
+            "items": {
+              "additionalProperties": {},
+              "properties": {
+                "id": {
+                  "enum": [
+                    "answer",
+                    "decline"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "body": {
+            "type": "string"
+          },
+          "callId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "notifyId": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "route": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "const": "notify_action",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "notifyId",
+          "title",
+          "body",
+          "route",
+          "actions",
+          "callId"
+        ],
+        "type": "object",
+        "x-liaison-ws": "server-to-client"
+      },
       "WsServerFrame": {
         "oneOf": [
           {
@@ -1941,6 +2072,134 @@
               "body",
               "route",
               "urgent"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": {},
+            "properties": {
+              "callId": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "callerId": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "callerName": {
+                "type": "string"
+              },
+              "expiresAt": {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "inCallId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "threadId": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": {
+                "const": "call_ring",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "callId",
+              "threadId",
+              "callerId",
+              "callerName",
+              "expiresAt",
+              "inCallId"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": {},
+            "properties": {
+              "callId": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "reason": {
+                "enum": [
+                  "answered",
+                  "declined",
+                  "cancelled",
+                  "expired"
+                ],
+                "type": "string"
+              },
+              "type": {
+                "const": "call_ring_cancel",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "callId",
+              "reason"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": {},
+            "properties": {
+              "actions": {
+                "items": {
+                  "additionalProperties": {},
+                  "properties": {
+                    "id": {
+                      "enum": [
+                        "answer",
+                        "decline"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "body": {
+                "type": "string"
+              },
+              "callId": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "notifyId": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "route": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "type": {
+                "const": "notify_action",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "notifyId",
+              "title",
+              "body",
+              "route",
+              "actions",
+              "callId"
             ],
             "type": "object"
           },
@@ -6521,6 +6780,1659 @@
         "summary": "Whether \"Also send to the Liaison team\" is offered, and whether reports go only to the Liaison team."
       }
     },
+    "/api/call-beacon/leave": {
+      "post": {
+        "operationId": "leaveCallByBeacon",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "finalSeq": {
+                    "maximum": 9007199254740991,
+                    "minimum": -1,
+                    "type": "integer"
+                  },
+                  "leaveToken": {
+                    "maxLength": 2048,
+                    "minLength": 10,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "leaveToken"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "callEnded": {
+                          "type": "boolean"
+                        },
+                        "left": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "left",
+                        "callEnded"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [],
+        "summary": "Leave a call with the leave token start or join answered, when no bearer can be sent (a closing page, an app being killed). The body may be sent as text/plain."
+      }
+    },
+    "/api/calls/capability": {
+      "get": {
+        "operationId": "getCallsCapability",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "available": {
+                          "type": "boolean"
+                        },
+                        "reason": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "not_configured",
+                                "needs_tls",
+                                "media_server_unhealthy",
+                                "health_unknown",
+                                "disabled_by_admin"
+                              ],
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "transcription": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "available",
+                        "reason",
+                        "transcription"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Whether this organisation can call right now, and whether calls are transcribed."
+      }
+    },
+    "/api/calls/{id}": {
+      "get": {
+        "operationId": "getCall",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "endedAt": {
+                          "anyOf": [
+                            {
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+                          "type": "string"
+                        },
+                        "startedAt": {
+                          "anyOf": [
+                            {
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "startedBy": {
+                          "anyOf": [
+                            {
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "status": {
+                          "enum": [
+                            "scheduled",
+                            "ringing",
+                            "active",
+                            "ended",
+                            "missed",
+                            "declined",
+                            "failed"
+                          ],
+                          "type": "string"
+                        },
+                        "threadId": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+                          "type": "string"
+                        },
+                        "transcription": {
+                          "type": "boolean"
+                        },
+                        "transcriptionOffAt": {
+                          "anyOf": [
+                            {
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "threadId",
+                        "status",
+                        "startedBy",
+                        "startedAt",
+                        "endedAt",
+                        "transcription",
+                        "transcriptionOffAt"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A call of a conversation the caller is a member of."
+      },
+      "patch": {
+        "operationId": "stopCallTranscription",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "transcription": {
+                    "const": false,
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "transcription"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "endedAt": {
+                          "anyOf": [
+                            {
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+                          "type": "string"
+                        },
+                        "startedAt": {
+                          "anyOf": [
+                            {
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "startedBy": {
+                          "anyOf": [
+                            {
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "status": {
+                          "enum": [
+                            "scheduled",
+                            "ringing",
+                            "active",
+                            "ended",
+                            "missed",
+                            "declined",
+                            "failed"
+                          ],
+                          "type": "string"
+                        },
+                        "threadId": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+                          "type": "string"
+                        },
+                        "transcription": {
+                          "type": "boolean"
+                        },
+                        "transcriptionOffAt": {
+                          "anyOf": [
+                            {
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "threadId",
+                        "status",
+                        "startedBy",
+                        "startedAt",
+                        "endedAt",
+                        "transcription",
+                        "transcriptionOffAt"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Switch the call's transcription off for everyone (it cannot be switched back on)."
+      }
+    },
+    "/api/calls/{id}/chunks": {
+      "post": {
+        "operationId": "uploadCallChunk",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-call-device",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-call-seq",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{1,10}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-call-captured-at",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{1,15}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-call-duration-ms",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{1,15}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-call-final",
+            "required": false,
+            "schema": {
+              "enum": [
+                "0",
+                "1",
+                "true",
+                "false"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "audio/mp4": {
+              "schema": {
+                "format": "binary",
+                "maxLength": 2097152,
+                "type": "string"
+              }
+            },
+            "audio/webm": {
+              "schema": {
+                "format": "binary",
+                "maxLength": 2097152,
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "seq": {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "stored": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "seq",
+                        "stored"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "seq": {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "stored": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "seq",
+                        "stored"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Upload one transcript audio chunk of this device's microphone. A repeated seq answers 200 and stores nothing."
+      }
+    },
+    "/api/calls/{id}/decline": {
+      "post": {
+        "operationId": "declineCall",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "callEnded": {
+                          "type": "boolean"
+                        },
+                        "declined": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "declined",
+                        "callEnded"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Decline the caller's ring. A 1:1 call nobody else answers ends as declined."
+      }
+    },
+    "/api/calls/{id}/end": {
+      "post": {
+        "operationId": "endCall",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "ended": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "ended"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "End the call for everyone (only the person who started it)."
+      }
+    },
+    "/api/calls/{id}/followups/{n}/apply": {
+      "post": {
+        "operationId": "applyCallFollowup",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "n",
+            "required": true,
+            "schema": {
+              "maximum": 19,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "projectId": {
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "oneOf": [
+                        {
+                          "properties": {
+                            "created": {
+                              "type": "boolean"
+                            },
+                            "kind": {
+                              "const": "task",
+                              "type": "string"
+                            },
+                            "taskId": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "taskId",
+                            "created"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "properties": {
+                            "draft": {
+                              "properties": {
+                                "body": {
+                                  "type": "string"
+                                },
+                                "subject": {
+                                  "type": "string"
+                                },
+                                "to": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "required": [
+                                "to",
+                                "subject",
+                                "body"
+                              ],
+                              "type": "object"
+                            },
+                            "kind": {
+                              "const": "email",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "draft"
+                          ],
+                          "type": "object"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "oneOf": [
+                        {
+                          "properties": {
+                            "created": {
+                              "type": "boolean"
+                            },
+                            "kind": {
+                              "const": "task",
+                              "type": "string"
+                            },
+                            "taskId": {
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "taskId",
+                            "created"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "properties": {
+                            "draft": {
+                              "properties": {
+                                "body": {
+                                  "type": "string"
+                                },
+                                "subject": {
+                                  "type": "string"
+                                },
+                                "to": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "required": [
+                                "to",
+                                "subject",
+                                "body"
+                              ],
+                              "type": "object"
+                            },
+                            "kind": {
+                              "const": "email",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "draft"
+                          ],
+                          "type": "object"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Make the n-th follow-up real: a task is created as the caller (201; a second click answers the first task, 200), an email answers its draft."
+      }
+    },
+    "/api/calls/{id}/join": {
+      "post": {
+        "operationId": "joinCall",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "deviceId": {
+                    "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "deviceId"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "call": {
+                          "properties": {
+                            "endedAt": {
+                              "anyOf": [
+                                {
+                                  "minLength": 1,
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+                              "type": "string"
+                            },
+                            "startedAt": {
+                              "anyOf": [
+                                {
+                                  "minLength": 1,
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "startedBy": {
+                              "anyOf": [
+                                {
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "status": {
+                              "enum": [
+                                "scheduled",
+                                "ringing",
+                                "active",
+                                "ended",
+                                "missed",
+                                "declined",
+                                "failed"
+                              ],
+                              "type": "string"
+                            },
+                            "threadId": {
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+                              "type": "string"
+                            },
+                            "transcription": {
+                              "type": "boolean"
+                            },
+                            "transcriptionOffAt": {
+                              "anyOf": [
+                                {
+                                  "minLength": 1,
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "threadId",
+                            "status",
+                            "startedBy",
+                            "startedAt",
+                            "endedAt",
+                            "transcription",
+                            "transcriptionOffAt"
+                          ],
+                          "type": "object"
+                        },
+                        "identity": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "leaveToken": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "serverNowMs": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        "token": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "url": {
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "call",
+                        "token",
+                        "url",
+                        "identity",
+                        "serverNowMs",
+                        "leaveToken"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Join a call from this device; answers the caller's ring, and stops it on their other devices."
+      }
+    },
+    "/api/calls/{id}/leave": {
+      "post": {
+        "operationId": "leaveCall",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "deviceId": {
+                    "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                    "type": "string"
+                  },
+                  "finalSeq": {
+                    "maximum": 9007199254740991,
+                    "minimum": -1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "deviceId"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "callEnded": {
+                          "type": "boolean"
+                        },
+                        "left": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "left",
+                        "callEnded"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Leave the call from this device. finalSeq is the last transcript chunk it sent (-1: none). The last one out ends the call."
+      }
+    },
+    "/api/calls/{id}/ring": {
+      "get": {
+        "operationId": "getMyCallRing",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "callStatus": {
+                          "enum": [
+                            "scheduled",
+                            "ringing",
+                            "active",
+                            "ended",
+                            "missed",
+                            "declined",
+                            "failed"
+                          ],
+                          "type": "string"
+                        },
+                        "expiresAt": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "state": {
+                          "enum": [
+                            "ringing",
+                            "answered",
+                            "declined",
+                            "cancelled",
+                            "expired"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "state",
+                        "expiresAt",
+                        "callStatus"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The caller's own ring of the call (the phone polls it while it rings); 404 when not rung."
+      },
+      "post": {
+        "operationId": "ringCallMembers",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "userIds": {
+                    "items": {
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "type": "string"
+                    },
+                    "maxItems": 50,
+                    "minItems": 1,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "userIds"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "rung": {
+                          "items": {
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "rung"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ring members of the conversation into the call; people already in it are skipped."
+      }
+    },
+    "/api/calls/{id}/summary": {
+      "get": {
+        "operationId": "getCallSummary",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "callId": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+                          "type": "string"
+                        },
+                        "documentId": {
+                          "anyOf": [
+                            {
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "followups": {
+                          "items": {
+                            "oneOf": [
+                              {
+                                "properties": {
+                                  "appliedTaskId": {
+                                    "type": "string"
+                                  },
+                                  "description": {
+                                    "type": "string"
+                                  },
+                                  "kind": {
+                                    "const": "task",
+                                    "type": "string"
+                                  },
+                                  "n": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "n",
+                                  "title"
+                                ],
+                                "type": "object"
+                              },
+                              {
+                                "properties": {
+                                  "appliedTaskId": {
+                                    "type": "string"
+                                  },
+                                  "body": {
+                                    "type": "string"
+                                  },
+                                  "kind": {
+                                    "const": "email",
+                                    "type": "string"
+                                  },
+                                  "n": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                  },
+                                  "subject": {
+                                    "type": "string"
+                                  },
+                                  "to": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "n",
+                                  "subject",
+                                  "body"
+                                ],
+                                "type": "object"
+                              }
+                            ]
+                          },
+                          "type": "array"
+                        },
+                        "summary": {
+                          "properties": {
+                            "capped": {
+                              "type": "boolean"
+                            },
+                            "points": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "text": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "text",
+                            "points",
+                            "capped"
+                          ],
+                          "type": "object"
+                        },
+                        "threadId": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "callId",
+                        "threadId",
+                        "summary",
+                        "followups",
+                        "documentId"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The call's summary and suggested follow-ups, for the people who were in it."
+      }
+    },
+    "/api/calls/{id}/summary/share": {
+      "post": {
+        "operationId": "shareCallSummary",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "messageId": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "messageId"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Post the call's summary in its conversation as the caller's own message."
+      }
+    },
+    "/api/calls/{id}/transcript": {
+      "get": {
+        "operationId": "getCallTranscript",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "callId": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+                          "type": "string"
+                        },
+                        "lines": {
+                          "items": {
+                            "properties": {
+                              "at": {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              "guest": {
+                                "type": "boolean"
+                              },
+                              "offsetMs": {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer"
+                              },
+                              "speaker": {
+                                "type": "string"
+                              },
+                              "text": {
+                                "type": "string"
+                              },
+                              "userId": {
+                                "anyOf": [
+                                  {
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "userId",
+                              "speaker",
+                              "guest",
+                              "offsetMs",
+                              "at",
+                              "text"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "startedAt": {
+                          "anyOf": [
+                            {
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "threadId": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "callId",
+                        "threadId",
+                        "startedAt",
+                        "lines"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The call's transcript lines, for the people who were in it."
+      }
+    },
     "/api/client-policy": {
       "get": {
         "operationId": "getClientPolicy",
@@ -8701,8 +10613,20 @@
                     ],
                     "type": "string"
                   },
+                  "kind": {
+                    "enum": [
+                      "alert",
+                      "voip"
+                    ],
+                    "type": "string"
+                  },
                   "multiServer": {
                     "type": "boolean"
+                  },
+                  "pairedTokenId": {
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "type": "string"
                   },
                   "platform": {
                     "enum": [
@@ -8741,8 +10665,15 @@
                           "type": "string"
                         },
                         "receiptCredential": {
-                          "minLength": 1,
-                          "type": "string"
+                          "anyOf": [
+                            {
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
@@ -10609,6 +12540,268 @@
         "summary": "Settle the card once its secret was saved where it names; the conversation hears it and the agent that asked takes its turn."
       }
     },
+    "/api/settings/calls": {
+      "get": {
+        "operationId": "getCallSettings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "available": {
+                          "type": "boolean"
+                        },
+                        "healthReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "reason": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "not_configured",
+                                "needs_tls",
+                                "media_server_unhealthy",
+                                "health_unknown",
+                                "disabled_by_admin"
+                              ],
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "ringing": {
+                          "properties": {
+                            "apns": {
+                              "type": "boolean"
+                            },
+                            "fcm": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "apns",
+                            "fcm"
+                          ],
+                          "type": "object"
+                        },
+                        "settings": {
+                          "properties": {
+                            "enabled": {
+                              "type": "boolean"
+                            },
+                            "transcriptionDefault": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "enabled",
+                            "transcriptionDefault"
+                          ],
+                          "type": "object"
+                        },
+                        "transcription": {
+                          "properties": {
+                            "available": {
+                              "type": "boolean"
+                            },
+                            "reasons": {
+                              "items": {
+                                "enum": [
+                                  "off_by_default",
+                                  "no_transcription_model",
+                                  "knowledge_app_off"
+                                ],
+                                "type": "string"
+                              },
+                              "type": "array"
+                            }
+                          },
+                          "required": [
+                            "available",
+                            "reasons"
+                          ],
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "available",
+                        "reason",
+                        "healthReason",
+                        "transcription",
+                        "ringing",
+                        "settings"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Settings > Calls: whether calls work, why not, transcription, phone ringing and the settings."
+      },
+      "patch": {
+        "operationId": "updateCallSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "transcriptionDefault": {
+                    "type": "boolean"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "available": {
+                          "type": "boolean"
+                        },
+                        "healthReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "reason": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "not_configured",
+                                "needs_tls",
+                                "media_server_unhealthy",
+                                "health_unknown",
+                                "disabled_by_admin"
+                              ],
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "ringing": {
+                          "properties": {
+                            "apns": {
+                              "type": "boolean"
+                            },
+                            "fcm": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "apns",
+                            "fcm"
+                          ],
+                          "type": "object"
+                        },
+                        "settings": {
+                          "properties": {
+                            "enabled": {
+                              "type": "boolean"
+                            },
+                            "transcriptionDefault": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "enabled",
+                            "transcriptionDefault"
+                          ],
+                          "type": "object"
+                        },
+                        "transcription": {
+                          "properties": {
+                            "available": {
+                              "type": "boolean"
+                            },
+                            "reasons": {
+                              "items": {
+                                "enum": [
+                                  "off_by_default",
+                                  "no_transcription_model",
+                                  "knowledge_app_off"
+                                ],
+                                "type": "string"
+                              },
+                              "type": "array"
+                            }
+                          },
+                          "required": [
+                            "available",
+                            "reasons"
+                          ],
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "available",
+                        "reason",
+                        "healthReason",
+                        "transcription",
+                        "ringing",
+                        "settings"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change the organisation's call settings (admins)."
+      }
+    },
     "/api/threads": {
       "get": {
         "operationId": "listThreads",
@@ -11920,6 +14113,338 @@
           }
         ],
         "summary": "One thread: a member's full read (`access: member`), or a discoverable channel's preview for a non-member."
+      }
+    },
+    "/api/threads/{threadId}/calls": {
+      "post": {
+        "operationId": "startCall",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "threadId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "deviceId": {
+                    "pattern": "^[A-Za-z0-9_-]{1,64}$",
+                    "type": "string"
+                  },
+                  "ring": {
+                    "items": {
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "type": "string"
+                    },
+                    "maxItems": 50,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "deviceId"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "call": {
+                          "properties": {
+                            "endedAt": {
+                              "anyOf": [
+                                {
+                                  "minLength": 1,
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+                              "type": "string"
+                            },
+                            "startedAt": {
+                              "anyOf": [
+                                {
+                                  "minLength": 1,
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "startedBy": {
+                              "anyOf": [
+                                {
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "status": {
+                              "enum": [
+                                "scheduled",
+                                "ringing",
+                                "active",
+                                "ended",
+                                "missed",
+                                "declined",
+                                "failed"
+                              ],
+                              "type": "string"
+                            },
+                            "threadId": {
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+                              "type": "string"
+                            },
+                            "transcription": {
+                              "type": "boolean"
+                            },
+                            "transcriptionOffAt": {
+                              "anyOf": [
+                                {
+                                  "minLength": 1,
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "threadId",
+                            "status",
+                            "startedBy",
+                            "startedAt",
+                            "endedAt",
+                            "transcription",
+                            "transcriptionOffAt"
+                          ],
+                          "type": "object"
+                        },
+                        "created": {
+                          "type": "boolean"
+                        },
+                        "identity": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "leaveToken": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "serverNowMs": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        "token": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "url": {
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "call",
+                        "token",
+                        "url",
+                        "identity",
+                        "serverNowMs",
+                        "leaveToken",
+                        "created"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "call": {
+                          "properties": {
+                            "endedAt": {
+                              "anyOf": [
+                                {
+                                  "minLength": 1,
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+                              "type": "string"
+                            },
+                            "startedAt": {
+                              "anyOf": [
+                                {
+                                  "minLength": 1,
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "startedBy": {
+                              "anyOf": [
+                                {
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "status": {
+                              "enum": [
+                                "scheduled",
+                                "ringing",
+                                "active",
+                                "ended",
+                                "missed",
+                                "declined",
+                                "failed"
+                              ],
+                              "type": "string"
+                            },
+                            "threadId": {
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+                              "type": "string"
+                            },
+                            "transcription": {
+                              "type": "boolean"
+                            },
+                            "transcriptionOffAt": {
+                              "anyOf": [
+                                {
+                                  "minLength": 1,
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "threadId",
+                            "status",
+                            "startedBy",
+                            "startedAt",
+                            "endedAt",
+                            "transcription",
+                            "transcriptionOffAt"
+                          ],
+                          "type": "object"
+                        },
+                        "created": {
+                          "type": "boolean"
+                        },
+                        "identity": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "leaveToken": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "serverNowMs": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        "token": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "url": {
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "call",
+                        "token",
+                        "url",
+                        "identity",
+                        "serverNowMs",
+                        "leaveToken",
+                        "created"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Start a call in a conversation, or join the one already live there (200). Rings the other member, or the listed members of a group."
       }
     },
     "/api/threads/{threadId}/messages": {

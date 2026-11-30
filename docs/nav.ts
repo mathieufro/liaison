@@ -67,6 +67,7 @@ export const NAV: NavSection[] = [
       { id: "apps/mail", url: "apps/mail" },
       { id: "apps/tickets", url: "apps/tickets" },
       { id: "apps/chat", url: "apps/chat" },
+      { id: "apps/chat-calls", url: "apps/chat-calls" },
       { id: "apps/knowledge", url: "apps/knowledge" },
       { id: "apps/google-drive", url: "apps/google-drive" },
       { id: "apps/gitlab", url: "apps/gitlab" },
@@ -140,6 +141,7 @@ export const NAV: NavSection[] = [
     title: "Self-hosting",
     pages: [
       { id: "self-hosting/docker", url: "self-hosting/docker" },
+      { id: "self-hosting/calls", url: "self-hosting/calls" },
       { id: "runbooks/production-bootstrap", url: "self-hosting/production" },
       { id: "runbooks/deploy-effects", url: "self-hosting/deploy-effects" },
       { id: "runbooks/org-transfer", url: "self-hosting/move-an-org" },

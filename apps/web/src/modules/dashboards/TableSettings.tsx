@@ -423,7 +423,7 @@ export const TableSettings: Component<TableSettingsProps> = (props) => {
                 <input
                   data-testid="table-settings-new-formula"
                   class={`${FIELD} w-64 font-mono`}
-                  placeholder="stock - sold + cumsum(expected)"
+                  placeholder={i18n.t("kernel.dashboards.tables.formulaPlaceholder")}
                   value={newExpr()}
                   onInput={(e) => setNewExpr(e.currentTarget.value)}
                 />

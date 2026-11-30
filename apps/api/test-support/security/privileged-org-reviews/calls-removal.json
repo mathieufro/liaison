@@ -1,0 +1,5 @@
+{
+  "reviewedOutsideRoutes": {
+    "apps/api/src/modules/calls/removal.ts#withdrawGuestFromCall": "no product caller yet (pinned to none in REVIEWED_CALLERS): the hook the guest join-link withdraw path calls. It is given the org and call of the withdrawn link; every write is pinned to that org_id and call_id and only marks that one guest identity out. Its first caller fails the pin: rewrite this entry for that caller's org id"
+  }
+}

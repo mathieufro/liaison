@@ -1072,7 +1072,7 @@
     {
       "id": "api:DELETE /api/bug-reports/drafts/:draftId",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:296",
+      "source": "apps/native/contract/routes.json:386",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1097,7 +1097,7 @@
     {
       "id": "api:DELETE /api/threads/:threadId/messages/:messageId",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:176",
+      "source": "apps/native/contract/routes.json:266",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1109,7 +1109,7 @@
     {
       "id": "api:DELETE /api/threads/:threadId/messages/:messageId/reactions/:emoji",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:186",
+      "source": "apps/native/contract/routes.json:276",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1121,7 +1121,7 @@
     {
       "id": "api:DELETE /api/threads/:threadId/participants/:userId",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:206",
+      "source": "apps/native/contract/routes.json:296",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1198,7 +1198,7 @@
     {
       "id": "api:GET /api/assist/capabilities",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:306",
+      "source": "apps/native/contract/routes.json:396",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1223,7 +1223,7 @@
     {
       "id": "api:GET /api/bug-reports/drafts",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:286",
+      "source": "apps/native/contract/routes.json:376",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1235,7 +1235,7 @@
     {
       "id": "api:GET /api/bug-reports/drafts/:draftId",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:291",
+      "source": "apps/native/contract/routes.json:381",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1247,7 +1247,67 @@
     {
       "id": "api:GET /api/bug-reports/forwarding",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:276",
+      "source": "apps/native/contract/routes.json:366",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/calls/:id",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:171",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/calls/:id/ring",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:206",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/calls/:id/summary",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:216",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/calls/:id/transcript",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:221",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/calls/capability",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:166",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1298,7 +1358,7 @@
     {
       "id": "api:GET /api/me/node-sessions",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:251",
+      "source": "apps/native/contract/routes.json:341",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1310,7 +1370,7 @@
     {
       "id": "api:GET /api/me/node-sessions/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:256",
+      "source": "apps/native/contract/routes.json:346",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1322,7 +1382,7 @@
     {
       "id": "api:GET /api/me/node-sessions/:id/events",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:261",
+      "source": "apps/native/contract/routes.json:351",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1334,7 +1394,7 @@
     {
       "id": "api:GET /api/mentions",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:221",
+      "source": "apps/native/contract/routes.json:311",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1346,7 +1406,7 @@
     {
       "id": "api:GET /api/mentions/members",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:226",
+      "source": "apps/native/contract/routes.json:316",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1358,7 +1418,7 @@
     {
       "id": "api:GET /api/scope-requests",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:321",
+      "source": "apps/native/contract/routes.json:411",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1370,7 +1430,7 @@
     {
       "id": "api:GET /api/scope-requests/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:326",
+      "source": "apps/native/contract/routes.json:416",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1382,7 +1442,7 @@
     {
       "id": "api:GET /api/search",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:231",
+      "source": "apps/native/contract/routes.json:321",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1394,7 +1454,7 @@
     {
       "id": "api:GET /api/search/page",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:236",
+      "source": "apps/native/contract/routes.json:326",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1406,7 +1466,19 @@
     {
       "id": "api:GET /api/secret-requests/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:336",
+      "source": "apps/native/contract/routes.json:426",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/settings/calls",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:241",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1457,7 +1529,7 @@
     {
       "id": "api:GET /api/threads/:threadId/messages/:messageId/replies",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:191",
+      "source": "apps/native/contract/routes.json:281",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1469,7 +1541,7 @@
     {
       "id": "api:GET /api/threads/unread-count",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:166",
+      "source": "apps/native/contract/routes.json:256",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1492,9 +1564,33 @@
       "note": "core: LiaisonApi.getOwnProfile (T1.4); UI pending"
     },
     {
+      "id": "api:PATCH /api/calls/:id",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:176",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:PATCH /api/settings/calls",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:246",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "api:PATCH /api/threads/:threadId/messages/:messageId",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:171",
+      "source": "apps/native/contract/routes.json:261",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1506,7 +1602,7 @@
     {
       "id": "api:PATCH /api/threads/:threadId/read",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:211",
+      "source": "apps/native/contract/routes.json:301",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1518,7 +1614,7 @@
     {
       "id": "api:PATCH /api/threads/:threadId/state",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:216",
+      "source": "apps/native/contract/routes.json:306",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1556,7 +1652,7 @@
     {
       "id": "api:POST /api/assist/clean-dictation",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:316",
+      "source": "apps/native/contract/routes.json:406",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1568,7 +1664,7 @@
     {
       "id": "api:POST /api/assist/transcribe",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:311",
+      "source": "apps/native/contract/routes.json:401",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1593,7 +1689,7 @@
     {
       "id": "api:POST /api/attention-items/mark-read-bulk",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:241",
+      "source": "apps/native/contract/routes.json:331",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1605,7 +1701,7 @@
     {
       "id": "api:POST /api/attention-items/mark-unread",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:246",
+      "source": "apps/native/contract/routes.json:336",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1708,7 +1804,7 @@
     {
       "id": "api:POST /api/bug-reports",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:271",
+      "source": "apps/native/contract/routes.json:361",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1720,7 +1816,7 @@
     {
       "id": "api:POST /api/bug-reports/drafts/:draftId/send",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:301",
+      "source": "apps/native/contract/routes.json:391",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1732,7 +1828,115 @@
     {
       "id": "api:POST /api/bug-reports/forward-preview",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:281",
+      "source": "apps/native/contract/routes.json:371",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/call-beacon/leave",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:236",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/calls/:id/chunks",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:211",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/calls/:id/decline",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:186",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/calls/:id/end",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:196",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/calls/:id/followups/:n/apply",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:226",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/calls/:id/join",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:181",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/calls/:id/leave",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:191",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/calls/:id/ring",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:201",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/calls/:id/summary/share",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:231",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1783,7 +1987,7 @@
     {
       "id": "api:POST /api/me/node-sessions/:id/commands",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:266",
+      "source": "apps/native/contract/routes.json:356",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1825,7 +2029,7 @@
     {
       "id": "api:POST /api/scope-requests/:id/decide",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:331",
+      "source": "apps/native/contract/routes.json:421",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1837,7 +2041,7 @@
     {
       "id": "api:POST /api/secret-requests/:id/authorize",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:346",
+      "source": "apps/native/contract/routes.json:436",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1849,7 +2053,7 @@
     {
       "id": "api:POST /api/secret-requests/:id/cancel",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:351",
+      "source": "apps/native/contract/routes.json:441",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1861,7 +2065,7 @@
     {
       "id": "api:POST /api/secret-requests/:id/complete",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:341",
+      "source": "apps/native/contract/routes.json:431",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1872,6 +2076,18 @@
     },
     {
       "id": "api:POST /api/threads",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:251",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/threads/:threadId/calls",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:161",
       "phase": "P3",
@@ -1898,7 +2114,7 @@
     {
       "id": "api:POST /api/threads/:threadId/messages/:messageId/reactions",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:181",
+      "source": "apps/native/contract/routes.json:271",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1910,7 +2126,7 @@
     {
       "id": "api:POST /api/threads/:threadId/messages/:messageId/replies/read",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:196",
+      "source": "apps/native/contract/routes.json:286",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1922,7 +2138,7 @@
     {
       "id": "api:POST /api/threads/:threadId/participants",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:201",
+      "source": "apps/native/contract/routes.json:291",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -3258,7 +3474,7 @@
     {
       "id": "settings:kernel:agent-behavior",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:749",
+      "source": "apps/web/src/framework/bootstrap.ts:764",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3270,7 +3486,7 @@
     {
       "id": "settings:kernel:ai-models",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:737",
+      "source": "apps/web/src/framework/bootstrap.ts:752",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3282,7 +3498,7 @@
     {
       "id": "settings:kernel:billing",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:787",
+      "source": "apps/web/src/framework/bootstrap.ts:802",
       "phase": "triage",
       "ios": {
         "status": "planned"
@@ -3296,9 +3512,21 @@
       }
     },
     {
+      "id": "settings:kernel:calls",
+      "kind": "settings-section",
+      "source": "apps/web/src/framework/bootstrap.ts:827",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "settings:kernel:computers",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:678",
+      "source": "apps/web/src/framework/bootstrap.ts:693",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3310,7 +3538,7 @@
     {
       "id": "settings:kernel:connected-tools",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:726",
+      "source": "apps/web/src/framework/bootstrap.ts:741",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3322,7 +3550,7 @@
     {
       "id": "settings:kernel:connectors",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:898",
+      "source": "apps/web/src/framework/bootstrap.ts:925",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3334,7 +3562,7 @@
     {
       "id": "settings:kernel:documents",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:812",
+      "source": "apps/web/src/framework/bootstrap.ts:839",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3346,7 +3574,7 @@
     {
       "id": "settings:kernel:nodes",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:696",
+      "source": "apps/web/src/framework/bootstrap.ts:711",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3358,7 +3586,7 @@
     {
       "id": "settings:kernel:notifications",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:656",
+      "source": "apps/web/src/framework/bootstrap.ts:671",
       "phase": "P2",
       "ios": {
         "status": "planned"
@@ -3382,7 +3610,7 @@
     {
       "id": "settings:kernel:org",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:801",
+      "source": "apps/web/src/framework/bootstrap.ts:816",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3394,7 +3622,7 @@
     {
       "id": "settings:kernel:plan",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:776",
+      "source": "apps/web/src/framework/bootstrap.ts:791",
       "phase": "triage",
       "ios": {
         "status": "planned"
@@ -3410,7 +3638,7 @@
     {
       "id": "settings:kernel:profile",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:635",
+      "source": "apps/web/src/framework/bootstrap.ts:650",
       "phase": "P2",
       "ios": {
         "status": "planned"
@@ -3433,7 +3661,7 @@
     {
       "id": "settings:kernel:roles",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:848",
+      "source": "apps/web/src/framework/bootstrap.ts:875",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3445,7 +3673,7 @@
     {
       "id": "settings:kernel:security",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:644",
+      "source": "apps/web/src/framework/bootstrap.ts:659",
       "phase": "P2",
       "ios": {
         "status": "planned"
@@ -3471,7 +3699,7 @@
     {
       "id": "settings:kernel:sidebar",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:667",
+      "source": "apps/web/src/framework/bootstrap.ts:682",
       "phase": "P2",
       "ios": {
         "status": "planned"
@@ -3483,7 +3711,7 @@
     {
       "id": "settings:kernel:store",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:872",
+      "source": "apps/web/src/framework/bootstrap.ts:899",
       "phase": "P6",
       "ios": {
         "status": "planned",
@@ -3499,7 +3727,7 @@
     {
       "id": "settings:kernel:system",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:888",
+      "source": "apps/web/src/framework/bootstrap.ts:915",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3511,7 +3739,7 @@
     {
       "id": "settings:kernel:this-computer",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:711",
+      "source": "apps/web/src/framework/bootstrap.ts:726",
       "phase": "triage",
       "ios": {
         "status": "planned"
@@ -3527,7 +3755,7 @@
     {
       "id": "settings:kernel:usage",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:760",
+      "source": "apps/web/src/framework/bootstrap.ts:775",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3539,7 +3767,7 @@
     {
       "id": "settings:kernel:users",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:831",
+      "source": "apps/web/src/framework/bootstrap.ts:858",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3563,7 +3791,7 @@
     {
       "id": "tab:kernel:app-builder",
       "kind": "tab-type",
-      "source": "apps/web/src/framework/bootstrap.ts:613",
+      "source": "apps/web/src/framework/bootstrap.ts:628",
       "phase": "triage",
       "ios": {
         "status": "planned"
@@ -3579,7 +3807,19 @@
     {
       "id": "tab:kernel:approvals",
       "kind": "tab-type",
-      "source": "apps/web/src/framework/bootstrap.ts:511",
+      "source": "apps/web/src/framework/bootstrap.ts:526",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "tab:kernel:call-transcript",
+      "kind": "tab-type",
+      "source": "apps/web/src/framework/bootstrap.ts:432",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -3591,7 +3831,7 @@
     {
       "id": "tab:kernel:chats",
       "kind": "tab-type",
-      "source": "apps/web/src/framework/bootstrap.ts:490",
+      "source": "apps/web/src/framework/bootstrap.ts:505",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -3603,7 +3843,7 @@
     {
       "id": "tab:kernel:client_action",
       "kind": "tab-type",
-      "source": "apps/web/src/framework/bootstrap.ts:603",
+      "source": "apps/web/src/framework/bootstrap.ts:618",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -3615,7 +3855,7 @@
     {
       "id": "tab:kernel:dashboard",
       "kind": "tab-type",
-      "source": "apps/web/src/framework/bootstrap.ts:573",
+      "source": "apps/web/src/framework/bootstrap.ts:588",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3627,7 +3867,7 @@
     {
       "id": "tab:kernel:dashboard-table",
       "kind": "tab-type",
-      "source": "apps/web/src/framework/bootstrap.ts:589",
+      "source": "apps/web/src/framework/bootstrap.ts:604",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3639,7 +3879,7 @@
     {
       "id": "tab:kernel:dashboards",
       "kind": "tab-type",
-      "source": "apps/web/src/framework/bootstrap.ts:561",
+      "source": "apps/web/src/framework/bootstrap.ts:576",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3651,7 +3891,7 @@
     {
       "id": "tab:kernel:detail",
       "kind": "tab-type",
-      "source": "apps/web/src/framework/bootstrap.ts:550",
+      "source": "apps/web/src/framework/bootstrap.ts:565",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -3663,7 +3903,7 @@
     {
       "id": "tab:kernel:help",
       "kind": "tab-type",
-      "source": "apps/web/src/framework/bootstrap.ts:524",
+      "source": "apps/web/src/framework/bootstrap.ts:539",
       "phase": "P2",
       "ios": {
         "status": "planned"
@@ -3675,7 +3915,7 @@
     {
       "id": "tab:kernel:home",
       "kind": "tab-type",
-      "source": "apps/web/src/framework/bootstrap.ts:366",
+      "source": "apps/web/src/framework/bootstrap.ts:369",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -3687,7 +3927,7 @@
     {
       "id": "tab:kernel:search",
       "kind": "tab-type",
-      "source": "apps/web/src/framework/bootstrap.ts:534",
+      "source": "apps/web/src/framework/bootstrap.ts:549",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -3699,7 +3939,7 @@
     {
       "id": "tab:kernel:session",
       "kind": "tab-type",
-      "source": "apps/web/src/framework/bootstrap.ts:414",
+      "source": "apps/web/src/framework/bootstrap.ts:417",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -3711,7 +3951,7 @@
     {
       "id": "tab:kernel:session-import",
       "kind": "tab-type",
-      "source": "apps/web/src/framework/bootstrap.ts:439",
+      "source": "apps/web/src/framework/bootstrap.ts:454",
       "phase": "triage",
       "ios": {
         "status": "planned"
@@ -3727,7 +3967,7 @@
     {
       "id": "tab:kernel:sessions",
       "kind": "tab-type",
-      "source": "apps/web/src/framework/bootstrap.ts:427",
+      "source": "apps/web/src/framework/bootstrap.ts:442",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -3739,7 +3979,7 @@
     {
       "id": "tab:kernel:settings",
       "kind": "tab-type",
-      "source": "apps/web/src/framework/bootstrap.ts:454",
+      "source": "apps/web/src/framework/bootstrap.ts:469",
       "phase": "P2",
       "ios": {
         "status": "implemented",
@@ -3772,7 +4012,7 @@
     {
       "id": "tab:kernel:thread",
       "kind": "tab-type",
-      "source": "apps/web/src/framework/bootstrap.ts:376",
+      "source": "apps/web/src/framework/bootstrap.ts:379",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -3784,7 +4024,7 @@
     {
       "id": "tab:kernel:work",
       "kind": "tab-type",
-      "source": "apps/web/src/framework/bootstrap.ts:474",
+      "source": "apps/web/src/framework/bootstrap.ts:489",
       "phase": "P2",
       "ios": {
         "status": "planned"

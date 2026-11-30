@@ -40,16 +40,7 @@ import {
 } from "~/modules/agent/credits/credit-meter"
 import { flushRegion, type RegionMessage } from "~/modules/agent/memory/consolidation"
 import { resolveSideCallModel } from "~/modules/agent/providers/side-call-model"
-import { maximumSecondsOf } from "~/modules/assist/audio-duration"
 import { defaultProofreadDeps } from "~/modules/assist/proofread-service"
-import {
-  defaultTranscribeDeps,
-  type TranscribeDeps,
-  TranscribeError,
-  transcribe,
-  UpstreamError,
-} from "~/modules/assist/transcribe-service"
-import { findTranscriptionModel } from "~/modules/assist/transcription-models"
 import { registerDemoAlertMailer } from "~/modules/demo/demo-alerts"
 import {
   DemoBudgetTestAccess,
@@ -61,6 +52,15 @@ import { DemoModeTestAccess } from "~/modules/demo/demo-mode"
 import { invalidateDemoMarker, visitorMarker } from "~/modules/demo/demo-org"
 import { microEurOfUsd, visitorRequestInputMicroEur } from "~/modules/demo/demo-spend-ceiling"
 import { ensureOrg } from "~/modules/provisioning/ensure-org"
+import { maximumSecondsOf } from "~/modules/voice/audio-duration"
+import {
+  defaultTranscribeDeps,
+  type TranscribeDeps,
+  TranscribeError,
+  transcribe,
+  UpstreamError,
+} from "~/modules/voice/transcribe-service"
+import { findTranscriptionModel } from "~/modules/voice/transcription-models"
 import { markDemoOrgForTest } from "~/tests/helpers/demo-org"
 import { acquireTestLock, clearRedisPatterns, releaseTestLock } from "~/tests/route-test-setup"
 

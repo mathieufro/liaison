@@ -233,6 +233,24 @@ class LiaisonApiTest {
         assertEquals("attached", api.followAgentTurn("t1").first().event)
     }
 
+    @Test
+    fun aCallChunkGoesUpAsAudioWithItsHeaders() = runTest {
+        val server = FakeServer { json("""{"data":{"seq":2,"stored":true}}""", HttpStatusCode.Created) }
+        val api = server.api(this)
+        api.auth.saveSession("A0", "R0")
+        val stored = api.uploadCallChunk("c1", "phone-1", 2, 1_700_000_000_123, 30_000, final = true, audio = ByteArray(1234))
+        assertEquals(2L, stored.seq)
+        val hit = server.seen.single()
+        assertEquals("/api/calls/c1/chunks", hit.path)
+        assertEquals("audio/mp4", hit.data.body.contentType?.toString())
+        assertEquals("phone-1", hit.header("x-call-device"))
+        assertEquals("2", hit.header("x-call-seq"))
+        assertEquals("1700000000123", hit.header("x-call-captured-at"))
+        assertEquals("30000", hit.header("x-call-duration-ms"))
+        assertEquals("1", hit.header("x-call-final"))
+        assertEquals(1234L, hit.data.body.contentLength)
+    }
+
     /** Calls every contract route once against answers synthesised from its schema. */
     @Test
     fun everyContractRouteHasATypedCallThatHitsIt() = runTest {
@@ -286,6 +304,24 @@ class LiaisonApiTest {
             "listThreadMessages" to { api.listThreadMessages("th1") },
             "postThreadMessage" to { api.postThreadMessage("th1", j.decodeFromString(request("PostThreadMessageRequest"))) },
             "getOwnProfile" to { api.getOwnProfile() },
+            "getCallsCapability" to { api.getCallsCapability() },
+            "startCall" to { api.startCall("th1", j.decodeFromString(request("StartCallRequest"))) },
+            "getCall" to { api.getCall("c1") },
+            "stopCallTranscription" to { api.stopCallTranscription("c1", j.decodeFromString(request("StopCallTranscriptionRequest"))) },
+            "joinCall" to { api.joinCall("c1", j.decodeFromString(request("JoinCallRequest"))) },
+            "leaveCall" to { api.leaveCall("c1", j.decodeFromString(request("LeaveCallRequest"))) },
+            "leaveCallByBeacon" to { api.leaveCallByBeacon(j.decodeFromString(request("LeaveCallByBeaconRequest"))) },
+            "declineCall" to { api.declineCall("c1") },
+            "endCall" to { api.endCall("c1") },
+            "getMyCallRing" to { api.getMyCallRing("c1") },
+            "ringCallMembers" to { api.ringCallMembers("c1", j.decodeFromString(request("RingCallMembersRequest"))) },
+            "uploadCallChunk" to { api.uploadCallChunk("c1", "d1", 0, 1_700_000_000_000, 30_000, final = true, audio = ByteArray(4)) },
+            "getCallTranscript" to { api.getCallTranscript("c1") },
+            "getCallSummary" to { api.getCallSummary("c1") },
+            "shareCallSummary" to { api.shareCallSummary("c1") },
+            "applyCallFollowup" to { api.applyCallFollowup("c1", 0, j.decodeFromString(request("ApplyCallFollowupRequest"))) },
+            "getCallSettings" to { api.getCallSettings() },
+            "updateCallSettings" to { api.updateCallSettings(j.decodeFromString(request("UpdateCallSettingsRequest"))) },
             "createThread" to { api.createThread(j.decodeFromString<CreateThreadRequest>(request("CreateThreadRequest"))) },
             "getThreadsUnreadCount" to { api.getThreadsUnreadCount() },
             "editThreadMessage" to { api.editThreadMessage("th1", "m1", j.decodeFromString<EditThreadMessageRequest>(request("EditThreadMessageRequest"))) },

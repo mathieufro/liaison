@@ -13,19 +13,19 @@ import { _setEdition } from "~/lib/edition"
 import { env } from "~/lib/env"
 import { resolveKey, spendGate } from "~/modules/agent/credits/credit-meter"
 import { handleWebSearch, webCallPricingRefusal } from "~/modules/agent/tools/web-tools"
+import { clearOrgBillingStatusCache } from "~/modules/cloud/billing-status"
+import { PaymentRequiredError } from "~/modules/cloud/suspension"
 import {
   defaultTranscribeDeps,
   type TranscribeDeps,
   TranscribeError,
   transcribe,
-} from "~/modules/assist/transcribe-service"
+} from "~/modules/voice/transcribe-service"
 import {
   findTranscriptionModel,
   MEASURED_DEFAULT_TRANSCRIPTION_KEY,
   type TranscriptionModel,
-} from "~/modules/assist/transcription-models"
-import { clearOrgBillingStatusCache } from "~/modules/cloud/billing-status"
-import { PaymentRequiredError } from "~/modules/cloud/suspension"
+} from "~/modules/voice/transcription-models"
 import { seedOrgBillingState } from "~/seed/factories/billing/billing"
 import { seedOrgRow } from "~/seed/factories/org/rows"
 

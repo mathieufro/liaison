@@ -41,6 +41,8 @@ import sh.liaison.core.contract.AddMessageReactionRequest
 import sh.liaison.core.contract.AddMessageReactionResponse
 import sh.liaison.core.contract.AddThreadParticipantRequest
 import sh.liaison.core.contract.AddThreadParticipantResponse
+import sh.liaison.core.contract.ApplyCallFollowupData
+import sh.liaison.core.contract.ApplyCallFollowupRequest
 import sh.liaison.core.contract.AuthorizeSecretRequestRequest
 import sh.liaison.core.contract.AuthorizeSecretRequestResponse
 import sh.liaison.core.contract.CancelSecretRequestResponse
@@ -61,6 +63,7 @@ import sh.liaison.core.contract.DecideApprovalData
 import sh.liaison.core.contract.DecideApprovalRequest
 import sh.liaison.core.contract.DecideScopeRequestRequest
 import sh.liaison.core.contract.DecideScopeRequestResponse
+import sh.liaison.core.contract.DeclineCallData
 import sh.liaison.core.contract.DeletePushTokenRequest
 import sh.liaison.core.contract.DeleteThreadMessageResponse
 import sh.liaison.core.contract.DiscardBugReportDraftResponse
@@ -68,6 +71,7 @@ import sh.liaison.core.contract.EditApprovalPayloadData
 import sh.liaison.core.contract.EditApprovalPayloadRequest
 import sh.liaison.core.contract.EditThreadMessageRequest
 import sh.liaison.core.contract.EditThreadMessageResponse
+import sh.liaison.core.contract.EndCallData
 import sh.liaison.core.contract.Envelope
 import sh.liaison.core.contract.ErrorEnvelope
 import sh.liaison.core.contract.FileBugReportRequest
@@ -76,15 +80,26 @@ import sh.liaison.core.contract.GetApprovalResultData
 import sh.liaison.core.contract.GetAssistCapabilitiesResponse
 import sh.liaison.core.contract.GetBugReportDraftResponse
 import sh.liaison.core.contract.GetBugReportForwardingResponse
+import sh.liaison.core.contract.GetCallData
+import sh.liaison.core.contract.GetCallSettingsData
+import sh.liaison.core.contract.GetCallSummaryData
+import sh.liaison.core.contract.GetCallTranscriptData
+import sh.liaison.core.contract.GetCallsCapabilityData
 import sh.liaison.core.contract.GetClientPolicyData
 import sh.liaison.core.contract.GetFileDownloadUrlData
 import sh.liaison.core.contract.GetFileMetadataData
+import sh.liaison.core.contract.GetMyCallRingData
 import sh.liaison.core.contract.GetNodeSessionResponse
 import sh.liaison.core.contract.GetOwnProfileData
 import sh.liaison.core.contract.GetScopeRequestResponse
 import sh.liaison.core.contract.GetSecretRequestResponse
 import sh.liaison.core.contract.GetThreadData
 import sh.liaison.core.contract.GetThreadsUnreadCountResponse
+import sh.liaison.core.contract.JoinCallData
+import sh.liaison.core.contract.JoinCallRequest
+import sh.liaison.core.contract.LeaveCallByBeaconData
+import sh.liaison.core.contract.LeaveCallByBeaconRequest
+import sh.liaison.core.contract.LeaveCallRequest
 import sh.liaison.core.contract.ListApprovalsDataItem
 import sh.liaison.core.contract.ListAttentionItemsData
 import sh.liaison.core.contract.ListBugReportDraftsResponse
@@ -120,6 +135,8 @@ import sh.liaison.core.contract.RequestFileUploadData
 import sh.liaison.core.contract.RequestFileUploadRequest
 import sh.liaison.core.contract.RequestMagicLinkData
 import sh.liaison.core.contract.RequestMagicLinkRequest
+import sh.liaison.core.contract.RingCallMembersData
+import sh.liaison.core.contract.RingCallMembersRequest
 import sh.liaison.core.contract.RouteAuth
 import sh.liaison.core.contract.RouteSpec
 import sh.liaison.core.contract.Routes
@@ -130,9 +147,15 @@ import sh.liaison.core.contract.SendBugReportDraftRequest
 import sh.liaison.core.contract.SendBugReportDraftResponse
 import sh.liaison.core.contract.SendNodeSessionCommandRequest
 import sh.liaison.core.contract.SendNodeSessionCommandResponse
+import sh.liaison.core.contract.ShareCallSummaryData
+import sh.liaison.core.contract.StartCallData
+import sh.liaison.core.contract.StartCallRequest
+import sh.liaison.core.contract.StopCallTranscriptionRequest
 import sh.liaison.core.contract.TranscribeAudioResponse
+import sh.liaison.core.contract.UpdateCallSettingsRequest
 import sh.liaison.core.contract.UpdateThreadStateRequest
 import sh.liaison.core.contract.UpdateThreadStateResponse
+import sh.liaison.core.contract.UploadCallChunkData
 import sh.liaison.core.contract.VerifyMagicLinkRequest
 import sh.liaison.core.contract.VerifyTotpRequest
 import sh.liaison.core.log.LogLevel
@@ -750,6 +773,115 @@ class LiaisonApi(
     ): CancelSecretRequestResponse =
         decode(send(Routes.cancelSecretRequest, path = mapOf("id" to id), traceId = traceId))
 
+    // ---- calls (spec C5) ------------------------------------------------------------------
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getCallsCapability(traceId: String = TraceId.next()): GetCallsCapabilityData =
+        data(send(Routes.getCallsCapability, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun startCall(threadId: String, body: StartCallRequest, traceId: String = TraceId.next()): StartCallData =
+        data(send(Routes.startCall, path = mapOf("threadId" to threadId), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getCall(id: String, traceId: String = TraceId.next()): GetCallData =
+        data(send(Routes.getCall, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun stopCallTranscription(id: String, body: StopCallTranscriptionRequest, traceId: String = TraceId.next()): GetCallData =
+        data(send(Routes.stopCallTranscription, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun joinCall(id: String, body: JoinCallRequest, traceId: String = TraceId.next()): JoinCallData =
+        data(send(Routes.joinCall, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun leaveCall(id: String, body: LeaveCallRequest, traceId: String = TraceId.next()): LeaveCallByBeaconData =
+        data(send(Routes.leaveCall, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    /** The page-unload leave: authorized by the join's leave token in the body, no session. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun leaveCallByBeacon(body: LeaveCallByBeaconRequest, traceId: String = TraceId.next()): LeaveCallByBeaconData =
+        data(send(Routes.leaveCallByBeacon, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun declineCall(id: String, traceId: String = TraceId.next()): DeclineCallData =
+        data(send(Routes.declineCall, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun endCall(id: String, traceId: String = TraceId.next()): EndCallData =
+        data(send(Routes.endCall, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getMyCallRing(id: String, traceId: String = TraceId.next()): GetMyCallRingData =
+        data(send(Routes.getMyCallRing, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun ringCallMembers(id: String, body: RingCallMembersRequest, traceId: String = TraceId.next()): RingCallMembersData =
+        data(send(Routes.ringCallMembers, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    /**
+     * One recorded audio chunk of this device's transcript (`audio/mp4` or `audio/webm`),
+     * with its sequence number, capture start (epoch ms) and duration; [final] on the last.
+     */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun uploadCallChunk(
+        id: String,
+        deviceId: String,
+        seq: Long,
+        capturedAtMs: Long,
+        durationMs: Long,
+        final: Boolean,
+        audio: ByteArray,
+        contentType: String = "audio/mp4",
+        traceId: String = TraceId.next(),
+    ): UploadCallChunkData =
+        data(
+            send(
+                Routes.uploadCallChunk,
+                path = mapOf("id" to id),
+                bytes = audio to contentType,
+                headers = buildMap {
+                    put("x-call-device", deviceId)
+                    put("x-call-seq", seq.toString())
+                    put("x-call-captured-at", capturedAtMs.toString())
+                    put("x-call-duration-ms", durationMs.toString())
+                    if (final) put("x-call-final", "1")
+                },
+                traceId = traceId,
+            ),
+        )
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getCallTranscript(id: String, traceId: String = TraceId.next()): GetCallTranscriptData =
+        data(send(Routes.getCallTranscript, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getCallSummary(id: String, traceId: String = TraceId.next()): GetCallSummaryData =
+        data(send(Routes.getCallSummary, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun shareCallSummary(id: String, traceId: String = TraceId.next()): ShareCallSummaryData =
+        data(send(Routes.shareCallSummary, path = mapOf("id" to id), traceId = traceId))
+
+    /** Applies the summary's follow-up [n] (0-based): a task, or an email draft. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun applyCallFollowup(
+        id: String,
+        n: Int,
+        body: ApplyCallFollowupRequest,
+        traceId: String = TraceId.next(),
+    ): ApplyCallFollowupData =
+        data(send(Routes.applyCallFollowup, path = mapOf("id" to id, "n" to n.toString()), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getCallSettings(traceId: String = TraceId.next()): GetCallSettingsData =
+        data(send(Routes.getCallSettings, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun updateCallSettings(body: UpdateCallSettingsRequest, traceId: String = TraceId.next()): GetCallSettingsData =
+        data(send(Routes.updateCallSettings, body = encode(body), traceId = traceId))
+
     // ---- realtime (S16) ----------------------------------------------------------------
 
     /**
@@ -805,6 +937,8 @@ class LiaisonApi(
         body: JsonElement? = null,
         bytes: Pair<ByteArray, String>? = null,
         receipt: String? = null,
+        /** Extra request headers (a call chunk's device, sequence and timing). */
+        headers: Map<String, String> = emptyMap(),
         traceId: String,
     ): Answer {
         val url = url(route, path, query)
@@ -821,7 +955,7 @@ class LiaisonApi(
             logger.log(LogLevel.DEBUG, "→ ${route.method} ${route.path}", traceId)
             val response: HttpResponse =
                 try {
-                    http.request(url) { build(route, bearer, body, bytes, traceId) }
+                    http.request(url) { build(route, bearer, body, bytes, traceId, headers) }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Throwable) {
@@ -868,9 +1002,11 @@ class LiaisonApi(
         body: JsonElement?,
         bytes: Pair<ByteArray, String>?,
         traceId: String,
+        headers: Map<String, String> = emptyMap(),
     ) {
         method = HttpMethod.parse(route.method)
         for ((name, value) in nativeHeaders(traceId)) header(name, value)
+        for ((name, value) in headers) header(name, value)
         header(HttpHeaders.Accept, "application/json")
         if (bearer != null) header(HttpHeaders.Authorization, "Bearer $bearer")
         if (body != null) setBody(TextContent(ContractJson.encodeToString(JsonElement.serializer(), body), ContentType.Application.Json))

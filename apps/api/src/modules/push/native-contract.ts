@@ -4,6 +4,7 @@
 // schemas live here and routes.ts validates with them, so the contract and
 // the validation are one definition (lib/native-contract.ts).
 import { z } from "zod"
+import { PUSH_TOKEN_KINDS } from "~/db/schema/kernel"
 import { registerNativeMessage, registerNativeRoute } from "~/lib/native-contract"
 
 export const pushTokenSchema = z.object({
@@ -14,17 +15,40 @@ export const pushTokenSchema = z.object({
   token: z.string().min(1).max(4096),
 })
 
-export const pushRegisterSchema = pushTokenSchema.extend({
-  environment: z.enum(["sandbox", "production"]).optional(),
-  // The app knows several servers: its pushes name their organisation. Sent
-  // on every registration and again when a server is added or removed; a
-  // client from before the field sends none and is single server.
-  multiServer: z.boolean().optional(),
-  // Which app holds the token: the wrapped Capacitor app (the default, and
-  // what every client from before the field is) or the native apps, whose
-  // Android build takes data-only FCM messages.
-  app: z.enum(["native", "capacitor"]).optional(),
-})
+export const pushRegisterSchema = pushTokenSchema
+  .extend({
+    environment: z.enum(["sandbox", "production"]).optional(),
+    // The app knows several servers: its pushes name their organisation. Sent
+    // on every registration and again when a server is added or removed; a
+    // client from before the field sends none and is single server.
+    multiServer: z.boolean().optional(),
+    // Which app holds the token: the wrapped Capacitor app (the default, and
+    // what every client from before the field is) or the native apps, whose
+    // Android build takes data-only FCM messages.
+    app: z.enum(["native", "capacitor"]).optional(),
+    // Absent is `alert`, what every client before calls registered.
+    kind: z.enum(PUSH_TOKEN_KINDS).optional(),
+    // A voip token's alert row on the same phone (its `id`, which the phone
+    // holds as its device id), D34: forgetting that device forgets the VoIP
+    // token with it. Required with `kind: "voip"` (422 without it, routes.ts);
+    // an alert registration sends none.
+    pairedTokenId: z.string().uuid().optional(),
+  })
+  .refine((body) => body.kind !== "voip" || body.platform === "ios", {
+    message: "A voip token is an iOS PushKit token",
+    path: ["kind"],
+  })
+  // `app` names the phone client holding the token (PUSH_APPS: the native app or the
+  // Capacitor shell), not a Liaison app from the registry.
+  .refine(({ kind, app: client }) => kind !== "voip" || client === "native", {
+    // Only the native iOS app rings through PushKit; the Capacitor app never registers one.
+    message: "A voip token is registered by the native app",
+    path: ["app"],
+  })
+  .refine((body) => body.pairedTokenId === undefined || body.kind === "voip", {
+    message: "Only a voip token pairs with an alert token",
+    path: ["pairedTokenId"],
+  })
 
 registerNativeRoute({
   method: "POST",
@@ -37,8 +61,8 @@ registerNativeRoute({
   response: z.object({
     /** The token row's id, which is also the device id receipts name. */
     id: z.guid(),
-    /** The receipt-only bearer for POST /api/notifications/receipts. */
-    receiptCredential: z.string().min(1),
+    /** The receipt-only bearer for POST /api/notifications/receipts; null for a voip token (rings write no receipts). */
+    receiptCredential: z.string().min(1).nullable(),
   }),
 })
 

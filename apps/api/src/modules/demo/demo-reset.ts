@@ -402,6 +402,14 @@ export const KERNEL_RESET_RULES: Record<string, KernelResetRule> = {
   // Requests sent to clients to sign, accept or approve, their trail (cleared through
   // the purge setting the immutable trigger honours for a demo org) and devices, and
   // the visitor's portal clients and what was shared with them: content of the visit.
+  // A visitor's calls, who joined and was rung, their audio chunks and summaries: content of
+  // the visit. The webhook dedupe ids are tied to calls that go with them.
+  calls: "clear",
+  call_participants: "clear",
+  call_rings: "clear",
+  call_chunks: "clear",
+  call_summaries: "clear",
+  call_webhook_events: "clear",
   client_actions: "clear",
   client_action_events: "clear",
   client_action_devices: "clear",

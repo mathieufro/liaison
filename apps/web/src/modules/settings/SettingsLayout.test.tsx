@@ -344,7 +344,7 @@ describe("SettingsLayout — prop-driven", () => {
 })
 
 describe("kernel workspace sections (settings overhaul S12)", () => {
-  it("lists Organization, Documents, Users, Roles & access, App store and System, in that order", async () => {
+  it("lists Organization, Calls, Documents, Users, Roles & access, App store and System, in that order", async () => {
     resetRegistry()
     resetBootstrap()
     bootstrapKernelApps()
@@ -363,6 +363,7 @@ describe("kernel workspace sections (settings overhaul S12)", () => {
 
     expect(labels).toEqual([
       "Organization",
+      "Calls",
       "Documents",
       "Users",
       "Roles & access",

@@ -160,6 +160,96 @@
     },
     {
       "method": "POST",
+      "path": "/api/threads/:threadId/calls",
+      "source": "apps/api/src/modules/calls/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/calls/capability",
+      "source": "apps/api/src/modules/calls/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/calls/:id",
+      "source": "apps/api/src/modules/calls/native-contract.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/calls/:id",
+      "source": "apps/api/src/modules/calls/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/calls/:id/join",
+      "source": "apps/api/src/modules/calls/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/calls/:id/decline",
+      "source": "apps/api/src/modules/calls/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/calls/:id/leave",
+      "source": "apps/api/src/modules/calls/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/calls/:id/end",
+      "source": "apps/api/src/modules/calls/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/calls/:id/ring",
+      "source": "apps/api/src/modules/calls/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/calls/:id/ring",
+      "source": "apps/api/src/modules/calls/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/calls/:id/chunks",
+      "source": "apps/api/src/modules/calls/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/calls/:id/summary",
+      "source": "apps/api/src/modules/calls/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/calls/:id/transcript",
+      "source": "apps/api/src/modules/calls/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/calls/:id/followups/:n/apply",
+      "source": "apps/api/src/modules/calls/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/calls/:id/summary/share",
+      "source": "apps/api/src/modules/calls/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/call-beacon/leave",
+      "source": "apps/api/src/modules/calls/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/settings/calls",
+      "source": "apps/api/src/modules/calls/native-contract.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/settings/calls",
+      "source": "apps/api/src/modules/calls/native-contract.ts"
+    },
+    {
+      "method": "POST",
       "path": "/api/threads",
       "source": "apps/api/src/modules/threads/native-contract.ts"
     },

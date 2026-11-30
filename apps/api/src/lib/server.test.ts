@@ -12,6 +12,7 @@ import { WebSocketManager } from "~/infra/websocket"
 import { markBootComplete, ReadinessTestAccess } from "~/lib/readiness"
 import { redis } from "~/lib/redis"
 import { beginShutdown, ShutdownTestAccess } from "~/lib/shutdown"
+import { CallsConfigTestAccess } from "~/modules/calls/config"
 import { readyzRoutes } from "~/modules/healthz/readyz"
 import {
   createServer,
@@ -324,8 +325,29 @@ describe("web shell security headers and path containment", () => {
     expect(r?.headers.get("x-frame-options")).toBe("DENY")
     expect(r?.headers.get("x-content-type-options")).toBe("nosniff")
     expect(r?.headers.get("referrer-policy")).toBe("strict-origin-when-cross-origin")
-    expect(r?.headers.get("permissions-policy")).toContain("camera=()")
     expect(r?.headers.get("strict-transport-security")).toContain("max-age=")
+  })
+
+  it("grants the shell the camera only when calls are configured", async () => {
+    try {
+      CallsConfigTestAccess.set(null)
+      const off = await serveSpaFallback(publicDir)
+      expect(off?.headers.get("permissions-policy")).toBe(
+        "camera=(), microphone=(self), geolocation=()",
+      )
+      CallsConfigTestAccess.set({
+        apiUrl: "http://127.0.0.1:7880",
+        publicUrl: "wss://rtc.example.test",
+        apiKey: "APIkey",
+        apiSecret: "secret-secret-secret-secret-secret-0123",
+      })
+      const on = await serveSpaFallback(publicDir)
+      expect(on?.headers.get("permissions-policy")).toBe(
+        "camera=(self), microphone=(self), display-capture=(self), geolocation=()",
+      )
+    } finally {
+      CallsConfigTestAccess.set(undefined)
+    }
   })
 
   it("sends a CSP that forbids framing by another origin and pins the shell's inline script by hash only", async () => {

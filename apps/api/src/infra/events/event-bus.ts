@@ -822,6 +822,12 @@ export const KERNEL_DECLARED_EMITS: ReadonlySet<string> = new Set([
   // own (read-state-broadcast.ts queueReadState); the socket fan-out delivers
   // it to that user's own devices only.
   "read_state:update",
+  // A call in a thread (modules/calls/service.ts): started, moved on (ringing ->
+  // active, a ring answered or declined, transcription switched off), ended.
+  // Thread-scoped (websocket.ts), each carries `data.threadId`, never a summary.
+  "call:started",
+  "call:updated",
+  "call:ended",
   "auth:login",
   "auth:login_fail",
   "auth:logout",

@@ -32,6 +32,22 @@ import { z } from "zod"
 
 export type NativeMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE"
 
+/**
+ * A request body the route reads as raw bytes instead of JSON (an upload): the
+ * media types it accepts and, when it caps the size, the largest body in bytes.
+ */
+export interface NativeRawRequestBody {
+  contentType: readonly string[]
+  maxBytes?: number
+}
+
+/** True when a contract's `requestBody` is raw bytes, not a JSON schema. */
+export function isRawRequestBody(
+  body: NativeRouteContract["requestBody"],
+): body is NativeRawRequestBody {
+  return body !== undefined && !("_zod" in body) && "contentType" in body
+}
+
 export interface NativeRouteContract {
   method: NativeMethod
   /** The full mounted path in Hono syntax (`/api/users/:id`), as `c.req.routePath` reports it. */
@@ -45,8 +61,15 @@ export interface NativeRouteContract {
    * push registration answers), never a session.
    */
   auth: "none" | "bearer" | "receipt"
-  /** The JSON body the route reads, when it reads one. */
-  requestBody?: z.ZodType
+  /**
+   * The body the route reads, when it reads one: a zod schema for a JSON body,
+   * or the accepted media types (and size cap) of a raw byte body.
+   */
+  requestBody?: z.ZodType | NativeRawRequestBody
+  /** The request headers the route reads, one string-valued schema per header name. */
+  headers?: z.ZodObject
+  /** The `:params` of `path`, when they are more than plain strings (a uuid, an index). */
+  pathParams?: z.ZodObject
   /**
    * The success status the route answers (default 200). A list when it answers
    * more than one (`POST /api/threads/dm`: 201 created, 200 already there).

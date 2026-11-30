@@ -549,8 +549,8 @@
       "schema": 16
     },
     "calendar__create_event": {
-      "desc": 698,
-      "schema": 195
+      "desc": 677,
+      "schema": 194
     },
     "calendar__delete_event": {
       "desc": 392,
@@ -565,7 +565,7 @@
       "schema": 9
     },
     "calendar__list_events": {
-      "desc": 136,
+      "desc": 131,
       "schema": 63
     },
     "calendar__retry_import": {
@@ -581,8 +581,8 @@
       "schema": 33
     },
     "calendar__update_event": {
-      "desc": 1083,
-      "schema": 323
+      "desc": 1079,
+      "schema": 316
     },
     "calls__calls_list": {
       "desc": 272,
@@ -3066,7 +3066,7 @@
     "C136|send client report": "15tl",
     "C137|report sources": "15tl",
     "C137|sources compte rendu": "15tl",
-    "C138|restricted document signature": "",
+    "C138|restricted document signature": "5",
     "C138|send for signature": "15tl",
     "C138|send pdf for signature": "15t",
     "C138|sign document": "",
@@ -3162,6 +3162,15 @@
     "C194|dismiss parked order": "15tl",
     "C194|écarter commande test": "15t",
     "C194|ignorer commande en attente": "5t",
+    "C195|call follow-up": "",
+    "C195|call with Nico": "15tl",
+    "C195|calls I was in": "5tl",
+    "C195|last call": "5t",
+    "C195|my call with": "5tl",
+    "C196|appel d'hier": "15t",
+    "C196|compte rendu de l'appel": "",
+    "C196|résumé appel": "15tl",
+    "C196|transcription de l'appel": "15tl",
     "C20|affaire": "",
     "C20|create deal": "5t",
     "C20|new deal": "",

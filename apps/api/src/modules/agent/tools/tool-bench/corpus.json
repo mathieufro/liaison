@@ -4153,5 +4153,26 @@
     "say": "la commande en attente est un achat test du personnel, écarte-la sans facture",
     "typed": ["écarter commande test", "ignorer commande en attente", "dismiss parked order"],
     "any": ["invoicing__deferred_dismiss"]
+  },
+  {
+    "id": "C195",
+    "set": "seed",
+    "lang": "en",
+    "say": "add a task for the follow-up from my call with Nico",
+    "typed": ["my call with", "call with Nico", "calls I was in", "last call", "call follow-up"],
+    "any": ["kernel__calls_list"]
+  },
+  {
+    "id": "C196",
+    "set": "seed",
+    "lang": "fr",
+    "say": "qu'est-ce qu'on s'est dit pendant l'appel d'hier ?",
+    "typed": [
+      "appel d'hier",
+      "transcription de l'appel",
+      "compte rendu de l'appel",
+      "résumé appel"
+    ],
+    "any": ["kernel__call_get", "kernel__calls_list"]
   }
 ]

@@ -4,7 +4,7 @@
 // all: title/state rendering for a DM and a channel, the actions menu's
 // contents, one mutation actually reaching the API, and the failure path's
 // toast were all unverified.
-import { cleanup, fireEvent, render, screen, within } from "@solidjs/testing-library"
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("~/modules/auth/auth-store", async (importOriginal) => {
@@ -31,6 +31,7 @@ vi.mock("~/primitives/createPushNav", () => ({
 
 import { parseServedModels, setServedModels } from "~/lib/model-groups"
 import { SERVED_MODELS_FIXTURE } from "~/lib/model-groups.fixture"
+import { flush, installTestCalls } from "~/modules/calls/calls.fixtures"
 import { ApiContext } from "~/modules/shell/ApiContext"
 import { openTab, resetTabStore } from "~/modules/shell/tab-store"
 import { resetToastStore, toasts } from "~/modules/shell/toast-store"
@@ -132,6 +133,49 @@ describe("ThreadPhoneHeader", () => {
       expect(pushNavState.popDetail).toHaveBeenCalledTimes(1)
     } finally {
       closeReplyPanel("t-chan")
+    }
+  })
+
+  // The phone tier draws no desktop ThreadHeader: its bar carries Call (calls C4).
+  it("offers Call in a DM when the org can call, none in a hidden anchor thread", async () => {
+    const calls = installTestCalls()
+    await flush()
+    try {
+      addThread({
+        id: "t-dm",
+        handle: "@dm",
+        title: null,
+        participants: [
+          { id: "me", name: "Tester", avatarUrl: null },
+          { id: "u-2", name: "Alice Chen", avatarUrl: null },
+        ],
+        lastMessage: null,
+        unreadCount: 0,
+        updatedAt: new Date().toISOString(),
+      })
+      renderHeader("t-dm")
+      expect(screen.getByTestId("call-button").getAttribute("aria-label")).toBe("Call Alice Chen")
+      cleanup()
+      // A task's discussion: never in the list, read by id with its flag.
+      const anchor = {
+        id: "t-anchor",
+        handle: "@anchor",
+        title: "Task discussion",
+        hiddenFromList: true,
+        participants: [
+          { id: "me", name: "Tester", avatarUrl: null },
+          { id: "u-2", name: "Alice Chen", avatarUrl: null },
+        ],
+      }
+      startThreadTabNames({ get: vi.fn(async () => ({ data: anchor })) })
+      renderHeader("t-anchor")
+      await waitFor(() =>
+        expect(screen.getByTestId("phone-thread-title").textContent).toBe("Task discussion"),
+      )
+      expect(screen.queryByTestId("call-button")).toBeNull()
+    } finally {
+      resetThreadTabNames()
+      calls.dispose()
     }
   })
 

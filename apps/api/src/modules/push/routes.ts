@@ -25,6 +25,12 @@
 // A re-register rewrites it, since the same device can move from an Xcode
 // install to a TestFlight one.
 //
+// The body may name the token's `kind` (D20): `alert` (the default, every
+// notification) or `voip`, an iPhone's PushKit token that only rings calls
+// (sendRing, ring.ts). A phone holds one of each, as two rows. A VoIP row gets
+// no receipt credential: rings write no receipts. A VoIP row names its phone's
+// alert row (`pairedTokenId`, D34), so the phone signing out drops both.
+//
 // The row's owner is the authenticated caller, never a user id in the body.
 // The body names the device; who it belongs to is the session's business, and
 // accepting a userId here would let any member point a colleague's
@@ -44,6 +50,7 @@
 // user's tokens off the outbox with no actor to borrow a context from.
 import { and, eq } from "drizzle-orm"
 import { Hono } from "hono"
+import { HTTPException } from "hono/http-exception"
 import type { AppEnv } from "~/app"
 import { withPrivilegedDb, withSystemDb } from "~/db/privileged"
 import { withRlsContext } from "~/db/rls"
@@ -110,6 +117,17 @@ pushRoutes.post("/tokens", zValidator("json", pushRegisterSchema), async (c) => 
   }
   const environment = reported ?? "production"
   const multiServer = c.req.valid("json").multiServer === true
+  const kind = c.req.valid("json").kind ?? "alert"
+  // D34, "a signed-out phone never rings": a VoIP token is reachable only
+  // through its phone's alert row, which sign-out and "forget this device"
+  // drop (with the VoIP row, by id or by pair, and by the FK cascade). An
+  // unpaired VoIP row would outlive both, so none is taken. No client before
+  // this release sends `kind: "voip"`, so this refuses no older app.
+  if (kind === "voip" && !c.req.valid("json").pairedTokenId) {
+    throw new HTTPException(422, {
+      message: "A voip token names its phone's alert token (pairedTokenId)",
+    })
+  }
   const pushApp = c.req.valid("json").app ?? "capacitor"
   // The sign-in this registration is made under: re-registering moves the row
   // to the current one, so the device follows whoever is signed in on it now.
@@ -130,7 +148,30 @@ pushRoutes.post("/tokens", zValidator("json", pushRegisterSchema), async (c) => 
   // The handset is this caller's now: a previous user's row for the same token
   // is a session that ended on it, and goes (notifications/devices.ts).
   await claimPushToken({ orgId, userId, platform, token })
+  const requestedPair = c.req.valid("json").pairedTokenId
   const id = await withRlsContext(callerContext(c), async (tx) => {
+    // The pair must be the caller's own alert row on an iPhone: RLS shows no
+    // other user's row, and an unknown id is refused rather than dropped.
+    let pairedTokenId: string | null = null
+    if (requestedPair) {
+      const [alertRow] = await tx
+        .select({ id: pushTokens.id })
+        .from(pushTokens)
+        .where(
+          and(
+            eq(pushTokens.id, requestedPair),
+            eq(pushTokens.orgId, orgId),
+            eq(pushTokens.userId, userId),
+            eq(pushTokens.platform, "ios"),
+            eq(pushTokens.kind, "alert"),
+          ),
+        )
+        .limit(1)
+      if (!alertRow) {
+        throw new HTTPException(422, { message: "pairedTokenId is not this phone's alert token" })
+      }
+      pairedTokenId = alertRow.id
+    }
     const [row] = await tx
       .insert(pushTokens)
       .values({
@@ -142,9 +183,12 @@ pushRoutes.post("/tokens", zValidator("json", pushRegisterSchema), async (c) => 
         multiServer,
         app: pushApp,
         sessionFamilyId,
+        kind,
+        pairedTokenId,
       })
       .onConflictDoUpdate({
-        target: [pushTokens.userId, pushTokens.platform, pushTokens.token],
+        // One row per token and kind (0365).
+        target: [pushTokens.userId, pushTokens.platform, pushTokens.kind, pushTokens.token],
         set: {
           environment,
           multiServer,
@@ -152,11 +196,14 @@ pushRoutes.post("/tokens", zValidator("json", pushRegisterSchema), async (c) => 
           sessionFamilyId,
           lastSeenAt: new Date(),
           updatedAt: new Date(),
+          // A re-registration that names no pair keeps the stored one.
+          ...(pairedTokenId ? { pairedTokenId } : {}),
         },
       })
       .returning({ id: pushTokens.id })
     return row.id
   })
+  if (kind === "voip") return success(c, { id, receiptCredential: null }, undefined, 201)
   // The device's receipt-only credential (A7): the token row id is its device
   // id. Every registration rotates it, so the previous one stops working.
   const receiptCredential = await issueDeviceCredential({

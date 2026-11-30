@@ -16,7 +16,15 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // The LiveKit Android SDK's one JitPack dependency (its audio routing
+        // library, for :calls). Exclusive: nothing else may resolve from JitPack.
+        exclusiveContent {
+            forRepository { maven("https://jitpack.io") }
+            filter { includeGroup("com.github.davidliu") }
+        }
     }
 }
 
-include(":core", ":android")
+include(":core", ":android", ":calls")
+// The Android call engine (spec C5, D40): a plain Android library, no Capacitor.
+project(":calls").projectDir = file("android-calls")

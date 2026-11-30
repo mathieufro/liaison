@@ -1,27 +1,27 @@
 Five groups You, AI, Workspace, Apps, Connectors -> apps/web/src/modules/settings/settings-nav-groups.ts:23
 Group labels -> packages/shared/src/i18n/locales/en/kernel.json:1564
 Viewer sees only sections their access allows -> apps/web/src/modules/settings/settings-nav-groups.ts:116
-Profile section -> apps/web/src/framework/bootstrap.ts:510
+Profile section -> apps/web/src/framework/bootstrap.ts:522
 Profile picture, 5 MB, formats -> packages/shared/src/i18n/locales/en/kernel.json:1790
 Display name -> packages/shared/src/i18n/locales/en/kernel.json:1799
 Language English/French/org default -> packages/shared/src/i18n/locales/en/kernel.json:1778
 Theme System/Light/Dark -> packages/shared/src/i18n/locales/en/kernel.json:1782
 Profile timezone -> apps/web/src/modules/settings/ProfileSettings.tsx:398
-Security section -> apps/web/src/framework/bootstrap.ts:522
+Security section -> apps/web/src/framework/bootstrap.ts:534
 Change password, Enable 2FA, Delete account, Sign-in methods -> apps/web/src/modules/settings/SecuritySettings.tsx:153
-Notifications section -> apps/web/src/framework/bootstrap.ts:533
+Notifications section -> apps/web/src/framework/bootstrap.ts:545
 Notifications intro -> packages/shared/src/i18n/locales/en/kernel.json:3809
 Email digest -> packages/shared/src/i18n/locales/en/kernel.json:3825
-Computers section, replaced This computer and Nodes -> apps/web/src/framework/bootstrap.ts:542
-Connected tools section -> apps/web/src/framework/bootstrap.ts:592
+Computers section, replaced This computer and Nodes -> apps/web/src/framework/bootstrap.ts:554
+Connected tools section -> apps/web/src/framework/bootstrap.ts:604
 Connected tools intro -> packages/shared/src/i18n/locales/en/kernel.json:2543
-Models section kernel:org:admin -> apps/web/src/framework/bootstrap.ts:603
+Models section kernel:org:admin -> apps/web/src/framework/bootstrap.ts:615
 Models label -> packages/shared/src/i18n/locales/en/kernel.json:1636
 Provider keys and Auto in Models -> packages/shared/src/i18n/locales/en/kernel.json:5187
 Default reasoning level in Models -> packages/shared/src/i18n/locales/en/kernel.json:5393
 Voice dictation, needs OpenRouter or Google key -> packages/shared/src/i18n/locales/en/kernel.json:5243
 Voice dictation empty state -> packages/shared/src/i18n/locales/en/kernel.json:5247
-Agent behavior section kernel:org:admin -> apps/web/src/framework/bootstrap.ts:614
+Agent behavior section kernel:org:admin -> apps/web/src/framework/bootstrap.ts:626
 Agent behavior holds agent safety and media analysis -> apps/web/src/modules/settings/AgentBehaviorSettings.tsx:9
 Outside content / Media analysis labels -> packages/shared/src/i18n/locales/en/kernel.json:5310
 Media analysis help -> packages/shared/src/i18n/locales/en/kernel.json:5313
@@ -30,17 +30,17 @@ Ask for approval after outside content -> packages/shared/src/i18n/locales/en/ke
 On recommended behaviour -> packages/shared/src/i18n/locales/en/kernel.json:5155
 Off note -> packages/shared/src/i18n/locales/en/kernel.json:5156
 Default standard protection -> apps/web/src/modules/settings/AdminAgentSafetySettings.tsx:6
-Usage section kernel:billing:read -> apps/web/src/framework/bootstrap.ts:624
-Plan section managed only -> apps/web/src/framework/bootstrap.ts:634
-Organization section kernel:org:admin -> apps/web/src/framework/bootstrap.ts:646
+Usage section kernel:billing:read -> apps/web/src/framework/bootstrap.ts:636
+Plan section managed only -> apps/web/src/framework/bootstrap.ts:646
+Organization section kernel:org:admin -> apps/web/src/framework/bootstrap.ts:658
 Details, Export your data -> packages/shared/src/i18n/locales/en/kernel.json:5314
 Organization name, Default locale -> packages/shared/src/i18n/locales/en/kernel.json:2258
 Timezone -> packages/shared/src/i18n/locales/en/kernel.json:1900
 Export scope kernel:users:admin -> apps/web/src/modules/settings/OrganizationSettings.tsx:16
-Users section -> apps/web/src/framework/bootstrap.ts:656
-Roles & access section -> apps/web/src/framework/bootstrap.ts:675
-App store section kernel:apps:admin -> apps/web/src/framework/bootstrap.ts:694
-System section kernel:org:admin -> apps/web/src/framework/bootstrap.ts:706
+Users section -> apps/web/src/framework/bootstrap.ts:668
+Roles & access section -> apps/web/src/framework/bootstrap.ts:687
+App store section kernel:apps:admin -> apps/web/src/framework/bootstrap.ts:706
+System section kernel:org:admin -> apps/web/src/framework/bootstrap.ts:718
 Export: Apps to export, Format JSON/CSV, From/To, Export -> packages/shared/src/i18n/locales/en/kernel.json:804
 Export downloads liaison-export.zip -> apps/web/src/modules/settings/AdminDataExport.tsx:70
 Some apps were skipped -> packages/shared/src/i18n/locales/en/kernel.json:813
@@ -48,7 +48,7 @@ System Running/Latest/Update available/Release notes -> packages/shared/src/i18n
 Update available, Release notes, Dependencies, migration head -> packages/shared/src/i18n/locales/en/kernel.json:2275
 Update checks via GitHub, disable -> packages/shared/src/i18n/locales/en/kernel.json:2282
 One row per app under Apps -> apps/web/src/modules/settings/settings-nav-groups.ts:4
-Connectors page: cards per connector and org MCP servers -> apps/web/src/framework/bootstrap.ts:716
+Connectors page: cards per connector and org MCP servers -> apps/web/src/framework/bootstrap.ts:728
 Org MCP server page has Who can use it, same picker as app access -> apps/web/src/modules/mcp-manager/McpAccessSection.tsx
 Same picker component as app access -> apps/web/src/modules/settings/app-management/AccessPicker.tsx
 Imports section in Settings > Organization, kernel:imports:read -> apps/web/src/modules/settings/OrganizationSettings.tsx:17
@@ -120,7 +120,7 @@ Managed: own provider keys and model servers refused -> apps/api/src/modules/set
 Managed Usage: credits left, included/purchased, % of the period used -> apps/web/src/modules/settings/UsageSettings.tsx:384 ; apps/web/src/modules/settings/UsageSettings.tsx:399 ; apps/api/src/modules/agent/credits/managed-money.ts:60 ; packages/shared/src/i18n/locales/en/kernel.json:2187
 Managed AI models: Cost vs Auto multiplier, keys and own server hidden -> apps/web/src/modules/settings/AiModelsSettings.tsx:218 ; apps/web/src/modules/settings/AiModelsSettings.tsx:721 ; packages/shared/src/i18n/locales/en/kernel.json:5600
 Managed dictation: credits per minute -> apps/api/src/modules/settings/ai-models-routes.ts:89 ; packages/shared/src/i18n/locales/en/kernel.json:5603
-Billing page: plan, next invoice, change plan, card, invoices, top-up, auto top-up, cancel; managed + admins only -> apps/web/src/framework/bootstrap.ts:659 ; apps/api/src/app.ts:1319
+Billing page: plan, next invoice, change plan, card, invoices, top-up, auto top-up, cancel; managed + admins only -> apps/web/src/framework/bootstrap.ts:671 ; apps/api/src/app.ts:1319
 Plan switch refused with the exceeded limits -> apps/web/src/modules/settings/BillingSettings.tsx:148 ; apps/api/src/modules/billing-managed/usage.ts:23
 Card details and confirmations only in the payment frame -> apps/web/src/modules/settings/PayFrame.tsx:1
 Buy credits from the minimum the page shows -> apps/web/src/modules/settings/BillingSettings.tsx:1
@@ -128,7 +128,7 @@ Invoices with Download PDF -> apps/api/src/modules/billing-managed/routes.ts:1
 Payment failed: platform AI calls refused (resolveKey) -> apps/api/src/modules/agent/credits/credit-meter.ts:380
 Payment failed: statuses past_due, suspended, closed -> apps/api/src/modules/cloud/billing-status.ts:77
 Web search refused while unpaid -> apps/api/src/modules/agent/tools/web-tools.ts:476
-Dictation refused 402 while unpaid -> apps/api/src/modules/assist/transcribe-service.ts:121
+Dictation refused 402 while unpaid -> apps/api/src/modules/voice/transcribe-service.ts:171
 Suspended: admins keep Billing, billing state and exports -> apps/api/src/modules/cloud/suspension.ts:108
 Suspended: every other request refused -> apps/api/src/modules/cloud/suspension.ts:134
 Suspended: sign-in for admins only -> apps/api/src/modules/cloud/suspension.ts:159
@@ -158,7 +158,7 @@ Notification once per crossing, re-armed under 80 %; storage wording upgrade or 
 Cap notification written in the org default language -> apps/api/src/modules/org/caps.ts:411 ; apps/api/src/modules/org/caps.ts:436
 Approval reminders in Notifications: daily by default, every 3 days, weekly or off -> apps/web/src/modules/settings/NotificationSettings.tsx:152 ; packages/shared/src/i18n/locales/en/kernel.json:4298
 Liaison team section: third switch, team-only, needs forwarding -> apps/web/src/modules/settings/LiaisonTeamSection.tsx:181 ; apps/api/src/modules/liaison-team/settings.ts:153
-Settings > Documents: org admins only, under Workspace -> apps/web/src/framework/bootstrap.ts:671 ; apps/api/src/app.ts:874
+Settings > Documents: org admins only, under Workspace -> apps/web/src/framework/bootstrap.ts:683 ; apps/api/src/app.ts:874
 List columns Name, Kind, Record type, In use/Turned off, Updated; archived templates left out -> apps/web/src/modules/settings/documents/DocumentsSettings.tsx:1 ; apps/api/src/modules/documents/service.ts:271
 Members who read files print with the templates -> apps/api/src/modules/documents/routes.ts:1
 Agent hint and copyable prompt -> packages/shared/src/i18n/locales/en/kernel.json:6108 ; apps/web/src/modules/settings/documents/DocumentsSettings.tsx:1
@@ -181,7 +181,7 @@ Outbound access on an installed app's App store page: Allowed, Waiting for appro
 Install from a URL lists the hosts; an upgrade its new ones -> apps/web/src/modules/settings/InstallAppDialog.tsx ; apps/api/src/modules/apps/install-routes.ts:418
 Operator for a server-wide app, the org admin for its own app; holds from the next run -> apps/api/src/modules/apps/install-routes.ts:653 ; apps/api/src/modules/apps/install-routes.ts:673
 Rules match on product attribute -> apps/api/src/modules/documents/rules-store.ts:99
-Sidebar section in You -> apps/web/src/framework/bootstrap.ts:617
+Sidebar section in You -> apps/web/src/framework/bootstrap.ts:629
 Sidebar label -> packages/shared/src/i18n/locales/en/kernel.json:1916
 Sidebar intro -> packages/shared/src/i18n/locales/en/kernel.json:6674
 Show in the sidebar switch per app, saved on switch -> apps/web/src/modules/settings/sidebar-settings/SidebarAppsEditor.tsx:73
@@ -209,8 +209,21 @@ A page file over 1 MB is skipped and named -> apps/api/src/modules/imports/trans
 The report names up to 20,000 items, then counts -> apps/api/src/modules/imports/transform-run.ts:205
 Losses past the named cap are counted -> apps/api/src/modules/imports/runner.ts:248
 A private built-in import dedups per person, a shared one per organization -> apps/api/src/modules/imports/builtin/registry.ts:131
-Billing is not in the iPhone app -> apps/web/src/framework/bootstrap.ts:767
+Billing is not in the iPhone app -> apps/web/src/framework/bootstrap.ts:779
 iPhone app: payment notice without the Open Billing link -> apps/web/src/modules/threads/PaymentRequiredNotice.tsx:42
-iPhone app has no App store, View in store or Connectors Add -> apps/web/src/framework/bootstrap.ts:866 ; apps/web/src/modules/settings/connectors/ConnectorsPage.tsx:117 ; apps/web/src/modules/settings/app-management/AppManagementControls.tsx:200
+iPhone app has no App store, View in store or Connectors Add -> apps/web/src/framework/bootstrap.ts:890 ; apps/web/src/modules/settings/connectors/ConnectorsPage.tsx:117 ; apps/web/src/modules/settings/app-management/AppManagementControls.tsx:200
 notifications sender: org sender, else email.from; Reply-To the app's, else email.replyTo -> apps/api/src/modules/org/notifications-mail-tool.ts:121
 Older desktop or phone app: an unknown setting shows the app's fallback note with Open in browser, else the update placeholder -> apps/web/src/modules/settings/app-page/SectionView.tsx:143-155 ; apps/web/src/modules/settings/app-page/SettingsFallbackPart.tsx:16-45
+Calls section, Workspace group, kernel:org:admin -> apps/web/src/framework/bootstrap.ts:829
+Calls page: enabled switch, health and reason, docs link, transcription default, model link, transcript reasons, Phones will not ring -> apps/web/src/modules/settings/CallsSettings.tsx:90 ; apps/web/src/modules/settings/CallsSettings.tsx:98 ; apps/web/src/modules/settings/CallsSettings.tsx:108 ; apps/web/src/modules/settings/CallsSettings.tsx:135 ; apps/web/src/modules/settings/CallsSettings.tsx:146 ; apps/web/src/modules/settings/CallsSettings.tsx:156 ; apps/web/src/modules/settings/CallsSettings.tsx:117
+Calls labels -> packages/shared/src/i18n/locales/en/calls.json:97 ; packages/shared/src/i18n/locales/en/calls.json:104 ; packages/shared/src/i18n/locales/en/calls.json:99 ; packages/shared/src/i18n/locales/en/calls.json:105 ; packages/shared/src/i18n/locales/en/calls.json:108 ; packages/shared/src/i18n/locales/en/calls.json:110 ; packages/shared/src/i18n/locales/en/calls.json:112 ; packages/shared/src/i18n/locales/en/calls.json:113
+Calls capability, reasons, push credentials -> apps/api/src/modules/calls/capability.ts:70 ; apps/api/src/modules/calls/capability.ts:111 ; apps/api/src/modules/calls/capability.ts:56
+PATCH /api/settings/calls needs kernel:org:admin -> apps/api/src/modules/calls/routes.ts:241
+Settings > Calls: capability and reasons (not configured, unhealthy, unknown health, off by admin) -> apps/api/src/modules/calls/capability.ts:19 ; apps/api/src/modules/calls/capability.ts:75 ; apps/api/src/modules/calls/routes.ts:254
+Health checked every 20 s, stale after 60 s -> apps/api/src/modules/calls/health.ts:29 ; apps/api/src/modules/calls/health.ts:32
+Admin settings enabled + transcriptionDefault, kernel:org:admin, both on by default -> apps/api/src/modules/calls/routes.ts:255 ; apps/api/src/modules/calls/settings.ts:16
+Transcripts need a transcription model and the Knowledge app -> apps/api/src/modules/calls/capability.ts:106 ; apps/api/src/modules/calls/capability.ts:111 ; apps/api/src/modules/calls/capability.ts:112
+Native ringing needs APNs / FCM credentials -> apps/api/src/modules/calls/capability.ts:56
+Call document readable only by call members (org_access none, per-member grants) -> apps/api/src/modules/calls/finalise.ts:24 ; apps/api/src/modules/calls/finalise.ts:305
+Calls on for the organization, Transcribe new calls by default, How to set up the media server, Choose it in AI > Models, Phones will not ring -> apps/web/src/modules/settings/CallsSettings.tsx:88 ; apps/web/src/modules/settings/CallsSettings.tsx:132 ; apps/web/src/modules/settings/CallsSettings.tsx:111 ; apps/web/src/modules/settings/CallsSettings.tsx:149 ; apps/web/src/modules/settings/CallsSettings.tsx:120
+Calls need a domain with TLS when the media server address is not wss:// -> apps/api/src/modules/calls/capability.ts:76 ; apps/api/src/modules/calls/capability.ts:113 ; apps/web/src/modules/settings/CallsSettings.tsx:48

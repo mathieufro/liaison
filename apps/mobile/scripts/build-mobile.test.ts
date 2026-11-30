@@ -26,7 +26,7 @@ describe("build-mobile steps", () => {
         scripts: Record<string, string>
       }
     ).scripts
-    expect(webScripts["build:native"]).toMatch(/^vite build --mode native(\s|$)/)
+    expect(webScripts["build:native"]).toMatch(/^(bun --bun )?vite build --mode native(\s|$)/)
     expect(BUILD_STEPS[1].command).toEqual(["bunx", "cap", "sync"])
   })
 

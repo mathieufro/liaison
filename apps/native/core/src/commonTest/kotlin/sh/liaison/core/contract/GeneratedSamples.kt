@@ -169,6 +169,36 @@ object GeneratedSamples {
         addAll(samples151())
         addAll(samples152())
         addAll(samples153())
+        addAll(samples154())
+        addAll(samples155())
+        addAll(samples156())
+        addAll(samples157())
+        addAll(samples158())
+        addAll(samples159())
+        addAll(samples160())
+        addAll(samples161())
+        addAll(samples162())
+        addAll(samples163())
+        addAll(samples164())
+        addAll(samples165())
+        addAll(samples166())
+        addAll(samples167())
+        addAll(samples168())
+        addAll(samples169())
+        addAll(samples170())
+        addAll(samples171())
+        addAll(samples172())
+        addAll(samples173())
+        addAll(samples174())
+        addAll(samples175())
+        addAll(samples176())
+        addAll(samples177())
+        addAll(samples178())
+        addAll(samples179())
+        addAll(samples180())
+        addAll(samples181())
+        addAll(samples182())
+        addAll(samples183())
     }
 
     private fun samples0(): List<ContractSample> {
@@ -243,6 +273,24 @@ object GeneratedSamples {
     }
 
     private fun samples4(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<WsCallRingCancelFrame>(it) }
+        return listOf(
+            ContractSample("WsCallRingCancelFrame#0", "{\"callId\":\"x\",\"reason\":\"answered\",\"type\":\"call_ring_cancel\"}", decode),
+            ContractSample("WsCallRingCancelFrame#1", "{\"callId\":\"x\",\"reason\":\"declined\",\"type\":\"call_ring_cancel\"}", decode),
+            ContractSample("WsCallRingCancelFrame#2", "{\"callId\":\"x\",\"reason\":\"cancelled\",\"type\":\"call_ring_cancel\"}", decode),
+            ContractSample("WsCallRingCancelFrame#3", "{\"callId\":\"x\",\"reason\":\"expired\",\"type\":\"call_ring_cancel\"}", decode),
+        )
+    }
+
+    private fun samples5(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<WsCallRingFrame>(it) }
+        return listOf(
+            ContractSample("WsCallRingFrame#0", "{\"callId\":\"x\",\"callerId\":\"x\",\"callerName\":\"x\",\"expiresAt\":1,\"inCallId\":null,\"threadId\":\"x\",\"type\":\"call_ring\"}", decode),
+            ContractSample("WsCallRingFrame#1", "{\"callId\":\"x\",\"callerId\":\"x\",\"callerName\":\"x\",\"expiresAt\":1,\"inCallId\":\"x\",\"threadId\":\"x\",\"type\":\"call_ring\"}", decode),
+        )
+    }
+
+    private fun samples6(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<WsClientFrame>(it) }
         return listOf(
             ContractSample("WsClientFrame#0", "{\"clientKind\":\"mobile_app\",\"lastEventId\":1,\"type\":\"hello\"}", decode),
@@ -263,7 +311,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples5(): List<ContractSample> {
+    private fun samples7(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<WsCloseCode>(it) }
         return listOf(
             ContractSample("WsCloseCode#0", "1000", decode),
@@ -278,7 +326,16 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples6(): List<ContractSample> {
+    private fun samples8(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<WsNotifyActionFrame>(it) }
+        return listOf(
+            ContractSample("WsNotifyActionFrame#0", "{\"actions\":[],\"body\":\"x\",\"callId\":\"x\",\"notifyId\":\"x\",\"route\":\"x\",\"title\":\"x\",\"type\":\"notify_action\"}", decode),
+            ContractSample("WsNotifyActionFrame#1", "{\"actions\":[{\"id\":\"answer\"}],\"body\":\"x\",\"callId\":\"x\",\"notifyId\":\"x\",\"route\":\"x\",\"title\":\"x\",\"type\":\"notify_action\"}", decode),
+            ContractSample("WsNotifyActionFrame#2", "{\"actions\":[{\"id\":\"decline\"}],\"body\":\"x\",\"callId\":\"x\",\"notifyId\":\"x\",\"route\":\"x\",\"title\":\"x\",\"type\":\"notify_action\"}", decode),
+        )
+    }
+
+    private fun samples9(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<WsServerFrame>(it) }
         return listOf(
             ContractSample("WsServerFrame#0", "{\"payload\":{\"action\":\"x\",\"app\":\"x\",\"entity\":\"x\"},\"type\":\"event\"}", decode),
@@ -288,15 +345,22 @@ object GeneratedSamples {
             ContractSample("WsServerFrame#4", "{\"type\":\"sync\"}", decode),
             ContractSample("WsServerFrame#5", "{\"threadIds\":[\"x\"],\"type\":\"visibility:invalidate\"}", decode),
             ContractSample("WsServerFrame#6", "{\"body\":\"x\",\"group\":\"x\",\"notificationId\":\"x\",\"notifyId\":\"x\",\"route\":\"x\",\"tag\":\"x\",\"title\":\"x\",\"type\":\"notify\",\"urgent\":true}", decode),
-            ContractSample("WsServerFrame#7", "{\"agentId\":\"x\",\"jobId\":\"x\",\"type\":\"node_job_offer\"}", decode),
-            ContractSample("WsServerFrame#8", "{\"sessionId\":\"x\",\"type\":\"node_session_command\"}", decode),
-            ContractSample("WsServerFrame#9", "{\"sessionId\":\"x\",\"toolUseId\":\"x\",\"type\":\"node_session_full_output\"}", decode),
-            ContractSample("WsServerFrame#10", "{\"requestId\":\"x\",\"type\":\"node_folder_request\"}", decode),
-            ContractSample("WsServerFrame#11", "{\"requestId\":\"x\",\"type\":\"node_import_request\"}", decode),
+            ContractSample("WsServerFrame#7", "{\"callId\":\"x\",\"callerId\":\"x\",\"callerName\":\"x\",\"expiresAt\":1,\"inCallId\":\"x\",\"threadId\":\"x\",\"type\":\"call_ring\"}", decode),
+            ContractSample("WsServerFrame#8", "{\"callId\":\"x\",\"reason\":\"answered\",\"type\":\"call_ring_cancel\"}", decode),
+            ContractSample("WsServerFrame#9", "{\"actions\":[{\"id\":\"answer\"}],\"body\":\"x\",\"callId\":\"x\",\"notifyId\":\"x\",\"route\":\"x\",\"title\":\"x\",\"type\":\"notify_action\"}", decode),
+            ContractSample("WsServerFrame#10", "{\"agentId\":\"x\",\"jobId\":\"x\",\"type\":\"node_job_offer\"}", decode),
+            ContractSample("WsServerFrame#11", "{\"sessionId\":\"x\",\"type\":\"node_session_command\"}", decode),
+            ContractSample("WsServerFrame#12", "{\"sessionId\":\"x\",\"toolUseId\":\"x\",\"type\":\"node_session_full_output\"}", decode),
+            ContractSample("WsServerFrame#13", "{\"requestId\":\"x\",\"type\":\"node_folder_request\"}", decode),
+            ContractSample("WsServerFrame#14", "{\"requestId\":\"x\",\"type\":\"node_import_request\"}", decode),
+            ContractSample("WsServerFrame#15", "{\"callId\":\"x\",\"reason\":\"declined\",\"type\":\"call_ring_cancel\"}", decode),
+            ContractSample("WsServerFrame#16", "{\"callId\":\"x\",\"reason\":\"cancelled\",\"type\":\"call_ring_cancel\"}", decode),
+            ContractSample("WsServerFrame#17", "{\"callId\":\"x\",\"reason\":\"expired\",\"type\":\"call_ring_cancel\"}", decode),
+            ContractSample("WsServerFrame#18", "{\"actions\":[{\"id\":\"decline\"}],\"body\":\"x\",\"callId\":\"x\",\"notifyId\":\"x\",\"route\":\"x\",\"title\":\"x\",\"type\":\"notify_action\"}", decode),
         )
     }
 
-    private fun samples7(): List<ContractSample> {
+    private fun samples10(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ErrorEnvelope>(it) }
         return listOf(
             ContractSample("ErrorEnvelope#0", "{\"error\":{\"message\":\"x\"}}", decode),
@@ -304,7 +368,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples8(): List<ContractSample> {
+    private fun samples11(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetAgentStreamStateResponse>(it) }
         return listOf(
             ContractSample("GetAgentStreamStateResponse#0", "{\"data\":{\"active\":false}}", decode),
@@ -334,7 +398,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples9(): List<ContractSample> {
+    private fun samples12(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetAgentStreamStateResponse>(it) }
         return listOf(
             ContractSample("GetAgentStreamStateResponse#24", "{\"data\":{\"active\":true,\"agentId\":\"x\",\"askId\":\"x\",\"content\":\"x\",\"reasoning\":\"x\",\"reasoningStreaming\":true,\"seq\":1,\"startedAt\":1,\"state\":\"streaming\",\"streams\":[{\"agentId\":\"x\",\"askId\":\"x\",\"content\":\"x\",\"reasoning\":\"x\",\"reasoningStreaming\":true,\"seq\":1,\"startedAt\":1,\"state\":\"streaming\",\"timeline\":[{\"itemId\":\"x\",\"kind\":\"reasoning\",\"text\":\"x\"}],\"toolCalls\":[{\"appLabel\":\"x\",\"args\":\"value\",\"card\":{},\"cardError\":{\"pill\":{\"label\":\"x\",\"labelKey\":\"x\"}},\"readOnly\":true,\"result\":\"value\",\"runningLabel\":\"x\",\"runningLabelKey\":\"x\",\"status\":\"completed\",\"summary\":\"x\",\"toolCallId\":\"x\",\"toolName\":\"x\"}],\"turnId\":\"x\"}],\"timeline\":[{\"itemId\":\"x\",\"kind\":\"reasoning\",\"text\":\"x\"}],\"toolCalls\":[{\"appLabel\":\"x\",\"args\":\"value\",\"card\":{},\"cardError\":{\"pill\":{\"label\":\"x\",\"labelKey\":\"x\"}},\"readOnly\":true,\"result\":\"value\",\"runningLabel\":\"x\",\"runningLabelKey\":\"x\",\"status\":\"completed\",\"summary\":\"x\",\"toolCallId\":\"x\",\"toolName\":\"x\"}],\"turnId\":\"x\"}}", decode),
@@ -364,7 +428,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples10(): List<ContractSample> {
+    private fun samples13(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetAgentStreamStateResponse>(it) }
         return listOf(
             ContractSample("GetAgentStreamStateResponse#48", "{\"data\":{\"active\":true,\"agentId\":\"x\",\"askId\":\"x\",\"content\":\"x\",\"reasoning\":\"x\",\"reasoningStreaming\":true,\"seq\":1,\"startedAt\":1,\"state\":\"streaming\",\"streams\":[{\"agentId\":\"x\",\"askId\":\"x\",\"content\":\"x\",\"reasoning\":\"x\",\"reasoningStreaming\":true,\"seq\":1,\"startedAt\":1,\"state\":\"streaming\",\"timeline\":[{\"itemId\":\"x\",\"kind\":\"text\",\"text\":\"x\"}],\"toolCalls\":[{\"appLabel\":\"x\",\"args\":\"value\",\"card\":{},\"cardError\":{\"pill\":{\"label\":\"x\",\"labelKey\":\"x\"}},\"readOnly\":true,\"result\":\"value\",\"runningLabel\":\"x\",\"runningLabelKey\":\"x\",\"status\":\"completed\",\"summary\":\"x\",\"toolCallId\":\"x\",\"toolName\":\"x\"}],\"turnId\":\"x\"}],\"timeline\":[{\"itemId\":\"x\",\"kind\":\"reasoning\",\"text\":\"x\"}],\"toolCalls\":[{\"appLabel\":\"x\",\"args\":\"value\",\"card\":{},\"cardError\":{\"pill\":{\"label\":\"x\",\"labelKey\":\"x\"}},\"readOnly\":true,\"result\":\"value\",\"runningLabel\":\"x\",\"runningLabelKey\":\"x\",\"status\":\"completed\",\"summary\":\"x\",\"toolCallId\":\"x\",\"toolName\":\"x\"}],\"turnId\":\"x\"}}", decode),
@@ -394,7 +458,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples11(): List<ContractSample> {
+    private fun samples14(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetAgentStreamStateResponse>(it) }
         return listOf(
             ContractSample("GetAgentStreamStateResponse#72", "{\"data\":{\"active\":true,\"agentId\":\"x\",\"askId\":\"x\",\"content\":\"x\",\"reasoning\":\"x\",\"reasoningStreaming\":true,\"seq\":1,\"startedAt\":1,\"state\":\"streaming\",\"streams\":[{\"agentId\":\"x\",\"askId\":\"x\",\"content\":\"x\",\"reasoning\":\"x\",\"reasoningStreaming\":true,\"seq\":1,\"startedAt\":1,\"state\":\"streaming\",\"timeline\":[{\"itemId\":\"x\",\"kind\":\"tool\",\"toolCallId\":\"x\"}],\"toolCalls\":[{\"appLabel\":\"x\",\"args\":\"value\",\"card\":{},\"cardError\":{\"pill\":{\"label\":\"x\",\"labelKey\":\"x\"}},\"readOnly\":true,\"result\":\"value\",\"runningLabel\":\"x\",\"runningLabelKey\":\"x\",\"status\":\"error\",\"summary\":\"x\",\"toolCallId\":\"x\",\"toolName\":\"x\"}],\"turnId\":\"x\"}],\"timeline\":[{\"itemId\":\"x\",\"kind\":\"text\",\"text\":\"x\"}],\"toolCalls\":[{\"appLabel\":\"x\",\"args\":\"value\",\"card\":{},\"cardError\":{\"pill\":{\"label\":\"x\",\"labelKey\":\"x\"}},\"readOnly\":true,\"result\":\"value\",\"runningLabel\":\"x\",\"runningLabelKey\":\"x\",\"status\":\"completed\",\"summary\":\"x\",\"toolCallId\":\"x\",\"toolName\":\"x\"}],\"turnId\":\"x\"}}", decode),
@@ -410,7 +474,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples12(): List<ContractSample> {
+    private fun samples15(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#0", "{\"data\":[]}", decode),
@@ -440,7 +504,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples13(): List<ContractSample> {
+    private fun samples16(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#24", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"denied\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -470,7 +534,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples14(): List<ContractSample> {
+    private fun samples17(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#48", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"money\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"deferred\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -500,7 +564,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples15(): List<ContractSample> {
+    private fun samples18(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#72", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"richtext\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"denied\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -530,7 +594,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples16(): List<ContractSample> {
+    private fun samples19(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#96", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"number\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"withdrawn\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -560,7 +624,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples17(): List<ContractSample> {
+    private fun samples20(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#120", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"checkbox-per-line\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"user\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -590,7 +654,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples18(): List<ContractSample> {
+    private fun samples21(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#144", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"key-value-list\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"generic_address\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -620,7 +684,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples19(): List<ContractSample> {
+    private fun samples22(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#168", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"email-list\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"replied\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -650,7 +714,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples20(): List<ContractSample> {
+    private fun samples23(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#192", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"user\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"ref_stop\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -680,7 +744,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples21(): List<ContractSample> {
+    private fun samples24(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#216", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"customer\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"cancelled\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -710,7 +774,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples22(): List<ContractSample> {
+    private fun samples25(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#240", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"generic_address\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"bounced\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -740,7 +804,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples23(): List<ContractSample> {
+    private fun samples26(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#264", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"ticket\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"denied\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -770,7 +834,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples24(): List<ContractSample> {
+    private fun samples27(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#288", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"replied\",\"who\":\"x\"},\"status\":\"denied\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -800,7 +864,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples25(): List<ContractSample> {
+    private fun samples28(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#312", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"opted_out\",\"who\":\"x\"},\"status\":\"deferred\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -830,7 +894,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples26(): List<ContractSample> {
+    private fun samples29(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#336", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"unavailable\",\"who\":\"x\"},\"status\":\"withdrawn\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -860,7 +924,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples27(): List<ContractSample> {
+    private fun samples30(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#360", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"money\",\"widget\":\"richtext\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"replied\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -890,7 +954,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples28(): List<ContractSample> {
+    private fun samples31(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#384", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"money\",\"widget\":\"number\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"opted_out\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -920,7 +984,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples29(): List<ContractSample> {
+    private fun samples32(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#408", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"money\",\"widget\":\"checkbox\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"deferred\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -950,7 +1014,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples30(): List<ContractSample> {
+    private fun samples33(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#432", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"money\",\"widget\":\"checkbox-per-line\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"denied\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -980,7 +1044,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples31(): List<ContractSample> {
+    private fun samples34(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#456", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"money\",\"widget\":\"key-value-list\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"withdrawn\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -1010,7 +1074,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples32(): List<ContractSample> {
+    private fun samples35(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#480", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"money\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"user\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"customer\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -1040,7 +1104,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples33(): List<ContractSample> {
+    private fun samples36(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#504", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"money\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"customer\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"held\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -1070,7 +1134,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples34(): List<ContractSample> {
+    private fun samples37(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#528", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"money\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"professional_interest\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"denied\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -1100,7 +1164,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples35(): List<ContractSample> {
+    private fun samples38(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#552", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"money\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"ticket\"},\"source\":\"conversation\",\"state\":\"replied\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -1113,7 +1177,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples36(): List<ContractSample> {
+    private fun samples39(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#0", "{\"data\":{\"bundleId\":null,\"bundlePosition\":null,\"createdAt\":\"x\",\"currentPayload\":{},\"dependsOnId\":null,\"editableFields\":[],\"expiresAt\":\"x\",\"handle\":\"x\",\"id\":\"x\",\"lastEdit\":null,\"lastFailure\":null,\"notifyUserIds\":[],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":null,\"status\":\"pending\",\"summary\":null,\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -1143,7 +1207,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples37(): List<ContractSample> {
+    private fun samples40(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#24", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"held\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -1173,7 +1237,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples38(): List<ContractSample> {
+    private fun samples41(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#48", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"user\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"deferred\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -1203,7 +1267,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples39(): List<ContractSample> {
+    private fun samples42(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#72", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"opted_out\",\"who\":\"x\"},\"status\":\"deferred\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -1233,7 +1297,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples40(): List<ContractSample> {
+    private fun samples43(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#96", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"approving\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"label\":\"x\",\"url\":\"https://example.com/x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -1263,7 +1327,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples41(): List<ContractSample> {
+    private fun samples44(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#120", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"checkbox\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"denied\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -1293,7 +1357,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples42(): List<ContractSample> {
+    private fun samples45(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#144", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"customer\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"expired\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -1323,7 +1387,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples43(): List<ContractSample> {
+    private fun samples46(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#168", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"ticket\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"cancelled\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -1353,7 +1417,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples44(): List<ContractSample> {
+    private fun samples47(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#192", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"opted_out\",\"who\":\"x\"},\"status\":\"withdrawn\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -1383,7 +1447,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples45(): List<ContractSample> {
+    private fun samples48(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#216", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"richtext\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"customer\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -1413,7 +1477,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples46(): List<ContractSample> {
+    private fun samples49(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#240", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"number\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"internal\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -1443,7 +1507,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples47(): List<ContractSample> {
+    private fun samples50(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#264", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"checkbox-per-line\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"ref_stop\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -1473,7 +1537,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples48(): List<ContractSample> {
+    private fun samples51(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#288", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"email-list\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"held\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -1503,7 +1567,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples49(): List<ContractSample> {
+    private fun samples52(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#312", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"professional_interest\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"internal\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -1533,7 +1597,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples50(): List<ContractSample> {
+    private fun samples53(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#336", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"ticket\",\"state\":\"opted_out\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -1563,7 +1627,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples51(): List<ContractSample> {
+    private fun samples54(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#360", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"money\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"user\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"customer\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -1593,7 +1657,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples52(): List<ContractSample> {
+    private fun samples55(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#384", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"richtext\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"user\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"ticket\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -1623,7 +1687,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples53(): List<ContractSample> {
+    private fun samples56(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#408", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"number\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"user\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"opted_out\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -1653,7 +1717,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples54(): List<ContractSample> {
+    private fun samples57(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#432", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"checkbox\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"user\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"approving\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -1683,7 +1747,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples55(): List<ContractSample> {
+    private fun samples58(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#456", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"checkbox-per-line\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"user\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"cancelled\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -1713,7 +1777,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples56(): List<ContractSample> {
+    private fun samples59(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#480", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"email-list\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"user\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"customer\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -1743,7 +1807,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples57(): List<ContractSample> {
+    private fun samples60(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#504", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"user\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"customer\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"held\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -1773,7 +1837,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples58(): List<ContractSample> {
+    private fun samples61(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#528", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"user\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"professional_interest\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"denied\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -1803,7 +1867,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples59(): List<ContractSample> {
+    private fun samples62(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#552", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"user\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"ticket\"},\"source\":\"conversation\",\"state\":\"replied\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -1816,7 +1880,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples60(): List<ContractSample> {
+    private fun samples63(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DecideApprovalRequest>(it) }
         return listOf(
             ContractSample("DecideApprovalRequest#0", "{\"decision\":\"approve\"}", decode),
@@ -1825,7 +1889,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples61(): List<ContractSample> {
+    private fun samples64(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DecideApprovalResponse>(it) }
         return listOf(
             ContractSample("DecideApprovalResponse#0", "{\"data\":{\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"id\":\"x\",\"status\":\"approved\"}}", decode),
@@ -1834,14 +1898,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples62(): List<ContractSample> {
+    private fun samples65(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<EditApprovalPayloadRequest>(it) }
         return listOf(
             ContractSample("EditApprovalPayloadRequest#0", "{\"fields\":{}}", decode),
         )
     }
 
-    private fun samples63(): List<ContractSample> {
+    private fun samples66(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<EditApprovalPayloadResponse>(it) }
         return listOf(
             ContractSample("EditApprovalPayloadResponse#0", "{\"data\":{\"currentPayload\":{},\"id\":\"x\",\"lastEdit\":null,\"payloadHash\":\"x\"}}", decode),
@@ -1849,7 +1913,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples64(): List<ContractSample> {
+    private fun samples67(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResultResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResultResponse#0", "{\"data\":{\"result\":null,\"status\":\"pending\"}}", decode),
@@ -1864,14 +1928,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples65(): List<ContractSample> {
+    private fun samples68(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetAssistCapabilitiesResponse>(it) }
         return listOf(
             ContractSample("GetAssistCapabilitiesResponse#0", "{\"data\":{\"autoClean\":true,\"dictation\":true}}", decode),
         )
     }
 
-    private fun samples66(): List<ContractSample> {
+    private fun samples69(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CleanDictationRequest>(it) }
         return listOf(
             ContractSample("CleanDictationRequest#0", "{\"text\":\"x\"}", decode),
@@ -1879,7 +1943,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples67(): List<ContractSample> {
+    private fun samples70(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CleanDictationResponse>(it) }
         return listOf(
             ContractSample("CleanDictationResponse#0", "{\"data\":{\"cleanModel\":null,\"cleaned\":\"x\"}}", decode),
@@ -1887,7 +1951,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples68(): List<ContractSample> {
+    private fun samples71(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<TranscribeAudioResponse>(it) }
         return listOf(
             ContractSample("TranscribeAudioResponse#0", "{\"data\":{\"cleanModel\":null,\"cleaned\":\"x\",\"durationSeconds\":null,\"model\":\"x\",\"raw\":\"x\"}}", decode),
@@ -1895,7 +1959,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples69(): List<ContractSample> {
+    private fun samples72(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListAttentionItemsResponse>(it) }
         return listOf(
             ContractSample("ListAttentionItemsResponse#0", "{\"data\":{\"errors\":[],\"items\":[]}}", decode),
@@ -1908,14 +1972,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples70(): List<ContractSample> {
+    private fun samples73(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkAttentionReadRequest>(it) }
         return listOf(
             ContractSample("MarkAttentionReadRequest#0", "{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\"}", decode),
         )
     }
 
-    private fun samples71(): List<ContractSample> {
+    private fun samples74(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkAttentionReadBulkRequest>(it) }
         return listOf(
             ContractSample("MarkAttentionReadBulkRequest#0", "{\"items\":[]}", decode),
@@ -1923,7 +1987,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples72(): List<ContractSample> {
+    private fun samples75(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkAttentionReadBulkResponse>(it) }
         return listOf(
             ContractSample("MarkAttentionReadBulkResponse#0", "{\"data\":{\"eventIds\":[],\"marked\":1}}", decode),
@@ -1931,7 +1995,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples73(): List<ContractSample> {
+    private fun samples76(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkAttentionUnreadRequest>(it) }
         return listOf(
             ContractSample("MarkAttentionUnreadRequest#0", "{\"eventIds\":[]}", decode),
@@ -1939,14 +2003,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples74(): List<ContractSample> {
+    private fun samples77(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkAttentionUnreadResponse>(it) }
         return listOf(
             ContractSample("MarkAttentionUnreadResponse#0", "{\"data\":{\"restored\":1}}", decode),
         )
     }
 
-    private fun samples75(): List<ContractSample> {
+    private fun samples78(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<LoginRequest>(it) }
         return listOf(
             ContractSample("LoginRequest#0", "{\"email\":\"person@example.com\",\"password\":\"x\"}", decode),
@@ -1954,7 +2018,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples76(): List<ContractSample> {
+    private fun samples79(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<LoginResponse>(it) }
         return listOf(
             ContractSample("LoginResponse#0", "{\"data\":{\"accessToken\":\"x\"}}", decode),
@@ -1963,7 +2027,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples77(): List<ContractSample> {
+    private fun samples80(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<LogoutRequest>(it) }
         return listOf(
             ContractSample("LogoutRequest#0", "{}", decode),
@@ -1971,14 +2035,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples78(): List<ContractSample> {
+    private fun samples81(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<LogoutResponse>(it) }
         return listOf(
             ContractSample("LogoutResponse#0", "{\"data\":{\"message\":\"x\"}}", decode),
         )
     }
 
-    private fun samples79(): List<ContractSample> {
+    private fun samples82(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RequestMagicLinkRequest>(it) }
         return listOf(
             ContractSample("RequestMagicLinkRequest#0", "{\"email\":\"person@example.com\"}", decode),
@@ -1986,14 +2050,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples80(): List<ContractSample> {
+    private fun samples83(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RequestMagicLinkResponse>(it) }
         return listOf(
             ContractSample("RequestMagicLinkResponse#0", "{\"data\":{\"challengeId\":\"x\",\"message\":\"x\"}}", decode),
         )
     }
 
-    private fun samples81(): List<ContractSample> {
+    private fun samples84(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<VerifyMagicLinkRequest>(it) }
         return listOf(
             ContractSample("VerifyMagicLinkRequest#0", "{\"challengeId\":\"x\"}", decode),
@@ -2003,7 +2067,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples82(): List<ContractSample> {
+    private fun samples85(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<VerifyMagicLinkResponse>(it) }
         return listOf(
             ContractSample("VerifyMagicLinkResponse#0", "{\"data\":{\"accessToken\":\"x\"}}", decode),
@@ -2013,7 +2077,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples83(): List<ContractSample> {
+    private fun samples86(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RefreshSessionRequest>(it) }
         return listOf(
             ContractSample("RefreshSessionRequest#0", "{}", decode),
@@ -2021,7 +2085,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples84(): List<ContractSample> {
+    private fun samples87(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RefreshSessionResponse>(it) }
         return listOf(
             ContractSample("RefreshSessionResponse#0", "{\"data\":{\"accessToken\":\"x\"}}", decode),
@@ -2029,7 +2093,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples85(): List<ContractSample> {
+    private fun samples88(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<VerifyTotpRequest>(it) }
         return listOf(
             ContractSample("VerifyTotpRequest#0", "{\"challengeToken\":\"x\"}", decode),
@@ -2037,7 +2101,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples86(): List<ContractSample> {
+    private fun samples89(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<VerifyTotpResponse>(it) }
         return listOf(
             ContractSample("VerifyTotpResponse#0", "{\"data\":{\"accessToken\":\"x\"}}", decode),
@@ -2045,14 +2109,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples87(): List<ContractSample> {
+    private fun samples90(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateWsTicketResponse>(it) }
         return listOf(
             ContractSample("CreateWsTicketResponse#0", "{\"data\":{\"ticket\":\"x\"}}", decode),
         )
     }
 
-    private fun samples88(): List<ContractSample> {
+    private fun samples91(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<FileBugReportRequest>(it) }
         return listOf(
             ContractSample("FileBugReportRequest#0", "{\"description\":\"x\"}", decode),
@@ -2060,7 +2124,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples89(): List<ContractSample> {
+    private fun samples92(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<FileBugReportResponse>(it) }
         return listOf(
             ContractSample("FileBugReportResponse#0", "{\"data\":{\"attachmentsPersisted\":1,\"attachmentsSkipped\":[]}}", decode),
@@ -2070,7 +2134,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples90(): List<ContractSample> {
+    private fun samples93(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListBugReportDraftsResponse>(it) }
         return listOf(
             ContractSample("ListBugReportDraftsResponse#0", "{\"data\":[]}", decode),
@@ -2079,14 +2143,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples91(): List<ContractSample> {
+    private fun samples94(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DiscardBugReportDraftResponse>(it) }
         return listOf(
             ContractSample("DiscardBugReportDraftResponse#0", "{\"data\":{\"discarded\":true}}", decode),
         )
     }
 
-    private fun samples92(): List<ContractSample> {
+    private fun samples95(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetBugReportDraftResponse>(it) }
         return listOf(
             ContractSample("GetBugReportDraftResponse#0", "{\"data\":{\"attachmentsNotSent\":[],\"createdAt\":\"x\",\"data\":{\"edition\":\"self_hosted\",\"report\":{\"attachments\":[],\"description\":\"x\",\"logs\":[],\"logsTruncated\":true,\"page\":\"x\",\"userAgent\":\"x\"},\"version\":\"x\"},\"digest\":\"x\",\"draftId\":\"x\",\"sentMessageId\":null}}", decode),
@@ -2095,21 +2159,21 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples93(): List<ContractSample> {
+    private fun samples96(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SendBugReportDraftRequest>(it) }
         return listOf(
             ContractSample("SendBugReportDraftRequest#0", "{\"digest\":\"x\"}", decode),
         )
     }
 
-    private fun samples94(): List<ContractSample> {
+    private fun samples97(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SendBugReportDraftResponse>(it) }
         return listOf(
             ContractSample("SendBugReportDraftResponse#0", "{\"data\":{\"forwarded\":\"queued\",\"messageId\":\"x\"}}", decode),
         )
     }
 
-    private fun samples95(): List<ContractSample> {
+    private fun samples98(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<PreviewBugReportForwardRequest>(it) }
         return listOf(
             ContractSample("PreviewBugReportForwardRequest#0", "{\"description\":\"x\"}", decode),
@@ -2117,7 +2181,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples96(): List<ContractSample> {
+    private fun samples99(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<PreviewBugReportForwardResponse>(it) }
         return listOf(
             ContractSample("PreviewBugReportForwardResponse#0", "{\"data\":{\"attachments\":[],\"data\":{\"edition\":\"self_hosted\",\"report\":{\"attachments\":[],\"description\":\"x\",\"logs\":[],\"logsTruncated\":true,\"page\":\"x\",\"userAgent\":\"x\"},\"version\":\"x\"},\"digest\":\"x\",\"snapshotId\":\"x\"}}", decode),
@@ -2126,21 +2190,243 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples97(): List<ContractSample> {
+    private fun samples100(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetBugReportForwardingResponse>(it) }
         return listOf(
             ContractSample("GetBugReportForwardingResponse#0", "{\"data\":{\"available\":true,\"teamOnly\":true}}", decode),
         )
     }
 
-    private fun samples98(): List<ContractSample> {
+    private fun samples101(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<LeaveCallByBeaconRequest>(it) }
+        return listOf(
+            ContractSample("LeaveCallByBeaconRequest#0", "{\"leaveToken\":\"xxxxxxxxxx\"}", decode),
+            ContractSample("LeaveCallByBeaconRequest#1", "{\"finalSeq\":1,\"leaveToken\":\"xxxxxxxxxx\"}", decode),
+        )
+    }
+
+    private fun samples102(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<LeaveCallByBeaconResponse>(it) }
+        return listOf(
+            ContractSample("LeaveCallByBeaconResponse#0", "{\"data\":{\"callEnded\":true,\"left\":true}}", decode),
+        )
+    }
+
+    private fun samples103(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<GetCallsCapabilityResponse>(it) }
+        return listOf(
+            ContractSample("GetCallsCapabilityResponse#0", "{\"data\":{\"available\":true,\"reason\":null,\"transcription\":true}}", decode),
+            ContractSample("GetCallsCapabilityResponse#1", "{\"data\":{\"available\":true,\"reason\":\"not_configured\",\"transcription\":true}}", decode),
+            ContractSample("GetCallsCapabilityResponse#2", "{\"data\":{\"available\":true,\"reason\":\"needs_tls\",\"transcription\":true}}", decode),
+            ContractSample("GetCallsCapabilityResponse#3", "{\"data\":{\"available\":true,\"reason\":\"media_server_unhealthy\",\"transcription\":true}}", decode),
+            ContractSample("GetCallsCapabilityResponse#4", "{\"data\":{\"available\":true,\"reason\":\"health_unknown\",\"transcription\":true}}", decode),
+            ContractSample("GetCallsCapabilityResponse#5", "{\"data\":{\"available\":true,\"reason\":\"disabled_by_admin\",\"transcription\":true}}", decode),
+        )
+    }
+
+    private fun samples104(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<GetCallResponse>(it) }
+        return listOf(
+            ContractSample("GetCallResponse#0", "{\"data\":{\"endedAt\":null,\"id\":\"00000000-0000-4000-8000-000000000000\",\"startedAt\":null,\"startedBy\":null,\"status\":\"scheduled\",\"threadId\":\"00000000-0000-4000-8000-000000000000\",\"transcription\":true,\"transcriptionOffAt\":null}}", decode),
+            ContractSample("GetCallResponse#1", "{\"data\":{\"endedAt\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"startedAt\":\"x\",\"startedBy\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"scheduled\",\"threadId\":\"00000000-0000-4000-8000-000000000000\",\"transcription\":true,\"transcriptionOffAt\":\"x\"}}", decode),
+            ContractSample("GetCallResponse#2", "{\"data\":{\"endedAt\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"startedAt\":\"x\",\"startedBy\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"ringing\",\"threadId\":\"00000000-0000-4000-8000-000000000000\",\"transcription\":true,\"transcriptionOffAt\":\"x\"}}", decode),
+            ContractSample("GetCallResponse#3", "{\"data\":{\"endedAt\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"startedAt\":\"x\",\"startedBy\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"active\",\"threadId\":\"00000000-0000-4000-8000-000000000000\",\"transcription\":true,\"transcriptionOffAt\":\"x\"}}", decode),
+            ContractSample("GetCallResponse#4", "{\"data\":{\"endedAt\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"startedAt\":\"x\",\"startedBy\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"ended\",\"threadId\":\"00000000-0000-4000-8000-000000000000\",\"transcription\":true,\"transcriptionOffAt\":\"x\"}}", decode),
+            ContractSample("GetCallResponse#5", "{\"data\":{\"endedAt\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"startedAt\":\"x\",\"startedBy\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"missed\",\"threadId\":\"00000000-0000-4000-8000-000000000000\",\"transcription\":true,\"transcriptionOffAt\":\"x\"}}", decode),
+            ContractSample("GetCallResponse#6", "{\"data\":{\"endedAt\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"startedAt\":\"x\",\"startedBy\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"declined\",\"threadId\":\"00000000-0000-4000-8000-000000000000\",\"transcription\":true,\"transcriptionOffAt\":\"x\"}}", decode),
+            ContractSample("GetCallResponse#7", "{\"data\":{\"endedAt\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"startedAt\":\"x\",\"startedBy\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"failed\",\"threadId\":\"00000000-0000-4000-8000-000000000000\",\"transcription\":true,\"transcriptionOffAt\":\"x\"}}", decode),
+        )
+    }
+
+    private fun samples105(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<StopCallTranscriptionRequest>(it) }
+        return listOf(
+            ContractSample("StopCallTranscriptionRequest#0", "{\"transcription\":false}", decode),
+        )
+    }
+
+    private fun samples106(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<StopCallTranscriptionResponse>(it) }
+        return listOf(
+            ContractSample("StopCallTranscriptionResponse#0", "{\"data\":{\"endedAt\":null,\"id\":\"00000000-0000-4000-8000-000000000000\",\"startedAt\":null,\"startedBy\":null,\"status\":\"scheduled\",\"threadId\":\"00000000-0000-4000-8000-000000000000\",\"transcription\":true,\"transcriptionOffAt\":null}}", decode),
+            ContractSample("StopCallTranscriptionResponse#1", "{\"data\":{\"endedAt\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"startedAt\":\"x\",\"startedBy\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"scheduled\",\"threadId\":\"00000000-0000-4000-8000-000000000000\",\"transcription\":true,\"transcriptionOffAt\":\"x\"}}", decode),
+            ContractSample("StopCallTranscriptionResponse#2", "{\"data\":{\"endedAt\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"startedAt\":\"x\",\"startedBy\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"ringing\",\"threadId\":\"00000000-0000-4000-8000-000000000000\",\"transcription\":true,\"transcriptionOffAt\":\"x\"}}", decode),
+            ContractSample("StopCallTranscriptionResponse#3", "{\"data\":{\"endedAt\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"startedAt\":\"x\",\"startedBy\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"active\",\"threadId\":\"00000000-0000-4000-8000-000000000000\",\"transcription\":true,\"transcriptionOffAt\":\"x\"}}", decode),
+            ContractSample("StopCallTranscriptionResponse#4", "{\"data\":{\"endedAt\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"startedAt\":\"x\",\"startedBy\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"ended\",\"threadId\":\"00000000-0000-4000-8000-000000000000\",\"transcription\":true,\"transcriptionOffAt\":\"x\"}}", decode),
+            ContractSample("StopCallTranscriptionResponse#5", "{\"data\":{\"endedAt\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"startedAt\":\"x\",\"startedBy\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"missed\",\"threadId\":\"00000000-0000-4000-8000-000000000000\",\"transcription\":true,\"transcriptionOffAt\":\"x\"}}", decode),
+            ContractSample("StopCallTranscriptionResponse#6", "{\"data\":{\"endedAt\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"startedAt\":\"x\",\"startedBy\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"declined\",\"threadId\":\"00000000-0000-4000-8000-000000000000\",\"transcription\":true,\"transcriptionOffAt\":\"x\"}}", decode),
+            ContractSample("StopCallTranscriptionResponse#7", "{\"data\":{\"endedAt\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"startedAt\":\"x\",\"startedBy\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"failed\",\"threadId\":\"00000000-0000-4000-8000-000000000000\",\"transcription\":true,\"transcriptionOffAt\":\"x\"}}", decode),
+        )
+    }
+
+    private fun samples107(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<UploadCallChunkResponse>(it) }
+        return listOf(
+            ContractSample("UploadCallChunkResponse#0", "{\"data\":{\"seq\":1,\"stored\":true}}", decode),
+        )
+    }
+
+    private fun samples108(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<DeclineCallResponse>(it) }
+        return listOf(
+            ContractSample("DeclineCallResponse#0", "{\"data\":{\"callEnded\":true,\"declined\":true}}", decode),
+        )
+    }
+
+    private fun samples109(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<EndCallResponse>(it) }
+        return listOf(
+            ContractSample("EndCallResponse#0", "{\"data\":{\"ended\":true}}", decode),
+        )
+    }
+
+    private fun samples110(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<ApplyCallFollowupRequest>(it) }
+        return listOf(
+            ContractSample("ApplyCallFollowupRequest#0", "{}", decode),
+            ContractSample("ApplyCallFollowupRequest#1", "{\"projectId\":\"00000000-0000-4000-8000-000000000000\"}", decode),
+        )
+    }
+
+    private fun samples111(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<ApplyCallFollowupResponse>(it) }
+        return listOf(
+            ContractSample("ApplyCallFollowupResponse#0", "{\"data\":{\"created\":true,\"kind\":\"task\",\"taskId\":\"x\"}}", decode),
+            ContractSample("ApplyCallFollowupResponse#1", "{\"data\":{\"draft\":{\"body\":\"x\",\"subject\":\"x\",\"to\":[\"x\"]},\"kind\":\"email\"}}", decode),
+        )
+    }
+
+    private fun samples112(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<JoinCallRequest>(it) }
+        return listOf(
+            ContractSample("JoinCallRequest#0", "{\"deviceId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples113(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<JoinCallResponse>(it) }
+        return listOf(
+            ContractSample("JoinCallResponse#0", "{\"data\":{\"call\":{\"endedAt\":null,\"id\":\"00000000-0000-4000-8000-000000000000\",\"startedAt\":null,\"startedBy\":null,\"status\":\"scheduled\",\"threadId\":\"00000000-0000-4000-8000-000000000000\",\"transcription\":true,\"transcriptionOffAt\":null},\"identity\":\"x\",\"leaveToken\":\"x\",\"serverNowMs\":1,\"token\":\"x\",\"url\":\"x\"}}", decode),
+            ContractSample("JoinCallResponse#1", "{\"data\":{\"call\":{\"endedAt\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"startedAt\":\"x\",\"startedBy\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"scheduled\",\"threadId\":\"00000000-0000-4000-8000-000000000000\",\"transcription\":true,\"transcriptionOffAt\":\"x\"},\"identity\":\"x\",\"leaveToken\":\"x\",\"serverNowMs\":1,\"token\":\"x\",\"url\":\"x\"}}", decode),
+            ContractSample("JoinCallResponse#2", "{\"data\":{\"call\":{\"endedAt\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"startedAt\":\"x\",\"startedBy\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"ringing\",\"threadId\":\"00000000-0000-4000-8000-000000000000\",\"transcription\":true,\"transcriptionOffAt\":\"x\"},\"identity\":\"x\",\"leaveToken\":\"x\",\"serverNowMs\":1,\"token\":\"x\",\"url\":\"x\"}}", decode),
+            ContractSample("JoinCallResponse#3", "{\"data\":{\"call\":{\"endedAt\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"startedAt\":\"x\",\"startedBy\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"active\",\"threadId\":\"00000000-0000-4000-8000-000000000000\",\"transcription\":true,\"transcriptionOffAt\":\"x\"},\"identity\":\"x\",\"leaveToken\":\"x\",\"serverNowMs\":1,\"token\":\"x\",\"url\":\"x\"}}", decode),
+            ContractSample("JoinCallResponse#4", "{\"data\":{\"call\":{\"endedAt\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"startedAt\":\"x\",\"startedBy\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"ended\",\"threadId\":\"00000000-0000-4000-8000-000000000000\",\"transcription\":true,\"transcriptionOffAt\":\"x\"},\"identity\":\"x\",\"leaveToken\":\"x\",\"serverNowMs\":1,\"token\":\"x\",\"url\":\"x\"}}", decode),
+            ContractSample("JoinCallResponse#5", "{\"data\":{\"call\":{\"endedAt\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"startedAt\":\"x\",\"startedBy\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"missed\",\"threadId\":\"00000000-0000-4000-8000-000000000000\",\"transcription\":true,\"transcriptionOffAt\":\"x\"},\"identity\":\"x\",\"leaveToken\":\"x\",\"serverNowMs\":1,\"token\":\"x\",\"url\":\"x\"}}", decode),
+            ContractSample("JoinCallResponse#6", "{\"data\":{\"call\":{\"endedAt\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"startedAt\":\"x\",\"startedBy\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"declined\",\"threadId\":\"00000000-0000-4000-8000-000000000000\",\"transcription\":true,\"transcriptionOffAt\":\"x\"},\"identity\":\"x\",\"leaveToken\":\"x\",\"serverNowMs\":1,\"token\":\"x\",\"url\":\"x\"}}", decode),
+            ContractSample("JoinCallResponse#7", "{\"data\":{\"call\":{\"endedAt\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"startedAt\":\"x\",\"startedBy\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"failed\",\"threadId\":\"00000000-0000-4000-8000-000000000000\",\"transcription\":true,\"transcriptionOffAt\":\"x\"},\"identity\":\"x\",\"leaveToken\":\"x\",\"serverNowMs\":1,\"token\":\"x\",\"url\":\"x\"}}", decode),
+        )
+    }
+
+    private fun samples114(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<LeaveCallRequest>(it) }
+        return listOf(
+            ContractSample("LeaveCallRequest#0", "{\"deviceId\":\"x\"}", decode),
+            ContractSample("LeaveCallRequest#1", "{\"deviceId\":\"x\",\"finalSeq\":1}", decode),
+        )
+    }
+
+    private fun samples115(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<LeaveCallResponse>(it) }
+        return listOf(
+            ContractSample("LeaveCallResponse#0", "{\"data\":{\"callEnded\":true,\"left\":true}}", decode),
+        )
+    }
+
+    private fun samples116(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<GetMyCallRingResponse>(it) }
+        return listOf(
+            ContractSample("GetMyCallRingResponse#0", "{\"data\":{\"callStatus\":\"scheduled\",\"expiresAt\":\"x\",\"state\":\"ringing\"}}", decode),
+            ContractSample("GetMyCallRingResponse#1", "{\"data\":{\"callStatus\":\"ringing\",\"expiresAt\":\"x\",\"state\":\"ringing\"}}", decode),
+            ContractSample("GetMyCallRingResponse#2", "{\"data\":{\"callStatus\":\"active\",\"expiresAt\":\"x\",\"state\":\"ringing\"}}", decode),
+            ContractSample("GetMyCallRingResponse#3", "{\"data\":{\"callStatus\":\"ended\",\"expiresAt\":\"x\",\"state\":\"ringing\"}}", decode),
+            ContractSample("GetMyCallRingResponse#4", "{\"data\":{\"callStatus\":\"missed\",\"expiresAt\":\"x\",\"state\":\"ringing\"}}", decode),
+            ContractSample("GetMyCallRingResponse#5", "{\"data\":{\"callStatus\":\"declined\",\"expiresAt\":\"x\",\"state\":\"ringing\"}}", decode),
+            ContractSample("GetMyCallRingResponse#6", "{\"data\":{\"callStatus\":\"failed\",\"expiresAt\":\"x\",\"state\":\"ringing\"}}", decode),
+            ContractSample("GetMyCallRingResponse#7", "{\"data\":{\"callStatus\":\"scheduled\",\"expiresAt\":\"x\",\"state\":\"answered\"}}", decode),
+            ContractSample("GetMyCallRingResponse#8", "{\"data\":{\"callStatus\":\"scheduled\",\"expiresAt\":\"x\",\"state\":\"declined\"}}", decode),
+            ContractSample("GetMyCallRingResponse#9", "{\"data\":{\"callStatus\":\"scheduled\",\"expiresAt\":\"x\",\"state\":\"cancelled\"}}", decode),
+            ContractSample("GetMyCallRingResponse#10", "{\"data\":{\"callStatus\":\"scheduled\",\"expiresAt\":\"x\",\"state\":\"expired\"}}", decode),
+            ContractSample("GetMyCallRingResponse#11", "{\"data\":{\"callStatus\":\"ringing\",\"expiresAt\":\"x\",\"state\":\"answered\"}}", decode),
+            ContractSample("GetMyCallRingResponse#12", "{\"data\":{\"callStatus\":\"ringing\",\"expiresAt\":\"x\",\"state\":\"declined\"}}", decode),
+            ContractSample("GetMyCallRingResponse#13", "{\"data\":{\"callStatus\":\"ringing\",\"expiresAt\":\"x\",\"state\":\"cancelled\"}}", decode),
+            ContractSample("GetMyCallRingResponse#14", "{\"data\":{\"callStatus\":\"ringing\",\"expiresAt\":\"x\",\"state\":\"expired\"}}", decode),
+            ContractSample("GetMyCallRingResponse#15", "{\"data\":{\"callStatus\":\"active\",\"expiresAt\":\"x\",\"state\":\"answered\"}}", decode),
+            ContractSample("GetMyCallRingResponse#16", "{\"data\":{\"callStatus\":\"active\",\"expiresAt\":\"x\",\"state\":\"declined\"}}", decode),
+            ContractSample("GetMyCallRingResponse#17", "{\"data\":{\"callStatus\":\"active\",\"expiresAt\":\"x\",\"state\":\"cancelled\"}}", decode),
+            ContractSample("GetMyCallRingResponse#18", "{\"data\":{\"callStatus\":\"active\",\"expiresAt\":\"x\",\"state\":\"expired\"}}", decode),
+            ContractSample("GetMyCallRingResponse#19", "{\"data\":{\"callStatus\":\"ended\",\"expiresAt\":\"x\",\"state\":\"answered\"}}", decode),
+            ContractSample("GetMyCallRingResponse#20", "{\"data\":{\"callStatus\":\"ended\",\"expiresAt\":\"x\",\"state\":\"declined\"}}", decode),
+            ContractSample("GetMyCallRingResponse#21", "{\"data\":{\"callStatus\":\"ended\",\"expiresAt\":\"x\",\"state\":\"cancelled\"}}", decode),
+            ContractSample("GetMyCallRingResponse#22", "{\"data\":{\"callStatus\":\"ended\",\"expiresAt\":\"x\",\"state\":\"expired\"}}", decode),
+            ContractSample("GetMyCallRingResponse#23", "{\"data\":{\"callStatus\":\"missed\",\"expiresAt\":\"x\",\"state\":\"answered\"}}", decode),
+        )
+    }
+
+    private fun samples117(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<GetMyCallRingResponse>(it) }
+        return listOf(
+            ContractSample("GetMyCallRingResponse#24", "{\"data\":{\"callStatus\":\"missed\",\"expiresAt\":\"x\",\"state\":\"declined\"}}", decode),
+            ContractSample("GetMyCallRingResponse#25", "{\"data\":{\"callStatus\":\"missed\",\"expiresAt\":\"x\",\"state\":\"cancelled\"}}", decode),
+            ContractSample("GetMyCallRingResponse#26", "{\"data\":{\"callStatus\":\"missed\",\"expiresAt\":\"x\",\"state\":\"expired\"}}", decode),
+            ContractSample("GetMyCallRingResponse#27", "{\"data\":{\"callStatus\":\"declined\",\"expiresAt\":\"x\",\"state\":\"answered\"}}", decode),
+            ContractSample("GetMyCallRingResponse#28", "{\"data\":{\"callStatus\":\"declined\",\"expiresAt\":\"x\",\"state\":\"declined\"}}", decode),
+            ContractSample("GetMyCallRingResponse#29", "{\"data\":{\"callStatus\":\"declined\",\"expiresAt\":\"x\",\"state\":\"cancelled\"}}", decode),
+            ContractSample("GetMyCallRingResponse#30", "{\"data\":{\"callStatus\":\"declined\",\"expiresAt\":\"x\",\"state\":\"expired\"}}", decode),
+            ContractSample("GetMyCallRingResponse#31", "{\"data\":{\"callStatus\":\"failed\",\"expiresAt\":\"x\",\"state\":\"answered\"}}", decode),
+            ContractSample("GetMyCallRingResponse#32", "{\"data\":{\"callStatus\":\"failed\",\"expiresAt\":\"x\",\"state\":\"declined\"}}", decode),
+            ContractSample("GetMyCallRingResponse#33", "{\"data\":{\"callStatus\":\"failed\",\"expiresAt\":\"x\",\"state\":\"cancelled\"}}", decode),
+            ContractSample("GetMyCallRingResponse#34", "{\"data\":{\"callStatus\":\"failed\",\"expiresAt\":\"x\",\"state\":\"expired\"}}", decode),
+        )
+    }
+
+    private fun samples118(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<RingCallMembersRequest>(it) }
+        return listOf(
+            ContractSample("RingCallMembersRequest#0", "{\"userIds\":[]}", decode),
+            ContractSample("RingCallMembersRequest#1", "{\"userIds\":[\"00000000-0000-4000-8000-000000000000\"]}", decode),
+        )
+    }
+
+    private fun samples119(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<RingCallMembersResponse>(it) }
+        return listOf(
+            ContractSample("RingCallMembersResponse#0", "{\"data\":{\"rung\":[]}}", decode),
+            ContractSample("RingCallMembersResponse#1", "{\"data\":{\"rung\":[\"00000000-0000-4000-8000-000000000000\"]}}", decode),
+        )
+    }
+
+    private fun samples120(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<GetCallSummaryResponse>(it) }
+        return listOf(
+            ContractSample("GetCallSummaryResponse#0", "{\"data\":{\"callId\":\"00000000-0000-4000-8000-000000000000\",\"documentId\":null,\"followups\":[],\"summary\":{\"capped\":true,\"points\":[],\"text\":\"x\"},\"threadId\":\"00000000-0000-4000-8000-000000000000\"}}", decode),
+            ContractSample("GetCallSummaryResponse#1", "{\"data\":{\"callId\":\"00000000-0000-4000-8000-000000000000\",\"documentId\":\"00000000-0000-4000-8000-000000000000\",\"followups\":[{\"appliedTaskId\":\"x\",\"description\":\"x\",\"kind\":\"task\",\"n\":1,\"title\":\"x\"}],\"summary\":{\"capped\":true,\"points\":[\"x\"],\"text\":\"x\"},\"threadId\":\"00000000-0000-4000-8000-000000000000\"}}", decode),
+            ContractSample("GetCallSummaryResponse#2", "{\"data\":{\"callId\":\"00000000-0000-4000-8000-000000000000\",\"documentId\":\"00000000-0000-4000-8000-000000000000\",\"followups\":[{\"appliedTaskId\":\"x\",\"body\":\"x\",\"kind\":\"email\",\"n\":1,\"subject\":\"x\",\"to\":[\"x\"]}],\"summary\":{\"capped\":true,\"points\":[\"x\"],\"text\":\"x\"},\"threadId\":\"00000000-0000-4000-8000-000000000000\"}}", decode),
+        )
+    }
+
+    private fun samples121(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<ShareCallSummaryResponse>(it) }
+        return listOf(
+            ContractSample("ShareCallSummaryResponse#0", "{\"data\":{\"messageId\":\"00000000-0000-4000-8000-000000000000\"}}", decode),
+        )
+    }
+
+    private fun samples122(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<GetCallTranscriptResponse>(it) }
+        return listOf(
+            ContractSample("GetCallTranscriptResponse#0", "{\"data\":{\"callId\":\"00000000-0000-4000-8000-000000000000\",\"lines\":[],\"startedAt\":null,\"threadId\":\"00000000-0000-4000-8000-000000000000\"}}", decode),
+            ContractSample("GetCallTranscriptResponse#1", "{\"data\":{\"callId\":\"00000000-0000-4000-8000-000000000000\",\"lines\":[{\"at\":\"x\",\"guest\":true,\"offsetMs\":1,\"speaker\":\"x\",\"text\":\"x\",\"userId\":\"00000000-0000-4000-8000-000000000000\"}],\"startedAt\":\"x\",\"threadId\":\"00000000-0000-4000-8000-000000000000\"}}", decode),
+        )
+    }
+
+    private fun samples123(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetClientPolicyResponse>(it) }
         return listOf(
             ContractSample("GetClientPolicyResponse#0", "{\"data\":{\"android\":\"x\",\"desktop\":\"x\",\"ios\":\"x\",\"servedShell\":true,\"settingsSchema\":1}}", decode),
         )
     }
 
-    private fun samples99(): List<ContractSample> {
+    private fun samples124(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ConfirmFileUploadRequest>(it) }
         return listOf(
             ContractSample("ConfirmFileUploadRequest#0", "{\"fileToken\":\"x\"}", decode),
@@ -2149,7 +2435,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples100(): List<ContractSample> {
+    private fun samples125(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ConfirmFileUploadResponse>(it) }
         return listOf(
             ContractSample("ConfirmFileUploadResponse#0", "{\"data\":{\"app\":\"x\",\"contentId\":null,\"createdAt\":\"x\",\"disposition\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"ordinal\":1,\"originalContentId\":null,\"sizeBytes\":1,\"storageKey\":\"x\",\"thumbnailKey\":null}}", decode),
@@ -2157,7 +2443,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples101(): List<ContractSample> {
+    private fun samples126(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateUploadSessionRequest>(it) }
         return listOf(
             ContractSample("CreateUploadSessionRequest#0", "{\"targetApp\":\"x\",\"targetEntityType\":\"x\"}", decode),
@@ -2165,7 +2451,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples102(): List<ContractSample> {
+    private fun samples127(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateUploadSessionResponse>(it) }
         return listOf(
             ContractSample("CreateUploadSessionResponse#0", "{\"data\":{\"id\":\"x\",\"targetApp\":\"x\",\"targetEntityId\":null,\"targetEntityType\":\"x\"}}", decode),
@@ -2173,14 +2459,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples103(): List<ContractSample> {
+    private fun samples128(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RequestFileUploadRequest>(it) }
         return listOf(
             ContractSample("RequestFileUploadRequest#0", "{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"filename\":\"x\",\"mimeType\":\"x\",\"sizeBytes\":1}", decode),
         )
     }
 
-    private fun samples104(): List<ContractSample> {
+    private fun samples129(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RequestFileUploadResponse>(it) }
         return listOf(
             ContractSample("RequestFileUploadResponse#0", "{\"data\":{\"fileToken\":\"x\",\"storageKey\":\"x\",\"uploadMode\":\"direct\",\"uploadUrl\":\"x\"}}", decode),
@@ -2188,7 +2474,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples105(): List<ContractSample> {
+    private fun samples130(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetFileDownloadUrlResponse>(it) }
         return listOf(
             ContractSample("GetFileDownloadUrlResponse#0", "{\"data\":{\"app\":\"x\",\"contentId\":null,\"createdAt\":\"x\",\"delivery\":\"direct\",\"disposition\":\"x\",\"downloadUrl\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"ordinal\":1,\"originalContentId\":null,\"sizeBytes\":1,\"storageKey\":\"x\",\"thumbnailKey\":null,\"uploadedBy\":null}}", decode),
@@ -2197,7 +2483,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples106(): List<ContractSample> {
+    private fun samples131(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetFileMetadataResponse>(it) }
         return listOf(
             ContractSample("GetFileMetadataResponse#0", "{\"data\":{\"app\":\"x\",\"contentId\":null,\"disposition\":\"x\",\"encryption\":null,\"entityId\":\"x\",\"entityType\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"sizeBytes\":1}}", decode),
@@ -2205,7 +2491,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples107(): List<ContractSample> {
+    private fun samples132(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListNodeSessionsResponse>(it) }
         return listOf(
             ContractSample("ListNodeSessionsResponse#0", "{\"data\":{\"nextCursor\":null,\"sessions\":[]}}", decode),
@@ -2213,7 +2499,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples108(): List<ContractSample> {
+    private fun samples133(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetNodeSessionResponse>(it) }
         return listOf(
             ContractSample("GetNodeSessionResponse#0", "{\"data\":{\"agentId\":\"x\",\"atelier\":null,\"autonomy\":\"x\",\"branch\":null,\"claudeCode\":null,\"configKind\":\"x\",\"createdAt\":\"x\",\"cwdSubdir\":null,\"effort\":null,\"endedAt\":null,\"error\":null,\"finishWith\":null,\"folderName\":null,\"following\":true,\"id\":\"x\",\"importFrom\":null,\"importMode\":null,\"jobId\":null,\"lastSeq\":1,\"latestActivity\":null,\"level\":\"x\",\"model\":\"x\",\"muted\":true,\"nodeId\":null,\"ownerUserId\":\"x\",\"pendingCount\":1,\"prUrl\":null,\"prompt\":\"x\",\"pushed\":true,\"reasonCode\":null,\"repo\":null,\"resultSummary\":null,\"source\":\"x\",\"sourceMessageId\":null,\"sourceThreadId\":null,\"startedAt\":null,\"state\":\"x\",\"status\":\"x\",\"title\":\"x\",\"tokensCacheRead\":1,\"tokensCacheWrite1h\":1,\"tokensCacheWrite5m\":1,\"tokensIn\":1,\"tokensOut\":1,\"updatedAt\":\"x\",\"waitingReason\":null,\"worktreePath\":null}}", decode),
@@ -2221,7 +2507,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples109(): List<ContractSample> {
+    private fun samples134(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SendNodeSessionCommandRequest>(it) }
         return listOf(
             ContractSample("SendNodeSessionCommandRequest#0", "{\"payload\":{\"text\":\"x\"},\"type\":\"message\"}", decode),
@@ -2247,7 +2533,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples110(): List<ContractSample> {
+    private fun samples135(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SendNodeSessionCommandResponse>(it) }
         return listOf(
             ContractSample("SendNodeSessionCommandResponse#0", "{\"data\":{\"commandId\":\"x\",\"seq\":1}}", decode),
@@ -2255,7 +2541,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples111(): List<ContractSample> {
+    private fun samples136(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListNodeSessionEventsResponse>(it) }
         return listOf(
             ContractSample("ListNodeSessionEventsResponse#0", "{\"data\":{\"events\":[],\"lastSeq\":1}}", decode),
@@ -2263,7 +2549,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples112(): List<ContractSample> {
+    private fun samples137(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SearchMentionsResponse>(it) }
         return listOf(
             ContractSample("SearchMentionsResponse#0", "{\"data\":[]}", decode),
@@ -2271,7 +2557,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples113(): List<ContractSample> {
+    private fun samples138(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListMembersResponse>(it) }
         return listOf(
             ContractSample("ListMembersResponse#0", "{\"data\":[]}", decode),
@@ -2279,7 +2565,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples114(): List<ContractSample> {
+    private fun samples139(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DeletePushTokenRequest>(it) }
         return listOf(
             ContractSample("DeletePushTokenRequest#0", "{\"platform\":\"ios\",\"token\":\"x\"}", decode),
@@ -2287,29 +2573,38 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples115(): List<ContractSample> {
+    private fun samples140(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RegisterPushTokenRequest>(it) }
         return listOf(
             ContractSample("RegisterPushTokenRequest#0", "{\"platform\":\"ios\",\"token\":\"x\"}", decode),
-            ContractSample("RegisterPushTokenRequest#1", "{\"app\":\"native\",\"environment\":\"sandbox\",\"multiServer\":true,\"platform\":\"ios\",\"token\":\"x\"}", decode),
-            ContractSample("RegisterPushTokenRequest#2", "{\"app\":\"native\",\"environment\":\"sandbox\",\"multiServer\":true,\"platform\":\"android\",\"token\":\"x\"}", decode),
-            ContractSample("RegisterPushTokenRequest#3", "{\"app\":\"capacitor\",\"environment\":\"sandbox\",\"multiServer\":true,\"platform\":\"ios\",\"token\":\"x\"}", decode),
-            ContractSample("RegisterPushTokenRequest#4", "{\"app\":\"native\",\"environment\":\"production\",\"multiServer\":true,\"platform\":\"ios\",\"token\":\"x\"}", decode),
-            ContractSample("RegisterPushTokenRequest#5", "{\"app\":\"capacitor\",\"environment\":\"sandbox\",\"multiServer\":true,\"platform\":\"android\",\"token\":\"x\"}", decode),
-            ContractSample("RegisterPushTokenRequest#6", "{\"app\":\"native\",\"environment\":\"production\",\"multiServer\":true,\"platform\":\"android\",\"token\":\"x\"}", decode),
-            ContractSample("RegisterPushTokenRequest#7", "{\"app\":\"capacitor\",\"environment\":\"production\",\"multiServer\":true,\"platform\":\"ios\",\"token\":\"x\"}", decode),
-            ContractSample("RegisterPushTokenRequest#8", "{\"app\":\"capacitor\",\"environment\":\"production\",\"multiServer\":true,\"platform\":\"android\",\"token\":\"x\"}", decode),
+            ContractSample("RegisterPushTokenRequest#1", "{\"app\":\"native\",\"environment\":\"sandbox\",\"kind\":\"alert\",\"multiServer\":true,\"pairedTokenId\":\"00000000-0000-4000-8000-000000000000\",\"platform\":\"ios\",\"token\":\"x\"}", decode),
+            ContractSample("RegisterPushTokenRequest#2", "{\"app\":\"native\",\"environment\":\"sandbox\",\"kind\":\"alert\",\"multiServer\":true,\"pairedTokenId\":\"00000000-0000-4000-8000-000000000000\",\"platform\":\"android\",\"token\":\"x\"}", decode),
+            ContractSample("RegisterPushTokenRequest#3", "{\"app\":\"capacitor\",\"environment\":\"sandbox\",\"kind\":\"alert\",\"multiServer\":true,\"pairedTokenId\":\"00000000-0000-4000-8000-000000000000\",\"platform\":\"ios\",\"token\":\"x\"}", decode),
+            ContractSample("RegisterPushTokenRequest#4", "{\"app\":\"native\",\"environment\":\"production\",\"kind\":\"alert\",\"multiServer\":true,\"pairedTokenId\":\"00000000-0000-4000-8000-000000000000\",\"platform\":\"ios\",\"token\":\"x\"}", decode),
+            ContractSample("RegisterPushTokenRequest#5", "{\"app\":\"native\",\"environment\":\"sandbox\",\"kind\":\"voip\",\"multiServer\":true,\"pairedTokenId\":\"00000000-0000-4000-8000-000000000000\",\"platform\":\"ios\",\"token\":\"x\"}", decode),
+            ContractSample("RegisterPushTokenRequest#6", "{\"app\":\"capacitor\",\"environment\":\"sandbox\",\"kind\":\"alert\",\"multiServer\":true,\"pairedTokenId\":\"00000000-0000-4000-8000-000000000000\",\"platform\":\"android\",\"token\":\"x\"}", decode),
+            ContractSample("RegisterPushTokenRequest#7", "{\"app\":\"native\",\"environment\":\"production\",\"kind\":\"alert\",\"multiServer\":true,\"pairedTokenId\":\"00000000-0000-4000-8000-000000000000\",\"platform\":\"android\",\"token\":\"x\"}", decode),
+            ContractSample("RegisterPushTokenRequest#8", "{\"app\":\"native\",\"environment\":\"sandbox\",\"kind\":\"voip\",\"multiServer\":true,\"pairedTokenId\":\"00000000-0000-4000-8000-000000000000\",\"platform\":\"android\",\"token\":\"x\"}", decode),
+            ContractSample("RegisterPushTokenRequest#9", "{\"app\":\"capacitor\",\"environment\":\"production\",\"kind\":\"alert\",\"multiServer\":true,\"pairedTokenId\":\"00000000-0000-4000-8000-000000000000\",\"platform\":\"ios\",\"token\":\"x\"}", decode),
+            ContractSample("RegisterPushTokenRequest#10", "{\"app\":\"capacitor\",\"environment\":\"sandbox\",\"kind\":\"voip\",\"multiServer\":true,\"pairedTokenId\":\"00000000-0000-4000-8000-000000000000\",\"platform\":\"ios\",\"token\":\"x\"}", decode),
+            ContractSample("RegisterPushTokenRequest#11", "{\"app\":\"native\",\"environment\":\"production\",\"kind\":\"voip\",\"multiServer\":true,\"pairedTokenId\":\"00000000-0000-4000-8000-000000000000\",\"platform\":\"ios\",\"token\":\"x\"}", decode),
+            ContractSample("RegisterPushTokenRequest#12", "{\"app\":\"capacitor\",\"environment\":\"production\",\"kind\":\"alert\",\"multiServer\":true,\"pairedTokenId\":\"00000000-0000-4000-8000-000000000000\",\"platform\":\"android\",\"token\":\"x\"}", decode),
+            ContractSample("RegisterPushTokenRequest#13", "{\"app\":\"capacitor\",\"environment\":\"sandbox\",\"kind\":\"voip\",\"multiServer\":true,\"pairedTokenId\":\"00000000-0000-4000-8000-000000000000\",\"platform\":\"android\",\"token\":\"x\"}", decode),
+            ContractSample("RegisterPushTokenRequest#14", "{\"app\":\"native\",\"environment\":\"production\",\"kind\":\"voip\",\"multiServer\":true,\"pairedTokenId\":\"00000000-0000-4000-8000-000000000000\",\"platform\":\"android\",\"token\":\"x\"}", decode),
+            ContractSample("RegisterPushTokenRequest#15", "{\"app\":\"capacitor\",\"environment\":\"production\",\"kind\":\"voip\",\"multiServer\":true,\"pairedTokenId\":\"00000000-0000-4000-8000-000000000000\",\"platform\":\"ios\",\"token\":\"x\"}", decode),
+            ContractSample("RegisterPushTokenRequest#16", "{\"app\":\"capacitor\",\"environment\":\"production\",\"kind\":\"voip\",\"multiServer\":true,\"pairedTokenId\":\"00000000-0000-4000-8000-000000000000\",\"platform\":\"android\",\"token\":\"x\"}", decode),
         )
     }
 
-    private fun samples116(): List<ContractSample> {
+    private fun samples141(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RegisterPushTokenResponse>(it) }
         return listOf(
-            ContractSample("RegisterPushTokenResponse#0", "{\"data\":{\"id\":\"00000000-0000-4000-8000-000000000000\",\"receiptCredential\":\"x\"}}", decode),
+            ContractSample("RegisterPushTokenResponse#0", "{\"data\":{\"id\":\"00000000-0000-4000-8000-000000000000\",\"receiptCredential\":null}}", decode),
+            ContractSample("RegisterPushTokenResponse#1", "{\"data\":{\"id\":\"00000000-0000-4000-8000-000000000000\",\"receiptCredential\":\"x\"}}", decode),
         )
     }
 
-    private fun samples117(): List<ContractSample> {
+    private fun samples142(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListScopeRequestsResponse>(it) }
         return listOf(
             ContractSample("ListScopeRequestsResponse#0", "{\"data\":[]}", decode),
@@ -2317,7 +2612,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples118(): List<ContractSample> {
+    private fun samples143(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetScopeRequestResponse>(it) }
         return listOf(
             ContractSample("GetScopeRequestResponse#0", "{\"data\":{\"agentId\":null,\"createdAt\":\"x\",\"decidedAt\":null,\"decidedBy\":null,\"decisionReason\":null,\"grantedScopes\":null,\"id\":\"x\",\"orgId\":\"x\",\"originatingThreadId\":null,\"reason\":null,\"requestedBy\":\"x\",\"requestedByType\":\"x\",\"requestedScopes\":[],\"status\":\"x\",\"summary\":null,\"targetUserId\":\"x\",\"updatedAt\":\"x\"}}", decode),
@@ -2325,7 +2620,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples119(): List<ContractSample> {
+    private fun samples144(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DecideScopeRequestRequest>(it) }
         return listOf(
             ContractSample("DecideScopeRequestRequest#0", "{\"decision\":\"approve\"}", decode),
@@ -2333,7 +2628,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples120(): List<ContractSample> {
+    private fun samples145(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DecideScopeRequestResponse>(it) }
         return listOf(
             ContractSample("DecideScopeRequestResponse#0", "{\"data\":{\"agentGrantedScopes\":[],\"agentId\":null,\"agentName\":null,\"decidedBy\":\"x\",\"decisionReason\":null,\"grantedScopes\":[],\"id\":\"x\",\"originatingThreadId\":null,\"requestedByType\":\"x\",\"requestedScopes\":[],\"status\":\"approved\",\"targetUserId\":\"x\",\"userGrantedScopes\":[]}}", decode),
@@ -2342,7 +2637,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples121(): List<ContractSample> {
+    private fun samples146(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SearchAllResponse>(it) }
         return listOf(
             ContractSample("SearchAllResponse#0", "{\"data\":{\"contacts\":[],\"entities\":[],\"externalCursors\":{},\"threads\":[],\"users\":[]}}", decode),
@@ -2350,7 +2645,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples122(): List<ContractSample> {
+    private fun samples147(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SearchPageResponse>(it) }
         return listOf(
             ContractSample("SearchPageResponse#0", "{\"data\":[]}", decode),
@@ -2358,7 +2653,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples123(): List<ContractSample> {
+    private fun samples148(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetSecretRequestResponse>(it) }
         return listOf(
             ContractSample("GetSecretRequestResponse#0", "{\"data\":{\"agentId\":null,\"agentName\":null,\"canCancel\":true,\"canSubmit\":true,\"completedAt\":null,\"connect\":null,\"createdAt\":\"x\",\"destination\":[],\"expiresAt\":\"x\",\"fields\":[],\"fixed\":{},\"guide\":null,\"hint\":null,\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":null,\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
@@ -2377,7 +2672,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples124(): List<ContractSample> {
+    private fun samples149(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AuthorizeSecretRequestRequest>(it) }
         return listOf(
             ContractSample("AuthorizeSecretRequestRequest#0", "{}", decode),
@@ -2386,14 +2681,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples125(): List<ContractSample> {
+    private fun samples150(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AuthorizeSecretRequestResponse>(it) }
         return listOf(
             ContractSample("AuthorizeSecretRequestResponse#0", "{\"data\":{\"redirectUrl\":\"x\"}}", decode),
         )
     }
 
-    private fun samples126(): List<ContractSample> {
+    private fun samples151(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CancelSecretRequestResponse>(it) }
         return listOf(
             ContractSample("CancelSecretRequestResponse#0", "{\"data\":{\"agentId\":null,\"agentName\":null,\"canCancel\":true,\"canSubmit\":true,\"completedAt\":null,\"connect\":null,\"createdAt\":\"x\",\"destination\":[],\"expiresAt\":\"x\",\"fields\":[],\"fixed\":{},\"guide\":null,\"hint\":null,\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":null,\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
@@ -2412,7 +2707,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples127(): List<ContractSample> {
+    private fun samples152(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CompleteSecretRequestResponse>(it) }
         return listOf(
             ContractSample("CompleteSecretRequestResponse#0", "{\"data\":{\"agentId\":null,\"agentName\":null,\"canCancel\":true,\"canSubmit\":true,\"completedAt\":null,\"connect\":null,\"createdAt\":\"x\",\"destination\":[],\"expiresAt\":\"x\",\"fields\":[],\"fixed\":{},\"guide\":null,\"hint\":null,\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":null,\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
@@ -2431,7 +2726,59 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples128(): List<ContractSample> {
+    private fun samples153(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<GetCallSettingsResponse>(it) }
+        return listOf(
+            ContractSample("GetCallSettingsResponse#0", "{\"data\":{\"available\":true,\"healthReason\":null,\"reason\":null,\"ringing\":{\"apns\":true,\"fcm\":true},\"settings\":{\"enabled\":true,\"transcriptionDefault\":true},\"transcription\":{\"available\":true,\"reasons\":[]}}}", decode),
+            ContractSample("GetCallSettingsResponse#1", "{\"data\":{\"available\":true,\"healthReason\":\"x\",\"reason\":\"not_configured\",\"ringing\":{\"apns\":true,\"fcm\":true},\"settings\":{\"enabled\":true,\"transcriptionDefault\":true},\"transcription\":{\"available\":true,\"reasons\":[\"off_by_default\"]}}}", decode),
+            ContractSample("GetCallSettingsResponse#2", "{\"data\":{\"available\":true,\"healthReason\":\"x\",\"reason\":\"needs_tls\",\"ringing\":{\"apns\":true,\"fcm\":true},\"settings\":{\"enabled\":true,\"transcriptionDefault\":true},\"transcription\":{\"available\":true,\"reasons\":[\"off_by_default\"]}}}", decode),
+            ContractSample("GetCallSettingsResponse#3", "{\"data\":{\"available\":true,\"healthReason\":\"x\",\"reason\":\"media_server_unhealthy\",\"ringing\":{\"apns\":true,\"fcm\":true},\"settings\":{\"enabled\":true,\"transcriptionDefault\":true},\"transcription\":{\"available\":true,\"reasons\":[\"off_by_default\"]}}}", decode),
+            ContractSample("GetCallSettingsResponse#4", "{\"data\":{\"available\":true,\"healthReason\":\"x\",\"reason\":\"health_unknown\",\"ringing\":{\"apns\":true,\"fcm\":true},\"settings\":{\"enabled\":true,\"transcriptionDefault\":true},\"transcription\":{\"available\":true,\"reasons\":[\"off_by_default\"]}}}", decode),
+            ContractSample("GetCallSettingsResponse#5", "{\"data\":{\"available\":true,\"healthReason\":\"x\",\"reason\":\"disabled_by_admin\",\"ringing\":{\"apns\":true,\"fcm\":true},\"settings\":{\"enabled\":true,\"transcriptionDefault\":true},\"transcription\":{\"available\":true,\"reasons\":[\"off_by_default\"]}}}", decode),
+            ContractSample("GetCallSettingsResponse#6", "{\"data\":{\"available\":true,\"healthReason\":\"x\",\"reason\":\"not_configured\",\"ringing\":{\"apns\":true,\"fcm\":true},\"settings\":{\"enabled\":true,\"transcriptionDefault\":true},\"transcription\":{\"available\":true,\"reasons\":[\"no_transcription_model\"]}}}", decode),
+            ContractSample("GetCallSettingsResponse#7", "{\"data\":{\"available\":true,\"healthReason\":\"x\",\"reason\":\"not_configured\",\"ringing\":{\"apns\":true,\"fcm\":true},\"settings\":{\"enabled\":true,\"transcriptionDefault\":true},\"transcription\":{\"available\":true,\"reasons\":[\"knowledge_app_off\"]}}}", decode),
+            ContractSample("GetCallSettingsResponse#8", "{\"data\":{\"available\":true,\"healthReason\":\"x\",\"reason\":\"needs_tls\",\"ringing\":{\"apns\":true,\"fcm\":true},\"settings\":{\"enabled\":true,\"transcriptionDefault\":true},\"transcription\":{\"available\":true,\"reasons\":[\"no_transcription_model\"]}}}", decode),
+            ContractSample("GetCallSettingsResponse#9", "{\"data\":{\"available\":true,\"healthReason\":\"x\",\"reason\":\"needs_tls\",\"ringing\":{\"apns\":true,\"fcm\":true},\"settings\":{\"enabled\":true,\"transcriptionDefault\":true},\"transcription\":{\"available\":true,\"reasons\":[\"knowledge_app_off\"]}}}", decode),
+            ContractSample("GetCallSettingsResponse#10", "{\"data\":{\"available\":true,\"healthReason\":\"x\",\"reason\":\"media_server_unhealthy\",\"ringing\":{\"apns\":true,\"fcm\":true},\"settings\":{\"enabled\":true,\"transcriptionDefault\":true},\"transcription\":{\"available\":true,\"reasons\":[\"no_transcription_model\"]}}}", decode),
+            ContractSample("GetCallSettingsResponse#11", "{\"data\":{\"available\":true,\"healthReason\":\"x\",\"reason\":\"media_server_unhealthy\",\"ringing\":{\"apns\":true,\"fcm\":true},\"settings\":{\"enabled\":true,\"transcriptionDefault\":true},\"transcription\":{\"available\":true,\"reasons\":[\"knowledge_app_off\"]}}}", decode),
+            ContractSample("GetCallSettingsResponse#12", "{\"data\":{\"available\":true,\"healthReason\":\"x\",\"reason\":\"health_unknown\",\"ringing\":{\"apns\":true,\"fcm\":true},\"settings\":{\"enabled\":true,\"transcriptionDefault\":true},\"transcription\":{\"available\":true,\"reasons\":[\"no_transcription_model\"]}}}", decode),
+            ContractSample("GetCallSettingsResponse#13", "{\"data\":{\"available\":true,\"healthReason\":\"x\",\"reason\":\"health_unknown\",\"ringing\":{\"apns\":true,\"fcm\":true},\"settings\":{\"enabled\":true,\"transcriptionDefault\":true},\"transcription\":{\"available\":true,\"reasons\":[\"knowledge_app_off\"]}}}", decode),
+            ContractSample("GetCallSettingsResponse#14", "{\"data\":{\"available\":true,\"healthReason\":\"x\",\"reason\":\"disabled_by_admin\",\"ringing\":{\"apns\":true,\"fcm\":true},\"settings\":{\"enabled\":true,\"transcriptionDefault\":true},\"transcription\":{\"available\":true,\"reasons\":[\"no_transcription_model\"]}}}", decode),
+            ContractSample("GetCallSettingsResponse#15", "{\"data\":{\"available\":true,\"healthReason\":\"x\",\"reason\":\"disabled_by_admin\",\"ringing\":{\"apns\":true,\"fcm\":true},\"settings\":{\"enabled\":true,\"transcriptionDefault\":true},\"transcription\":{\"available\":true,\"reasons\":[\"knowledge_app_off\"]}}}", decode),
+        )
+    }
+
+    private fun samples154(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateCallSettingsRequest>(it) }
+        return listOf(
+            ContractSample("UpdateCallSettingsRequest#0", "{}", decode),
+            ContractSample("UpdateCallSettingsRequest#1", "{\"enabled\":true,\"transcriptionDefault\":true}", decode),
+        )
+    }
+
+    private fun samples155(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateCallSettingsResponse>(it) }
+        return listOf(
+            ContractSample("UpdateCallSettingsResponse#0", "{\"data\":{\"available\":true,\"healthReason\":null,\"reason\":null,\"ringing\":{\"apns\":true,\"fcm\":true},\"settings\":{\"enabled\":true,\"transcriptionDefault\":true},\"transcription\":{\"available\":true,\"reasons\":[]}}}", decode),
+            ContractSample("UpdateCallSettingsResponse#1", "{\"data\":{\"available\":true,\"healthReason\":\"x\",\"reason\":\"not_configured\",\"ringing\":{\"apns\":true,\"fcm\":true},\"settings\":{\"enabled\":true,\"transcriptionDefault\":true},\"transcription\":{\"available\":true,\"reasons\":[\"off_by_default\"]}}}", decode),
+            ContractSample("UpdateCallSettingsResponse#2", "{\"data\":{\"available\":true,\"healthReason\":\"x\",\"reason\":\"needs_tls\",\"ringing\":{\"apns\":true,\"fcm\":true},\"settings\":{\"enabled\":true,\"transcriptionDefault\":true},\"transcription\":{\"available\":true,\"reasons\":[\"off_by_default\"]}}}", decode),
+            ContractSample("UpdateCallSettingsResponse#3", "{\"data\":{\"available\":true,\"healthReason\":\"x\",\"reason\":\"media_server_unhealthy\",\"ringing\":{\"apns\":true,\"fcm\":true},\"settings\":{\"enabled\":true,\"transcriptionDefault\":true},\"transcription\":{\"available\":true,\"reasons\":[\"off_by_default\"]}}}", decode),
+            ContractSample("UpdateCallSettingsResponse#4", "{\"data\":{\"available\":true,\"healthReason\":\"x\",\"reason\":\"health_unknown\",\"ringing\":{\"apns\":true,\"fcm\":true},\"settings\":{\"enabled\":true,\"transcriptionDefault\":true},\"transcription\":{\"available\":true,\"reasons\":[\"off_by_default\"]}}}", decode),
+            ContractSample("UpdateCallSettingsResponse#5", "{\"data\":{\"available\":true,\"healthReason\":\"x\",\"reason\":\"disabled_by_admin\",\"ringing\":{\"apns\":true,\"fcm\":true},\"settings\":{\"enabled\":true,\"transcriptionDefault\":true},\"transcription\":{\"available\":true,\"reasons\":[\"off_by_default\"]}}}", decode),
+            ContractSample("UpdateCallSettingsResponse#6", "{\"data\":{\"available\":true,\"healthReason\":\"x\",\"reason\":\"not_configured\",\"ringing\":{\"apns\":true,\"fcm\":true},\"settings\":{\"enabled\":true,\"transcriptionDefault\":true},\"transcription\":{\"available\":true,\"reasons\":[\"no_transcription_model\"]}}}", decode),
+            ContractSample("UpdateCallSettingsResponse#7", "{\"data\":{\"available\":true,\"healthReason\":\"x\",\"reason\":\"not_configured\",\"ringing\":{\"apns\":true,\"fcm\":true},\"settings\":{\"enabled\":true,\"transcriptionDefault\":true},\"transcription\":{\"available\":true,\"reasons\":[\"knowledge_app_off\"]}}}", decode),
+            ContractSample("UpdateCallSettingsResponse#8", "{\"data\":{\"available\":true,\"healthReason\":\"x\",\"reason\":\"needs_tls\",\"ringing\":{\"apns\":true,\"fcm\":true},\"settings\":{\"enabled\":true,\"transcriptionDefault\":true},\"transcription\":{\"available\":true,\"reasons\":[\"no_transcription_model\"]}}}", decode),
+            ContractSample("UpdateCallSettingsResponse#9", "{\"data\":{\"available\":true,\"healthReason\":\"x\",\"reason\":\"needs_tls\",\"ringing\":{\"apns\":true,\"fcm\":true},\"settings\":{\"enabled\":true,\"transcriptionDefault\":true},\"transcription\":{\"available\":true,\"reasons\":[\"knowledge_app_off\"]}}}", decode),
+            ContractSample("UpdateCallSettingsResponse#10", "{\"data\":{\"available\":true,\"healthReason\":\"x\",\"reason\":\"media_server_unhealthy\",\"ringing\":{\"apns\":true,\"fcm\":true},\"settings\":{\"enabled\":true,\"transcriptionDefault\":true},\"transcription\":{\"available\":true,\"reasons\":[\"no_transcription_model\"]}}}", decode),
+            ContractSample("UpdateCallSettingsResponse#11", "{\"data\":{\"available\":true,\"healthReason\":\"x\",\"reason\":\"media_server_unhealthy\",\"ringing\":{\"apns\":true,\"fcm\":true},\"settings\":{\"enabled\":true,\"transcriptionDefault\":true},\"transcription\":{\"available\":true,\"reasons\":[\"knowledge_app_off\"]}}}", decode),
+            ContractSample("UpdateCallSettingsResponse#12", "{\"data\":{\"available\":true,\"healthReason\":\"x\",\"reason\":\"health_unknown\",\"ringing\":{\"apns\":true,\"fcm\":true},\"settings\":{\"enabled\":true,\"transcriptionDefault\":true},\"transcription\":{\"available\":true,\"reasons\":[\"no_transcription_model\"]}}}", decode),
+            ContractSample("UpdateCallSettingsResponse#13", "{\"data\":{\"available\":true,\"healthReason\":\"x\",\"reason\":\"health_unknown\",\"ringing\":{\"apns\":true,\"fcm\":true},\"settings\":{\"enabled\":true,\"transcriptionDefault\":true},\"transcription\":{\"available\":true,\"reasons\":[\"knowledge_app_off\"]}}}", decode),
+            ContractSample("UpdateCallSettingsResponse#14", "{\"data\":{\"available\":true,\"healthReason\":\"x\",\"reason\":\"disabled_by_admin\",\"ringing\":{\"apns\":true,\"fcm\":true},\"settings\":{\"enabled\":true,\"transcriptionDefault\":true},\"transcription\":{\"available\":true,\"reasons\":[\"no_transcription_model\"]}}}", decode),
+            ContractSample("UpdateCallSettingsResponse#15", "{\"data\":{\"available\":true,\"healthReason\":\"x\",\"reason\":\"disabled_by_admin\",\"ringing\":{\"apns\":true,\"fcm\":true},\"settings\":{\"enabled\":true,\"transcriptionDefault\":true},\"transcription\":{\"available\":true,\"reasons\":[\"knowledge_app_off\"]}}}", decode),
+        )
+    }
+
+    private fun samples156(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListThreadsResponse>(it) }
         return listOf(
             ContractSample("ListThreadsResponse#0", "{\"data\":[]}", decode),
@@ -2440,7 +2787,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples129(): List<ContractSample> {
+    private fun samples157(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateThreadRequest>(it) }
         return listOf(
             ContractSample("CreateThreadRequest#0", "{\"participantIds\":[]}", decode),
@@ -2449,7 +2796,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples130(): List<ContractSample> {
+    private fun samples158(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateThreadResponse>(it) }
         return listOf(
             ContractSample("CreateThreadResponse#0", "{\"data\":{\"createdAt\":\"x\",\"createdFrom\":null,\"deduplicated\":false,\"discoverable\":true,\"handle\":\"x\",\"id\":\"x\",\"isPinned\":true,\"participants\":[],\"title\":null,\"updatedAt\":\"x\"}}", decode),
@@ -2458,7 +2805,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples131(): List<ContractSample> {
+    private fun samples159(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateAgentDmRequest>(it) }
         return listOf(
             ContractSample("CreateAgentDmRequest#0", "{}", decode),
@@ -2466,21 +2813,21 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples132(): List<ContractSample> {
+    private fun samples160(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateAgentDmResponse>(it) }
         return listOf(
             ContractSample("CreateAgentDmResponse#0", "{\"data\":{\"created\":true,\"handle\":\"x\",\"id\":\"x\"}}", decode),
         )
     }
 
-    private fun samples133(): List<ContractSample> {
+    private fun samples161(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetThreadsUnreadCountResponse>(it) }
         return listOf(
             ContractSample("GetThreadsUnreadCountResponse#0", "{\"data\":{\"count\":1}}", decode),
         )
     }
 
-    private fun samples134(): List<ContractSample> {
+    private fun samples162(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetThreadResponse>(it) }
         return listOf(
             ContractSample("GetThreadResponse#0", "{\"data\":{\"access\":\"member\",\"agentContextAgentId\":null,\"agentContextAgentName\":null,\"agentContextFrom\":null,\"agentDefaultModelId\":null,\"agentModelId\":null,\"agentReasoningLevels\":{},\"anchor\":null,\"createdAt\":\"x\",\"createdBy\":\"x\",\"createdFrom\":null,\"description\":null,\"discoverable\":true,\"handle\":\"x\",\"hiddenFromList\":true,\"id\":\"x\",\"isArchived\":true,\"isMuted\":true,\"isPinned\":true,\"isPinnedByUser\":true,\"notifyAllPosts\":true,\"participants\":[],\"references\":[],\"tainted\":true,\"title\":null,\"topic\":null,\"type\":\"x\",\"updatedAt\":\"x\"}}", decode),
@@ -2490,7 +2837,29 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples135(): List<ContractSample> {
+    private fun samples163(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<StartCallRequest>(it) }
+        return listOf(
+            ContractSample("StartCallRequest#0", "{\"deviceId\":\"x\"}", decode),
+            ContractSample("StartCallRequest#1", "{\"deviceId\":\"x\",\"ring\":[\"00000000-0000-4000-8000-000000000000\"]}", decode),
+        )
+    }
+
+    private fun samples164(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<StartCallResponse>(it) }
+        return listOf(
+            ContractSample("StartCallResponse#0", "{\"data\":{\"call\":{\"endedAt\":null,\"id\":\"00000000-0000-4000-8000-000000000000\",\"startedAt\":null,\"startedBy\":null,\"status\":\"scheduled\",\"threadId\":\"00000000-0000-4000-8000-000000000000\",\"transcription\":true,\"transcriptionOffAt\":null},\"created\":true,\"identity\":\"x\",\"leaveToken\":\"x\",\"serverNowMs\":1,\"token\":\"x\",\"url\":\"x\"}}", decode),
+            ContractSample("StartCallResponse#1", "{\"data\":{\"call\":{\"endedAt\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"startedAt\":\"x\",\"startedBy\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"scheduled\",\"threadId\":\"00000000-0000-4000-8000-000000000000\",\"transcription\":true,\"transcriptionOffAt\":\"x\"},\"created\":true,\"identity\":\"x\",\"leaveToken\":\"x\",\"serverNowMs\":1,\"token\":\"x\",\"url\":\"x\"}}", decode),
+            ContractSample("StartCallResponse#2", "{\"data\":{\"call\":{\"endedAt\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"startedAt\":\"x\",\"startedBy\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"ringing\",\"threadId\":\"00000000-0000-4000-8000-000000000000\",\"transcription\":true,\"transcriptionOffAt\":\"x\"},\"created\":true,\"identity\":\"x\",\"leaveToken\":\"x\",\"serverNowMs\":1,\"token\":\"x\",\"url\":\"x\"}}", decode),
+            ContractSample("StartCallResponse#3", "{\"data\":{\"call\":{\"endedAt\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"startedAt\":\"x\",\"startedBy\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"active\",\"threadId\":\"00000000-0000-4000-8000-000000000000\",\"transcription\":true,\"transcriptionOffAt\":\"x\"},\"created\":true,\"identity\":\"x\",\"leaveToken\":\"x\",\"serverNowMs\":1,\"token\":\"x\",\"url\":\"x\"}}", decode),
+            ContractSample("StartCallResponse#4", "{\"data\":{\"call\":{\"endedAt\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"startedAt\":\"x\",\"startedBy\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"ended\",\"threadId\":\"00000000-0000-4000-8000-000000000000\",\"transcription\":true,\"transcriptionOffAt\":\"x\"},\"created\":true,\"identity\":\"x\",\"leaveToken\":\"x\",\"serverNowMs\":1,\"token\":\"x\",\"url\":\"x\"}}", decode),
+            ContractSample("StartCallResponse#5", "{\"data\":{\"call\":{\"endedAt\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"startedAt\":\"x\",\"startedBy\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"missed\",\"threadId\":\"00000000-0000-4000-8000-000000000000\",\"transcription\":true,\"transcriptionOffAt\":\"x\"},\"created\":true,\"identity\":\"x\",\"leaveToken\":\"x\",\"serverNowMs\":1,\"token\":\"x\",\"url\":\"x\"}}", decode),
+            ContractSample("StartCallResponse#6", "{\"data\":{\"call\":{\"endedAt\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"startedAt\":\"x\",\"startedBy\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"declined\",\"threadId\":\"00000000-0000-4000-8000-000000000000\",\"transcription\":true,\"transcriptionOffAt\":\"x\"},\"created\":true,\"identity\":\"x\",\"leaveToken\":\"x\",\"serverNowMs\":1,\"token\":\"x\",\"url\":\"x\"}}", decode),
+            ContractSample("StartCallResponse#7", "{\"data\":{\"call\":{\"endedAt\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"startedAt\":\"x\",\"startedBy\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"failed\",\"threadId\":\"00000000-0000-4000-8000-000000000000\",\"transcription\":true,\"transcriptionOffAt\":\"x\"},\"created\":true,\"identity\":\"x\",\"leaveToken\":\"x\",\"serverNowMs\":1,\"token\":\"x\",\"url\":\"x\"}}", decode),
+        )
+    }
+
+    private fun samples165(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListThreadMessagesResponse>(it) }
         return listOf(
             ContractSample("ListThreadMessagesResponse#0", "{\"data\":[]}", decode),
@@ -2501,7 +2870,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples136(): List<ContractSample> {
+    private fun samples166(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<PostThreadMessageRequest>(it) }
         return listOf(
             ContractSample("PostThreadMessageRequest#0", "{}", decode),
@@ -2511,7 +2880,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples137(): List<ContractSample> {
+    private fun samples167(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<PostThreadMessageResponse>(it) }
         return listOf(
             ContractSample("PostThreadMessageResponse#0", "{\"data\":{\"alsoInChannel\":true,\"attachments\":[],\"authorAgentId\":null,\"authorAvatarUrl\":null,\"authorId\":\"x\",\"authorName\":null,\"authorType\":\"x\",\"content\":\"x\",\"createdAt\":\"x\",\"deletedAt\":null,\"editedAt\":null,\"id\":\"x\",\"mentions\":null,\"metadata\":null,\"parentMessageId\":null,\"reactions\":[],\"replyRootId\":null,\"threadId\":\"x\",\"threadType\":\"x\"}}", decode),
@@ -2522,7 +2891,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples138(): List<ContractSample> {
+    private fun samples168(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DeleteThreadMessageResponse>(it) }
         return listOf(
             ContractSample("DeleteThreadMessageResponse#0", "{\"data\":{\"deletedAt\":null,\"id\":\"x\"}}", decode),
@@ -2530,14 +2899,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples139(): List<ContractSample> {
+    private fun samples169(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<EditThreadMessageRequest>(it) }
         return listOf(
             ContractSample("EditThreadMessageRequest#0", "{\"content\":\"x\"}", decode),
         )
     }
 
-    private fun samples140(): List<ContractSample> {
+    private fun samples170(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<EditThreadMessageResponse>(it) }
         return listOf(
             ContractSample("EditThreadMessageResponse#0", "{\"data\":{\"content\":\"x\",\"createdAt\":\"x\",\"editedAt\":null,\"id\":\"x\",\"mentions\":null}}", decode),
@@ -2548,28 +2917,28 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples141(): List<ContractSample> {
+    private fun samples171(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AddMessageReactionRequest>(it) }
         return listOf(
             ContractSample("AddMessageReactionRequest#0", "{\"emoji\":\"x\"}", decode),
         )
     }
 
-    private fun samples142(): List<ContractSample> {
+    private fun samples172(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AddMessageReactionResponse>(it) }
         return listOf(
             ContractSample("AddMessageReactionResponse#0", "{\"data\":{\"added\":true}}", decode),
         )
     }
 
-    private fun samples143(): List<ContractSample> {
+    private fun samples173(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RemoveMessageReactionResponse>(it) }
         return listOf(
             ContractSample("RemoveMessageReactionResponse#0", "{\"data\":{\"removed\":true}}", decode),
         )
     }
 
-    private fun samples144(): List<ContractSample> {
+    private fun samples174(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListMessageRepliesResponse>(it) }
         return listOf(
             ContractSample("ListMessageRepliesResponse#0", "{\"data\":{\"replies\":[],\"root\":{\"alsoInChannel\":true,\"attachments\":[],\"authorAgentId\":null,\"authorAvatarUrl\":null,\"authorId\":\"x\",\"authorName\":null,\"authorType\":\"x\",\"content\":null,\"createdAt\":\"x\",\"deletedAt\":null,\"editedAt\":null,\"id\":\"x\",\"lastReplyAt\":null,\"mentions\":null,\"metadata\":null,\"parentMessageId\":null,\"reactions\":[],\"replyAuthors\":[],\"replyCount\":1,\"replyRootId\":null,\"threadId\":\"x\"}}}", decode),
@@ -2592,14 +2961,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples145(): List<ContractSample> {
+    private fun samples175(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkRepliesReadResponse>(it) }
         return listOf(
             ContractSample("MarkRepliesReadResponse#0", "{\"data\":{\"following\":true,\"ok\":true}}", decode),
         )
     }
 
-    private fun samples146(): List<ContractSample> {
+    private fun samples176(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AddThreadParticipantRequest>(it) }
         return listOf(
             ContractSample("AddThreadParticipantRequest#0", "{}", decode),
@@ -2607,7 +2976,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples147(): List<ContractSample> {
+    private fun samples177(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AddThreadParticipantResponse>(it) }
         return listOf(
             ContractSample("AddThreadParticipantResponse#0", "{\"data\":{\"added\":true}}", decode),
@@ -2615,14 +2984,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples148(): List<ContractSample> {
+    private fun samples178(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RemoveThreadParticipantResponse>(it) }
         return listOf(
             ContractSample("RemoveThreadParticipantResponse#0", "{\"data\":{\"removed\":true}}", decode),
         )
     }
 
-    private fun samples149(): List<ContractSample> {
+    private fun samples179(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkThreadReadRequest>(it) }
         return listOf(
             ContractSample("MarkThreadReadRequest#0", "{}", decode),
@@ -2630,14 +2999,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples150(): List<ContractSample> {
+    private fun samples180(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkThreadReadResponse>(it) }
         return listOf(
             ContractSample("MarkThreadReadResponse#0", "{\"data\":{\"ok\":true,\"unreadCount\":1}}", decode),
         )
     }
 
-    private fun samples151(): List<ContractSample> {
+    private fun samples181(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateThreadStateRequest>(it) }
         return listOf(
             ContractSample("UpdateThreadStateRequest#0", "{}", decode),
@@ -2645,14 +3014,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples152(): List<ContractSample> {
+    private fun samples182(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateThreadStateResponse>(it) }
         return listOf(
             ContractSample("UpdateThreadStateResponse#0", "{\"data\":{\"ok\":true}}", decode),
         )
     }
 
-    private fun samples153(): List<ContractSample> {
+    private fun samples183(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetOwnProfileResponse>(it) }
         return listOf(
             ContractSample("GetOwnProfileResponse#0", "{\"data\":{\"avatarUrl\":null,\"createdAt\":\"2026-01-01T00:00:00.000Z\",\"email\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"locale\":null,\"name\":\"x\",\"orgId\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"active\",\"timezone\":null,\"totpEnabled\":true,\"updatedAt\":\"2026-01-01T00:00:00.000Z\"}}", decode),

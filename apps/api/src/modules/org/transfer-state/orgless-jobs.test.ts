@@ -9,6 +9,8 @@ import { registerKernelJobs } from "~/infra/jobs/kernel-jobs"
 import { registerWebhookInboxJobs } from "~/infra/jobs/webhook-inbox-jobs"
 import { registerDigestScheduledJobs } from "~/modules/attention/digest-jobs"
 import { registerStateMaterializerScheduledJob } from "~/modules/attention/state-materializer"
+import { CallsConfigTestAccess } from "~/modules/calls/config"
+import { registerCallJobs } from "~/modules/calls/jobs"
 import { registerOrphanGcScheduledJob } from "~/modules/files/orphan-gc"
 import { registerImportUploadReaper } from "~/modules/imports/uploads/reaper"
 import { registerMailboxBackfillJobs } from "~/modules/mailbox-crypto/backfill-job"
@@ -66,6 +68,18 @@ describe("org-less jobs and the transfer hold", () => {
     await registerImportUploadReaper()
     await registerMailboxBackfillJobs()
     await registerWebhookInboxJobs()
+    // The calls jobs register only with a media server configured.
+    CallsConfigTestAccess.set({
+      apiUrl: "http://127.0.0.1:7880",
+      publicUrl: "wss://rtc.example.test",
+      apiKey: "APIkey",
+      apiSecret: "secret-secret-secret-secret-secret-0123",
+    })
+    try {
+      expect(await registerCallJobs()).toBe(true)
+    } finally {
+      CallsConfigTestAccess.set(undefined)
+    }
     const registered = listOrglessScheduledJobs()
     expect(registered.filter((key) => !(key in ORGLESS_JOB_AUDIT))).toEqual([])
     // A key audited but never registered is stale (a renamed or removed job), or hides

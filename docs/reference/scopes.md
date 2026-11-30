@@ -221,7 +221,7 @@ Invoices, quotes, proformas, purchase orders and credit notes.
 | `invoicing:approve` | approver scope | Decide (approve, edit, or deny) invoicing approvals raised by its gated tools |
 | `invoicing:contacts:read` | manifest scopes; tools contact_relationships_get, counterparty_identity_get, counterparty_identity_lookup, vat_lookup, vat_validate |  |
 | `invoicing:contacts:write` | manifest scopes; tools contact_relationships_set, counterparty_identity_set, counterparty_territory_set, einvoicing_backfill_identities |  |
-| `invoicing:documents:read` | manifest scopes; entities document, recurring_run, recurring_schedule; tools activity_read, approval_route_read, billing_plan_get, client_action_view_get, customer_history, deferred_list and 24 more |  |
+| `invoicing:documents:read` | manifest scopes; entities document, recurring_run, recurring_schedule; tools activity_read, approval_route_read, billing_plan_get, client_action_view_get, customer_history, deferred_list and 25 more |  |
 | `invoicing:documents:write` | manifest scopes; tools advance_draft_create, advance_refund_prepare, billing_plan_set, billing_step_add, credit_note_create_and_issue, credit_note_from_reconcile and 50 more |  |
 | `invoicing:internal` | manifest scopes; tool card_stream_issuer |  |
 | `invoicing:issuer:admin` | manifest scopes |  |
@@ -397,11 +397,11 @@ Stripe: customers, subscriptions, invoices and payments from your Stripe account
 | --- | --- | --- |
 | `stripe:admin:connection` | manifest scopes; role admin; settings sections connection, webhook; tools connection_check, connection_precheck, settings_load, webhook_status |  |
 | `stripe:approve` | approver scope; manifest scopes; role billing | Decide (approve, edit, or deny) stripe approvals raised by its gated tools |
-| `stripe:customers:read` | manifest scopes; entity customer; role member; tools activity_read, approval_route_read, card_update_link, customers_get, customers_search, home_load |  |
+| `stripe:customers:read` | manifest scopes; entity customer; role member; tools activity_read, approval_route_read, buyers_list, card_update_link, customers_get, customers_search and 1 more |  |
 | `stripe:customers:write` | manifest scopes; role billing; tool customer_link |  |
 | `stripe:internal` | manifest scopes; tools billing_status_for_counterparty, invoice_document_link, invoice_payload, payment_payload, reconcile_candidates, refund_document_link and 4 more |  |
 | `stripe:invoices:read` | manifest scopes; role member; tools invoice_send_state, invoices_search |  |
-| `stripe:payments:read` | manifest scopes; role member; tools disputes_list, payments_search |  |
+| `stripe:payments:read` | manifest scopes; role member; tools balance_read, buyers_list, disputes_list, payments_invoices, payments_search, payments_summary |  |
 | `stripe:refunds:write` | manifest scopes; role billing; tool refunds_create |  |
 | `stripe:subscriptions:read` | manifest scopes; role member; tools customer_context, mrr_query, subscription_cancel_effect, subscriptions_search |  |
 | `stripe:subscriptions:write` | manifest scopes; role billing; tool subscription_cancel |  |
