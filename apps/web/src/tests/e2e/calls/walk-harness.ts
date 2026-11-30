@@ -58,7 +58,16 @@ export interface CallUser {
   /** Call ids this user's start/join answers named, in order. */
   callIds: string[]
   /** Chunk uploads this user's pages sent: Node time + status. */
-  chunks: Array<{ at: number; status: number; seq: string | null; final: boolean; page: number }>
+  chunks: Array<{
+    at: number
+    status: number
+    seq: string | null
+    final: boolean
+    page: number
+    contentType: string | null
+  }>
+  /** The media server grants this user's start/join answers carried (S26: token reuse). */
+  grants: Array<{ at: number; callId: string; token: string; url: string }>
   close: () => Promise<void>
 }
 
@@ -68,6 +77,10 @@ export interface LaunchOptions {
   args?: string[]
   /** State file persona name when it differs (a second device: `tobias-2`). */
   stateName?: string
+  /** Screen pixel density (S5: a phone or HiDPI screen asks the larger simulcast layer). */
+  deviceScaleFactor?: number
+  /** Extra script run before the app's own (S9: Safari-like recorder, audio/mp4 only). */
+  initScript?: string
 }
 
 const PC_COLLECTOR = `(() => {
@@ -123,9 +136,11 @@ function attachPage(
     ) {
       void res
         .json()
-        .then((j: { data?: { call?: { id?: string } } }) => {
+        .then((j: { data?: { call?: { id?: string }; token?: string; url?: string } }) => {
           const id = j?.data?.call?.id
           if (id) user.callIds.push(id)
+          if (id && j.data?.token && j.data.url)
+            user.grants.push({ at: Date.now(), callId: id, token: j.data.token, url: j.data.url })
         })
         .catch(() => {})
     }
@@ -140,6 +155,7 @@ function attachPage(
         seq: h["x-call-seq"] ?? null,
         final: h["x-call-final"] === "1",
         page: index,
+        contentType: h["content-type"] ?? null,
       })
     }
   })
@@ -189,8 +205,10 @@ export async function launchUser(persona: string, opts: LaunchOptions = {}): Pro
     baseURL: walk.base,
     permissions: ["microphone", "camera"],
     viewport: { width: 1360, height: 860 },
+    ...(opts.deviceScaleFactor ? { deviceScaleFactor: opts.deviceScaleFactor } : {}),
   })
   await context.addInitScript(PC_COLLECTOR)
+  if (opts.initScript) await context.addInitScript(opts.initScript)
   let bearer = ""
   const partial = {
     persona,
@@ -203,6 +221,7 @@ export async function launchUser(persona: string, opts: LaunchOptions = {}): Pro
     bearer: () => bearer,
     chunks: [] as CallUser["chunks"],
     callIds: [] as string[],
+    grants: [] as CallUser["grants"],
   }
   const setBearer = (b: string) => {
     bearer = b

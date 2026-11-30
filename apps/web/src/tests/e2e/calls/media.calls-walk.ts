@@ -5,7 +5,10 @@
 // audio is a gap in the media, not a pause in the script.
 //   S4  camera on -> the other side's tile shows video within 1 s; screen share
 //   S5  CDP throttle 300 kbit/s down, 150 up on one page: audio keeps flowing
-//       (no receive gap > 1 s over 30 s, level above the floor), video layer drops
+//       (no receive gap > 1 s over 30 s, level above the floor), video layer drops.
+//       amina's screen is HiDPI (pixel ratio 2, a Retina Mac): her 128x96 tile is
+//       192 device pixels high, so adaptive stream asks the 360p layer; at pixel
+//       ratio 1 a tile only ever asks the lowest layer and there is none below it.
 //   S6a UDP blocked on one client -> the call connects over ICE/TCP 7881
 //   S7  15 s cut (media dropped on the box, browser offline) -> the client rejoins by itself, tracks and recorder resume
 //   S29 navigate to another app view: mini bar, audio and recorder keep going;
@@ -60,7 +63,10 @@ async function connectPair(): Promise<void> {
 
 test.beforeAll(async () => {
   tobias = await launchUser("tobias", { wav: "tone-en.wav" })
-  amina = await launchUser("amina", { wav: "tone-fr.wav" })
+  amina = await launchUser("amina", {
+    wav: "tone-fr.wav",
+    deviceScaleFactor: Number(process.env.CALLS_S5_PIXEL_RATIO ?? 2),
+  })
   threadId = await createThread([tobias, amina], null)
   await openThread(tobias.page, threadId)
   await openThread(amina.page, threadId)
@@ -228,20 +234,17 @@ test("S5 throttled 300/150 kbit/s: audio kept, video layer drops", async () => {
         .filter((v) => v.active && v.width > 0)
         .map((v) => `${v.rid}:${v.height}`)
     : []
+  // The layer amina receives falls (360p -> 180p or below), or tobias's
+  // encoder stops sending a layer it sent before the throttle.
   const layerDropped = Boolean(
     run &&
-      (hAfter < hBefore ||
-        run.sample.outboundVideo.some((v) => v.limit === "bandwidth") ||
-        activeDuring.length < activeBefore.length ||
-        run.kbps < base.kbps * 0.6),
+      ((hBefore > 0 && hAfter > 0 && hAfter < hBefore) ||
+        activeDuring.length < activeBefore.length),
   )
   record({
     criterion: "S5",
-    // The panel's tiles (128x96) only ever subscribe the lowest simulcast layer
-    // (adaptive stream), so there is no lower layer to fall to: the video
-    // part then reads the received video rate instead, and the row says so.
     result: bites && audioKept && layerDropped ? "PASS" : bites && audioKept ? "PARTIAL" : "FAIL",
-    number: `CDP bites: ${cdpBites} (video out ${base.kbps} -> ${cdpRun.kbps} kbit/s); box tc on tobias's ${ports.length} media ports: video out ${base.kbps} -> ${during?.kbps ?? "-"} kbit/s, availableOutgoingBitrate ${Math.round((base.sample.availableOutgoingBitrate ?? 0) / 1000)} -> ${Math.round((during?.sample.availableOutgoingBitrate ?? 0) / 1000)} kbit/s; audio at amina over 30 s: max gap ${watch?.maxGap ?? "-"} ms, RMS ${watch?.rms.toFixed(3) ?? "-"}; layers ${activeBefore.join(",")} -> ${activeDuring.join(",")}, limit ${run?.sample.outboundVideo.map((v) => v.limit).join(",")}; video received at amina ${baseIn} -> ${duringIn ?? "-"} kbit/s`,
+    number: `CDP bites: ${cdpBites} (video out ${base.kbps} -> ${cdpRun.kbps} kbit/s); box tc on tobias's ${ports.length} media ports: video out ${base.kbps} -> ${during?.kbps ?? "-"} kbit/s, availableOutgoingBitrate ${Math.round((base.sample.availableOutgoingBitrate ?? 0) / 1000)} -> ${Math.round((during?.sample.availableOutgoingBitrate ?? 0) / 1000)} kbit/s; audio at amina over 30 s: max gap ${watch?.maxGap ?? "-"} ms, RMS ${watch?.rms.toFixed(3) ?? "-"}; received at amina ${hBefore}p -> ${hAfter}p (pixel ratio ${process.env.CALLS_S5_PIXEL_RATIO ?? 2}); sent by tobias ${activeBefore.join(",")} -> ${activeDuring.join(",")}, limit ${run?.sample.outboundVideo.map((v) => v.limit).join(",")}; video received at amina ${baseIn} -> ${duringIn ?? "-"} kbit/s`,
     evidence: "results/S5.json",
     details: {
       cdpBites,
@@ -258,10 +261,7 @@ test("S5 throttled 300/150 kbit/s: audio kept, video layer drops", async () => {
   })
   expect(bites, "throttling reaches the media").toBe(true)
   expect(audioKept).toBe(true)
-  if (!layerDropped)
-    test
-      .info()
-      .annotations.push({ type: "S5", description: "only the lowest layer was ever subscribed" })
+  expect(layerDropped, "video falls to a lower layer").toBe(true)
 })
 
 test("S7 15 s network loss -> rejoins by itself, recorder continues", async () => {
