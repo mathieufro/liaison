@@ -322,6 +322,16 @@ describe("reading a finished call", () => {
     // By user id too.
     const byId = await tool<{ calls: ListedCall[] }>("calls_list", asAna, { with: nico.userId })
     expect(byId.calls.map((c) => c.id)).toContain(callId)
+    // since narrows by date: a date-only bound (what an agent writes) and a full instant.
+    const today = await tool<{ calls: ListedCall[] }>("calls_list", asAna, {
+      with: nicoName.split(" ")[0],
+      since: new Date(Date.now() - 86_400_000).toISOString().slice(0, 10),
+    })
+    expect(today.calls.map((c) => c.id)).toContain(callId)
+    const future = await tool<{ calls: ListedCall[] }>("calls_list", asAna, {
+      since: new Date(Date.now() + 86_400_000).toISOString(),
+    })
+    expect(future.calls.map((c) => c.id)).not.toContain(callId)
     // Nobody of that name was in it.
     const nobody = await tool<{ calls: ListedCall[] }>("calls_list", asAna, {
       with: "Zz-nobody-of-that-name",

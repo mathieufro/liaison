@@ -22,7 +22,7 @@
  * Tasks and mails from a call go through the existing tools (projects create,
  * mail compose): these tools only read.
  */
-import { and, desc, sql as drizzleSql, eq, gte, inArray, isNotNull } from "drizzle-orm"
+import { and, desc, sql as drizzleSql, eq, inArray, isNotNull } from "drizzle-orm"
 import { z } from "zod"
 import type { RlsClient } from "~/db"
 import { callParticipants, callSummaries, calls, users } from "~/db/schema/kernel"
@@ -134,8 +134,10 @@ export async function handleCallsList(
         eq(calls.orgId, ctx.orgId),
         // The acting user was IN the call (D16): never a call of their thread they missed.
         isCallMember(ctx.userId),
+        // The bound goes as ISO text with an explicit cast: a raw Date in a sql
+        // template reaches postgres as Date#toString and fails the comparison.
         since
-          ? gte(drizzleSql`coalesce(${calls.startedAt}, ${calls.createdAt})`, since)
+          ? drizzleSql`coalesce(${calls.startedAt}, ${calls.createdAt}) >= ${since.toISOString()}::timestamptz`
           : undefined,
         withFilter,
       ),
