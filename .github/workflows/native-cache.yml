@@ -204,7 +204,10 @@ jobs:
   # so a superseded run never dispatches one that would cancel its successor.
   retry-ios:
     needs: ios
-    if: always() && needs.ios.result == 'cancelled' && github.event_name != 'workflow_dispatch'
+    # A job no runner acquired does not report `cancelled` to `needs` (on
+    # 2026-11-30 this job was skipped for it): run on any non-success and let
+    # the step read the ios job itself from the API.
+    if: always() && needs.ios.result != 'success' && github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -216,6 +219,14 @@ jobs:
           REF: ${{ github.ref_name }}
         run: |
           set -euo pipefail
+          # Only a job that never got a runner (no runner id, no steps) is
+          # retried; a build that ran and failed is a real failure.
+          acquired=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" \
+            --jq '[.jobs[] | select(.name == "ios") | select((.runner_id // 0) != 0 or (.steps | length) > 0)] | length')
+          if [ "$acquired" -gt 0 ]; then
+            echo "The ios job ran on a runner; not a capacity cancel, not dispatching."
+            exit 0
+          fi
           newer=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/native-cache.yml/runs?branch=$REF&per_page=20" \
             --jq "[.workflow_runs[] | select(.id > $GITHUB_RUN_ID)] | length")
           if [ "$newer" -gt 0 ]; then
