@@ -171,6 +171,25 @@ describe("TicketsInbox", () => {
     expect(box.className).not.toContain("h-11")
   })
 
+  it("a row with no linked contact shows the sender's name, else address, and 'No contact' only without one", () => {
+    const t2 = state.byId.t2
+    try {
+      state.byId.t2 = { ...t2, requester: { name: "Pat Example", email: "pat@example.test" } }
+      const named = render(() => <TicketsInbox />)
+      expect(screen.getByTestId("tickets-row-contact-t2").textContent).toBe("Pat Example")
+      named.unmount()
+      state.byId.t2 = { ...t2, requester: { name: null, email: "pat@example.test" } }
+      const bare = render(() => <TicketsInbox />)
+      expect(screen.getByTestId("tickets-row-contact-t2").textContent).toBe("pat@example.test")
+      bare.unmount()
+      state.byId.t2 = t2
+      render(() => <TicketsInbox />)
+      expect(screen.getByTestId("tickets-row-contact-t2").textContent).toBe("No contact")
+    } finally {
+      state.byId.t2 = t2
+    }
+  })
+
   it("[SC3] renders rows for each ticket", () => {
     render(() => <TicketsInbox />)
     expect(screen.getByTestId("tickets-list-row-t1")).toBeTruthy()

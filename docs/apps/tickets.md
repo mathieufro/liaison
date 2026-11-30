@@ -51,8 +51,9 @@ Each person hears about it through their own notification settings. By default i
 
 1. Click **Tickets** in the activity bar.
 2. Pick a view in the sidebar. **Smart filters** are **Needs attention now**, **Awaiting customer**, **Follow-ups**, **Closed last 30d** and **All open work**. The default saved views are **My open tickets**, **Unassigned** and **SLA approaching**.
-3. Narrow the list with the filter bar: **Status**, **Priority**, **Inbox**, **Team**, **Audience** and **Category**. Sort newest or oldest first.
-4. Type in **Search tickets…** to search by text.
+3. Each row shows who the ticket is with: the linked contact, else the sender of its first message (their name, else their address). **No contact** means no one wrote in.
+4. Narrow the list with the filter bar: **Status**, **Priority**, **Inbox**, **Team**, **Audience** and **Category**. Sort newest or oldest first.
+5. Type in **Search tickets…** to search by text.
 
 Ticket statuses are **Open**, **Awaiting customer**, **Awaiting follow-up** and **Closed**.
 

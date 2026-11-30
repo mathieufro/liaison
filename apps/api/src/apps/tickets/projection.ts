@@ -84,6 +84,10 @@ export interface CamelTicket {
   /** Resolved contact (by email at ticket creation) for inbox display. Present on search rows that
    *  selected contact_name/contact_email; undefined on projections that did not. */
   contact?: { id: string; name: string | null; email: string | null } | null
+  /** Who wrote in, for inbox display when no readable contact is linked: the ticket's requester
+   *  address (else its first inbound sender) and that message's display name. Present on search rows
+   *  that have a sender; undefined otherwise. */
+  requester?: { name: string | null; email: string }
   /** One-line inbox preview — the latest message's snippet (or first 200 chars of its body). Present on
    *  search rows that selected it; undefined otherwise. */
   snippet?: string | null
@@ -159,6 +163,13 @@ export function toCamelTicket(
             id: String(row.contact_id),
             name: n(row.contact_name as string | null | undefined),
             email: n(row.contact_email as string | null | undefined),
+          }
+        : undefined,
+    requester:
+      typeof row.requester_from_email === "string" && row.requester_from_email !== ""
+        ? {
+            name: n(row.requester_from_name as string | null | undefined),
+            email: row.requester_from_email,
           }
         : undefined,
     snippet: row.snippet === undefined ? undefined : n(row.snippet as string | null | undefined),

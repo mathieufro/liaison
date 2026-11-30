@@ -98,3 +98,38 @@ describe("toCamelTicket — contact + snippet (inbox row)", () => {
     expect(t.snippet).toBeUndefined()
   })
 })
+
+// A ticket with no readable linked contact still has a sender: the search row
+// carries the requester (the ticket's requester address, else its first inbound
+// sender, with that message's display name) so the inbox never reads "No
+// contact" for a ticket someone wrote in.
+describe("toCamelTicket — requester fallback (inbox row)", () => {
+  const base = {
+    id: "11111111-1111-1111-1111-111111111111",
+    handle: "tk-9",
+    subject: "Firmware question",
+    status: "open",
+    priority: "normal",
+  }
+
+  it("surfaces the requester's name and email when no contact is linked", () => {
+    const t = toCamelTicket({
+      ...base,
+      contact_id: null,
+      requester_from_email: "pat@example.com",
+      requester_from_name: "Pat Example",
+    })
+    expect(t.contact).toBeUndefined()
+    expect(t.requester).toEqual({ name: "Pat Example", email: "pat@example.com" })
+  })
+
+  it("surfaces the requester's email alone when the message had no display name", () => {
+    const t = toCamelTicket({ ...base, requester_from_email: "pat@example.com" })
+    expect(t.requester).toEqual({ name: null, email: "pat@example.com" })
+  })
+
+  it("leaves requester undefined when the row has no sender (true no-contact) or did not select it", () => {
+    expect(toCamelTicket({ ...base, requester_from_email: null }).requester).toBeUndefined()
+    expect(toCamelTicket(base).requester).toBeUndefined()
+  })
+})

@@ -27,7 +27,7 @@ From a row you can start an **Email** or a **Call**.
 
 Under **Addresses** you add, edit, verify, mark stale or archive the contact's postal addresses. See [Keep verified postal addresses](../sales/contacts.md#keep-verified-postal-addresses).
 
-Under **Activity** you see the person's timeline: mail, tickets, invoices, meetings and deals. **Follow-ups** says whether commercial mail to them is allowed. Click their company to open its page. See [Companies](../sales/companies.md).
+Under **Activity** you see the person's timeline: mail, tickets, invoices, meetings and deals. Everyone who can open the person sees it, and each part shows only what they may read in that app. **Follow-ups** says whether commercial mail to them is allowed. Click their company to open its page. See [Companies](../sales/companies.md).
 
 To delete a contact, open **More actions** and click **Delete contact**.
 

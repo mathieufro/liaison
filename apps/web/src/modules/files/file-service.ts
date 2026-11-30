@@ -5,6 +5,7 @@ import type { ApiClient } from "~/lib/api-client"
 import { ApiError } from "~/lib/api-error"
 import { apiBase } from "~/lib/env"
 import { onSessionTeardown } from "~/lib/session-lifecycle"
+import { previewableBlob } from "~/modules/files/svg-preview"
 
 export interface FileParent {
   app: string
@@ -605,8 +606,20 @@ export async function fetchPreviewObjectUrl(api: ApiClient, fileId: string): Pro
   const res = await api.rawGet(`/files/${fileId}/inline?variant=thumb`, {
     suppressGlobalError: true,
   })
-  const blob = await res.blob()
-  return URL.createObjectURL(blob)
+  return pictureObjectUrl(res)
+}
+
+/**
+ * An object URL a picture may show for an inline-route answer. An SVG is drawn
+ * to a PNG first (svg-preview.ts): an object URL of the SVG bytes would be a
+ * same-origin document once opened on its own. Throws when there is nothing to
+ * show, so every caller falls back to the file's card.
+ */
+async function pictureObjectUrl(res: Response): Promise<string> {
+  if (!res.ok) throw new Error(`inline fetch failed: ${res.status}`)
+  const shown = await previewableBlob(await res.blob(), res.headers.get("content-type"))
+  if (!shown) throw new Error("inline preview unavailable")
+  return URL.createObjectURL(shown)
 }
 
 /**
@@ -617,10 +630,7 @@ export async function fetchPreviewObjectUrl(api: ApiClient, fileId: string): Pro
  * requires, so previews must stream through the authed client into a blob.
  */
 export async function fetchInlineObjectUrl(api: ApiClient, fileId: string): Promise<string> {
-  const res = await api.rawGet(`/files/${fileId}/inline`)
-  if (!res.ok) throw new Error(`inline fetch failed: ${res.status}`)
-  const blob = await res.blob()
-  return URL.createObjectURL(blob)
+  return pictureObjectUrl(await api.rawGet(`/files/${fileId}/inline`))
 }
 
 // --- Preview object-URL cache ---

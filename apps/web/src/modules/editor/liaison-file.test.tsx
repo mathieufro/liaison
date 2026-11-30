@@ -174,7 +174,7 @@ describe("the file token", () => {
 })
 
 describe("the file view", () => {
-  it("draws a picture from a blob URL, a card for a file and for SVG, a label for no access", async () => {
+  it("draws a picture from a blob URL (an SVG too, from its PNG), a card for a file, a label for no access", async () => {
     const view = deps()
     const box = (id: string) => {
       const el = document.createElement("span")
@@ -190,9 +190,10 @@ describe("the file view", () => {
     )
     await waitFor(() => expect(pdf.textContent).toContain("terms.pdf"))
     expect(pdf.querySelector("img")).toBeNull()
-    await waitFor(() => expect(svg.textContent).toContain("logo.svg"))
-    expect(svg.querySelector("img")).toBeNull()
-    expect(view.imageUrl).not.toHaveBeenCalledWith(SVG)
+    await waitFor(() =>
+      expect(svg.querySelector("img")?.getAttribute("src")).toBe(`blob:http://localhost/${SVG}`),
+    )
+    expect(view.imageUrl).toHaveBeenCalledWith(SVG)
     await waitFor(() => expect(secret.textContent).toBe("Image not available"))
   })
 

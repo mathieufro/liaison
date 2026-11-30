@@ -248,6 +248,18 @@ export const InvoicingDocumentsList: Component<{ entityId?: string }> = (props) 
     },
   )
 
+  // `.latest`, never `data()`: the accessor re-suspends the tab's <Suspense> on every refetch,
+  // which took the whole view out of the document while a typed query was read, so the search
+  // box lost focus after each character. `.latest` keeps the last rows until the new ones land
+  // (and suspends only the first read). A failed read throws from `.latest`: read as no rows.
+  const rowsLoaded = (): DocumentRow[] => {
+    try {
+      return data.latest ?? []
+    } catch {
+      return []
+    }
+  }
+
   // Live: an invoice the app issues while the list is open (an order's
   // invoice, seconds after the order lands) shows without a reload.
   onEntityChange("invoicing:document", () => void refetch())
@@ -255,9 +267,9 @@ export const InvoicingDocumentsList: Component<{ entityId?: string }> = (props) 
   // Split-order pairing applies to the FLAT list only. The grouped views
   // aggregate rows into synthetic per-customer/per-market lines, where an
   // individual document -- and therefore its other half -- no longer exists.
-  const paired = createMemo(() => pairSplitDocuments(data() ?? []))
+  const paired = createMemo(() => pairSplitDocuments(rowsLoaded()))
   const rows = createMemo<DocumentRow[]>(() => {
-    const base = data() ?? []
+    const base = rowsLoaded()
     if (group() === "customer") return groupByCustomer(base)
     if (group() === "market") return groupByCountry(base)
     return paired().map((p) => p.row)
@@ -275,7 +287,7 @@ export const InvoicingDocumentsList: Component<{ entityId?: string }> = (props) 
     group() === "flat" ? (pairLabelOf(paired(), r.id) ?? creditedIndicatorOf(r)) : null
   const belowFullList = createMediaMatch(`(max-width: ${FULL_LIST_MIN_VIEWPORT - 1}px)`)
   /** A shop's order behind any document: a services firm's list has no order or channel. */
-  const shop = createMemo(() => shopColumnsShown(data() ?? []))
+  const shop = createMemo(() => shopColumnsShown(rowsLoaded()))
   /** What the TABLE draws. */
   const columns = createMemo<DashboardColumn[]>(() =>
     group() === "customer"
@@ -308,7 +320,7 @@ export const InvoicingDocumentsList: Component<{ entityId?: string }> = (props) 
     setDownloading(pairKey)
     try {
       const ids = pairMemberIds(paired(), pairKey)
-      const byId = new Map((data() ?? []).map((d) => [d.id, d]))
+      const byId = new Map(rowsLoaded().map((d) => [d.id, d]))
       await downloadPair(
         ids.map((id) => ({ id, number: byId.get(id)?.number ?? null })),
         {
@@ -387,7 +399,7 @@ export const InvoicingDocumentsList: Component<{ entityId?: string }> = (props) 
         rowData={(r): Record<string, string> =>
           r.shopify_order_id ? { "data-shopify-order-id": orderGid(r.shopify_order_id) } : {}
         }
-        footer={() => listFooter(perCurrencyRollup(data() ?? [], nounForms()), capped())}
+        footer={() => listFooter(perCurrencyRollup(rowsLoaded(), nounForms()), capped())}
         pairing={group() === "flat" ? pairingOf : undefined}
         pairLabel={group() === "flat" ? pairLabel : undefined}
         pairAction={(key) => {

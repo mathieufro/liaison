@@ -267,10 +267,15 @@ describe("ContactDetail", () => {
       expect(screen.getByTestId("contact-follow-ups")).not.toHaveTextContent("allowed")
     })
 
-    it("the timeline reads only this contact's route, and only with the companies scope", async () => {
+    it("the timeline shows to anyone who can read the contact, whatever their companies scope", async () => {
+      // Each source is filtered by its own read scope on the server
+      // (modules/contacts/activity.ts): the page never gates the whole panel.
       const { ContactDetail } = await import("./ContactDetail")
       const without = render(() => <ContactDetail entityId="c1" />)
-      expect(screen.queryByTestId("contact-activity")).toBeNull()
+      expect(screen.getByTestId("contact-activity")).toHaveAttribute(
+        "data-path",
+        "/contacts/c1/activity",
+      )
       without.unmount()
       mocks.scopes = ["kernel:companies:read"]
       render(() => <ContactDetail entityId="c1" />)

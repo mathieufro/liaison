@@ -63,7 +63,6 @@ export const ContactDetail: Component<ContactDetailProps> = (props) => {
     company.openDeal
       ? dealText(company.openDeal, i18n)
       : (company.domain ?? i18n.t("contacts.companies.noDeal"))
-  const canSeeTimeline = () => canReadCompanies()
   const day = (iso: string) =>
     i18n.fmtDate(new Date(iso), { day: "numeric", month: "short", year: "numeric" })
   /** What commercial mail to this person rests on, never "allowed" without a recorded basis. */
@@ -473,29 +472,28 @@ export const ContactDetail: Component<ContactDetailProps> = (props) => {
               <ContactAddresses contactId={props.entityId} />
 
               {/* ── Activity: only what involves this person, read from each app
-                  as the reader. Without the companies scope the page has no
-                  timeline (there is no older list behind it). ───────────── */}
-              <Show when={canSeeTimeline()}>
-                <section class="mt-12" data-testid="contact-detail.timeline">
-                  <ActivityPanel
-                    path={`/contacts/${props.entityId}/activity`}
-                    testId="contact-activity"
-                    title={i18n.t("contacts.eyebrowActivity")}
-                    emptyText={i18n.t("contacts.activity.emptyContact")}
-                  />
-                  <Show when={linkedCompany()}>
-                    <p
-                      data-testid="contact-activity.scope-note"
-                      class="mt-4 text-[12px] text-text-tertiary"
-                    >
-                      {i18n.t("contacts.activity.onlyThisPerson", {
-                        name: contactDisplayName(contact()),
-                        company: linkedCompany()?.name ?? "",
-                      })}
-                    </p>
-                  </Show>
-                </section>
-              </Show>
+                  as the reader. Anyone who reads the contact sees the panel; the
+                  server asks only the sources the reader holds the read scope
+                  for (tickets by tickets read, companies by companies read). ── */}
+              <section class="mt-12" data-testid="contact-detail.timeline">
+                <ActivityPanel
+                  path={`/contacts/${props.entityId}/activity`}
+                  testId="contact-activity"
+                  title={i18n.t("contacts.eyebrowActivity")}
+                  emptyText={i18n.t("contacts.activity.emptyContact")}
+                />
+                <Show when={linkedCompany()}>
+                  <p
+                    data-testid="contact-activity.scope-note"
+                    class="mt-4 text-[12px] text-text-tertiary"
+                  >
+                    {i18n.t("contacts.activity.onlyThisPerson", {
+                      name: contactDisplayName(contact()),
+                      company: linkedCompany()?.name ?? "",
+                    })}
+                  </p>
+                </Show>
+              </section>
 
               {/* Phase 17 (B10) — extension point: panels contributed by other
                 apps (Invoicing's Documents panel, etc.) mount here, gated by

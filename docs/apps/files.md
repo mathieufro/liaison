@@ -24,7 +24,7 @@ Some file types are refused everywhere: executables and scripts such as `.exe`, 
 1. Click an image to open it full size. Use **Download** or **Close**.
 2. For any other file, click **Download** on its card.
 
-Attachments are downloaded, not displayed as web pages, so an HTML or SVG file cannot run in Liaison.
+Attachments are downloaded, not displayed as web pages, so an HTML or SVG file cannot run in Liaison. An SVG image still shows as a preview: Liaison draws it as a picture, which runs nothing, and **Download** saves the SVG itself.
 
 Where each org has its own address, a download link works on that address only.
 

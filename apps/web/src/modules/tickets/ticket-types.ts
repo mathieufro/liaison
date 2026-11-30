@@ -64,6 +64,9 @@ export interface Ticket {
     email: string | null
     avatarUrl?: string | null
   } | null
+  /** Who wrote in, on search rows with a sender: the requester address (else the first inbound
+   *  sender) and that message's display name. The inbox shows it when no contact is linked. */
+  requester?: { name: string | null; email: string }
   /** Who the ticket is with, resolved server side by the agent's own rule (tickets:get only). */
   participantEmail?: string | null
   assignee?: { id: string; name: string | null; avatarUrl?: string | null } | null
@@ -225,4 +228,9 @@ export interface ReplyTemplate {
   category: string | null
   bodyText: string
   createdAt: string | null
+}
+
+/** The inbox row's "who": the linked contact, else the sender, else null (no one wrote in). */
+export function ticketPartyLabel(t: Pick<Ticket, "contact" | "requester">): string | null {
+  return t.contact?.name || t.contact?.email || t.requester?.name || t.requester?.email || null
 }

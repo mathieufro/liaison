@@ -760,6 +760,11 @@ export async function searchTickets(
         -- even though contact_id is set.
         ticket_contact.name AS contact_name,
         ticket_contact.email AS contact_email,
+        -- Inbox row sender, for a ticket with no readable linked contact: the
+        -- requester address, else the first inbound sender, with the display name
+        -- that first message from them carried. "No contact" only when nobody wrote in.
+        COALESCE(NULLIF(${ticketsRel("tickets")}.requester_email, ''), first_inbound.from_email) AS requester_from_email,
+        NULLIF(btrim(first_inbound.from_name), '') AS requester_from_name,
         -- Inbox row preview: the latest CONVERSATION message's snippet, falling
         -- back to the first 200 chars of its text (or tag-stripped HTML) when no
         -- snippet was stored (e.g. imported messages persist text_body but no
@@ -790,6 +795,21 @@ export async function searchTickets(
         ORDER BY m.sent_at DESC NULLS LAST, m.created_at DESC
         LIMIT 1
       ) AS latest_message ON true
+      LEFT JOIN LATERAL (
+        SELECT m.from_email, m.from_name
+        FROM ${ticketsRel("messages")} m
+        WHERE m.org_id = ${orgId}
+          AND m.ticket_id = ${ticketsRel("tickets")}.id
+          AND m.kind = 'inbound'
+          AND m.from_email IS NOT NULL AND m.from_email <> ''
+          AND (
+            ${ticketsRel("tickets")}.requester_email IS NULL
+            OR ${ticketsRel("tickets")}.requester_email = ''
+            OR lower(m.from_email) = lower(${ticketsRel("tickets")}.requester_email)
+          )
+        ORDER BY m.received_at ASC NULLS LAST, m.id ASC
+        LIMIT 1
+      ) AS first_inbound ON true
       WHERE ${whereClause}
       ORDER BY ${orderBy}
       LIMIT ${limit + 1}

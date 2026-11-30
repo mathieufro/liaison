@@ -77,12 +77,13 @@ export function isFileId(value: unknown): value is string {
 }
 
 /**
- * Drawn as a picture: a raster image. SVG is a document (it can hold script and
- * links of its own), so it is a file card, never drawn inline.
+ * Drawn as a picture: any image. An SVG is drawn from the PNG the page makes of
+ * it (modules/files/svg-preview.ts), never from its own bytes, so its script and
+ * links never run; the card's download still saves the SVG.
  */
 export function isInlineImage(mimeType: string): boolean {
   const mime = mimeType.toLowerCase().split(";")[0]?.trim() ?? ""
-  return mime.startsWith("image/") && !mime.startsWith("image/svg")
+  return mime.startsWith("image/")
 }
 
 /** A picture's source: only an object URL this app made. */

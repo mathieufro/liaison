@@ -21,6 +21,7 @@ import {
   FileStorageUnavailableError,
   uploadFile,
 } from "~/modules/files/file-service"
+import { previewableBlob } from "~/modules/files/svg-preview"
 import type { Translate } from "~/modules/i18n/i18n-context"
 import { capLimitMessage } from "~/modules/settings/cap-limit-message"
 
@@ -89,7 +90,7 @@ export function primePageFile(row: Pick<FileRow, "id" | "filename" | "mimeType" 
   trim(infoCache, INFO_CACHE_MAX)
 }
 
-/** An object URL of a raster picture, read through the authenticated inline route. */
+/** An object URL of a picture (an SVG as its PNG), read through the authenticated inline route. */
 export function pageImageUrl(api: Api, id: string): Promise<string | null> {
   if (!isFileId(id)) return Promise.resolve(null)
   const key = id.toLowerCase()
@@ -100,10 +101,12 @@ export function pageImageUrl(api: Api, id: string): Promise<string | null> {
     .then(async (res) => {
       if (!res.ok) return null
       const blob = await res.blob()
-      // Only a raster picture is drawn; anything else stays a card.
-      return isInlineImage(blob.type || res.headers.get("content-type") || "")
-        ? URL.createObjectURL(blob)
-        : null
+      const type = blob.type || res.headers.get("content-type") || ""
+      // Only a picture is drawn; anything else stays a card. An SVG is drawn
+      // from its PNG, never from its own bytes (svg-preview.ts).
+      if (!isInlineImage(type)) return null
+      const shown = await previewableBlob(blob, type)
+      return shown ? URL.createObjectURL(shown) : null
     })
     .catch(() => null)
     .then((url) => {

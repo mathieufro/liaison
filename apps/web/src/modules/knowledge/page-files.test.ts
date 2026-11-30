@@ -7,6 +7,14 @@ import { ApiError } from "~/lib/api-error"
 import { FileQuotaExceededError, FileStorageUnavailableError } from "~/modules/files/file-service"
 import { pageImageUrl, resetPageFiles, resolvePageFile, uploadRefusal } from "./page-files"
 
+// The SVG raster needs a real canvas: here an SVG becomes a stand-in PNG, so
+// the test sees which bytes the page was handed.
+const raster = vi.hoisted(() => ({ png: null as Blob | null }))
+vi.mock("~/modules/files/svg-preview", () => ({
+  previewableBlob: async (blob: Blob, type?: string | null) =>
+    (blob.type || type || "").startsWith("image/svg+xml") ? raster.png : blob,
+}))
+
 const t = (key: string, p?: Record<string, string | number | boolean>) =>
   `${key}${p ? ` ${JSON.stringify(p)}` : ""}`
 const ID = "11111111-1111-4111-8111-111111111111"
@@ -52,9 +60,14 @@ describe("reads", () => {
     expect(api.rawGet).not.toHaveBeenCalled()
   })
 
-  it("reads a picture through the inline route; an SVG answer is never a picture", async () => {
-    URL.createObjectURL = vi.fn(() => "blob:http://localhost/made")
+  it("reads a picture through the inline route; an SVG is drawn from its PNG, never its own bytes", async () => {
+    const made: Blob[] = []
+    URL.createObjectURL = vi.fn((b: Blob) => {
+      made.push(b)
+      return "blob:http://localhost/made"
+    }) as never
     URL.revokeObjectURL = vi.fn()
+    raster.png = new Blob(["png"], { type: "image/png" })
     const answer = (body: string, type: string) =>
       new Response(body, { status: 200, headers: { "content-type": type } })
     const api = {
@@ -62,11 +75,21 @@ describe("reads", () => {
       rawGet: vi
         .fn()
         .mockResolvedValueOnce(answer("x", "image/png"))
-        .mockResolvedValueOnce(answer("<svg/>", "image/svg+xml")),
+        .mockResolvedValueOnce(answer("<svg/>", "image/svg+xml"))
+        .mockResolvedValueOnce(answer("<svg/>", "image/svg+xml"))
+        .mockResolvedValueOnce(answer("%PDF", "application/pdf")),
     }
     const url = await pageImageUrl(api as never, ID)
     expect(url).toMatch(/^blob:/)
     expect(api.rawGet).toHaveBeenCalledWith(`/files/${ID}/inline`, { suppressGlobalError: true })
-    expect(await pageImageUrl(api as never, "22222222-2222-4222-8222-222222222222")).toBeNull()
+    expect(await pageImageUrl(api as never, "22222222-2222-4222-8222-222222222222")).toMatch(
+      /^blob:/,
+    )
+    expect(made.at(-1)?.type).toBe("image/png")
+    expect(made.some((b) => b.type.startsWith("image/svg"))).toBe(false)
+    // An SVG the browser cannot draw stays a card.
+    raster.png = null
+    expect(await pageImageUrl(api as never, "33333333-3333-4333-8333-333333333333")).toBeNull()
+    expect(await pageImageUrl(api as never, "44444444-4444-4444-8444-444444444444")).toBeNull()
   })
 })

@@ -200,3 +200,4 @@ The person who opens the ticket is not told -> apps/api/src/apps/tickets/app.man
 The item leaves the feed once someone replied, snoozed or closed -> apps/api/src/apps/tickets/app.manifest.json:3252
 CLI flag --notify-new-ticket -> apps/api/src/cli/tickets/inbox.ts:26
 A CSAT survey is in the ticket's language, else the org's -> apps/api/src/apps/tickets/admin.ts:1311
+Row shows contact, else first sender name/address; No contact only without a sender -> apps/web/src/modules/tickets/ticket-types.ts (ticketPartyLabel) ; apps/api/src/apps/tickets/search.ts (requester_from_email)

@@ -52,3 +52,4 @@ threads_reply with contactId posts in a contact's discussion, no approval -> app
 Auto-approve policy turns either gate off -> apps/api/src/tests/integration/contacts-write-gate.test.ts:132
 Addresses section in the contact page -> apps/web/src/modules/contacts/ContactDetail.tsx:370
 A contact you add yourself is the organization's; mail or agent contacts are private until shared -> apps/api/src/modules/agent/tools/contact-tools.ts:600 ; apps/api/src/modules/contacts/routes.ts:74
+Activity for everyone who reads the contact, each source under its own read scope -> apps/web/src/modules/contacts/ContactDetail.tsx (ContactDetail) ; apps/api/src/modules/contacts/activity.ts (sourcesFor)

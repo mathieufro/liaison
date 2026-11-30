@@ -8,6 +8,7 @@ import {
   FileQuotaExceededError,
   FileStorageUnavailableError,
   fetchFileBytes,
+  fetchInlineObjectUrl,
   fetchPreviewObjectUrl,
   getDownloadUrl,
   inFlightUploadsFor,
@@ -17,6 +18,13 @@ import {
   resetStorageDeliveryCache,
   uploadFile,
 } from "~/modules/files/file-service"
+
+// The SVG raster needs a real canvas: here an SVG becomes a stand-in PNG.
+const svgRaster = vi.hoisted(() => ({ png: null as Blob | null }))
+vi.mock("~/modules/files/svg-preview", () => ({
+  previewableBlob: async (blob: Blob, type?: string | null) =>
+    (blob.type || type || "").startsWith("image/svg+xml") ? svgRaster.png : blob,
+}))
 
 function mockApi(
   responses: {
@@ -43,6 +51,32 @@ function mockApi(
 }
 
 describe("attachment previews", () => {
+  it("shows an SVG from a PNG drawn of it, never from an object URL of its own bytes", async () => {
+    const png = new Blob(["png"], { type: "image/png" })
+    svgRaster.png = png
+    const made: Blob[] = []
+    vi.stubGlobal("URL", {
+      createObjectURL: (b: Blob) => {
+        made.push(b)
+        return "blob:x"
+      },
+      revokeObjectURL: () => {},
+    })
+    const svg = () =>
+      new Response("<svg onload=alert(1)/>", {
+        status: 200,
+        headers: { "content-type": "image/svg+xml" },
+      })
+    const rawGet = vi.fn(async () => svg())
+    expect(await fetchPreviewObjectUrl({ rawGet } as any, "f-svg")).toBe("blob:x")
+    expect(await fetchInlineObjectUrl({ rawGet } as any, "f-svg")).toBe("blob:x")
+    expect(made).toEqual([png, png])
+    // An SVG the browser cannot draw gives no preview: the caller shows the card.
+    svgRaster.png = null
+    await expect(fetchPreviewObjectUrl({ rawGet } as any, "f-svg")).rejects.toThrow()
+    vi.unstubAllGlobals()
+  })
+
   it("fetches the thumbnail with the global error toast suppressed", async () => {
     // A thumbnail that cannot be served (missing object, storage hiccup) is a
     // silent fallback to the filetype card, so it must never raise the global

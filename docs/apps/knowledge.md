@@ -87,7 +87,7 @@ Agents read and update a folder's page like any other document.
 - To resize an image, select it (or point at it) and click **Small**, **Medium**, **Large** or **Full width** on its top right corner (a third, half or three quarters of the line, or all of it). The width is stored in the text as `![width=50%](...)`, so readers see the same size and the page's markdown keeps it.
 - To add a file without putting it in the text, click **Add a file** under **Attachments**. On a phone, open **Sources** first.
 
-An image shows as the picture. Any other file, an SVG image included, shows as a card with its name and size; click it to download the file. While a file uploads, the text shows **Uploading** and its name. A file that is too large, or that does not fit in your organization's storage, is not added, and Liaison says why.
+An image shows as the picture; an SVG image shows as a picture drawn from it, and its download is still the SVG. Any other file shows as a card with its name and size; click it to download the file. While a file uploads, the text shows **Uploading** and its name. A file that is too large, or that does not fit in your organization's storage, is not added, and Liaison says why.
 
 When you remove an image or a file from the text, the file stays listed under **Attachments**. It is deleted with the document.
 

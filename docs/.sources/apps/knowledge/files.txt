@@ -12,7 +12,7 @@ update keeps images, files and page links exactly -> apps/api/src/apps/knowledge
 Paste or drop an image or a file into the text: it is uploaded where the cursor was -> apps/web/src/modules/editor/RichEditor.tsx (startUploads)
 Image and File in the toolbar pick files -> apps/web/src/modules/editor/EditorToolbar.tsx (FILE_TOOLS)
 Add a file under Attachments, in Sources on a phone -> apps/web/src/modules/knowledge/PageBody.tsx (addControl)
-An image shows as the picture; any other file, SVG included, as a card with name and size -> apps/web/src/modules/editor/file-view.ts (isInlineImage)
+An image shows as the picture (an SVG drawn as a PNG of it); any other file as a card with name and size -> apps/web/src/modules/editor/file-view.ts (isInlineImage) ; apps/web/src/modules/files/svg-preview.ts (rasterizeSvg)
 Click a card to download the file -> apps/web/src/modules/knowledge/page-files.ts (pageFileView)
 While a file uploads the text shows Uploading and its name -> apps/web/src/modules/editor/liaison-file.ts (UploadingFile)
 A file too large or over the storage is not added, with the reason -> apps/web/src/modules/knowledge/page-files.ts (uploadRefusal)

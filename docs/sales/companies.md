@@ -72,7 +72,7 @@ The page says it merges in a few seconds and offers **Undo** until then. A page 
 
 ## The person's own page
 
-Open a person from the company, or from **Contacts**. Their page links to their company and shows its line (its domain or its open deal). Below, **Activity** is the same timeline limited to what involves this person, with the note "Only what involves <name>. Everything at the company is on <company>." A reader without `kernel:companies:read` sees no timeline. For a person without a company, the note is left out.
+Open a person from the company, or from **Contacts**. Their page links to their company and shows its line (its domain or its open deal). Below, **Activity** is the same timeline limited to what involves this person, with the note "Only what involves <name>. Everything at the company is on <company>." Anyone who can read the person sees this timeline; each app adds only what the reader may read there (tickets with tickets access, the company with `kernel:companies:read`). For a person without a company, the note is left out.
 
 **Follow-ups** says what commercial mail to this person rests on:
 

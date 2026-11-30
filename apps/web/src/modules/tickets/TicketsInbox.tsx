@@ -53,7 +53,7 @@ import {
   ticketSlaState,
   ticketViewChips,
 } from "~/modules/tickets/ticket-phone-views"
-import type { Ticket } from "~/modules/tickets/ticket-types"
+import { type Ticket, ticketPartyLabel } from "~/modules/tickets/ticket-types"
 import { ResponsiveList } from "~/ui/ResponsiveList"
 import { SwipeRow } from "~/ui/SwipeRow"
 
@@ -556,7 +556,7 @@ export const TicketsInbox: Component = () => {
                       class="max-w-[16rem] shrink-0 truncate"
                       data-testid={`tickets-row-contact-${t.id}`}
                     >
-                      {t.contact?.name ?? t.contact?.email ?? i18n.t("tickets.noContact")}
+                      {ticketPartyLabel(t) ?? i18n.t("tickets.noContact")}
                     </span>
                     <span class="shrink-0">·</span>
                     <span class="min-w-0 truncate" data-testid={`tickets-row-snippet-${t.id}`}>
@@ -702,7 +702,7 @@ export const TicketsInbox: Component = () => {
                         #{t.handle}
                       </span>
                       <span class="truncate" data-testid={`tickets-card-contact-${t.id}`}>
-                        {t.contact?.name ?? t.contact?.email ?? i18n.t("tickets.noContact")}
+                        {ticketPartyLabel(t) ?? i18n.t("tickets.noContact")}
                       </span>
                       {/* A separator belongs to the item it introduces, and is
                           rendered with it. A standalone one left a dangling

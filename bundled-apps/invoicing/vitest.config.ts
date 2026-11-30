@@ -48,5 +48,8 @@ export default {
     setupFiles: [resolve(toolchain, "@testing-library/jest-dom/dist/vitest.mjs")],
     transformMode: { web: [/\.[jt]sx?$/] },
     testTimeout: 30000,
+    // One Solid runtime for the test file and the components: a test that wraps a view in its
+    // own <Suspense> otherwise gets a second copy and never sees the view resolve.
+    server: { deps: { inline: [/solid-js/, /@solidjs\/testing-library/] } },
   },
 }

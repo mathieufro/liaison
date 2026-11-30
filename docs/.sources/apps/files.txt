@@ -37,3 +37,4 @@ Remove a file: write scope on the item, plus uploader or deleteScope holder wher
 mail_attachment_read -> apps/api/src/modules/agent/tools/kernel-tools.ts:1038
 A data-subject export belongs to no item; only the person who ran it can open it -> apps/api/src/modules/files/rls-builder.ts:49 ; apps/api/src/modules/files/rls-builder.ts:108 ; apps/api/src/modules/export/data-subject-export-tool.ts:739
 A Knowledge document's files take the edit right to add or remove -> apps/api/src/modules/files/service.ts (assertParentWritable)
+An SVG previews as a PNG drawn of it; Download keeps the SVG -> apps/web/src/modules/files/svg-preview.ts (previewableBlob) ; apps/web/src/modules/files/file-service.ts (pictureObjectUrl)
