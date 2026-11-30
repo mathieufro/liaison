@@ -222,7 +222,7 @@
       }
     ]
   },
-  "version": "0.24.16",
+  "version": "0.24.17",
   "iconName": "box",
   "description": "Boxtal shipping integration: carrier quotes, tracking, shipments, customs documents",
   "listing": {
@@ -1101,7 +1101,8 @@
             "fulfilled",
             "pending_approval",
             "failed",
-            "cancelled"
+            "cancelled",
+            "not_required"
           ]
         },
         "fulfillment_error": "string?",

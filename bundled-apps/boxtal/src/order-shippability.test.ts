@@ -13,7 +13,13 @@
 // change makes a refunded or cancelled order shippable again, this fails.
 
 import { describe, expect, it } from "bun:test"
-import { isOrderShippable, unshippableMessage, unshippableReason } from "./order-shippability"
+import {
+  isDigitalOnlyOrder,
+  isOrderShippable,
+  shippabilityFactsFromOrder,
+  unshippableMessage,
+  unshippableReason,
+} from "./order-shippability"
 
 describe("order shippability", () => {
   it("blocks a fully refunded order (the #3320 shape)", () => {
@@ -21,10 +27,54 @@ describe("order shippability", () => {
     expect(isOrderShippable({ financial_status: "REFUNDED" })).toBe(false)
   })
 
-  // Deliberate: a partial refund usually means part of the order is not being
-  // sent. Shipping the whole thing is the expensive mistake.
-  it("blocks a PARTIALLY refunded order", () => {
+  // With no line facts a partial refund stays refused: shipping goods that were paid back is the
+  // expensive mistake.
+  it("blocks a PARTIALLY refunded order whose lines are unknown", () => {
     expect(unshippableReason({ financial_status: "PARTIALLY_REFUNDED" })).toBe("order_refunded")
+  })
+
+  // A refund of one line (a software licence) must not hide a goods line still to ship.
+  it("keeps a PARTIALLY refunded order that still owes an unshipped goods line", () => {
+    const facts = {
+      financial_status: "PARTIALLY_REFUNDED",
+      lines: [
+        { current_quantity: 1, unfulfilled_quantity: 1, requires_shipping: true },
+        { current_quantity: 0, unfulfilled_quantity: 0, requires_shipping: false },
+      ],
+    }
+    expect(unshippableReason(facts)).toBeNull()
+  })
+
+  it("blocks a PARTIALLY refunded order whose goods were all refunded or already shipped", () => {
+    const refundedGoods = {
+      financial_status: "PARTIALLY_REFUNDED",
+      lines: [
+        { current_quantity: 0, unfulfilled_quantity: 0, requires_shipping: true },
+        { current_quantity: 1, unfulfilled_quantity: 1, requires_shipping: false },
+      ],
+    }
+    expect(unshippableReason(refundedGoods)).toBe("order_refunded")
+    const shippedGoods = {
+      financial_status: "PARTIALLY_REFUNDED",
+      lines: [{ current_quantity: 1, unfulfilled_quantity: 0, requires_shipping: true }],
+    }
+    expect(unshippableReason(shippedGoods)).toBe("order_refunded")
+  })
+
+  it("maps a Shopify order hit's camelCase line facts", () => {
+    const facts = shippabilityFactsFromOrder({
+      attributes: {
+        financialStatus: "PARTIALLY_REFUNDED",
+        requiresShipping: true,
+        lineItemsMore: false,
+        lineItems: [
+          { currentQuantity: 1, unfulfilledQuantity: 1, requiresShipping: true },
+          { currentQuantity: 0, unfulfilledQuantity: 0, requiresShipping: false },
+        ],
+      },
+    })
+    expect(isOrderShippable(facts)).toBe(true)
+    expect(isDigitalOnlyOrder(facts)).toBe(false)
   })
 
   it.each(["VOIDED", "EXPIRED"])("blocks financial status %s", (status) => {
@@ -83,5 +133,38 @@ describe("order shippability", () => {
     expect(msg).toContain("Nothing was bought")
     expect(msg).not.toMatch(/[—–]|--/)
     expect(unshippableMessage("order_cancelled", null)).toContain("This order")
+  })
+
+  describe("digital-only orders", () => {
+    it("an order Shopify says needs no shipping is digital only", () => {
+      expect(isDigitalOnlyOrder({ requires_shipping: false })).toBe(true)
+    })
+
+    it("every line digital, all lines read: digital only", () => {
+      expect(
+        isDigitalOnlyOrder({
+          lines: [{ requires_shipping: false }, { requires_shipping: false }],
+          lines_complete: true,
+        }),
+      ).toBe(true)
+    })
+
+    it("a mixed order is not digital only", () => {
+      expect(
+        isDigitalOnlyOrder({
+          requires_shipping: true,
+          lines: [{ requires_shipping: true }, { requires_shipping: false }],
+        }),
+      ).toBe(false)
+    })
+
+    it("unknown or partly read lines are never digital only", () => {
+      expect(isDigitalOnlyOrder(null)).toBe(false)
+      expect(isDigitalOnlyOrder({})).toBe(false)
+      expect(isDigitalOnlyOrder({ lines: [{ requires_shipping: null }] })).toBe(false)
+      expect(
+        isDigitalOnlyOrder({ lines: [{ requires_shipping: false }], lines_complete: false }),
+      ).toBe(false)
+    })
   })
 })

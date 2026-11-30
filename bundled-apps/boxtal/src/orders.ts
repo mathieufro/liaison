@@ -23,7 +23,12 @@
 import type { BoxtalToolCtx } from "./ctx"
 import type { PrepCategory } from "./customs"
 import { currencyExponent } from "./money"
-import { isOrderShippable, type OrderShippabilityFacts } from "./order-shippability"
+import {
+  isDigitalOnlyOrder,
+  isOrderShippable,
+  type OrderShippabilityFacts,
+  shippabilityFactsFromOrder,
+} from "./order-shippability"
 import {
   effectiveStatus,
   isExcluded,
@@ -228,10 +233,20 @@ interface ShopifyOrderHit {
       phone?: string | null
       defaultAddress?: Record<string, string | null> | null
     } | null
+    /** Shopify's order-level flag: false when no line requires shipping. */
+    requiresShipping?: boolean | null
+    /** True when the hit holds only the order's first lines. */
+    lineItemsMore?: boolean | null
     lineItems?: Array<{
       sku?: string | null
       title?: string | null
       quantity?: number | null
+      /** Units still on the order (refunded-and-removed units excluded). */
+      currentQuantity?: number | null
+      /** Units not fulfilled yet. */
+      unfulfilledQuantity?: number | null
+      /** false for a digital good. */
+      requiresShipping?: boolean | null
     }> | null
   } | null
   // orders_get adds these at the top level.
@@ -255,11 +270,17 @@ interface ShopifyOrderHit {
  * orders back on the worklist. That is the exact bug order-shippability.ts exists to prevent.
  */
 export function shippabilityFactsFromHit(hit: ShopifyOrderHit): OrderShippabilityFacts {
-  const a = hit.attributes ?? {}
-  return {
-    financial_status: a.financialStatus ?? null,
-    cancelled_at: a.cancelledAt ?? null,
-  }
+  return shippabilityFactsFromOrder(hit)
+}
+
+/**
+ * Whether a Shopify order belongs on the prep worklist: it may still be shipped (not cancelled, not
+ * refunded beyond its goods) and it holds physical goods. An order of digital goods only (software,
+ * a gift card) has nothing to pack; a mixed order stays.
+ */
+export function isWorklistOrder(hit: ShopifyOrderHit): boolean {
+  const facts = shippabilityFactsFromHit(hit)
+  return isOrderShippable(facts) && !isDigitalOnlyOrder(facts)
 }
 
 function customerName(hit: ShopifyOrderHit): string {
@@ -791,7 +812,7 @@ export async function openOrdersScan(
         if (own !== id) canonical.set(id, own)
         // Every filter the list read applies, applies here too, or a scoped read and a list read
         // disagree: an order refunded or cancelled since the last list read leaves the queue.
-        if (isOrderShippable(shippabilityFactsFromHit(d.hit))) hitsByOrderId.set(own, d.hit)
+        if (isWorklistOrder(d.hit)) hitsByOrderId.set(own, d.hit)
         else gone.add(id)
         return
       }
@@ -845,7 +866,7 @@ export async function openOrdersScan(
       lastSyncError = search.error
       const live: Array<[string, ShopifyOrderHit]> = []
       for (const hit of search.hits) {
-        if (!isOrderShippable(shippabilityFactsFromHit(hit))) continue
+        if (!isWorklistOrder(hit)) continue
         const id = numericOrderId(hit.id)
         if (!id) continue
         live.push([id, hit])

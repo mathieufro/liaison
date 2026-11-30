@@ -177,6 +177,37 @@ describe("summarizeCreateShipment — outbound vs return, address completeness",
     expect(joined).toMatch(/Customs declaration required \(export route\)/)
   })
 
+  // A partial batch ships only its own lines: the card listed the whole invoice instead.
+  it("a partial shipment's Contents lists the batch's lines and quantities, not the whole invoice", async () => {
+    const s = await summarizeCreateShipment(
+      {
+        draft_id: "doc-43",
+        offer_code: "FEDX-FedexRegionalEconomy",
+        lines: [
+          { line_id: "l-et2", quantity: 4 },
+          { line_id: "l-hc", quantity: 2 },
+        ],
+      },
+      undefined,
+      {
+        context: {
+          draft_id: "doc-43",
+          lineSummaries: [
+            { line_id: "l-et2", label: "ET2", line_kind: "goods", quantity: 10 },
+            { line_id: "l-mp", label: "MP", line_kind: "goods", quantity: 12 },
+            { line_id: "l-hc", label: "HC", line_kind: "goods", quantity: 12 },
+            { line_id: "l-shi", label: "SHI", line_kind: "shipping", quantity: 1 },
+          ],
+        },
+      },
+    )
+    const joined = s.lines.join("\n")
+    expect(joined).toMatch(/Contents \(this shipment\): 4x ET2, 2x HC/)
+    expect(joined).not.toMatch(/MP/)
+    expect(joined).not.toMatch(/SHI/)
+    expect(joined).not.toMatch(/10x ET2/)
+  })
+
   it("renders the rich card: From, To with phone, Contents, parcel dims, customs totals, invoice link", async () => {
     const s = await summarizeCreateShipment(
       {

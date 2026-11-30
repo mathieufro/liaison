@@ -11,7 +11,8 @@
 
 import { CardTable, type CardTableColumn } from "@liaison/app-ui/card-table"
 import { app } from "@liaison/host"
-import { type Component, Show } from "solid-js"
+import { type Component, createSignal, Show } from "solid-js"
+import { loadFileInto, openPreparingTab } from "./file-open"
 import {
   Badge,
   Button,
@@ -63,6 +64,38 @@ async function fetchReturns(): Promise<ReturnRow[]> {
 export const Returns: Component = () => {
   const [rows] = app.createResource(fetchReturns)
   const list = () => rows() ?? []
+  // Why a row's label could not be opened, per row id.
+  const [labelError, setLabelError] = createSignal<Record<string, string>>({})
+  // The return label opens the way every Boxtal label does: print_pack's upright label file, shown
+  // by the host when the screen is framed, else in a tab opened inside the click.
+  const downloadLabel = (row: ReturnRow): void => {
+    setLabelError((m) => ({ ...m, [row.id]: "" }))
+    const win = openPreparingTab()
+    void (async () => {
+      try {
+        const res = await app.invokeTool<{
+          label?: { file_id: string } | null
+          label_error?: string
+          error?: { message?: string }
+        }>("print_pack", { shipment_id: row.id })
+        if (res?.label?.file_id) {
+          await loadFileInto(res.label.file_id, win, "return-label")
+          return
+        }
+        win?.close()
+        setLabelError((m) => ({
+          ...m,
+          [row.id]: res?.label_error ?? res?.error?.message ?? "The label is not available yet.",
+        }))
+      } catch (err) {
+        win?.close()
+        setLabelError((m) => ({
+          ...m,
+          [row.id]: err instanceof Error ? err.message : String(err),
+        }))
+      }
+    })()
+  }
 
   return (
     <div class="flex h-full min-h-0 flex-col" data-testid="boxtal-returns">
@@ -163,14 +196,25 @@ export const Returns: Component = () => {
               </Badge>
             }
           >
-            <Button
-              variant="ghost"
-              testid={`boxtal-return-label-${row.id}`}
-              class="px-2 py-1"
-              title="Download return label"
-            >
-              Download label
-            </Button>
+            <span class="flex flex-col items-start gap-0.5">
+              <Button
+                variant="ghost"
+                testid={`boxtal-return-label-${row.id}`}
+                class="px-2 py-1"
+                title="Download return label"
+                onClick={() => downloadLabel(row)}
+              >
+                Download label
+              </Button>
+              <Show when={labelError()[row.id]}>
+                <span
+                  class="text-[11px] text-error"
+                  data-testid={`boxtal-return-label-error-${row.id}`}
+                >
+                  {labelError()[row.id]}
+                </span>
+              </Show>
+            </span>
           </Show>
         ),
       },

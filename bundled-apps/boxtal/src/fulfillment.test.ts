@@ -162,22 +162,54 @@ describe("ready_set_packed: ticking fulfils the Shopify order", () => {
     expect(r.fulfillment_state).toBe("fulfilled")
   })
 
+  it("an order with nothing open to fulfil (an after-sales parcel) packs without a fulfillment", async () => {
+    const { ctx, row, calls } = makeCtx({
+      create: {
+        status: "error",
+        error: {
+          code: "NO_FULFILLABLE_ITEMS",
+          message:
+            "Order has no OPEN fulfillment orders to fulfill (already fulfilled, cancelled, or not found).",
+        },
+      },
+    })
+    const res = await readySetPacked(ctx, { shipment_id: S1, packed: true })
+    expect(res.error).toBeUndefined()
+    expect(res.packed).toBe(true)
+    expect(res.fulfillment_state).toBe("not_required")
+    expect(res.fulfillment_error).toBeNull()
+    expect(res.notice).toContain("without a Shopify fulfillment")
+    expect(res.tracking_number).toBe("TRK1")
+    expect(row().packed_at).toBe(res.packed_at)
+    expect(row().fulfillment_state).toBe("not_required")
+    expect(calls.filter((c) => c.target === "shopify:fulfillments_create")).toHaveLength(1)
+    // Packed, not red, and out of the needs-attention sweep.
+    const r = (await readyList(ctx)).rows.find((x) => x.id === S1)!
+    expect(r.packed).toBe(true)
+    expect(r.fulfillment_error ?? null).toBeNull()
+    expect((await stuckList(ctx)).rows.map((x) => x.family)).not.toContain("fulfillment_failed")
+  })
+
   it("a failed fulfillment refuses the tick and puts the reason on the row", async () => {
     const { ctx, row } = makeCtx({
       create: {
         status: "error",
-        error: { code: "NO_FULFILLABLE_ITEMS", message: "Order has no OPEN fulfillment orders" },
+        error: {
+          code: "NO_FULFILLABLE_ITEMS",
+          message:
+            "Nothing to fulfill as requested on #1001: line SKU-A asks for 2 but only 1 remains to fulfill.",
+        },
       },
     })
     const res = await readySetPacked(ctx, { shipment_id: S1, packed: true })
-    expect(res.error?.message).toContain("Order has no OPEN fulfillment orders")
+    expect(res.error?.message).toContain("only 1 remains to fulfill")
     // Shopify refused it for the order's state: a 409 refusal, not an upstream fault (502).
     expect(res.error?.code).toBe("shopify_refused")
     expect(res.packed).toBe(false)
     expect(row().packed_at ?? null).toBeNull()
     expect(row().fulfillment_state).toBe("failed")
     const r = (await readyList(ctx)).rows.find((x) => x.id === S1)!
-    expect(r.fulfillment_error).toContain("Order has no OPEN fulfillment orders")
+    expect(r.fulfillment_error).toContain("only 1 remains to fulfill")
     // And the needs-attention sweep sees it.
     expect((await stuckList(ctx)).rows.map((x) => x.family)).toContain("fulfillment_failed")
   })

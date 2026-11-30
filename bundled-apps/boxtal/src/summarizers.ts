@@ -69,7 +69,13 @@ interface DraftContext {
     unitValue?: { value?: number; currency?: string } | null
     tariffNumber?: string | null
   }>
-  lineSummaries?: Array<{ label?: string; line_kind?: string; quantity?: number }>
+  lineSummaries?: Array<{
+    label?: string
+    line_kind?: string
+    quantity?: number
+    /** The invoice line id: maps a partial batch's `lines` onto their labels. */
+    line_id?: string
+  }>
   /** The source invoice's issue date (YYYY-MM-DD) — see shipment.ts ShipmentDraft.invoice_issued_at. */
   invoice_issued_at?: string | null
   /** The anchor document's number and the store order name (shipment.ts ShipmentDraft). */
@@ -320,8 +326,25 @@ export function summarizeCreateShipment(
     )
   }
 
-  // CONTENTS — compact goods summary from the draft's line summaries ("1x ET2, 1x MP").
-  if (draft && isArr(draft.lineSummaries)) {
+  // CONTENTS — compact goods summary ("1x ET2, 1x MP"). A PARTIAL batch (the call's `lines`)
+  // ships only those lines and quantities, so the card lists the batch, never the whole invoice.
+  const batch = isArr(p.lines)
+    ? p.lines.filter(
+        (l): l is { line_id: unknown; quantity: unknown } =>
+          isRec(l) && str(l.line_id) != null && typeof l.quantity === "number" && l.quantity > 0,
+      )
+    : []
+  if (batch.length > 0) {
+    const summaries = draft && isArr(draft.lineSummaries) ? draft.lineSummaries : []
+    const goods = batch
+      .map((b) => {
+        const s = summaries.find((l) => isRec(l) && str(l.line_id) === str(b.line_id))
+        return { s, quantity: b.quantity as number }
+      })
+      .filter(({ s }) => !s || (str(s.line_kind) ?? "goods") === "goods")
+      .map(({ s, quantity }) => `${quantity}x ${str(s?.label) ?? "?"}`)
+    if (goods.length > 0) lines.push(`Contents (this shipment): ${goods.join(", ")}`)
+  } else if (draft && isArr(draft.lineSummaries)) {
     const goods = draft.lineSummaries
       .filter((l) => isRec(l) && (str(l.line_kind) ?? "goods") === "goods")
       .map((l) => `${typeof l.quantity === "number" ? l.quantity : "?"}x ${str(l.label) ?? "?"}`)

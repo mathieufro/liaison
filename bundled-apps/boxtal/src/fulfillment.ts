@@ -69,6 +69,9 @@ export type FulfillOutcome =
       tracking_number: string
       already: boolean
     }
+  /** Shopify has nothing open to fulfil on the order (an after-sales or replacement parcel on an
+   *  order fulfilled, closed or cancelled long ago): the parcel ships without a fulfillment. */
+  | { status: "not_required"; tracking_number: string; message: string }
   | { status: "pending_approval"; message: string }
   | { status: "error"; code: string; message: string }
 
@@ -208,6 +211,27 @@ function shopifyFailureCode(env: CrossAppEnvelope): "shopify_refused" | "shopify
   return "shopify_error"
 }
 
+/**
+ * Shopify found NO open fulfillment order on the whole order: everything on it was fulfilled,
+ * closed or cancelled before this parcel. That is the normal case of an after-sales parcel (a
+ * repair return, a replacement part) anchored on an old order: there is nothing to fulfil, and the
+ * parcel still ships. Distinct from a partial batch asking for lines or quantities the order's
+ * open fulfillment orders do not have, which is a mismatch the operator resolves.
+ */
+const NO_OPEN_FULFILLMENT_ORDER = /no open fulfillment orders?/i
+
+function nothingOpenToFulfil(env: CrossAppEnvelope): boolean {
+  const error = (env as { error?: { code?: unknown; message?: unknown } }).error
+  return (
+    error?.code === "NO_FULFILLABLE_ITEMS" &&
+    typeof error.message === "string" &&
+    NO_OPEN_FULFILLMENT_ORDER.test(error.message)
+  )
+}
+
+export const NOT_REQUIRED_MESSAGE =
+  "Nothing is open to fulfil on this Shopify order (fulfilled, closed or cancelled before this parcel, e.g. an after-sales or replacement parcel): marked shipped without a Shopify fulfillment. The tracking number stays on this parcel."
+
 function fulfillmentIdFromResult(result: unknown): string | null {
   const r = result as { fulfillment?: { id?: unknown }; id?: unknown } | null
   const id = r?.fulfillment?.id ?? r?.id
@@ -316,6 +340,17 @@ export async function fulfillShipment(
         fulfillment_approval_id: env.approval_id ?? null,
       })
       return { status: "pending_approval", message: PENDING_MESSAGE }
+    }
+    if (env.status !== "completed" && nothingOpenToFulfil(env)) {
+      await ctx.db.update("shipment", String(row.id), {
+        fulfillment_synced: false,
+        fulfillment_state: "not_required",
+        fulfillment_error: null,
+        fulfillment_approval_id: null,
+        // The number read off the label is kept on the parcel: it is the only place it lives.
+        ...(row.tracking_number ? {} : { tracking_number: tracking, tracking_from_label: true }),
+      })
+      return { status: "not_required", tracking_number: tracking, message: NOT_REQUIRED_MESSAGE }
     }
     if (env.status !== "completed") {
       return recordFailure(

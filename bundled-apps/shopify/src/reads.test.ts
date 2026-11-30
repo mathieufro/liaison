@@ -848,6 +848,7 @@ describe("orders_search", () => {
         title: "Black Friday Studio Bundle",
         quantity: 1,
         currentQuantity: null,
+        unfulfilledQuantity: null,
         requiresShipping: null,
       },
       {
@@ -855,6 +856,7 @@ describe("orders_search", () => {
         title: "Windscreen Pack",
         quantity: 2,
         currentQuantity: null,
+        unfulfilledQuantity: null,
         requiresShipping: null,
       },
     ])
@@ -1785,6 +1787,7 @@ describe("orders_search line items for the orders list", () => {
     expect(calls[0]!.body).toContain("requiresShipping")
     expect(out.results[0]!.attributes.tags).toEqual(["wholesale"])
     expect(calls[0]!.body).toContain("currentQuantity")
+    expect(calls[0]!.body).toContain("unfulfilledQuantity")
     expect(calls[0]!.body).toContain("currentSubtotalLineItemsQuantity")
     expect(calls[0]!.body).toMatch(/lineItems\(first: 10\) \{ pageInfo \{ hasNextPage \}/)
     expect(out.results[0]!.attributes).toMatchObject({
@@ -1793,9 +1796,30 @@ describe("orders_search line items for the orders list", () => {
       itemsQuantity: 14,
     })
     expect(out.results[0]!.attributes.lineItems).toEqual([
-      { sku: "DEV-2", title: "Device 2", quantity: 2, currentQuantity: 1, requiresShipping: true },
-      { sku: "LIC", title: "Licence", quantity: 1, currentQuantity: null, requiresShipping: false },
-      { sku: null, title: "Old line", quantity: 2, currentQuantity: null, requiresShipping: null },
+      {
+        sku: "DEV-2",
+        title: "Device 2",
+        quantity: 2,
+        currentQuantity: 1,
+        unfulfilledQuantity: null,
+        requiresShipping: true,
+      },
+      {
+        sku: "LIC",
+        title: "Licence",
+        quantity: 1,
+        currentQuantity: null,
+        unfulfilledQuantity: null,
+        requiresShipping: false,
+      },
+      {
+        sku: null,
+        title: "Old line",
+        quantity: 2,
+        currentQuantity: null,
+        unfulfilledQuantity: null,
+        requiresShipping: null,
+      },
     ])
   })
 })
@@ -3804,6 +3828,10 @@ describe("orders_get / fulfillments_get carry the B2B verdict the fulfilment car
     expect(out.b2bOrder).toEqual({ b2b: true, reason: "b2b_sku_suffix" })
     expect((JSON.parse(calls[0]!.body) as { query: string }).query).toMatch(
       /node \{ id title quantity sku /,
+    )
+    // The line facts a shipping worklist decides on (refunded, shipped, digital) ride along too.
+    expect((JSON.parse(calls[0]!.body) as { query: string }).query).toMatch(
+      /currentQuantity unfulfilledQuantity requiresShipping/,
     )
   })
 

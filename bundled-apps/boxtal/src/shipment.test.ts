@@ -1631,6 +1631,59 @@ describe("createShipment refuses a refunded or cancelled order", () => {
     )
   })
 
+  // A partial refund is decided per line, read live: goods still owed may ship.
+  function ctxPartiallyRefunded(goodsLeft: number) {
+    const executeTool = async (target: string, _args: unknown) => {
+      if (target === "shopify:orders_get") {
+        return {
+          status: "completed",
+          result: {
+            name: "#3320",
+            attributes: {
+              financialStatus: "PARTIALLY_REFUNDED",
+              cancelledAt: null,
+              lineItems: [
+                {
+                  currentQuantity: goodsLeft,
+                  unfulfilledQuantity: goodsLeft,
+                  requiresShipping: true,
+                },
+                { currentQuantity: 0, unfulfilledQuantity: 0, requiresShipping: false },
+              ],
+            },
+          },
+        }
+      }
+      if (target === "invoicing:documents_search") {
+        return { status: "completed", result: [INVOICE] }
+      }
+      return { status: "completed", result: INVOICE }
+    }
+    const made = makeCtx({ executeTool })
+    made.ctx.db.insert("prep_meta", {
+      document_ref: "doc-1",
+      order_name: "#3320",
+      shopify_order_id: "13004464685387",
+      financial_status: "PARTIALLY_REFUNDED",
+    })
+    return made
+  }
+
+  it("does NOT refuse a partially refunded order that still owes goods", async () => {
+    const { ctx } = ctxPartiallyRefunded(1)
+    const res = await createShipment(ctx, CREATE_INPUT)
+    expect((res as { error?: { code?: string } }).error?.code).not.toBe("order_refunded")
+  })
+
+  it("refuses a partially refunded order whose goods were refunded", async () => {
+    const { ctx, fetchCalls } = ctxPartiallyRefunded(0)
+    const res = await createShipment(ctx, CREATE_INPUT)
+    expect((res as { error?: { code?: string } }).error?.code).toBe("order_refunded")
+    expect(fetchCalls.some((c) => c.url.endsWith("/shipping-order") && c.method === "POST")).toBe(
+      false,
+    )
+  })
+
   // Control: the guard must not block ordinary shipping.
   it("does NOT refuse a normal paid order", async () => {
     const { ctx } = ctxWithOrderState({ financial_status: "PAID" })

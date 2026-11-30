@@ -44,7 +44,7 @@ Orders are prepared and shipped from one page, the **Shipping worklist**: the **
 
 The worklist refreshes in the background (when you come back to it, once a minute, after a reconnection). Rows update in place: nothing blanks and the page keeps its scroll.
 
-**To prepare** has one row per open, unfulfilled Shopify order. A row leaves the queue when Shopify reports the order fulfilled or when you exclude it.
+**To prepare** has one row per open, unfulfilled Shopify order with physical goods. An order of digital goods only (software, a gift card) is not listed; an order with both is. A cancelled or refunded order is not listed either, except a partly refunded order that still has goods to ship: it stays until they ship. A row leaves the queue when Shopify reports the order fulfilled or when you exclude it.
 
 1. Open **Boxtal**, click **Shipping worklist** in the sidebar and pick **To prepare**.
 2. Click **Pull orders** to fetch new orders and refresh quotes. **Refresh stale** re-quotes only the rows whose estimate is out of date.
@@ -89,7 +89,7 @@ A bought label is a row of the worklist (filter **Ready to ship** to see only th
 
 1. Click **Print pack** on a row. The label and the invoice print as two separate jobs. **Label** and **Invoice** open each one alone. An issued invoice whose PDF was never rendered is rendered then. A draft invoice is not printed: issue it in Invoicing first. If the render fails, open the invoice and use its retry action, then print again.
 2. Select several rows and click **Print N packs** to get every label in one PDF and every invoice in another. A shipment of several parcels prints one label per parcel, all in its label PDF.
-3. Tick the row as packed when the parcel is boxed. This fulfils the Shopify order with the tracking number and its carrier. Whether Shopify emails the customer is the Shopify app's **Shipping emails** setting (see [Shopify](store.md)).
+3. Tick the row as packed when the parcel is boxed. This fulfils the Shopify order with the tracking number and its carrier. Whether Shopify emails the customer is the Shopify app's **Shipping emails** setting (see [Shopify](store.md)). When the Shopify order has nothing left to fulfil (an after-sales or replacement parcel on an order that was fulfilled, closed or cancelled before), the row is ticked packed without a Shopify fulfillment and says so; the tracking number stays on the parcel.
 
 The **Country** column, its **Country** sort and the **All countries** filter are the worklist's own, so they cover the bought labels too. **Select all** above the table selects the bought labels on screen.
 

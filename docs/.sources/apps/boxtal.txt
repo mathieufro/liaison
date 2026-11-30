@@ -211,3 +211,9 @@ partially shipped order counts only remaining lines -> bundled-apps/boxtal/src/d
 rows in the org's code rank order -> bundled-apps/boxtal/src/to-ship-by-product.ts:73
 to_ship_by_product read only, boxtal:shipments:read -> bundled-apps/boxtal/app.manifest.json:2423
 lookup column source / rowsPath / match field / value -> apps/api/src/modules/dashboards/tables/columns.ts:85
+To prepare lists only orders with physical goods; digital-only orders are not listed -> bundled-apps/boxtal/src/orders.ts:281
+digital-only test (order requiresShipping false, or every line digital) -> bundled-apps/boxtal/src/order-shippability.ts:117
+partly refunded order with unshipped goods still listed -> bundled-apps/boxtal/src/order-shippability.ts:146
+nothing open to fulfil: packed without a Shopify fulfillment, notice -> bundled-apps/boxtal/src/packed.ts:184
+tracking number kept on the parcel -> bundled-apps/boxtal/src/fulfillment.ts:351
+Download return label opens the label -> bundled-apps/boxtal/src/ui/Returns.tsx:71

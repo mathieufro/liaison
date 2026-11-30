@@ -270,6 +270,8 @@ async function maybeAutoFulfill(ctx: WebhookCtx, boxtalOrderId: string): Promise
     if (!shipment) return
     if (shipment.fulfillment_synced) return
     if (shipment.fulfillment_state === "cancelled") return
+    // Shopify had nothing open to fulfil on the order (an after-sales parcel): nothing to retry.
+    if (shipment.fulfillment_state === "not_required") return
     // The automatic trigger is the CARRIER's tracking number. A number only read off the label
     // means the parcel may not even be packed yet, and fulfilling marks the order shipped on
     // Shopify, which may email the customer with the tracking (the shopify app's shipping email

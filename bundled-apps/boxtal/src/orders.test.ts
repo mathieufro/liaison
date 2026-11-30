@@ -35,6 +35,9 @@ interface OrderFixture {
   createdAt?: string
   tags?: string[]
   note?: string | null
+  /** Shopify's order-level requiresShipping (undefined: absent from the hit). */
+  requiresShipping?: boolean
+  lineItems?: Array<Record<string, unknown>>
 }
 
 function hitFor(o: OrderFixture): Record<string, unknown> {
@@ -56,7 +59,8 @@ function hitFor(o: OrderFixture): Record<string, unknown> {
       shippingCity: "Paris",
       shippingZip: "75002",
       customer: { displayName: o.customer ?? "Customer", email: o.email ?? "buyer@example.com" },
-      lineItems: [],
+      ...(o.requiresShipping !== undefined ? { requiresShipping: o.requiresShipping } : {}),
+      lineItems: o.lineItems ?? [],
     },
   }
 }
@@ -193,6 +197,72 @@ describe("the worklist query", () => {
       "so:5003",
       "so:5004",
     ])
+  })
+})
+
+describe("which orders the worklist keeps", () => {
+  const goods = (n: number, shipped = 0) => ({
+    sku: "GOODS",
+    title: "Instrument",
+    quantity: n,
+    currentQuantity: n,
+    unfulfilledQuantity: n - shipped,
+    requiresShipping: true,
+  })
+  const software = (current: number) => ({
+    sku: "SOFT",
+    title: "Sound pack",
+    quantity: 1,
+    currentQuantity: current,
+    unfulfilledQuantity: current,
+    requiresShipping: false,
+  })
+
+  // A refund of the software line must not hide the goods line still to ship.
+  it("keeps a partially refunded order whose goods line has not shipped", async () => {
+    const { ctx } = makeCtx({
+      orders: [
+        {
+          order_id: "5101",
+          financialStatus: "PARTIALLY_REFUNDED",
+          requiresShipping: true,
+          lineItems: [goods(1), software(0)],
+        },
+      ],
+    })
+    const scan = await openOrdersScan(ctx)
+    expect(scan.candidates.map((c) => c.order_key)).toEqual(["so:5101"])
+    // The row-scoped re-read (orders_get) agrees.
+    const scoped = await openOrdersScan(ctx, { order_keys: ["so:5101"] })
+    expect(scoped.candidates.map((c) => c.order_key)).toEqual(["so:5101"])
+  })
+
+  it("drops a partially refunded order whose goods were refunded", async () => {
+    const { ctx } = makeCtx({
+      orders: [
+        {
+          order_id: "5102",
+          financialStatus: "PARTIALLY_REFUNDED",
+          lineItems: [{ ...goods(1), currentQuantity: 0, unfulfilledQuantity: 0 }, software(1)],
+        },
+      ],
+    })
+    expect((await openOrdersScan(ctx)).candidates).toHaveLength(0)
+  })
+
+  it("drops a digital-only order and keeps a mixed one", async () => {
+    const { ctx } = makeCtx({
+      orders: [
+        { order_id: "5201", requiresShipping: false, lineItems: [software(1)] },
+        { order_id: "5202", requiresShipping: true, lineItems: [goods(1), software(1)] },
+        // No order-level flag: every line digital decides.
+        { order_id: "5203", lineItems: [software(1), software(1)] },
+      ],
+    })
+    const scan = await openOrdersScan(ctx)
+    expect(scan.candidates.map((c) => c.order_key)).toEqual(["so:5202"])
+    const scoped = await openOrdersScan(ctx, { order_keys: ["so:5201"] })
+    expect(scoped.candidates).toHaveLength(0)
   })
 })
 

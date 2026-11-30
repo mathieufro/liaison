@@ -601,7 +601,7 @@ describe("auto-fulfillment on shipment CONFIRMED / first tracking number", () =>
       shipment: { tracking_number: "TRK1" },
       fulfillResult: {
         status: "error",
-        error: { code: "NO_FULFILLABLE_ITEMS", message: "Order has no OPEN fulfillment orders" },
+        error: { code: "tool_error", message: "Shopify HTTP 500" },
       },
     })
     await documentCreatedHandler({ eventType: "DOCUMENT_CREATED", orderId: "ord-1" }, ctx, {
@@ -609,7 +609,36 @@ describe("auto-fulfillment on shipment CONFIRMED / first tracking number", () =>
     })
     const row = db.__all("shipment").find((s) => s.boxtal_order_id === "ord-1")!
     expect(row.fulfillment_state).toBe("failed")
-    expect(String(row.fulfillment_error)).toContain("Order has no OPEN fulfillment orders")
+    expect(String(row.fulfillment_error)).toContain("Shopify HTTP 500")
+  })
+
+  // An after-sales parcel on an order with nothing open: not a failure, and nothing to retry.
+  it("an order with nothing open to fulfil is recorded as not required, never as failed", async () => {
+    const { ctx, db } = makeAutoFulfillCtx({
+      shipment: { tracking_number: "TRK1" },
+      fulfillResult: {
+        status: "error",
+        error: { code: "NO_FULFILLABLE_ITEMS", message: "Order has no OPEN fulfillment orders" },
+      },
+    })
+    await documentCreatedHandler({ eventType: "DOCUMENT_CREATED", orderId: "ord-1" }, ctx, {
+      "x-bxt-delivery-id": "del-none-open",
+    })
+    const row = db.__all("shipment").find((s) => s.boxtal_order_id === "ord-1")!
+    expect(row.fulfillment_state).toBe("not_required")
+    expect(row.fulfillment_error ?? null).toBeNull()
+  })
+
+  it("a not-required row is not retried by a later carrier event", async () => {
+    const calls: Array<{ target: string; args: unknown }> = []
+    const { ctx } = makeAutoFulfillCtx({
+      shipment: { tracking_number: "TRK1", fulfillment_state: "not_required" },
+      executeToolCalls: calls,
+    })
+    await documentCreatedHandler({ eventType: "DOCUMENT_CREATED", orderId: "ord-1" }, ctx, {
+      "x-bxt-delivery-id": "del-nr-2",
+    })
+    expect(calls.some((c) => c.target === "shopify:fulfillments_create")).toBe(false)
   })
 
   it("an operator-cancelled fulfillment is not redone by a later carrier event", async () => {

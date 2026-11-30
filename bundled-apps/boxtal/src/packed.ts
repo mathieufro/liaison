@@ -181,6 +181,13 @@ export async function readySetPacked(
     }
     const outcome = await fulfillShipment(ctx, row)
     const fresh = (await loadRow(ctx, id)) ?? row
+    if (outcome.status === "not_required") {
+      // Nothing open on the Shopify order (an after-sales parcel on an old order): the parcel is
+      // packed and ships with its tracking number, without a Shopify fulfillment.
+      const packedAt = new Date().toISOString()
+      await ctx.db.update("shipment", id, { packed_at: packedAt })
+      return view({ ...fresh, packed_at: packedAt }, { notice: outcome.message })
+    }
     if (outcome.status !== "fulfilled") {
       // The tick does not land: the row stays unpacked, with the reason on it.
       return view(fresh, {

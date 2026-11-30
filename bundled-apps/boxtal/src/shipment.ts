@@ -66,7 +66,13 @@ import {
 import { type BoxtalFacade, getClientOrError } from "./lib/get-client"
 import { finalizeCreated, isLiveShipment, markUncertain, reserveCreate } from "./link-store"
 import { grossOfExcludedTax } from "./money"
-import { type UnshippableReason, unshippableMessage, unshippableReason } from "./order-shippability"
+import {
+  type ShopifyOrderShippabilitySource,
+  shippabilityFactsFromOrder,
+  type UnshippableReason,
+  unshippableMessage,
+  unshippableReason,
+} from "./order-shippability"
 import { numericOrderId, orderKeyForShopifyOrder } from "./order-state"
 import {
   type CachedShipTo,
@@ -2379,11 +2385,17 @@ async function resolveOrderUnshippable(
       cancelled_at?: string | null
     }>
     const meta = metaRows[0] ?? null
-    const cached = unshippableReason(meta)
-    if (cached) return { reason: cached, orderName: meta?.order_name ?? null }
+    // A PARTIAL refund is decided per line (goods still owed may ship), and the cache holds no
+    // lines: it is read live below.
+    const partiallyRefunded =
+      meta?.financial_status?.trim().toUpperCase() === "PARTIALLY_REFUNDED" && !meta?.cancelled_at
+    if (!partiallyRefunded) {
+      const cached = unshippableReason(meta)
+      if (cached) return { reason: cached, orderName: meta?.order_name ?? null }
 
-    // Cached facts present and clean -> trust them (they are refreshed on sync).
-    if (meta?.financial_status || meta?.cancelled_at) return null
+      // Cached facts present and clean -> trust them (they are refreshed on sync).
+      if (meta?.financial_status || meta?.cancelled_at) return null
+    }
 
     // No facts cached: resolve the order id and read it live.
     let orderId = meta?.shopify_order_id ?? null
@@ -2398,14 +2410,8 @@ async function resolveOrderUnshippable(
 
     const env = await ctx.executeTool("shopify:orders_get", { id: toShopifyOrderGid(orderId) })
     if (env.status !== "completed" || env.result == null) return null
-    const order = env.result as {
-      name?: string | null
-      attributes?: { financialStatus?: string | null; cancelledAt?: string | null } | null
-    }
-    const live = unshippableReason({
-      financial_status: order.attributes?.financialStatus ?? null,
-      cancelled_at: order.attributes?.cancelledAt ?? null,
-    })
+    const order = env.result as ShopifyOrderShippabilitySource & { name?: string | null }
+    const live = unshippableReason(shippabilityFactsFromOrder(order))
     return live ? { reason: live, orderName: order.name ?? meta?.order_name ?? null } : null
   } catch {
     return null

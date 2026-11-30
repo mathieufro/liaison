@@ -176,6 +176,7 @@ interface OrderNode {
         title?: string | null
         quantity?: number | null
         currentQuantity?: number | null
+        unfulfilledQuantity?: number | null
         requiresShipping?: boolean | null
         variant?: { sku?: string | null } | null
       }
@@ -406,6 +407,9 @@ function normalizeOrder(node: OrderNode): NormalizedHit {
         // What is still on the order (removed or refunded-and-removed items excluded).
         currentQuantity:
           typeof li.node.currentQuantity === "number" ? li.node.currentQuantity : null,
+        // What is still to ship on the line (a shipping worklist tells owed goods from shipped).
+        unfulfilledQuantity:
+          typeof li.node.unfulfilledQuantity === "number" ? li.node.unfulfilledQuantity : null,
         // false = a digital good (software, gift card): the orders list's
         // "Has items to ship" filter hides an order whose every line is false.
         requiresShipping:
@@ -431,7 +435,7 @@ const ORDERS_SEARCH_QUERY = `
         shippingLine { discountedPriceSet { presentmentMoney { amount currencyCode } } }
         customer { id email firstName lastName taxExempt defaultAddress { address1 city zip country countryCode } }
         requiresShipping currentSubtotalLineItemsQuantity
-        lineItems(first: 10) { pageInfo { hasNextPage } edges { node { title quantity currentQuantity requiresShipping variant { sku } } } }
+        lineItems(first: 10) { pageInfo { hasNextPage } edges { node { title quantity currentQuantity unfulfilledQuantity requiresShipping variant { sku } } } }
       } }
       pageInfo { hasNextPage endCursor }
     }
@@ -462,8 +466,10 @@ const ORDERS_GET_QUERY = `
         id email firstName lastName phone taxExempt
         defaultAddress { name address1 address2 city province provinceCode zip country countryCode phone }
       }
+      requiresShipping currentSubtotalLineItemsQuantity
       lineItems(first: 50) {
-        edges { node { id title quantity sku variant { id title sku } originalUnitPriceSet { presentmentMoney { amount currencyCode } } discountedUnitPriceAfterAllDiscountsSet { presentmentMoney { amount currencyCode } } } }
+        pageInfo { hasNextPage }
+        edges { node { id title quantity sku currentQuantity unfulfilledQuantity requiresShipping variant { id title sku } originalUnitPriceSet { presentmentMoney { amount currencyCode } } discountedUnitPriceAfterAllDiscountsSet { presentmentMoney { amount currencyCode } } } }
       }
       shippingLine { title discountedPriceSet { presentmentMoney { amount currencyCode } } }
       fulfillments(first: 20) { id status trackingInfo { number url company } }
@@ -479,6 +485,9 @@ interface OrderLineItemNode {
   quantity?: number
   /** The order line's own sku (what the fulfilment handler's B2B check reads). */
   sku?: string | null
+  currentQuantity?: number | null
+  unfulfilledQuantity?: number | null
+  requiresShipping?: boolean | null
   variant?: { id?: string | null; title?: string | null; sku?: string | null } | null
   originalUnitPriceSet?: { presentmentMoney?: { amount: string; currencyCode: string } }
   discountedUnitPriceAfterAllDiscountsSet?: {
@@ -490,7 +499,10 @@ interface OrderDetailNode extends OrderNode {
   purchasingEntity?: ShopifyPurchasingCompanyGraphQL | null
   billingAddress?: (ShopifyAddress & { company?: string | null }) | null
   customAttributes?: Array<{ key?: string | null; value?: string | null }> | null
-  lineItems?: { edges?: Array<{ node: OrderLineItemNode }> }
+  lineItems?: {
+    pageInfo?: { hasNextPage?: boolean | null } | null
+    edges?: Array<{ node: OrderLineItemNode }>
+  }
   fulfillments?: Array<{
     id: string
     status?: string | null
