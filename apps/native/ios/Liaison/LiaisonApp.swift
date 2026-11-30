@@ -61,7 +61,7 @@ enum AppEnvironment {
         for address in store.servers where !store.client(for: address).hasSession {
             if let client = store.client(for: address) as? LiveServerClient { Task { await client.retryPendingPushUnregister() } }
         }
-        return (store, ControlCloudSignIn(deviceId: deviceId()), AppLock(), push)
+        return (store, CoreCloudSignIn(attestation: AppleDeviceAttestation(), deviceId: deviceId()), AppLock(), push)
     }
 
     #if DEBUG

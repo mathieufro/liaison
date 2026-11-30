@@ -50,6 +50,29 @@ final class ShellSmokeUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["profile-header"].waitForExistence(timeout: 5))
     }
 
+    /// S12: the password is one tap from the email-first screen, then a workspace, the email
+    /// and the password sign in; a TOTP account gets its code step. No Google or Apple button.
+    func testPasswordIsOneTapFromTheCloudEmailAndTotpFollows() {
+        let app = launch()
+        XCTAssertTrue(app.textFields["onboarding-email"].waitForExistence(timeout: 10))
+        for word in ["Google", "Apple"] {
+            XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", word)).firstMatch.exists, word)
+        }
+        app.buttons["onboarding-use-password"].tap()
+        let workspace = app.textFields["onboarding-workspace"]
+        XCTAssertTrue(workspace.waitForExistence(timeout: 5))
+        workspace.tap()
+        workspace.typeText("resonant")
+        let email = app.textFields["onboarding-email"]
+        email.tap()
+        email.typeText("totp@resonantaudiolabs.example")
+        let password = app.secureTextFields["onboarding-password-input"]
+        password.tap()
+        password.typeText("QaPass1!")
+        app.buttons["onboarding-sign-in-password"].tap()
+        XCTAssertTrue(app.buttons["onboarding-verify-totp"].waitForExistence(timeout: 5), "the TOTP step follows")
+    }
+
     func testInvalidAddressSaysSo() {
         let app = launch()
         app.buttons["onboarding-self-hosted"].tap()

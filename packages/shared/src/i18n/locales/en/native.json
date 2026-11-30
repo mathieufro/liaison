@@ -27,7 +27,9 @@
     "codePlaceholder": "123456",
     "notCloudHint": "This is not a Liaison Cloud address. Connect only if you trust it.",
     "confirmAccountTitle": "Sign in to {{workspace}}?",
-    "confirmAccountMessage": "You will be signed in as {{email}}."
+    "confirmAccountMessage": "You will be signed in as {{email}}.",
+    "codeExpired": "This code is no longer valid. Send a new code.",
+    "checkNotFinished": "The security check did not finish. Try again."
   },
   "push": {
     "noticeFallback": "New message",

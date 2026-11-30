@@ -3421,7 +3421,9 @@
         "testId": "onboarding-sign-in"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "CloudEmailScreen",
+        "testId": "signin.cloudEmail"
       },
       "charter": {
         "mustShow": [
@@ -3445,7 +3447,7 @@
           "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
         ]
       },
-      "note": "android: email-first, self-hosted, code, password and TOTP screens built in T2.4 (OnboardingHost); the attested Cloud client lands in T2.7"
+      "note": "android: email-first Cloud (core ControlCloudSignIn, Play Integrity then the Turnstile Custom Tab), self-hosted, code, password (one tap from the email screens) and TOTP; iOS: the same core client with App Attest then ASWebAuthenticationSession"
     },
     {
       "id": "route:/login/magic",
@@ -4483,6 +4485,46 @@
       }
     },
     {
+      "id": "ui:cloud-sign-in",
+      "kind": "cross-cutting",
+      "source": "apps/native/core/src/commonMain/kotlin/sh/liaison/core/cloud/CloudSignIn.kt:1",
+      "phase": "P2",
+      "ios": {
+        "status": "implemented",
+        "symbol": "CoreCloudSignIn",
+        "testId": "onboarding-cloud"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "ControlCloudSignIn",
+        "testId": "signin.cloudEmail"
+      },
+      "charter": {
+        "mustShow": [
+          "Email first: \"Sign in to your Liaison Cloud workspace.\", the work email and \"Continue\" as the one prominent action",
+          "One emailed code, then the workspace: signed in at once with one workspace; with several, \"Choose a workspace\" and no second code",
+          "The workspace list only after the code is verified",
+          "\"Sign in with a password\" (workspace name, email, password) and \"Use a self-hosted server\" each one tap from the email screen",
+          "The TOTP step after the token for an account with two-factor authentication",
+          "\"This code is no longer valid. Send a new code.\" for a spent code; \"Too many attempts\" with when to retry",
+          "Where the device cannot prove itself (simulator, no Play services, a refused proof): the security check in a system web session (ASWebAuthenticationSession / Custom Tab), then the same flow; \"The security check did not finish. Try again.\" if it is closed"
+        ],
+        "mustNever": [
+          "A code send without a device proof or the security check",
+          "A sign-in token redeemed on a host outside *.liaison.sh, or without the PKCE verifier of the challenge Control got",
+          "Different wording for an unknown email than for a known one",
+          "A Google or Sign in with Apple button",
+          "A Turnstile return accepted without the state of the check this app opened (P2F-11)"
+        ],
+        "findings": [
+          "The primary action enabled while a request is in flight, so a code can be sent twice",
+          "Autofill of the one-time code not offered on the code field",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
+      }
+    },
+    {
       "id": "ui:onboarding-server",
       "kind": "cross-cutting",
       "source": "apps/mobile/src/onboarding/server-address.ts:1",
@@ -4493,7 +4535,9 @@
         "testId": "onboarding-address"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SelfHostedScreen",
+        "testId": "signin.selfHosted"
       },
       "charter": {
         "mustShow": [

@@ -4503,6 +4503,23 @@
         }
       }
     },
+    "native.onboarding.checkNotFinished" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The security check did not finish. Try again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La vérification de sécurité n'a pas abouti. Réessayez."
+          }
+        }
+      }
+    },
     "native.onboarding.cloudAction" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4720,6 +4737,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Votre espace de travail"
+          }
+        }
+      }
+    },
+    "native.onboarding.codeExpired" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This code is no longer valid. Send a new code."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce code n'est plus valide. Demandez un nouveau code."
           }
         }
       }

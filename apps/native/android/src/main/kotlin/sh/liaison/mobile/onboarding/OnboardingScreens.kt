@@ -49,7 +49,9 @@ fun OnboardingHost(flow: SignInFlow) {
             onContinue = flow::submitCloudEmail,
             onSelfHosted = flow::useSelfHosted,
             onCreate = flow::createWorkspace,
+            onPassword = flow::useCloudPassword,
         )
+        is SignInStep.CloudPassword -> CloudPasswordScreen(step.email, error, busy, onBack, flow::submitCloudPassword)
         is SignInStep.CloudCode -> CodeScreen(
             email = step.email,
             error = error,
@@ -118,6 +120,7 @@ fun CloudEmailScreen(
     onContinue: (String) -> Unit,
     onSelfHosted: () -> Unit,
     onCreate: () -> Unit,
+    onPassword: (String) -> Unit = {},
 ) {
     var email by rememberSaveable { mutableStateOf("") }
     PageScaffold(testTag = AppTags.CLOUD_EMAIL) {
@@ -134,6 +137,8 @@ fun CloudEmailScreen(
             enabled = !busy,
         )
         PrimaryButton(stringResource(R.string.native_onboarding_cloudAction), { onContinue(email) }, enabled = !busy, testTag = AppTags.CLOUD_CONTINUE)
+        // The password alternate, one tap away (S12).
+        QuietAction(stringResource(R.string.kernel_auth_signInWithPassword), { onPassword(email) }, AppTags.CLOUD_USE_PASSWORD)
         HorizontalDivider()
         // Kept visible (and first) when Cloud does not answer: the self-hosted path still works.
         QuietAction(stringResource(R.string.native_onboarding_cloudSelfHosted), onSelfHosted, AppTags.USE_SELF_HOSTED)
@@ -311,6 +316,58 @@ fun PasswordScreen(
         )
         PrimaryButton(stringResource(R.string.kernel_auth_signIn), { onSignIn(email, password) }, enabled = !busy && password.isNotEmpty(), testTag = AppTags.SIGN_IN)
         QuietAction(stringResource(R.string.kernel_auth_signInWithEmailCode), onUseCode, AppTags.USE_CODE)
+    }
+}
+
+/** A password in a named Liaison Cloud workspace (the alternate to the email code). */
+@Composable
+fun CloudPasswordScreen(
+    initialEmail: String,
+    error: String?,
+    busy: Boolean,
+    onBack: (() -> Unit)?,
+    onSignIn: (String, String, String) -> Unit,
+) {
+    var workspace by rememberSaveable { mutableStateOf("") }
+    var email by rememberSaveable(initialEmail) { mutableStateOf(initialEmail) }
+    var password by rememberSaveable { mutableStateOf("") }
+    PageScaffold(onBack = onBack, testTag = AppTags.CLOUD_PASSWORD) {
+        PageTitle(stringResource(R.string.kernel_auth_signInWithPassword))
+        Field(
+            value = workspace,
+            onValueChange = { workspace = it },
+            label = stringResource(R.string.native_onboarding_cloudWorkspaceLabel),
+            placeholder = stringResource(R.string.native_onboarding_cloudPlaceholder),
+            kind = FieldKind.Text,
+            testTag = AppTags.WORKSPACE_FIELD,
+            imeAction = ImeAction.Next,
+            enabled = !busy,
+        )
+        Field(
+            value = email,
+            onValueChange = { email = it },
+            label = stringResource(R.string.kernel_auth_email),
+            kind = FieldKind.Email,
+            testTag = AppTags.EMAIL_FIELD,
+            imeAction = ImeAction.Next,
+            enabled = !busy,
+        )
+        Field(
+            value = password,
+            onValueChange = { password = it },
+            label = stringResource(R.string.kernel_auth_password),
+            kind = FieldKind.Password,
+            testTag = AppTags.PASSWORD_FIELD,
+            error = error,
+            onImeAction = { onSignIn(workspace, email, password) },
+            enabled = !busy,
+        )
+        PrimaryButton(
+            stringResource(R.string.kernel_auth_signIn),
+            { onSignIn(workspace, email, password) },
+            enabled = !busy && password.isNotEmpty() && workspace.isNotBlank(),
+            testTag = AppTags.SIGN_IN,
+        )
     }
 }
 

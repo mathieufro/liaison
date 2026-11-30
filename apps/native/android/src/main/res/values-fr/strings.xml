@@ -269,6 +269,7 @@
     <string name="native_onboarding_addressPrompt">Saisissez l\'URL de votre organisation Liaison :</string>
     <string name="native_onboarding_addressUnreachable">Impossible de joindre cette organisation Liaison. Vérifiez l\'URL et réessayez.</string>
     <string name="native_onboarding_changeServer">Utiliser un autre serveur</string>
+    <string name="native_onboarding_checkNotFinished">La vérification de sécurité n\'a pas abouti. Réessayez.</string>
     <string name="native_onboarding_cloudAction">Continuer</string>
     <string name="native_onboarding_cloudDeepLinkConfirm">Se connecter à cet espace de travail Liaison Cloud ?</string>
     <string name="native_onboarding_cloudEmailHelper">Saisissez votre e-mail professionnel. Nous vous envoyons un code, puis vous choisissez votre espace de travail.</string>
@@ -282,6 +283,7 @@
     <string name="native_onboarding_cloudSelfHosted">Utiliser un serveur auto-hébergé</string>
     <string name="native_onboarding_cloudUnavailable">La connexion à Liaison Cloud n\'a pas abouti. Réessayez, ou utilisez un serveur auto-hébergé.</string>
     <string name="native_onboarding_cloudWorkspaceLabel">Votre espace de travail</string>
+    <string name="native_onboarding_codeExpired">Ce code n\'est plus valide. Demandez un nouveau code.</string>
     <string name="native_onboarding_codePlaceholder">123456</string>
     <string name="native_onboarding_confirmAccountMessage">Vous serez connecté en tant que %1$s.</string>
     <string name="native_onboarding_confirmAccountTitle">Se connecter à %1$s ?</string>

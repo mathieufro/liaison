@@ -269,6 +269,7 @@
     <string name="native_onboarding_addressPrompt">Enter your Liaison org URL:</string>
     <string name="native_onboarding_addressUnreachable">Cannot reach this Liaison. Check the URL and try again.</string>
     <string name="native_onboarding_changeServer">Use another server</string>
+    <string name="native_onboarding_checkNotFinished">The security check did not finish. Try again.</string>
     <string name="native_onboarding_cloudAction">Continue</string>
     <string name="native_onboarding_cloudDeepLinkConfirm">Connect to this Liaison Cloud workspace?</string>
     <string name="native_onboarding_cloudEmailHelper">Enter your work email. We send you a code, then you choose your workspace.</string>
@@ -282,6 +283,7 @@
     <string name="native_onboarding_cloudSelfHosted">Use a self-hosted server</string>
     <string name="native_onboarding_cloudUnavailable">Liaison Cloud sign-in did not work. Try again, or use a self-hosted server.</string>
     <string name="native_onboarding_cloudWorkspaceLabel">Your workspace</string>
+    <string name="native_onboarding_codeExpired">This code is no longer valid. Send a new code.</string>
     <string name="native_onboarding_codePlaceholder">123456</string>
     <string name="native_onboarding_confirmAccountMessage">You will be signed in as %1$s.</string>
     <string name="native_onboarding_confirmAccountTitle">Sign in to %1$s?</string>

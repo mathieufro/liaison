@@ -14,6 +14,7 @@ import sh.liaison.core.log.NoopLogger
 import sh.liaison.core.platform.AndroidSecureStore
 import sh.liaison.core.platform.ClientInfo
 import sh.liaison.core.platform.ClientPlatform
+import sh.liaison.core.cloud.ControlCloudSignIn
 import sh.liaison.core.server.ServerConnection
 import sh.liaison.core.server.ServerRegistry
 import androidx.core.app.NotificationManagerCompat
@@ -29,7 +30,7 @@ import sh.liaison.mobile.push.PushTokenSource
 import sh.liaison.mobile.app.AppModel
 import sh.liaison.mobile.platform.AndroidConnectivity
 import sh.liaison.mobile.platform.PrefsAppLockSettings
-import sh.liaison.mobile.signin.UnavailableCloudSignIn
+import sh.liaison.mobile.signin.AndroidDeviceAttestation
 import sh.liaison.core.platform.platformHttpEngine
 import sh.liaison.core.server.ServerOrigin
 import sh.liaison.mobile.push.AndroidPushNotices
@@ -103,16 +104,25 @@ class LiaisonApplication : Application() {
         val store = secureStore
         val cache = LiaisonCache(AndroidCacheDriverFactory(this).create())
         val client = ClientInfo(ClientPlatform.ANDROID, BuildConfig.VERSION_NAME)
+        // One proof source for the Cloud code and signup sends (S12, S13).
+        val integrity = integrityFor(BuildConfig.CLOUD_PROJECT_NUMBER) { PlayIntegrityTokens(this, it) }
+        val humanCheck = CustomTabHumanCheck(BuildConfig.CLOUD_SITE)
         return AppEnvironment(
             registry = ServerRegistry(store),
             connectionFor = { origin -> ServerConnection(origin, client, store, NoopLogger, cache) },
             connectivity = AndroidConnectivity(this),
-            cloudSignIn = UnavailableCloudSignIn,
+            cloudSignIn = ControlCloudSignIn(
+                engine = platformHttpEngine(),
+                site = BuildConfig.CLOUD_SITE,
+                platform = ClientPlatform.ANDROID,
+                attestation = AndroidDeviceAttestation(integrity, humanCheck),
+                deviceId = { installId(store) },
+            ),
             cloudSignup = ControlCloudSignup(
                 engine = platformHttpEngine(),
                 site = BuildConfig.CLOUD_SITE,
-                integrity = integrityFor(BuildConfig.CLOUD_PROJECT_NUMBER) { PlayIntegrityTokens(this, it) },
-                humanCheck = CustomTabHumanCheck(BuildConfig.CLOUD_SITE),
+                integrity = integrity,
+                humanCheck = humanCheck,
                 installId = { installId(store) },
             ),
             signupMemory = SignupMemory.Stored(store),

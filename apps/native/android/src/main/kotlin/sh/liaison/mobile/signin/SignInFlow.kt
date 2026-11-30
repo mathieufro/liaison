@@ -13,6 +13,9 @@ import kotlinx.coroutines.withTimeout
 import sh.liaison.core.api.ApiError
 import sh.liaison.core.auth.Pkce
 import sh.liaison.core.auth.SignInResult
+import sh.liaison.core.cloud.CloudSignInException
+import sh.liaison.core.cloud.redeem
+import sh.liaison.core.cloud.select
 import sh.liaison.core.server.ServerConnection
 import sh.liaison.core.server.ServerOrigin
 
@@ -29,6 +32,9 @@ sealed interface SignInStep {
         val selectToken: String,
         val workspaces: List<CloudWorkspace>,
     ) : SignInStep
+
+    /** The password alternate, one tap from [CloudEmail]: the workspace name, email, password. */
+    data class CloudPassword(val email: String) : SignInStep
 
     /** "Use a self-hosted server": the org URL, probed before anything is kept. */
     data object SelfHosted : SignInStep
@@ -70,8 +76,6 @@ sealed interface SignInStep {
 /** What a [SignInStep.Confirm] repeats with `confirm = true`. */
 sealed interface Redo {
     data class Code(val challengeId: String, val code: String) : Redo
-
-    data class LinkToken(val challengeId: String, val token: String) : Redo
 }
 
 /** Why a step did not go through, shown under its field in the web's wording. */
@@ -85,6 +89,11 @@ sealed interface SignInError {
     data object CloudUnreachable : SignInError
 
     data object DidNotWork : SignInError
+
+    /** The Cloud code is spent (expired, used, too many tries): send a new one. */
+    data object CodeExpired : SignInError
+
+    data object InvalidWorkspace : SignInError
 
     data class TooManyAttempts(val retryAfterSeconds: Long?) : SignInError
 
@@ -162,8 +171,10 @@ class SignInFlow(
         val e = email.trim()
         if (!looksLikeEmail(e)) return fail(SignInError.InvalidEmail)
         run {
-            val pair = Pkce.create().also { pkce = it }
+            // The pair is this request's only once the request went out (P2S-1).
+            val pair = Pkce.create()
             val sent = cloud.requestCode(e.lowercase(), pair.challenge, locale())
+            pkce = pair
             push(SignInStep.CloudCode(e, sent.requestId, sent.resendAfterSeconds))
         }
     }
@@ -183,8 +194,11 @@ class SignInFlow(
     fun resendCloudCode() {
         val step = _state.value.step as? SignInStep.CloudCode ?: return
         run {
-            val pair = Pkce.create().also { pkce = it }
+            // A fresh pair per code, kept only when the resend went out: a refused resend
+            // (rate limit, check not finished, offline) leaves the first code's pair (P2S-1).
+            val pair = Pkce.create()
             val sent = cloud.requestCode(step.email.lowercase(), pair.challenge, locale())
+            pkce = pair
             replaceTop(step.copy(requestId = sent.requestId, resendAfterSeconds = sent.resendAfterSeconds))
         }
     }
@@ -195,13 +209,27 @@ class SignInFlow(
     }
 
     private suspend fun selectCloud(requestId: String, selectToken: String, workspace: CloudWorkspace) {
-        val token = cloud.select(requestId, selectToken, workspace.slug)
+        // The token must be for the picked workspace (P2S-7).
+        val token = cloud.select(requestId, selectToken, workspace)
         val server = ServerOrigin.parse("https://${token.host}")?.takeIf { it.isLiaisonCloud }
             ?: return fail(SignInError.DidNotWork)
         // The verifier of the challenge Control got binds the token to this app (S12).
         val verifier = pkce?.verifier ?: return fail(SignInError.DidNotWork)
-        val result = host.connection(server).signIn.verifyCloudToken(token.challengeId, token.token, verifier)
-        settle(server, result, Redo.LinkToken(token.challengeId, token.token))
+        val result = token.redeem(host.connection(server).signIn, verifier)
+        // No confirm replay: it would go without the verifier and the cell refuses it (P2S-8).
+        settle(server, result, null)
+    }
+
+    /** One tap from the Cloud email screen (S12): a password in a named workspace. */
+    fun useCloudPassword(email: String) = push(SignInStep.CloudPassword(email.trim()))
+
+    fun submitCloudPassword(workspace: String, email: String, password: String) {
+        if (_state.value.step !is SignInStep.CloudPassword) return
+        val slug = cloudSlug(workspace) ?: return fail(SignInError.InvalidWorkspace)
+        val e = email.trim()
+        if (!looksLikeEmail(e)) return fail(SignInError.InvalidEmail)
+        val server = ServerOrigin.parse("https://$slug.$CLOUD_DOMAIN") ?: return fail(SignInError.InvalidWorkspace)
+        run { settle(server, host.connection(server).signIn.password(e, password), null) }
     }
 
     // ---- self-hosted ----------------------------------------------------------------------
@@ -310,7 +338,6 @@ class SignInFlow(
             val signIn = host.connection(step.server).signIn
             val result = when (val r = step.redo) {
                 is Redo.Code -> signIn.verifyCode(r.challengeId, r.code, confirm = true)
-                is Redo.LinkToken -> signIn.verifyLinkToken(r.challengeId, r.token, confirm = true)
             }
             settle(step.server, result, null)
         }
@@ -465,6 +492,8 @@ class SignInFlow(
                 fail(SignInError.DidNotWork)
             } catch (_: HumanCheckNotFinishedException) {
                 fail(SignInError.CheckNotFinished)
+            } catch (e: CloudSignInException) {
+                fail(cloudError(e))
             } catch (_: CloudUnavailableException) {
                 fail(SignInError.CloudUnreachable)
             } catch (e: CloudRefusedException) {
@@ -475,6 +504,14 @@ class SignInFlow(
         }
     }
 
+    private fun cloudError(e: CloudSignInException): SignInError = when (e) {
+        is CloudSignInException.Offline, is CloudSignInException.Unavailable -> SignInError.CloudUnreachable
+        is CloudSignInException.WrongCode, is CloudSignInException.Refused -> SignInError.DidNotWork
+        is CloudSignInException.NewCodeNeeded -> SignInError.CodeExpired
+        is CloudSignInException.RateLimited -> SignInError.TooManyAttempts(e.retryAfterSeconds)
+        is CloudSignInException.CheckNotFinished -> SignInError.CheckNotFinished
+    }
+
     private fun push(step: SignInStep) = _state.update { it.copy(stack = it.stack + step, error = null) }
 
     private fun replaceTop(step: SignInStep) = _state.update { it.copy(stack = it.stack.dropLast(1) + step, error = null) }
@@ -483,6 +520,18 @@ class SignInFlow(
 
     companion object {
         const val PROBE_TIMEOUT_MS: Long = 8_000
+
+        private const val CLOUD_DOMAIN = "liaison.sh"
+
+        /** `acme`, `acme.liaison.sh` or `https://acme.liaison.sh/...` to `acme`, or null. */
+        fun cloudSlug(input: String): String? {
+            var t = input.trim().lowercase()
+            t = t.substringAfter("://")
+            t = t.substringBefore('/')
+            t = t.removeSuffix(".$CLOUD_DOMAIN")
+            val ok = t.length in 1..63 && t.all { it in 'a'..'z' || it in '0'..'9' || it == '-' } && !t.startsWith('-') && !t.endsWith('-')
+            return t.takeIf { ok }
+        }
 
         /** The same light check the web's email field does; the server decides the rest. */
         fun looksLikeEmail(text: String): Boolean {

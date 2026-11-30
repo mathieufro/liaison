@@ -149,7 +149,9 @@ fun signInErrorText(error: SignInError): String =
         SignInError.CloudUnreachable -> stringResource(R.string.native_signIn_cloudUnreachable)
         SignInError.DidNotWork -> stringResource(R.string.kernel_auth_didNotWork)
         SignInError.Offline -> stringResource(R.string.kernel_cannotReachTheServer)
-        SignInError.CheckNotFinished -> stringResource(R.string.native_signup_checkFailed)
+        SignInError.CheckNotFinished -> stringResource(R.string.native_onboarding_checkNotFinished)
+        SignInError.CodeExpired -> stringResource(R.string.native_onboarding_codeExpired)
+        SignInError.InvalidWorkspace -> stringResource(R.string.native_onboarding_cloudInvalid)
         is SignInError.TooManyAttempts -> {
             val retry = error.retryAfterSeconds?.takeIf { it > 0 }?.let { stringResource(R.string.kernel_retryDelay_seconds, it.toString()) }
                 ?: stringResource(R.string.kernel_retryDelay_moment)
@@ -164,6 +166,9 @@ object AppTags {
     const val CLOUD_EMAIL = "signin.cloudEmail"
     const val CLOUD_EMAIL_FIELD = "signin.cloudEmail.field"
     const val CLOUD_CONTINUE = "signin.cloudEmail.continue"
+    const val CLOUD_USE_PASSWORD = "signin.cloudEmail.usePassword"
+    const val CLOUD_PASSWORD = "signin.cloudPassword"
+    const val WORKSPACE_FIELD = "signin.cloudPassword.workspace"
     const val USE_SELF_HOSTED = "signin.useSelfHosted"
     const val CREATE_WORKSPACE = "signin.createWorkspace"
     const val CLOUD_CODE = "signin.cloudCode"

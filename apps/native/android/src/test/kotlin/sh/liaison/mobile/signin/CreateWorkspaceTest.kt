@@ -134,6 +134,49 @@ class CreateWorkspaceTest {
         assertEquals("PKCE-bound like any Cloud sign-in", cloud.challenges.single(), sh.liaison.core.auth.Pkce.challengeOf(verifier!!))
     }
 
+    /**
+     * P2F-6 end to end on the real core client: the activated screen's Sign in goes through
+     * Control (Play Integrity proof over the payload), the code, the token, and the
+     * workspace's verify with the PKCE verifier, and ends signed in.
+     */
+    @Test
+    fun theActivatedSignInWorksOnTheRealCloudClient() {
+        var challenge: String? = null
+        var proofHash: String? = null
+        val control = io.ktor.client.engine.mock.MockEngine { request ->
+            val body = (request.body as? io.ktor.http.content.TextContent)?.text.orEmpty()
+            when (request.url.encodedPath) {
+                "/api/native/signin/request" -> {
+                    val envelope = kotlinx.serialization.json.Json.parseToJsonElement(body) as kotlinx.serialization.json.JsonObject
+                    val payload = (envelope["payload"] as kotlinx.serialization.json.JsonPrimitive).content
+                    challenge = Regex("\"codeChallenge\":\"([^\"]+)\"").find(payload)?.groupValues?.get(1)
+                    assertEquals(proofHash, ControlCloudSignup.sha256Hex(payload))
+                    json("""{"ok":true,"requestId":"req-1","resendAfterSeconds":30}""")
+                }
+                "/api/native/signin/verify" -> json("""{"ok":true,"selectToken":"sel-1","orgs":[{"slug":"acme","host":"acme.liaison.sh","name":"Acme"}]}""")
+                "/api/native/signin/select" -> json("""{"ok":true,"host":"acme.liaison.sh","challengeId":"ch-1","token":"tok-1","expiresAt":"2026-12-01T00:00:00Z"}""")
+                else -> json("""{"ok":false,"code":"not_found"}""", io.ktor.http.HttpStatusCode.NotFound)
+            }
+        }
+        val attestation = AndroidDeviceAttestation(IntegrityTokens { hash -> proofHash = hash; "pi-token" }, HumanCheck { null })
+        val cloud = sh.liaison.core.cloud.ControlCloudSignIn(control, "https://liaison.sh", sh.liaison.core.platform.ClientPlatform.ANDROID, attestation, { "install-12345" })
+        val w = world(FakeSignup(statusAnswer = SignupState.ACTIVATED), SignupMemory.InMemory(), cloud)
+        w.toWaiting()
+        w.onModel { w.app.onForeground() }
+        eventually { (w.flow().state.value.step as? SignInStep.SignupWaiting)?.activated == true }
+        var verifier: String? = null
+        w.server.routes["/api/auth/magic-link/verify"] = { request ->
+            verifier = Regex("\"codeVerifier\":\"([^\"]+)\"").find(w.server.bodyOf(request))?.groupValues?.get(1)
+            json(tokensJson())
+        }
+        w.onModel { w.flow().signInAfterActivation() }
+        eventually { w.flow().state.value.step is SignInStep.CloudCode }
+        w.onModel { w.flow().submitCloudCode("123456") }
+        val acme = sh.liaison.core.server.ServerOrigin.parse("https://acme.liaison.sh")!!
+        eventually(message = "signed in to the new workspace") { w.app.state.value.phase == AppPhase.Signed(acme) }
+        assertEquals(challenge, sh.liaison.core.auth.Pkce.challengeOf(verifier!!))
+    }
+
     @Test
     fun anExpiredSignupFoundOnResumeOffersANeutralRestart() {
         val signup = FakeSignup()

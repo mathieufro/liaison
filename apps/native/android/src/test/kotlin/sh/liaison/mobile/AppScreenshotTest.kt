@@ -30,6 +30,7 @@ import sh.liaison.mobile.designsystem.LiaisonTheme
 import sh.liaison.mobile.designsystem.SHOT_TAG
 import sh.liaison.mobile.designsystem.assertKitSemantics
 import sh.liaison.mobile.onboarding.CloudEmailScreen
+import sh.liaison.mobile.onboarding.CloudPasswordScreen
 import sh.liaison.mobile.onboarding.CodeScreen
 import sh.liaison.mobile.onboarding.ConfirmSignInScreen
 import sh.liaison.mobile.onboarding.PasswordScreen
@@ -138,6 +139,11 @@ class AppScreenshotTest(private val variant: KitVariant) {
     @Test
     fun signInPassword() = shot("signInPassword", AppTags.PASSWORD) {
         PasswordScreen("liaison.example.com", "ada@example.com", "That didn't work. Try again.", false, onBack = {}, onSignIn = { _, _ -> }, onUseCode = {})
+    }
+
+    @Test
+    fun signInCloudPassword() = shot("signInCloudPassword", AppTags.CLOUD_PASSWORD) {
+        CloudPasswordScreen("ada@example.com", null, false, onBack = {}, onSignIn = { _, _, _ -> })
     }
 
     @Test

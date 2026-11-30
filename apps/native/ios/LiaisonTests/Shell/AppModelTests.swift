@@ -186,14 +186,6 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(model.current?.host, "solo.liaison.sh")
     }
 
-    func testPkceChallengeIsSha256OfTheVerifier() {
-        // base64url(SHA-256(verifier)) without padding, computed independently (Python hashlib).
-        XCTAssertEqual(Pkce.challenge(for: "dBjftJeZ4CVP-mJ92K9yJ3_MuLb8XSQoTeRFDvPTnwI"), "NbjXgO2VIfMyqD0Ak8V3-DNCxTbUt3xX3VWlahhLJUE")
-        let pair = Pkce.make()
-        XCTAssertEqual(pair.verifier.count, 43)
-        XCTAssertEqual(Pkce.challenge(for: pair.verifier), pair.challenge)
-    }
-
     // ---- gates ---------------------------------------------------------------------
 
     func test426FromTheServerShowsUpdateRequired() async {

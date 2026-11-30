@@ -27,7 +27,9 @@
     "codePlaceholder": "123456",
     "notCloudHint": "Ce n'est pas une adresse Liaison Cloud. Ne vous connectez que si vous lui faites confiance.",
     "confirmAccountTitle": "Se connecter à {{workspace}} ?",
-    "confirmAccountMessage": "Vous serez connecté en tant que {{email}}."
+    "confirmAccountMessage": "Vous serez connecté en tant que {{email}}.",
+    "codeExpired": "Ce code n'est plus valide. Demandez un nouveau code.",
+    "checkNotFinished": "La vérification de sécurité n'a pas abouti. Réessayez."
   },
   "push": {
     "noticeFallback": "Nouveau message",

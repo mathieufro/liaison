@@ -1,0 +1,6 @@
+{
+  "key": {
+    "native.onboarding.codeExpired": "Ce code n'est plus valide. Demandez un nouveau code.",
+    "native.onboarding.checkNotFinished": "La vérification de sécurité n'a pas abouti. Réessayez."
+  }
+}

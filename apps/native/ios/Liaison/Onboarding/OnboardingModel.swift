@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import Foundation
+@preconcurrency import LiaisonCore
 import Observation
 
 /// The first screen: Liaison Cloud (email first) or a self-hosted server address.
@@ -37,6 +38,8 @@ enum OnboardingNotice: String, Equatable, Sendable {
     case tooManyAttempts = "native.onboarding.tooManyAttempts"
     case offline = "kernel.cannotReachTheServer"
     case cloudUnavailable = "native.onboarding.cloudUnavailable"
+    case codeExpired = "native.onboarding.codeExpired"
+    case checkNotFinished = "native.onboarding.checkNotFinished"
     case somethingWentWrong = "kernel.auth.somethingWentWrong"
 }
 
@@ -81,6 +84,8 @@ final class OnboardingModel {
     private var cloudRequest: CloudCodeRequest?
     private var cloudSelectToken: String?
     private var pkce: Pkce?
+    /// The challenge the current code went out with (tests: the verifier that will redeem).
+    var pendingChallenge: String? { pkce?.challenge }
 
     var onSignedIn: ((ServerAddress) -> Void)?
     /// A failure the whole app answers (426, server too old); true when it took over.
@@ -275,23 +280,29 @@ final class OnboardingModel {
             notice = .emailInvalid
             return
         }
-        let pair = Pkce.make()
-        pkce = pair
+        // One PKCE pair per code (the core's, S12): Control gets the challenge, the
+        // workspace's verify gets the verifier. It is this code's only once the request went out.
+        let pair = Pkce.companion.create()
         server = nil
         await runCloud { [self] () throws(CloudSignInError) in
             cloudRequest = try await cloud.requestCode(
                 email: normalizedEmail, codeChallenge: pair.challenge, locale: Self.locale)
+            pkce = pair
             code = ""
             resendAvailableAt = Date().addingTimeInterval(TimeInterval(cloudRequest?.resendAfterSeconds ?? 60))
             push(.cloudCode)
         }
     }
 
+    /// A fresh pair for the new code, kept only when the resend went out: a refused resend
+    /// (rate limit, check not finished, offline) leaves the first code and its pair (P2S-1, P2S-2).
     func resendCloudCode() async {
-        guard let pair = pkce else { return }
+        guard pkce != nil else { return }
+        let pair = Pkce.companion.create()
         await runCloud { [self] () throws(CloudSignInError) in
             cloudRequest = try await cloud.requestCode(
                 email: normalizedEmail, codeChallenge: pair.challenge, locale: Self.locale)
+            pkce = pair
             resendAvailableAt = Date().addingTimeInterval(TimeInterval(cloudRequest?.resendAfterSeconds ?? 60))
         }
     }
@@ -325,6 +336,11 @@ final class OnboardingModel {
             selection = try await cloud.select(requestId: request.requestId, selectToken: token, slug: workspace.slug)
         } catch {
             notice = Self.notice(for: error)
+            return
+        }
+        // The token must be for the picked workspace: another host is a mis-route (P2S-7).
+        guard selection.host == workspace.host else {
+            notice = .didNotWork
             return
         }
         guard let address = servers.parse(selection.host), address.isLiaisonCloud else {
@@ -388,7 +404,9 @@ final class OnboardingModel {
         switch failure {
         case .offline: .offline
         case .wrongCode: .didNotWork
+        case .codeExpired: .codeExpired
         case .rateLimited: .tooManyAttempts
+        case .checkNotFinished: .checkNotFinished
         case .refused: .cloudUnavailable
         }
     }

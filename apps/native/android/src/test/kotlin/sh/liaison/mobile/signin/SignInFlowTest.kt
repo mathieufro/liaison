@@ -8,6 +8,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import sh.liaison.core.auth.Pkce
+import sh.liaison.core.cloud.CloudSignInException
 import sh.liaison.core.server.ServerOrigin
 import sh.liaison.mobile.SERVER
 import sh.liaison.mobile.TestWorld
@@ -30,6 +31,27 @@ class FakeCloud(private val workspaces: List<CloudWorkspace>) : CloudSignIn {
 
     override suspend fun select(requestId: String, selectToken: String, slug: String): CloudSignInToken =
         CloudSignInToken(workspaces.first { it.slug == slug }.host, "ch-$slug", "tok-$slug", "2026-11-29T12:05:00Z")
+}
+
+/** A Control stand-in whose code sends answer in turn and whose token may name [tokenHost]. */
+class ScriptedCloud(
+    private val workspace: CloudWorkspace,
+    private val sends: MutableList<() -> CloudCodeSent>,
+    private val tokenHost: String = workspace.host,
+) : CloudSignIn {
+    val challenges = mutableListOf<String>()
+
+    override suspend fun requestCode(email: String, codeChallenge: String, locale: String): CloudCodeSent {
+        val answer = sends.removeAt(0)()
+        challenges += codeChallenge
+        return answer
+    }
+
+    override suspend fun verifyCode(requestId: String, email: String, code: String): CloudVerified =
+        if (code == "123456") CloudVerified(listOf(workspace), "sel-$requestId") else throw CloudRefusedException()
+
+    override suspend fun select(requestId: String, selectToken: String, slug: String): CloudSignInToken =
+        CloudSignInToken(tokenHost, "ch-$requestId", "tok-$requestId", "2026-11-29T12:05:00Z")
 }
 
 class FakeSignup(
@@ -166,6 +188,42 @@ class SignInFlowTest {
     }
 
     @Test
+    fun thePasswordIsOneTapFromTheCloudEmailAndSignsInToTheNamedWorkspace() {
+        val w = world()
+        val flow = w.app.signIn.value!!
+        w.server.ok("/api/auth/login", tokensJson())
+        w.onModel { flow.useCloudPassword(" ada@example.com ") }
+        assertEquals(SignInStep.CloudPassword("ada@example.com"), flow.state.value.step)
+        w.onModel { flow.submitCloudPassword("not a slug!", "ada@example.com", "pw") }
+        assertEquals(SignInError.InvalidWorkspace, flow.state.value.error)
+        w.onModel { flow.submitCloudPassword("https://Acme.liaison.sh/x", "ada@example.com", "pw") }
+        val acmeOrigin = ServerOrigin.parse("https://acme.liaison.sh")!!
+        eventually { w.app.state.value.phase == AppPhase.Signed(acmeOrigin) }
+    }
+
+    @Test
+    fun cloudRefusalsShowTheirOwnLines() {
+        val answers = listOf(
+            sh.liaison.core.cloud.CloudSignInException.NewCodeNeeded() to SignInError.CodeExpired,
+            sh.liaison.core.cloud.CloudSignInException.CheckNotFinished() to SignInError.CheckNotFinished,
+            sh.liaison.core.cloud.CloudSignInException.RateLimited(30) to SignInError.TooManyAttempts(30),
+            sh.liaison.core.cloud.CloudSignInException.WrongCode(2) to SignInError.DidNotWork,
+            sh.liaison.core.cloud.CloudSignInException.Unavailable() to SignInError.CloudUnreachable,
+        )
+        for ((thrown, shown) in answers) {
+            val cloud = object : CloudSignIn {
+                override suspend fun requestCode(email: String, codeChallenge: String, locale: String): CloudCodeSent = throw thrown
+                override suspend fun verifyCode(requestId: String, email: String, code: String): CloudVerified = throw thrown
+                override suspend fun select(requestId: String, selectToken: String, slug: String): CloudSignInToken = throw thrown
+            }
+            val w = world { TestWorld(cloud = cloud) }
+            val flow = w.app.signIn.value!!
+            w.onModel { flow.submitCloudEmail("ada@example.com") }
+            eventually(message = "$thrown") { flow.state.value.error == shown }
+        }
+    }
+
+    @Test
     fun withoutACloudClientTheCloudScreenSaysUnreachableAndSelfHostedStillWorks() {
         val w = world()
         val flow = w.app.signIn.value!!
@@ -210,6 +268,92 @@ class SignInFlowTest {
         w.onModel { flow.chooseWorkspace(beta) }
         eventually { w.app.state.value.phase == AppPhase.Signed(ServerOrigin.parse("https://beta.liaison.sh")!!) }
         assertEquals("one code only", 1, cloud.challenges.size)
+    }
+
+    /** Records the verifier the workspace's magic-link/verify got. */
+    private fun recordVerifier(w: TestWorld, body: String = tokensJson()): () -> String? {
+        var verifier: String? = null
+        w.server.routes["/api/auth/magic-link/verify"] = { request ->
+            verifier = Regex("\"codeVerifier\":\"([^\"]+)\"").find(w.server.bodyOf(request))?.groupValues?.get(1)
+            json(body)
+        }
+        return { verifier }
+    }
+
+    @Test
+    fun aFailedResendKeepsTheFirstCodesVerifier() {
+        // P2S-1: a resend refused (rate limit) must not replace the pair the first code went with.
+        val cloud = ScriptedCloud(acme, mutableListOf({ CloudCodeSent("req1", 30) }, { throw CloudSignInException.RateLimited(60) }))
+        val w = world { TestWorld(cloud = cloud) }
+        val verifier = recordVerifier(w)
+        val flow = w.app.signIn.value!!
+        w.onModel { flow.submitCloudEmail("ada@example.com") }
+        eventually { flow.state.value.step is SignInStep.CloudCode }
+        w.onModel { flow.resendCloudCode() }
+        eventually { flow.state.value.error == SignInError.TooManyAttempts(60) }
+        assertEquals("req1", (flow.state.value.step as SignInStep.CloudCode).requestId)
+        w.onModel { flow.submitCloudCode("123456") }
+        eventually { w.app.state.value.phase == AppPhase.Signed(ServerOrigin.parse("https://acme.liaison.sh")!!) }
+        assertEquals(cloud.challenges.single(), Pkce.challengeOf(verifier()!!))
+    }
+
+    @Test
+    fun aResentCodeGoesWithAFreshPairAndRedeemsWithIt() {
+        val cloud = ScriptedCloud(acme, mutableListOf({ CloudCodeSent("req1", 30) }, { CloudCodeSent("req2", 30) }))
+        val w = world { TestWorld(cloud = cloud) }
+        val verifier = recordVerifier(w)
+        val flow = w.app.signIn.value!!
+        w.onModel { flow.submitCloudEmail("ada@example.com") }
+        eventually { flow.state.value.step is SignInStep.CloudCode }
+        w.onModel { flow.resendCloudCode() }
+        eventually { (flow.state.value.step as SignInStep.CloudCode).requestId == "req2" }
+        assertEquals(2, cloud.challenges.toSet().size)
+        w.onModel { flow.submitCloudCode("123456") }
+        eventually { w.app.state.value.phase == AppPhase.Signed(ServerOrigin.parse("https://acme.liaison.sh")!!) }
+        assertEquals(cloud.challenges.last(), Pkce.challengeOf(verifier()!!))
+    }
+
+    @Test
+    fun aTokenForAnotherWorkspaceThanThePickedOneIsNotRedeemed() {
+        // P2S-7: Control naming another workspace is a mis-route; nothing is redeemed there.
+        val cloud = ScriptedCloud(acme, mutableListOf({ CloudCodeSent("req1", 30) }), tokenHost = "beta.liaison.sh")
+        val w = world { TestWorld(cloud = cloud) }
+        w.server.ok("/api/auth/magic-link/verify", tokensJson())
+        val flow = w.app.signIn.value!!
+        w.onModel { flow.submitCloudEmail("ada@example.com") }
+        eventually { flow.state.value.step is SignInStep.CloudCode }
+        w.onModel { flow.submitCloudCode("123456") }
+        eventually { flow.state.value.error == SignInError.DidNotWork }
+        assertFalse(w.server.seen.contains("/api/auth/magic-link/verify"))
+        assertFalse(w.app.state.value.phase is AppPhase.Signed)
+    }
+
+    @Test
+    fun aCloudTokenThatAsksToConfirmEndsWithoutAConfirmStep() {
+        // P2S-8: the Cloud token's confirm would need the verifier again; it fails closed instead.
+        val cloud = ScriptedCloud(acme, mutableListOf({ CloudCodeSent("req1", 30) }))
+        val w = world { TestWorld(cloud = cloud) }
+        w.server.ok("/api/auth/magic-link/verify", """{"data":{"confirmRequired":true,"workspace":{"name":"Acme","slug":"acme"},"account":{"email":"a@acme.test","name":"Ada"}}}""")
+        val flow = w.app.signIn.value!!
+        w.onModel { flow.submitCloudEmail("ada@example.com") }
+        eventually { flow.state.value.step is SignInStep.CloudCode }
+        w.onModel { flow.submitCloudCode("123456") }
+        eventually { flow.state.value.error == SignInError.DidNotWork }
+        assertTrue(flow.state.value.step is SignInStep.CloudCode)
+    }
+
+    @Test
+    fun aKnownAndAnUnknownEmailLeadToTheSameScreen() {
+        // The flow adds nothing of its own (Control's uniformity is its own API test).
+        val cloud = FakeCloud(listOf(acme))
+        val steps = listOf("ada@example.com", "nobody@nowhere.test").map { email ->
+            val w = world { TestWorld(cloud = cloud) }
+            val flow = w.app.signIn.value!!
+            w.onModel { flow.submitCloudEmail(email) }
+            eventually { flow.state.value.step is SignInStep.CloudCode }
+            (flow.state.value.step as SignInStep.CloudCode).copy(email = "") to flow.state.value.error
+        }
+        assertEquals(steps[0], steps[1])
     }
 
     @Test
