@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import Foundation
+import UserNotifications
 
 /// What the notification service extension decides about one push, as pure functions
 /// (compiled into the app too, so the app's tests run them; plain Swift, no core).
@@ -34,11 +35,16 @@ enum PushContent {
 
     /// The alert to show: a redacted push gets this app's own words for its kind, titled
     /// by the organisation when the payload names one; any other push is shown as sent.
+    ///
+    /// `serverSignedIn` false (this device holds no receipt credential for the payload's
+    /// server: it signed out there, perhaps offline, and the server still had the push row)
+    /// shows the generic copy whatever was sent, never the previous user's text or org name.
     static func alert(title: String, body: String, category: String?, userInfo: [AnyHashable: Any],
-                      localize: (String) -> String) -> Alert {
+                      serverSignedIn: Bool = true, localize: (String) -> String) -> Alert {
+        let key = redactedCopyKey(category: category, type: userInfo["type"] as? String)
+        guard serverSignedIn else { return Alert(title: redactedTitle, body: localize(key)) }
         guard isRedacted(title: title, body: body) else { return Alert(title: title, body: body) }
         let label = (userInfo["serverLabel"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let key = redactedCopyKey(category: category, type: userInfo["type"] as? String)
         return Alert(title: label?.isEmpty == false ? label! : redactedTitle, body: localize(key))
     }
 
@@ -59,5 +65,35 @@ enum PushContent {
         guard let id = userInfo["notificationId"] as? String, !id.isEmpty,
               let origin = origin(of: userInfo["server"] as? String) else { return nil }
         return (origin, id)
+    }
+}
+
+extension PushContent {
+    /// Whether this device still holds the receipt credential of the payload's server (a
+    /// payload naming no server is not judged). Before the first unlock after a reboot the
+    /// keychain item is unreadable, so a push then shows the generic copy: safe by default.
+    static func holdsCredential(_ credentials: ReceiptCredentialLookup, server: String?) -> Bool {
+        guard let origin = origin(of: server) else { return true }
+        return credentials.credential(for: origin) != nil
+    }
+
+    /// What the extension shows for one push, rewritten in place: the app's copy for a
+    /// redacted push, and for a server this device signed out of (its receipt credential
+    /// went at sign-out) the generic copy with no subtitle or attachment. Returns whether the
+    /// server counts as signed in.
+    @discardableResult
+    static func prepare(_ content: UNMutableNotificationContent, credentials: ReceiptCredentialLookup,
+                        localize: (String) -> String) -> Bool {
+        let userInfo = content.userInfo
+        let signedIn = holdsCredential(credentials, server: userInfo["server"] as? String)
+        let alert = alert(title: content.title, body: content.body, category: content.categoryIdentifier,
+                          userInfo: userInfo, serverSignedIn: signedIn, localize: localize)
+        content.title = alert.title
+        content.body = alert.body
+        if !signedIn {
+            content.subtitle = ""
+            content.attachments = []
+        }
+        return signedIn
     }
 }

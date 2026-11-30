@@ -23,6 +23,9 @@ final class FakePushSystem: PushSystem {
 
     func registerForRemoteNotifications() { remoteRegistrations += 1 }
     func setBadge(_ count: Int) { badges.append(count) }
+    /// Each removal of delivered notifications: an origin, or nil for all of them.
+    private(set) var removedDelivered: [String?] = []
+    func removeDeliveredNotifications(origin: String?) async { removedDelivered.append(origin) }
 }
 
 /// The extension's credential store, in memory.
@@ -41,6 +44,10 @@ final class FakeReceiptCredentials: ReceiptCredentialStore, @unchecked Sendable 
         lock.withLock { _ = items.removeValue(forKey: origin) }
         return errSecSuccess
     }
+
+    private var queueCleared: [String] = []
+    var clearedQueues: [String] { lock.withLock { queueCleared } }
+    func removeQueued(origin: String) { lock.withLock { queueCleared.append(origin) } }
 }
 
 @MainActor

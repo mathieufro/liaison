@@ -56,6 +56,9 @@ final class AppModel {
     /// How long the socket stays open once the app is in the background.
     var backgroundCloseDelay: Duration = .seconds(30)
     private var backgroundClose: Task<Void, Never>?
+    /// iOS's background time around the delayed close (nil: none, as in tests and previews).
+    var backgroundTasks: BackgroundTasks?
+    private var backgroundTask: Int?
     private var pendingLink: String?
     /// A notification tap that came before the tabs (cold start, signed out): routed once
     /// they show, against the servers signed in by then.
@@ -75,6 +78,7 @@ final class AppModel {
             guard let self else { return [] }
             return self.signedInServers.map(self.servers.client(for:))
         }
+        for address in servers.servers { watch(servers.client(for: address)) }
     }
 
     /// Throwaway preferences for a model built without push (tests, previews).
@@ -131,13 +135,7 @@ final class AppModel {
         current = address
         servers.setCurrent(address)
         let client = servers.client(for: address)
-        client.onSessionEnded = { [weak self, weak client] in
-            guard let self, let client else { return }
-            let remaining = self.signedInServers.count
-            Task { await self.push.didSignOut(of: client.address, remaining: remaining) }
-            guard self.current == client.address else { return }
-            self.leaveToSignIn()
-        }
+        watch(client)
         profile = client.cachedProfile()
         attention = ListState()
         threads = ListState()
@@ -149,6 +147,19 @@ final class AppModel {
         push.cancelOffer()
         phase = .signedIn
         Task { await refreshAll() }
+    }
+
+    /// Every saved server's session, current or not: when the core ends one by itself
+    /// (refresh refused, reuse revoked), its receipt credential goes and the other servers
+    /// re-register with `multiServer` updated; the current one returns to sign-in.
+    private func watch(_ client: ServerClient) {
+        client.onSessionEnded = { [weak self, weak client] in
+            guard let self, let client else { return }
+            let remaining = self.signedInServers.count
+            Task { await self.push.didSignOut(of: client.address, remaining: remaining) }
+            guard self.current == client.address, self.phase == .signedIn else { return }
+            self.leaveToSignIn()
+        }
     }
 
     func refreshAll() async {
@@ -289,16 +300,37 @@ final class AppModel {
         if active {
             backgroundClose?.cancel()
             backgroundClose = nil
+            endBackgroundTask()
             if phase == .signedIn { client?.openRealtime() }
+            Task { await push.appBecameActive() }
         } else {
             backgroundClose?.cancel()
+            endBackgroundTask()
             let delay = backgroundCloseDelay
+            // iOS suspends a backgrounded app within seconds: the delayed close runs inside
+            // background time, and closes at once when that time runs out.
+            backgroundTask = backgroundTasks?.begin { [weak self] in self?.closeBeforeSuspension() }
             backgroundClose = Task { [weak self] in
                 try? await Task.sleep(for: delay)
                 guard !Task.isCancelled else { return }
                 self?.client?.closeRealtime()
+                self?.endBackgroundTask()
             }
         }
+    }
+
+    /// iOS is about to suspend the app: the socket closes cleanly now.
+    private func closeBeforeSuspension() {
+        backgroundClose?.cancel()
+        backgroundClose = nil
+        client?.closeRealtime()
+        endBackgroundTask()
+    }
+
+    private func endBackgroundTask() {
+        guard let id = backgroundTask else { return }
+        backgroundTask = nil
+        backgroundTasks?.end(id)
     }
 
     // ---- links and pushes ----------------------------------------------------------

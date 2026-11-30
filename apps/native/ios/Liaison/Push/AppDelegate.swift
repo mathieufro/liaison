@@ -54,13 +54,19 @@ final class PushHub {
     private var pendingTaps: [PushPayload] = []
     private var pendingToken: Data?
     private let receipts: ReceiptStore
+    /// How one queued receipt is posted (tests script it; nil: ReceiptStore's own post).
+    private let postQueued: (@MainActor (ReceiptStore.QueuedReceipt) async -> ReceiptStore.PostResult)?
+    private var flushing = false
 
-    init(receipts: ReceiptStore = .device()) {
+    init(receipts: ReceiptStore = .device(),
+         postQueued: (@MainActor (ReceiptStore.QueuedReceipt) async -> ReceiptStore.PostResult)? = nil) {
         self.receipts = receipts
+        self.postQueued = postQueued
     }
 
     func attach(_ model: AppModel) {
         self.model = model
+        model.push.receiptFlush = { [weak self] in await self?.flushReceipts() }
         if let token = pendingToken {
             pendingToken = nil
             Task { await model.push.didReceiveToken(token) }
@@ -85,6 +91,7 @@ final class PushHub {
             return
         }
         model.openPush(payload.strings)
+        Task { await flushReceipts() }
     }
 
     /// A push while the app is open: shown unless it is the conversation on screen; the
@@ -104,16 +111,21 @@ final class PushHub {
     }
 
     /// Sends the receipts the extension or a foreground post could not (app active).
+    /// One flush at a time: two would post the same queued receipt twice.
     func flushReceipts(now: Date = Date()) async {
-        await ReceiptFlusher.flush(receipts, now: now)
+        guard !flushing else { return }
+        flushing = true
+        defer { flushing = false }
+        await ReceiptFlusher.flush(receipts, now: now, post: postQueued)
     }
 }
 
+@MainActor
 enum ReceiptFlusher {
     /// Posts each queued receipt; a sent or refused one goes, an expired one goes unsent,
     /// one worth a retry stays.
     static func flush(_ receipts: ReceiptStore, now: Date = Date(),
-                      post: ((ReceiptStore.QueuedReceipt) async -> ReceiptStore.PostResult)? = nil) async {
+                      post: (@MainActor (ReceiptStore.QueuedReceipt) async -> ReceiptStore.PostResult)? = nil) async {
         var done: [String] = []
         for (key, receipt) in receipts.queued() {
             if now.timeIntervalSince(receipt.queuedAt) > ReceiptStore.queueMaxAge {

@@ -167,6 +167,73 @@ final class Legacy10MigrationTests: XCTestCase {
         XCTAssertNotNil(native.get(key: "liaison.native.session@\(acme)"), "the migrated one stays")
     }
 
+    // ---- interrupted moves (the app killed mid-way) -----------------------------------
+
+    func testAKillAfterTheAdoptBeforeTheFlagLosesNoSession() {
+        install10()
+        prepare().migrate(into: liveStore(), stopAfter: .adopted)
+        XCTAssertFalse(defaults.bool(forKey: FirstLaunch.installedKey))
+        XCTAssertEqual(keychain.string(account: "liaison_liaison.refreshToken@\(acme)"), "rt-acme", "1.0's copy is still whole")
+        // The next launch is "first" again: it adopts again from 1.0's intact state.
+        let again = prepare()
+        XCTAssertTrue(again.isFirst)
+        let store = liveStore()
+        XCTAssertTrue(again.migrate(into: store))
+        XCTAssertEqual(sessionJSON(acme), ["refreshToken": "rt-acme"])
+        XCTAssertEqual(sessionJSON(other), ["refreshToken": "rt-other"])
+        XCTAssertTrue(store.client(for: store.parse(acme)!).hasSession)
+    }
+
+    func testAKillAfterTheFlagFinishesTheCleanupAtTheNextLaunch() {
+        install10()
+        prepare().migrate(into: liveStore(), stopAfter: .flagged)
+        XCTAssertTrue(defaults.bool(forKey: FirstLaunch.installedKey))
+        XCTAssertTrue(defaults.bool(forKey: FirstLaunch.legacyCleanupKey))
+        let again = prepare()
+        XCTAssertFalse(again.isFirst)
+        XCTAssertFalse(defaults.bool(forKey: FirstLaunch.legacyCleanupKey))
+        XCTAssertNil(keychain.string(account: "liaison_liaison.refreshToken@\(acme)"), "the cleanup finished")
+        XCTAssertEqual(sessionJSON(acme), ["refreshToken": "rt-acme"], "the native sessions are untouched")
+        XCTAssertEqual(sessionJSON(other), ["refreshToken": "rt-other"])
+    }
+
+    func test10sReceiptCredentialsStayUntilPushReRegisters() {
+        install10()
+        receipts.setCredential(.init(credential: "lnr_10", deviceId: "d10"), for: acme)
+        let first = prepare()
+        first.migrate(into: liveStore())
+        XCTAssertEqual(receipts.credential(for: acme), .init(credential: "lnr_10", deviceId: "d10"),
+                       "the extension keeps posting 1.0's receipts until the new registration replaces it")
+    }
+
+    func testReceiptCredentialsOfOriginsThatMovedNoSessionGo() {
+        // 1.0 had a token for acme only; it once registered push for other and a server it
+        // later removed: neither moves a session, so no re-registration would replace them.
+        install10(withTokens: false)
+        legacySecret("liaison.refreshToken@\(acme)", "rt-acme")
+        let gone = "https://gone-\(tag).example.net"
+        receipts.setCredential(.init(credential: "lnr_acme", deviceId: "d"), for: acme)
+        receipts.setCredential(.init(credential: "lnr_other", deviceId: "d"), for: other)
+        receipts.setCredential(.init(credential: "lnr_gone", deviceId: "d"), for: gone)
+        let store = liveStore()
+        XCTAssertTrue(prepare().migrate(into: store))
+        XCTAssertEqual(receipts.credential(for: acme), .init(credential: "lnr_acme", deviceId: "d"), "a moved session keeps it")
+        XCTAssertNil(receipts.credential(for: other), "a saved but signed-out server's goes")
+        XCTAssertNil(receipts.credential(for: gone), "a server 1.0 no longer listed goes")
+        XCTAssertFalse(PushContent.holdsCredential(receipts, server: other), "the extension shows that server's pushes redacted")
+    }
+
+    func testAKillAfterTheAdoptStillDropsTheStrayCredentialsOnTheRetry() {
+        install10(withTokens: false)
+        legacySecret("liaison.refreshToken@\(acme)", "rt-acme")
+        receipts.setCredential(.init(credential: "lnr_acme", deviceId: "d"), for: acme)
+        receipts.setCredential(.init(credential: "lnr_other", deviceId: "d"), for: other)
+        prepare().migrate(into: liveStore(), stopAfter: .adopted)
+        prepare().migrate(into: liveStore())
+        XCTAssertNotNil(receipts.credential(for: acme))
+        XCTAssertNil(receipts.credential(for: other))
+    }
+
     func testAMigratedSessionReRegistersPush() async {
         install10()
         let first = prepare()

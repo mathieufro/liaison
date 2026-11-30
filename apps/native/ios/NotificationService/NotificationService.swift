@@ -28,11 +28,7 @@ final class NotificationService: UNNotificationServiceExtension, @unchecked Send
             return
         }
         let userInfo = request.content.userInfo
-        let alert = PushContent.alert(
-            title: content.title, body: content.body, category: content.categoryIdentifier, userInfo: userInfo
-        ) { key in Bundle.main.localizedString(forKey: key, value: nil, table: nil) }
-        content.title = alert.title
-        content.body = alert.body
+        PushContent.prepare(content, credentials: receipts, localize: Self.localize)
         lock.lock()
         self.contentHandler = contentHandler
         bestAttempt = content
@@ -59,6 +55,10 @@ final class NotificationService: UNNotificationServiceExtension, @unchecked Send
             Self.log.notice("nse receipt \(String(describing: result), privacy: .public)")
             self.deliver()
         }
+    }
+
+    private static func localize(_ key: String) -> String {
+        Bundle.main.localizedString(forKey: key, value: nil, table: nil)
     }
 
     /// The system's time is up: show what we have, queue a receipt still in flight.

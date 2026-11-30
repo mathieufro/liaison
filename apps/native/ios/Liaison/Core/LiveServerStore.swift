@@ -55,8 +55,19 @@ final class LiveServerStore: ServerStore {
 
     /// The device's store and cache: the Keychain and the SQLite cache file.
     static func device() -> LiveServerStore {
-        let cache = LiaisonCache(driver: IosCacheDriverFactory(name: "liaison-cache.db").create())
-        return LiveServerStore(store: KeychainSecureStore(), cache: cache)
+        LiveServerStore(store: KeychainSecureStore(), cache: makeCache(name: cacheDatabaseName))
+    }
+
+    static let cacheDatabaseName = "liaison-cache.db"
+
+    /// The SQLite cache, in a directory kept out of backups (ProtectedStorage) before the
+    /// driver opens the file, and again after, for the files it created.
+    static func makeCache(name: String) -> LiaisonCache {
+        let directory = ProtectedStorage.databaseDirectory()
+        if let directory { ProtectedStorage.protect(directory: directory) }
+        let cache = LiaisonCache(driver: IosCacheDriverFactory(name: name).create())
+        if let directory { ProtectedStorage.protect(directory: directory) }
+        return cache
     }
 
     func parse(_ input: String) -> ServerAddress? {

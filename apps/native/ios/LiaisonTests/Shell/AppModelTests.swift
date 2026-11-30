@@ -312,7 +312,7 @@ final class AppModelTests: XCTestCase {
         auth.answer = true
         await lock.setEnabled(true)
         XCTAssertTrue(lock.isEnabled)
-        lock.didEnterBackground()
+        await lock.activityChanged(.background)
         XCTAssertTrue(lock.isLocked)
         auth.answer = false
         await lock.unlock()

@@ -187,6 +187,7 @@ final class StubPushSystem: PushSystem {
     }
     func registerForRemoteNotifications() {}
     func setBadge(_ count: Int) {}
+    func removeDeliveredNotifications(origin: String?) async {}
 }
 
 #endif

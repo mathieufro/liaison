@@ -7,11 +7,16 @@ import {
   ANDROID_STRINGS_EN,
   ANDROID_STRINGS_FR,
   androidName,
+  androidOnlyKeys,
   buildOutputs,
   escapeAndroid,
   IOS_INFOPLIST,
   IOS_LOCALIZABLE,
+  IOS_SOURCES,
+  iosReferencesToAndroidOnly,
+  isAndroidOnly,
   KEYS_MANIFEST,
+  type KeysManifest,
   type NativeDicts,
   pluralSuffixFor,
   runNativeI18n,
@@ -159,6 +164,20 @@ describe("--check", () => {
     return dir
   }
 
+  it("fails when the iOS app names a key androidOnly leaves out, tests aside", () => {
+    root = fixture()
+    writeFileSync(
+      join(root, KEYS_MANIFEST),
+      JSON.stringify({ ...manifest, androidOnly: ["native.plain"] }),
+    )
+    mkdirSync(join(root, IOS_SOURCES, "LiaisonTests"), { recursive: true })
+    writeFileSync(join(root, IOS_SOURCES, "LiaisonTests/T.swift"), 'XCTAssert("native.plain")')
+    expect(runNativeI18n(root, { check: false }).ok).toBe(true)
+    mkdirSync(join(root, IOS_SOURCES, "Liaison"), { recursive: true })
+    writeFileSync(join(root, IOS_SOURCES, "Liaison/V.swift"), 'Text("native.plain")')
+    expect(() => runNativeI18n(root, { check: true })).toThrow(/Liaison\/V\.swift: native\.plain/)
+  })
+
   it("passes after generating, fails after an English edit without regenerating", () => {
     root = fixture()
     expect(runNativeI18n(root, { check: true }).ok).toBe(false)
@@ -173,5 +192,79 @@ describe("--check", () => {
     expect(res.ok).toBe(false)
     expect(res.drift).toContain(IOS_LOCALIZABLE)
     expect(res.drift).toContain(ANDROID_STRINGS_EN)
+  })
+})
+
+describe("platform-only keys", () => {
+  it("leaves an androidOnly key out of the iOS catalog and keeps it on Android", () => {
+    const out = buildOutputs({ ...manifest, androidOnly: ["native.plain"] }, dicts)
+    const cat = JSON.parse(out[IOS_LOCALIZABLE])
+    expect(cat.strings["native.plain"]).toBeUndefined()
+    expect(cat.strings["native.greet"]).toBeDefined()
+    expect(out[ANDROID_STRINGS_EN]).toContain(`<string name="native_plain">`)
+  })
+
+  it("refuses an androidOnly key that keys does not list", () => {
+    expect(() => buildOutputs({ ...manifest, androidOnly: ["native.elsewhere"] }, dicts)).toThrow(
+      /native\.elsewhere/,
+    )
+  })
+  it("treats an entry ending in a dot as a prefix, so a key added later is left out too", () => {
+    const keys = ["native.greet", "native.plain", "native.percent", "native.files"]
+    const only = ["native.p"]
+    expect(isAndroidOnly("native.plain", only)).toBe(false)
+    expect(isAndroidOnly("native.plain", ["native."])).toBe(true)
+    expect(isAndroidOnly("native.signup.later", ["native.signup."])).toBe(true)
+    expect(isAndroidOnly("native.signupLater", ["native.signup."])).toBe(false)
+    const out = buildOutputs({ ...manifest, keys, androidOnly: ["native."] }, dicts)
+    expect(Object.keys(JSON.parse(out[IOS_LOCALIZABLE]).strings)).toEqual([])
+    expect(out[ANDROID_STRINGS_EN]).toContain(`name="native_greet"`)
+  })
+
+  it("refuses a prefix that matches no key", () => {
+    expect(() => buildOutputs({ ...manifest, androidOnly: ["native.signup."] }, dicts)).toThrow(
+      /native\.signup\./,
+    )
+  })
+
+  it("finds the iOS sources' literals that name an Android-only key", () => {
+    const only = ["native.signup.", "native.signIn.createWorkspace"]
+    const src =
+      'Text("native.signup.intro")\nText("native.signIn.chooseWorkspace")\nlet a = "native.signIn.createWorkspace"'
+    expect(iosReferencesToAndroidOnly("A.swift", src, only)).toEqual([
+      "A.swift: native.signup.intro",
+      "A.swift: native.signIn.createWorkspace",
+    ])
+  })
+})
+
+describe("the repo's own catalogs", () => {
+  const repo = join(import.meta.dir, "..")
+  const real = JSON.parse(readFileSync(join(repo, KEYS_MANIFEST), "utf8")) as KeysManifest
+  const catalog = Object.keys(
+    JSON.parse(readFileSync(join(repo, IOS_LOCALIZABLE), "utf8")).strings as Record<
+      string,
+      unknown
+    >,
+  )
+
+  it("ships no key of an Android-only family in the iOS catalog", () => {
+    const only = real.androidOnly ?? []
+    expect(only.length).toBeGreaterThan(0)
+    expect(catalog.filter((k) => isAndroidOnly(k, only))).toEqual([])
+    // Every signup and Android channel key, present or future, is covered by a prefix.
+    for (const family of ["native.signup.", "native.push.android."]) {
+      expect(only).toContain(family)
+      const members = real.keys.filter((k) => k.startsWith(family))
+      expect(members.length).toBeGreaterThan(0)
+      for (const k of members) expect(catalog).not.toContain(k)
+    }
+    expect(androidOnlyKeys(real)).toContain("native.signIn.createWorkspace")
+  })
+
+  it("keeps every other key in the iOS catalog", () => {
+    const excluded = new Set(androidOnlyKeys(real))
+    const kept = real.keys.filter((k) => !excluded.has(k)).sort()
+    expect([...catalog].sort()).toEqual(kept)
   })
 })

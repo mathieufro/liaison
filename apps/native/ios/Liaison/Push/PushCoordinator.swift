@@ -12,12 +12,17 @@ protocol PushSystem: AnyObject {
     func requestAuthorization() async -> Bool
     func registerForRemoteNotifications()
     func setBadge(_ count: Int)
+    /// Removes the delivered notifications a server sent (by the payload's `server`), or
+    /// every delivered notification when `origin` is nil.
+    func removeDeliveredNotifications(origin: String?) async
 }
 
 /// Where the receipt credentials go for the notification service extension.
 protocol ReceiptCredentialStore: Sendable {
     @discardableResult func setCredential(_ value: ReceiptStore.Credential, for origin: String) -> OSStatus
     @discardableResult func deleteCredential(for origin: String) -> OSStatus
+    /// Drops the receipts queued for a server (the extension's shared state for it).
+    func removeQueued(origin: String)
 }
 
 extension ReceiptStore: ReceiptCredentialStore {}
@@ -39,6 +44,18 @@ final class SystemPushSystem: PushSystem {
     func registerForRemoteNotifications() { UIApplication.shared.registerForRemoteNotifications() }
 
     func setBadge(_ count: Int) { UNUserNotificationCenter.current().setBadgeCount(count) }
+
+    func removeDeliveredNotifications(origin: String?) async {
+        let center = UNUserNotificationCenter.current()
+        guard let origin else {
+            center.removeAllDeliveredNotifications()
+            return
+        }
+        let delivered = await center.deliveredNotifications()
+        let ids = delivered.filter { PushContent.origin(of: $0.request.content.userInfo["server"] as? String) == origin }
+            .map(\.request.identifier)
+        center.removeDeliveredNotifications(withIdentifiers: ids)
+    }
 }
 
 /// Builds and tests that run without the OS's push (UI tests, previews).
@@ -47,11 +64,13 @@ final class NoPushSystem: PushSystem {
     func requestAuthorization() async -> Bool { false }
     func registerForRemoteNotifications() {}
     func setBadge(_ count: Int) {}
+    func removeDeliveredNotifications(origin: String?) async {}
 }
 
 struct NoReceiptCredentials: ReceiptCredentialStore {
     func setCredential(_ value: ReceiptStore.Credential, for origin: String) -> OSStatus { errSecSuccess }
     func deleteCredential(for origin: String) -> OSStatus { errSecSuccess }
+    func removeQueued(origin: String) {}
 }
 
 /// The app's push lifecycle (S18): the permission offer at a calm moment, the APNs token
@@ -71,6 +90,9 @@ final class PushCoordinator {
     var signedInClients: () -> [ServerClient] = { [] }
     /// How long Home stays settled before the offer shows (a calm moment, not the first frame).
     var calmDelay: Duration = .seconds(2)
+    /// Sends the receipts the extension queued (PushHub): called when the app becomes active
+    /// and after the registrations, when fresh credentials can carry what waited.
+    var receiptFlush: (() async -> Void)?
 
     private(set) var authorization: PushAuthorization = .notDetermined
     private(set) var deviceToken: String?
@@ -187,12 +209,22 @@ final class PushCoordinator {
                 lastRegistrationFailure = error
             }
         }
+        await receiptFlush?()
+    }
+
+    /// The app is in front again: what the extension could not send goes now.
+    func appBecameActive() async {
+        await receiptFlush?()
     }
 
     /// A server's session ended on this device (sign-out, or the server ended it): its
-    /// receipt credential goes; the others re-register when multiServer changed.
+    /// receipt credential and queued receipts go, and so do the notifications it delivered
+    /// (all of them once no server is left), so the previous user's messages never stay on
+    /// the device; the others re-register when multiServer changed.
     func didSignOut(of address: ServerAddress, remaining: Int) async {
         receipts.deleteCredential(for: address.origin)
+        receipts.removeQueued(origin: address.origin)
+        await system.removeDeliveredNotifications(origin: remaining == 0 ? nil : address.origin)
         if remaining == 0 {
             system.setBadge(0)
             cancelOffer()

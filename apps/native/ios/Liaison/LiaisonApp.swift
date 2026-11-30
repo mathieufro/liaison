@@ -6,12 +6,16 @@ struct LiaisonApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var model: AppModel
     @State private var lock: AppLock
+    @State private var lockWindow: LockWindow
     private let network = NetworkMonitor()
 
     init() {
         let (servers, cloud, lock, push) = AppEnvironment.make()
-        _model = State(initialValue: AppModel(servers: servers, cloud: cloud, push: push))
+        let model = AppModel(servers: servers, cloud: cloud, push: push)
+        model.backgroundTasks = UIKitBackgroundTasks()
+        _model = State(initialValue: model)
         _lock = State(initialValue: lock)
+        _lockWindow = State(initialValue: LockWindow(lock: lock))
     }
 
     var body: some Scene {
@@ -19,6 +23,7 @@ struct LiaisonApp: App {
             RootView(model: model, lock: lock)
                 .preferredColorScheme(AppEnvironment.forcedColorScheme)
                 .onAppear {
+                    lockWindow.start()
                     model.start()
                     delegate.hub.attach(model)
                     network.start { [model] online in model.setOnline(online) }
@@ -43,7 +48,7 @@ enum AppEnvironment {
             let defaults = UserDefaults(suiteName: "liaison.stub") ?? .standard
             defaults.removePersistentDomain(forName: "liaison.stub")
             let store = StubServerStore(signedIn: args.contains("-LiaisonStubSignedIn"), offline: args.contains("-LiaisonStubOffline"))
-            return (store, StubCloudSignIn(), AppLock(defaults: defaults), stubPush(args, defaults: defaults))
+            return (store, StubCloudSignIn(), stubLock(args, defaults: defaults), stubPush(args, defaults: defaults))
         }
         #endif
         // S28: before the store reads anything, a fresh install drops a previous install's
@@ -67,6 +72,22 @@ enum AppEnvironment {
         let push = PushCoordinator(system: StubPushSystem(), receipts: NoReceiptCredentials(), defaults: defaults)
         push.calmDelay = .milliseconds(300)
         return push
+    }
+
+    /// Stub launches: `-LiaisonStubAppLock` starts with the app lock on and a Face ID that
+    /// accepts once (the launch) and refuses after (UI tests of the cover over dialogs).
+    private static func stubLock(_ args: [String], defaults: UserDefaults) -> AppLock {
+        guard args.contains("-LiaisonStubAppLock") else { return AppLock(defaults: defaults) }
+        defaults.set(true, forKey: AppLock.enabledKey)
+        return AppLock(defaults: defaults, authenticator: OnceAuthenticator())
+    }
+
+    private final class OnceAuthenticator: DeviceAuthenticator {
+        private var used = false
+        func authenticate(reason: String) async -> Bool {
+            defer { used = true }
+            return !used
+        }
     }
     #endif
 

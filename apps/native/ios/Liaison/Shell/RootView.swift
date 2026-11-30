@@ -1,20 +1,15 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import SwiftUI
 
-/// The window: launch, onboarding, the tabs, or a gate; the app lock above everything.
+/// The window: launch, onboarding, the tabs, or a gate. The app lock's cover is not here:
+/// `LockWindow` draws it in its own window above everything this view presents.
 struct RootView: View {
     @Bindable var model: AppModel
     let lock: AppLock
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        ZStack {
-            content
-            if lock.isLocked || (lock.isEnabled && scenePhase != .active) {
-                LockView(lock: lock)
-                    .transition(.opacity)
-            }
-        }
+        content
         .liaisonTheme()
         .sheet(item: $model.pendingServerSwitch) { pending in
             ServerSwitchConfirmView(
@@ -24,8 +19,6 @@ struct RootView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             model.scenePhaseChanged(active: phase == .active)
-            if phase == .background { lock.didEnterBackground() }
-            if phase == .active { Task { await lock.unlock() } }
         }
     }
 

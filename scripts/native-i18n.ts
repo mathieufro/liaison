@@ -7,9 +7,16 @@
  * (packages/shared/src/i18n/locales/{en,fr}/<ns>.json), but only the keys the
  * apps use: `apps/native/strings/keys.json` lists them (`keys`, dotted
  * `<ns>.<path>`), plus the iOS Info.plist usage descriptions (`infoPlist`,
- * plist key to dotted key). This script writes:
+ * plist key to dotted key). `androidOnly` names the `keys` entries only the
+ * Android app shows (its signup, its notification channels): the iOS bundle
+ * leaves them out, so its strings carry no copy for a route iOS does not have.
+ * An `androidOnly` entry ending in `.` is a prefix (`native.signup.` covers every
+ * signup key, including ones added later); any other entry is one exact key.
+ * The iOS app's own Swift sources (tests aside) must not name an excluded key:
+ * the generator fails if one does, since the lookup would show the raw key.
+ * This script writes:
  *
- *   apps/native/ios/Liaison/Resources/Localizable.xcstrings   every `keys` entry
+ *   apps/native/ios/Liaison/Resources/Localizable.xcstrings   every `keys` entry but `androidOnly`
  *   apps/native/ios/Liaison/Resources/InfoPlist.xcstrings     every `infoPlist` entry
  *   apps/native/android/src/main/res/values/strings.xml       `keys`, English
  *   apps/native/android/src/main/res/values-fr/strings.xml    `keys`, French
@@ -30,14 +37,15 @@
  * Run: bun run scripts/native-i18n.ts [--check]
  *   --check : exit 1 if any generated file differs from what would be written.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
-import { dirname, join } from "node:path"
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
+import { dirname, join, relative } from "node:path"
 
 export const KEYS_MANIFEST = "apps/native/strings/keys.json"
 export const IOS_LOCALIZABLE = "apps/native/ios/Liaison/Resources/Localizable.xcstrings"
 export const IOS_INFOPLIST = "apps/native/ios/Liaison/Resources/InfoPlist.xcstrings"
 export const ANDROID_STRINGS_EN = "apps/native/android/src/main/res/values/strings.xml"
 export const ANDROID_STRINGS_FR = "apps/native/android/src/main/res/values-fr/strings.xml"
+export const IOS_SOURCES = "apps/native/ios"
 const LOCALES_DIR = "packages/shared/src/i18n/locales"
 const LANGS = ["en", "fr"] as const
 type Lang = (typeof LANGS)[number]
@@ -46,6 +54,19 @@ type Platform = "ios" | "android"
 export interface KeysManifest {
   keys: string[]
   infoPlist: Record<string, string>
+  /** `keys` entries the iOS catalog leaves out: exact keys, or prefixes ending in `.`. */
+  androidOnly?: string[]
+}
+
+/** Whether `key` is excluded from the iOS catalog by an `androidOnly` entry (exact or prefix). */
+export function isAndroidOnly(key: string, androidOnly: readonly string[]): boolean {
+  return androidOnly.some((e) => (e.endsWith(".") ? key.startsWith(e) : key === e))
+}
+
+/** Every `keys` entry the iOS catalog leaves out, sorted. */
+export function androidOnlyKeys(manifest: KeysManifest): string[] {
+  const only = manifest.androidOnly ?? []
+  return manifest.keys.filter((k) => isAndroidOnly(k, only)).sort()
 }
 /** Per language, per namespace, the parsed locale JSON. */
 export type NativeDicts = Record<Lang, Record<string, Record<string, unknown>>>
@@ -268,9 +289,13 @@ function androidXml(entries: Entry[], lang: Lang): string {
 export function buildOutputs(manifest: KeysManifest, dicts: NativeDicts): Record<string, string> {
   const dupes = manifest.keys.filter((k, i) => manifest.keys.indexOf(k) !== i)
   if (dupes.length > 0) throw new Error(`keys.json lists twice: ${dupes.join(", ")}`)
+  const only = manifest.androidOnly ?? []
+  const unlisted = only.filter((e) => !manifest.keys.some((k) => isAndroidOnly(k, [e])))
+  if (unlisted.length > 0)
+    throw new Error(`androidOnly names keys not in keys: ${unlisted.join(", ")}`)
   const entries = [...manifest.keys].sort().map((k) => resolveEntry(dicts, k))
   const localizable: Record<string, Record<string, unknown>> = {}
-  for (const e of entries) localizable[e.key] = xcstringsEntry(e)
+  for (const e of entries) if (!isAndroidOnly(e.key, only)) localizable[e.key] = xcstringsEntry(e)
   const info: Record<string, Record<string, unknown>> = {}
   for (const [plistKey, key] of Object.entries(manifest.infoPlist)) {
     const e = resolveEntry(dicts, key)
@@ -291,7 +316,13 @@ function loadManifest(root: string): KeysManifest {
   if (!Array.isArray(raw.keys) || raw.keys.some((k) => typeof k !== "string")) {
     throw new Error(`${KEYS_MANIFEST}: "keys" must be an array of strings`)
   }
-  return { keys: raw.keys, infoPlist: raw.infoPlist ?? {} }
+  if (
+    raw.androidOnly !== undefined &&
+    (!Array.isArray(raw.androidOnly) || raw.androidOnly.some((k) => typeof k !== "string"))
+  ) {
+    throw new Error(`${KEYS_MANIFEST}: "androidOnly" must be an array of strings`)
+  }
+  return { keys: raw.keys, infoPlist: raw.infoPlist ?? {}, androidOnly: raw.androidOnly }
 }
 
 function loadDicts(root: string, manifest: KeysManifest): NativeDicts {
@@ -309,6 +340,35 @@ function loadDicts(root: string, manifest: KeysManifest): NativeDicts {
   return dicts
 }
 
+const IOS_SKIP_DIRS = new Set(["LiaisonTests", "LiaisonUITests", "DerivedData", "build"])
+
+function swiftSources(dir: string): string[] {
+  if (!existsSync(dir)) return []
+  const out: string[] = []
+  for (const name of readdirSync(dir)) {
+    if (name.startsWith(".") || IOS_SKIP_DIRS.has(name)) continue
+    const p = join(dir, name)
+    if (statSync(p).isDirectory()) out.push(...swiftSources(p))
+    else if (name.endsWith(".swift")) out.push(p)
+  }
+  return out
+}
+
+/** The string literals of a Swift source that name an Android-only key, as `file: key`. */
+export function iosReferencesToAndroidOnly(
+  file: string,
+  source: string,
+  androidOnly: readonly string[],
+): string[] {
+  const out: string[] = []
+  for (const m of source.matchAll(/"([A-Za-z][A-Za-z0-9_.-]*)"/g)) {
+    const literal = m[1] as string
+    if (literal.includes(".") && isAndroidOnly(literal, androidOnly))
+      out.push(`${file}: ${literal}`)
+  }
+  return out
+}
+
 export interface RunResult {
   ok: boolean
   drift: string[]
@@ -319,6 +379,15 @@ export interface RunResult {
 /** Generate (or, with `check`, compare) the native catalogs under `root`. */
 export function runNativeI18n(root: string, opts: { check: boolean }): RunResult {
   const manifest = loadManifest(root)
+  const only = manifest.androidOnly ?? []
+  const refs = swiftSources(join(root, IOS_SOURCES)).flatMap((abs) =>
+    iosReferencesToAndroidOnly(relative(root, abs), readFileSync(abs, "utf8"), only),
+  )
+  if (refs.length > 0) {
+    throw new Error(
+      `the iOS app names keys androidOnly leaves out of its catalog: ${refs.join("; ")}`,
+    )
+  }
   const outputs = buildOutputs(manifest, loadDicts(root, manifest))
   const drift: string[] = []
   const wrote: string[] = []

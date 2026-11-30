@@ -130,7 +130,17 @@ struct ReceiptStore: Sendable {
 
     private func ensuredQueueDirectory() -> URL? {
         guard let queueDirectory else { return nil }
-        try? FileManager.default.createDirectory(at: queueDirectory, withIntermediateDirectories: true)
+        if !FileManager.default.fileExists(atPath: queueDirectory.path) {
+            try? FileManager.default.createDirectory(at: queueDirectory, withIntermediateDirectories: true)
+        }
+        // Device-local state: never in a backup, including a directory an earlier build made.
+        let excluded = try? queueDirectory.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup
+        if excluded != true {
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            var marked = queueDirectory
+            try? marked.setResourceValues(values)
+        }
         return queueDirectory
     }
 
@@ -164,6 +174,11 @@ struct ReceiptStore: Sendable {
                 queuedAt: Date(timeIntervalSince1970: millis / 1000))
             return (key: name, receipt: receipt)
         }
+    }
+
+    /// Drops every receipt queued for `origin` (its server signed out on this device).
+    func removeQueued(origin: String) {
+        removeQueued(keys: queued().filter { $0.receipt.origin == origin }.map(\.key))
     }
 
     func removeQueued(keys: [String]) {
@@ -231,3 +246,11 @@ struct ReceiptStore: Sendable {
         }
     }
 }
+
+/// Where the extension looks up a server's receipt credential: the shared keychain on a
+/// device, an in-memory stand-in in the tests.
+protocol ReceiptCredentialLookup: Sendable {
+    func credential(for origin: String) -> ReceiptStore.Credential?
+}
+
+extension ReceiptStore: ReceiptCredentialLookup {}

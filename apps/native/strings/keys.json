@@ -208,5 +208,6 @@
     "NSPhotoLibraryUsageDescription": "native.permissions.photoLibrary",
     "NSPhotoLibraryAddUsageDescription": "native.permissions.photoLibraryAdd",
     "NSMicrophoneUsageDescription": "native.permissions.microphone"
-  }
+  },
+  "androidOnly": ["native.push.android.", "native.signIn.createWorkspace", "native.signup."]
 }

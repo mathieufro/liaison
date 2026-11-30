@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
+import UserNotifications
 import XCTest
 
 @testable import Liaison
@@ -62,6 +63,59 @@ final class NotificationServiceLogicTests: XCTestCase {
         XCTAssertEqual(body, ["notificationId": "n1", "outcome": "received", "deviceId": "d1", "appState": "nse", "surface": "ios"])
     }
 
+    // ---- the extension's signed-in check (P2F-9), through the code path it runs ----------
+
+    private struct FakeLookup: ReceiptCredentialLookup {
+        var held: [String: ReceiptStore.Credential] = [:]
+        func credential(for origin: String) -> ReceiptStore.Credential? { held[origin] }
+    }
+
+    private func push(server: String?) -> UNMutableNotificationContent {
+        let content = UNMutableNotificationContent()
+        content.title = "Amina Cherif"
+        content.subtitle = "Acme"
+        content.body = "Can you check the invoice?"
+        content.categoryIdentifier = "liaison.dm"
+        var info: [AnyHashable: Any] = ["type": "dm", "serverLabel": "Acme"]
+        if let server { info["server"] = server }
+        content.userInfo = info
+        return content
+    }
+
+    func testTheExtensionShowsTheTextOnlyWhileTheDeviceHoldsTheServersCredential() {
+        let held = FakeLookup(held: ["https://acme.example.com": .init(credential: "lnr_1", deviceId: "d1")])
+        let signedIn = push(server: "https://acme.example.com/")
+        XCTAssertTrue(PushContent.prepare(signedIn, credentials: held, localize: localize))
+        XCTAssertEqual(signedIn.title, "Amina Cherif")
+        XCTAssertEqual(signedIn.body, "Can you check the invoice?")
+        XCTAssertEqual(signedIn.subtitle, "Acme")
+
+        let signedOut = push(server: "https://acme.example.com")
+        XCTAssertFalse(PushContent.prepare(signedOut, credentials: FakeLookup(), localize: localize))
+        XCTAssertEqual(signedOut.title, "Liaison")
+        XCTAssertEqual(signedOut.body, "<native.push.redactedDm>")
+        XCTAssertEqual(signedOut.subtitle, "", "nothing about the message is left")
+        XCTAssertTrue(signedOut.attachments.isEmpty)
+
+        let other = push(server: "https://other.example.com")
+        XCTAssertFalse(PushContent.prepare(other, credentials: held, localize: localize), "another server's credential does not count")
+
+        let unnamed = push(server: nil)
+        XCTAssertTrue(PushContent.prepare(unnamed, credentials: FakeLookup(), localize: localize), "a payload naming no server is not judged")
+        XCTAssertEqual(unnamed.body, "Can you check the invoice?")
+    }
+
+    func testTheExtensionReadsTheCredentialFromTheKeychainStore() {
+        let store = ReceiptStore(service: "sh.liaison.mobile.receipts.nse-tests", accessGroup: nil, queueDirectory: nil)
+        defer { for o in store.origins() { store.deleteCredential(for: o) } }
+        let before = push(server: "https://acme.example.com")
+        XCTAssertFalse(PushContent.prepare(before, credentials: store, localize: localize))
+        store.setCredential(.init(credential: "lnr_1", deviceId: "d1"), for: "https://acme.example.com")
+        let after = push(server: "https://acme.example.com")
+        XCTAssertTrue(PushContent.prepare(after, credentials: store, localize: localize))
+        XCTAssertEqual(after.body, "Can you check the invoice?")
+    }
+
     func testStatusesSortIntoSentRetryAndDrop() {
         XCTAssertEqual(ReceiptStore.result(status: 204), .sent)
         XCTAssertEqual(ReceiptStore.result(status: nil), .retry)
@@ -81,6 +135,7 @@ final class NotificationServiceLogicTests: XCTestCase {
         XCTAssertNil(store.credential(for: "https://acme.example.com"))
     }
 
+    @MainActor
     func testTheQueueKeepsRetriesAndDropsSentRefusedAndExpired() async throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("receipt-queue-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: dir) }

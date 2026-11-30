@@ -149,14 +149,36 @@ protocol MigrationTarget: AnyObject {
 /// previous install left: the native session items, receipt credentials and 1.0's tokens.
 /// Except on the first 2.0 launch over 1.0 (its Preferences are still there, which an
 /// uninstall would have removed): then 1.0's servers and sessions move into the native
-/// stores first, the moved items are not purged, and 1.0's copies go after the move.
+/// stores, and 1.0's receipt credentials stay for the servers whose session moved (the
+/// extension keeps posting receipts for 1.0's registrations until push re-registers, which
+/// overwrites them per server). A credential for any other origin goes with the move: no
+/// re-registration would ever replace it, and the extension would keep showing that
+/// server's message text on a device signed out of it.
+///
+/// The move is safe to interrupt at any point (the app killed mid-way):
+/// 1. adopt 1.0's servers and sessions into the native stores (1.0's copies untouched),
+///    and drop the receipt credentials of origins that moved no session;
+/// 2. set the install flag and the "1.0 cleanup pending" flag together;
+/// 3. delete 1.0's tokens, then clear the pending flag.
+/// A kill before 2 leaves 1.0's state whole: the next launch is "first" again and adopts it
+/// again (nothing has used the adopted sessions yet: this all runs before the first request).
+/// A kill after 2 leaves the cleanup pending: the next launch finishes it, never touching
+/// the native sessions.
 struct FirstLaunch {
     static let installedKey = "liaison.native.installed"
+    static let legacyCleanupKey = "liaison.native.legacyCleanupPending"
+
+    /// The steps of the move, for tests that interrupt it.
+    enum Step: Equatable {
+        case adopted
+        case flagged
+    }
 
     let isFirst: Bool
     let legacy: Snapshot?
     private let defaults: UserDefaults
     private let storage: Legacy10Storage
+    private let receipts: ReceiptStore
 
     typealias Snapshot = Legacy10Storage.Snapshot
 
@@ -169,20 +191,28 @@ struct FirstLaunch {
         origin: (String) -> String? = FirstLaunch.coreOrigin
     ) -> FirstLaunch {
         guard !defaults.bool(forKey: installedKey) else {
-            return FirstLaunch(isFirst: false, legacy: nil, defaults: defaults, storage: legacy)
+            if defaults.bool(forKey: legacyCleanupKey) {
+                legacy.removeSecrets()
+                defaults.removeObject(forKey: legacyCleanupKey)
+            }
+            return FirstLaunch(isFirst: false, legacy: nil, defaults: defaults, storage: legacy, receipts: receipts)
         }
+        // A previous install's native items go; on a retried move, so do the half-adopted
+        // ones, which 1.0's intact copies replace.
         nativeStore.removeAll()
-        for o in receipts.origins() { receipts.deleteCredential(for: o) }
         let snapshot = legacy.wasInstalled ? legacy.read(origin: origin) : nil
-        if snapshot == nil { legacy.removeSecrets() }
-        return FirstLaunch(isFirst: true, legacy: snapshot, defaults: defaults, storage: legacy)
+        if snapshot == nil {
+            for o in receipts.origins() { receipts.deleteCredential(for: o) }
+            legacy.removeSecrets()
+        }
+        return FirstLaunch(isFirst: true, legacy: snapshot, defaults: defaults, storage: legacy, receipts: receipts)
     }
 
     /// Moves 1.0's state into `target` and marks the install; true when a session moved
-    /// (the app then re-registers push for it).
+    /// (the app then re-registers push for it). `stopAfter` simulates a kill (tests).
     @MainActor
     @discardableResult
-    func migrate(into target: MigrationTarget) -> Bool {
+    func migrate(into target: MigrationTarget, stopAfter: Step? = nil) -> Bool {
         guard isFirst else { return false }
         var moved = false
         if let legacy {
@@ -192,9 +222,20 @@ struct FirstLaunch {
                 moved = moved || token != nil
             }
             if let current = legacy.current ?? legacy.servers.first?.origin { target.makeCurrent(origin: current) }
-            storage.removeSecrets()
+            // Idempotent, so a retried move after a kill repeats it harmlessly.
+            let sessions = Set(legacy.tokens.keys.compactMap { PushContent.origin(of: $0) })
+            for o in receipts.origins() where !sessions.contains(PushContent.origin(of: o) ?? o) {
+                receipts.deleteCredential(for: o)
+            }
+            if stopAfter == .adopted { return moved }
+            defaults.set(true, forKey: Self.legacyCleanupKey)
         }
         defaults.set(true, forKey: Self.installedKey)
+        if stopAfter == .flagged { return moved }
+        if legacy != nil {
+            storage.removeSecrets()
+            defaults.removeObject(forKey: Self.legacyCleanupKey)
+        }
         return moved
     }
 
