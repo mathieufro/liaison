@@ -629,8 +629,8 @@ export async function findOrgDocByTitle(
  * The exact-title READ lookup exposed as the `knowledge:find_by_title` agent tool (U5.8). Read-scoped
  * sibling of {@link findOrgDocByTitle} (which is write-scoped, feeding the knowledge_create upsert-redirect
  * guard) — this one answers "does a doc with this EXACT title exist, and can I READ it", DB-backed (no
- * search index, so no Meilisearch indexing-lag window). Built for the calls connector's callRef→doc
- * resolution (`Appel — <callRef>` title convention, U5.2's DESIGN.md (c)): under replay load the app-side
+ * search index, so no Meilisearch indexing-lag window). Built for a connector resolving its own
+ * reference to a document by a title convention: under replay load the app-side
  * Meili index can lag >60s behind a just-created document, and this tool queries Postgres directly instead.
  *
  * Considers BOTH personal and organization docs (unlike findOrgDocByTitle's org-only upsert scope), gated

@@ -105,7 +105,7 @@ export interface KnowledgeFindByTitleDeps {
 
 /**
  * `knowledge_find_by_title` — exact-title existence/id lookup, DB-backed (never rides the Meilisearch
- * index). Built so cross-app callers (e.g. the `calls` connector's callRef→doc resolution) never have to
+ * index). Built so cross-app callers (a connector resolving its own reference to a document) never have to
  * wait out search-indexing lag to discover a document that already exists in Postgres. Returns `null` (not
  * an error) when no match exists — "not found" and "not permitted" are intentionally indistinguishable, the
  * same convention `get`/`findOrgDocByTitle` already use elsewhere in this app.
@@ -114,10 +114,10 @@ export async function handleKnowledgeFindByTitle(
   params: KnowledgeFindByTitleParams,
   deps: KnowledgeFindByTitleDeps,
 ): Promise<{ found: boolean; document: KnowledgeFindByTitleResult | null }> {
-  // hasScope, NOT a literal .includes(): the cross-app path (the calls app's callRef→doc
-  // resolution) attributes the caller's scopes in WILDCARD form (`knowledge:*`), which a
-  // literal membership test rejects — caught live on the U5.8 staging gate (every
-  // calls_segments_since 403'd here while knowledge:search, whose enforcement is
+  // hasScope, NOT a literal .includes(): the cross-app path (an app resolving its own
+  // reference to a document by title) attributes the caller's scopes in WILDCARD form
+  // (`knowledge:*`), which a literal membership test rejects — caught live on the U5.8
+  // staging gate (every such cross-app read 403'd here while knowledge:search, whose enforcement is
   // wildcard-honoring, passed).
   if (!hasScope("knowledge:documents:read", deps.actor.scopes)) {
     throw new KnowledgeError("FORBIDDEN", "Missing knowledge:documents:read scope")

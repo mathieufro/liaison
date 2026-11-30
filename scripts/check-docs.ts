@@ -464,7 +464,9 @@ export function checkDiff(opts: {
       continue
     }
     if (c.kind === "unmapped") {
-      if (c.failsafe) unmapped.push(file)
+      // A file the range deleted leaves nothing to map: its map entry goes with it, and the
+      // pages it fed are judged through the entries that remain.
+      if (c.failsafe && existsSync(join(root, file))) unmapped.push(file)
       continue
     }
     mapped++

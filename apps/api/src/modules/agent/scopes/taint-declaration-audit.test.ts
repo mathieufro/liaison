@@ -134,9 +134,6 @@ const KERNEL_TABLE_WRITES = new Set([
   "mail:export_conversations", // a kernel.files row
   "pennylane:einvoicing_received_file", // a kernel.files row (the received original or rendering)
   "example:resolve_contact", // may create a kernel.contacts row
-  // Writes the call's knowledge document through a nested knowledge:update, which is judged
-  // on its own dispatch; the tool itself stays undeclared and is refused on a tainted turn.
-  "calls:calls_set_links",
   // Settings-page writes (agentVisible: false), refused on a tainted turn.
   "knowledge:synced_sources.archive", // archives a synced source (knowledge's own table)
   "knowledge:synced_sources.run_now", // a kernel job row (the forced harvest)

@@ -11,7 +11,6 @@ import { Route, Router } from "@solidjs/router"
 import { fireEvent, render, screen, waitFor, within } from "@solidjs/testing-library"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import apiConnectorManifest from "../../../../../../bundled-apps/api-connector/app.manifest.json"
-import callsManifest from "../../../../../../bundled-apps/calls/app.manifest.json"
 import databaseManifest from "../../../../../../bundled-apps/database/app.manifest.json"
 import gitlabManifest from "../../../../../../bundled-apps/gitlab/app.manifest.json"
 import driveManifest from "../../../../../../bundled-apps/google-drive/app.manifest.json"
@@ -439,32 +438,51 @@ describe("Pennylane connector card", () => {
   })
 })
 
-// Calls ships no UI at all: its card is the optional transcript-source
+// A connector that ships no UI at all: its card is the optional webhook-source
 // connection, rendered by the kernel from the manifest (uiExports = {}).
-describe("Calls connector card", () => {
+const hooksManifest = {
+  name: "hooks",
+  version: "1.0.0",
+  kind: "connector",
+  scopes: ["hooks:events:read", "hooks:admin"],
+  settings: {
+    sections: [
+      {
+        id: "connection",
+        title: "Event source",
+        description: "Connecting mints the secret the sender signs its webhook deliveries with.",
+        scope: "org",
+        adminScope: "hooks:admin",
+        blocks: [{ block: "connections", names: ["event-source"] }],
+      },
+    ],
+  },
+}
+
+describe("UI-less connector card", () => {
   beforeEach(() => {
-    register(callsManifest, {})
-    api.on("get", "/apps/calls/connections", () => [
-      { ...credentialConnection("transcript-source", ["label"]), optional: true },
+    register(hooksManifest, {})
+    api.on("get", "/apps/hooks/connections", () => [
+      { ...credentialConnection("event-source", ["label"]), optional: true },
     ])
-    api.on("get", "/connections/calls/transcript-source/accounts", () => [])
+    api.on("get", "/connections/hooks/event-source/accounts", () => [])
   })
 
   it("renders its connection with the inline form, no status read, no custom block", async () => {
-    renderPage("calls")
-    const body = await screen.findByTestId("connector-body-calls")
-    expect(await within(body).findByTestId("connections-conn-transcript-source")).toBeTruthy()
+    renderPage("hooks")
+    const body = await screen.findByTestId("connector-body-hooks")
+    expect(await within(body).findByTestId("connections-conn-event-source")).toBeTruthy()
     expect(within(body).queryByTestId("connections-status")).toBeNull()
-    fireEvent.click(within(body).getByTestId("connections-connect-transcript-source"))
-    const form = await within(body).findByTestId("calls-inline-connect")
+    fireEvent.click(within(body).getByTestId("connections-connect-event-source"))
+    const form = await within(body).findByTestId("hooks-inline-connect")
     expect(await within(form).findByTestId("connect-field-label")).toBeTruthy()
     expect(api.toolCalls()).toEqual([])
   })
 
-  it("is a card for calls:admin only", async () => {
-    state.scopes = ["calls:transcripts:read"]
-    renderPage("calls")
+  it("is a card for hooks:admin only", async () => {
+    state.scopes = ["hooks:events:read"]
+    renderPage("hooks")
     await screen.findByTestId("connectors-page")
-    expect(screen.queryByTestId("connector-card-calls")).toBeNull()
+    expect(screen.queryByTestId("connector-card-hooks")).toBeNull()
   })
 })

@@ -264,7 +264,6 @@ const READ_ONLY: Record<string, string[]> = {
     // prep_list's unscoped read folded into units per product code: the same best-effort writes.
     "to_ship_by_product",
   ],
-  calls: ["calls_segments_since", "calls_list", "webhook_info"],
   invoicing: [
     "activity_read", // a timeline read the kernel makes, in a read-only savepoint
     "client_action_view_get", // a quote as its acceptance link shows it, read by the kernel

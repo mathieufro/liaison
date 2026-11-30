@@ -9,8 +9,8 @@ import {
 } from "@liaison/shared"
 
 /**
- * The demo app surface. `ads`, `calls` and `kpi` are excluded on purpose: one
- * bills real ad spend, one needs telephony, and `kpi` is a client for an
+ * The demo app surface. `ads` and `kpi` are excluded on purpose: `ads` bills
+ * real ad spend, and `kpi` is a client for an
  * external KPI service no demo org has (it offered a tab and tools that could
  * only fail). Catalog apps are installed from the baked `.liaisonapp` bundles;
  * in-tree apps (tickets, mail, knowledge, projects, calendar, contacts) are

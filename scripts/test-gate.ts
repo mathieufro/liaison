@@ -93,7 +93,6 @@ export const GATE_LANES: Record<string, number> = {
   "bundled-agreements": 1,
   "bundled-pennylane": 1,
   "bundled-stripe": 1,
-  "bundled-calls": 1,
   "bundled-social": 1,
   // The vitest suites do not take --shard: one runner each.
   "bundled-invoicing-ui": 1,

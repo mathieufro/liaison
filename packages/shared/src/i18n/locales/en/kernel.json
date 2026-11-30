@@ -504,10 +504,6 @@
     "pennylane": {
       "connectionTitle": "Connection",
       "connectionDescription": "The API token and scope (company or firm) Liaison reads Pennylane with."
-    },
-    "calls": {
-      "connectionTitle": "Transcript source",
-      "connectionDescription": "Connecting mints the secret your transcript adapter signs its webhook deliveries with."
     }
   },
   "approvalApprove": "Approve",
@@ -4250,7 +4246,6 @@
   "appDescriptions": {
     "ads": "Meta Ads + Google Ads + Merchant Center: manage Facebook/Instagram ad campaigns, audiences, creatives, and budgets, read Google Ads performance and pause campaigns, and monitor Merchant Center feed health, through a Liaison agent. Reads are ungated; all spend-affecting writes, including pause and google_pause, are gated behind human approval.",
     "boxtal": "Boxtal shipping integration: carrier quotes, tracking, shipments, customs documents",
-    "calls": "Calls knowledge connector: HMAC-signed transcript-segment ingest into per-call knowledge documents, with incremental since-reads. No custom entity model: all state lives in knowledge.",
     "invoicing": "Liaison Invoicing app: invoices, quotes, proformas, purchase orders, credit notes.",
     "kpi": "MCP surface over the deployment's deterministic KPI service: versioned formula registry, provisional gate badging, full lineage on every number, and human-approved (gated) definition edits with server-side dry-run validation and non-destructive version history",
     "monitoring": "Production-alert ingestion: a signed webhook turns external monitoring alerts into deduplicated incidents with attention-feed surfacing and an ack/resolve triage lifecycle",
@@ -5160,9 +5155,6 @@
     },
     "boxtal": {
       "boxtal": "Boxtal account"
-    },
-    "calls": {
-      "transcript-source": "Transcript webhook"
     },
     "kpi": {
       "kpi-service": "KPI service"
@@ -7830,7 +7822,6 @@
     "agreements": "Agreements: drafts, versions, templates and simple electronic signatures.",
     "api-connector": "Connect an ERP, CRM or any HTTP API from an adapter document, with agent tools and a customer card.",
     "boxtal": "Boxtal: ship orders with Boxtal carriers, with quotes, shipments, tracking and customs documents.",
-    "calls": "Turn call transcripts into searchable knowledge linked to contacts and deals.",
     "database": "Read-only access to your deployment's own database for troubleshooting and support.",
     "github": "Read repositories, commits, pull requests and issues on GitHub, read-only.",
     "gitlab": "Sync GitLab manuals into Knowledge and read projects, merge requests and issues.",

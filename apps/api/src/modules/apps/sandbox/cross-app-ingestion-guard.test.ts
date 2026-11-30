@@ -6,8 +6,8 @@
 // knowledge:create tomorrow would have inherited an approval exemption nobody re-read.
 //
 // So the kernel names the ingestion paths, and this file pins what that name may cover: one
-// caller (the calls connector), one target (knowledge:create), declared in that app's own
-// operator-approved cross_app_calls, and called from its webhook delivery path alone.
+// caller (agreements), its targets (knowledge:create and knowledge:archive), declared in that
+// app's own operator-approved cross_app_calls, and called from its signed handler alone.
 
 import { describe, expect, it } from "bun:test"
 import { readdirSync, readFileSync, statSync } from "node:fs"
@@ -45,9 +45,8 @@ function declaringApps(target: string): string[] {
 }
 
 describe("cross-app ingestion: the approval-gate exemption is one declared path", () => {
-  it("names exactly the calls connector's create and the agreements signed-text copy", () => {
+  it("names exactly the agreements signed-text copy", () => {
     expect(CROSS_APP_INGESTIONS).toEqual({
-      calls: ["knowledge:create"],
       agreements: ["knowledge:create", "knowledge:archive"],
     })
   })
@@ -61,21 +60,20 @@ describe("cross-app ingestion: the approval-gate exemption is one declared path"
   })
 
   it("no other app declares knowledge:create or knowledge:archive as a cross-app target", () => {
-    expect(declaringApps("knowledge:create")).toEqual(["agreements", "calls"])
+    expect(declaringApps("knowledge:create")).toEqual(["agreements"])
     expect(declaringApps("knowledge:archive")).toEqual(["agreements"])
   })
 
   it("answers only for a recognised pair that the caller really declared", () => {
     const call = (callerApp: string | undefined, toolName: string, declared: boolean) =>
       ingestionCallerApp({ callerApp, toolName, declared })
-    expect(call("calls", "knowledge:create", true)).toBe("calls")
-    // Declared, but not an ingestion path: the everyday cross-app call, still gated.
-    expect(call("calls", "knowledge:update", true)).toBe("")
+    // An app the list does not name, declared or not: the everyday cross-app call, still gated.
+    expect(call("calls", "knowledge:create", true)).toBe("")
     expect(call("shopify", "knowledge:create", true)).toBe("")
     expect(call("agreements", "knowledge:archive", true)).toBe("agreements")
     expect(call("agreements", "knowledge:update", true)).toBe("")
     // A recognised pair the caller never declared, and a direct user or agent call.
-    expect(call("calls", "knowledge:create", false)).toBe("")
+    expect(call("agreements", "knowledge:create", false)).toBe("")
     expect(call(undefined, "knowledge:create", true)).toBe("")
     expect(call("", "knowledge:create", true)).toBe("")
   })
@@ -89,17 +87,6 @@ describe("cross-app ingestion: the approval-gate exemption is one declared path"
     expect(src).toContain("if (!ctx.approval && !ingestionCaller")
     // The old question, which every declared cross-app caller answered.
     expect(src.includes("!callerApp &&")).toBe(false)
-  })
-
-  it("the calls connector calls it from its webhook delivery path alone", () => {
-    const src = path.join(BUNDLED, "calls", "src")
-    const callers = readdirSync(src)
-      .filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts") && f !== "test-ctx.ts")
-      .filter((f) =>
-        readFileSync(path.join(src, f), "utf8").includes('executeTool("knowledge:create"'),
-      )
-      .sort()
-    expect(callers).toEqual(["webhooks.ts"])
   })
 
   it("the knowledge archive gate asks for the ingestion too", () => {

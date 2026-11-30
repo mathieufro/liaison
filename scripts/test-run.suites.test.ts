@@ -43,10 +43,8 @@ interface UnroutedReason {
 }
 
 const KNOWN_UNROUTED_INTEGRATION: Record<string, UnroutedReason> = {
-  // Empty since P8-FX21 (A45): calls-webhook.integration.test.ts was the last
-  // entry, exempt on a product question (should a webhook ingestion gate at
-  // all). The answer is no, so the file is routed in the integration suite and
-  // the exemption is gone. The list may only ever shrink.
+  // Empty since P8-FX21 (A45), when the last exempt file was routed in the
+  // integration suite. The list may only ever shrink.
 }
 
 /**

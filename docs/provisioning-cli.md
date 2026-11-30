@@ -1028,7 +1028,7 @@ setup:
 Ids: `email`, `support`, `import`, `calendar`, `drive`, `shopify`, `social`
 (Facebook Pages and Instagram), `youtube`, `google-ads`, `merchant`,
 `meta-ads`, `gitlab`, `boxtal`, `pennylane`, `database`, `api-connector`,
-`call-transcripts`, `monitoring-alerts`, `ci-status`.
+`monitoring-alerts`, `ci-status`.
 
 ### `roles`
 

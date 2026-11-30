@@ -10,6 +10,7 @@ import { describe, expect, test } from "bun:test"
 import {
   buildFeaturePlan,
   type FeatureFacts,
+  SETUP_FEATURE_IDS,
   SETUP_FEATURES,
   unknownSetupFeatures,
 } from "~/modules/connection-guides/setup-features"
@@ -93,5 +94,10 @@ describe("setup features", () => {
     const inFeatures = new Set(SETUP_FEATURES.flatMap((f) => f.steps.flatMap((s) => s.refs)))
     expect(ALL_REFS.filter((r) => !inFeatures.has(r))).toEqual([])
     expect(unknownSetupFeatures(["email", "nope"])).toEqual(["nope"])
+  })
+
+  test("a retired feature id still applies (a config written before its app left), counting for nothing", () => {
+    expect(unknownSetupFeatures(["email", "call-transcripts"])).toEqual([])
+    expect(SETUP_FEATURE_IDS).not.toContain("call-transcripts")
   })
 })

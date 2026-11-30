@@ -9,11 +9,10 @@
 // A45's skip asked only "is there a declared caller app", which any future cross-app
 // declaration would have inherited: an approval exemption nobody re-read. The manifest carries
 // no per-target ingestion flag today, so the recognised pairs are named here and pinned by a
-// guard test (cross-app-ingestion-guard.test.ts), which also holds the calls connector's own
-// single caller to its webhook delivery path.
+// guard test (cross-app-ingestion-guard.test.ts), which also holds each app's own callers to
+// the one path it was written for.
 
 export const CROSS_APP_INGESTIONS: Readonly<Record<string, readonly string[]>> = {
-  calls: ["knowledge:create"],
   // A signed agreement's text, one closed document per signed version (agreements'
   // `onAgreementSigned`), and the archive of the copy a later signed version supersedes.
   agreements: ["knowledge:create", "knowledge:archive"],

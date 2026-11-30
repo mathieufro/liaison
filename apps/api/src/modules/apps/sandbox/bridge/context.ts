@@ -191,7 +191,7 @@ export type RpcBridgeOptions = {
    * this bridge serves an app-to-app ctx.executeTool dispatch — undefined for a
    * direct user/agent/MCP call. U5.8: knowledge_create's placement guard exempts
    * connector-origin creates (machine-filed by the connector's own deterministic
-   * convention — e.g. calls' 'Appel — <callRef>' title + tags — not collections).
+   * convention — a title + tags — not collections).
    */
   callerApp?: string
   /**

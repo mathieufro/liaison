@@ -156,7 +156,6 @@ export const DOCS_MAP: { glob: string; pages: string[] }[] = [
   { glob: "apps/api/src/modules/native-links/**", pages: ["self-hosting/docker"] },
   { glob: "bundled-apps/social/**", pages: ["apps/social"] },
   { glob: "bundled-apps/ads/**", pages: ["apps/ads"] },
-  { glob: "bundled-apps/calls/**", pages: ["apps/calls", "sales/sales-data"] },
   { glob: "bundled-apps/monitoring/**", pages: ["apps/monitoring"] },
   { glob: "bundled-apps/stripe/src/{mrr,mrr-events,mrr-rebuild,tools/mrr-query}*", pages: ["apps/stripe", "money/mrr-rules"] },
   { glob: "bundled-apps/stripe/src/tools/refunds*", pages: ["apps/stripe", "money/refunds-and-credit-notes"] },

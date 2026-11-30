@@ -504,10 +504,6 @@
     "pennylane": {
       "connectionTitle": "Connexion",
       "connectionDescription": "Le jeton d'API et le périmètre (entreprise ou cabinet) avec lesquels Liaison lit Pennylane."
-    },
-    "calls": {
-      "connectionTitle": "Source des transcriptions",
-      "connectionDescription": "La connexion crée le secret avec lequel votre adaptateur de transcription signe ses envois au webhook."
     }
   },
   "approvalApprove": "Approuver",
@@ -4247,7 +4243,6 @@
   "appDescriptions": {
     "ads": "Meta Ads, Google Ads et Merchant Center : gérer campagnes, audiences, créations et budgets Facebook et Instagram, suivre les performances Google Ads et mettre des campagnes en pause, surveiller le flux Merchant Center, par un agent Liaison. Les lectures sont libres ; toute écriture qui engage des dépenses exige l'approbation d'une personne.",
     "boxtal": "Intégration Boxtal : devis transporteurs, suivi, expéditions, documents de douane",
-    "calls": "Connecteur d'appels : transcriptions signées versées dans un document de connaissances par appel, avec lectures incrémentales.",
     "invoicing": "Facturation Liaison : factures, devis, factures proforma, bons de commande, avoirs.",
     "kpi": "Accès au service d'indicateurs du déploiement : registre de formules versionné, provenance complète de chaque chiffre, et modifications de définitions approuvées par une personne, avec essai à blanc et historique des versions",
     "monitoring": "Réception des alertes de production : un webhook signé transforme les alertes externes en incidents dédoublonnés, signalés dans le fil d'attention, avec prise en compte et résolution",
@@ -5157,9 +5152,6 @@
     },
     "boxtal": {
       "boxtal": "Compte Boxtal"
-    },
-    "calls": {
-      "transcript-source": "Webhook des transcriptions"
     },
     "kpi": {
       "kpi-service": "Service KPI"
@@ -7827,7 +7819,6 @@
     "agreements": "Contrats : brouillons, versions, modèles et signature électronique simple.",
     "api-connector": "Connecter un ERP, un CRM ou toute API HTTP à partir d'un document d'adaptation, avec des outils pour les agents et une fiche client.",
     "boxtal": "Boxtal : expédier les commandes avec les transporteurs Boxtal, avec devis, expéditions, suivi et documents de douane.",
-    "calls": "Transformer les transcriptions d'appels en connaissances consultables, liées aux contacts et aux affaires.",
     "database": "Un accès en lecture seule à la base de données de votre déploiement, pour le dépannage et le support.",
     "github": "Lire les dépôts, commits, pull requests et issues sur GitHub, en lecture seule.",
     "gitlab": "Synchroniser les manuels GitLab dans les Connaissances et lire projets, merge requests et issues.",

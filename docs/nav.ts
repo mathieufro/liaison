@@ -86,7 +86,6 @@ export const NAV: NavSection[] = [
       { id: "apps/stripe", url: "apps/stripe" },
       { id: "apps/social", url: "apps/social" },
       { id: "apps/ads", url: "apps/ads" },
-      { id: "apps/calls", url: "apps/calls" },
       { id: "apps/monitoring", url: "apps/monitoring" },
     ],
   },

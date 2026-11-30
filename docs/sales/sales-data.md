@@ -1,6 +1,6 @@
 ---
 title: Query your sales data
-description: "Ask agents about customer spend in Shopify, read your own database through a read-only connector, and link call transcripts to contacts and deal tasks."
+description: "Ask agents about customer spend in Shopify, read your own database through a read-only connector, and read what was said on your calls."
 ---
 
 Agents can answer sales questions from the data you already have: customer spend and repeat purchases in your Shopify store, the tables of your own database, and the transcripts of your calls. This page shows what each source gives an agent and what to connect first. You ask in plain words, for example "Who are our customers who spent over 1,000 this year?", and the agent picks the tools.
@@ -68,18 +68,9 @@ Raw SQL queries (admins only) are not limited by these tiers.
 
 To write a catalog of curated reads for your schema, see [Adapt the database connector](../database-connector.md).
 
-## Link call transcripts to a contact and a deal
+## Read your calls
 
-The Calls app turns transcripts from a meeting bot or a phone transcriber into knowledge documents, one per call, titled `Appel — <callRef>`. Transcripts arrive only through a signed webhook from your transcript tool. There is no upload button. See [Calls](../apps/calls.md) to connect one.
-
-An agent links a call to a contact and to a deal task with `calls_set_links`, for example: "Link today's call with Inês to her contact and to the Northwind deal task." It records the links in the call's document.
-
-| Tool | What it does | Scope |
-| --- | --- | --- |
-| `calls_list` | List the calls that have a transcript | `calls:transcripts:read` |
-| `calls_segments_since` | Read a call's transcript, from a point in time on | `calls:transcripts:read` |
-| `calls_set_links` | Link a call to a contact (`contactId`) and a deal task (`dealTaskId`) | `calls:transcripts:write` |
-| `webhook_info` | Show the webhook signing secret, for setup | `calls:admin` |
+Calls held in a Liaison conversation keep a transcript and a summary. Your personal agent finds the calls you were in with `calls_list` and reads one with `call_get`, for example: "What did Inês say about the Northwind deal on our call today?" It never reads a call you did not join. See [Call from a conversation](../apps/chat-calls.md).
 
 ## Related pages
 

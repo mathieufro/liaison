@@ -32,9 +32,8 @@ describe("enabling a seeded app", () => {
 })
 
 describe("DEMO_APPS", () => {
-  it("leaves out apps that need a service no demo org has (kpi, ads, calls)", async () => {
+  it("leaves out apps that need a service no demo org has (kpi, ads)", async () => {
     const { DEMO_APPS } = await import("./demo-apps")
-    for (const app of ["kpi", "ads", "calls"])
-      expect(DEMO_APPS as readonly string[]).not.toContain(app)
+    for (const app of ["kpi", "ads"]) expect(DEMO_APPS as readonly string[]).not.toContain(app)
   })
 })

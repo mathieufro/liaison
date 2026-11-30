@@ -24,7 +24,6 @@ import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { buildVerifyBridge } from "~/modules/webhooks/verify-bridge"
 import { boxtalWebhookVerifier } from "../../../../../bundled-apps/boxtal/src/lib/hmac"
-import { callsWebhookVerifier } from "../../../../../bundled-apps/calls/src/lib/hmac"
 import { monitoringWebhookVerifier } from "../../../../../bundled-apps/monitoring/src/lib/hmac"
 import { verifyEinvoicingWebhook } from "../../../../../bundled-apps/pennylane/src/einvoicing/webhooks"
 import { shopifyWebhookVerifier } from "../../../../../bundled-apps/shopify/src/lib/hmac"
@@ -112,14 +111,6 @@ const VERIFIERS: Record<string, VerifierCase> = {
     sign: (body) => ({ "x-hub-signature-256": `sha256=${hex(body)}` }),
     sigHeaders: ["x-hub-signature-256"],
     body: () => JSON.stringify({ object: "page", entry: [] }),
-  },
-  "calls/segment": {
-    verify: (r) => callsWebhookVerifier(r, bridge("callsWebhookSecret") as never),
-    sign: (body) => ({ "x-calls-signature": b64(body), "x-calls-delivery": "d-1" }),
-    sigHeaders: ["x-calls-signature"],
-    unsignedHeader: "x-calls-delivery",
-    body: () => tsBody(),
-    staleBody: () => tsBody(Date.now() - 24 * 3600_000),
   },
   "monitoring/alert": {
     verify: (r) => monitoringWebhookVerifier(r, bridge("monitoringWebhookSecret") as never),

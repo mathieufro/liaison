@@ -103,18 +103,6 @@ Section `away`, scope `user`.
 | --- | --- | --- |
 | `awayFromCalendar` | Read my away days from my calendar | toggle |
 
-## calls
-
-Turn call transcripts into searchable knowledge linked to contacts and deals.
-
-### Transcript source
-
-Section `connection`, scope `org`, edited with `calls:admin`.
-
-| Key | Label | Type |
-| --- | --- | --- |
-|  | transcript-source | connections |
-
 ## database
 
 Read-only access to your deployment's own database for troubleshooting and support.

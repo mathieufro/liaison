@@ -22,6 +22,7 @@ Measured on a live install with a coding agent running the AGENT steps: about 9 
 | Google Picker (choose Drive files one by one) | 3 to 5 min |  |
 | Browser notifications | 1 to 2 min |  |
 | Web search for the agents | 1 to 2 min |  |
+| Calls in conversations | 10 to 20 min | DNS changes usually apply within minutes, sometimes hours |
 | Google Workspace: one Google Cloud client, then Gmail, ticket inbox, Calendar and Drive consents | 4 to 10 min | marking the client Trusted in a Google Workspace can take up to an hour to apply; Google's verification (needed only for personal Gmail accounts on full Gmail access) takes weeks |
 | Google Ads, Merchant Center and YouTube (optional, advanced): their APIs on the same Google client, Explorer access to the Google Ads API in the Cloud console (no developer token) and the account ids | 6 to 12 min | Explorer access is usually granted within minutes; Basic access (only for creating accounts or managing users, which Liaison does not use) needs the Cloud project's brand verification |
 | Shopify: a Dev Dashboard app, released and installed on the store | 6 to 12 min |  |
@@ -34,7 +35,7 @@ Measured on a live install with a coding agent running the AGENT steps: about 9 
 | Pennylane: an API token | 3 to 6 min |  |
 | GitHub: a read-only fine-grained token *(on top)* | 3 to 5 min |  |
 | Stripe: a restricted key and a webhook *(on top)* | 5 to 10 min |  |
-| Webhook sources (call transcripts, monitoring alerts, CI status): one signed webhook each in your own system *(on top)* | 15 to 30 min |  |
+| Webhook sources (monitoring alerts, CI status): one signed webhook each in your own system *(on top)* | 15 to 30 min |  |
 | A database: a read-only role and its catalog *(on top)* | 10 to 20 min |  |
 | Another system's API (a CRM, an ERP): an adapter written and tested with your coding agent *(on top)* | 20 to 40 min |  |
 
@@ -165,6 +166,19 @@ Variables: `EXA_API_KEY`.
 
 Verify: `liaison agent ask` with a question about a public web page cites the page.
 
+### Calls in conversations (optional)
+
+Variables: `LIVEKIT_URL`, `LIVEKIT_PUBLIC_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`.
+
+1. **AGENT** On the server, from the clone: generate the media server's key pair and write the LIVEKIT_* values and COMPOSE_PROFILES=calls into deploy/.env. It prints the DNS records, the firewall rules and the Caddyfile lines for the next steps, never the secret.
+   `deploy/calls-setup.sh --domain example.com`
+2. **HUMAN** (3 min) At your DNS provider, add two A records to this server's public IP address, DNS only (not proxied): rtc.example.com and turn.example.com.
+3. **HUMAN** (3 min) In your hosting provider's firewall, open from anywhere: UDP 50000-60000, TCP 7881 and UDP 3478 (TCP 443 is open already). Never open 7880 or 5349.
+4. **AGENT** Add the signalling site the script printed to the Caddyfile and reload Caddy; open the same ports in the host firewall (ufw) if it has one. TURN over TLS on 443 is optional and needs Caddy with the layer4 module.
+5. **AGENT** Start the media server and restart the app: `docker compose -f deploy/docker-compose.yml up -d`.
+
+Verify: curl -fsS https://rtc.example.com/ answers OK, and Settings > Calls says calls are on.
+
 ## Connections
 
 ### ads
@@ -261,22 +275,6 @@ Provider docs: <https://developer.boxtal.com/>
 Sign-in at the provider (OAuth). Steps on your server: `liaison guide google --email <address>`.
 
 The Google guide covers it: the client, the redirect URIs, the scopes and the APIs to turn on for every Google connection of the apps that are on.
-
-### calls
-
-#### calls/transcript-source: Transcript webhook
-
-Credentials, optional. Steps on your server: `liaison guide calls/transcript-source`.
-
-Connecting mints the webhook signing secret. Calls never calls out to your transcript source — the connection exists so the kernel generates and stores the HMAC secret your adapter must sign deliveries with.
-
-1. **HUMAN** (1 min) Enter any label describing your transcript source (e.g. `meet-bot-prod`) and connect — the kernel mints a random signing secret on first connect and reuses it afterwards.
-2. **AGENT** Read the signing secret with the `calls__webhook_info` tool (admin scope required).
-3. **HUMAN** (10 min) Configure your transcript adapter to POST segment/summary JSON to this Liaison instance's `segment` webhook endpoint for the calls app, signing the raw request body with HMAC-SHA256 (base64) under that secret in the `x-calls-signature` header.
-4. **HUMAN** Optionally send a unique `x-calls-delivery-id` header per delivery for exact-retry deduplication.
-5. **HUMAN** Include a fresh `ts` (ISO-8601 or epoch ms) in every payload — it is covered by the signature and deliveries whose signed `ts` is older (or further in the future) than the freshness window are rejected (default 10 minutes; override via the `callsWebhookTtlSeconds` config key).
-6. **HUMAN** This server receives the app's `segment` webhook at https://liaison.example.com/webhooks/<org-id>/calls/segment (the steps above say who registers it).
-7. **AGENT** The owner pastes the secret values into deploy/.setup-secrets.env (never the chat); put the values in the config: an `apps` entry { name: calls, connection: { name: transcript-source, credentials: { label } } }, secrets as ${ENV} references to the secrets file, then run `liaison config apply` and `liaison config verify --app calls`.
 
 ### database
 

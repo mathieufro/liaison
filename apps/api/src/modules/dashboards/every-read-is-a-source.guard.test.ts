@@ -82,7 +82,7 @@ const EXCLUDED: ReadonlyArray<{ tool: string; reason: Reason; why: string }> = [
     why: "returns outside text (the browser a client's device reported) and a client's own activity, which never goes in a score or on a shared page",
   },
   // ── App reads ──
-  ...["calls", "monitoring", "projects"].map((app) => ({
+  ...["monitoring", "projects"].map((app) => ({
     tool: `${app}:webhook_info`,
     reason: "trust boundary" as const,
     why: "returns the webhook signing secret to the operator setting up the sender; a secret never goes on a page or into the dashboard cache",

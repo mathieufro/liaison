@@ -64,7 +64,7 @@
 //    exists to log into it. The marker is what turns on the egress lockdown and
 //    the token ceiling, and this is the only component that knows at creation
 //    time that the org it is filling is a demo org.
-//  * `ads` and `calls` are deliberately not part of the demo surface.
+//  * `ads` is deliberately not part of the demo surface.
 
 import { randomBytes } from "node:crypto"
 import { type CommercialIdentity, DEMO_DEFAULT_WORLD, type DemoWorldId } from "@liaison/shared"

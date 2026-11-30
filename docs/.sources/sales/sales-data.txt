@@ -1,7 +1,6 @@
 No deals/pipeline: deal exists only as the external deal.list role -> packages/api-connector-core/src/schema.ts:71
 deal.list role (One customer's deals) -> packages/api-connector-core/src/schema.ts:113-118
 Deals list on the customer card -> packages/shared/src/i18n/locales/en/api-connector.json:14
-Calls link a Pipeline deal task (a Projects task) -> bundled-apps/calls/app.manifest.json:101
 customers_search amountSpent, numberOfOrders, ~100 per page, totalCount -> bundled-apps/shopify/app.manifest.json:1168
 customers_search scope shopify:customers:read -> bundled-apps/shopify/app.manifest.json:1169
 customers_segment_search minSpend, server-side, totalCount -> bundled-apps/shopify/app.manifest.json:1192
@@ -25,14 +24,10 @@ db_* scopes database:reads:read / database:query:read -> bundled-apps/database/a
 LIAISON_DATABASE_ALLOW_RAW_QUERY=false disables db_query -> bundled-apps/database/README.md:22
 Roles member (curated reads) and admin (raw query) -> bundled-apps/database/app.manifest.json:351-366
 Warehouse calls need database:query:read -> bundled-apps/database/app.manifest.json:137
-Calls: transcripts into one knowledge doc per call, Appel — <callRef> -> bundled-apps/calls/README.md:3-8
-Only the signed webhook ingests transcripts -> bundled-apps/calls/README.md:25-26
-calls_list, calls_segments_since, calls_set_links, webhook_info -> bundled-apps/calls/README.md:18-23
-calls_set_links contactId and dealTaskId, writes the Liens block -> bundled-apps/calls/app.manifest.json:101-110
-Calls scopes -> bundled-apps/calls/app.manifest.json:88-130
 database:approve is the derived approver scope; any tool can be gated by an org policy -> apps/api/src/modules/permissions/scope-catalog.ts:253
 database member/admin roles hold only reads:read and query:read -> bundled-apps/database/app.manifest.json:351
 Report access section of the Database settings, tiers Internal / Confidential / Restricted -> packages/shared/src/i18n/locales/en/database.json:5-16 ; bundled-apps/database/app.manifest.json:395-410
 Admins and members who can run raw queries see every report -> bundled-apps/database/src/access.ts:88-97
 Hidden reports are not listed; asked by name, the read is refused as restricted -> bundled-apps/database/src/tools.ts:122-125 ; bundled-apps/database/src/tools.ts:160-166
 Raw SQL queries (admins only) are not limited by these tiers -> packages/shared/src/i18n/locales/en/database.json:8
+Agent finds and reads the calls you were in, calls_list and call_get -> apps/api/src/modules/agent/tools/call-tools.ts:275 ; apps/api/src/modules/agent/tools/call-tools.ts:297

@@ -34,10 +34,10 @@ describe("resolveHandlerScopes", () => {
 
   it("leaves a first-party app's verifier scopes alone", () => {
     expect(
-      resolveHandlerScopes("calls", ["calls:*", "knowledge:documents:create"], {
+      resolveHandlerScopes("monitoring", ["monitoring:*", "knowledge:documents:create"], {
         thirdParty: false,
         grantedScopes: [],
       }),
-    ).toEqual(["calls:*", "knowledge:documents:create"])
+    ).toEqual(["monitoring:*", "knowledge:documents:create"])
   })
 })

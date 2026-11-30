@@ -63,7 +63,6 @@ description: "Learn to run your business with AI agents that work under your tea
 <a href="apps/pennylane.md"><i class="sq app-accounting"></i>Connect Pennylane accounting</a>
 <a href="apps/social.md"><i class="sq"></i>Answer comments and messages on social media</a>
 <a href="apps/ads.md"><i class="sq"></i>Run ad campaigns with approval</a>
-<a href="apps/calls.md"><i class="sq"></i>Bring call transcripts into Liaison</a>
 <a href="apps/monitoring.md"><i class="sq"></i>Turn production alerts into incidents</a>
 </div>
 

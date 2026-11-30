@@ -120,7 +120,6 @@ export const KERNEL_DASHBOARD_SOURCES: ReadonlySet<string> = new Set([
  * page or the dashboard cache.
  */
 export const SECRET_READS: ReadonlySet<string> = new Set([
-  "calls:webhook_info",
   "monitoring:webhook_info",
   "projects:webhook_info",
 ])

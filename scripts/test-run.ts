@@ -438,13 +438,6 @@ const SUITES: Record<string, { cmd: string[]; cwd: string; env?: Record<string, 
             "src/tests/event-subscribers.test.ts",
             "src/tests/full-integration.test.ts",
             "src/tests/jobs-integration.test.ts",
-            // P8-FX21 (A45): the calls connector's webhook ingestion against
-            // the real bridge and Postgres. It was in no suite while
-            // knowledge:create gated for the webhook handler actor and every
-            // segment answered 503; the gate no longer fires for a connector
-            // ingestion, so the file belongs where the rest of the DB-backed
-            // integration tests run.
-            "src/tests/integration/calls-webhook.integration.test.ts",
             // A gated kernel tool is decided by whoever holds its own scope, through the
             // real chat seam and decide path.
             "src/tests/integration/kernel-approval-deciding-scope.test.ts",
@@ -2062,31 +2055,6 @@ const SUITES: Record<string, { cmd: string[]; cwd: string; env?: Record<string, 
     ],
     cwd: path.join(ROOT, "bundled-apps/stripe"),
   },
-  // Calls bundled-app oracles -- same orphan class. The DB-backed webhook
-  // counterpart under apps/api stays in the `integration` suite, which is where
-  // it is listed by name; these are the mock-driven unit halves, no
-  // Postgres/credentials needed. (The path is deliberately not spelled out
-  // here: the routing oracle counts a name anywhere in a suite block, comments
-  // included, and would read a second mention as a double routing.)
-  "bundled-calls": {
-    cmd: [
-      "bun",
-      "test",
-      ...bailBun,
-      ...bunTestFlags,
-      ...(fileFilter
-        ? fileArg
-        : [
-            "src/doc-format.test.ts",
-            "src/envelope.test.ts",
-            "src/hmac.test.ts",
-            "src/manifest.test.ts",
-            "src/tools.test.ts",
-            "src/webhooks.test.ts",
-          ]),
-    ],
-    cwd: path.join(ROOT, "bundled-apps/calls"),
-  },
   // Social bundled-app oracles -- same orphan class. Fully mock-driven
   // (mocked adapter fetches, in-memory db doubles), no Postgres/credentials.
   "bundled-social": {
@@ -2465,7 +2433,6 @@ if (suite === "full") {
     "bundled-pennylane",
     "bundled-agreements",
     "bundled-stripe",
-    "bundled-calls",
     "bundled-social",
     "bundled-freeze",
     "report-skills",

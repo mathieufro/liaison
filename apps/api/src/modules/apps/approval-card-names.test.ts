@@ -359,7 +359,6 @@ describe("the records a call names", () => {
     "invoicing:advance_draft_create",
     "invoicing:retainer_terms_renew",
     "agreements:agreement_create",
-    "calls:calls_set_links",
   ]) {
     it(`${tool} names another app's record only to who may read it`, async () => {
       const card = await stored(tool, { taskId: task })

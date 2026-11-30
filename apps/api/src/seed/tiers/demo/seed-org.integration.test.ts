@@ -405,13 +405,12 @@ describe("seedDemoOrg against a real database", () => {
     await expect(login(OWNER.email, "not the owner's password", first.orgSlug)).rejects.toThrow()
   })
 
-  it("enables the demo app surface and neither ads nor calls", async () => {
+  it("enables the demo app surface and not ads", async () => {
     const enabled = await enabledAppsFor(first.orgId)
     for (const name of ["tickets", "mail", "knowledge", "projects", "invoicing", "shopify"]) {
       expect(enabled).toContain(name)
     }
     expect(enabled).not.toContain("ads")
-    expect(enabled).not.toContain("calls")
     expect(first.failedApps).toEqual([])
   })
 

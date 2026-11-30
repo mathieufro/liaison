@@ -40,7 +40,7 @@ The tools an agent can call. An agent sees a tool only when its role holds the t
 | `call_tool` | Call a loaded tool that is not in your tool list (one a "tools just loaded" note describes). |  | `kernel:threads:read` |
 | `calls_list` | List the calls the user was in (audio or video calls in conversations), newest first, with who took part, when, how long, and whether a summary and transcript exist. |  | `kernel:threads:read` |
 | `capture_business_knowledge` | Capture a piece of company knowledge (a policy, a process, a shared fact) as an ORGANIZATION scoped Knowledge document every member can find, auto-enabling the Knowledge app if needed. | yes | `knowledge:documents:create` |
-| `client_action_create` | Send a person outside the organization a link to sign, accept or approve one document an app offers for it. | yes | `kernel:client_actions:write` |
+| `client_action_create` | Send a person outside the organization a link to sign, accept or approve one document an app offers for it, or (kind join, target kernel.call) a guest link into a Liaison call or scheduled meeting. | yes | `kernel:client_actions:write` |
 | `client_action_revoke` | Withdraw an open request to sign, accept or approve: its link and codes stop working at once. |  | `kernel:client_actions:write` |
 | `client_actions_list` | List requests sent outside the organization to sign, accept or approve, with their state (open, signed, declined, expired, withdrawn). |  | `kernel:client_actions:read` |
 | `clone_repo_on_my_computer` | Clone a git repository onto the person's own computer, into its Liaison folder (&lt;node root&gt;/repos/&lt;name&gt;), and share it with Liaison so kernel__run_on_my_computer can work in it later. | yes | `kernel:threads:write` |
@@ -449,17 +449,6 @@ Month and week calendar that syncs both ways with Google Calendar.
 | `search_events` | Search events by text over title, description, and location. |  | `calendar:events:read` |
 | `set_selected` | Toggle whether a connected Google calendar is selected for sync (UI settings action — deselecting stops its watch channel and purges local events; re-selecting resyncs it). |  | `calendar:events:write` |
 | `update_event` | Update an existing event or meeting: time, title, description, location, guests, or its Google Meet link. |  | `calendar:events:write` |
-
-## calls
-
-Turn call transcripts into searchable knowledge linked to contacts and deals.
-
-| Tool | Description | Approval-gated | Required scopes |
-| --- | --- | --- | --- |
-| `calls_list` | List calls that have a transcript document (search-backed over the 'Appel : &lt;callRef&gt;' title convention — a bounded recall page, not an authoritative total). |  | `calls:transcripts:read` |
-| `calls_segments_since` | List transcript segments for one call, oldest first — for staleness-aware incremental reads mid-call. |  | `calls:transcripts:read` |
-| `calls_set_links` | Record or update a call's link to a kernel contact and/or a Pipeline commercial deal task: writes the '## Liens' block on the call's transcript document. |  | `calls:transcripts:write` |
-| `webhook_info` | Operator setup read: reports whether the webhook signing secret has been minted (a 'transcript-source' connection was established) and returns it so the external transcript adapter can be configured to sign deliveries. |  | `calls:admin` |
 
 ## database
 

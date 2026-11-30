@@ -30,6 +30,9 @@ Every variable the server reads at boot is a key of its environment schema. A mi
 | `ALLOWED_ORIGINS` | `string` | `"http://localhost:5173"` | no |  |
 | `LIAISON_APP_ORIGINS` | `string` | `"capacitor://localhost,tauri://localhost,http://tauri.localhost"` | no | The wrapped desktop and mobile shells' own origins (lib/app-origins.ts). Separate from ALLOWED_ORIGINS because these are the SHELLS' fixed schemes, identical on every deployment, while ALLOWED_ORIGINS names this deployment's web app. Set it empty to refuse the apps outright. |
 | `TRUSTED_PROXY_HOPS` | `number` | `0` | no |  |
+| `LIAISON_IOS_APP_IDS` | `string` |  | no | The native apps' verified links (modules/native-links/well-known-routes.ts). LIAISON_IOS_APP_IDS: comma-separated `TEAMID.bundle.id` app ids served in /.well-known/apple-app-site-association (iOS universal links). Unset: 404. |
+| `LIAISON_ANDROID_PACKAGE` | `string` |  | no | The Android app's package name and the SHA-256 fingerprints of its signing certificates (comma-separated `AA:BB:...`, 32 bytes each), served in /.well-known/assetlinks.json (Android App Links). Either unset: 404. |
+| `LIAISON_ANDROID_CERT_SHA256` | `string` |  | no |  |
 | `LIAISON_MIN_CLIENT_DESKTOP` | `string` | `"0.1.33"` | no | The oldest desktop app version this server supports, published at GET /api/client-policy; an older desktop shows an update notice. Keep it covering at least the last three desktop releases and the last 90 days. |
 | `LIAISON_MIN_CLIENT_IOS` | `string` | `"1.0.34"` | no | The oldest iOS app version this server supports (`1.0.<build>`), published at GET /api/client-policy. |
 | `LIAISON_MIN_CLIENT_ANDROID` | `string` | `"0.0.0"` | no | The oldest Android app version this server supports, published at GET /api/client-policy. 0.0.0 sets no minimum. |
@@ -140,7 +143,7 @@ Every variable the server reads at boot is a key of its environment schema. A mi
 | `VAPID_PUBLIC_KEY` | `string` |  | no | Web Push (VAPID) for the browser computer channel (A6). All optional: without them the browser rule is skipped, never a crash. |
 | `VAPID_PRIVATE_KEY` | `string` |  | no |  |
 | `VAPID_SUBJECT` | `string` |  | no |  |
-| `LIVEKIT_URL` | `string (URL)` |  | no | Calls in chat threads (modules/calls) through a LiveKit media server. All optional: without the URL, key and secret the calls capability is false and no call button shows. LIVEKIT_URL is where this server reaches LiveKit's API (http://host.docker.internal:7880 beside the compose stack); LIVEKIT_PUBLIC_URL is the signalling URL browsers and phones connect to (wss://rtc.&lt;domain&gt;), defaulting to LIVEKIT_URL. |
+| `LIVEKIT_URL` | `string (URL)` |  | no | Calls in chat threads (modules/calls) through a LiveKit media server. All optional: without the URL, key and secret the calls capability is false and no call button shows. LIVEKIT_URL is where this server reaches LiveKit's API (http://livekit-host:7880 beside the compose stack, whose `livekit` service deploy/calls-setup.sh turns on); LIVEKIT_PUBLIC_URL is the signalling URL browsers and phones connect to (wss://rtc.&lt;domain&gt;), defaulting to LIVEKIT_URL. An empty value (compose passes unset ones as "") reads as unset. |
 | `LIVEKIT_PUBLIC_URL` | `string (URL)` |  | no |  |
 | `LIVEKIT_API_KEY` | `string` |  | no |  |
 | `LIVEKIT_API_SECRET` | `string` |  | no |  |
@@ -324,22 +327,22 @@ Variables the code under `apps/` and `bundled-apps/` reads directly (`process.en
 | `LIAISON_DB_ALLOW_PLAINTEXT_LOCAL` | `apps/api/src/modules/apps/connections/sql/credentials.ts:145`, `apps/api/src/modules/apps/connections/sql/credentials.ts:165` |
 | `LIAISON_DB_ALLOW_PRIVILEGED_SESSION` | `apps/api/src/modules/apps/connections/sql/credentials.ts:154` |
 | `LIAISON_DEBUG_GEMINI_REQ` | `apps/api/src/modules/agent/providers/provider.ts:157` |
-| `LIAISON_OFFLINE_SIDE_CALLS` | `apps/api/src/lib/env.ts:1932` |
+| `LIAISON_OFFLINE_SIDE_CALLS` | `apps/api/src/lib/env.ts:1967` |
 | `LIAISON_ONESHOT` | `apps/api/src/db/process-pool-plan.ts:17` |
 | `LIAISON_PUBLIC_DIR` | `apps/api/src/lib/web-shell-builds.ts:27`, `apps/api/src/modules/apps/app-frame.ts:35` |
 | `LIAISON_PUBLIC_NATIVE_DIR` | `apps/api/src/lib/web-shell-builds.ts:34` |
 | `LIAISON_WEB_TOOLS_ALLOW_PRIVATE` | `apps/api/src/modules/agent/tools/web-tools.ts:160`, `apps/api/src/modules/agent/tools/web-tools.ts:253` |
 | `MAIL_INGEST_STALE_SEC` | `apps/api/src/modules/monitor/index.ts:307` |
-| `MAILBOX_DECRYPT_WAIT_BUDGET_MS` | `apps/api/src/modules/agent/mailbox-plaintext/mailbox-plaintext-broker.ts:107` |
-| `MAINTENANCE_FLAG_PATH` | `apps/api/src/lib/server.ts:190`, `apps/api/src/middleware/maintenance.ts:23` |
-| `MAINTENANCE_VERSION_PATH` | `apps/api/src/lib/server.ts:197`, `apps/api/src/middleware/maintenance.ts:27` |
+| `MAILBOX_DECRYPT_WAIT_BUDGET_MS` | `apps/api/src/modules/agent/mailbox-plaintext/mailbox-plaintext-broker.ts:111` |
+| `MAINTENANCE_FLAG_PATH` | `apps/api/src/lib/server.ts:193`, `apps/api/src/middleware/maintenance.ts:23` |
+| `MAINTENANCE_VERSION_PATH` | `apps/api/src/lib/server.ts:200`, `apps/api/src/middleware/maintenance.ts:27` |
 | `MCP_MAILBOX_WAIT_MS` | `apps/api/src/modules/mcp/mcp-mailbox-plaintext.ts:54` |
 | `MCP_MAX_RESPONSE_BYTES` | `apps/api/src/modules/mcp-client/call.ts:485` |
 | `MCP_MAX_TOOLS_PER_CONNECTION` | `apps/api/src/modules/mcp-client/projector.ts:51` |
 | `MCP_RATE_CAP_PER_MINUTE_DEFAULT` | `apps/api/src/modules/mcp-client/call.ts:369` |
 | `MCP_TOOL_LIST_BACKFILL_WAIT_MS` | `apps/api/src/modules/mcp-client/index.ts:537` |
 | `MEDIA_TRANSFER_HOST_WHITELIST` | `apps/api/src/modules/agent/media/media-analysis-constants.ts:121` |
-| `MIGRATION_DATABASE_URL` | `apps/api/src/cli/export-full.ts:74`, `apps/api/src/cli/org-transfer.ts:243`, `apps/api/src/db/migrate.ts:425` and 3 more |
+| `MIGRATION_DATABASE_URL` | `apps/api/src/cli/export-full.ts:74`, `apps/api/src/cli/org-transfer.ts:243`, `apps/api/src/db/migrate.ts:467` and 3 more |
 | `MIGRATION_DATABASE_URL_TEST` | `apps/api/src/cli/export-full.ts:74` |
 | `NESTED_PRIVILEGED_STRICT` | `apps/api/src/db/privileged.ts:208` |
 | `OPENROUTER_API_KEY` | `apps/api/src/modules/agent/credits/credit-meter.ts:375`, `apps/api/src/modules/agent/providers/openrouter.ts:168` |
@@ -350,7 +353,7 @@ Variables the code under `apps/` and `bundled-apps/` reads directly (`process.en
 | `ORG_MAINTENANCE_FLAG_PATH` | `apps/api/src/middleware/org-maintenance.ts:25` |
 | `QA_DRIVE_REFRESH_TOKEN` | `apps/api/src/seed/tiers/standard/knowledge.ts:79` |
 | `QA_GMAIL_REFRESH_TOKEN` | `apps/api/src/seed/tiers/standard/rows.ts:473` |
-| `RATE_LIMIT_FORCE_ENABLED` | `apps/api/src/app.ts:612`, `apps/api/src/middleware/public-surface-limits.ts:147`, `apps/api/src/middleware/rate-limiter.ts:261` and 2 more |
+| `RATE_LIMIT_FORCE_ENABLED` | `apps/api/src/app.ts:620`, `apps/api/src/middleware/public-surface-limits.ts:156`, `apps/api/src/middleware/rate-limiter.ts:261` and 2 more |
 | `RECHECK_SYNC_BACKEND` | `apps/api/src/lib/manifest-regex.ts:33` |
 | `ROUTINE_EVENT_RECONCILE_LOOKBACK_DAYS` | `apps/api/src/modules/agent/routines/routine-event-reconciler.ts:71` |
 | `ROUTINE_EVENT_RECONCILE_MAX_RETRIES` | `apps/api/src/modules/agent/routines/routine-event-reconciler.ts:74` |

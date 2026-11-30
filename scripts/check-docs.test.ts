@@ -147,6 +147,18 @@ describe("diff rule", () => {
     expect(out).toContain("add it to .claude/docs-map.ts")
   })
 
+  it("does not ask for a map entry for a file the range deleted", () => {
+    const root = fixtureRepo()
+    git(root, "checkout", "-q", "main")
+    commit(root, { "apps/api/src/old-module/thing.ts": "export {}\n" })
+    git(root, "checkout", "-q", "-B", "feat")
+    git(root, "rm", "-q", "apps/api/src/old-module/thing.ts")
+    git(root, "commit", "-q", "-m", "remove the old module")
+    const r = checkDiff({ root, base: "main", prBody: "", cfg: CFG })
+    expect(r.problems).toEqual([])
+    expect(r.ok).toBe(true)
+  })
+
   it("leaves an unmapped file outside the fail-safe roots alone", () => {
     const root = fixtureRepo()
     commit(root, { "README.md": "changed\n" })

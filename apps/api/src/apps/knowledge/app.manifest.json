@@ -1110,7 +1110,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Tags to apply to the new document. Tags are created if absent and applied idempotently (unique by normalized name). Supported by the create service since IC-5; declared here so tool-param validation admits them (incl. from cross-app callers such as the calls connector)."
+            "description": "Tags to apply to the new document. Tags are created if absent and applied idempotently (unique by normalized name). Supported by the create service since IC-5; declared here so tool-param validation admits them (incl. from cross-app callers)."
           },
           "idempotencyKey": {
             "type": "string",

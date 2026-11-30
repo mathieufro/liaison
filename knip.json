@@ -133,10 +133,6 @@
       "entry": ["handlers.ts", "ui.tsx", "src/**/*.vitest.tsx", "vitest.config.ts"],
       "ignoreDependencies": ["bun-types", "vitest", "@solidjs/testing-library"]
     },
-    "bundled-apps/calls": {
-      "entry": ["handlers.ts"],
-      "ignoreDependencies": ["bun-types"]
-    },
     "bundled-apps/monitoring": {
       "entry": ["handlers.ts", "ui.tsx", "src/**/*.vitest.tsx", "vitest.config.ts"],
       "ignoreDependencies": ["bun-types", "vitest", "@solidjs/testing-library"]

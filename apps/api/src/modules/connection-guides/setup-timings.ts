@@ -134,9 +134,9 @@ export const CONNECTION_ESTIMATES: Array<{ refs: string[]; label: string } & Ste
     part: "extra",
   },
   {
-    refs: ["calls/transcript-source", "monitoring/alert-source", "projects/ci-source"],
+    refs: ["monitoring/alert-source", "projects/ci-source"],
     label:
-      "Webhook sources (call transcripts, monitoring alerts, CI status): one signed webhook each in your own system",
+      "Webhook sources (monitoring alerts, CI status): one signed webhook each in your own system",
     minutes: [15, 30],
     part: "extra",
   },

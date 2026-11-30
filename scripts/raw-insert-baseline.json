@@ -919,7 +919,6 @@
     "apps/api/src/tests/integration/answering-thread-taint.test.ts",
     "apps/api/src/tests/integration/attention.feed.integration.test.ts",
     "apps/api/src/tests/integration/attention.mark-read-bulk.integration.test.ts",
-    "apps/api/src/tests/integration/calls-webhook.integration.test.ts",
     "apps/api/src/tests/integration/contact-discussion-agent-post.test.ts",
     "apps/api/src/tests/integration/contact-groups-agent-tools.test.ts",
     "apps/api/src/tests/integration/contacts-agent-merge.test.ts",

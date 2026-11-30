@@ -52,6 +52,7 @@ import {
 } from "~/modules/apps/init"
 import { installAppFromTarball } from "~/modules/apps/install-service"
 import { resetOperatorOrgCache } from "~/modules/apps/operator-org"
+import { listOrgAppsForAdmin } from "~/modules/apps/org-app-admin"
 import { switchAppRegistration } from "~/modules/apps/runtime"
 import { DemoModeTestAccess } from "~/modules/demo/demo-mode"
 
@@ -411,6 +412,76 @@ describe("reconcileCatalogApps (rebuild-repair)", () => {
       db.select().from(appsActiveVersion).where(eq(appsActiveVersion.name, APP_NAME)),
     )
     expect(active[0]?.version).toBe(NEXT_VERSION)
+  })
+})
+
+/** This image's catalog no longer carries APP_NAME (the app was retired from the
+ *  repository); another app keeps the catalog non-empty, as in a real image. */
+function retireFromCatalog(): void {
+  const other = "catalog-remaining-app"
+  const file = writeCatalogTarball(VERSION, other)
+  writeFileSync(
+    join(catalogDir, "catalog.json"),
+    JSON.stringify([
+      {
+        name: other,
+        description: "The app the catalog still carries",
+        version: VERSION,
+        file,
+        scopes: [`${other}:items:read`],
+        connections: [],
+      },
+    ]),
+  )
+  resetCatalogCache()
+}
+
+describe("an installed catalog app whose catalog entry is gone (retired from the repository)", () => {
+  it("the reconcile leaves its install alone, and boot keeps serving it from its stored package", async () => {
+    await ensureAppsForOrg(TEST_ORG)
+    await installCatalogApp({ orgId: TEST_ORG, name: APP_NAME, installedBy: TEST_USER })
+    await enableApp(TEST_ORG, APP_NAME)
+    retireFromCatalog()
+
+    const result = await reconcileCatalogApps({ fallbackInstalledBy: NIL_UUID })
+    expect(result.failed.map((f) => f.name)).not.toContain(APP_NAME)
+    expect(result.repaired).not.toContain(APP_NAME)
+    expect(result.ok).not.toContain(APP_NAME)
+    const active = await withSystemDb("catalog-test-retired-active", (db) =>
+      db.select().from(appsActiveVersion).where(eq(appsActiveVersion.name, APP_NAME)),
+    )
+    expect(active[0]?.version).toBe(VERSION)
+    expect(existsSync(join(getInstallRoot(), APP_NAME, VERSION, "app.manifest.json"))).toBe(true)
+
+    // A fresh process: the app registers from the install root, as before the catalog lost it.
+    resetAppRegistries()
+    await reloadInstalledApps(TEST_ORG)
+    expect(manifestRegistry.get([TEST_ORG, APP_NAME])).toBeDefined()
+    const row = (await listOrgAppsForAdmin(TEST_ORG)).find((a) => a.name === APP_NAME)
+    expect(row?.retired).toBe(false)
+  })
+
+  it("with its package gone too (a rebuilt image), boot and the reconcile pass and the apps list shows it as no longer available", async () => {
+    await ensureAppsForOrg(TEST_ORG)
+    await installCatalogApp({ orgId: TEST_ORG, name: APP_NAME, installedBy: TEST_USER })
+    await enableApp(TEST_ORG, APP_NAME)
+    retireFromCatalog()
+    rmSync(join(getInstallRoot(), APP_NAME), { recursive: true, force: true })
+
+    const result = await reconcileCatalogApps({ fallbackInstalledBy: NIL_UUID })
+    expect(result.failed.map((f) => f.name)).not.toContain(APP_NAME)
+    expect(result.repaired).not.toContain(APP_NAME)
+    // Nothing is deleted: the install record stays for an admin to remove.
+    const active = await withSystemDb("catalog-test-retired-gone-active", (db) =>
+      db.select().from(appsActiveVersion).where(eq(appsActiveVersion.name, APP_NAME)),
+    )
+    expect(active[0]?.version).toBe(VERSION)
+
+    resetAppRegistries()
+    await reloadInstalledApps(TEST_ORG)
+    expect(manifestRegistry.get([TEST_ORG, APP_NAME])).toBeUndefined()
+    const row = (await listOrgAppsForAdmin(TEST_ORG)).find((a) => a.name === APP_NAME)
+    expect(row?.retired).toBe(true)
   })
 })
 

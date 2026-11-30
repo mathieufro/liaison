@@ -97,4 +97,4 @@ Every incident gets a short name, `INC-<n>`, numbered per organisation in the or
 
 `webhook_info` returns the signing secret for setup. It is not offered to agents.
 
-Related: [Calls](calls.md), [Schedule routines](../agents/routines.md), [Agent tools](../reference/agent-tools.md), [App settings](../reference/app-settings.md).
+Related: [Schedule routines](../agents/routines.md), [Agent tools](../reference/agent-tools.md), [App settings](../reference/app-settings.md).

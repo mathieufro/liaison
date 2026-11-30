@@ -189,9 +189,8 @@ export async function validateKnowledgeCreatePlacement(args: {
   // the placement guard below exists for AGENT-authored documents (an LLM leaving
   // free-floating, unclassified docs). An app-to-app create dispatched through the
   // K4 cross_app_calls contract (bridgeOptions.callerApp set by execute-tool.ts) is
-  // a CONNECTOR writing its own deterministic state — e.g. the calls app's per-call
-  // 'Appel — <callRef>' transcript docs, filed by title+tag convention per its
-  // design — already doubly authorized (install-approved manifest declaration +
+  // a CONNECTOR writing its own deterministic state — e.g. per-record documents
+  // filed by a title+tag convention — already doubly authorized (install-approved manifest declaration +
   // the verifier's explicit knowledge:documents:* scope grant, which deliberately
   // excludes collections:manage). Forcing the guard here 503'd every transcript
   // ingest ("collections_scope_required"). The guard still applies to every direct

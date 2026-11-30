@@ -89,11 +89,6 @@ export const SETUP_FEATURES: readonly SetupFeature[] = [
     item: "connector",
   },
   {
-    id: "call-transcripts",
-    label: "Call transcripts (a webhook from your call tool)",
-    steps: [{ refs: ["calls/transcript-source"] }],
-  },
-  {
     id: "monitoring-alerts",
     label: "Monitoring alerts (a webhook from your monitoring)",
     steps: [{ refs: ["monitoring/alert-source"] }],
@@ -107,9 +102,15 @@ export const SETUP_FEATURES: readonly SetupFeature[] = [
 
 export const SETUP_FEATURE_IDS: readonly string[] = SETUP_FEATURES.map((f) => f.id)
 
+/**
+ * Ids of features whose app left the product. A config written before still applies:
+ * the id is accepted and counts for nothing, as no feature carries it any more.
+ */
+export const RETIRED_SETUP_FEATURE_IDS: readonly string[] = ["call-transcripts"]
+
 /** The ids `setup.features` accepts, for the error of an unknown one. */
 export function unknownSetupFeatures(ids: readonly string[]): string[] {
-  const known = new Set(SETUP_FEATURE_IDS)
+  const known = new Set([...SETUP_FEATURE_IDS, ...RETIRED_SETUP_FEATURE_IDS])
   return ids.filter((id) => !known.has(id))
 }
 

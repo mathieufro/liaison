@@ -157,17 +157,6 @@ Month and week calendar that syncs both ways with Google Calendar.
 | `calendar:events:read` | entity event; role member; tools activity_read, find_free_slots, get_event, list_accounts, list_calendars, list_events and 1 more |  |
 | `calendar:events:write` | role member; tools create_event, delete_event, respond_to_invitation, retry_import, set_selected, update_event |  |
 
-## calls
-
-Turn call transcripts into searchable knowledge linked to contacts and deals.
-
-| Scope | Declared by | Description |
-| --- | --- | --- |
-| `calls:admin` | manifest scopes; settings section connection; tool webhook_info |  |
-| `calls:approve` | approver scope | Decide (approve, edit, or deny) calls approvals raised by its gated tools |
-| `calls:transcripts:read` | manifest scopes; tools calls_list, calls_segments_since |  |
-| `calls:transcripts:write` | manifest scopes; tool calls_set_links |  |
-
 ## database
 
 Read-only access to your deployment's own database for troubleshooting and support.

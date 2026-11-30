@@ -584,22 +584,6 @@
       "desc": 1079,
       "schema": 316
     },
-    "calls__calls_list": {
-      "desc": 272,
-      "schema": 26
-    },
-    "calls__calls_segments_since": {
-      "desc": 518,
-      "schema": 91
-    },
-    "calls__calls_set_links": {
-      "desc": 657,
-      "schema": 127
-    },
-    "calls__webhook_info": {
-      "desc": 259,
-      "schema": 9
-    },
     "database__db_describe": {
       "desc": 196,
       "schema": 155

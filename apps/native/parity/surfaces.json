@@ -230,18 +230,6 @@
       }
     },
     {
-      "id": "addon-settings:calls:connection",
-      "kind": "addon-settings-section",
-      "source": "bundled-apps/calls/app.manifest.json:165",
-      "phase": "P6",
-      "ios": {
-        "status": "planned"
-      },
-      "android": {
-        "status": "planned"
-      }
-    },
-    {
       "id": "addon-settings:database:connection",
       "kind": "addon-settings-section",
       "source": "bundled-apps/database/app.manifest.json:375",

@@ -222,7 +222,7 @@ export async function create(
   //
   // CONNECTOR INGESTION IS NOT AN AGENT DECISION. An app-to-app create
   // dispatched through the K4 cross_app_calls contract (a webhook ingestion,
-  // e.g. the calls connector's per-call transcript document) is a machine write
+  // e.g. a connector filing what a signed delivery handed it) is a machine write
   // path: there is no agent proposing it and no human watching the turn, so an
   // approval raised here is never seen and the sender retries forever. Human
   // review still happens, one step later: the bridge files a connector-created

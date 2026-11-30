@@ -106,9 +106,9 @@ describe("Knowledge agent tools", () => {
     ).rejects.toThrow(/title is required/i)
   })
 
-  // U5.8 staging gate regression: the CROSS-APP caller (calls app) holds the scope in
+  // U5.8 staging gate regression: a CROSS-APP caller holds the scope in
   // WILDCARD form (e.g. `knowledge:*` from the cross-app attribution), not the literal
-  // string — a literal scopes.includes() check 403'd every calls_segments_since call on
+  // string — a literal scopes.includes() check 403'd every such cross-app read on
   // staging ("Missing knowledge:documents:read scope") while knowledge:search passed
   // (its enforcement is wildcard-honoring). find_by_title must honor wildcards too.
   it("find_by_title accepts a wildcard scope grant (knowledge:* / *), like every other scope gate", async () => {
