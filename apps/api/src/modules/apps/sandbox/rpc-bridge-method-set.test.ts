@@ -133,6 +133,7 @@ const EXPECTED_METHODS: ReadonlyArray<readonly [string, "sync" | "async"]> = [
   ["fetch", "async"],
   ["files_analyzeDocument", "async"],
   ["files_attachToParent", "async"],
+  ["files_describe", "async"],
   ["files_getAttachmentBytes", "async"],
   ["files_importAttachment", "async"],
   ["files_importFromUrl", "async"],

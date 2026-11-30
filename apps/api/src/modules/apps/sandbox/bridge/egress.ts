@@ -27,7 +27,12 @@ import {
   SECRET_PLACEMENT_REFUSED,
 } from "~/modules/apps/sandbox/bridge/fetch-auth"
 import { readAppConfigValue } from "~/modules/apps/sandbox/bridge/identity"
-import { buildMultipartBody, type MultipartUpload } from "~/modules/apps/sandbox/bridge/multipart"
+import {
+  buildMultipartBody,
+  buildSegmentedBody,
+  type MultipartUpload,
+  readVisibleFile,
+} from "~/modules/apps/sandbox/bridge/multipart"
 import { typedError } from "~/modules/apps/sandbox/bridge/secret-free"
 import {
   matchesDomain,
@@ -81,6 +86,7 @@ const SANDBOX_FETCH_TIMEOUT_MS = EGRESS.fetchTimeoutMs
 const SANDBOX_FETCH_MAX_RESPONSE_BYTES = EGRESS.maxResponseBytes
 const SANDBOX_FETCH_MAX_REQUEST_BYTES = EGRESS.maxRequestBytes
 const SANDBOX_MULTIPART_MAX_REQUEST_BYTES = EGRESS.multipartMaxRequestBytes
+const SANDBOX_SEGMENTS_MAX_REQUEST_BYTES = EGRESS.segmentsMaxRequestBytes
 const SANDBOX_EGRESS_MAX_TIMEOUT_MS = EGRESS.maxTimeoutMs
 /** The longest a non-multipart WRITE (POST, PUT, PATCH, DELETE) may ask to wait for its
  *  answer through `timeoutMs` (see the clamp in `fetch` below). */
@@ -312,6 +318,48 @@ export function createFetchAuthDeps(
   }
 }
 
+/** The most an SMTP send's attachments may add up to once read (the encoded message is
+ *  bounded by the mail app's provider cap; this only stops a runaway read). */
+const SMTP_ATTACHMENTS_MAX_BYTES = 35 * 1024 * 1024
+
+/**
+ * An SMTP send names a stored attachment by `fileId` (the mail app's staged copy) instead
+ * of carrying its bytes: read here, under the bridge's own RLS context (the same gate as a
+ * multipart file part), so the bytes never cross into the sandbox or a worker request.
+ */
+async function resolveSmtpFileAttachments(
+  ctx: BridgeContext,
+  message: SmtpSendParams,
+): Promise<SmtpSendParams> {
+  const list = message.attachments as Array<Record<string, unknown>> | undefined
+  if (!Array.isArray(list) || !list.some((a) => typeof a?.fileId === "string")) return message
+  let total = 0
+  const attachments: NonNullable<SmtpSendParams["attachments"]> = []
+  for (const a of list) {
+    if (typeof a.fileId !== "string") {
+      attachments.push(a as NonNullable<SmtpSendParams["attachments"]>[number])
+      continue
+    }
+    const file = await readVisibleFile(ctx, a.fileId, SMTP_ATTACHMENTS_MAX_BYTES)
+    total += file.bytes.byteLength
+    if (total > SMTP_ATTACHMENTS_MAX_BYTES) {
+      throw typedError(
+        413,
+        "request_too_large",
+        `Request body exceeds ${SMTP_ATTACHMENTS_MAX_BYTES} bytes`,
+      )
+    }
+    attachments.push({
+      filename: typeof a.filename === "string" ? a.filename : file.filename,
+      mimeType: typeof a.mimeType === "string" ? a.mimeType : file.mimeType,
+      bytesBase64: file.bytes.toString("base64"),
+      ...(a.disposition === "inline" ? { disposition: "inline" as const } : {}),
+      ...(typeof a.contentId === "string" ? { contentId: a.contentId } : {}),
+    })
+  }
+  return { ...message, attachments }
+}
+
 export function createEgressMethods(ctx: BridgeContext): Record<string, any> {
   const {
     actorType,
@@ -376,8 +424,29 @@ export function createEgressMethods(ctx: BridgeContext): Record<string, any> {
           (body as { related?: unknown }).related === true ? "related" : "form-data",
         )
         body = upload.body
+      } else if (
+        body &&
+        typeof body === "object" &&
+        Array.isArray((body as { segments?: unknown }).segments)
+      ) {
+        // A body of text and stored-file segments (an outgoing mail and its attachments):
+        // the files are read and base64-encoded here, so their bytes never cross into the
+        // sandbox nor count against the 1 MB cap of a string body. The app sets the
+        // Content-Type. Fail before any bytes are read when the host is not allowed.
+        await validateSandboxFetchUrl(
+          url,
+          allowedDomains,
+          manifest.network?.allowPrivateHostsInTest ?? false,
+          appName,
+        )
+        upload = await buildSegmentedBody(
+          ctx,
+          (body as { segments: unknown[] }).segments,
+          SANDBOX_SEGMENTS_MAX_REQUEST_BYTES,
+        )
+        body = upload.body
       } else if (body !== undefined && body !== null && typeof body !== "string") {
-        throw new Error("ctx.fetch: body must be a string or {multipart:[...]}")
+        throw new Error("ctx.fetch: body must be a string, {multipart:[...]} or {segments:[...]}")
       }
       // A caller may TIGHTEN its own deadline, never extend it. An app that knows one upstream
       // call is only worth 5s of its tool budget could not say so: this bridge hardcoded the
@@ -427,7 +496,7 @@ export function createEgressMethods(ctx: BridgeContext): Record<string, any> {
       // unaffected — Shopify still receives the shared offline token in
       // `Authorization`, matching real Shopify semantics.
       const headersWithActor: Record<string, string> = { ...(opts.headers ?? {}) }
-      if (upload) {
+      if (upload?.contentType) {
         // The boundary is ours: an app-supplied content-type would not match the body.
         for (const k of Object.keys(headersWithActor)) {
           if (k.toLowerCase() === "content-type") delete headersWithActor[k]
@@ -1005,12 +1074,12 @@ export function createEgressMethods(ctx: BridgeContext): Record<string, any> {
           await sandboxEgressOverrides.smtpSend(
             connectionName,
             identifier,
-            JSON.parse(messageJson),
+            await resolveSmtpFileAttachments(ctx, JSON.parse(messageJson)),
           ),
         )
       }
       const creds = await resolveCredentials(connectionName, identifier)
-      const params = JSON.parse(messageJson) as SmtpSendParams
+      const params = await resolveSmtpFileAttachments(ctx, JSON.parse(messageJson))
       const result = await smtpSend(
         {
           host: creds.smtpHost,

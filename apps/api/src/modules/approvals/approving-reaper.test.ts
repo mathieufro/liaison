@@ -169,6 +169,48 @@ describe("approval approving reaper", () => {
     expect(again.metadata.reaperFlaggedAt).toBe(row.metadata.reaperFlaggedAt)
   })
 
+  it("an ambiguous send the host refused before it left (body over a cap) ends visibly failed, with its reason", async () => {
+    const id = "00000000-0000-4000-8000-000000064190"
+    await seedRequest(id)
+    await sql`UPDATE kernel.approval_requests
+      SET metadata = '{"ambiguousAt":"2026-11-30T10:00:00Z","ambiguousError":"Request body exceeds 1000000 bytes"}'::jsonb
+      WHERE id = ${id}`
+    await sql`INSERT INTO kernel.approved_handler_executions (
+      org_id, approval_request_id, tool_name, status, actor_id, attempts, error, finished_at
+    ) VALUES (
+      ${ORG}, ${id}, 'reaper:tool', 'ambiguous', ${USER}, 1,
+      ${JSON.stringify({ code: "UNKNOWN", message: "Request body exceeds 1000000 bytes" })}::jsonb,
+      now() - interval '5 minutes'
+    )`
+    await runApprovingReaper()
+    // Not held at approving: back with the decider, nothing sent, the reason stated.
+    expect(await statusOf(id)).toBe("pending")
+    const [req] = await sql`SELECT metadata FROM kernel.approval_requests WHERE id = ${id}`
+    expect(req.metadata?.ambiguousError).toBeUndefined()
+    expect(req.metadata?.reaperFlaggedAt).toBeUndefined()
+    const [exec] = await sql`SELECT status FROM kernel.approved_handler_executions
+      WHERE approval_request_id = ${id}`
+    expect(exec.status).toBe("failed_no_effect")
+    const [msg] = await sql`SELECT content, metadata FROM kernel.messages
+      WHERE org_id = ${ORG} AND metadata->>'type' = 'approval-error'`
+    expect(msg.content).toContain("Request body exceeds 1000000 bytes")
+    expect(msg.content).toContain("Nothing was sent")
+  })
+
+  it("any other ambiguous outcome stays held: it may have been delivered", async () => {
+    const id = "00000000-0000-4000-8000-000000064191"
+    await seedRequest(id)
+    await sql`INSERT INTO kernel.approved_handler_executions (
+      org_id, approval_request_id, tool_name, status, actor_id, attempts, error, finished_at
+    ) VALUES (
+      ${ORG}, ${id}, 'reaper:tool', 'ambiguous', ${USER}, 1,
+      ${JSON.stringify({ code: "UNKNOWN", message: "Fetch timed out after 30000ms" })}::jsonb,
+      now() - interval '5 minutes'
+    )`
+    await runApprovingReaper()
+    expect(await statusOf(id)).toBe("approving")
+  })
+
   it("flags ambiguous operator-review rows too", async () => {
     const id = "00000000-0000-4000-8000-000000064108"
     await seedRequest(id)

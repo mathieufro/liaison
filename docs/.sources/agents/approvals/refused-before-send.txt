@@ -1,0 +1,1 @@
+an ambiguous outcome whose error is the host's own pre-send refusal (Request body exceeds N bytes) goes back to pending with the reason -> apps/api/src/modules/approvals/approving-reaper.ts (refusedBeforeSendMessage, recordRefusedBeforeSend, reapOne)

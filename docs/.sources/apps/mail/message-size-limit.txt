@@ -1,0 +1,5 @@
+Gmail 25 MB, Outlook/Microsoft 365/other 20 MB, measured on the encoded message -> apps/api/src/apps/mail/handlers.ts (providerMessageLimit, messageTooLarge, encodedAttachmentBytes)
+refused at staging with the limit -> apps/api/src/apps/mail/handlers.ts (draftSizeRefusal, agentMailReplyPreflight, agentMailComposePreflight, agentMailForwardPreflight)
+refused before anything leaves -> apps/api/src/apps/mail/handlers.ts (buildCheckedMessage)
+attachments sent by stored-file reference -> apps/api/src/apps/mail/handlers.ts (stageAndLoadAttachments, sendViaGmail) ; apps/api/src/modules/apps/sandbox/bridge/multipart.ts (buildSegmentedBody) ; apps/api/src/modules/apps/sandbox/bridge/egress.ts (resolveSmtpFileAttachments)
+a send refused before it left goes back to pending with the reason -> apps/api/src/apps/mail/handlers.ts (refusedBeforeSending) ; apps/api/src/modules/approvals/approving-reaper.ts (refusedBeforeSendMessage)

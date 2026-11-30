@@ -610,6 +610,10 @@ with a connection's token the app never holds.
 under `Sheet: <name>` then its rows as CSV. A `{ multipart }` body takes `related: true`
 (multipart/related, each part only its Content-Type: a JSON metadata part then the
 media, as Google's upload API takes them) and parts carrying `base64` bytes.
+A `{ segments: [{ text }, { fileId, encoding: "base64" }, ...] }` body is written in
+order: text as given, and a stored file the app may read as base64 folded at 76 columns,
+read on the host so its bytes never enter the sandbox (up to 36 MB; set the
+Content-Type yourself). The mail app sends a message and its attachments this way.
 `configSecrets: { "<placeholder>": "<config key>" }` writes a declared config
 secret where the manifest's `secrets` map places it (below), and `ctx.config.has(key)`
 tells whether a secret is set without reading it. For the non-secret part of a

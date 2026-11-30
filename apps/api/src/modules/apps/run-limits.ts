@@ -385,6 +385,10 @@ export interface EgressLimits {
   maxRequestBytes: number
   /** A multipart upload's body (the bytes never cross into the sandbox). */
   multipartMaxRequestBytes: number
+  /** A body assembled host-side from text and stored-file segments (an outgoing
+   *  mail with its attachments, sent through Gmail's upload endpoint, which takes
+   *  up to 35 MB). The file bytes never cross into the sandbox. */
+  segmentsMaxRequestBytes: number
 }
 
 const EGRESS_MAX_TIMEOUT_MS = 120_000
@@ -405,6 +409,7 @@ export function egressLimits(env: Env = process.env): EgressLimits {
     maxResponseBytes: 1_000_000,
     maxRequestBytes: 1_000_000,
     multipartMaxRequestBytes: 25 * 1024 * 1024,
+    segmentsMaxRequestBytes: 36 * 1024 * 1024,
   }
 }
 

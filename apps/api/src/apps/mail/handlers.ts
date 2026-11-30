@@ -109,6 +109,8 @@ export interface MailMethods {
   approval_recordAmbiguous(toolName: string, errJson: string): Promise<void>
   files_attachToParent?(argsJson: string): Promise<string>
   files_getAttachmentBytes?(argsJson: string): Promise<string>
+  /** Size, name, type and seal state of files the caller may read (never bytes). */
+  files_describe?(paramsJson: string): Promise<string>
   files_reparent?(argsJson: string): Promise<string>
   files_importAttachment?(argsJson: string): Promise<string>
   files_importFromUrl?(argsJson: string): Promise<string>
@@ -326,9 +328,53 @@ function combineReferences(
 interface OutboundAttachmentPart {
   filename: string
   mimeType: string
-  bytesBase64: string
+  /** The bytes, when the sandbox holds them (a sealed file's plaintext from the owner's browser). */
+  bytesBase64?: string
+  /** A stored file the host reads and encodes at send time: its bytes never enter the sandbox. */
+  fileId?: string
+  /** The file's size in bytes (decoded), for the provider size check. */
+  sizeBytes?: number
   disposition: "inline" | "attachment"
   contentId?: string
+}
+
+/** A part of an outgoing message: text, or a stored file the host writes as folded base64. */
+type MimeSegment = string | { fileId: string }
+
+/**
+ * The largest message each provider accepts, measured on the encoded message
+ * (base64 makes an attachment about a third larger): Gmail 25 MB, Outlook and
+ * Microsoft 365 20 MB. A mailbox whose provider is not known gets the smaller one.
+ */
+const MB = 1024 * 1024
+export function providerMessageLimit(provider: unknown): { bytes: number; label: string } {
+  if (provider === "gmail") return { bytes: 25 * MB, label: "Gmail" }
+  return { bytes: 20 * MB, label: provider === "outlook" ? "Outlook" : "this mailbox's provider" }
+}
+
+/** The encoded size of an attachment of `bytes`: base64, folded at 76 columns with CRLF. */
+function encodedAttachmentBytes(bytes: number): number {
+  const b64 = Math.ceil(bytes / 3) * 4
+  return b64 + Math.floor(b64 / 76) * 2
+}
+
+export const MESSAGE_TOO_LARGE = "MESSAGE_TOO_LARGE"
+
+/**
+ * The refusal of a message over its provider's limit, or null when it fits. `encodedBytes`
+ * is the whole encoded message (headers, body and base64 attachments).
+ */
+export function messageTooLarge(
+  provider: unknown,
+  encodedBytes: number,
+): { code: string; message: string } | null {
+  const limit = providerMessageLimit(provider)
+  if (encodedBytes <= limit.bytes) return null
+  const mb = (n: number) => (n / MB).toFixed(1).replace(/\.0$/, "")
+  return {
+    code: MESSAGE_TOO_LARGE,
+    message: `This message is ${mb(encodedBytes)} MB once encoded for sending (attachments grow by about a third), over the ${mb(limit.bytes)} MB limit of ${limit.label}. Nothing was sent. Remove or shrink attachments, or share large files as a link.`,
+  }
 }
 
 function foldBase64(base64: string): string {
@@ -376,7 +422,7 @@ function extraSendHeaders(headers: unknown): Record<string, string> {
   return out
 }
 
-function buildRfc2822Message(params: {
+function buildRfc2822Segments(params: {
   from: string
   to: string[]
   cc?: string[]
@@ -394,7 +440,7 @@ function buildRfc2822Message(params: {
   const altBoundary = `----=_Liaison_alt_${ts}`
   const relBoundary = `----=_Liaison_rel_${ts}`
   const mixBoundary = `----=_Liaison_mix_${ts}`
-  const lines = [
+  const lines: Array<string | { fileId: string }> = [
     `From: ${encodeAddressString(params.from)}`,
     `To: ${params.to.map((value) => encodeAddressString(value)).join(", ")}`,
     `Subject: ${encodeHeaderValue(params.subject)}`,
@@ -439,7 +485,10 @@ function buildRfc2822Message(params: {
       lines.push(`Content-Disposition: attachment; filename="${safeName}"`)
     }
     lines.push("")
-    lines.push(foldBase64(att.bytesBase64))
+    // A stored file is written by the host at send time (ctx.fetch `segments`, smtp_send
+    // `fileId`): its bytes never enter the sandbox or a worker request.
+    if (att.fileId) lines.push({ fileId: att.fileId })
+    else lines.push(foldBase64(att.bytesBase64 ?? ""))
   }
 
   function appendBodyAsAlternative(boundary: string): void {
@@ -477,7 +526,7 @@ function buildRfc2822Message(params: {
       appendBodyAsSingle()
     }
     lines.push("")
-    return lines.join("\r\n")
+    return joinMimeLines(lines)
   }
 
   // ---- Has attachments: wrap in multipart/mixed ----
@@ -503,7 +552,37 @@ function buildRfc2822Message(params: {
   for (const att of normalAtt) appendAttachmentPart(mixBoundary, att)
   lines.push(`--${mixBoundary}--`)
   lines.push("")
-  return lines.join("\r\n")
+  return joinMimeLines(lines)
+}
+
+/** The lines joined by CRLF, as text runs and stored-file segments. */
+function joinMimeLines(lines: Array<string | { fileId: string }>): MimeSegment[] {
+  const out: MimeSegment[] = []
+  let text = ""
+  lines.forEach((line, i) => {
+    if (i > 0) text += "\r\n"
+    if (typeof line === "string") {
+      text += line
+    } else {
+      if (text) out.push(text)
+      out.push({ fileId: line.fileId })
+      text = ""
+    }
+  })
+  if (text) out.push(text)
+  return out
+}
+
+/** The encoded size of a message given as segments (a stored file counts as its folded base64). */
+function segmentsEncodedBytes(segments: MimeSegment[], sizes: ReadonlyMap<string, number>): number {
+  let n = 0
+  for (const seg of segments) {
+    n +=
+      typeof seg === "string"
+        ? Buffer.byteLength(seg, "utf8")
+        : encodedAttachmentBytes(sizes.get(seg.fileId) ?? 0)
+  }
+  return n
 }
 
 function parseEmailAddress(raw: string): { name?: string; email: string } {
@@ -4884,28 +4963,83 @@ export async function onContactMerge(
   )
 }
 
+/** A message this small with no stored file goes as one JSON `raw` field; larger ones are uploaded. */
+const GMAIL_RAW_JSON_MAX_BYTES = 512 * 1024
+
+/**
+ * A refusal the host raised before anything left (the request body over a bridge cap):
+ * nothing was sent, so the send is "not delivered", never "maybe sent".
+ */
+function refusedBeforeSending(err: unknown): unknown {
+  const e = err as { code?: unknown; message?: unknown } | null
+  const message = String(e?.message ?? err)
+  if (e?.code === "request_too_large" || /^Request body exceeds \d+ bytes/.test(message)) {
+    return Object.assign(new Error(`${message}. Nothing was sent.`), {
+      code: "request_too_large",
+      deliveryState: "not_delivered",
+    })
+  }
+  return err
+}
+
 async function sendViaGmail(
   ctx: MailCtx,
   accountEmail: string,
-  rfc2822: string,
+  segments: MimeSegment[],
   threadId?: string,
   opts?: { onDispatch?: () => void },
 ): Promise<{ messageId: string; threadId?: string }> {
   const token = await ctx.connections_getToken("gmail", accountEmail).catch((err: unknown) => {
     throw mailboxNotConnected(err, accountEmail)
   })
-  const raw = Buffer.from(rfc2822, "utf8").toString("base64url")
-  opts?.onDispatch?.()
-  const response = JSON.parse(
-    await ctx.fetch(
-      "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
-      JSON.stringify({
+  const only = segments.length === 1 ? segments[0] : undefined
+  let request: { url: string; opts: Record<string, unknown> }
+  if (typeof only === "string" && Buffer.byteLength(only, "utf8") <= GMAIL_RAW_JSON_MAX_BYTES) {
+    const raw = Buffer.from(only, "utf8").toString("base64url")
+    request = {
+      url: "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
+      opts: {
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
         body: JSON.stringify(threadId ? { raw, threadId } : { raw }),
-      }),
-    ),
-  )
+      },
+    }
+  } else {
+    // Gmail's upload endpoint (up to 35 MB): the metadata, then the message as
+    // message/rfc822. The host assembles the body from these segments and reads each
+    // attachment from storage itself, so a message with a few MB of files never passes
+    // through the sandbox or a worker request.
+    const boundary = `liaison_upload_${Date.now().toString(36)}_${Math.random().toString(36).slice(2)}`
+    const head = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(threadId ? { threadId } : {})}\r\n--${boundary}\r\nContent-Type: message/rfc822\r\n\r\n`
+    request = {
+      url: "https://gmail.googleapis.com/upload/gmail/v1/users/me/messages/send?uploadType=multipart",
+      opts: {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": `multipart/related; boundary=${boundary}`,
+        },
+        body: {
+          segments: [
+            { text: head },
+            ...segments.map((seg) =>
+              typeof seg === "string" ? { text: seg } : { fileId: seg.fileId, encoding: "base64" },
+            ),
+            { text: `\r\n--${boundary}--\r\n` },
+          ],
+        },
+        timeoutMs: 120_000,
+      },
+    }
+  }
+  opts?.onDispatch?.()
+  let answer: string
+  try {
+    answer = await ctx.fetch(request.url, JSON.stringify(request.opts))
+  } catch (err) {
+    throw refusedBeforeSending(err)
+  }
+  const response = JSON.parse(answer)
   if (response.status !== 200) {
     let body: any = null
     try {
@@ -4936,7 +5070,7 @@ async function sendViaSmtp(
   const sent = await ctx
     .smtp_send("imap", accountEmail, JSON.stringify(message))
     .catch((err: unknown) => {
-      throw mailboxNotConnected(err, accountEmail)
+      throw refusedBeforeSending(mailboxNotConnected(err, accountEmail))
     })
   const result = JSON.parse(sent)
   return { messageId: result.messageId, ...(result.captured === true ? { captured: true } : {}) }
@@ -4992,10 +5126,31 @@ function buildSendMessage(
     subject: params.subject,
     htmlBody: params.htmlBody ?? "",
     textBody: params.textBody ?? "",
-    attachments: params.attachments,
+    attachments: params.attachments as OutboundAttachmentPart[] | undefined,
     headers: extraSendHeaders(params.headers),
     ...extra,
   }
+}
+
+/**
+ * The message as segments, refused before anything is sent when its encoded size is over
+ * the provider's limit (thrown "not delivered": nothing left).
+ */
+function buildCheckedMessage(provider: unknown, msg: ReturnType<typeof buildSendMessage>) {
+  const segments = buildRfc2822Segments(msg)
+  const sizes = new Map<string, number>()
+  for (const att of msg.attachments ?? []) {
+    if (att.fileId) sizes.set(att.fileId, Number(att.sizeBytes ?? 0))
+  }
+  const tooLarge = messageTooLarge(provider, segmentsEncodedBytes(segments, sizes))
+  if (tooLarge) {
+    throw Object.assign(new Error(tooLarge.message), {
+      code: tooLarge.code,
+      status: 413,
+      deliveryState: "not_delivered",
+    })
+  }
+  return segments
 }
 
 /**
@@ -5042,7 +5197,7 @@ async function stageAndLoadAttachments(
   const stagedFileIds: string[] = []
   const sealedFileIds: string[] = []
   const refusedFileIds: string[] = []
-  if (!ctx.files_attachToParent || !ctx.files_getAttachmentBytes) {
+  if (!ctx.files_attachToParent || (!ctx.files_describe && !ctx.files_getAttachmentBytes)) {
     throw new Error("file attachment bridge unavailable")
   }
   for (const sourceFileId of fileIds) {
@@ -5057,6 +5212,47 @@ async function stageAndLoadAttachments(
       ),
     ) as { id: string; filename: string; mimeType: string }
     stagedFileIds.push(copied.id)
+    const contentId = inline?.get(sourceFileId)
+    // The staged copy goes by reference: its size and seal state are read here, its
+    // bytes by the host at send time, so they never enter the sandbox or a worker
+    // request (a few MB of PDFs used to hit the 1 MB request cap and fail the send).
+    if (ctx.files_describe) {
+      const [meta] = JSON.parse(
+        await ctx.files_describe(JSON.stringify({ fileIds: [copied.id] })),
+      ) as Array<{ filename?: string; mimeType?: string; sizeBytes?: number; encVersion?: number }>
+      if (!meta) throw new Error("forbidden: the staged attachment is not readable")
+      const sealedRef = typeof meta.encVersion === "number" && meta.encVersion >= 1
+      if (!sealedRef) {
+        parts.push({
+          filename: meta.filename ?? copied.filename,
+          mimeType: meta.mimeType ?? copied.mimeType,
+          fileId: copied.id,
+          sizeBytes: Number(meta.sizeBytes ?? 0),
+          disposition: contentId ? "inline" : "attachment",
+          ...(contentId ? { contentId } : {}),
+        })
+        continue
+      }
+      // Sealed: only the owner's browser holds the readable bytes (below).
+      const supplied = suppliedBytes?.[sourceFileId]
+      if (supplied === undefined) {
+        sealedFileIds.push(sourceFileId)
+        continue
+      }
+      if (typeof supplied !== "string" || supplied.length === 0) {
+        refusedFileIds.push(sourceFileId)
+        continue
+      }
+      parts.push({
+        filename: meta.filename ?? copied.filename,
+        mimeType: meta.mimeType ?? copied.mimeType,
+        bytesBase64: supplied,
+        sizeBytes: Math.floor((supplied.replace(/=+$/, "").length * 3) / 4),
+        disposition: contentId ? "inline" : "attachment",
+        ...(contentId ? { contentId } : {}),
+      })
+      continue
+    }
     // The bytes read here are STREAM ciphertext whenever the source attachment
     // was sealed at import (Task 7.2), and the server cannot decrypt them by
     // design. `encVersion` is the bridge's report of exactly that, and the
@@ -5064,6 +5260,7 @@ async function stageAndLoadAttachments(
     // unreadable blob arriving at an external recipient. Never attempt a
     // server-side decrypt, and never fall back to sending `decoded.bytesBase64`
     // when it is sealed.
+    if (!ctx.files_getAttachmentBytes) throw new Error("file attachment bridge unavailable")
     const decoded = JSON.parse(
       await ctx.files_getAttachmentBytes(
         JSON.stringify({
@@ -5088,7 +5285,6 @@ async function stageAndLoadAttachments(
       }
       bytesBase64 = supplied
     }
-    const contentId = inline?.get(sourceFileId)
     parts.push({
       filename: decoded.filename ?? copied.filename,
       mimeType: decoded.mimeType ?? copied.mimeType,
@@ -5176,13 +5372,13 @@ function withEmailBody<T extends { htmlBody?: string; textBody?: string }>(param
 export async function sendReply(params: any, ctx: MailCtx, opts?: { onDispatch?: () => void }) {
   const references = combineReferences(params.references, params.inReplyTo)
   const msg = buildSendMessage(params, { inReplyTo: params.inReplyTo, references })
-  const rfc2822 = buildRfc2822Message(msg)
+  const segments = buildCheckedMessage(params.provider, msg)
 
   if (params.provider === "gmail") {
     const result = await sendViaGmail(
       ctx,
       params.accountEmail,
-      rfc2822,
+      segments,
       params.externalThreadId,
       opts,
     )
@@ -5202,10 +5398,10 @@ export async function sendReply(params: any, ctx: MailCtx, opts?: { onDispatch?:
 
 export async function sendCompose(params: any, ctx: MailCtx, opts?: { onDispatch?: () => void }) {
   const msg = buildSendMessage(params)
-  const rfc2822 = buildRfc2822Message(msg)
+  const segments = buildCheckedMessage(params.provider, msg)
 
   if (params.provider === "gmail") {
-    const result = await sendViaGmail(ctx, params.accountEmail, rfc2822, undefined, opts)
+    const result = await sendViaGmail(ctx, params.accountEmail, segments, undefined, opts)
     return {
       messageId: result.messageId ?? `<compose-${Date.now()}@mail.gmail.com>`,
       externalThreadId: result.threadId ?? result.messageId ?? `thread-${Date.now()}`,
@@ -6713,8 +6909,46 @@ function isProviderRejection(err: any): boolean {
   )
 }
 
+/**
+ * At staging: the refusal of a draft whose encoded size (body plus base64
+ * attachments) is over its mailbox provider's limit, or null. Files the caller
+ * cannot read are left to the send, which refuses them itself.
+ */
+async function draftSizeRefusal(
+  ctx: MailCtx,
+  provider: unknown,
+  params: { attachments?: unknown; textBody?: unknown; htmlBody?: unknown },
+  extraFileIds: string[] = [],
+): Promise<{ error: { code: string; message: string } } | null> {
+  const ids = [
+    ...new Set([
+      ...(Array.isArray(params.attachments)
+        ? params.attachments.filter((id): id is string => typeof id === "string")
+        : []),
+      ...extraFileIds,
+    ]),
+  ]
+  if (ids.length === 0 || !ctx.files_describe) return null
+  const rows = JSON.parse(await ctx.files_describe(JSON.stringify({ fileIds: ids }))) as Array<{
+    sizeBytes?: number
+  }>
+  // Headers and MIME boundaries: a few KB at most.
+  let encoded = 8 * 1024
+  encoded += Buffer.byteLength(String(params.textBody ?? ""), "utf8")
+  encoded += Buffer.byteLength(String(params.htmlBody ?? ""), "utf8")
+  for (const r of rows) encoded += encodedAttachmentBytes(Number(r.sizeBytes ?? 0))
+  const tooLarge = messageTooLarge(provider, encoded)
+  return tooLarge ? { error: tooLarge } : null
+}
+
 export async function agentMailReplyPreflight(
-  params: { conversationId: string; to?: unknown },
+  params: {
+    conversationId: string
+    to?: unknown
+    attachments?: unknown
+    textBody?: unknown
+    htmlBody?: unknown
+  },
   ctx: MailCtx,
 ): Promise<any> {
   const conversation = JSON.parse(await ctx.db_findOne("conversations", params.conversationId))
@@ -6762,6 +6996,9 @@ export async function agentMailReplyPreflight(
       },
     }
   }
+
+  const tooLarge = await draftSizeRefusal(ctx, account.provider, params)
+  if (tooLarge) return tooLarge
 
   return pinSendGuard(
     "mail:reply",
@@ -7254,16 +7491,35 @@ export async function agentMailForward(params: any, ctx: MailCtx): Promise<any> 
 }
 
 export async function agentMailForwardPreflight(
-  params: { conversationId: string; messageId?: string },
+  params: {
+    conversationId: string
+    messageId?: string
+    attachments?: unknown
+    textBody?: unknown
+    htmlBody?: unknown
+  },
   ctx: MailCtx,
 ): Promise<any> {
   const resolved = await resolveForwardSource(params, ctx)
   if ("error" in resolved) return { error: resolved.error }
+  const tooLarge = await draftSizeRefusal(
+    ctx,
+    (resolved.account as { provider?: unknown }).provider,
+    params,
+    resolved.attachmentIds,
+  )
+  if (tooLarge) return tooLarge
   return { ok: true }
 }
 
 export async function agentMailComposePreflight(
-  params: { accountId?: string; to?: unknown },
+  params: {
+    accountId?: string
+    to?: unknown
+    attachments?: unknown
+    textBody?: unknown
+    htmlBody?: unknown
+  },
   ctx: MailCtx,
 ): Promise<any> {
   // `accountId` is REQUIRED: there is no implicit send-from mailbox, because a silent fallback to the
@@ -7278,7 +7534,7 @@ export async function agentMailComposePreflight(
       },
     }
   }
-  let account: { id?: string } | null = null
+  let account: { id?: string; provider?: string } | null = null
   try {
     account = JSON.parse(await ctx.db_findOne("accounts", params.accountId))
   } catch {
@@ -7292,6 +7548,8 @@ export async function agentMailComposePreflight(
       },
     }
   }
+  const tooLarge = await draftSizeRefusal(ctx, account.provider, params)
+  if (tooLarge) return tooLarge
 
   return pinSendGuard("mail:compose", params, { to: params.to }, ctx)
 }

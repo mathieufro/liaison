@@ -881,6 +881,51 @@ export function createFilesMethods(ctx: BridgeContext): Record<string, any> {
     },
 
     /**
+     * Size, name, type and seal state of files the caller may read, never their
+     * bytes: what an outgoing mail needs to check its provider's size limit at
+     * staging and to send its attachments by reference (the host reads them at
+     * send time). Rows not visible under the caller's RLS context are left out.
+     */
+    files_describe: async (paramsJson: string): Promise<string> => {
+      const { UUID_RE } = await import("~/lib/uuid")
+      const p = JSON.parse(paramsJson || "{}") as { fileIds?: unknown }
+      const ids = Array.isArray(p.fileIds)
+        ? [...new Set(p.fileIds.filter((id): id is string => typeof id === "string"))]
+        : []
+      if (ids.length === 0) return JSON.stringify([])
+      if (ids.length > 100 || ids.some((id) => !UUID_RE.test(id))) {
+        throw new Error("invalid_params: fileIds must be 1 to 100 file ids")
+      }
+      const KS = drizzleSql.raw(schemaRef("kernel"))
+      const rows = extractRows<{
+        id: string
+        filename: string
+        mime_type: string
+        size_bytes: number | string
+        enc_version: number | string | null
+      }>(
+        await txDb.execute(drizzleSql`
+          SELECT id::text AS id, filename, mime_type, size_bytes, enc_version
+          FROM ${KS}.files
+          WHERE org_id = ${orgId}
+            AND id::text IN (${drizzleSql.join(
+              ids.map((id) => drizzleSql`${id}`),
+              drizzleSql`, `,
+            )})
+        `),
+      )
+      return JSON.stringify(
+        rows.map((r) => ({
+          id: r.id,
+          filename: r.filename,
+          mimeType: r.mime_type,
+          sizeBytes: Number(r.size_bytes),
+          encVersion: Number(r.enc_version ?? 0),
+        })),
+      )
+    },
+
+    /**
      * Outbound attachment bytes bridge. Returns base64-encoded bytes for a
      * single file gated by:
      *

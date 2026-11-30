@@ -2,7 +2,7 @@
 
 import { APPROVING_WEDGE_GRACE_MS } from "@liaison/shared"
 import { sql as drizzleSql } from "drizzle-orm"
-import { extractRows } from "~/db"
+import { extractRows, type PrivilegedDb } from "~/db"
 import { withPrivilegedDb, withSystemDb } from "~/db/privileged"
 import { schemaRef } from "~/db/schema-ref"
 import { jobsLogger as log } from "~/lib/logger"
@@ -12,7 +12,11 @@ import {
   loadApprovalSummary,
   postDualSystemMessages,
 } from "~/modules/approvals/event-data"
-import { hasLandedEffect, promoteLandedEffect } from "~/modules/approvals/handler-protocol"
+import {
+  EFFECT_LANDED_KEY,
+  hasLandedEffect,
+  promoteLandedEffect,
+} from "~/modules/approvals/handler-protocol"
 import { applyReconcileOutcome } from "~/modules/approvals/reconcile-outcome"
 import { approvalFailureRequiredScopes } from "~/modules/approvals/result-notice"
 import { toolRegistry } from "~/modules/apps/app-registries"
@@ -120,6 +124,26 @@ async function reapOne(row: StaleRow) {
     if (promoted) exec.status = "succeeded"
   }
 
+  // An "ambiguous" outcome whose recorded error is a refusal the host raised
+  // before the request left (its body over a bridge cap: `Request body exceeds N
+  // bytes`) is no outcome at all: nothing was sent. Recorded as failed with no
+  // effect, so the decider sees the failure and its reason instead of a request
+  // held at `approving` for good. Only that exact refusal qualifies: any other
+  // ambiguous outcome may have been delivered and stays held (no double send).
+  let refusedBeforeSend: string | null = null
+  if (exec?.status === "ambiguous" && !hasLandedEffect(exec.external_ref)) {
+    refusedBeforeSend = refusedBeforeSendMessage(exec.error)
+    if (refusedBeforeSend) {
+      const moved = await withPrivilegedDb(
+        row.org_id,
+        "approving-reaper-refused-before-send",
+        (tx) => recordRefusedBeforeSend(tx, row.id, row.tool_name),
+      )
+      if (moved) exec.status = "failed_no_effect"
+      else refusedBeforeSend = null
+    }
+  }
+
   // The outcome is unknown: ask the tool's reconciler, when it declares one,
   // whether the effect happened (reconcile-outcome.ts). A definite answer is
   // recorded on the execution row and handled by the branches below like any
@@ -221,15 +245,17 @@ async function reapOne(row: StaleRow) {
       const reverted = extractRows<{ id: string }>(
         await tx.execute(drizzleSql`
           UPDATE ${K}.approval_requests
-          SET status = 'pending', decided_by = NULL, decided_at = NULL, approving_started_at = NULL
+          SET status = 'pending', decided_by = NULL, decided_at = NULL, approving_started_at = NULL,
+              metadata = COALESCE(metadata, '{}'::jsonb) - 'ambiguousAt' - 'ambiguousError' - 'reaperFlaggedAt'
           WHERE id = ${row.id} AND status = 'approving'
           RETURNING id
         `),
       )[0]
       if (!reverted) return
       const meta = { type: "approval-error", error: execNow.error }
-      const text =
-        reconciled === "not_executed"
+      const text = refusedBeforeSend
+        ? `The approved action did not happen: it was refused before anything was sent (${refusedBeforeSend}). Nothing was sent. Request reverted to pending: fix it, then approve again or decline it.`
+        : reconciled === "not_executed"
           ? "The approved action did not happen (checked with the provider). Request reverted to pending."
           : "Handler failed (recovered). Request reverted to pending."
       // The text is fixed, but `meta.error` is the handler's own error object
@@ -439,4 +465,35 @@ export async function runDeferredStepReaper(): Promise<void> {
       log.error({ err, requestId: row.id }, "Deferred-step reaper failed for row")
     }
   }
+}
+
+/**
+ * The host's own refusal of a request body over a bridge cap, raised before the
+ * request leaves (sandbox egress `Request body exceeds N bytes`), when that is the
+ * recorded error; else null. The message has a fixed shape, so it is safe to quote.
+ */
+export function refusedBeforeSendMessage(error: unknown): string | null {
+  const e = error as { message?: unknown; code?: unknown } | null
+  const message = typeof e?.message === "string" ? e.message : ""
+  const match = /^Request body exceeds \d+ bytes/.exec(message)
+  return match ? match[0] : null
+}
+
+/** Move an `ambiguous` execution refused before sending to `failed_no_effect` (guarded). */
+async function recordRefusedBeforeSend(
+  tx: PrivilegedDb,
+  approvalRequestId: string,
+  toolName: string,
+): Promise<boolean> {
+  const rows = extractRows<{ id: string }>(
+    await tx.execute(drizzleSql`
+      UPDATE ${K}.approved_handler_executions
+      SET status = 'failed_no_effect'
+      WHERE approval_request_id = ${approvalRequestId} AND tool_name = ${toolName}
+        AND status = 'ambiguous'
+        AND NOT COALESCE(external_ref ? ${EFFECT_LANDED_KEY}, false)
+      RETURNING approval_request_id AS id
+    `),
+  )
+  return rows.length > 0
 }

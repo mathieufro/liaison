@@ -107,6 +107,7 @@ const REVIEWED_NOT_REFUSED: Record<string, string> = {
   db_count: "read",
   db_findMany: "read",
   db_findOne: "read",
+  files_describe: "read",
   files_getAttachmentBytes: "read",
   files_listAttachments: "read",
   getCallerApp: "read",

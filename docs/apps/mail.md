@@ -142,6 +142,8 @@ From a conversation you can also **Convert to ticket**, which moves it into [Tic
 
 An agent's draft can attach files by their id, or a file an earlier step of the same approval request creates (a quote's PDF, for example), cited by that step's reference.
 
+A message with attachments can be as large as its mail provider accepts: 25 MB for Gmail, 20 MB for Outlook, Microsoft 365 or any other mailbox. The size counts the message as sent, and attachments grow by about a third when encoded, so about 18 MB of files fit in a Gmail message. A draft over the limit is refused when the agent stages it, with the limit in the message, and a send over it is refused before anything leaves. If the send fails before anything leaves, the request goes back to pending with the reason, so you can fix it and approve again.
+
 On **Home**, a draft's row says what the check before sending says. A draft held by an automatic reply leaves **Home** until the hold ends; one the check stopped shows why and offers **Dismiss** only, and neither counts in the number on **Home** (see [Approve what agents do](../agents/approvals.md)). An app that declares a `pill` for the kind of record a mail is about names the row with it.
 
 There is one pending reply draft per conversation. A new agent draft replaces your own waiting draft. It is refused when a colleague's draft is already waiting.

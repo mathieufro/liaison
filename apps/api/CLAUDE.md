@@ -43,7 +43,7 @@ Swappable `EmailProvider` in `src/infra/email.ts`. Adapters: `ConsoleEmailProvid
 
 - **Destination**: declare a `fileParent` on the entity in the manifest (`tableName`, `schemaRef`, `joinOn`, `readScope`, `writeScope`), call `attachFilesToParent` from the send handler (host apps like `tickets`) or the `files_attachToParent` RPC bridge (apps whose handlers reach the host through ctx, like `mail`), and add an `attachments: string[]` tool param.
 - **Source**: have the content exist as `kernel.files` rows and `files_list` discovers them for free. External connectors materialise bytes into a row (e.g. `files_importAttachment`) and return the id.
-- Three outbound MIME paths: `buildRfc2822Message` in the mail handlers (`apps/mail/handlers.ts`, mail-private; its header encoding comes from `lib/email/header-encoding.ts`), the shared host encoder `toRfc2822` (`lib/email/rfc2822.ts`, used by `tickets`, RFC 2231-encodes non-ASCII filenames), and SMTP where nodemailer owns encoding.
+- Three outbound MIME paths: `buildRfc2822Segments` in the mail handlers (attachments as stored-file segments the host encodes) (`apps/mail/handlers.ts`, mail-private; its header encoding comes from `lib/email/header-encoding.ts`), the shared host encoder `toRfc2822` (`lib/email/rfc2822.ts`, used by `tickets`, RFC 2231-encodes non-ASCII filenames), and SMTP where nodemailer owns encoding.
 - A gated send's approval summary lists each attachment's filename and origin (`buildAttachmentSummaryLines`), flagging any file pulled from a different conversation or ticket than the one being replied to.
 
 ## Scaling constraint

@@ -124,7 +124,7 @@ function headerSafe(v: string, what: string): string {
 }
 
 /** Reads one file's bytes, visible under the caller's RLS context, or refuses. */
-async function readVisibleFile(
+export async function readVisibleFile(
   ctx: BridgeContext,
   fileId: string,
   maxBytes: number,
@@ -331,4 +331,63 @@ export async function buildMultipartBody(
     o += c.byteLength
   }
   return { body, contentType: `multipart/${kind}; boundary=${boundary}`, size, parts }
+}
+
+const MAX_SEGMENTS = 400
+
+/**
+ * A body assembled HERE from segments the app names, in order: text as given, or
+ * a stored file the caller may read (same gate as a multipart file part:
+ * `readVisibleFile`), written as base64 folded at 76 columns (RFC 2045). It is
+ * how an outgoing mail carries its attachments by reference: the app writes the
+ * MIME text around a `{ fileId }` segment, and the file's bytes are read and
+ * encoded on the host, never inlined into the sandbox or a worker request.
+ * The app sets the body's Content-Type itself.
+ */
+export async function buildSegmentedBody(
+  ctx: BridgeContext,
+  rawSegments: unknown[],
+  maxBytes: number,
+): Promise<MultipartUpload> {
+  if (rawSegments.length === 0 || rawSegments.length > MAX_SEGMENTS) {
+    refuse("invalid_segments", `segments needs 1 to ${MAX_SEGMENTS} entries`)
+  }
+  const enc = new TextEncoder()
+  const chunks: Uint8Array[] = []
+  const parts: MultipartPartReport[] = []
+  let size = 0
+  const push = (b: Uint8Array) => {
+    size += b.byteLength
+    if (size > maxBytes) refuse("request_too_large", `Request body exceeds ${maxBytes} bytes`)
+    chunks.push(b)
+  }
+  for (let i = 0; i < rawSegments.length; i++) {
+    const seg = rawSegments[i] as { text?: unknown; fileId?: unknown; encoding?: unknown } | null
+    if (seg && typeof seg.text === "string") {
+      push(enc.encode(seg.text))
+    } else if (seg && typeof seg.fileId === "string") {
+      if (seg.encoding !== undefined && seg.encoding !== "base64") {
+        refuse("invalid_segments", `segment ${i}: encoding must be "base64"`)
+      }
+      // Base64 grows a file by a third: a file whose encoding cannot fit is refused unread.
+      const file = await readVisibleFile(ctx, seg.fileId, Math.floor((maxBytes * 3) / 4))
+      const encoded = enc.encode(file.bytes.toString("base64").replace(/(.{76})/g, "$1\r\n"))
+      push(encoded)
+      parts.push({
+        name: `segment[${i}]`,
+        size: file.bytes.byteLength,
+        sha256: createHash("sha256").update(file.bytes).digest("hex"),
+        fileId: seg.fileId,
+      })
+    } else {
+      refuse("invalid_segments", `segment ${i}: give text (string) or fileId`)
+    }
+  }
+  const body = new Uint8Array(size)
+  let o = 0
+  for (const c of chunks) {
+    body.set(c, o)
+    o += c.byteLength
+  }
+  return { body, contentType: "", size, parts }
 }
