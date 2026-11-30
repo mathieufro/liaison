@@ -1229,7 +1229,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "WorkspaceModel.loadAssist",
+        "testId": "dictation.mic"
       }
     },
     {
@@ -1241,7 +1243,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "WorkspaceModel.refreshHome",
+        "testId": "home.screen"
       },
       "note": "core: LiaisonApi.listAttentionItems (T1.4); UI pending"
     },
@@ -1280,7 +1284,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "BugReportModel.open",
+        "testId": "bugReport.forward"
       }
     },
     {
@@ -1387,6 +1393,20 @@
       "note": "core: LiaisonApi.getFileMetadata (T1.4); UI pending"
     },
     {
+      "id": "api:GET /api/home/brief",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:451",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "HomeModel.loadBrief",
+        "testId": "home.brief"
+      }
+    },
+    {
       "id": "api:GET /api/me/node-sessions",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:376",
@@ -1395,7 +1415,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SessionsModel",
+        "testId": "sessions.screen"
       }
     },
     {
@@ -1407,7 +1429,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SessionModel",
+        "testId": "session.screen"
       }
     },
     {
@@ -1419,7 +1443,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "Transcript",
+        "testId": "session.transcript"
       }
     },
     {
@@ -1467,7 +1493,7 @@
     {
       "id": "api:GET /api/scope-requests",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:446",
+      "source": "apps/native/contract/routes.json:456",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1481,7 +1507,7 @@
     {
       "id": "api:GET /api/scope-requests/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:451",
+      "source": "apps/native/contract/routes.json:461",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1511,13 +1537,15 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SearchModel",
+        "testId": "search.screen"
       }
     },
     {
       "id": "api:GET /api/secret-requests/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:461",
+      "source": "apps/native/contract/routes.json:471",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1743,7 +1771,23 @@
         "status": "planned"
       },
       "android": {
+        "status": "implemented",
+        "symbol": "DictationController",
+        "testId": "dictation.stop"
+      }
+    },
+    {
+      "id": "api:POST /api/assist/proofread",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:446",
+      "phase": "P3",
+      "ios": {
         "status": "planned"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "Proofreader",
+        "testId": "dictation.wand"
       }
     },
     {
@@ -1755,7 +1799,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DictationController",
+        "testId": "dictation.stop"
       }
     },
     {
@@ -1767,7 +1813,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "HomeModel.opened",
+        "testId": "home.row"
       },
       "note": "core: LiaisonApi.markAttentionRead (T1.4); UI pending"
     },
@@ -1780,7 +1828,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "HomeModel.markAllRead",
+        "testId": "home.markAll"
       }
     },
     {
@@ -1792,7 +1842,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "HomeModel.undo",
+        "testId": "kit.toast.action"
       }
     },
     {
@@ -1943,7 +1995,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "BugReportModel.send",
+        "testId": "bugReport.send"
       }
     },
     {
@@ -1969,7 +2023,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "BugReportModel",
+        "testId": "bugReport.preview"
       }
     },
     {
@@ -2140,7 +2196,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SessionModel.stop",
+        "testId": "session.stop"
       }
     },
     {
@@ -2200,7 +2258,7 @@
     {
       "id": "api:POST /api/scope-requests/:id/decide",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:456",
+      "source": "apps/native/contract/routes.json:466",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -2214,7 +2272,7 @@
     {
       "id": "api:POST /api/secret-requests/:id/authorize",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:471",
+      "source": "apps/native/contract/routes.json:481",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -2228,7 +2286,7 @@
     {
       "id": "api:POST /api/secret-requests/:id/cancel",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:476",
+      "source": "apps/native/contract/routes.json:486",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -2242,7 +2300,7 @@
     {
       "id": "api:POST /api/secret-requests/:id/complete",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:466",
+      "source": "apps/native/contract/routes.json:476",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -2372,7 +2430,7 @@
     {
       "id": "app-settings:calendar:accounts",
       "kind": "app-settings-section",
-      "source": "apps/api/src/apps/calendar/app.manifest.json:980",
+      "source": "apps/api/src/apps/calendar/app.manifest.json:987",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -2384,7 +2442,7 @@
     {
       "id": "app-settings:calendar:away",
       "kind": "app-settings-section",
-      "source": "apps/api/src/apps/calendar/app.manifest.json:998",
+      "source": "apps/api/src/apps/calendar/app.manifest.json:1005",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -2552,7 +2610,7 @@
     {
       "id": "app-tab:calendar:event",
       "kind": "app-tab-type",
-      "source": "apps/api/src/apps/calendar/app.manifest.json:1041",
+      "source": "apps/api/src/apps/calendar/app.manifest.json:1048",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -2564,7 +2622,7 @@
     {
       "id": "app-tab:calendar:month",
       "kind": "app-tab-type",
-      "source": "apps/api/src/apps/calendar/app.manifest.json:1022",
+      "source": "apps/api/src/apps/calendar/app.manifest.json:1029",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -2576,7 +2634,7 @@
     {
       "id": "app-tab:calendar:week",
       "kind": "app-tab-type",
-      "source": "apps/api/src/apps/calendar/app.manifest.json:1032",
+      "source": "apps/api/src/apps/calendar/app.manifest.json:1039",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -4218,7 +4276,42 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "HomeFeedScreen",
+        "testId": "home.screen"
+      },
+      "charter": {
+        "mustShow": [
+          "Home is the root screen and the attention feed: the greeting as a large title (\"Good morning\" / \"Good afternoon\" / \"Good evening\", the user's first name, else \"there\"), then the live status line (\"Nothing needs you now\", or \"N needs you now\" / \"N need you now\" plus \"in your other work\") with \"updated\" time",
+          "Section chips under the greeting, one tap each: Needs you, Mentions, Queues, Agents (each only when that slice has rows); tapping the lit chip goes back to the overview. Mentions is the web's Alerts & messages slice; Today joins when the calendar has a native contract (P5)",
+          "\"Today's brief\" with Open when a brief exists, else \"No brief set up. Ask your agent for one each morning, and say what you want in it.\" with \"Set up a morning brief\"",
+          "\"Needs you\": the decision queue, each approval as the shared approval card with its actions in the order Approve, Edit, Deny (Edit a pushed screen, Deny with a trivial confirm, the web's undo window and calm decision toasts); grouped runs read \"N approvals from {name}\" with Show all / Hide",
+          "Mentions, assignments, queue items and notifications from the attention feed (GET /api/attention-items), each row with its own inline action (Open, Open ticket, Read and sign, Details, Mark as read) and its source app's label",
+          "Tapping a row opens the item as a pushed screen with a correct back stack (back returns to Home), and marks that attention item read on the server; other devices and the app badge update",
+          "\"Mark all as read\" in the header, scoped to the slice the chips selected; it reads every readable row of the slice in one request (mark-read-bulk), says \"Marked N as read.\" with Undo for 8 s (mark-unread), and says how many approvals or decisions still need the user; hidden when the slice holds nothing it could read",
+          "Mark read and mark unread on one row (swipe action on iOS, the row's menu on Android) using the same attention routes",
+          "\"That is everything for now. Your agents will bring the next one here.\" when Needs you is empty; \"All clear\" when nothing at all is waiting",
+          "\"Could not load what needs you\" / \"Home did not answer. Anything waiting is safe and still waiting.\" with Retry on a feed failure, and the per-source line \"Could not load what {app} has for you\" when one app fails, while the rest of the feed still renders",
+          "Pull to refresh; realtime attention events update the feed without a refresh; the cached feed renders offline under the offline banner",
+          "Notification center semantics are the attention feed: a push tap, the badge count and the Home rows are the same items; reading one on any surface clears it everywhere"
+        ],
+        "mustNever": [
+          "A second notification model, list or inbox beside attention (no separate \"Notifications\" screen with its own read state, no local-only notification store)",
+          "Loud urgency colours, red badges per row, flashing or pulsing rows, or alarm banners: urgency only orders the feed",
+          "Approve or Deny acting without the payloadHash the card showed, or a decision taken from Home that the approval card would refuse",
+          "Mark all as read clearing approvals, access requests or other decisions",
+          "A failed load shown as \"All clear\" or as an empty feed",
+          "A modal popup for editing an approval payload or reading an item (pushed screens or full-height sheets only)",
+          "An agent's row attributed to the human: a personal agent reads \"{User}'s agent\", a role agent its own name"
+        ],
+        "findings": [
+          "A row stays unread after it was opened, or the badge count disagrees with the feed",
+          "Undo after Mark all as read leaves rows read",
+          "A push tap lands on Home instead of the item, or back from the item does not return to its list",
+          "The feed jumps or loses the scroll position when a realtime update arrives",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -4230,7 +4323,34 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SearchScreen",
+        "testId": "search.screen"
+      },
+      "charter": {
+        "mustShow": [
+          "A Search tab (system search field on iOS, Material search bar on Android) titled \"Search\", with the field focused on open and the prompt \"Search everything\"",
+          "\"Type to search threads, messages, files, and more.\" before a query; recent searches of this user on this server under the field (stored on the device per server and user, removable one by one, cleared on sign-out)",
+          "Results debounced as the user types (GET /api/search), \"Searching…\" while waiting, \"No results for \\\"{query}\\\".\" for none, and \"Search is starting up. Try again in a moment.\" when the index is unavailable",
+          "Each hit: the entity icon, its title (else its type label), \"{App} · {Type}\", and the body snippet when the hit has one",
+          "Scope chips from the result set: one per app and one per record type, no two that read the same, a selected chip always shown so it can be turned off",
+          "Paging through the result set (GET /api/search/page) with \"{from}-{to} of {total}\", or loading more as the list scrolls",
+          "Tapping a hit opens the item as a pushed screen with back to the results; a message hit opens its conversation, in the replies screen when the message lives in a reply thread; a hit of an app the phone does not show yet (P6) opens a screen that says so with Open in browser, which opens the web's search for the same query, where the hit opens",
+          "A clear button in the field; a load failure says so with Try again"
+        ],
+        "mustNever": [
+          "A result for something the user cannot read (results come only from the server's RLS-scoped search; the app never searches a wider cache)",
+          "Recent searches shared across users or servers, kept after sign-out, or sent anywhere",
+          "A failed or unavailable search shown as \"No results\"",
+          "A hit that opens nothing, or opens a generic \"Tab unavailable\" screen"
+        ],
+        "findings": [
+          "Typing quickly shows results of an older query after a newer one (out-of-order responses)",
+          "A selected chip disappears from the chip row while its filter is still on",
+          "The keyboard hides the last result or the paging control",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -4242,7 +4362,37 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SessionScreen",
+        "testId": "session.screen"
+      },
+      "charter": {
+        "mustShow": [
+          "A nav bar with back to Sessions, the session title (truncated), Stop while the session can still be stopped, and a \"Session actions\" menu with Mark done when the API serves it",
+          "A chips row under the bar: status, Autonomous, folder, model, \"Files changed\" with its count, and \"Details\" opening the rest (branch, pull request, node, Claude Code version, reasoning level, subagents, tokens, context, elapsed); a Needs you session's reason under it",
+          "The transcript (GET /api/me/node-sessions/:id/events): the session's output in order, tool calls and results folded with a tap to expand, live as events arrive, \"Jump to latest\" / \"Jump to latest (N new)\" when the user scrolled up, older events loaded on scroll back",
+          "A waiting request as a card, answered through POST .../commands: permission (\"Needs your OK to run\": Allow once, Allow for this session, Deny), plan (\"Plan to approve\": Approve, Keep planning), question (\"Question for you\" with its options); after answering \"Answered: {answer}\"",
+          "A push or link to a waiting session opens at its oldest pending request, scrolled into view with a ring that fades",
+          "Stop asks once (\"Stop the session?\" with Cancel and Stop), then sends the `stop` command; a second tap while it is on its way sends nothing; a 409 says why in words",
+          "\"Loading the session…\", \"This session could not be loaded.\" with Retry, and \"Nothing has happened in this session yet.\" only when the session has no events",
+          "Files changed as a pushed screen or full-height sheet: paths relative to the folder, never absolute"
+        ],
+        "mustNever": [
+          "A session's output shown to someone who cannot read it: another user's session (an org admin included) gets the not-found state, and the cached transcript is purged on sign-out and kept per server and user",
+          "A session stopped without the confirm, or Stop offered once the session has ended",
+          "A permission, plan or question answered by anything but the user's own tap on its card",
+          "An absolute folder path, a secret or a token from the session shown outside what the API returns",
+          "A free-text steering composer, model, level or autonomy switches (P3 sessions are read-mostly: Stop, Mark done and the request cards are the only writes)",
+          "A row with events none of which could be loaded shown as \"Nothing has happened\" (it is the error state)",
+          "Alarm colour beyond the status dot and the Stop button"
+        ],
+        "findings": [
+          "The transcript jumps to the bottom while the user reads older output and a new event arrives",
+          "An event appears twice or out of order after a reconnect",
+          "A request card stays answerable after it was answered on another device",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -4270,7 +4420,34 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SessionsScreen",
+        "testId": "sessions.screen"
+      },
+      "charter": {
+        "mustShow": [
+          "\"Sessions\": the user's own sessions on their computers (GET /api/me/node-sessions), with the node line under the title: each enabled node as \"{node} · online\" or \"{node} · offline\", or \"No computer\"",
+          "Groups in order: Needs you, Running (titled Paused when every row's node is offline), Done, Failed or stopped, each with a count, its own loading, error with \"Try again\" and \"Load more\"; Needs you and Failed only when they hold a row or failed to load; Older collapsed, loaded on first open (\"No older sessions.\" when empty)",
+          "A row: status dot, title, folder · model · elapsed (the end time once ended); a Needs you row says why in one line (\"Waiting on you: a question\", \"Waiting on you: permission for {tool}\", \"Waiting on you: a plan to approve\", a reason code in the reader's language, else \"The session says: {text}\" as plain text)",
+          "\"Loading your sessions…\" while loading; \"Your sessions could not be loaded.\" with \"Try again\" on failure",
+          "Empty states: \"No computer yet\" with \"In the Liaison desktop app, open Settings, then Computers, and turn this computer on. Your sessions then show here.\", else \"Nothing running on your computer\" with its explanation and example",
+          "A \"Recorded session\" badge on a demo's simulated computer and its sessions",
+          "Tapping a row pushes the session screen (tab:kernel:session); a `liaison://session/...` push or link opens that session with Sessions as its back stack",
+          "Rows update live (status, Needs you, elapsed) without a refresh; pull to refresh; the cached list renders offline"
+        ],
+        "mustNever": [
+          "Another user's session, or a session the API did not return for this user (the list is owner-only; an org admin sees only their own)",
+          "An Import from a computer entry (excluded by G4, desktop only)",
+          "A New session or Import button that opens nothing (starting a session is not in the P3 contract)",
+          "Alarm colour for Needs you or Failed: the group order and a calm highlight carry it",
+          "A failed load shown as an empty list or as \"Nothing running\""
+        ],
+        "findings": [
+          "A row stays in Needs you after its request was answered on another device",
+          "The node line says online for a node that is offline, or the reverse",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -4529,7 +4706,32 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "BugReportScreen",
+        "testId": "bugReport.screen"
+      },
+      "charter": {
+        "mustShow": [
+          "\"Report a bug\" as a full-height sheet reachable from You (and from the help entry where the app has one), with \"Tell us what went wrong. Your report goes straight to the team.\" and the field placeholder \"What were you trying to do? What happened instead? What did you expect to happen?\"",
+          "\"Attach files\" (photo library, camera, files) with \"Screenshots help us reproduce the issue. Up to 5 files, 10 MB each.\", each attachment removable; the limits in words (\"You can attach up to 5 files.\", \"Each file must be under 10 MB.\", \"Attachments must stay under 18 MB in total.\")",
+          "\"Recent app logs are attached to help us investigate. Sensitive values are removed automatically.\" with a way to read exactly what is attached: the app's recent log lines and the device details (app version, core version, OS version, device model, server host), before Send",
+          "When the server allows forwarding: \"Also send to the Liaison team\" unticked; ticking it shows \"Exactly what the Liaison team receives\" (POST /api/bug-reports/forward-preview), \"Include my email so the team can reply\", and per-attachment boxes unticked by default, \"Preparing the preview…\" while it loads; the submit carries the previewed digest",
+          "Team-only servers: the fixed line \"This report goes only to the Liaison team. Nothing is kept on this server.\", the preview always shown, the email box ticked and untickable, and \"Reports your agent prepared\" listing the drafts with their Send card (ui:agent-draft-card)",
+          "Cancel and \"Send report\"; after sending \"Bug report sent. Thank you!\", \"Bug report sent, and queued for the Liaison team. Thank you!\" or \"Sent to the Liaison team (reference {reference}). Thank you!\"; \"Could not send the bug report. Please try again.\" keeps the typed text",
+          "\"Your report changed since the preview. Check the new preview, then send again.\" when the server refuses a stale digest"
+        ],
+        "mustNever": [
+          "Device data, logs or attachments sent that the user did not see in the sheet or the preview (no hidden device identifiers, location, contacts or other apps' data)",
+          "A report forwarded to the Liaison team without the user's tick, or the email included without its box",
+          "A modal popup instead of the full-height sheet, or a sheet that loses the typed report when dismissed by a stray swipe without asking",
+          "A report sent while offline queued silently (it is refused with a clear message)"
+        ],
+        "findings": [
+          "The preview shows content different from what the server received (digest mismatch not caught)",
+          "A Send button that stays enabled while the preview is still loading",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -4579,7 +4781,36 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AssistControls",
+        "testId": "dictation.mic"
+      },
+      "charter": {
+        "mustShow": [
+          "In every composer that has it on the web (threads, agent chat, ticket and mail replies, notes), a mic button immediately left of Send, shown only when GET /api/assist/capabilities says dictation is available; and the magic wand (\"Fix spelling & grammar\") in the composer's controls",
+          "First tap on the mic asks for microphone permission at that moment (iOS NSMicrophoneUsageDescription, Android RECORD_AUDIO runtime permission), \"Waiting for microphone access\" while the prompt is up",
+          "While recording, the composer line becomes the recorder: \"Discard recording\", a red dot with the timer, a live waveform, and \"Stop and insert\" where Send was; \"Transcribing…\" with the waveform frozen until the text lands at the caret position held since the take began",
+          "Long takes split into segments transcribed in order (POST /api/assist/transcribe), joined, then one clean-up (POST /api/assist/clean-dictation) when \"Clean up dictation automatically\" is on; a failed clean-up still inserts the raw text",
+          "The 5 minute cap: \"Recording stopped at 5 minutes. What was recorded is being inserted.\"",
+          "Errors in words in the recorder line with Dismiss: the server's dictation error message in the user's language, \"No speech heard. Nothing was inserted.\", \"Couldn't reach the server. Check your connection and try again.\", and when permission is denied \"Microphone access is off for Liaison. Turn it on in Settings > Liaison > Microphone.\" (iOS) / \"... Settings > Apps > Liaison > Permissions.\" (Android) with a button to the system settings",
+          "The magic wand proofreads the selection, else the whole field, and replaces exactly that region; \"Couldn't improve the text. Please try again.\" on failure, the text unchanged"
+        ],
+        "mustNever": [
+          "The microphone recording before the user taps the mic, or after they discard, stop, leave the screen, background the app or lock the device (the take is dropped and the mic released)",
+          "Audio kept on the device after upload or after a discard (no recording file left in caches, temp or app storage)",
+          "Audio uploaded before Stop or the cap ends the take, or a segment with no speech uploaded",
+          "A microphone permission prompt at launch or anywhere but the mic button",
+          "A plan, credits or billing link in a dictation error (S14): the usage-limit messages carry no URL or price on native",
+          "Text inserted somewhere other than the field and caret the take began in, or the typed text lost when a take fails",
+          "Alarm colour beyond the recording dot and the stop button"
+        ],
+        "findings": [
+          "The system mic indicator (orange dot / privacy chip) stays on after the take ended",
+          "The mic shows on a server whose capabilities say dictation is off, or a tap on it does nothing",
+          "The keyboard or the recorder line hides the composer text",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {

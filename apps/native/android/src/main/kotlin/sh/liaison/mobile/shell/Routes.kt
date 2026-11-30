@@ -56,6 +56,15 @@ enum class AppTab {
 
 @Serializable data object SearchRoute
 
+/** The user's sessions on their computers (Work tab). */
+@Serializable data object SessionsRoute
+
+/** One session; [requestId] scrolls to a waiting request (a push to a waiting session). */
+@Serializable data class SessionRoute(val sessionId: String, val requestId: String? = null)
+
+/** Report a bug: a pushed full-height screen (never a dialog). */
+@Serializable data object BugReportRoute
+
 @Serializable data object YouRoute
 
 /** A screen under You. */
@@ -73,12 +82,33 @@ enum class AppTab {
  * app views P6, …): opened in its tab with the "not on mobile yet" state, so a link or
  * push still lands with the right back stack. [tab] is the tab it belongs to.
  */
-@Serializable data class ElsewhereRoute(val kind: String, val tab: AppTab, val id: String? = null)
+@Serializable data class ElsewhereRoute(
+    val kind: String,
+    val tab: AppTab,
+    val id: String? = null,
+    /** Where the item opens on the web meanwhile (a path on the server), offered as Open in browser. */
+    val webPath: String? = null,
+)
 
 /** What the shell does for a link or push: select [tab], then stack [routes] on Home. */
 data class NavPlan(val tab: AppTab, val routes: List<Any>)
 
 object Routes {
+    /**
+     * Where a search hit goes: the app's own screen when it has one; else the web's search
+     * for the same query, where the hit opens (never a dead end).
+     */
+    fun searchHitRoute(destination: Destination, query: String): Any =
+        when (destination) {
+            is Destination.AttentionEntity -> ElsewhereRoute(
+                "search",
+                AppTab.SEARCH,
+                "${destination.app}/${destination.entityType}/${destination.entityId}",
+                webPath = "/search?q=" + java.net.URLEncoder.encode(query, "UTF-8"),
+            )
+            else -> routeOf(destination)
+        }
+
     /** The tab a destination lives in. */
     fun tabOf(destination: Destination): AppTab =
         when (destination) {
@@ -97,11 +127,12 @@ object Routes {
             Destination.Work -> WorkRoute
             Destination.Search -> SearchRoute
             Destination.Settings -> YouRoute
-            Destination.SessionsList -> ElsewhereRoute("sessions", AppTab.WORK)
-            is Destination.Session -> ElsewhereRoute("session", AppTab.WORK, destination.sessionId)
+            Destination.SessionsList -> SessionsRoute
+            is Destination.Session -> SessionRoute(destination.sessionId)
             Destination.ApprovalsList -> ApprovalsRoute
             is Destination.Approval -> ApprovalRoute(destination.approvalId)
-            is Destination.AttentionEntity -> ElsewhereRoute("attention", AppTab.HOME, "${destination.app}/${destination.entityType}/${destination.entityId}")
+            // The web's Home lists the item and opens it: Open in browser goes there.
+            is Destination.AttentionEntity -> ElsewhereRoute("attention", AppTab.HOME, "${destination.app}/${destination.entityType}/${destination.entityId}", webPath = "/")
             Destination.Help -> ElsewhereRoute("help", AppTab.HOME)
             is Destination.AppView -> ElsewhereRoute("app", AppTab.HOME, destination.path)
             // Never pushed: AppModel opens the server's join page in the browser instead.
@@ -126,9 +157,9 @@ object Routes {
     fun tabOfRoute(route: Any?): AppTab =
         when (route) {
             ThreadsRoute, is ThreadRoute, is RepliesRoute, is NewConversationRoute, ArchivedThreadsRoute -> AppTab.THREADS
-            WorkRoute -> AppTab.WORK
+            WorkRoute, SessionsRoute, is SessionRoute -> AppTab.WORK
             SearchRoute -> AppTab.SEARCH
-            YouRoute, is YouSectionRoute -> AppTab.YOU
+            YouRoute, is YouSectionRoute, BugReportRoute -> AppTab.YOU
             is ElsewhereRoute -> route.tab
             ApprovalsRoute, is ApprovalRoute, is EditApprovalRoute -> AppTab.HOME
             else -> AppTab.HOME

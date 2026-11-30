@@ -59,7 +59,9 @@ data class SearchPageDataItem(
     val entity_type: String,
     val handle: String? = null,
     val id: String,
+    val replyRootId: String? = null,
     val source: String? = null,
+    val thread_id: String? = null,
     val title: String? = null,
 )
 

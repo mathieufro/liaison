@@ -444,6 +444,16 @@
       "source": "apps/api/src/modules/assist/native-contract.ts"
     },
     {
+      "method": "POST",
+      "path": "/api/assist/proofread",
+      "source": "apps/api/src/modules/assist/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/home/brief",
+      "source": "apps/api/src/modules/home/native-contract.ts"
+    },
+    {
       "method": "GET",
       "path": "/api/scope-requests",
       "source": "apps/api/src/modules/scope-requests/native-contract.ts"

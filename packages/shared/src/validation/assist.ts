@@ -7,6 +7,17 @@ import { z } from "zod"
 export const proofreadFormatSchema = z.enum(["text", "html"])
 export type ProofreadFormat = z.infer<typeof proofreadFormatSchema>
 
+/** Body of POST /api/assist/proofread: the text to correct, plain or HTML. */
+export const proofreadRequestSchema = z.object({
+  text: z.string().max(20_000),
+  format: proofreadFormatSchema,
+})
+export type ProofreadRequest = z.infer<typeof proofreadRequestSchema>
+
+/** 200 body of POST /api/assist/proofread: the corrected text, in the same format. */
+export const proofreadResponseSchema = z.object({ text: z.string() })
+export type ProofreadResponse = z.infer<typeof proofreadResponseSchema>
+
 // ── Voice dictation (P1) ─────────────────────────────────────────────────────
 // The wire contract of the dictation endpoints, shared so the web client and
 // the API read one definition. A recording is posted as its raw bytes with the

@@ -4636,6 +4636,75 @@
         "summary": "Clean up the joined raw text of a multi-segment recording; a clean-up failure answers 200 with the text untouched and `cleanError`."
       }
     },
+    "/api/assist/proofread": {
+      "post": {
+        "operationId": "proofreadText",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "format": {
+                    "enum": [
+                      "text",
+                      "html"
+                    ],
+                    "type": "string"
+                  },
+                  "text": {
+                    "maxLength": 20000,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "text",
+                  "format"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "text": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "text"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Correct spelling and grammar of a draft (the composer's magic wand), keeping its format (`text` or `html`) and the caller's proofreading instruction; empty text comes back untouched. A refusal is `{ error: { message, code? } }`: 400 (bad request or no model), 402 (the org has no credit), 403, 429 or 503 (a demo visitor's spend limits, code `demo_*`), 500; 429 `rate_limited` (too many proofreads in 10 minutes) carries Retry-After."
+      }
+    },
     "/api/assist/transcribe": {
       "post": {
         "operationId": "transcribeAudio",
@@ -9805,6 +9874,90 @@
         "summary": "A file the caller can read; `encryption` is set on a mailbox-sealed attachment (relay only, decrypted by the client)."
       }
     },
+    "/api/home/brief": {
+      "get": {
+        "operationId": "getHomeBrief",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "anyOf": [
+                        {
+                          "properties": {
+                            "message": {
+                              "anyOf": [
+                                {
+                                  "properties": {
+                                    "at": {
+                                      "type": "string"
+                                    },
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "text": {
+                                      "type": "string"
+                                    },
+                                    "threadId": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "threadId",
+                                    "text",
+                                    "at"
+                                  ],
+                                  "type": "object"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "routineId": {
+                              "type": "string"
+                            },
+                            "routineName": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "routineId",
+                            "routineName",
+                            "message"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Home's \"Today's brief\": the newest agent message of the caller's own morning-brief routine (`message` null until it first wrote), or null when the caller has no such routine."
+      }
+    },
     "/api/me/node-sessions": {
       "get": {
         "operationId": "listNodeSessions",
@@ -12807,7 +12960,16 @@
                           "id": {
                             "type": "string"
                           },
+                          "replyRootId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "source": {
+                            "type": "string"
+                          },
+                          "thread_id": {
                             "type": "string"
                           },
                           "title": {

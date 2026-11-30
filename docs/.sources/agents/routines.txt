@@ -249,3 +249,4 @@ An event just after a routine is armed still runs it, once, up to 15 minutes bac
 Every held step of a routine run joins its one request, in the order proposed -> apps/api/src/modules/apps/execute-tool.ts:2256
 A later step of a request is never approved on its own -> apps/api/src/modules/approvals/decide.ts:222
 A routine's approved work never starts that routine again -> apps/api/src/infra/jobs/event-routine-subscriber.ts:253
+Today's brief: the morning-brief routine that ran last, one that never ran sorts after -> apps/api/src/modules/home/brief-route.ts:45

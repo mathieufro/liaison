@@ -11,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import sh.liaison.core.cache.AndroidCacheDriverFactory
 import sh.liaison.core.cache.LiaisonCache
 import sh.liaison.core.log.NoopLogger
+import sh.liaison.mobile.bugreport.RecentLogs
 import sh.liaison.core.platform.AndroidSecureStore
 import sh.liaison.core.platform.ClientInfo
 import sh.liaison.core.platform.ClientPlatform
@@ -109,7 +110,8 @@ class LiaisonApplication : Application() {
         val humanCheck = CustomTabHumanCheck(BuildConfig.CLOUD_SITE)
         return AppEnvironment(
             registry = ServerRegistry(store),
-            connectionFor = { origin -> ServerConnection(origin, client, store, NoopLogger, cache) },
+            // The app's recent lines per server, redacted, for a bug report the user reads before sending.
+            connectionFor = { origin -> ServerConnection(origin, client, store, RecentLogs.forServer(origin.origin), cache) },
             connectivity = AndroidConnectivity(this),
             cloudSignIn = ControlCloudSignIn(
                 engine = platformHttpEngine(),

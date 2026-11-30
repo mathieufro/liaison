@@ -100,6 +100,7 @@ import sh.liaison.core.contract.GetFileDownloadUrlData
 import sh.liaison.core.contract.GetFileMetadataData
 import sh.liaison.core.contract.GetMyCallRingData
 import sh.liaison.core.contract.GetNodeSessionResponse
+import sh.liaison.core.contract.GetHomeBriefResponse
 import sh.liaison.core.contract.GetOwnProfileData
 import sh.liaison.core.contract.GetScopeRequestResponse
 import sh.liaison.core.contract.GetSecretRequestResponse
@@ -137,6 +138,8 @@ import sh.liaison.core.contract.PostThreadMessageData
 import sh.liaison.core.contract.PostThreadMessageRequest
 import sh.liaison.core.contract.PreviewBugReportForwardRequest
 import sh.liaison.core.contract.PreviewBugReportForwardResponse
+import sh.liaison.core.contract.ProofreadTextRequest
+import sh.liaison.core.contract.ProofreadTextResponse
 import sh.liaison.core.contract.RefreshSessionData
 import sh.liaison.core.contract.RefreshSessionRequest
 import sh.liaison.core.contract.RegisterPushTokenData
@@ -759,6 +762,15 @@ class LiaisonApi(
     ): SendBugReportDraftResponse =
         decode(send(Routes.sendBugReportDraft, path = mapOf("draftId" to draftId), body = encode(body), traceId = traceId))
 
+    // ---- home ----------------------------------------------------------------------------
+
+    /** Home's "Today's brief": null data when the user has no morning-brief routine. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getHomeBrief(
+        traceId: String = TraceId.next(),
+    ): GetHomeBriefResponse =
+        decode(send(Routes.getHomeBrief, traceId = traceId))
+
     // ---- dictation -----------------------------------------------------------------------
 
     @Throws(ApiError::class, CancellationException::class)
@@ -784,6 +796,14 @@ class LiaisonApi(
         traceId: String = TraceId.next(),
     ): CleanDictationResponse =
         decode(send(Routes.cleanDictation, body = encode(body), traceId = traceId))
+
+    /** The composer's magic wand: [body]'s text corrected in the same format (plain or HTML). */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun proofreadText(
+        body: ProofreadTextRequest,
+        traceId: String = TraceId.next(),
+    ): ProofreadTextResponse =
+        decode(send(Routes.proofreadText, body = encode(body), traceId = traceId))
 
     // ---- access and secret request cards ------------------------------------------------
 

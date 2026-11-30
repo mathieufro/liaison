@@ -87,7 +87,14 @@ export const defaultProofreadDeps: ProofreadDeps = {
 }
 
 export async function proofread(
-  input: { orgId: string; userId: string; text: string; format: ProofreadFormat },
+  input: {
+    orgId: string
+    userId: string
+    text: string
+    format: ProofreadFormat
+    /** The caller's request signal: the model call stops when the client goes away. */
+    signal?: AbortSignal
+  },
   deps: ProofreadDeps = defaultProofreadDeps,
 ): Promise<{ text: string }> {
   if (input.text.trim() === "") return { text: input.text }
@@ -98,6 +105,7 @@ export async function proofread(
     prompt: input.text,
     orgId: input.orgId,
     userId: input.userId,
+    ...(input.signal ? { signal: input.signal } : {}),
   })
   return { text: corrected.text || input.text }
 }

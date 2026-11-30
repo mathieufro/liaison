@@ -8,13 +8,15 @@
  * Another person's brief is never read: the routine is matched on the caller as
  * owner, and the thread is read under the caller's own access.
  */
-import { and, desc, eq, isNull } from "drizzle-orm"
+import { and, desc, eq, isNull, sql } from "drizzle-orm"
 import { Hono } from "hono"
 import type { AppEnv } from "~/app"
 import { messages, routines } from "~/db/schema/kernel"
 import { withRequestRls } from "~/lib/request-rls"
 import { success } from "~/lib/response"
 import { MORNING_BRIEF_TEMPLATE_KEY } from "~/modules/agent/routines/kernel-routine-templates"
+// The native apps' contract for this route.
+import "./native-contract"
 
 export interface HomeBrief {
   routineId: string
@@ -39,7 +41,8 @@ homeBriefRoutes.get("/brief", async (c) => {
           eq(routines.templateKey, MORNING_BRIEF_TEMPLATE_KEY),
         ),
       )
-      .orderBy(desc(routines.lastRunAt))
+      // A copy that never ran (NULL) must not hide the one that wrote: NULLs last.
+      .orderBy(sql`${routines.lastRunAt} DESC NULLS LAST`)
       .limit(1)
     if (!routine) return null
     if (!routine.outputThreadId) {

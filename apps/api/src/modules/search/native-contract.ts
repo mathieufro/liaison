@@ -52,6 +52,10 @@ const searchHitSchema = z.looseObject({
   body: z.string().nullable().optional(),
   handle: z.string().nullable().optional(),
   source: z.string().optional(),
+  /** A kernel message hit: its conversation. */
+  thread_id: z.string().optional(),
+  /** A kernel message hit inside a reply thread: the root message (null on the main line). */
+  replyRootId: z.string().nullable().optional(),
 })
 
 registerNativeRoute({

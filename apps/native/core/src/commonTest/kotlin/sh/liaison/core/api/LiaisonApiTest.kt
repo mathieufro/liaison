@@ -35,6 +35,7 @@ import sh.liaison.core.contract.MarkAttentionReadBulkRequest
 import sh.liaison.core.contract.MarkAttentionUnreadRequest
 import sh.liaison.core.contract.MarkThreadReadRequest
 import sh.liaison.core.contract.PreviewBugReportForwardRequest
+import sh.liaison.core.contract.ProofreadTextRequest
 import sh.liaison.core.contract.RouteAuth
 import sh.liaison.core.contract.Routes
 import sh.liaison.core.contract.SendBugReportDraftRequest
@@ -469,9 +470,11 @@ class LiaisonApiTest {
             "getBugReportDraft" to { api.getBugReportDraft("d1") },
             "discardBugReportDraft" to { api.discardBugReportDraft("d1") },
             "sendBugReportDraft" to { api.sendBugReportDraft("d1", j.decodeFromString<SendBugReportDraftRequest>(request("SendBugReportDraftRequest"))) },
+            "getHomeBrief" to { api.getHomeBrief() },
             "getAssistCapabilities" to { api.getAssistCapabilities() },
             "transcribeAudio" to { api.transcribeAudio(byteArrayOf(1, 2, 3), "audio/mp4") },
             "cleanDictation" to { api.cleanDictation(j.decodeFromString<CleanDictationRequest>(request("CleanDictationRequest"))) },
+            "proofreadText" to { api.proofreadText(j.decodeFromString<ProofreadTextRequest>(request("ProofreadTextRequest"))) },
             "listScopeRequests" to { api.listScopeRequests(status = "pending") },
             "getScopeRequest" to { api.getScopeRequest("sr1") },
             "decideScopeRequest" to { api.decideScopeRequest("sr1", j.decodeFromString<DecideScopeRequestRequest>(request("DecideScopeRequestRequest"))) },

@@ -71,7 +71,13 @@
   },
   "home": {
     "title": "Liaison",
-    "coreVersion": "Core {{version}}"
+    "coreVersion": "Core {{version}}",
+    "decideFailed": "Your decision was not recorded. Try again.",
+    "rowActions": "More actions",
+    "statusNeeds_one": "{{count}} needs you now",
+    "statusNeeds_other": "{{count}} need you now",
+    "statusNothingOther": "Nothing needs you now in your other work",
+    "statusUpdated": "{{status}} · updated {{time}}"
   },
   "kit": {
     "unread": "Unread",
@@ -239,6 +245,31 @@
     "details": "Details",
     "mentionSuggestions": "People and agents to mention",
     "attachmentTooLarge": "larger than {{limit}} MB"
+  },
+  "search": {
+    "clear": "Clear search",
+    "recentTitle": "Recent searches",
+    "removeRecent": "Remove {{query}} from recent searches"
+  },
+  "sessions": {
+    "stopTitle": "Stop the session?",
+    "stopBody": "It stops at its current step. What it did so far stays."
+  },
+  "bugReport": {
+    "attachPhoto": "Photos",
+    "attachFile": "Files",
+    "showAttached": "Show what is attached",
+    "deviceTitle": "About this device",
+    "osVersion": "Android version",
+    "deviceModel": "Device",
+    "noLogs": "No log lines yet.",
+    "offline": "You are offline, so the report cannot be sent now. Nothing is kept to send later.",
+    "discardTitle": "Discard this report?",
+    "discardBody": "What you typed is not kept.",
+    "serverErrorLine": "{{signature}} (x{{times}})"
+  },
+  "dictation": {
+    "micLost": "The microphone stopped: a call or another app took it. What was recorded before was inserted."
   },
   "agent": {
     "editTitle": "Edit request",

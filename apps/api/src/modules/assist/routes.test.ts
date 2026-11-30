@@ -46,4 +46,22 @@ describe("POST /api/assist/proofread", () => {
     const body = (await res.json()) as { data: { text: string } }
     expect(body.data.text).toBe("   ")
   })
+  it("limits proofreads per user like transcriptions (each tap is a paid model call)", async () => {
+    let last = 0
+    for (let i = 0; i < 31; i++) {
+      const res = await app.request("/api/assist/proofread", {
+        method: "POST",
+        headers: auth(),
+        body: JSON.stringify({ text: "   ", format: "text" }),
+      })
+      last = res.status
+      if (res.status === 429) {
+        expect(res.headers.get("Retry-After")).toBeTruthy()
+        const body = (await res.json()) as { error: { code?: string; message: string } }
+        expect(body.error.code).toBe("rate_limited")
+        break
+      }
+    }
+    expect(last).toBe(429)
+  })
 })

@@ -303,6 +303,14 @@ describe("native contract: communication routes, as the apps call them", () => {
     })
   })
 
+  describe("home", () => {
+    it("answers a null brief when the caller has no morning-brief routine", async () => {
+      const brief = await call("/api/home/brief")
+      expect(brief.status).toBe(200)
+      expect(brief.body.data).toBeNull()
+    })
+  })
+
   describe("dictation", () => {
     it("answers capabilities, and refuses audio it cannot read in the envelope", async () => {
       const caps = await call("/api/assist/capabilities")
@@ -317,6 +325,21 @@ describe("native contract: communication routes, as the apps call them", () => {
       expect(transcribe.body.error.code).toBe("unsupported_format")
       const clean = await call("/api/assist/clean-dictation", { method: "POST", json: {} })
       expectRefusal(clean, 400)
+    })
+
+    it("proofreads: blank text comes back untouched, a bad body is refused", async () => {
+      // Blank text short-circuits before any model call, so the answer is deterministic.
+      const blank = await call("/api/assist/proofread", {
+        method: "POST",
+        json: { text: "   ", format: "text" },
+      })
+      expect(blank.status).toBe(200)
+      expect(blank.body.data).toEqual({ text: "   " })
+      const bad = await call("/api/assist/proofread", {
+        method: "POST",
+        json: { text: "teh", format: "markdown" },
+      })
+      expectRefusal(bad, 400)
     })
   })
 

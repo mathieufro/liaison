@@ -186,3 +186,5 @@ agent reads and tells times in the person's timezone, else the workspace's; tool
 A shared agent never reads a person's own mailbox -> apps/api/src/modules/agent/runtime/run-context.ts:302 ; apps/api/src/modules/agent/mailbox-plaintext/mailbox-plaintext-broker.ts:324 ; apps/api/src/modules/agent/media/mail-attachment-read.ts:150
 Days off are recorded with set_away (loaded every turn), never kept as a memory -> apps/api/src/modules/agent/prompts/system.md:128 ; apps/api/src/modules/agent/tools/kernel-tools.ts:3815
 Card line for a custom app's write back into its own data -> apps/api/src/modules/agent/scopes/scope-taint.ts (rule 8e) ; apps/api/src/modules/apps/execute-tool.ts (taintCardAppReaders)
+Magic wand: 30 proofreads per person per 10 minutes, the dictation bucket's size -> apps/api/src/modules/assist/routes.ts:70 ; apps/api/src/modules/assist/routes.ts:38
+The wand's failure message, text unchanged -> apps/web/src/modules/assist/useMagicWand.ts:27

@@ -44,7 +44,7 @@ class RoutesTest {
     fun aSessionOpensAboveTheSessionsListInWork() {
         val plan = planOf("liaison://session/s1")
         assertEquals(AppTab.WORK, plan.tab)
-        assertEquals(listOf(ElsewhereRoute("sessions", AppTab.WORK), ElsewhereRoute("session", AppTab.WORK, "s1")), plan.routes)
+        assertEquals(listOf(SessionsRoute, SessionRoute("s1")), plan.routes)
     }
 
     @Test
@@ -87,6 +87,9 @@ class NavBackStackTest {
                 composable<SearchRoute> { Box {} }
                 composable<YouRoute> { Box {} }
                 composable<YouSectionRoute> { Box {} }
+                composable<SessionsRoute> { Box {} }
+                composable<SessionRoute> { Box {} }
+                composable<BugReportRoute> { Box {} }
                 composable<ElsewhereRoute> { Box {} }
             }
         }
@@ -134,11 +137,11 @@ class NavBackStackTest {
     }
 
     @Test
-    fun anElsewhereRouteSelectsItsOwnTab() {
+    fun aSessionLinkOpensInWorkAboveSessions() {
         val nav = host()
         compose.runOnUiThread { nav.applyPlan(Routes.plan(Router.route("liaison://session/s1", RouterContext(SERVER)) as RouteResult.Open)) }
         compose.waitForIdle()
         assertEquals(AppTab.WORK, tabOf(nav.currentBackStackEntry))
-        assertEquals(listOf("HomeRoute", "ElsewhereRoute", "ElsewhereRoute"), nav.stack())
+        assertEquals(listOf("HomeRoute", "SessionsRoute", "SessionRoute"), nav.stack())
     }
 }

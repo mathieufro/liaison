@@ -128,6 +128,8 @@ class ConversationActions(
     val onArchive: () -> Unit = {},
     val onLeave: () -> Unit = {},
     val onCopy: (String) -> Unit = {},
+    /** The composer's dictation and magic wand (ui:dictation-magic-wand): drawn above the field. */
+    val assist: (@Composable (TextFieldValue, (TextFieldValue) -> Unit) -> Unit)? = null,
 )
 
 /**
@@ -665,6 +667,7 @@ private fun ComposerArea(
             if (state.queuedText != null) StatusLine(stringResource(R.string.kernel_filesUi_sendWhenUploaded), ThreadTags.COMPOSER_HOLD)
             state.quote?.let { q -> QuoteBar(q, onRemove = { actions.onQuote(null) }) }
             for (a in state.attachments) PendingRow(a, actions)
+            actions.assist?.invoke(value, onValue)
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 IconButton(onClick = onAttach, modifier = Modifier.testTag(ThreadTags.COMPOSER_ATTACH)) {
                     Icon(ThreadIcons.Attach, contentDescription = stringResource(R.string.kernel_filesUi_attach))

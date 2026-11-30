@@ -2,14 +2,13 @@
 import {
   cleanDictationRequestSchema,
   type DictationErrorCode,
-  proofreadFormatSchema,
+  proofreadRequestSchema,
   TRANSCRIBE_MAX_BYTES,
   transcribeAudioTypeOf,
   transcribeQuerySchema,
 } from "@liaison/shared"
 import { eq } from "drizzle-orm"
 import { type Context, Hono } from "hono"
-import { z } from "zod"
 import type { AppEnv } from "~/app"
 import { withPrivilegedDb } from "~/db/privileged"
 import { userPreferences } from "~/db/schema/kernel"
@@ -31,11 +30,6 @@ import "./native-contract"
 import { cleanDictation, ProofreadError, proofread } from "./proofread-service"
 
 const log = rootLogger.child({ module: "assist" })
-
-const proofreadSchema = z.object({
-  text: z.string().max(20_000),
-  format: proofreadFormatSchema,
-})
 
 /**
  * Transcriptions per user per window (S3): a long recording is several
@@ -65,16 +59,30 @@ async function refuse(c: Context<AppEnv>, err: TranscribeError): Promise<Respons
 
 export const assistRoutes = new Hono<AppEnv>()
 
-assistRoutes.post("/proofread", zValidator("json", proofreadSchema), async (c) => {
+assistRoutes.post("/proofread", zValidator("json", proofreadRequestSchema), async (c) => {
   const orgId = c.get("orgId")
   const userId = c.get("userId")
+  // Each tap is a paid model call (and unmetered on a self-hosted or BYOK key): its own
+  // bucket, the size of the transcription one.
+  const limited = await checkRateLimit(redis, [
+    {
+      identifier: `assist-proofread:${userId}`,
+      limit: TRANSCRIBE_RATE_LIMIT,
+      windowSeconds: TRANSCRIBE_RATE_WINDOW_SECONDS,
+    },
+  ])
+  if (!limited.allowed) {
+    c.header("Retry-After", String(limited.failed.retryAfterSeconds))
+    return refuse(c, new TranscribeError("rate_limited"))
+  }
   const { text, format } = c.req.valid("json")
   try {
-    const result = await proofread({ orgId, userId, text, format })
+    // Dropped with the caller: a client that went away stops paying for the call.
+    const result = await proofread({ orgId, userId, text, format, signal: getRequestSignal(c) })
     return success(c, { text: result.text })
   } catch (err) {
     if (err instanceof ProofreadError) {
-      // err.status is already `400 | 402 | 500` — no loose cast needed.
+      // err.status is already `400 | 402 | 403 | 429 | 500 | 503`: no loose cast needed.
       return c.json(
         { error: { message: err.message, ...(err.code ? { code: err.code } : {}) } },
         err.status,

@@ -17,9 +17,16 @@ import kotlinx.serialization.json.contentOrNull
 import sh.liaison.core.api.ApiError
 import sh.liaison.core.contract.GetOwnProfileData
 import sh.liaison.core.contract.ListAttentionItemsDataItemsItem
+import sh.liaison.core.contract.ListAttentionItemsDataItemsItemActionDecideApproval
+import sh.liaison.core.contract.ListThreadMessagesDataItem
 import sh.liaison.core.contract.ListThreadsDataItem
 import sh.liaison.core.platform.SecureStore
 import sh.liaison.core.realtime.RealtimeEvent
+import sh.liaison.mobile.home.HomeModel
+import sh.liaison.mobile.search.RecentSearches
+import sh.liaison.mobile.search.SearchModel
+import sh.liaison.mobile.sessions.SessionModel
+import sh.liaison.mobile.sessions.SessionsModel
 import sh.liaison.core.realtime.RealtimeSession
 import kotlinx.coroutines.Job
 import sh.liaison.core.routing.Destination
@@ -45,7 +52,21 @@ data class AttentionRow(
     val app: String,
     val occurredAt: String,
     val destination: Destination,
+    val kind: String = "",
+    val entity: String = "",
+    val entityId: String = "",
+    val urgency: Double = 0.0,
+    /** An approval the row decides inline: the hash of the payload the card shows. */
+    val decision: AttentionDecision? = null,
+    /** Approvals one run (or one batch) staged for this viewer: Home lists them as one row. */
+    val runGroup: RunGroup? = null,
 )
+
+/** web run-group.ts: the cards of one run, or the same action for the same people on one day. */
+data class RunGroup(val key: String, val count: Int, val basis: String, val label: String?, val toolName: String?)
+
+/** What an inline Approve or Deny needs: the approval and the payload hash it was shown with. */
+data class AttentionDecision(val approvalId: String, val payloadHash: String?, val stepPayloadHashes: Map<String, String>? = null)
 
 /** A list a screen shows: what is known (cached or fetched) and whether the last fetch failed. */
 data class ListState<T>(
@@ -71,6 +92,7 @@ class WorkspaceModel(
     private val cache = connection.cache
     private val _profile = MutableStateFlow(rememberedProfile())
     private val _home = MutableStateFlow(ListState<AttentionRow>())
+    private val _homeErrors = MutableStateFlow<List<String>>(emptyList())
     private val _threads = MutableStateFlow(ListState<ListThreadsDataItem>())
     private val _mentionedThreads = MutableStateFlow<Set<String>>(emptySet())
     private val _realtime = MutableStateFlow<RealtimeSession?>(null)
@@ -79,6 +101,9 @@ class WorkspaceModel(
 
     val profile: StateFlow<ProfileSummary?> = _profile.asStateFlow()
     val home: StateFlow<ListState<AttentionRow>> = _home.asStateFlow()
+
+    /** The apps whose part of the feed failed on the last fetch (the rest still renders). */
+    val homeErrors: StateFlow<List<String>> = _homeErrors.asStateFlow()
     /** The thread list as the server sends it; the Chats model derives its sections. */
     val threads: StateFlow<ListState<ListThreadsDataItem>> = _threads.asStateFlow()
 
@@ -127,10 +152,12 @@ class WorkspaceModel(
         scope.launch {
             _home.update { it.copy(loading = true) }
             try {
-                val items = connection.api.listAttentionItems().items
+                val feed = connection.api.listAttentionItems()
+                val items = feed.items
                 val bound = connection.sessionScope.value
                 if (cache != null && bound != null) withContext(cacheDispatcher) { cache.putAttentionItems(bound, items) }
                 _home.value = ListState(attentionRows(items), loading = false)
+                _homeErrors.value = feed.errors.map { it.app }.distinct()
                 _mentionedThreads.value = mentionedThreadIds(items)
                 onUnreachable(false)
             } catch (e: CancellationException) {
@@ -240,6 +267,7 @@ class WorkspaceModel(
     }
 
     internal fun onRealtime(event: RealtimeEvent) {
+        fanOutP3(event)
         when (event) {
             is RealtimeEvent.PresenceSync -> _presence.value = event.users
             is RealtimeEvent.ResyncRequired -> {
@@ -274,7 +302,67 @@ class WorkspaceModel(
 
     /** Forgets the remembered user of this server (sign-out, session ended). */
     fun forget() {
+        _profile.value?.let { RecentSearches.clear(store, server, it.userId) }
         store.remove(profileKey(server.origin))
+        // A later report to another server, or after the next sign-in, never carries these lines.
+        sh.liaison.mobile.bugreport.RecentLogs.clear(server.origin)
+    }
+
+    // ---- P3 surfaces: Home's feed, Search, Sessions -----------------------------------------
+
+    /** Home: sections, mark read with undo, decisions, the brief. */
+    val homeFeed: HomeModel by lazy { HomeModel(this, scope) }
+
+    /** The Search tab; recent searches are kept per server and user. */
+    val search: SearchModel by lazy {
+        SearchModel(connection.api, scope, RecentSearches(store, server) { _profile.value?.userId }, onError = ::handle)
+    }
+
+    private val _dictation = MutableStateFlow(false)
+
+    /** The server offers dictation (the mic control renders); asked once per workspace. */
+    val dictationAvailable: StateFlow<Boolean> = _dictation.asStateFlow()
+    private var assistAsked = false
+
+    fun loadAssist() {
+        if (assistAsked) return
+        assistAsked = true
+        scope.launch {
+            try {
+                _dictation.value = connection.api.getAssistCapabilities().data.dictation
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: ApiError) {
+                assistAsked = false
+            }
+        }
+    }
+
+    /** The Sessions list (the user's own sessions on their computers). */
+    val sessions: SessionsModel by lazy { SessionsModel(connection.api, scope) }
+
+    /** The sessions opened lately (at most [OPEN_SESSIONS], the oldest dropped with its transcript). */
+    private val openSessions = LinkedHashMap<String, SessionModel>()
+
+    /** One session's screen model; its transcript lives in memory only, for this workspace. */
+    fun session(id: String): SessionModel {
+        synchronized(openSessions) {
+            val kept = openSessions.remove(id)
+            val model = kept ?: SessionModel(id, connection.api, scope, onError = ::handle)
+            openSessions[id] = model
+            while (openSessions.size > OPEN_SESSIONS) {
+                val oldest = openSessions.keys.first()
+                openSessions.remove(oldest)?.close()
+            }
+            return model
+        }
+    }
+
+    /** A realtime frame: Home and Sessions refetch what it touched (the cache only marks it stale). */
+    private fun fanOutP3(event: RealtimeEvent) {
+        homeFeed.onRealtime(event)
+        sessions.onRealtime(event)
+        synchronized(openSessions) { openSessions.values.toList() }.forEach { it.onRealtime(event) }
     }
 
     private suspend fun readCache() {
@@ -286,7 +374,7 @@ class WorkspaceModel(
         if (attention.isNotEmpty()) _mentionedThreads.value = mentionedThreadIds(attention)
     }
 
-    private fun handle(e: ApiError) {
+    internal fun handle(e: ApiError) {
         when (e) {
             is ApiError.Offline -> onUnreachable(true)
             is ApiError.Http -> if (e.isServerError) onUnreachable(true)
@@ -308,6 +396,7 @@ class WorkspaceModel(
         /** At most this many pages (2,500 conversations) are read into the list. */
         const val THREAD_PAGES_MAX: Int = 50
         const val THREADS_RELOAD_DEBOUNCE_MS: Long = 300
+        const val OPEN_SESSIONS: Int = 3
         private val json = Json { ignoreUnknownKeys = true }
 
         fun profileKey(origin: String): String = "liaison.native.profile@$origin"
@@ -315,7 +404,37 @@ class WorkspaceModel(
         /** Most urgent first, then the newest: urgency is order, never colour. */
         fun attentionRows(items: List<ListAttentionItemsDataItemsItem>): List<AttentionRow> =
             items.sortedWith(compareByDescending<ListAttentionItemsDataItemsItem> { it.urgency }.thenByDescending { it.occurredAt })
-                .map { AttentionRow(it.id, it.summary, it.app, it.occurredAt, destinationOf(it)) }
+                .map {
+                    AttentionRow(
+                        id = it.id,
+                        title = it.summary,
+                        app = it.app,
+                        occurredAt = it.occurredAt,
+                        destination = destinationOf(it),
+                        kind = it.kind,
+                        entity = it.entity,
+                        entityId = it.entityId,
+                        urgency = it.urgency,
+                        decision = decisionOf(it),
+                        runGroup = runGroupOf(it),
+                    )
+                }
+
+        /** `metadata.runGroup` of a pending approval (approvals/attention.ts), else null. */
+        fun runGroupOf(item: ListAttentionItemsDataItemsItem): RunGroup? {
+            if (item.kind != "approval_pending") return null
+            val g = item.metadata?.get("runGroup") as? kotlinx.serialization.json.JsonObject ?: return null
+            fun str(k: String) = (g[k] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotEmpty() }
+            val key = str("key") ?: return null
+            return RunGroup(key, str("count")?.toDoubleOrNull()?.toInt() ?: 0, if (str("basis") == "batch") "batch" else "run", str("label"), str("toolName"))
+        }
+
+        /** The inline decision of an approval row: its hash comes from the feed, never guessed. */
+        fun decisionOf(item: ListAttentionItemsDataItemsItem): AttentionDecision? =
+            when (val action = item.action) {
+                is ListAttentionItemsDataItemsItemActionDecideApproval -> AttentionDecision(action.approvalId, action.payloadHash, action.stepPayloadHashes)
+                else -> null
+            }
 
         fun destinationOf(item: ListAttentionItemsDataItemsItem): Destination {
             if (item.app == "kernel" && item.entity == "approval_request") return Destination.Approval(item.entityId)

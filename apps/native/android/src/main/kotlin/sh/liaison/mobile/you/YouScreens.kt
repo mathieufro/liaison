@@ -68,6 +68,7 @@ fun YouScreen(
     onSection: (String) -> Unit,
     onAppLock: (Boolean) -> Unit,
     onSignOut: () -> Unit,
+    onReportBug: (() -> Unit)? = null,
 ) {
     var confirming by rememberSaveable { mutableStateOf(false) }
     TabPage(stringResource(R.string.kernel_youTitle), offline, AppTags.YOU) {
@@ -80,6 +81,7 @@ fun YouScreen(
             YouRow(stringResource(R.string.kernel_youRowLanguage), AppTags.YOU_LANGUAGE) { onSection(YouSectionRoute.LANGUAGE) }
             YouRow(stringResource(R.string.native_servers_row), YouTags.SERVERS_ROW) { onSection(YouSections.SERVERS) }
             YouRow(stringResource(R.string.native_you_about), AppTags.YOU_ABOUT) { onSection(YouSectionRoute.ABOUT) }
+            if (onReportBug != null) YouRow(stringResource(R.string.kernel_bugReport_title), YOU_REPORT_BUG) { onReportBug() }
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                 SecondaryButton(stringResource(R.string.kernel_logOut), { confirming = true }, testTag = AppTags.YOU_SIGN_OUT)
@@ -229,3 +231,6 @@ fun YouSectionScreen(
         }
     }
 }
+
+/** The You row that opens Report a bug. */
+const val YOU_REPORT_BUG = "you.row.reportBug"

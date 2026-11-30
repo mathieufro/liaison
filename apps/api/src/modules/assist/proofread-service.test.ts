@@ -33,6 +33,19 @@ describe("proofread", () => {
     expect(seenSystem).toContain("Use British spelling.")
   })
 
+  it("passes the caller's abort signal to the model call (a dropped client stops paying)", async () => {
+    let seen: AbortSignal | undefined
+    const d = deps({
+      complete: mock(async (args: { signal?: AbortSignal }) => {
+        seen = args.signal
+        return { text: "ok", modelId: "m-1" }
+      }),
+    })
+    const controller = new AbortController()
+    await proofread({ ...baseInput, text: "teh", format: "text", signal: controller.signal }, d)
+    expect(seen).toBe(controller.signal)
+  })
+
   it("short-circuits on empty/whitespace text without calling the model", async () => {
     const d = deps()
     const out = await proofread({ ...baseInput, text: "   ", format: "text" }, d)

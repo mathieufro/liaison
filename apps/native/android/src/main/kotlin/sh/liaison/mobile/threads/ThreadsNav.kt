@@ -34,6 +34,7 @@ import androidx.navigation.toRoute
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import sh.liaison.mobile.R
+import sh.liaison.mobile.assist.ComposerAssist
 import sh.liaison.mobile.app.WorkspaceModel
 import sh.liaison.mobile.shell.ArchivedThreadsRoute
 import sh.liaison.mobile.shell.NewConversationRoute
@@ -291,6 +292,7 @@ fun ConversationHost(
                     (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText(null, text))
                     scope.launch { toasts.showSnackbar(res.getString(R.string.kernel_settingsUi_copied)) }
                 },
+                assist = { value, onValue -> ComposerAssist(deps.workspace, value, onValue) },
             ),
         )
     }

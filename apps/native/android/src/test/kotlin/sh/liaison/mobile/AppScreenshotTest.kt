@@ -42,7 +42,6 @@ import sh.liaison.mobile.onboarding.WorkspacesScreen
 import sh.liaison.mobile.shell.AppTab
 import sh.liaison.mobile.shell.ClientUpdateScreen
 import sh.liaison.mobile.shell.ConfirmServerScreen
-import sh.liaison.mobile.shell.HomeScreen
 import sh.liaison.mobile.shell.LocalToday
 import sh.liaison.mobile.shell.LockScreen
 import sh.liaison.mobile.shell.ServerUpdateScreen
@@ -200,14 +199,29 @@ class AppScreenshotTest(private val variant: KitVariant) {
     @Test
     fun lock() = shot("lock", AppTags.LOCK) { LockScreen(failed = false, onUnlock = {}) }
 
+    /** Home's feed, at a pinned hour and zone (the greeting and the times do not follow the clock). */
+    @Composable
+    private fun homeScreen(offline: Boolean) =
+        CompositionLocalProvider(sh.liaison.mobile.home.LocalGreetingHour provides 9, sh.liaison.mobile.shell.LocalZone provides java.time.ZoneOffset.UTC) {
+            sh.liaison.mobile.home.HomeFeedScreen(
+                HOME_ROWS,
+                sh.liaison.mobile.home.HomeSections.of(HOME_ROWS.items!!),
+                sh.liaison.mobile.home.HomeUi(),
+                emptyList(),
+                "Ada",
+                offline,
+                sh.liaison.mobile.p3.P3Samples.NO_HOME,
+            )
+        }
+
     @Test
     fun home() = shot("home", AppTags.HOME) {
-        ShellFrame(AppTab.HOME, {}) { HomeScreen(HOME_ROWS, offline = false, onOpen = {}, onRetry = {}) }
+        ShellFrame(AppTab.HOME, {}) { homeScreen(offline = false) }
     }
 
     @Test
     fun homeOffline() = shot("homeOffline", AppTags.HOME) {
-        ShellFrame(AppTab.HOME, {}) { HomeScreen(HOME_ROWS, offline = true, onOpen = {}, onRetry = {}) }
+        ShellFrame(AppTab.HOME, {}) { homeScreen(offline = true) }
     }
 
     @Test

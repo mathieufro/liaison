@@ -37,6 +37,7 @@ object Routes {
     val getApprovalResult = RouteSpec("getApprovalResult", "GET", "/api/approvals/{id}/result", RouteAuth.BEARER, listOf(200))
     val getAssistCapabilities = RouteSpec("getAssistCapabilities", "GET", "/api/assist/capabilities", RouteAuth.BEARER, listOf(200))
     val cleanDictation = RouteSpec("cleanDictation", "POST", "/api/assist/clean-dictation", RouteAuth.BEARER, listOf(200))
+    val proofreadText = RouteSpec("proofreadText", "POST", "/api/assist/proofread", RouteAuth.BEARER, listOf(200))
     val transcribeAudio = RouteSpec("transcribeAudio", "POST", "/api/assist/transcribe", RouteAuth.BEARER, listOf(200))
     val listAttentionItems = RouteSpec("listAttentionItems", "GET", "/api/attention-items", RouteAuth.BEARER, listOf(200))
     val markAttentionRead = RouteSpec("markAttentionRead", "POST", "/api/attention-items/mark-read", RouteAuth.BEARER, listOf(204))
@@ -81,6 +82,7 @@ object Routes {
     val deleteFile = RouteSpec("deleteFile", "DELETE", "/api/files/{id}", RouteAuth.BEARER, listOf(204))
     val getFileDownloadUrl = RouteSpec("getFileDownloadUrl", "GET", "/api/files/{id}/download-url", RouteAuth.BEARER, listOf(200))
     val getFileMetadata = RouteSpec("getFileMetadata", "GET", "/api/files/{id}/metadata", RouteAuth.BEARER, listOf(200))
+    val getHomeBrief = RouteSpec("getHomeBrief", "GET", "/api/home/brief", RouteAuth.BEARER, listOf(200))
     val listNodeSessions = RouteSpec("listNodeSessions", "GET", "/api/me/node-sessions", RouteAuth.BEARER, listOf(200))
     val getNodeSession = RouteSpec("getNodeSession", "GET", "/api/me/node-sessions/{id}", RouteAuth.BEARER, listOf(200))
     val sendNodeSessionCommand = RouteSpec("sendNodeSessionCommand", "POST", "/api/me/node-sessions/{id}/commands", RouteAuth.BEARER, listOf(201))
@@ -135,6 +137,7 @@ object Routes {
         getApprovalResult,
         getAssistCapabilities,
         cleanDictation,
+        proofreadText,
         transcribeAudio,
         listAttentionItems,
         markAttentionRead,
@@ -179,6 +182,7 @@ object Routes {
         deleteFile,
         getFileDownloadUrl,
         getFileMetadata,
+        getHomeBrief,
         listNodeSessions,
         getNodeSession,
         sendNodeSessionCommand,

@@ -334,6 +334,7 @@ class AppModel(
         _desk.value?.takeIf { it.connection.origin == server }?.sessionEnded()
         val ws = _workspace.value
         if (ws?.server == server) ws.forget()
+        sh.liaison.mobile.bugreport.RecentLogs.clear(server.origin)
         // A delete whose answer was lost, then this: the account is gone, and the notice says so.
         if (pendingDeletionCheck == server) {
             pendingDeletionCheck = null
@@ -383,6 +384,7 @@ class AppModel(
     /** The signed-out [server]'s notifications, its waiting tap, what was on screen. */
     private fun forgetNotices(server: ServerOrigin) {
         env.notices.clear(server)
+        sh.liaison.mobile.bugreport.RecentLogs.clear(server.origin)
         if (onScreen?.first == server) onScreen = null
         if (_navigation.value?.server.let { it == null || it == server }) _navigation.value = null
     }

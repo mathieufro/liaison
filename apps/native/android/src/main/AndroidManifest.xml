@@ -7,6 +7,9 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Asked after the first sign-in, at a calm moment (PushPermissionGate), never at launch. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Dictation: asked the first time the user taps the mic, never at launch; recording only while a take runs. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <!-- The browser a workspace page opens in (BrowserPages), named so it never comes back here. -->
     <queries>

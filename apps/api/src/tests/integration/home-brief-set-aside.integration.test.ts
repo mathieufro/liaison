@@ -216,4 +216,29 @@ describe("GET /api/home/brief", () => {
     expect(body.data.message?.text).toBe("Monthly recurring revenue is up")
     expect(Number.isNaN(Date.parse(body.data.message?.at ?? ""))).toBe(false)
   })
+
+  it("a second morning-brief routine that never ran does not hide the one that wrote", async () => {
+    await db.execute(
+      drizzleSql.raw(
+        insertSql("kernel.routines", {
+          id: randomUUID(),
+          org_id: orgId,
+          owner_user_id: me.id,
+          name: "Morning brief (copy)",
+          description: "brief",
+          kind: "recurring",
+          cron: "30 7 * * 1-5",
+          timezone: "Europe/Paris",
+          prompt: "brief",
+          scopes: { raw: "'{}'" },
+          created_by_actor_type: "user",
+          template_key: "morning-brief",
+        }),
+      ),
+    )
+    const res = await call("GET", "/api/home/brief", me.token)
+    expect(res.status).toBe(200)
+    const body = (await res.json()) as { data: { message: { text: string } | null } }
+    expect(body.data.message?.text).toBe("Monthly recurring revenue is up")
+  })
 })

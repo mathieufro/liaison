@@ -39,6 +39,33 @@ data class GetAssistCapabilitiesData(
 typealias GetAssistCapabilitiesResponse = Envelope<GetAssistCapabilitiesData>
 
 @Serializable
+data class ProofreadTextData(
+    val text: String,
+)
+
+@Serializable
+data class ProofreadTextRequest(
+    val format: ProofreadTextRequestFormat,
+    val text: String,
+)
+
+@Serializable(with = ProofreadTextRequestFormatSerializer::class)
+enum class ProofreadTextRequestFormat(val wire: String) {
+    @SerialName("text") TEXT("text"),
+    @SerialName("html") HTML("html"),
+    UNKNOWN(""),
+}
+
+object ProofreadTextRequestFormatSerializer : EnumFallbackSerializer<ProofreadTextRequestFormat>(
+    "sh.liaison.core.contract.ProofreadTextRequestFormat",
+    ProofreadTextRequestFormat.entries.toTypedArray(),
+    { it.wire },
+    ProofreadTextRequestFormat.UNKNOWN,
+)
+
+typealias ProofreadTextResponse = Envelope<ProofreadTextData>
+
+@Serializable
 data class TranscribeAudioData(
     val cleanError: Boolean? = null,
     val cleanModel: String? = null,

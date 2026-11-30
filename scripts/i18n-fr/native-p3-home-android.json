@@ -1,0 +1,27 @@
+{
+  "key": {
+    "native.home.decideFailed": "Votre décision n'a pas été enregistrée. Réessayez.",
+    "native.home.rowActions": "Plus d'actions",
+    "native.search.clear": "Effacer la recherche",
+    "native.search.recentTitle": "Recherches récentes",
+    "native.search.removeRecent": "Retirer {{query}} des recherches récentes",
+    "native.sessions.stopTitle": "Arrêter la session ?",
+    "native.sessions.stopBody": "Elle s'arrête à son étape en cours. Ce qu'elle a déjà fait est conservé.",
+    "native.bugReport.attachPhoto": "Photos",
+    "native.bugReport.attachFile": "Fichiers",
+    "native.bugReport.showAttached": "Voir ce qui est joint",
+    "native.bugReport.deviceTitle": "À propos de cet appareil",
+    "native.bugReport.osVersion": "Version d'Android",
+    "native.bugReport.deviceModel": "Appareil",
+    "native.bugReport.noLogs": "Aucune ligne de journal pour l'instant.",
+    "native.bugReport.offline": "Vous êtes hors ligne : le signalement ne peut pas être envoyé maintenant. Rien n'est gardé pour un envoi plus tard.",
+    "native.bugReport.discardTitle": "Abandonner ce signalement ?",
+    "native.bugReport.discardBody": "Ce que vous avez saisi n'est pas conservé.",
+    "native.home.statusNeeds_one": "{{count}} élément requiert votre attention",
+    "native.home.statusNeeds_other": "{{count}} éléments requièrent votre attention",
+    "native.home.statusNothingOther": "Rien ne vous attend dans vos autres tâches",
+    "native.home.statusUpdated": "{{status}} · mis à jour à {{time}}",
+    "native.dictation.micLost": "Le micro s'est arrêté : un appel ou une autre app l'a pris. Ce qui était enregistré avant a été inséré.",
+    "native.bugReport.serverErrorLine": "{{signature}} (x{{times}})"
+  }
+}

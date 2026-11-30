@@ -23,7 +23,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import sh.liaison.mobile.R
-import sh.liaison.mobile.app.AttentionRow
 import sh.liaison.mobile.app.ListState
 import sh.liaison.mobile.designsystem.EmptyState
 import sh.liaison.mobile.designsystem.ErrorState
@@ -102,46 +101,25 @@ private fun <T> ListBody(
     }
 }
 
-/** Home: the attention feed, most urgent first (order only, calm UI). */
-@Composable
-fun HomeScreen(
-    state: ListState<AttentionRow>,
-    offline: Boolean,
-    onOpen: (AttentionRow) -> Unit,
-    onRetry: () -> Unit,
-    /** Home's decision queue, above the feed; its approvals then leave the feed (shown once). */
-    decisions: (@Composable () -> Unit)? = null,
-) {
-    TabPage(stringResource(R.string.kernel_phoneTabHome), offline, AppTags.HOME) {
-        ListBody(
-            state = if (decisions == null) state else state.copy(items = state.items?.filterNot { it.destination is sh.liaison.core.routing.Destination.Approval }),
-            header = decisions,
-            emptyTitle = stringResource(R.string.kernel_homeStatusNothingUrgent),
-            failedTitle = stringResource(R.string.native_shell_loadFailed),
-            onRetry = onRetry,
-            key = { it.id },
-            row = { item ->
-                ListRow(
-                    title = item.title,
-                    overline = item.app,
-                    meta = displayTime(item.occurredAt),
-                    onClick = { onOpen(item) },
-                    testTag = AppTags.homeRow(item.id),
-                )
-            },
-        )
-    }
-}
-
 /** Work, Search and the destinations whose native screens land later: said plainly. */
 @Composable
-fun NotOnMobileYetScreen(title: String, offline: Boolean, testTag: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onBack: (() -> Unit)? = null) {
+fun NotOnMobileYetScreen(
+    title: String,
+    offline: Boolean,
+    testTag: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onBack: (() -> Unit)? = null,
+    /** Opens the item in Liaison on the web (the system browser): offered when there is one. */
+    onOpenInBrowser: (() -> Unit)? = null,
+) {
     TabPage(title, offline, testTag, onBack = onBack) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             EmptyState(
                 title = stringResource(R.string.native_shell_comingSoonTitle),
                 body = stringResource(R.string.native_shell_comingSoonBody),
                 icon = icon,
+                actionLabel = onOpenInBrowser?.let { stringResource(R.string.kernel_help_openInBrowser) },
+                onAction = onOpenInBrowser,
             )
         }
     }

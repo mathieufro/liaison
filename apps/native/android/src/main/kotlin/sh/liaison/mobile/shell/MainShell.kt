@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Alignment
 import sh.liaison.mobile.agent.DecisionToasts
-import sh.liaison.mobile.agent.HomeDecisionQueue
 import sh.liaison.mobile.agent.LocalAgentDesk
 import sh.liaison.mobile.agent.LocalEditApproval
 import sh.liaison.mobile.agent.agentGraph
@@ -24,6 +23,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -39,6 +39,25 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import sh.liaison.core.routing.Destination
+import sh.liaison.mobile.assist.AndroidAudioCapture
+import sh.liaison.mobile.assist.DictationController
+import sh.liaison.mobile.assist.Proofreader
+import sh.liaison.mobile.bugreport.RecentLogs
+import sh.liaison.mobile.bugreport.BugReportModel
+import sh.liaison.mobile.bugreport.BugReportScreen
+import sh.liaison.mobile.bugreport.DeviceDetails
+import sh.liaison.mobile.home.HomeActions
+import sh.liaison.mobile.home.HomeFeedScreen
+import sh.liaison.mobile.search.SearchActions
+import sh.liaison.mobile.search.SearchScreen
+import sh.liaison.mobile.sessions.SessionActions
+import sh.liaison.mobile.sessions.SessionScreen
+import sh.liaison.mobile.sessions.SessionsScreen
+import sh.liaison.mobile.sessions.WorkScreen
 import sh.liaison.core.routing.RouteResult
 import sh.liaison.core.routing.Router
 import sh.liaison.mobile.R
@@ -69,6 +88,7 @@ fun conversationOf(entry: NavBackStackEntry?): String? {
     val d = entry?.destination ?: return null
     return when {
         d.hasRoute(ThreadRoute::class) -> entry.toRoute<ThreadRoute>().threadId
+        d.hasRoute(SessionRoute::class) -> entry.toRoute<SessionRoute>().sessionId
         d.hasRoute(RepliesRoute::class) -> entry.toRoute<RepliesRoute>().threadId
         d.hasRoute(ElsewhereRoute::class) -> entry.toRoute<ElsewhereRoute>().takeIf { it.kind == "session" }?.id
         else -> null
@@ -81,9 +101,9 @@ fun tabOf(entry: NavBackStackEntry?): AppTab {
     return when {
         d.hasRoute(ThreadsRoute::class) || d.hasRoute(ThreadRoute::class) || d.hasRoute(RepliesRoute::class) ||
             d.hasRoute(NewConversationRoute::class) || d.hasRoute(ArchivedThreadsRoute::class) -> AppTab.THREADS
-        d.hasRoute(WorkRoute::class) -> AppTab.WORK
+        d.hasRoute(WorkRoute::class) || d.hasRoute(SessionsRoute::class) || d.hasRoute(SessionRoute::class) -> AppTab.WORK
         d.hasRoute(SearchRoute::class) -> AppTab.SEARCH
-        d.hasRoute(YouRoute::class) || d.hasRoute(YouSectionRoute::class) -> AppTab.YOU
+        d.hasRoute(YouRoute::class) || d.hasRoute(YouSectionRoute::class) || d.hasRoute(BugReportRoute::class) -> AppTab.YOU
         d.hasRoute(ElsewhereRoute::class) -> entry.toRoute<ElsewhereRoute>().tab
         else -> AppTab.HOME
     }
@@ -195,46 +215,83 @@ fun MainShell(
 
 @Composable
 fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, offline: Boolean, you: YouState, actions: ShellActions) {
-    val home by workspace.home.collectAsStateWithLifecycle()
     val desk = LocalAgentDesk.current
     val threadsDeps = rememberThreadsDeps(workspace)
     val offlineNow by rememberUpdatedState(offline)
+    val open: (Destination) -> Unit = { d -> navController.applyPlan(Routes.plan(RouteResult.Open(null, d, Router.backStackFor(d)))) }
     NavHost(navController, startDestination = HomeRoute) {
-        composable<HomeRoute> {
-            HomeScreen(
-                state = home,
+        composable<HomeRoute> { HomeHost(workspace, offline, open, onElsewhere = { navController.navigate(it) }) }
+        threadsGraph(navController, threadsDeps) { offlineNow }
+        composable<WorkRoute> { WorkScreen(offline, onSessions = { navController.navigate(SessionsRoute) }) }
+        composable<SessionsRoute> {
+            val groups by workspace.sessions.groups.collectAsStateWithLifecycle()
+            LaunchedEffect(Unit) { workspace.sessions.refresh() }
+            SessionsScreen(
+                groups = groups,
                 offline = offline,
-                onOpen = { row ->
-                    val d = row.destination
-                    navController.applyPlan(Routes.plan(RouteResult.Open(null, d, Router.backStackFor(d))))
-                },
-                onRetry = {
-                    workspace.refreshHome()
-                    desk?.approvals?.refresh()
-                },
-                decisions = desk?.let { d ->
-                    {
-                        HomeDecisionQueue(
-                            d,
-                            onEdit = { navController.navigate(EditApprovalRoute(it)) },
-                            onSeeAll = { navController.navigate(ApprovalsRoute) },
-                        )
-                    }
-                },
+                onOpen = { navController.navigate(SessionRoute(it)) },
+                onRefresh = workspace.sessions::refresh,
+                onLoadMore = workspace.sessions::loadMore,
+                onOpenOlder = workspace.sessions::openOlder,
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable<SessionRoute> { e ->
+            val route = e.toRoute<SessionRoute>()
+            val model = remember(route.sessionId) { workspace.session(route.sessionId) }
+            val state by model.state.collectAsStateWithLifecycle()
+            LaunchedEffect(model) { model.open() }
+            SessionScreen(
+                state = state,
+                offline = offline,
+                focusRequestId = route.requestId,
+                actions = SessionActions(
+                    onBack = { navController.popBackStack() },
+                    onRetry = model::open,
+                    onStop = model::stop,
+                    onMarkDone = model::markDone,
+                    onPermission = model::decidePermission,
+                    onPlan = model::decidePlan,
+                    onAnswer = model::answerQuestion,
+                    onSawLatest = model::sawLatest,
+                    onDismissRefusal = model::dismissRefusal,
+                ),
+            )
+        }
+        composable<SearchRoute> {
+            val state by workspace.search.state.collectAsStateWithLifecycle()
+            LaunchedEffect(Unit) { workspace.search.opened() }
+            SearchScreen(
+                state = state,
+                offline = offline,
+                actions = SearchActions(
+                    onType = workspace.search::type,
+                    onSubmit = workspace.search::submit,
+                    onClear = workspace.search::clear,
+                    onRemoveRecent = workspace.search::removeRecent,
+                    onToggleApp = workspace.search::toggleApp,
+                    onToggleType = workspace.search::toggleType,
+                    onLoadMore = workspace.search::loadMore,
+                    onOpen = { hit ->
+                        workspace.search.opened(hit)
+                        navController.navigate(Routes.searchHitRoute(hit.destination, state.query))
+                    },
+                ),
             )
         }
         if (desk != null) agentGraph(navController, desk, workspace.server.host) { offlineNow }
-        threadsGraph(navController, threadsDeps) { offlineNow }
-        composable<WorkRoute> { NotOnMobileYetScreen(stringResource(R.string.kernel_phoneTabWork), offline, AppTags.WORK, AppIcons.Work) }
-        composable<SearchRoute> { NotOnMobileYetScreen(stringResource(R.string.kernel_phoneTabSearch), offline, AppTags.SEARCH, AppIcons.Search) }
+        composable<BugReportRoute> { BugReportHost(workspace, offline, you, actions, onClose = { navController.popBackStack() }) }
         composable<ElsewhereRoute> { e ->
             val route = e.toRoute<ElsewhereRoute>()
+            val context = LocalContext.current
             NotOnMobileYetScreen(
                 title = stringResource(R.string.native_shell_comingSoonTitle),
                 offline = offline,
                 testTag = "${AppTags.ELSEWHERE}.${route.kind}",
                 icon = route.tab.icon(),
                 onBack = { navController.popBackStack() },
+                // The item opens on the web meanwhile: never a screen that opens nothing.
+                onOpenInBrowser = route.webPath?.let { path -> { sh.liaison.mobile.platform.BrowserPages.open(context, workspace.server.origin + path) } },
             )
         }
         composable<YouRoute> {
@@ -244,6 +301,7 @@ fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, of
                 onSection = { navController.navigate(YouSectionRoute(it)) },
                 onAppLock = actions.onAppLock,
                 onSignOut = actions.onSignOut,
+                onReportBug = { navController.navigate(BugReportRoute) },
             )
         }
         composable<YouSectionRoute> { e ->
@@ -259,4 +317,81 @@ fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, of
             )
         }
     }
+}
+
+/** Home over the workspace's feed: sections, chips, decisions, the brief, mark read with undo. */
+@Composable
+private fun HomeHost(workspace: WorkspaceModel, offline: Boolean, open: (Destination) -> Unit, onElsewhere: (ElsewhereRoute) -> Unit) {
+    val feed by workspace.home.collectAsStateWithLifecycle()
+    val errors by workspace.homeErrors.collectAsStateWithLifecycle()
+    val profile by workspace.profile.collectAsStateWithLifecycle()
+    val home = workspace.homeFeed
+    val ui by home.ui.collectAsStateWithLifecycle()
+    val desk = LocalAgentDesk.current
+    val edit = sh.liaison.mobile.agent.LocalEditApproval.current
+    // Home's Approve and Deny go through the same decision queue (8 s Undo) as Approvals.
+    SideEffect { home.queue = desk?.queue }
+    LaunchedEffect(home) {
+        home.loadBrief()
+        home.loadDetails()
+    }
+    val sections = remember(feed.items, ui.hidden) { home.sections(feed.items.orEmpty()) }
+    HomeFeedScreen(
+        feed = feed,
+        sections = sections,
+        ui = ui,
+        sourceErrors = errors,
+        firstName = profile?.name?.substringBefore(' '),
+        offline = offline,
+        actions = HomeActions(
+            onOpen = { row ->
+                home.opened(row)
+                open(row.destination)
+            },
+            onRefresh = home::refresh,
+            onSelect = home::select,
+            onMarkAll = { home.markAllRead(feed.items.orEmpty()) },
+            onMarkRead = home::markRead,
+            onUndo = home::undo,
+            onDismissNotice = home::dismissNotice,
+            onDecide = home::decide,
+            onEditDecision = { row -> row.decision?.approvalId?.let { id -> edit?.invoke(id) } ?: open(row.destination) },
+            onOpenBrief = { threadId -> open(Destination.Thread(threadId)) },
+            // The routines screen lands with the agent settings; until then the destination says so.
+            onSetUpBrief = { onElsewhere(ElsewhereRoute("routines", AppTab.HOME)) },
+        ),
+    )
+}
+
+/** Report a bug, with dictation and the magic wand in its field. */
+@Composable
+private fun BugReportHost(workspace: WorkspaceModel, offline: Boolean, you: YouState, actions: ShellActions, onClose: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val device = remember(you.appVersion, you.coreVersion, you.host) {
+        DeviceDetails(you.appVersion, you.coreVersion, android.os.Build.VERSION.RELEASE, "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}", you.host)
+    }
+    val model = remember { BugReportModel(workspace.connection.api, scope, device, logs = { RecentLogs.snapshot(workspace.server.origin) }) }
+    val state by model.state.collectAsStateWithLifecycle()
+    val dictationOn by workspace.dictationAvailable.collectAsStateWithLifecycle()
+    LaunchedEffect(model) {
+        model.open()
+        workspace.loadAssist()
+    }
+    val dictation = remember {
+        DictationController(workspace.connection.api, scope, { AndroidAudioCapture(context) }, java.io.File(context.cacheDir, "dictation"))
+    }
+    val proofreader = remember { Proofreader(workspace.connection.api) }
+    BugReportScreen(
+        state = state,
+        model = model,
+        clientLogs = model.clientLogs,
+        device = device,
+        offline = offline,
+        onClose = onClose,
+        dictation = dictation,
+        dictationAvailable = dictationOn,
+        proofreader = proofreader,
+        onOpenSettings = { actions.onOpenSystemSettings("microphone") },
+    )
 }

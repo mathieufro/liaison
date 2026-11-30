@@ -71,7 +71,13 @@
   },
   "home": {
     "title": "Liaison",
-    "coreVersion": "Noyau {{version}}"
+    "coreVersion": "Noyau {{version}}",
+    "decideFailed": "Votre décision n'a pas été enregistrée. Réessayez.",
+    "rowActions": "Plus d'actions",
+    "statusNeeds_one": "{{count}} élément requiert votre attention",
+    "statusNeeds_other": "{{count}} éléments requièrent votre attention",
+    "statusNothingOther": "Rien ne vous attend dans vos autres tâches",
+    "statusUpdated": "{{status}} · mis à jour à {{time}}"
   },
   "kit": {
     "unread": "Non lu",
@@ -239,6 +245,31 @@
     "details": "Détails",
     "mentionSuggestions": "Personnes et agents à mentionner",
     "attachmentTooLarge": "plus de {{limit}} Mo"
+  },
+  "search": {
+    "clear": "Effacer la recherche",
+    "recentTitle": "Recherches récentes",
+    "removeRecent": "Retirer {{query}} des recherches récentes"
+  },
+  "sessions": {
+    "stopTitle": "Arrêter la session ?",
+    "stopBody": "Elle s'arrête à son étape en cours. Ce qu'elle a déjà fait est conservé."
+  },
+  "bugReport": {
+    "attachPhoto": "Photos",
+    "attachFile": "Fichiers",
+    "showAttached": "Voir ce qui est joint",
+    "deviceTitle": "À propos de cet appareil",
+    "osVersion": "Version d'Android",
+    "deviceModel": "Appareil",
+    "noLogs": "Aucune ligne de journal pour l'instant.",
+    "offline": "Vous êtes hors ligne : le signalement ne peut pas être envoyé maintenant. Rien n'est gardé pour un envoi plus tard.",
+    "discardTitle": "Abandonner ce signalement ?",
+    "discardBody": "Ce que vous avez saisi n'est pas conservé.",
+    "serverErrorLine": "{{signature}} (x{{times}})"
+  },
+  "dictation": {
+    "micLost": "Le micro s'est arrêté : un appel ou une autre app l'a pris. Ce qui était enregistré avant a été inséré."
   },
   "agent": {
     "editTitle": "Modifier la demande",
