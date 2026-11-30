@@ -57,6 +57,13 @@ import {
 } from "../packages/test-helpers/src/test-namespace"
 import { cloneDatabase, dropTestDatabase, dropTrash, ensureTemplate } from "./lib/test-template"
 import { formatFailures, type JunitFailure, parseJunitSuites } from "./lib/unit-junit"
+import {
+  checkedInTimingsPath,
+  partLoads,
+  readPartTimings,
+  relationsReserveMs,
+  unitPart,
+} from "./lib/unit-parts"
 import { formatPhaseSplit, planRetries } from "./lib/unit-retry"
 import { mergeTimings, readTimings, timingsHistoryPath } from "./lib/unit-timings"
 import { silenceLimitMs, tailLines, watchSilence, withoutQuietBunVars } from "./lib/unit-watchdog"
@@ -127,8 +134,11 @@ for (const target of targets.length > 0 ? targets : DEFAULT_TARGETS) {
     files.push(path.relative(API, path.join(abs, f)))
   }
 }
-// TEST_UNIT_PART=k/n keeps every n-th file from the k-th (1-based) of the sorted list, so n
-// CI jobs split the suite between them with no file run twice or left out.
+// TEST_UNIT_PART=k/n keeps the k-th (1-based) of n parts, so n CI jobs split the
+// suite between them with no file run twice or left out. The parts are balanced
+// by the wall times CI measured (scripts/unit-timings.json, scripts/lib/unit-parts.ts);
+// TEST_UNIT_PART_RELATIONS=true gives part 1 fewer files, since it also runs the
+// relation cells. Every job must get the same value.
 const PART = process.env.TEST_UNIT_PART
 const partMatch = PART ? /^(\d+)\/(\d+)$/.exec(PART) : null
 if (
@@ -138,10 +148,18 @@ if (
   console.error(`TEST_UNIT_PART must be k/n with 1 <= k <= n, got "${PART}".`)
   process.exit(1)
 }
-const unique = [...new Set(files)]
-  .sort()
-  .filter((_, i) => !partMatch || i % Number(partMatch[2]) === Number(partMatch[1]) - 1)
-if (partMatch) console.log(`Part ${PART} of the suite: ${unique.length} file(s).`)
+const all = [...new Set(files)].sort()
+let unique = all
+if (partMatch) {
+  const [k, n] = [Number(partMatch[1]), Number(partMatch[2])]
+  const timings = readPartTimings(checkedInTimingsPath(ROOT))
+  const reserve = process.env.TEST_UNIT_PART_RELATIONS === "true" ? relationsReserveMs(timings) : 0
+  unique = unitPart(all, k, n, timings, reserve)
+  const loads = partLoads(all, n, timings, reserve).map((ms) => `${Math.round(ms / 1000)}s`)
+  console.log(
+    `Part ${PART} of the suite: ${unique.length} file(s); estimated file time per part: ${loads.join(", ")}.`,
+  )
+}
 if (unique.length === 0) {
   console.error("No test files matched.")
   process.exit(1)

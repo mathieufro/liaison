@@ -329,7 +329,22 @@ describe("merge queue", () => {
     expect(ci.jobs.checks?.name).toBeUndefined()
     expect(codeql.jobs.gitleaks?.name).toBeUndefined()
     expect(codeql.jobs.gitleaks?.if).toBeUndefined()
-    expect(codeql.jobs.codeql?.if).toBe("github.event.repository.private == false")
+    expect(codeql.jobs.codeql?.if).toBe(
+      "github.event.repository.private == false && github.event_name != 'pull_request'",
+    )
+  })
+
+  // The merge queue is the one gate: a pull request runs `checks` and the secret
+  // scan only; every other job is skipped there, never on a merge group.
+  it("a pull request skips every ci.yml job but `checks`; a merge group skips none of them by event", () => {
+    for (const job of ["scope", "static"]) {
+      expect(ci.jobs[job]?.if, job).toBe("github.event_name != 'pull_request'")
+    }
+    for (const [name, job] of Object.entries(ci.jobs)) {
+      expect(job.if ?? "", name).not.toContain("merge_group")
+      if (name !== "checks" && name !== "scope" && name !== "static")
+        expect(job.needs ?? [], name).toContain("scope")
+    }
   })
 
   it("ci.yml's `checks` waits for every other job and runs whatever they did", () => {

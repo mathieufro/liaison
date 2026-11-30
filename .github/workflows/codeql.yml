@@ -2,8 +2,8 @@
 #
 # Static analysis and secret scanning: CodeQL (javascript-typescript, the
 # security-extended query suite) and gitleaks, on every push to main, every
-# pull request against main, every merge group of the merge queue and once a
-# week. Both are required checks, so both must report on a merge group or the
+# merge group of the merge queue and once a week; gitleaks also on every pull
+# request against main (its branch is public as soon as it is pushed). Both are required checks, so both must report on a merge group or the
 # queue waits for them forever. CodeQL leaves tests and
 # developer scripts out (.github/codeql/codeql-config.yml).
 #
@@ -40,8 +40,11 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Not on a pull request: the merge group analyses the exact tree main gets,
+  # and the skipped job still reports `codeql` (a skip counts as passed), so
+  # the PR can join the queue without waiting for it.
   codeql:
-    if: github.event.repository.private == false
+    if: github.event.repository.private == false && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:

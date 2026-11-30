@@ -323,12 +323,14 @@ export const TEST_MAP: { glob: string; suites: string[] }[] = [
   { glob: "apps/desktop/**", suites: ["desktop", "desktop-ui"] },
   { glob: "apps/mobile/**", suites: ["mobile"] },
   // The native apps (Gradle + Xcode, no package.json): the Swift app alone runs the
-  // iOS suite, the Android app alone the Gradle suite; the shared core and the
+  // iOS suite, the Android app and its call engine alone the Gradle suite; the shared core and the
   // Gradle build feed both (the iOS app links the core through Gradle).
   // The contract document is checked by the root suite and compiled by both apps.
   { glob: "apps/native/contract/**", suites: ["root", "native", "native-ios"] },
   { glob: "apps/native/ios/**", suites: ["native-ios"] },
   { glob: "apps/native/android/**", suites: ["native"] },
+  // The Android call engine (Gradle module `calls`): Android only.
+  { glob: "apps/native/android-calls/**", suites: ["native"] },
   { glob: "apps/native/**", suites: ["native", "native-ios"] },
   // One-off api scripts (bake-offs, probes) run by hand; the guards scan them.
   { glob: "apps/api/scripts/**", suites: ["api-guards"] },

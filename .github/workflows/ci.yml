@@ -7,37 +7,34 @@
 # SeaweedFS from docker-compose.yml) and the web unit suite. Integration, e2e
 # and Playwright stay out (see scripts/test-run.ts).
 #
-# What each event runs (scripts/ci-scope.ts `tests`, in the `scope` job):
-#   - pull_request: `static` always. The api unit suite and the web unit suite
-#     only when the test map (.claude/test-map.ts) attributes a changed file to
-#     them; a path the map does not cover, or a package.json, lockfile,
-#     tsconfig or workflow change, runs both. Hosted runners are the scarce
-#     resource, so a pull request runs them in as few jobs as possible: the api
-#     unit suite over two `unit` jobs, the web unit suite as a step of `static`.
-#     The relation cells (`relations`) run as a step of the first `unit` job
-#     when the map attributes a change to them (that job then runs for them
-#     alone if need be), and on every merge group.
-#     The native apps' two jobs (`native-jvm` on Linux, `native-ios` on a hosted
-#     Mac) run only when a native input changed: apps/native, the `native`
-#     strings, the native scripts, a route the native contract registers, or
-#     this CI wiring (ci-scope.ts `isNativeInput`). Their drift guards (contract,
-#     parity, strings, toolchain) are steps of `static`, so they cost no job.
-#   - merge_group: everything, split for wall clock (`unit` over three jobs,
-#     `web-unit` over two, both native jobs). The merge queue tests the exact
-#     tree main gets. Simulator and emulator UI tests never run here: a flaky
-#     simulator must not eject a server PR (nightly or by hand only).
+# The merge queue is the one gate. What each event runs (scripts/ci-scope.ts
+# `tests`, in the `scope` job):
+#   - pull_request: no test job and no `static`: the author ran the targeted
+#     tests and checks the change needs before pushing. Only `checks` runs here
+#     (every job above it skipped), so the PR can join the queue as soon as the
+#     secret scan (codeql.yml `gitleaks`) and the CLA have passed.
+#   - merge_group: the full gate, on the exact tree main gets. `static`, the
+#     api unit suite over five `unit` jobs (balanced by the wall times in
+#     scripts/unit-timings.json; the relation cells run in the first one), the
+#     web unit suite over two `web-unit` jobs, and the native jobs the group's
+#     diff attributes through the test map: Android and shared-core paths
+#     `native-jvm`, iOS paths `native-ios` (its call engine package's tests only
+#     when that package changed), shared native inputs and this CI wiring both.
+#     Simulator and emulator UI tests never run here: a flaky simulator must
+#     not eject a server PR (nightly or by hand only).
 #   - push to main: `static` only. The merge group already tested that tree.
 #
 # `checks` is the one job branch protection and the merge queue require: it
-# passes only when every job of the run that had to run passed. A skipped test
-# job never leaves a required check pending.
+# passes only when every job of the run that had to run passed. A skipped job
+# never leaves a required check pending.
 name: ci
 
 on:
-  # Every pull request, whatever its base, gets the checks. `edited` re-runs
-  # them when the body changes (the docs guard reads its Docs-skip line).
+  # Every pull request gets `checks` (and nothing else here). The docs guard
+  # reads a Docs-skip line from the squash commit in the merge group, whose
+  # message is the PR body.
   pull_request:
-    types: [opened, synchronize, reopened, edited]
+    types: [opened, synchronize, reopened]
   merge_group:
     types: [checks_requested]
   push:
@@ -57,12 +54,15 @@ jobs:
   # Which test jobs this run needs. No dependency install: the scope script
   # reads git and the two maps only.
   scope:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
       unit: ${{ steps.tests.outputs.unit }}
       relations: ${{ steps.tests.outputs.relations }}
-      native: ${{ steps.tests.outputs.native }}
+      native_jvm: ${{ steps.tests.outputs.native_jvm }}
+      native_ios: ${{ steps.tests.outputs.native_ios }}
+      ios_calls: ${{ steps.tests.outputs.ios_calls }}
       unit_of: ${{ steps.tests.outputs.unit_of }}
       unit_parts: ${{ steps.tests.outputs.unit_parts }}
       web: ${{ steps.tests.outputs.web }}
@@ -72,24 +72,27 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-          # The scope diffs the PR against its base branch.
+          # The scope diffs the merge group against its base commit.
           fetch-depth: 0
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: "1.4.x"
       - name: Test jobs this run needs
         id: tests
+        env:
+          MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
         run: bun run scripts/ci-scope.ts tests
 
   static:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    # A pull request's web unit suite runs here too (about 11 minutes on one runner).
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-          # The docs guard diffs the PR against its base branch.
+          # The docs and bundled-app version guards diff the merge group
+          # against its base commit.
           fetch-depth: 0
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
@@ -100,18 +103,12 @@ jobs:
         # real ffmpeg, only the live, keyed media scenario. Same fallback as
         # apps/api/Dockerfile.
         run: bun install --frozen-lockfile || { echo "install scripts failed (CDN outage?), retrying with --ignore-scripts"; bun install --frozen-lockfile --ignore-scripts; }
-      # A pull request checks what it touches (scripts/ci-scope.ts): Biome on its
-      # changed files, the TypeScript projects whose program holds a changed file,
-      # the docs guard only when a file it reads changed. A change to a
-      # package.json, the lockfile, a tsconfig, the Biome config or this workflow
-      # checks everything, and so does every merge group and push to main.
+      # A merge group and a push to main check everything (scripts/ci-scope.ts
+      # scopes Biome, the TypeScript projects and the docs guard only for a run
+      # with a pull request base, which no longer runs this job).
       - name: Scope
         id: scope
         run: bun run scripts/ci-scope.ts scope
-      # Same decision as the `scope` job: whether the web unit suite runs here.
-      - name: Test scope
-        id: tests
-        run: bun run scripts/ci-scope.ts tests
       - name: Biome check
         run: bun run scripts/ci-scope.ts biome
       # tsgo (the native TypeScript compiler). `bun run typecheck` stays the
@@ -170,10 +167,12 @@ jobs:
         run: bun run check:raw-insert
       # A changed bundled app raises its version: an installed version directory
       # is never rewritten, so the same version with other files fails the deploy.
-      # A merge group or a push to main has no GITHUB_BASE_REF, so the check is
-      # skipped there; the pull request ran it.
+      # A merge group checks its diff against its base commit; a push to main has
+      # no base, so the check is skipped there (its merge group ran it).
       - name: Bundled-app version raised
-        run: bun run check:bundled-app-version
+        env:
+          MG_BASE: ${{ github.event.merge_group.base_sha }}
+        run: bun run check:bundled-app-version ${MG_BASE:+--base "$MG_BASE"}
       - name: Runbook sections
         run: bun run check:runbook-sections
       - name: Readonly-role grants in sync
@@ -186,16 +185,15 @@ jobs:
         run: bun run check:tour-anchors
       # Generated reference pages fresh, nav and links intact, every app,
       # CLI command, env var, setting and scope documented, and (on a PR) every
-      # mapped change paired with its page (.claude/docs-map.ts). The PR body
-      # reaches the script only through env, never interpolated into `run:`.
-      # A merge group or a push to main has no GITHUB_BASE_REF, so the diff rule
-      # is skipped.
-      # Skipped on a pull request that changes no file the check reads (Scope).
+      # mapped change paired with its page (.claude/docs-map.ts). A merge group
+      # applies that rule to its diff against its base commit, and reads a
+      # `Docs-skip:` line from the squash commit's message (the PR body); a push
+      # to main has no base, so the diff rule is skipped there.
       - name: Docs up to date
         if: steps.scope.outputs.docs == 'true'
         env:
-          PR_BODY: ${{ github.event.pull_request.body }}
-        run: bun run check:docs
+          MG_BASE: ${{ github.event.merge_group.base_sha }}
+        run: bun run check:docs ${MG_BASE:+--base "$MG_BASE"}
       # The repo-root script tests (lints, runner helpers, seeds): pure file reads
       # and small spawns, no database or service. test-run.ts takes a slot and
       # the namespace lock itself, in the runner's own temp dir.
@@ -300,16 +298,11 @@ jobs:
       - name: Web tour engine and card
         working-directory: apps/web
         run: bunx vitest run src/modules/tours
-      # A pull request's web unit suite, whole, in this job rather than its own
-      # runners (a merge group runs it in the `web-unit` jobs).
-      - name: Web unit tests
-        if: steps.tests.outputs.web == 'inline'
-        working-directory: apps/web
-        run: bunx --bun vitest run
 
-  # The api unit suite. A merge group splits it three ways by file
-  # (TEST_UNIT_PART in scripts/test-unit-parallel.ts; one runner takes 20 to 27
-  # minutes for it); a pull request runs it on one runner.
+  # The api unit suite, split over five jobs by file (TEST_UNIT_PART in
+  # scripts/test-unit-parallel.ts; one runner takes 35 minutes for all of it),
+  # balanced by the wall times in scripts/unit-timings.json. The first part
+  # takes fewer files: it also runs the relation cells.
   # `test:unit` would also rerun guards and root, which `static` already runs.
   unit:
     name: unit ${{ matrix.part }}/${{ needs.scope.outputs.unit_of }}
@@ -366,6 +359,8 @@ jobs:
           TEST_MEM_RESERVE_MB: "2048"
           LIAISON_TEST_SLOTS: "1"
           TEST_UNIT_PART: ${{ matrix.part }}/${{ needs.scope.outputs.unit_of }}
+          # The same in every part: it shapes the split.
+          TEST_UNIT_PART_RELATIONS: ${{ needs.scope.outputs.relations }}
         run: bun run scripts/test-run.ts unit
       # The relation cells (scripts/test-run.ts `relations`): every link between objects the
       # tree builds, against each event that can break it, and the schema guard that fails
@@ -376,6 +371,21 @@ jobs:
           TEST_MEM_RESERVE_MB: "2048"
           LIAISON_TEST_SLOTS: "1"
         run: bun run scripts/test-run.ts relations
+      # This part's per-file wall times (the unit runner keeps them in the git
+      # dir), which scripts/unit-timings-refresh.ts folds into the checked-in
+      # file the split is balanced by.
+      - name: Keep the per-file wall times
+        if: success() && needs.scope.outputs.unit == 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/unit-timings"
+          cp "$(git rev-parse --path-format=absolute --git-common-dir)/liaison-unit-timings.json" "$RUNNER_TEMP/unit-timings/part-${{ matrix.part }}.json"
+      - name: Upload the per-file wall times
+        if: success() && needs.scope.outputs.unit == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: unit-timings-${{ matrix.part }}
+          path: ${{ runner.temp }}/unit-timings/
+          retention-days: 14
       - name: Keep the run's logs
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -386,13 +396,12 @@ jobs:
         if: always()
         run: docker compose down -v
 
-  # The whole web unit suite (vitest, jsdom) on a merge group, split two ways
-  # (one runner takes 12 minutes for it): no database or service. A pull
-  # request runs it as a step of `static` instead.
+  # The whole web unit suite (vitest, jsdom), split two ways (one runner takes
+  # 12 minutes for it): no database or service.
   web-unit:
     name: web unit ${{ matrix.part }}/${{ needs.scope.outputs.web_of }}
     needs: scope
-    if: needs.scope.outputs.web == 'shards'
+    if: needs.scope.outputs.web == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -423,7 +432,7 @@ jobs:
   # group.
   native-jvm:
     needs: scope
-    if: needs.scope.outputs.native == 'true'
+    if: needs.scope.outputs.native_jvm == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -487,7 +496,7 @@ jobs:
   # scheme (LiaisonUITests) and do not run here. Budget 30 minutes.
   native-ios:
     needs: scope
-    if: needs.scope.outputs.native == 'true'
+    if: needs.scope.outputs.native_ios == 'true'
     runs-on: macos-26
     timeout-minutes: 30
     steps:
@@ -515,6 +524,25 @@ jobs:
           version=$(xcodebuild -version)
           echo "$version"
           [ "$(echo "$version" | head -n 1)" = "Xcode $pin" ] || { echo "::error::the selected Xcode is not $pin"; exit 1; }
+      # Bun runs the simulator picker the local native-ios suite uses
+      # (scripts/lib/ios-simulator.ts, node builtins only, no install).
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: "1.4.x"
+      # An available iPhone on the newest iOS runtime the pinned Xcode can run.
+      - name: Pick an iPhone simulator
+        id: sim
+        run: |
+          set -euo pipefail
+          udid=$(bun scripts/lib/ios-simulator.ts)
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+      # Start the boot now and let it run while Gradle resolves and the build
+      # compiles; `Wait for the simulator` below waits for it. `boot` fails on
+      # an already booted device, which is fine here.
+      - name: Start booting the simulator
+        env:
+          UDID: ${{ steps.sim.outputs.udid }}
+        run: xcrun simctl boot "$UDID" || true
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
@@ -560,32 +588,18 @@ jobs:
           done
           echo "::error::Gradle could not resolve the build's plugins three times"
           exit 1
-      # Bun runs the simulator picker the local native-ios suite uses
-      # (scripts/lib/ios-simulator.ts, node builtins only, no install).
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-        with:
-          bun-version: "1.4.x"
-      # An available iPhone on the newest iOS runtime the pinned Xcode can run.
-      - name: Pick an iPhone simulator
-        id: sim
-        run: |
-          set -euo pipefail
-          udid=$(bun scripts/lib/ios-simulator.ts)
-          echo "udid=$udid" >> "$GITHUB_OUTPUT"
-      # Boot before the tests, so a hosted simulator's slow or failed boot is
-      # retried once here and never counted as a test failure. The tests
-      # themselves are never retried.
-      - name: Boot the simulator
+      # The boot started above has been running meanwhile; wait for it here, so a
+      # hosted simulator's slow or failed boot is retried once and never counted
+      # as a test failure. The tests themselves are never retried.
+      - name: Wait for the simulator
         env:
           UDID: ${{ steps.sim.outputs.udid }}
         run: |
           set -uo pipefail
-          # `boot` fails on an already booted device; bootstatus decides.
-          boot() { xcrun simctl boot "$UDID" 2>/dev/null; xcrun simctl bootstatus "$UDID" -b; }
-          if ! boot; then
+          if ! xcrun simctl bootstatus "$UDID" -b; then
             echo "::warning::simulator boot failed, retrying once"
             xcrun simctl shutdown "$UDID" 2>/dev/null || true
-            boot || { echo "::error::the simulator did not boot twice"; exit 1; }
+            { xcrun simctl boot "$UDID" 2>/dev/null; xcrun simctl bootstatus "$UDID" -b; } || { echo "::error::the simulator did not boot twice"; exit 1; }
           fi
       - name: iOS unit tests
         working-directory: apps/native
@@ -605,8 +619,10 @@ jobs:
             DEVELOPMENT_TEAM=""
       # The call engine's SwiftPM package (apps/native/ios/Packages/LiaisonCalls):
       # its Foundation-only core and the reference API run on the Mac itself,
-      # with the pinned Xcode's toolchain selected above.
+      # with the pinned Xcode's toolchain selected above. Only when the package
+      # (or the CI wiring) changed: the app's own tests above build it anyway.
       - name: Call engine package tests
+        if: needs.scope.outputs.ios_calls == 'true'
         run: |
           set -euo pipefail
           swift test \
@@ -620,9 +636,11 @@ jobs:
           path: ${{ runner.temp }}/native-ios.xcresult
 
   # The required check. It runs whatever happened above (`always()`), and fails
-  # when a job that ran did not pass, or when a merge group skipped a test job
-  # (the native jobs included)
-  # (a merge group is the full gate, so a skip there is a broken scope).
+  # when a job that ran did not pass. On a merge group, `scope`, `static`, the
+  # unit and web unit jobs must have passed (a skip there is a broken scope);
+  # the native jobs may be skipped when the diff did not attribute them. On a
+  # pull request every job above is skipped and this passes: the merge queue is
+  # the gate.
   checks:
     needs: [scope, static, unit, web-unit, native-jvm, native-ios]
     if: always()
@@ -640,16 +658,20 @@ jobs:
           NATIVE_IOS: ${{ needs['native-ios'].result }}
         run: |
           set -euo pipefail
+          case "$EVENT_NAME" in
+            merge_group) required="scope=$SCOPE static=$STATIC unit=$UNIT web-unit=$WEB_UNIT" ;;
+            push) required="scope=$SCOPE static=$STATIC" ;;
+            *) required="" ;;
+          esac
           fail=0
-          for job in "scope=$SCOPE" "static=$STATIC"; do
-            echo "$job"
+          for job in $required; do
+            echo "$job (required)"
             [ "${job#*=}" = success ] || fail=1
           done
-          for job in "unit=$UNIT" "web-unit=$WEB_UNIT" "native-jvm=$NATIVE_JVM" "native-ios=$NATIVE_IOS"; do
+          for job in "scope=$SCOPE" "static=$STATIC" "unit=$UNIT" "web-unit=$WEB_UNIT" "native-jvm=$NATIVE_JVM" "native-ios=$NATIVE_IOS"; do
             echo "$job"
             case "${job#*=}" in
-              success) ;;
-              skipped) [ "$EVENT_NAME" != merge_group ] || fail=1 ;;
+              success|skipped) ;;
               *) fail=1 ;;
             esac
           done

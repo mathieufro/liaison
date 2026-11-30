@@ -11,8 +11,10 @@
 // pinned to the head commit that was checked, so a push made meanwhile is not
 // queued unchecked.
 //
-// The queue does the rest: it tests the PR on top of main and of the PRs ahead
-// of it (the `ci` workflow's merge_group run is the full gate: every test job),
+// A pull request's own checks are light (the secret scan, the CLA and `checks`,
+// whose test jobs all skip on a pull request), so a PR is queued about a minute
+// after its push. The queue does the rest: it tests the PR on top of main and of
+// the PRs ahead of it (the `ci` workflow's merge_group run is the full gate),
 // squash-merges it when that passes, and removes it from the queue when it
 // fails. A red main cannot happen through the queue, so there is no main-green
 // gate and no admin bypass here.
