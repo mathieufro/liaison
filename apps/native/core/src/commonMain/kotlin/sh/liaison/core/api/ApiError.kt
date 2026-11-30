@@ -17,6 +17,12 @@ sealed class ApiError(message: String, val traceId: String?, cause: Throwable? =
          * effect on this server (`error.workspaceDeletion`); null when the server sent none.
          */
         val workspaceDeletion: WorkspaceDeletionTiming? = null,
+        /**
+         * The refusal's `error.details`, its text values only (409 `connection_held_by_member`
+         * names the member as `memberName`); empty when it has none. Never a secret: the
+         * server words refusals without the values sent.
+         */
+        val details: Map<String, String> = emptyMap(),
     ) : ApiError("HTTP $status${code?.let { " $it" } ?: ""}: $serverMessage", traceId) {
         /** 5xx: the server is failing; show the cached view with the offline indicator. */
         val isServerError: Boolean get() = status >= 500

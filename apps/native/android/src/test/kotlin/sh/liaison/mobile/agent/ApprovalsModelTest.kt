@@ -175,6 +175,43 @@ class ApprovalsModelTest {
     }
 
     @Test
+    fun anEditCarriesTheVersionTheEditorOpened() {
+        val w = world()
+        w.record(
+            "/api/approvals/ap1/payload",
+            """{"data":{"id":"ap1","payloadHash":"v9","currentPayload":{"body":"Edited.","to":["ada.martin@example.com"]}}}""",
+        )
+        w.loaded()
+        val item = w.desk.approvals.state.value.approvals!!.single()
+        kotlinx.coroutines.runBlocking { w.desk.approvals.saveEdit(item, mapOf("body" to JsonPrimitive("Edited."))) }
+        val sent = DeskWorld.json.parseToJsonElement(w.posted.single().second).jsonObject
+        assertEquals(item.payloadHash, sent["payloadHash"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun anEditOfAVersionThatMovedOnSaysSoAndOverwritesNothing() {
+        val w = world()
+        w.server.fail("/api/approvals/ap1/payload", HttpStatusCode.Conflict, "payload_changed")
+        w.loaded()
+        val item = w.desk.approvals.state.value.approvals!!.single()
+        w.onDesk { w.desk.seen.noteShown("ap1", item.payloadHash) }
+        val failure = kotlinx.coroutines.runBlocking { w.desk.approvals.saveEdit(item, mapOf("body" to JsonPrimitive("Edited."))) }
+        assertEquals(EditFailure(Say.Res(sh.liaison.mobile.R.string.native_agent_editChanged), changed = true), failure)
+        assertEquals("the row is untouched", item, w.desk.approvals.state.value.approvals!!.single())
+        assertEquals("approve stays on the seen version", item.payloadHash, w.desk.seen.hashToApprove("ap1", item.payloadHash))
+    }
+
+    @Test
+    fun reloadReadsTheCurrentVersionFromTheServer() {
+        val w = world()
+        w.loaded()
+        w.server.ok("/api/approvals/ap1", """{"data":${AgentFixtures.approvalJson("ap1", hash = "h-new", body = "Someone else's words.")}}""")
+        val fresh = kotlinx.coroutines.runBlocking { w.desk.approvals.reread("ap1") }
+        assertEquals("h-new", fresh!!.payloadHash)
+        assertEquals("h-new", w.desk.approvals.state.value.approvals!!.single().payloadHash)
+    }
+
+    @Test
     fun sessionEndForgetsEveryQueuedDecisionWithoutSendingIt() {
         val w = world(windowMs = 1_000)
         w.record("/api/approvals/ap1/decide", "{}")

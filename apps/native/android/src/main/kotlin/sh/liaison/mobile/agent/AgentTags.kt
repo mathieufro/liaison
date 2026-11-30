@@ -31,6 +31,7 @@ object AgentTags {
     const val EDIT_SAVE = "approval.editScreen.save"
     const val EDIT_CANCEL = "approval.editScreen.cancel"
     const val EDIT_ERROR = "approval.editScreen.error"
+    const val EDIT_RELOAD = "approval.editScreen.reload"
     fun editField(field: String) = "approval.editScreen.field.$field"
 
     fun access(id: String) = "access.$id"
@@ -60,6 +61,10 @@ object AgentTags {
     fun secretCopy(id: String) = "secretRequest.$id.copy"
     fun secretStatus(id: String) = "secretRequest.$id.status"
     fun secretTakeover(id: String) = "secretRequest.$id.takeover"
+    fun secretTakeoverConfirm(id: String) = "secretRequest.$id.takeover.confirm"
+    fun secretTakeoverCancel(id: String) = "secretRequest.$id.takeover.cancel"
+    fun secretError(id: String) = "secretRequest.$id.error"
+    fun secretReconnect(id: String) = "secretRequest.$id.reconnectToMove"
 
     fun draft(id: String) = "bugDraft.$id"
     fun draftSend(id: String) = "bugDraft.$id.send"

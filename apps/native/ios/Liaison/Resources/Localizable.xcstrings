@@ -8644,6 +8644,23 @@
         }
       }
     },
+    "native.agent.editChanged" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This request changed since you opened it. Nothing was saved. Reload it to see the current version, then edit again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette demande a changé depuis que vous l'avez ouverte. Rien n'a été enregistré. Rechargez-la pour voir la version actuelle, puis modifiez-la à nouveau."
+          }
+        }
+      }
+    },
     "native.agent.editInvalid" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8657,6 +8674,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cette valeur n'est pas valide. Vérifiez son format."
+          }
+        }
+      }
+    },
+    "native.agent.editReload" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reload"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recharger"
           }
         }
       }
@@ -8746,6 +8780,91 @@
         }
       }
     },
+    "native.agent.secretBusy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This card is being saved right now, maybe from another device. Wait a moment, then look again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette carte est en cours d'enregistrement, peut-être depuis un autre appareil. Patientez un instant, puis regardez à nouveau."
+          }
+        }
+      }
+    },
+    "native.agent.secretGone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This request is no longer available."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette demande n'est plus disponible."
+          }
+        }
+      }
+    },
+    "native.agent.secretHostNotAllowed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This server address is private or reserved, so Liaison does not connect to it. Nothing was saved: use the provider's public server name."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette adresse de serveur est privée ou réservée, Liaison ne s'y connecte donc pas. Rien n'a été enregistré : utilisez le nom de serveur public du fournisseur."
+          }
+        }
+      }
+    },
+    "native.agent.secretNoPermission" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You cannot save this secret. It is for someone else."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous ne pouvez pas enregistrer ce secret. Il est destiné à quelqu'un d'autre."
+          }
+        }
+      }
+    },
+    "native.agent.secretOffline" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't reach the server. Nothing was saved: try again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de joindre le serveur. Rien n'a été enregistré : réessayez."
+          }
+        }
+      }
+    },
     "native.agent.secretOnWeb" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8759,6 +8878,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Saisissez-la dans Liaison sur le web ou dans l'application de bureau. L'agent l'attend."
+          }
+        }
+      }
+    },
+    "native.agent.secretRefused" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The value was refused. Nothing was saved: check it and try again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La valeur a été refusée. Rien n'a été enregistré : vérifiez-la et réessayez."
+          }
+        }
+      }
+    },
+    "native.agent.secretSettled" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This request is no longer waiting. Nothing you typed was saved."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette demande n'est plus en attente. Rien de ce que vous avez saisi n'a été enregistré."
+          }
+        }
+      }
+    },
+    "native.agent.secretTakeoverUnnamed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This replaces a member's personal account. They are told, and their own connection is disconnected."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ceci remplace le compte personnel d'un membre. Il en est informé, et sa propre connexion est déconnectée."
+          }
+        }
+      }
+    },
+    "native.agent.secretUnreachable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The provider could not be reached. Nothing was saved: try again in a moment."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fournisseur est injoignable. Rien n'a été enregistré : réessayez dans un instant."
           }
         }
       }
@@ -12871,6 +13058,23 @@
         }
       }
     },
+    "secret-request.reconnectToMove" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accounts still connected with the previous client: %1$@. They keep working; reconnecting an account moves it to this client."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comptes encore connectés avec le client précédent : %1$@. Ils continuent de fonctionner ; reconnecter un compte le fait passer à ce client."
+          }
+        }
+      }
+    },
     "secret-request.save" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12952,6 +13156,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Demandé par l'agent. Vous le saisissez ici : l'agent ne le voit jamais."
+          }
+        }
+      }
+    },
+    "secret-request.takeoverConfirm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replace it"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le remplacer"
+          }
+        }
+      }
+    },
+    "secret-request.takeoverNotice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This replaces %1$@'s personal account. %1$@ is told, and their own connection is disconnected."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ceci remplace le compte personnel de %1$@. Une notification est envoyée à %1$@ et sa propre connexion est coupée."
           }
         }
       }

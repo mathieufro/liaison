@@ -4993,10 +4993,10 @@
         "status": "planned"
       },
       "android": {
-        "status": "stubbed",
+        "status": "implemented",
         "symbol": "SecretRequestCard",
-        "testId": "secretRequest.<id>.connect",
-        "note": "Connect cards (system browser), cancel and every state are native; typed-secret entry waits for the destination routes in the native contract (SecretSaver seam), and an API key card cannot create its key natively (native mode is refused on /api/apps/*)."
+        "testId": "secretRequest.<id>.save",
+        "note": "Typed secrets go through POST /api/secret-requests/:id/submit (one call, takeover, every refusal in words); connect cards open the system browser. An API key card is the one exception: its key is created through /api/apps/*, which native mode is refused, so that card says to finish it on the web or desktop app."
       },
       "charter": {
         "mustShow": [

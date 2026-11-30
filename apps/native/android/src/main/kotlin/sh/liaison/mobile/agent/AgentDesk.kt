@@ -74,9 +74,6 @@ class AgentDesk(
 
     val approvals = ApprovalsModel(this, scope)
 
-    /** Where a typed secret is saved; null until the native contract carries those routes. */
-    var secretSaver: SecretSaver? = null
-
     init {
         scope.launch {
             _realtime.collectLatest { session -> session?.events?.collect(::onEvent) }
@@ -134,14 +131,6 @@ class AgentDesk(
         _changes.tryEmit(CardChange(p.entity, id))
         if (p.entity != "secret_request") approvals.refresh()
     }
-}
-
-/**
- * Saves a typed secret where its card names (the route of its kind), never through the
- * agent or the thread; the card completes the request after. Null: not available here.
- */
-fun interface SecretSaver {
-    suspend fun save(row: sh.liaison.core.contract.GetSecretRequestData, values: Map<String, String>)
 }
 
 /** The signed-in workspace's [AgentDesk] (null before sign-in and in previews). */

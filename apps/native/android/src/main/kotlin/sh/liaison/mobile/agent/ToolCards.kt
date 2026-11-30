@@ -4,6 +4,7 @@ package sh.liaison.mobile.agent
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.view.View
 import android.view.WindowManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,13 +30,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalAutofillManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.coroutines.cancellation.CancellationException
@@ -51,6 +55,7 @@ import sh.liaison.core.contract.GetSecretRequestData
 import sh.liaison.core.contract.GetSecretRequestDataConnectProvider
 import sh.liaison.core.contract.ListApprovalsDataItem
 import sh.liaison.core.contract.ListApprovalsDataItemStatus
+import sh.liaison.core.contract.SubmitSecretRequestRequest
 import sh.liaison.core.realtime.ToolCallState
 import sh.liaison.mobile.R
 import sh.liaison.mobile.platform.BrowserPages
@@ -147,15 +152,77 @@ internal object SecureWindowHolds {
     }
 }
 
-/** While a secret can be typed: the window is secure (no screenshot, a blank app-switcher card). */
-@Composable
-private fun SecureWindowWhileShown() {
-    val activity = LocalContext.current.activity() ?: return
-    DisposableEffect(activity) {
-        SecureWindowHolds.acquire(activity)
-        onDispose { SecureWindowHolds.release(activity) }
+/**
+ * Counts, per view, the secret cards that keep the view's content out of autofill (no
+ * suggestion offered for a typed secret, no "save to your password manager" prompt): the
+ * view's own setting comes back when the last of them leaves. Held on the composition's
+ * parent view: the Compose host itself always answers "important" (it overrides the
+ * getter), while the platform leaves out every descendant of an excluding parent.
+ */
+internal object AutofillHolds {
+    private class Hold(var count: Int, val before: Int)
+
+    private val holds = java.util.WeakHashMap<View, Hold>()
+
+    fun acquire(view: View) {
+        val hold = holds.getOrPut(view) { Hold(0, view.importantForAutofill) }
+        if (hold.count == 0) view.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+        hold.count += 1
+    }
+
+    fun release(view: View) {
+        val hold = holds[view] ?: return
+        hold.count -= 1
+        if (hold.count > 0) return
+        holds.remove(view)
+        view.importantForAutofill = hold.before
     }
 }
+
+/**
+ * While a secret can be typed: the window is secure (no screenshot, a blank app-switcher
+ * card) and the screen is out of autofill; when the fields leave, any autofill session that
+ * saw them is cancelled, so nothing offers to keep the value.
+ */
+@Composable
+private fun SecretEntryGuard() {
+    val activity = LocalContext.current.activity()
+    val view = LocalView.current.let { (it.parent as? View) ?: it }
+    val autofill = LocalAutofillManager.current
+    DisposableEffect(activity, view) {
+        activity?.let(SecureWindowHolds::acquire)
+        AutofillHolds.acquire(view)
+        onDispose {
+            autofill?.cancel()
+            AutofillHolds.release(view)
+            activity?.let(SecureWindowHolds::release)
+        }
+    }
+}
+
+/**
+ * A refused submit in the person's words (never its code): what happened, that nothing was
+ * stored, and for a refused value the server's own reason (worded without the value).
+ */
+internal fun secretRefusal(e: ApiError): List<Say> {
+    val http = e as? ApiError.Http ?: return listOf(
+        if (e is ApiError.Offline) Say.Res(R.string.native_agent_secretOffline) else Say.Res(R.string.secret_request_failed),
+    )
+    val reason = http.serverMessage.trim().takeIf { it.isNotEmpty() && it != http.code }
+    return when {
+        http.status == 409 && http.code == "secret_request_busy" -> listOf(Say.Res(R.string.native_agent_secretBusy))
+        http.status == 409 -> listOf(Say.Res(R.string.native_agent_secretSettled))
+        http.status == 403 -> listOf(Say.Res(R.string.native_agent_secretNoPermission))
+        http.status == 404 -> listOf(Say.Res(R.string.native_agent_secretGone))
+        http.status == 422 && http.code == "host_not_allowed" -> listOf(Say.Res(R.string.native_agent_secretHostNotAllowed))
+        http.status == 400 || http.status == 422 -> listOfNotNull(Say.Res(R.string.native_agent_secretRefused), reason?.let { Say.Raw(it) })
+        http.status == 502 -> listOf(Say.Res(R.string.native_agent_secretUnreachable))
+        else -> listOf(Say.Res(R.string.secret_request_failed))
+    }
+}
+
+/** A save that met a member's personal account: what was typed waits here for "Replace it". */
+private class Takeover(val entered: Map<String, String>, val member: String?)
 
 /** The card's title for its kind (web SecretRequestToolCard `title`). */
 @Composable
@@ -222,6 +289,10 @@ private fun providerName(p: GetSecretRequestDataConnectProvider?): String? =
  * for the entry itself. Secret fields are password fields with no suggestions and no
  * autofill; the values live only in this card's memory (never saved state, never logged)
  * and are cleared once saved or cancelled; the window is secure while they can be typed.
+ * Save sends them in one call to the card's own route (`submitSecretRequest`), which stores
+ * them where the card names and settles it; a double tap sends once. An API key card is
+ * still finished on the web or desktop app: its key is created through the app routes,
+ * which a native session cannot call.
  * A connect card opens the provider's consent in the system browser (Custom Tab, D15) and
  * updates by itself from the server's event.
  */
@@ -232,6 +303,9 @@ fun SecretRequestCard(desk: AgentDesk, id: String) {
     var error by remember(id) { mutableStateOf<String?>(null) }
     var connecting by remember(id) { mutableStateOf(false) }
     var busy by remember(id) { mutableStateOf(false) }
+    var refusal by remember(id) { mutableStateOf<List<Say>>(emptyList()) }
+    var takeover by remember(id) { mutableStateOf<Takeover?>(null) }
+    var reconnectToMove by remember(id) { mutableStateOf(0L) }
     // Never rememberSaveable: a saved instance state is written to disk.
     val values = remember(id) { mutableStateMapOf<String, String>() }
     val scope = rememberCoroutineScope()
@@ -246,6 +320,7 @@ fun SecretRequestCard(desk: AgentDesk, id: String) {
                     if (it.status != "pending") {
                         connecting = false
                         values.clear()
+                        takeover = null
                     }
                 }
             }
@@ -356,64 +431,110 @@ fun SecretRequestCard(desk: AgentDesk, id: String) {
                         )
                         if (r.canCancel) CancelButton(desk, id, onDone = { row = it; values.clear() }, onError = { error = failedCopy })
                     }
-                } else {
-                    val saver = desk.secretSaver
-                    if (saver != null && r.kind != "api_key") {
-                        SecureWindowWhileShown()
-                        for (f in r.fields) {
-                            OutlinedTextField(
-                                value = values[f.name].orEmpty(),
-                                onValueChange = { values[f.name] = it },
-                                label = { Text(fieldLabel(f.name, f.label)) },
-                                singleLine = true,
-                                visualTransformation = if (f.secret) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
-                                keyboardOptions = KeyboardOptions(
-                                    keyboardType = if (f.secret) KeyboardType.Password else KeyboardType.Text,
-                                    autoCorrectEnabled = false,
-                                ),
-                                modifier = Modifier.fillMaxWidth().testTag(AgentTags.secretField(id, f.name)),
-                            )
-                        }
-                        val missingCopy = stringResource(R.string.secret_request_missing)
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            sh.liaison.mobile.designsystem.PrimaryButton(
-                                stringResource(R.string.secret_request_save),
-                                {
-                                    val entered = r.fields.associate { f -> f.name to (values[f.name].orEmpty().let { v -> if (f.secret) v else v.trim() }) }
-                                    if (r.fields.any { it.required && entered[it.name].isNullOrEmpty() }) {
-                                        error = missingCopy
-                                        return@PrimaryButton
-                                    }
-                                    error = null
-                                    busy = true
-                                    scope.launch {
-                                        try {
-                                            saver.save(r, entered + r.fixed)
-                                            values.clear()
-                                            row = desk.api.completeSecretRequest(id).data
-                                        } catch (e: CancellationException) {
-                                            throw e
-                                        } catch (e: ApiError) {
-                                            // The route's own words (never the secret), else the generic line.
-                                            val http = e as? ApiError.Http
-                                            error = http?.takeIf { (it.status in 400..499 && it.status != 401 && it.status != 403) || it.status == 502 }?.serverMessage ?: failedCopy
-                                        } finally {
-                                            busy = false
-                                        }
-                                    }
-                                },
-                                enabled = !busy,
-                                testTag = AgentTags.secretSave(id),
-                            )
-                            if (r.canCancel) CancelButton(desk, id, onDone = { row = it; values.clear() }, onError = { error = failedCopy })
-                        }
-                    } else {
-                        // The routes a typed secret is saved to are not in the native contract
-                        // yet: the entry is finished on the web or desktop app.
-                        Text(stringResource(R.string.native_agent_secretOnWeb), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (r.canCancel) CancelButton(desk, id, onDone = { row = it; values.clear() }, onError = { error = failedCopy })
+                } else if (r.kind != "api_key") {
+                    SecretEntryGuard()
+                    for (f in r.fields) {
+                        OutlinedTextField(
+                            value = values[f.name].orEmpty(),
+                            onValueChange = { values[f.name] = it },
+                            label = { Text(fieldLabel(f.name, f.label)) },
+                            singleLine = true,
+                            visualTransformation = if (f.secret) PasswordVisualTransformation() else VisualTransformation.None,
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = if (f.secret) KeyboardType.Password else KeyboardType.Text,
+                                autoCorrectEnabled = false,
+                            ),
+                            modifier = Modifier.fillMaxWidth().testTag(AgentTags.secretField(id, f.name)),
+                        )
                     }
+                    val missingCopy = stringResource(R.string.secret_request_missing)
+                    // One call per Save: [busy] is set before the call starts, so a second tap
+                    // in the same frame finds it (the button's enabled state follows a frame later).
+                    fun submit(entered: Map<String, String>, takeOver: Boolean) {
+                        if (busy) return
+                        busy = true
+                        refusal = emptyList()
+                        takeover = null
+                        scope.launch {
+                            try {
+                                val done = desk.api.submitSecretRequest(id, SubmitSecretRequestRequest(values = entered, takeOver = takeOver.takeIf { it })).data
+                                values.clear()
+                                reconnectToMove = done.reconnectToMove
+                                row = done.request
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: ApiError) {
+                                val http = e as? ApiError.Http
+                                if (!takeOver && http?.status == 409 && http.code == "connection_held_by_member") {
+                                    takeover = Takeover(entered, http.details["memberName"]?.takeIf { it.isNotBlank() })
+                                } else {
+                                    refusal = secretRefusal(e)
+                                    // Settled or gone: nothing typed is kept, and the card shows its state.
+                                    if (http != null && (http.status == 404 || (http.status == 409 && http.code != "secret_request_busy"))) {
+                                        values.clear()
+                                        runCatching { desk.api.getSecretRequest(id).data }.getOrNull()?.let { row = it }
+                                    }
+                                }
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        sh.liaison.mobile.designsystem.PrimaryButton(
+                            stringResource(R.string.secret_request_save),
+                            {
+                                val entered = r.fields.associate { f -> f.name to (values[f.name].orEmpty().let { v -> if (f.secret) v else v.trim() }) }
+                                if (r.fields.any { it.required && entered[it.name].isNullOrEmpty() }) {
+                                    error = missingCopy
+                                    return@PrimaryButton
+                                }
+                                error = null
+                                submit(entered, takeOver = false)
+                            },
+                            enabled = !busy,
+                            testTag = AgentTags.secretSave(id),
+                        )
+                        if (r.canCancel) CancelButton(desk, id, onDone = { row = it; values.clear(); takeover = null }, onError = { error = failedCopy })
+                    }
+                    takeover?.let { pending ->
+                        Column(Modifier.testTag(AgentTags.secretTakeover(id)), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                pending.member?.let { stringResource(R.string.secret_request_takeoverNotice, it) }
+                                    ?: stringResource(R.string.native_agent_secretTakeoverUnnamed),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                sh.liaison.mobile.designsystem.PrimaryButton(
+                                    stringResource(R.string.secret_request_takeoverConfirm),
+                                    { submit(pending.entered, takeOver = true) },
+                                    enabled = !busy,
+                                    testTag = AgentTags.secretTakeoverConfirm(id),
+                                )
+                                TextButton(
+                                    onClick = { takeover = null },
+                                    modifier = Modifier.heightIn(min = 48.dp).testTag(AgentTags.secretTakeoverCancel(id)),
+                                ) { Text(stringResource(R.string.secret_request_cancel)) }
+                            }
+                        }
+                    }
+                } else {
+                    // An API key is created through the app routes, which a native session
+                    // cannot call: this card is finished on the web or desktop app.
+                    Text(stringResource(R.string.native_agent_secretOnWeb), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (r.canCancel) CancelButton(desk, id, onDone = { row = it; values.clear() }, onError = { error = failedCopy })
                 }
+            }
+            if (r.status == "saved" && reconnectToMove > 0) {
+                Text(
+                    stringResource(R.string.secret_request_reconnectToMove, reconnectToMove),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag(AgentTags.secretReconnect(id)),
+                )
+            }
+            if (refusal.isNotEmpty()) {
+                Text(refusal.map { it.text() }.joinToString(" "), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag(AgentTags.secretError(id)))
             }
             error?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
         }

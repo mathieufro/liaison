@@ -281,7 +281,18 @@
     "numberedStep": "{{n}}. {{title}}",
     "approvalsLoadFailed": "Impossible de charger les validations. Vérifiez votre connexion et réessayez.",
     "approvalsStale": "Actualisation impossible. Voici la dernière liste chargée.",
-    "reviewBeforeSend": "Une partie de ce rapport est masquée ici. Ouvrez le rapport complet pour vérifier tout ce qu'il envoie, puis envoyez-le."
+    "reviewBeforeSend": "Une partie de ce rapport est masquée ici. Ouvrez le rapport complet pour vérifier tout ce qu'il envoie, puis envoyez-le.",
+    "secretBusy": "Cette carte est en cours d'enregistrement, peut-être depuis un autre appareil. Patientez un instant, puis regardez à nouveau.",
+    "secretSettled": "Cette demande n'est plus en attente. Rien de ce que vous avez saisi n'a été enregistré.",
+    "secretNoPermission": "Vous ne pouvez pas enregistrer ce secret. Il est destiné à quelqu'un d'autre.",
+    "secretGone": "Cette demande n'est plus disponible.",
+    "secretRefused": "La valeur a été refusée. Rien n'a été enregistré : vérifiez-la et réessayez.",
+    "secretHostNotAllowed": "Cette adresse de serveur est privée ou réservée, Liaison ne s'y connecte donc pas. Rien n'a été enregistré : utilisez le nom de serveur public du fournisseur.",
+    "secretUnreachable": "Le fournisseur est injoignable. Rien n'a été enregistré : réessayez dans un instant.",
+    "secretOffline": "Impossible de joindre le serveur. Rien n'a été enregistré : réessayez.",
+    "secretTakeoverUnnamed": "Ceci remplace le compte personnel d'un membre. Il en est informé, et sa propre connexion est déconnectée.",
+    "editChanged": "Cette demande a changé depuis que vous l'avez ouverte. Rien n'a été enregistré. Rechargez-la pour voir la version actuelle, puis modifiez-la à nouveau.",
+    "editReload": "Recharger"
   },
   "chat": {
     "actionFailed": "L'action n'a pas abouti. Rien n'a changé.",

@@ -54,8 +54,14 @@ object AgentFixtures {
           "summary":{"kind":"reply","title":"$title","lines":[$linesJson]}$bundleJson}"""
     }
 
-    fun approval(id: String, hash: String = "h-$id-1", expiresInMin: Long = 600, editable: Boolean = true): ListApprovalsDataItem =
-        ContractJson.decodeFromString(ListApprovalsDataItem.serializer(), approvalJson(id, hash, expiresInMin = expiresInMin, editable = editable))
+    fun approval(
+        id: String,
+        hash: String = "h-$id-1",
+        expiresInMin: Long = 600,
+        editable: Boolean = true,
+        body: String = "We are sending a replacement today.",
+    ): ListApprovalsDataItem =
+        ContractJson.decodeFromString(ListApprovalsDataItem.serializer(), approvalJson(id, hash, expiresInMin = expiresInMin, editable = editable, body = body))
 
     fun accessJson(id: String) =
         """{"id":"$id","orgId":"o1","createdAt":"${iso(NOW - 5 * 60_000)}","updatedAt":"${iso(NOW - 5 * 60_000)}","requestedBy":"ag2",

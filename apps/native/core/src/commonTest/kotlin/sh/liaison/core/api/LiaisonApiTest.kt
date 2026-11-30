@@ -339,6 +339,30 @@ class LiaisonApiTest {
     }
 
     @Test
+    fun aRefusalKeepsItsTextDetailsSoTheCardCanNameWhoHoldsTheAccount() = runTest {
+        val server = FakeServer {
+            json(
+                """{"error":{"code":"connection_held_by_member","message":"held","details":{"memberName":"Ada Lovelace","count":2,"nested":{"x":1}}}}""",
+                HttpStatusCode.Conflict,
+            )
+        }
+        val api = server.api(this)
+        api.auth.saveSession("A0", "R0")
+        val e = assertFailsWith<ApiError.Http> { api.submitSecretRequest("x1", SubmitSecretRequestRequest(values = mapOf("password" to "p"))) }
+        assertEquals("connection_held_by_member", e.code)
+        assertEquals(mapOf("memberName" to "Ada Lovelace"), e.details, "only text details are kept")
+    }
+
+    @Test
+    fun aRefusalWithoutDetailsHasNone() = runTest {
+        val server = FakeServer { error(HttpStatusCode.Conflict, "secret_request_busy") }
+        val api = server.api(this)
+        api.auth.saveSession("A0", "R0")
+        val e = assertFailsWith<ApiError.Http> { api.submitSecretRequest("x1", SubmitSecretRequestRequest(values = mapOf("apiKey" to "k"))) }
+        assertEquals(emptyMap(), e.details)
+    }
+
+    @Test
     fun aSecretCardSubmitNeverPrintsItsValues() {
         val secret = "typed-value-never-printed"
         val request = SubmitSecretRequestRequest(values = mapOf("apiKey" to secret), takeOver = false)

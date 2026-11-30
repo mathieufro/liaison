@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
@@ -1112,8 +1113,15 @@ class LiaisonApi(
             ErrorEnvelopeErrorWorkspaceDeletionImmediate -> WorkspaceDeletionTiming.Immediate
             null -> null
         }
-        throw ApiError.Http(status, envelope?.code, message, traceId, timing)
+        throw ApiError.Http(status, envelope?.code, message, traceId, timing, errorDetails(text))
     }
+
+    /** `error.details`' text values (a refusal naming who holds an account), else none. */
+    private fun errorDetails(text: String): Map<String, String> =
+        runCatching {
+            val details = ContractJson.parseToJsonElement(text).jsonObject["error"]?.jsonObject?.get("details") as? JsonObject
+            details?.entries?.mapNotNull { (k, v) -> (v as? JsonPrimitive)?.takeIf { it.isString }?.let { k to it.content } }?.toMap()
+        }.getOrNull().orEmpty()
 
     /** The refusal's `error.code`, when its body has one. */
     private suspend fun errorCode(response: HttpResponse): String? =

@@ -30,6 +30,9 @@ sealed interface Say {
     data class Raw(val text: String) : Say
 }
 
+/** Why an edit was not saved; [changed]: the request moved on since the editor opened it (reload). */
+data class EditFailure(val say: Say, val changed: Boolean = false)
+
 /** What waits on the person: access requests they may grant, then the approvals they may decide. */
 data class ApprovalsState(
     val approvals: List<ListApprovalsDataItem>? = null,
@@ -182,14 +185,17 @@ class ApprovalsModel(private val desk: AgentDesk, private val scope: CoroutineSc
     }
 
     /**
-     * The edited fields saved (pushed Edit screen): the card binds to the new version, unless the
-     * server merged someone else's concurrent change into it (a field outside this edit differs
-     * from what the person saw): then the seen version stays, and the card says it changed.
-     * The row is replaced only when it still is the version the edit started from (web editedFrom).
+     * The edited fields saved (pushed Edit screen), bound to the version the editor opened
+     * (`payloadHash`): when the request moved on since, the server refuses (409
+     * `payload_changed`), nothing is overwritten, and the screen offers to reload. Saved: the
+     * card binds to the new version, unless the server merged someone else's concurrent change
+     * into it (a field outside this edit differs from what the person saw): then the seen
+     * version stays, and the card says it changed. The row is replaced only when it still is
+     * the version the edit started from (web editedFrom).
      */
-    suspend fun saveEdit(item: ListApprovalsDataItem, fields: Map<String, JsonElement>): Say? =
+    suspend fun saveEdit(item: ListApprovalsDataItem, fields: Map<String, JsonElement>): EditFailure? =
         try {
-            val result = desk.api.editApprovalPayload(item.id, EditApprovalPayloadRequest(fields))
+            val result = desk.api.editApprovalPayload(item.id, EditApprovalPayloadRequest(fields, payloadHash = item.payloadHash))
             val expected = item.currentPayload + fields
             val othersChanged = (expected.keys + result.currentPayload.keys).any { k -> k !in fields && expected[k] != result.currentPayload[k] }
             if (othersChanged) desk.seen.noteShown(item.id, item.payloadHash) else desk.seen.edited(item.id, result.payloadHash)
@@ -209,7 +215,24 @@ class ApprovalsModel(private val desk: AgentDesk, private val scope: CoroutineSc
         } catch (e: CancellationException) {
             throw e
         } catch (e: ApiError) {
-            decideErrorSay(e)
+            if ((e as? ApiError.Http)?.let { it.status == 409 && it.code == "payload_changed" } == true) {
+                refresh()
+                EditFailure(Say.Res(R.string.native_agent_editChanged), changed = true)
+            } else {
+                EditFailure(decideErrorSay(e))
+            }
+        }
+
+    /** The server's current version of one approval (the Edit screen's reload); the list follows it. */
+    suspend fun reread(id: String): ListApprovalsDataItem? =
+        try {
+            desk.api.getApproval(id).also { fresh ->
+                _state.update { s -> s.copy(approvals = s.approvals?.map { if (it.id == id) fresh else it }) }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: ApiError) {
+            null
         }
 
     /** One approval (an inline card, a pushed link): the list's copy, else the server's. */

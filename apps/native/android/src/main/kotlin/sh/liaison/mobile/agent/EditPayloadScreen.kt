@@ -79,19 +79,24 @@ internal object PayloadFields {
 
 /**
  * Edit a request's editable fields (web useEditableDraft), as a pushed screen with Cancel
- * and Save; Save posts the edited payload and the card then binds to the new version.
+ * and Save; Save posts the edited payload, bound to the version [item] the screen opened,
+ * and the card then binds to the new version. When the request changed since, nothing is
+ * saved: the screen says so and offers Reload ([onReload] reads the current version, which
+ * the screen then shows, the fields reset to it).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditPayloadScreen(
     item: ListApprovalsDataItem,
-    onSave: suspend (Map<String, JsonElement>) -> Say?,
+    onSave: suspend (Map<String, JsonElement>) -> EditFailure?,
+    onReload: suspend () -> Boolean,
     onClose: () -> Unit,
 ) {
     val texts = remember(item.id, item.payloadHash) {
         mutableStateMapOf<String, String>().apply { item.editableFields.forEach { put(it.field, PayloadFields.initial(it, item.currentPayload[it.field])) } }
     }
-    var error by remember { mutableStateOf<Say?>(null) }
+    var error by remember(item.id, item.payloadHash) { mutableStateOf<EditFailure?>(null) }
+    var reloading by remember { mutableStateOf(false) }
     var invalid by remember { mutableStateOf<Set<String>>(emptySet()) }
     var saving by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -108,7 +113,7 @@ fun EditPayloadScreen(
                 },
                 actions = {
                     TextButton(
-                        enabled = !saving,
+                        enabled = !saving && !reloading,
                         onClick = {
                             val parsed = item.editableFields.associate { f -> f.field to PayloadFields.parse(f, texts[f.field].orEmpty()) }
                             invalid = parsed.filterValues { it == null }.keys
@@ -138,7 +143,22 @@ fun EditPayloadScreen(
         ) {
             Text(stringResource(R.string.native_agent_editTitle), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
             Text(approvalTitle(item), style = MaterialTheme.typography.titleMedium)
-            error?.let { Text(it.text(), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag(AgentTags.EDIT_ERROR)) }
+            error?.let { failure ->
+                Text(failure.say.text(), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag(AgentTags.EDIT_ERROR))
+                if (failure.changed) {
+                    TextButton(
+                        enabled = !reloading,
+                        onClick = {
+                            reloading = true
+                            scope.launch {
+                                if (!onReload()) error = EditFailure(Say.Res(R.string.kernel_approvalsUi_err_offline), changed = true)
+                                reloading = false
+                            }
+                        },
+                        modifier = Modifier.heightIn(min = 48.dp).testTag(AgentTags.EDIT_RELOAD),
+                    ) { Text(stringResource(R.string.native_agent_editReload)) }
+                }
+            }
             for (f in item.editableFields) {
                 val tag = AgentTags.editField(f.field)
                 val bad = f.field in invalid

@@ -50,7 +50,12 @@ fun NavGraphBuilder.agentGraph(navController: NavHostController, desk: AgentDesk
         var item by remember(id) { mutableStateOf<ListApprovalsDataItem?>(null) }
         LaunchedEffect(id) { item = desk.approvals.load(id) }
         val loaded = item ?: return@composable
-        EditPayloadScreen(loaded, onSave = { fields -> desk.approvals.saveEdit(loaded, fields) }, onClose = { navController.popBackStack() })
+        EditPayloadScreen(
+            loaded,
+            onSave = { fields -> desk.approvals.saveEdit(loaded, fields) },
+            onReload = { desk.approvals.reread(id)?.also { item = it } != null },
+            onClose = { navController.popBackStack() },
+        )
     }
 }
 

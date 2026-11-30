@@ -14,6 +14,9 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.graphics.Color
@@ -207,6 +210,36 @@ class ApprovalsUiTest {
         mono += 2_000
         compose.mainClock.advanceTimeBy(400)
         compose.onNodeWithText("Approving in 6s").assertExists()
+    }
+
+    @Test
+    fun anEditOfAChangedRequestSaysSoAndReloadShowsTheCurrentVersion() {
+        var item by androidx.compose.runtime.mutableStateOf(AgentFixtures.approval("ap1"))
+        var saves = 0
+        compose.setContent {
+            LiaisonTheme(dynamicColor = false) {
+                EditPayloadScreen(
+                    item,
+                    onSave = {
+                        saves += 1
+                        EditFailure(Say.Res(sh.liaison.mobile.R.string.native_agent_editChanged), changed = true)
+                    },
+                    onReload = {
+                        item = AgentFixtures.approval("ap1", hash = "h-new", body = "Someone else's words.")
+                        true
+                    },
+                    onClose = {},
+                )
+            }
+        }
+        compose.onNodeWithTag(AgentTags.editField("body")).performTextReplacement("My words.")
+        compose.onNodeWithTag(AgentTags.EDIT_SAVE).performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag(AgentTags.EDIT_RELOAD).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("This request changed since you opened it. Nothing was saved. Reload it to see the current version, then edit again.").assertExists()
+        compose.onNodeWithTag(AgentTags.EDIT_RELOAD).performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag(AgentTags.EDIT_RELOAD).fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithText("Someone else's words.").assertExists()
+        assertEquals(1, saves)
     }
 
     @Test

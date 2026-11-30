@@ -281,7 +281,18 @@
     "numberedStep": "{{n}}. {{title}}",
     "approvalsLoadFailed": "Approvals could not be loaded. Check your connection and try again.",
     "approvalsStale": "Could not refresh. This is the last list loaded.",
-    "reviewBeforeSend": "Part of this report is hidden here. Open the full report to check everything it sends, then send it."
+    "reviewBeforeSend": "Part of this report is hidden here. Open the full report to check everything it sends, then send it.",
+    "secretBusy": "This card is being saved right now, maybe from another device. Wait a moment, then look again.",
+    "secretSettled": "This request is no longer waiting. Nothing you typed was saved.",
+    "secretNoPermission": "You cannot save this secret. It is for someone else.",
+    "secretGone": "This request is no longer available.",
+    "secretRefused": "The value was refused. Nothing was saved: check it and try again.",
+    "secretHostNotAllowed": "This server address is private or reserved, so Liaison does not connect to it. Nothing was saved: use the provider's public server name.",
+    "secretUnreachable": "The provider could not be reached. Nothing was saved: try again in a moment.",
+    "secretOffline": "Couldn't reach the server. Nothing was saved: try again.",
+    "secretTakeoverUnnamed": "This replaces a member's personal account. They are told, and their own connection is disconnected.",
+    "editChanged": "This request changed since you opened it. Nothing was saved. Reload it to see the current version, then edit again.",
+    "editReload": "Reload"
   },
   "chat": {
     "actionFailed": "That did not go through. Nothing changed.",

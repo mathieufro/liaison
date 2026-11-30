@@ -131,7 +131,7 @@ class AgentScreenshotTest(private val variant: KitVariant) {
 
     @Test
     fun editPayload() = shot("editPayload", AgentTags.EDIT_SCREEN, scroll = false) {
-        EditPayloadScreen(AgentFixtures.approval("ap1"), onSave = { null }, onClose = {})
+        EditPayloadScreen(AgentFixtures.approval("ap1"), onSave = { null }, onReload = { true }, onClose = {})
     }
 
     @Test
