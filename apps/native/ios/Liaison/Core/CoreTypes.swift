@@ -67,15 +67,6 @@ struct AttentionRow: Identifiable, Equatable, Sendable {
     let link: String?
 }
 
-/// One conversation on Threads.
-struct ThreadRow: Identifiable, Equatable, Sendable {
-    let id: String
-    let title: String
-    let preview: String?
-    let lastActivity: Date?
-    let isAgent: Bool
-}
-
 /// What a list screen shows: rows and whether they came from the device's cache.
 struct Rows<Row: Sendable & Equatable>: Equatable, Sendable {
     let rows: [Row]
@@ -90,6 +81,8 @@ protocol ServerClient: AnyObject {
     var hasSession: Bool { get }
     /// Called when the session ends on its own (refresh refused, reuse revoked).
     var onSessionEnded: (() -> Void)? { get set }
+    /// Conversations: threads, messages, reactions, files and their realtime events.
+    var chat: ChatClient { get }
 
     /// Asks the server whether it is a Liaison this app can use (the public client policy).
     func checkServer() async throws(CoreFailure)

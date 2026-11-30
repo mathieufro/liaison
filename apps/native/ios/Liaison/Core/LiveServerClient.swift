@@ -11,6 +11,8 @@ final class LiveServerClient: ServerClient {
     let connection: ServerConnection
     private let realtime: RealtimeHost
     private let push: PushRegistrar
+    private let liveChat: LiveChatClient
+    var chat: ChatClient { liveChat }
     private var authWatch: Task<Void, Never>?
 
     init(
@@ -24,6 +26,7 @@ final class LiveServerClient: ServerClient {
             connection = ServerConnection(origin: origin, client: client, store: store, logger: logger)
         }
         realtime = RealtimeHost(connection: connection)
+        liveChat = LiveChatClient(connection: connection)
         push = PushRegistrar(
             api: connection.api, store: store, platform: .ios,
             environment: pushEnvironment == .sandbox ? PushEnvironment.sandbox : PushEnvironment.production)
@@ -40,12 +43,17 @@ final class LiveServerClient: ServerClient {
     /// The core signs a server out by itself (refresh refused, reuse revoked): tell the app.
     private func watchSession() {
         let states = connection.auth.state
+        let server = connection.origin.origin
         authWatch = Task { [weak self] in
             var wasSignedIn = false
             for await state in states {
                 let signedIn: Bool
                 if case .signedIn = onEnum(of: state) { signedIn = true } else { signedIn = false }
-                if wasSignedIn && !signedIn { self?.onSessionEnded?() }
+                if wasSignedIn && !signedIn {
+                    // The session's downloaded attachments go with it (as its cache rows do).
+                    AttachmentFiles.wipe(server: server)
+                    self?.onSessionEnded?()
+                }
                 wasSignedIn = signedIn
             }
         }
@@ -145,23 +153,11 @@ final class LiveServerClient: ServerClient {
     }
 
     func cachedThreads() -> Rows<ThreadRow>? {
-        guard let scope, let cache = connection.cache else { return nil }
-        let cached = cache.threads(scope: scope)
-        guard cached.fetchedAtMillis != nil else { return nil }
-        let items = (cached.value as? [ListThreadsDataItem]) ?? []
-        return Rows(rows: items.map(Self.threadRow), fromCache: true)
+        liveChat.cachedThreadRows().map { Rows(rows: $0, fromCache: true) }
     }
 
     func fetchThreads() async throws(CoreFailure) -> Rows<ThreadRow> {
-        do {
-            let page = try await connection.api.listThreads(
-                limit: KotlinInt(int: 50), cursor: nil, archived: nil, traceId: TraceId.shared.next())
-            let items = (page.data as? [ListThreadsDataItem]) ?? []
-            if let scope, let cache = connection.cache { cache.putThreads(scope: scope, threads: items) }
-            return Rows(rows: items.map(Self.threadRow), fromCache: false)
-        } catch {
-            throw CoreFailure.from(error)
-        }
+        Rows(rows: try await liveChat.fetchThreads(archived: false), fromCache: false)
     }
 
     func registerPush(token: String, multiServer: Bool) async throws(CoreFailure) -> ReceiptStore.Credential {
@@ -174,7 +170,9 @@ final class LiveServerClient: ServerClient {
     }
 
     func signOut() async {
+        liveChat.detach()
         realtime.close()
+        AttachmentFiles.wipe(server: connection.origin.origin)
         try? await connection.signIn.logout(deviceId: nil, traceId: TraceId.shared.next())
         // S18: a signed-out device gets no push, even when the revoke did not land.
         await unregisterPushAfterSignOut()
@@ -191,10 +189,13 @@ final class LiveServerClient: ServerClient {
 
     func openRealtime() {
         guard hasSession, scope != nil else { return }
-        _ = try? realtime.open()
+        liveChat.attach(try? realtime.open())
     }
 
-    func closeRealtime() { realtime.close() }
+    func closeRealtime() {
+        liveChat.detach()
+        realtime.close()
+    }
 
     var isRealtimeOpen: Bool { realtime.isOpen }
 
@@ -224,15 +225,6 @@ final class LiveServerClient: ServerClient {
         return AttentionRow(
             id: item.id, summary: item.summary, app: item.app, kind: item.kind,
             occurredAt: ISO8601.parse(item.occurredAt), urgency: item.urgency, link: link)
-    }
-
-    private static func threadRow(_ item: ListThreadsDataItem) -> ThreadRow {
-        let title = item.title?.isEmpty == false ? item.title! : item.handle
-        let last = item.lastMessage
-        return ThreadRow(
-            id: item.id, title: title, preview: last?.content,
-            lastActivity: ISO8601.parse(last?.createdAt ?? item.createdAt),
-            isAgent: last?.authorType == "agent")
     }
 }
 

@@ -40,8 +40,8 @@ final class AppModelTests: XCTestCase {
 
     func testSignedInLaunchShowsTabsWithCachedRowsThenFresh() async {
         let client = store.signedIn("acme.example.com")
-        client.cachedThreadRows = Rows(rows: [ThreadRow(id: "t1", title: "Cached", preview: nil, lastActivity: nil, isAgent: false)], fromCache: true)
-        client.threadsResult = .success(Rows(rows: [ThreadRow(id: "t2", title: "Fresh", preview: nil, lastActivity: nil, isAgent: false)], fromCache: false))
+        client.cachedThreadRows = Rows(rows: [ThreadRow(id: "t1", title: "Cached")], fromCache: true)
+        client.threadsResult = .success(Rows(rows: [ThreadRow(id: "t2", title: "Fresh")], fromCache: false))
         model.start()
         XCTAssertEqual(model.phase, .signedIn)
         XCTAssertEqual(model.threads.rows.map(\.id), ["t1"], "cached rows show at once")

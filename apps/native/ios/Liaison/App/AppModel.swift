@@ -59,6 +59,12 @@ final class AppModel {
     var deletionCleanup: Task<Void, Never>?
     private(set) var attention = ListState<AttentionRow>()
     private(set) var threads = ListState<ThreadRow>()
+    /// A calm note about a chat action that did not go through (rolled back).
+    var chatToast: ToastMessage?
+    private var chatEvents: Task<Void, Never>?
+    private var threadsReload: Task<Void, Never>?
+    /// How long a burst of socket events waits before the list reloads once.
+    var threadsReloadDebounce: Duration = .milliseconds(400)
 
     /// How long the socket stays open once the app is in the background.
     var backgroundCloseDelay: Duration = .seconds(30)
@@ -153,6 +159,7 @@ final class AppModel {
         homeSettled = false
         push.cancelOffer()
         phase = .signedIn
+        listenToChat(client)
         Task { await refreshAll() }
     }
 
@@ -229,6 +236,8 @@ final class AppModel {
     }
 
     func leaveToSignIn() {
+        chatEvents?.cancel()
+        chatEvents = nil
         client?.closeRealtime()
         push.cancelOffer()
         profile = nil
@@ -411,6 +420,135 @@ final class AppModel {
         case .session(let id): return .init(origin: origin, id: id)
         default: return nil
         }
+    }
+
+    // ---- chats -----------------------------------------------------------------------
+
+    /// The socket's chat events keep the Chats list current (counts, previews, order).
+    private func listenToChat(_ client: ServerClient) {
+        chatEvents?.cancel()
+        let stream = client.chat.events()
+        chatEvents = Task { [weak self] in
+            for await event in stream {
+                guard !Task.isCancelled else { return }
+                self?.chatEvent(event)
+            }
+        }
+    }
+
+    private func chatEvent(_ event: ChatEvent) {
+        switch event {
+        case .messageCreated, .messageDeleted, .threadChanged, .resync:
+            scheduleThreadsReload()
+        case .readState(let threadId, let unreadCount):
+            // Read here or on another device: the row's count is the server's now.
+            if let i = threads.rows.firstIndex(where: { $0.id == threadId }) { threads.rows[i].unreadCount = unreadCount }
+        case .connection(let connected):
+            if connected { scheduleThreadsReload() }
+        default:
+            break
+        }
+    }
+
+    private func scheduleThreadsReload() {
+        threadsReload?.cancel()
+        let delay = threadsReloadDebounce
+        threadsReload = Task { [weak self] in
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled else { return }
+            await self?.refreshThreads()
+        }
+    }
+
+    /// Conversations where the user was mentioned and has not read it (the "@" on a row).
+    var mentionedThreadIds: Set<String> {
+        Set(attention.rows.filter { $0.kind == "mention" }.compactMap { row in
+            row.link.flatMap { link in
+                link.hasPrefix("liaison://thread/") ? String(link.dropFirst("liaison://thread/".count).prefix { $0 != "/" && $0 != "?" }) : nil
+            }
+        })
+    }
+
+    /// The signed-in user's id: the session's own (known before the profile loads), else
+    /// the profile's.
+    var meId: String { client?.chat.userId ?? profile?.id ?? "" }
+
+    /// The model of a conversation screen (or of its replies under `rootId`).
+    func makeThreadModel(threadId: String, rootId: String?) -> ThreadModel? {
+        guard let client else { return nil }
+        let made = ThreadModel(threadId: threadId, rootId: rootId, me: meId, chat: client.chat)
+        made.onRead = { [weak self] id in self?.noteThreadRead(id) }
+        return made
+    }
+
+    /// The conversation was read on this device: its count goes at once.
+    func noteThreadRead(_ id: String) {
+        guard let i = threads.rows.firstIndex(where: { $0.id == id }) else { return }
+        threads.rows[i].unreadCount = 0
+    }
+
+    /// Swipe "Read".
+    func markThreadRead(_ id: String) async {
+        guard let client, let i = threads.rows.firstIndex(where: { $0.id == id }) else { return }
+        let before = threads.rows[i].unreadCount
+        threads.rows[i].unreadCount = 0
+        do {
+            _ = try await client.chat.markRead(threadId: id, lastMessageId: nil)
+        } catch {
+            if let j = threads.rows.firstIndex(where: { $0.id == id }) { threads.rows[j].unreadCount = before }
+            chatToast = ToastMessage(text: String(localized: "native.chat.actionFailed"), systemImage: "exclamationmark.circle")
+        }
+    }
+
+    /// Pin, mute or archive a conversation: the row changes at once and rolls back (with a
+    /// calm toast) when the server refuses.
+    func setThreadState(_ id: String, pinned: Bool? = nil, muted: Bool? = nil, archived: Bool? = nil) async -> Bool {
+        guard let client else { return false }
+        let before = threads.rows
+        if let i = threads.rows.firstIndex(where: { $0.id == id }) {
+            if let pinned { threads.rows[i].isPinnedByUser = pinned }
+            if let muted { threads.rows[i].isMuted = muted }
+            if archived == true { threads.rows.remove(at: i) }
+        }
+        do {
+            try await client.chat.setState(threadId: id, pinned: pinned, muted: muted, archived: archived)
+            if archived == false { await refreshThreads() }
+            return true
+        } catch {
+            threads.rows = before
+            chatToast = ToastMessage(text: String(localized: "native.chat.actionFailed"), systemImage: "exclamationmark.circle")
+            return false
+        }
+    }
+
+    /// Leaves a conversation: it goes from the list and its screen closes.
+    func leaveThread(_ id: String) async -> Bool {
+        guard let client, !meId.isEmpty else { return false }
+        let me = meId
+        do {
+            try await client.chat.leave(threadId: id, userId: me)
+            threads.rows.removeAll { $0.id == id }
+            paths[.threads] = path(for: .threads).filter { if case .thread(id, _, _) = $0 { false } else { true } }
+            return true
+        } catch {
+            chatToast = ToastMessage(text: String(localized: "native.chat.actionFailed"), systemImage: "exclamationmark.circle")
+            return false
+        }
+    }
+
+    /// Opens a conversation on the Threads tab (after creating or finding it).
+    func openThread(_ id: String, replacing current: AppDestination? = nil) {
+        selectedTab = .threads
+        var path = path(for: .threads)
+        if let current, let i = path.lastIndex(of: current) { path.remove(at: i) }
+        path.append(.thread(id: id, replyRootId: nil, focusMessageId: nil))
+        paths[.threads] = path
+        scheduleThreadsReload()
+    }
+
+    /// Pushes a screen on a tab's stack.
+    func push(_ destination: AppDestination, on tab: AppTab) {
+        paths[tab] = path(for: tab) + [destination]
     }
 
     /// The binding a tab's NavigationStack drives.

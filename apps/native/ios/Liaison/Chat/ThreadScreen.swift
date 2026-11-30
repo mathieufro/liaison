@@ -1,0 +1,563 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+import QuickLook
+import SwiftUI
+
+/// A conversation destination: builds its model once per thread (or reply root) and
+/// shows the conversation, or its replies screen when the link names a root.
+struct ThreadDestination: View {
+    let app: AppModel
+    let threadId: String
+    let replyRootId: String?
+    @State private var model: ThreadModel?
+
+    var body: some View {
+        Group {
+            if let model {
+                ThreadScreen(app: app, model: model)
+            } else {
+                ProgressView().accessibilityIdentifier("thread-loading")
+            }
+        }
+        .task(id: "\(threadId)|\(replyRootId ?? "")") {
+            guard let made = app.makeThreadModel(threadId: threadId, rootId: replyRootId) else { return }
+            model = made
+            await made.start()
+        }
+        .onDisappear { model?.stop() }
+    }
+}
+
+/// The conversation (or replies) screen: messages oldest at the top in a lazily built list
+/// with stable ids, day separators, the composer on glass above the keyboard, and the
+/// message actions, reactions and thread actions as native sheets and menus.
+struct ThreadScreen: View {
+    let app: AppModel
+    @Bindable var model: ThreadModel
+    @State private var position = ScrollPosition(edge: .bottom)
+    /// The list has been put at its newest message once (paging back waits for it: a lazy
+    /// list still refining its row heights can otherwise open off its end, or at the top
+    /// where "loading older" pages the whole history in).
+    @State private var positioned = false
+    /// The newest row has been laid out on screen.
+    @State private var newestShown = false
+    @State private var actionsFor: ChatMessage?
+    @State private var reactionsFor: ChatMessage?
+    @State private var pickerFor: ChatMessage?
+    @State private var confirmDelete: ChatMessage?
+    @State private var editing: ChatMessage?
+    @State private var confirmLeave = false
+    @State private var showAbout = false
+    @State private var previewURL: URL?
+    @FocusState private var composerFocused: Bool
+
+    private var isReplies: Bool { model.rootId != nil }
+
+    var body: some View {
+        messageList
+            .overlay { placeholder }
+            .overlay(alignment: .bottom) { newActivityPill }
+            .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
+            .navigationTitle(isReplies ? Text("kernel.replyThreads.title") : Text(verbatim: model.title))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { toolbar }
+            .toast($model.toast)
+            .sheet(item: $actionsFor) { message in
+                MessageActionsSheet(
+                    message: message, canEdit: model.canEdit(message), canDelete: model.canDelete(message), inReplies: isReplies,
+                    onReact: { emoji in Task { await model.toggleReaction(emoji, on: message) } },
+                    onMoreReactions: { pickerFor = message },
+                    onReply: { openReplies(message) },
+                    onQuote: { model.quote(message); composerFocused = true },
+                    onCopy: { UIPasteboard.general.string = ChatText.plain(message.content ?? "") },
+                    onEdit: { beginEdit(message) },
+                    onDelete: { confirmDelete = message })
+            }
+            .sheet(item: $reactionsFor) { message in
+                ReactionsCard(
+                    message: current(message), me: model.me,
+                    onRemove: { emoji in Task { await model.toggleReaction(emoji, on: current(message)) } },
+                    onAdd: { pickerFor = message })
+            }
+            .sheet(item: $pickerFor) { message in
+                EmojiPickerSheet { emoji in Task { await model.toggleReaction(emoji, on: current(message)) } }
+            }
+            .sheet(isPresented: $showAbout) { aboutSheet }
+            .alert("kernel.messageDeleteConfirmTitle", isPresented: deleteBinding, presenting: confirmDelete) { message in
+                Button("kernel.common.cancel", role: .cancel) {}
+                    .accessibilityIdentifier("delete-cancel")
+                Button("kernel.common.delete", role: .destructive) { Task { await model.delete(message) } }
+                    .accessibilityIdentifier("delete-confirm")
+            } message: { _ in
+                Text("kernel.messageDeleteConfirmBody")
+            }
+            .alert("kernel.leaveThisThread", isPresented: $confirmLeave) {
+                Button("kernel.common.cancel", role: .cancel) {}
+                Button("kernel.threadsUi.leave", role: .destructive) { Task { _ = await app.leaveThread(model.threadId) } }
+                    .accessibilityIdentifier("leave-confirm")
+            }
+            .quickLookPreview($previewURL)
+            .onAppear { model.appeared() }
+            .onDisappear { model.visible = false }
+    }
+
+    private var deleteBinding: Binding<Bool> {
+        Binding(get: { confirmDelete != nil }, set: { if !$0 { confirmDelete = nil } })
+    }
+
+    /// The message as it is now (a sheet opened on an older copy).
+    private func current(_ message: ChatMessage) -> ChatMessage {
+        model.messages.first { $0.id == message.id } ?? (model.root?.id == message.id ? model.root! : message)
+    }
+
+    // ---- list --------------------------------------------------------------------------
+
+    private var messageList: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                if let root = model.root {
+                    row(root, grouped: false, showsReplies: false)
+                    Divider().padding(.vertical, 8).accessibilityHidden(true)
+                }
+                if model.hasOlder {
+                    HStack(spacing: 8) {
+                        ProgressView()
+                        Text("kernel.threadsUi.loadingOlderMessages").font(.footnote).foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .id("older")
+                    .accessibilityIdentifier("loading-older")
+                    .onAppear { if positioned { loadOlder() } }
+                }
+                ForEach(model.timeline) { item in
+                    switch item {
+                    case .day(let day): DaySeparator(day: day).id(item.id)
+                    case .message(let message, let grouped):
+                        row(message, grouped: grouped, showsReplies: !isReplies).id(item.id)
+                            .onAppear { if item.id == model.timeline.last?.id { newestShown = true } }
+                    }
+                }
+                Color.clear.frame(height: 4).id("bottom")
+            }
+            .scrollTargetLayout()
+        }
+        .scrollPosition($position)
+        .defaultScrollAnchor(.bottom)
+        .scrollDismissesKeyboard(.interactively)
+        .onScrollGeometryChange(for: ScrollGeometry.self) { $0 } action: { old, new in
+            func atBottom(_ g: ScrollGeometry) -> Bool {
+                g.contentOffset.y + g.containerSize.height >= g.contentSize.height - 80
+            }
+            // Before the first positioning the list is left alone: following the content
+            // height while the lazy rows still measure themselves loops the offset past
+            // the end (a blank screen). After it, content that changed height under a
+            // reader at the bottom (an image loaded, a message arrived, the composer grew,
+            // the lazy list refined its estimates) keeps them at the bottom.
+            if positioned, atBottom(old), new.contentSize.height != old.contentSize.height || new.containerSize.height != old.containerSize.height {
+                position.scrollTo(edge: .bottom)
+                model.atBottom = true
+            } else if atBottom(new) != model.atBottom {
+                model.atBottom = atBottom(new)
+            }
+        }
+        .task(id: model.loaded) { await positionAtNewest() }
+        .onChange(of: model.messages.last?.id) { _, _ in
+            if model.atBottom { withAnimation(.snappy) { position.scrollTo(edge: .bottom) } }
+        }
+        .refreshable { await model.reload() }
+        // On the list itself: an identifier on the screen would replace those of the
+        // overlays and the composer beneath it.
+        .accessibilityIdentifier(isReplies ? "replies-screen" : "thread-screen")
+        .hitchProbe()
+    }
+
+    private func row(_ message: ChatMessage, grouped: Bool, showsReplies: Bool) -> some View {
+        MessageRow(
+            message: message, grouped: grouped, showsReplies: showsReplies,
+            quoteVisible: message.quote.map(model.quoteVisible) ?? true, chat: model.chatClient,
+            onActions: { if !message.isDeleted && !message.pending { actionsFor = message } },
+            onReactions: { reactionsFor = message },
+            onReplies: { openReplies(message) },
+            onOpenFile: { previewURL = $0 })
+    }
+
+    private func positionAtNewest() async {
+        guard model.loaded, !positioned else { return }
+        guard model.timeline.last != nil else {
+            positioned = true
+            return
+        }
+        // Until the newest row is on screen (bounded): the rows measure themselves as
+        // they appear, and each pass lands closer to the real end.
+        for _ in 0..<20 {
+            position.scrollTo(edge: .bottom)
+            try? await Task.sleep(for: .milliseconds(150))
+            if newestShown { break }
+        }
+        position.scrollTo(edge: .bottom)
+        model.atBottom = true
+        positioned = true
+    }
+
+    private func loadOlder() {
+        let anchor = model.messages.first?.id
+        Task {
+            await model.loadOlder()
+            if let anchor { position.scrollTo(id: anchor, anchor: .top) }
+        }
+    }
+
+    @ViewBuilder
+    private var placeholder: some View {
+        if model.messages.isEmpty && model.root == nil {
+            if !model.loaded {
+                ProgressView().accessibilityIdentifier("thread-loading")
+            } else if model.failure != nil {
+                ErrorState(title: "native.shell.loadFailed", id: "thread-error") { Task { await model.reload() } }
+            } else if !isReplies {
+                EmptyState(title: "kernel.threadsUi.noMessagesYetStartTheConversation", systemImage: "bubble.left", id: "thread-empty")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var newActivityPill: some View {
+        if model.newActivityBelow {
+            Button {
+                model.jumpedToBottom()
+                withAnimation(.snappy) { position.scrollTo(edge: .bottom) }
+            } label: {
+                Label("kernel.threadsUi.newActivityBelow", systemImage: "arrow.down")
+                    .font(.subheadline.weight(.medium))
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+            }
+            .buttonStyle(.glass)
+            .padding(.bottom, 8)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+            .accessibilityIdentifier("new-activity-below")
+        }
+    }
+
+    // ---- composer ----------------------------------------------------------------------
+
+    private var bottomBar: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if let line = model.typingLine {
+                Text(verbatim: line)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 20)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("typing-indicator")
+            }
+            if !model.connected {
+                Label("kernel.reconnecting", systemImage: "arrow.triangle.2.circlepath")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 20)
+                    .accessibilityIdentifier("reconnecting")
+            }
+            if model.composer.sendQueued {
+                Text("kernel.filesUi.sendQueuedUntilUploaded")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 20)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let quoted = model.pendingQuote, editing == nil { quoteBar(quoted) }
+            ChatComposer(
+                composer: model.composer, placeholder: isReplies ? "kernel.replyThreads.replyPlaceholder" : "kernel.writeAMessage",
+                editing: editing,
+                onSend: { Task { await model.send() } },
+                onSaveEdit: saveEdit,
+                onCancelEdit: cancelEdit,
+                focus: $composerFocused)
+        }
+    }
+
+    /// "Quoting Amina" with the excerpt and a remove control, above the composer.
+    private func quoteBar(_ quoted: ChatMessage) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: String(format: String(localized: "kernel.replyThreads.quoting"), DisplayName.of(quoted.authorName)))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(LiaisonColor.accent)
+                Text(verbatim: ChatText.plain(quoted.content ?? ""))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Button { model.removeQuote() } label: {
+                Image(systemName: "xmark.circle.fill").font(.title3).foregroundStyle(.secondary)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("kernel.replyThreads.removeQuote"))
+            .accessibilityIdentifier("composer.quote.remove")
+        }
+        .padding(10)
+        .background(Color(uiColor: .secondarySystemFill), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .padding(.horizontal, 12)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("composer.quote")
+    }
+
+    @State private var draftBeforeEdit = ""
+
+    private func beginEdit(_ message: ChatMessage) {
+        draftBeforeEdit = model.composer.text
+        editing = message
+        model.composer.text = message.content ?? ""
+        composerFocused = true
+    }
+
+    private func saveEdit() {
+        guard let message = editing else { return }
+        let text = model.composer.text
+        Task {
+            if await model.edit(message, to: text) {
+                editing = nil
+                model.composer.text = draftBeforeEdit
+            }
+        }
+    }
+
+    private func cancelEdit() {
+        editing = nil
+        model.composer.text = draftBeforeEdit
+    }
+
+    private func openReplies(_ message: ChatMessage) {
+        guard !isReplies else { return }
+        app.push(.thread(id: model.threadId, replyRootId: message.id, focusMessageId: nil), on: app.selectedTab)
+    }
+
+    // ---- header and thread actions -----------------------------------------------------
+
+    @ToolbarContentBuilder
+    private var toolbar: some ToolbarContent {
+        if !isReplies {
+            ToolbarItem(placement: .principal) {
+                VStack(spacing: 0) {
+                    Text(verbatim: model.title)
+                        .font(.headline)
+                        .lineLimit(1)
+                        .accessibilityIdentifier("thread-title")
+                    if let subtitle = subtitle {
+                        Text(verbatim: subtitle)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .accessibilityIdentifier("thread-subtitle")
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+            ToolbarItem(placement: .topBarTrailing) { threadMenu }
+        }
+    }
+
+    private var subtitle: String? {
+        if model.agentWorking { return String(localized: "native.chat.agentWorking") }
+        let online = model.onlineCount
+        return online > 0 ? String(format: String(localized: "native.chat.onlineCount"), String(online)) : nil
+    }
+
+    private var listRow: ThreadRow? { app.threads.rows.first { $0.id == model.threadId } }
+
+    private var threadMenu: some View {
+        let pinned = listRow?.isPinnedByUser ?? model.detail?.isPinnedByUser ?? false
+        let muted = listRow?.isMuted ?? model.detail?.isMuted ?? false
+        let id = model.threadId
+        return Menu {
+            Button { Task { _ = await app.setThreadState(id, pinned: !pinned) } } label: {
+                Label(pinned ? "kernel.threadsUi.unpin" : "kernel.threadsUi.pin", systemImage: pinned ? "pin.slash" : "pin")
+            }
+            .accessibilityIdentifier("thread-action-pin")
+            Button { Task { _ = await app.setThreadState(id, muted: !muted) } } label: {
+                Label(muted ? "kernel.threadsUi.unmute" : "kernel.threadsUi.mute", systemImage: muted ? "bell" : "bell.slash")
+            }
+            .accessibilityIdentifier("thread-action-mute")
+            Button {
+                Task {
+                    if await app.setThreadState(id, archived: true) { app.setPath(Array(app.path(for: app.selectedTab).dropLast()), for: app.selectedTab) }
+                }
+            } label: {
+                Label("kernel.threadsUi.archiveThread", systemImage: "archivebox")
+            }
+            .accessibilityIdentifier("thread-action-archive")
+            if model.isChannel {
+                Button { showAbout = true } label: { Label("kernel.common.description", systemImage: "info.circle") }
+                    .accessibilityIdentifier("thread-action-about")
+            }
+            Divider()
+            Button(role: .destructive) { confirmLeave = true } label: {
+                Label("kernel.threadsUi.leaveThread", systemImage: "rectangle.portrait.and.arrow.right")
+            }
+            .accessibilityIdentifier("thread-action-leave")
+        } label: {
+            Image(systemName: "ellipsis.circle")
+        }
+        .accessibilityLabel(Text("kernel.threadActions"))
+        .accessibilityIdentifier("thread-actions")
+    }
+
+    private var aboutSheet: some View {
+        NavigationStack {
+            List {
+                if let topic = model.detail?.topic, !topic.isEmpty {
+                    Section("kernel.threadTopic") { Text(verbatim: topic) }
+                }
+                Section("kernel.common.description") {
+                    if let text = model.detail?.description, !text.isEmpty {
+                        Text(verbatim: text)
+                    } else {
+                        Text("native.chat.noDescription").foregroundStyle(.secondary)
+                    }
+                }
+                Section("kernel.members") {
+                    ForEach(model.detail?.participants ?? []) { person in
+                        Label { Text(verbatim: DisplayName.of(person.name)) } icon: {
+                            Avatar(name: DisplayName.of(person.name), isAgent: person.isAgent, baseSize: 28)
+                        }
+                    }
+                }
+            }
+            .navigationTitle(Text(verbatim: model.title))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("kernel.done") { showAbout = false }
+                }
+            }
+        }
+        .accessibilityIdentifier("thread-about")
+    }
+}
+
+/// The message actions: the favourite reactions and the full picker, then Reply in thread,
+/// Quote, Copy text, Edit (own messages) and Delete (own, or any for a thread admin).
+struct MessageActionsSheet: View {
+    let message: ChatMessage
+    let canEdit: Bool
+    let canDelete: Bool
+    let inReplies: Bool
+    let onReact: (String) -> Void
+    let onMoreReactions: () -> Void
+    let onReply: () -> Void
+    let onQuote: () -> Void
+    let onCopy: () -> Void
+    let onEdit: () -> Void
+    let onDelete: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(EmojiCatalog.favourites, id: \.self) { emoji in
+                                Button { act { onReact(emoji) } } label: {
+                                    Text(verbatim: emoji).font(.title2).frame(minWidth: 44, minHeight: 44)
+                                }
+                                .buttonStyle(.glass)
+                                .buttonBorderShape(.circle)
+                                .accessibilityIdentifier("react-\(emoji)")
+                            }
+                            Button { act(onMoreReactions) } label: {
+                                Image(systemName: "face.smiling").font(.title3).frame(minWidth: 44, minHeight: 44)
+                            }
+                            .buttonStyle(.glass)
+                            .buttonBorderShape(.circle)
+                            .accessibilityLabel(Text("kernel.addReaction"))
+                            .accessibilityIdentifier("react-more")
+                        }
+                        .padding(.vertical, 4)
+                    }
+                }
+                Section {
+                    if !inReplies {
+                        actionRow("kernel.replyThreads.replyInThread", "arrowshape.turn.up.left", "action-reply", onReply)
+                    }
+                    actionRow("kernel.replyThreads.quote", "text.quote", "action-quote", onQuote)
+                    actionRow("kernel.threadsUi.copyText", "doc.on.doc", "action-copy", onCopy)
+                    if canEdit { actionRow("kernel.common.edit", "pencil", "action-edit", onEdit) }
+                    if canDelete {
+                        Button(role: .destructive) { act(onDelete) } label: { Label("kernel.common.delete", systemImage: "trash") }
+                            .accessibilityIdentifier("action-delete")
+                    }
+                }
+            }
+            .navigationTitle("native.chat.messageActions")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+        .presentationDetents([.medium, .large])
+        .accessibilityIdentifier("message-actions")
+    }
+
+    private func actionRow(_ title: LocalizedStringKey, _ symbol: String, _ id: String, _ action: @escaping () -> Void) -> some View {
+        Button { act(action) } label: { Label(title, systemImage: symbol) }
+            .accessibilityIdentifier(id)
+    }
+
+    /// Closes the sheet first, then acts (a follow-up sheet or alert can then show).
+    private func act(_ action: @escaping () -> Void) {
+        dismiss()
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(350))
+            action()
+        }
+    }
+}
+
+/// Who reacted with what; the user's own reactions can be removed, and one added.
+struct ReactionsCard: View {
+    let message: ChatMessage
+    let me: String
+    let onRemove: (String) -> Void
+    let onAdd: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                ForEach(message.reactions) { reaction in
+                    Section {
+                        ForEach(reaction.users) { user in
+                            HStack {
+                                Text(verbatim: DisplayName.of(user.name))
+                                Spacer(minLength: 8)
+                                if user.id == me {
+                                    Button("kernel.common.remove") {
+                                        onRemove(reaction.emoji)
+                                        dismiss()
+                                    }
+                                    .accessibilityIdentifier("reaction-remove-\(reaction.emoji)")
+                                }
+                            }
+                        }
+                    } header: {
+                        Text(verbatim: [reaction.emoji, String(reaction.count)].joined(separator: "  "))
+                            .font(.title3)
+                    }
+                }
+                Section {
+                    Button {
+                        dismiss()
+                        Task { @MainActor in
+                            try? await Task.sleep(for: .milliseconds(350))
+                            onAdd()
+                        }
+                    } label: { Label("kernel.addReaction", systemImage: "face.smiling") }
+                        .accessibilityIdentifier("reaction-add")
+                }
+            }
+            .navigationTitle("kernel.threadsUi.reactionsTitle")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+        .presentationDetents([.medium, .large])
+        .accessibilityIdentifier("reactions-card")
+    }
+}

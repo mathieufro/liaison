@@ -22,6 +22,9 @@ enum AppDestination: Hashable, Sendable {
     case search
     case help
     case appView(path: String)
+    /// Chats' own pushed screens (no core link points at them).
+    case newConversation(channel: Bool)
+    case archivedThreads
 
     /// A tab's own root screen: opening it selects the tab instead of pushing.
     var rootTab: AppTab? {

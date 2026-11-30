@@ -1087,7 +1087,9 @@
       "source": "apps/native/contract/routes.json:161",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveChatClient.deleteFile",
+        "testId": "composer.attachments"
       },
       "android": {
         "status": "implemented",
@@ -1115,7 +1117,9 @@
       "source": "apps/native/contract/routes.json:301",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveChatClient.delete",
+        "testId": "action-delete"
       },
       "android": {
         "status": "implemented",
@@ -1129,7 +1133,9 @@
       "source": "apps/native/contract/routes.json:311",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveChatClient.react",
+        "testId": "reactions-card"
       },
       "android": {
         "status": "implemented",
@@ -1143,7 +1149,9 @@
       "source": "apps/native/contract/routes.json:331",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveChatClient.leave",
+        "testId": "thread-action-leave"
       },
       "android": {
         "status": "implemented",
@@ -1356,7 +1364,9 @@
       "source": "apps/native/contract/routes.json:156",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveChatClient.downloadURL",
+        "testId": "attachment-row"
       },
       "android": {
         "status": "implemented",
@@ -1420,7 +1430,9 @@
       "source": "apps/native/contract/routes.json:346",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveChatClient.searchMentions",
+        "testId": "mention-picker"
       },
       "android": {
         "status": "implemented",
@@ -1434,7 +1446,9 @@
       "source": "apps/native/contract/routes.json:351",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveChatClient.members",
+        "testId": "new-conversation-to"
       },
       "android": {
         "status": "planned"
@@ -1530,7 +1544,9 @@
       "source": "apps/native/contract/routes.json:66",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveChatClient.fetchThreads",
+        "testId": "threads-list"
       },
       "android": {
         "status": "implemented",
@@ -1545,7 +1561,9 @@
       "source": "apps/native/contract/routes.json:76",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveChatClient.fetchThread",
+        "testId": "thread-title"
       },
       "android": {
         "status": "implemented",
@@ -1560,7 +1578,9 @@
       "source": "apps/native/contract/routes.json:81",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveChatClient.fetchMessages",
+        "testId": "thread-screen"
       },
       "android": {
         "status": "implemented",
@@ -1575,7 +1595,9 @@
       "source": "apps/native/contract/routes.json:316",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveChatClient.fetchReplies",
+        "testId": "replies-screen"
       },
       "android": {
         "status": "implemented",
@@ -1638,7 +1660,9 @@
       "source": "apps/native/contract/routes.json:296",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveChatClient.edit",
+        "testId": "action-edit"
       },
       "android": {
         "status": "implemented",
@@ -1652,7 +1676,9 @@
       "source": "apps/native/contract/routes.json:336",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveChatClient.markRead",
+        "testId": "thread-screen"
       },
       "android": {
         "status": "implemented",
@@ -1666,7 +1692,9 @@
       "source": "apps/native/contract/routes.json:341",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveChatClient.setState",
+        "testId": "thread-actions"
       },
       "android": {
         "status": "implemented",
@@ -2050,7 +2078,9 @@
       "source": "apps/native/contract/routes.json:141",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveChatClient.confirmUpload",
+        "testId": "composer.attachments"
       },
       "android": {
         "status": "implemented",
@@ -2065,7 +2095,9 @@
       "source": "apps/native/contract/routes.json:146",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveChatClient.createUploadSession",
+        "testId": "composer.attach"
       },
       "android": {
         "status": "implemented",
@@ -2080,7 +2112,9 @@
       "source": "apps/native/contract/routes.json:136",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveChatClient.requestUpload",
+        "testId": "composer.attach"
       },
       "android": {
         "status": "implemented",
@@ -2209,7 +2243,9 @@
       "source": "apps/native/contract/routes.json:286",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveChatClient.createConversation",
+        "testId": "new-conversation-start"
       },
       "android": {
         "status": "implemented",
@@ -2235,7 +2271,9 @@
       "source": "apps/native/contract/routes.json:86",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveChatClient.send",
+        "testId": "composer.send"
       },
       "android": {
         "status": "implemented",
@@ -2250,7 +2288,9 @@
       "source": "apps/native/contract/routes.json:306",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveChatClient.react",
+        "testId": "react-more"
       },
       "android": {
         "status": "implemented",
@@ -2264,7 +2304,9 @@
       "source": "apps/native/contract/routes.json:321",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveChatClient.markRepliesRead",
+        "testId": "replies-screen"
       },
       "android": {
         "status": "implemented",
@@ -2290,7 +2332,9 @@
       "source": "apps/native/contract/routes.json:71",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveChatClient.agentConversation",
+        "testId": "new-conversation-start"
       },
       "android": {
         "status": "implemented",
@@ -3991,7 +4035,9 @@
       "source": "apps/web/src/framework/bootstrap.ts:505",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ChatsScreen",
+        "testId": "threads-list"
       },
       "android": {
         "status": "implemented",
@@ -4026,7 +4072,8 @@
           "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
           "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
         ]
-      }
+      },
+      "note": "iOS T3.1: \"Browse channels\" (joining a discoverable channel) needs a native route listing discoverable channels; the folded channels expand in place until it exists."
     },
     {
       "id": "tab:kernel:client_action",
@@ -4203,7 +4250,9 @@
       "source": "apps/web/src/framework/bootstrap.ts:379",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ThreadScreen",
+        "testId": "thread-screen"
       },
       "android": {
         "status": "implemented",
@@ -4246,7 +4295,8 @@
           "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
           "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
         ]
-      }
+      },
+      "note": "iOS T3.1: channel Description is read-only (topic, description, members); \"Set topic\" waits for a native route that edits a thread's topic."
     },
     {
       "id": "tab:kernel:work",

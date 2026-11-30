@@ -10,6 +10,8 @@ final class FakeServerClient: ServerClient {
     var hasSession = false
     var onSessionEnded: (() -> Void)?
     private(set) var isRealtimeOpen = false
+    let fakeChat = FakeChatClient()
+    var chat: ChatClient { fakeChat }
 
     var checkResult: CoreFailure?
     var codeResult: Result<SignInStep, CoreFailure> = .success(.session)
@@ -24,7 +26,10 @@ final class FakeServerClient: ServerClient {
     private(set) var signedOut = false
     var online = true
 
-    init(address: ServerAddress) { self.address = address }
+    init(address: ServerAddress) {
+        self.address = address
+        fakeChat.userId = "u1"
+    }
 
     func checkServer() async throws(CoreFailure) {
         calls.append("checkServer")

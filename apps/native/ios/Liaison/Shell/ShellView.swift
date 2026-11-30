@@ -17,8 +17,8 @@ struct ShellView: View {
             }
             .accessibilityIdentifier("tab-home")
             Tab("kernel.threads", systemImage: "bubble.left.and.bubble.right", value: AppTab.threads) {
-                listDetail(.threads, placeholder: "native.shell.splitThreadsTitle", systemImage: "bubble.left.and.bubble.right") { selection in
-                    ThreadsScreen(model: model, selection: selection)
+                listDetail(.threads, placeholder: "kernel.chatsList.pickTitle", systemImage: "bubble.left.and.bubble.right") { selection in
+                    ChatsScreen(model: model, selection: selection)
                 }
             }
             .accessibilityIdentifier("tab-threads")
@@ -103,8 +103,8 @@ struct ShellView: View {
     }
 }
 
-/// A pushed screen for a destination. Thread, approval and entity screens arrive with
-/// P3-P5; until then a destination says calmly where it opens.
+/// A pushed screen for a destination. Approval and entity screens arrive with P3-P5;
+/// until then such a destination says calmly where it opens.
 struct DestinationScreen: View {
     let model: AppModel
     let destination: AppDestination
@@ -112,7 +112,12 @@ struct DestinationScreen: View {
     var body: some View {
         switch destination {
         case .home: HomeScreen(model: model)
-        case .threadsList: ThreadsScreen(model: model)
+        case .threadsList: ChatsScreen(model: model)
+        case .thread(let id, let replyRootId, _):
+            ThreadDestination(app: model, threadId: id, replyRootId: replyRootId)
+                .id("\(id)|\(replyRootId ?? "")")
+        case .newConversation(let channel): NewConversationScreen(app: model, isChannel: channel)
+        case .archivedThreads: ArchivedThreadsScreen(app: model)
         case .work: WorkScreen()
         case .search: SearchScreen()
         default:
@@ -210,47 +215,6 @@ struct HomeScreen: View {
         case "mention": "at"
         default: row.app == "kernel" ? "bell" : "square.stack"
         }
-    }
-}
-
-/// Threads: the conversations list (cached first, then fresh).
-struct ThreadsScreen: View {
-    let model: AppModel
-    /// The split view's selection on iPad (a row's link selects it); nil on iPhone.
-    var selection: Binding<AppDestination?>?
-
-    var body: some View {
-        let state = model.threads
-        SelectableList(selection: selection) {
-            ForEach(state.rows) { row in
-                NavigationLink(value: AppDestination.thread(id: row.id, replyRootId: nil, focusMessageId: nil)) {
-                    ListRow(id: "thread-\(row.id)", title: row.title, subtitle: row.preview) {
-                        Avatar(name: row.title, isAgent: row.isAgent, baseSize: 40)
-                    } accessory: {
-                        if let date = row.lastActivity {
-                            Text(date, format: .relative(presentation: .numeric, unitsStyle: .narrow))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
-            }
-        }
-        .listStyle(.plain)
-        .overlay {
-            if state.rows.isEmpty {
-                if !state.loaded {
-                    ProgressView().accessibilityIdentifier("threads-loading")
-                } else if let failure = state.failure, failure != .offline {
-                    ErrorState(title: "native.shell.loadFailed", id: "threads-error") { Task { await model.refreshThreads() } }
-                } else {
-                    EmptyState(title: "native.shell.threadsEmptyTitle", systemImage: "bubble.left.and.bubble.right", message: "native.shell.threadsEmpty", id: "threads-empty")
-                }
-            }
-        }
-        .refreshable { await model.refreshThreads() }
-        .navigationTitle("kernel.threads")
-        .accessibilityIdentifier("threads-list")
     }
 }
 

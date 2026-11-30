@@ -65,7 +65,11 @@ final class StubServerClient: ServerClient {
     var hasSession = false
     var onSessionEnded: (() -> Void)?
     private(set) var isRealtimeOpen = false
-    var offline = false
+    var offline = false {
+        didSet { stubChat.offline = offline }
+    }
+    private let stubChat = StubChatClient()
+    var chat: ChatClient { stubChat }
 
     init(address: ServerAddress) { self.address = address }
 
@@ -118,11 +122,11 @@ final class StubServerClient: ServerClient {
         return Rows(rows: StubFixtures.attention, fromCache: false)
     }
 
-    func cachedThreads() -> Rows<ThreadRow>? { offline ? Rows(rows: StubFixtures.threads, fromCache: true) : nil }
+    func cachedThreads() -> Rows<ThreadRow>? { offline ? Rows(rows: stubChat.threadRows(), fromCache: true) : nil }
 
     func fetchThreads() async throws(CoreFailure) -> Rows<ThreadRow> {
         if offline { throw .offline }
-        return Rows(rows: StubFixtures.threads, fromCache: false)
+        return Rows(rows: stubChat.threadRows(), fromCache: false)
     }
 
     func registerPush(token: String, multiServer: Bool) async throws(CoreFailure) -> ReceiptStore.Credential {
@@ -168,13 +172,6 @@ enum StubFixtures {
         AttentionRow(id: "a2", summary: "Lucas mentioned you in Studio monitors restock", app: "kernel", kind: "mention", occurredAt: ago(26), urgency: 0.7, link: "liaison://thread/t2"),
         AttentionRow(id: "a3", summary: "Ticket 1042: firmware update stuck at 80 %", app: "tickets", kind: "assigned", occurredAt: ago(95), urgency: 0.5, link: "liaison://attention/tickets/ticket/1042"),
         AttentionRow(id: "a4", summary: "Margot shared the Q4 launch checklist", app: "projects", kind: "shared", occurredAt: ago(240), urgency: 0.3, link: "liaison://attention/projects/task/77"),
-    ]
-
-    static let threads = [
-        ThreadRow(id: "t1", title: "Elodie's agent", preview: "The supplier confirmed delivery for Thursday.", lastActivity: ago(3), isAgent: true),
-        ThreadRow(id: "t2", title: "Studio monitors restock", preview: "Lucas: can you check the warehouse count?", lastActivity: ago(26), isAgent: false),
-        ThreadRow(id: "t3", title: "Amina Cherif", preview: "Thanks, I'll send it tonight.", lastActivity: ago(80), isAgent: false),
-        ThreadRow(id: "t4", title: "Q4 launch", preview: "Margot: the checklist is up to date.", lastActivity: ago(300), isAgent: false),
     ]
 }
 
