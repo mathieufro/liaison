@@ -6,6 +6,10 @@ rootProject.name = "liaison-native"
 pluginManagement {
     repositories {
         google()
+        // Google's mirror of Maven Central first: CI runners get 429 Too Many Requests from
+        // repo.maven.apache.org on large artifacts (the Robolectric native runtime). Same
+        // artifacts; anything it lacks falls through to Maven Central below.
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
         mavenCentral()
         gradlePluginPortal()
     }
@@ -15,6 +19,10 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
+        // Google's mirror of Maven Central first: CI runners get 429 Too Many Requests from
+        // repo.maven.apache.org on large artifacts (the Robolectric native runtime). Same
+        // artifacts; anything it lacks falls through to Maven Central below.
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
         mavenCentral()
         // The LiveKit Android SDK's one JitPack dependency (its audio routing
         // library, for :calls). Exclusive: nothing else may resolve from JitPack.
