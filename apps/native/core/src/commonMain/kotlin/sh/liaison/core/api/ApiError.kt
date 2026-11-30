@@ -12,6 +12,11 @@ sealed class ApiError(message: String, val traceId: String?, cause: Throwable? =
         val code: String?,
         val serverMessage: String,
         traceId: String?,
+        /**
+         * 409 `SOLE_MEMBER` of the account deletion: when deleting the workspace takes
+         * effect on this server (`error.workspaceDeletion`); null when the server sent none.
+         */
+        val workspaceDeletion: WorkspaceDeletionTiming? = null,
     ) : ApiError("HTTP $status${code?.let { " $it" } ?: ""}: $serverMessage", traceId) {
         /** 5xx: the server is failing; show the cached view with the offline indicator. */
         val isServerError: Boolean get() = status >= 500
@@ -25,7 +30,12 @@ sealed class ApiError(message: String, val traceId: String?, cause: Throwable? =
     ) : ApiError("Client update required (minimum ${minimum ?: "unknown"})", traceId)
 
     /** 429 with a wait longer than the core retries by itself. */
-    class RateLimited(val retryAfterSeconds: Long?, traceId: String?) :
+    class RateLimited(
+        val retryAfterSeconds: Long?,
+        traceId: String?,
+        /** The refusal's `error.code` (`STEP_UP_CODES_EXHAUSTED`: the day's wrong-code ceiling). */
+        val code: String? = null,
+    ) :
         ApiError("Rate limited${retryAfterSeconds?.let { ", retry after $it s" } ?: ""}", traceId)
 
     /** No answer: offline, DNS, TLS, timeout. */
@@ -39,4 +49,16 @@ sealed class ApiError(message: String, val traceId: String?, cause: Throwable? =
 
     /** A success body the contract models could not decode. */
     class Decode(message: String, traceId: String?, cause: Throwable?) : ApiError(message, traceId, cause)
+}
+
+/**
+ * When deleting a workspace takes effect on a server, as that server states it (never
+ * guessed from the host name): the account deletion's SOLE_MEMBER refusal carries it.
+ */
+sealed interface WorkspaceDeletionTiming {
+    /** Closed now, deleted with its data [afterDays] days later (Liaison Cloud). */
+    data class Deferred(val afterDays: Int) : WorkspaceDeletionTiming
+
+    /** Deleted at once (a self-hosted server). */
+    data object Immediate : WorkspaceDeletionTiming
 }

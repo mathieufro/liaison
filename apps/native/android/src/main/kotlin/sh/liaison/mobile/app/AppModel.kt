@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.mobile.app
 
+import sh.liaison.core.auth.AccountDeletion
+import sh.liaison.mobile.you.AccountDeletionModel
+import sh.liaison.mobile.you.CoreAccountDeleter
+import sh.liaison.mobile.you.DeletionNotice
+import sh.liaison.mobile.you.ServerEntry
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CoroutineScope
@@ -81,6 +86,17 @@ class AppModel(
     private val scope: CoroutineScope = scopeOverride ?: viewModelScope
     private val connections = mutableMapOf<ServerOrigin, ServerConnection>()
     private val watched = mutableSetOf<ServerOrigin>()
+    /** A delete went out without an answer: if this server's session now ends, the account is gone. */
+    private var pendingDeletionCheck: ServerOrigin? = null
+    /** The deletion flow on screen: one per visit ([newDeletion]'s flowId), the same across a rotation. */
+    private var deletionFlow: Pair<String, AccountDeletionModel>? = null
+
+    /**
+     * Servers this device was signed in to and is not any more (sign-out, account deletion,
+     * a session the server ended), for You > Servers. The registry itself holds signed-in
+     * servers only: a push for a server outside it is dropped unseen (P2A-9).
+     */
+    private val signedOut = SignedOutServers(env.secureStore, env.allowEmulatorHost)
 
     private val _state = MutableStateFlow(AppUiState(appLockEnabled = env.appLock.enabled.value, locked = env.appLock.enabled.value))
     private val _workspace = MutableStateFlow<WorkspaceModel?>(null)
@@ -172,6 +188,7 @@ class AppModel(
     override fun connection(server: ServerOrigin): ServerConnection = connections.getOrPut(server) { env.connectionFor(server) }
 
     override suspend fun signedIn(server: ServerOrigin) {
+        signedOut.remove(server)
         env.registry.add(server)
         enterWorkspace(server)
         push.registerAll()
@@ -293,6 +310,12 @@ class AppModel(
     private fun sessionEnded(server: ServerOrigin) {
         val ws = _workspace.value
         if (ws?.server == server) ws.forget()
+        // A delete whose answer was lost, then this: the account is gone, and the notice says so.
+        if (pendingDeletionCheck == server) {
+            pendingDeletionCheck = null
+            _deletionNotice.value = DeletionNotice(server.host, AccountDeletion.AccountDeleted)
+        }
+        signedOut.add(server)
         env.registry.remove(server)
         env.attachments?.clearServer(server.origin)
         forgetNotices(server)
@@ -321,6 +344,7 @@ class AppModel(
             ws.connection.signIn.logout(push.deviceId(ws.server))
             // Off this device before any network step can stall (offline sign-out, P2A-9):
             // from here a push for this server is dropped unseen and its notices are gone.
+            signedOut.add(ws.server)
             env.registry.remove(ws.server)
             env.attachments?.clearServer(ws.server.origin)
             forgetNotices(ws.server)
@@ -344,6 +368,98 @@ class AppModel(
     fun holdsSession(server: String): Boolean {
         val origin = ServerOrigin.parse(server, env.allowEmulatorHost) ?: return false
         return env.registry.contains(origin)
+    }
+
+    // ---- You: servers and account deletion (T2.9) --------------------------------------------
+
+    private val _deletionNotice = MutableStateFlow<DeletionNotice?>(null)
+
+    /** The account was deleted (S15): shown over sign-in until dismissed. */
+    val deletionNotice: StateFlow<DeletionNotice?> = _deletionNotice.asStateFlow()
+
+    fun dismissDeletionNotice() {
+        _deletionNotice.value = null
+    }
+
+    /** Every server this device knows, signed in or not, the current one marked (You > Servers, charter ui:servers). */
+    fun serverEntries(): List<ServerEntry> {
+        val current = _workspace.value?.server
+        val signedIn = signedInServers()
+        return signedIn.map { ServerEntry(it.origin, it.host, it == current) } +
+            signedOut.servers().filter { it !in signedIn }.map { ServerEntry(it.origin, it.host, current = false, signedIn = false) }
+    }
+
+    /** You > Servers: a signed-in server shows its tabs at once; a signed-out one opens its sign-in (back returns). */
+    fun switchServer(origin: String) {
+        val server = ServerOrigin.parse(origin, env.allowEmulatorHost) ?: return
+        if (server == _workspace.value?.server) return
+        if (!connection(server).auth.isSignedIn) {
+            enterOnboarding()
+            _signIn.value?.startAt(server)
+            return
+        }
+        env.registry.setCurrent(server)
+        enterWorkspace(server)
+    }
+
+    /** You > Servers > Add: the sign-in, with system back returning to the tabs ([returnFromSignIn]). */
+    fun addServer() = enterOnboarding()
+
+    /** Back from a sign-in started from the tabs: the current server's tabs again. */
+    fun returnFromSignIn(): Boolean {
+        if (_state.value.phase != AppPhase.Onboarding) return false
+        val server = env.registry.current()?.takeIf { connection(it).auth.isSignedIn } ?: signedInServers().firstOrNull() ?: return false
+        env.registry.setCurrent(server)
+        enterWorkspace(server)
+        return true
+    }
+
+    /**
+     * The deletion flow of the screen visit [flowId] for the current server (You > Security >
+     * Delete my account): the one already running for that visit, else a new one, put back
+     * where [saved] says after a process death.
+     */
+    fun newDeletion(flowId: String, saved: List<String> = emptyList()): AccountDeletionModel? {
+        val ws = _workspace.value ?: return null
+        val server = ws.server
+        deletionFlow?.let { (id, model) -> if (id == flowId && model.host == server.host) return model }
+        val model = AccountDeletionModel(
+            host = server.host,
+            email = ws.profile.value?.email.orEmpty(),
+            deleter = CoreAccountDeleter(ws.connection.signIn),
+            scope = scope,
+            isOffline = { _state.value.offline },
+            onDeleted = { accountDeleted(server, it) },
+            onUnconfirmed = { checkUnconfirmedDeletion(server) },
+        )
+        if (saved.isNotEmpty()) model.restore(saved)
+        deletionFlow = flowId to model
+        return model
+    }
+
+    /** The delete's answer was lost: a fresh read tells whether the session still exists. */
+    private fun checkUnconfirmedDeletion(server: ServerOrigin) {
+        val ws = _workspace.value?.takeIf { it.server == server } ?: return
+        pendingDeletionCheck = server
+        ws.refreshHome()
+    }
+
+    /** The account is gone (S15): the core already forgot the session; leave like a sign-out. */
+    internal fun accountDeleted(server: ServerOrigin, outcome: AccountDeletion) {
+        pendingDeletionCheck = null
+        deletionFlow = null
+        _deletionNotice.value = DeletionNotice(server.host, outcome)
+        stopRealtime()
+        signedOut.add(server)
+        env.registry.remove(server)
+        forgetNotices(server)
+        // The server erased the account's push rows; this ends the local record.
+        scope.launch { push.afterSignOut(server) }
+        val ws = _workspace.value
+        if (ws?.server == server) {
+            ws.forget()
+            leaveServer()
+        }
     }
 
     /** "This server needs an update": back to the sign-in to pick another server. */

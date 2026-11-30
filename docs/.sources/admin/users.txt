@@ -97,8 +97,10 @@ An invitation follows the org's language, then the inviter's -> apps/api/src/mod
 Connect links and client portal mails use it -> apps/api/src/modules/apps/connections/connect-links.ts:435 ; apps/api/src/modules/portal/auth-service.ts:161
 Shipped languages are English and French -> packages/shared/src/i18n/locales/_generated.ts:1
 A hosted workspace starts with its creation language as default and owner's -> apps/api/src/modules/cloud/create-org.ts:138 ; apps/api/src/modules/cloud/create-org.ts:150
-The last admin is refused only while other active members remain, naming both ways out -> apps/api/src/modules/auth/account-delete.ts:149 ; apps/api/src/modules/auth/account-delete.ts:150
-The sole active member who is admin deletes the workspace with the account, same code -> apps/api/src/modules/auth/routes.ts:855 ; apps/api/src/modules/auth/account-delete.ts:160
-Liaison Cloud: org.close_now to the control plane, answered with the deletion date -> apps/api/src/modules/auth/account-delete.ts:212 ; apps/api/src/modules/auth/account-delete.ts:221 ; apps/api/src/modules/auth/account-delete.ts:237
-Self-hosted: the org's deletion path starts at once -> apps/api/src/modules/auth/account-delete.ts:292
-The operator org is deleted this way only when it is the last org -> apps/api/src/modules/auth/account-delete.ts:269
+The last admin is refused only while other active members remain, naming both ways out -> apps/api/src/modules/auth/account-delete.ts:174 ; apps/api/src/modules/auth/account-delete.ts:175
+The sole active member who is admin deletes the workspace with the account, same code -> apps/api/src/modules/auth/routes.ts:855 ; apps/api/src/modules/auth/account-delete.ts:186
+Liaison Cloud: org.close_now to the control plane, answered with the deletion date -> apps/api/src/modules/auth/account-delete.ts:238 ; apps/api/src/modules/auth/account-delete.ts:247 ; apps/api/src/modules/auth/account-delete.ts:263
+Self-hosted: the org's deletion path starts at once -> apps/api/src/modules/auth/account-delete.ts:318
+The operator org is deleted this way only when it is the last org -> apps/api/src/modules/auth/account-delete.ts:295
+The refusal of a sole member says when the workspace deletion takes effect on this server (workspaceDeletion: deferred with the days, or immediate) -> apps/api/src/modules/auth/account-delete.ts:108 ; apps/api/src/modules/auth/account-delete.ts:175 ; apps/api/src/lib/native-contract.ts:255
+The day's wrong-code ceiling answers 429 STEP_UP_CODES_EXHAUSTED; a code voided by wrong tries answers 422 STEP_UP_CODE_VOIDED -> apps/api/src/modules/auth/step-up.ts:205 ; apps/api/src/modules/auth/step-up.ts:227

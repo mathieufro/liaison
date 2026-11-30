@@ -177,6 +177,50 @@
   "lock": {
     "promptTitle": "Unlock Liaison"
   },
+  "account": {
+    "deleteRow": "Delete my account",
+    "deleteHint": "Erase your account in this workspace. This cannot be undone.",
+    "offline": "You are offline. Connect to the internet to delete your account.",
+    "unavailable": "Account deletion is not available here right now. Go back and open it again.",
+    "checkDeleted": "The connection dropped before the server answered, so your account may already be deleted. Liaison is checking: if it is, you are signed out of this server.",
+    "codeSentTo": "We sent a code to {{email}}. Enter it below.",
+    "finalTitle": "Delete your account now?",
+    "finalBody": "Your account on {{host}} is erased at once. This cannot be undone.",
+    "adminsFirst": "If you are the only admin and other members remain, make one of them an admin first.",
+    "workspaceTitle": "Delete this workspace and my account",
+    "workspaceIntro": "You are the only member of this workspace, so it is deleted with your account: every conversation, file, ticket and setting in it.",
+    "workspaceWhenDeferred_one": "This server closes the workspace now: nobody can sign in to it any more. It is deleted with all its data {{count}} day later.",
+    "workspaceWhenDeferred_other": "This server closes the workspace now: nobody can sign in to it any more. It is deleted with all its data {{count}} days later.",
+    "workspaceWhenSelfHosted": "This server deletes the workspace and all its data at once. This cannot be undone.",
+    "workspaceConfirm": "Delete the workspace and my account",
+    "workspaceFinalTitle": "Delete this workspace and your account now?",
+    "lastAdminTitle": "Make another member an admin first",
+    "lastAdminBody": "You are the only admin of this workspace and other members remain, so your account cannot be deleted yet. Make another member an admin in Settings on the web, then delete your account. To close the workspace instead, remove its other members, then delete the workspace with your account here.",
+    "operatorOrg": "This is the server's own workspace, which other workspaces on it depend on. It cannot be deleted from the app.",
+    "busy": "An export or a deletion of this workspace is running. Try again when it has finished.",
+    "closeUnavailable": "The workspace cannot be closed right now, and nothing was changed. Try again in a few minutes.",
+    "tooManyWrongToday": "Too many wrong codes today. Try again tomorrow.",
+    "doneTitle": "Your account is deleted",
+    "doneClosedTitle": "Your workspace is closed",
+    "doneBody": "You are signed out of {{host}} on this device.",
+    "doneWorkspaceClosed": "The workspace is closed. Liaison Cloud deletes it and all its data on {{date}}.",
+    "doneWorkspaceDeleting": "The workspace and all its data are being deleted from the server now."
+  },
+  "servers": {
+    "row": "Servers",
+    "title": "Servers",
+    "current": "Current",
+    "signedIn": "Signed in",
+    "signedOut": "Signed out",
+    "add": "Add a server or workspace",
+    "footer": "Liaison keeps you signed in to each server on this device. Tap one to switch to it."
+  },
+  "about": {
+    "privacy": "Privacy policy",
+    "terms": "Terms",
+    "licences": "Open-source licences",
+    "licencesFooter": "Liaison is built with these open-source components."
+  },
   "conversation": {
     "yesterday": "Yesterday",
     "camera": "Take a photo",

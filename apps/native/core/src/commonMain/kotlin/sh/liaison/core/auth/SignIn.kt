@@ -187,7 +187,10 @@ class SignIn(private val api: LiaisonApi, private val auth: AuthStore) {
      * Deletes the account in this workspace, confirmed by the emailed [stepUpCode]; then
      * forgets this server's session here. A refusal throws [ApiError.Http] and keeps the
      * session: [ApiError.Http.code] `LAST_ADMIN` (other members remain: make one an admin)
-     * or `SOLE_MEMBER` (offer [deleteWorkspaceAndAccount] instead).
+     * or `SOLE_MEMBER` (offer [deleteWorkspaceAndAccount] instead, stating
+     * [ApiError.Http.workspaceDeletion], this server's timing). A wrong code is a 422
+     * (`STEP_UP_CODE_VOIDED`: ask for a new one); the day's wrong-code ceiling is
+     * [ApiError.RateLimited] with code `STEP_UP_CODES_EXHAUSTED`.
      */
     @Throws(ApiError::class, CancellationException::class)
     suspend fun deleteAccount(stepUpCode: String, traceId: String = TraceId.next()): AccountDeletion {

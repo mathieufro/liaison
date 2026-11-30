@@ -907,6 +907,13 @@ export const cellBillingOkReplySchemas = {
   "org.close_now": z.object({ ok: z.literal(true), deleteAfter: z.iso.datetime() }).strict(),
 } as const satisfies Record<CellBillingMessageType, z.ZodType>
 
+/**
+ * Days between a workspace's close (`org.close_now`) and its deletion by Control's
+ * delete timer: the `deleteAfter` a close answers is the close time plus this. The
+ * instance states it to a sole member before they confirm the deletion.
+ */
+export const CLOSED_WORKSPACE_DELETE_AFTER_DAYS = 30
+
 /** The full reply of each type: its ok shape or the uniform error. */
 export const cellBillingReplySchemas = Object.fromEntries(
   CELL_BILLING_MESSAGE_TYPES.map((t) => [

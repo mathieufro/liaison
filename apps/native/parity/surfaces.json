@@ -1767,10 +1767,14 @@
       "source": "apps/native/contract/routes.json:171",
       "phase": "P2",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AccountDeletionModel",
+        "testId": "account-delete-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AccountDeletionModel",
+        "testId": "you.deleteAccount"
       }
     },
     {
@@ -1779,10 +1783,14 @@
       "source": "apps/native/contract/routes.json:176",
       "phase": "P2",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AccountDeletionModel",
+        "testId": "account-delete-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AccountDeletionModel",
+        "testId": "you.deleteAccount"
       }
     },
     {
@@ -1856,10 +1864,14 @@
       "source": "apps/native/contract/routes.json:166",
       "phase": "P2",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AccountDeletionModel",
+        "testId": "account-delete-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AccountDeletionModel",
+        "testId": "you.deleteAccount"
       }
     },
     {
@@ -3716,10 +3728,14 @@
       "source": "apps/web/src/framework/bootstrap.ts:671",
       "phase": "P2",
       "ios": {
-        "status": "planned"
+        "status": "stubbed",
+        "symbol": "NotificationSettingsScreen",
+        "testId": "notifications-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "stubbed",
+        "symbol": "YouSectionScreen",
+        "testId": "you.section"
       },
       "charter": {
         "mustShow": [
@@ -3732,7 +3748,8 @@
         "findings": [
           "The row says on while the system permission is denied"
         ]
-      }
+      },
+      "note": "T2.9: device permission state + system settings link on both; the web's notification groups (grid, digest, work hours, app rules) need routes the native contract does not carry yet -> P5 settings."
     },
     {
       "id": "settings:kernel:org",
@@ -3768,10 +3785,14 @@
       "source": "apps/web/src/framework/bootstrap.ts:650",
       "phase": "P2",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProfileHeader",
+        "testId": "profile-header"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProfileHeader",
+        "testId": "you.profile"
       },
       "charter": {
         "mustShow": [
@@ -3783,7 +3804,8 @@
         "findings": [
           "Profile shows another account's name after an account switch"
         ]
-      }
+      },
+      "note": "T2.9: read-only (header on You); editing the name, picture and preferences stays on the web until the contract carries PATCH /api/users/me and the preference routes (P5 settings)."
     },
     {
       "id": "settings:kernel:roles",
@@ -3803,23 +3825,29 @@
       "source": "apps/web/src/framework/bootstrap.ts:659",
       "phase": "P2",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SecuritySettingsScreen",
+        "testId": "security-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "YouSectionScreen",
+        "testId": "you.section"
       },
       "charter": {
         "mustShow": [
           "App lock (BiometricPrompt BIOMETRIC_STRONG or DEVICE_CREDENTIAL on Android, Face ID on iOS)",
-          "Two-factor state as on the web",
-          "Delete my account (S15, T2.9 follow-up)"
+          "Two-factor state as on the web (turning it on stays on the web)",
+          "Delete my account, reachable in at most 3 taps from You (S15, App Store 5.1.1(v), Play account deletion policy)"
         ],
         "mustNever": [
           "A lock that can be bypassed by backgrounding and returning",
           "Biometric data leaving the device"
         ],
         "findings": [
-          "The lock screen shows workspace content behind it"
+          "The lock screen shows workspace content behind it",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
         ]
       }
     },
@@ -4152,9 +4180,9 @@
       "charter": {
         "mustShow": [
           "You: a profile header (picture or initials, name, email, the server host)",
-          "Settings rows: Notifications, Security, App lock, Language, About, Sign out",
+          "Settings rows: Notifications, Security, App lock, Language, Servers, About, Sign out",
           "Sign out asks once (trivial confirm), ends this server's session (server revoke + local tokens) and returns to sign-in",
-          "About: the app version, the core version and the server address"
+          "About: the app version, the core version, the server address, the privacy policy, the terms and the open-source licences"
         ],
         "mustNever": [
           "A plan, seats, credits, upgrade, billing portal or checkout row or link on iOS (S14)",
@@ -4231,6 +4259,75 @@
       }
     },
     {
+      "id": "ui:about",
+      "kind": "cross-cutting",
+      "source": "apps/native/licences/licences.json:1",
+      "phase": "P2",
+      "ios": {
+        "status": "implemented",
+        "symbol": "AboutScreen",
+        "testId": "about-screen"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "AboutLinks",
+        "testId": "you.about.privacy"
+      },
+      "charter": {
+        "mustShow": [
+          "App version, core version, server address",
+          "Privacy policy and terms (open in the browser)",
+          "Open-source licences: every third-party component the app ships, transitive ones included (guards: Android LicencesTest over releaseRuntimeClasspath, core LicencesGuardTest over the iOS klibs and Swift packages), each opening its licence text"
+        ],
+        "mustNever": [
+          "A purchase or pricing link (S14)"
+        ],
+        "findings": [
+          "A shipped dependency missing from the licences list",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
+      }
+    },
+    {
+      "id": "ui:account-delete",
+      "kind": "cross-cutting",
+      "source": "apps/web/src/modules/settings/DeleteAccountSection.tsx:1",
+      "phase": "P2",
+      "ios": {
+        "status": "implemented",
+        "symbol": "AccountDeletionScreen",
+        "testId": "account-delete-screen"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "AccountDeletionSection",
+        "testId": "you.deleteAccount"
+      },
+      "charter": {
+        "mustShow": [
+          "You > Security > Delete my account: what is deleted (profile, private data, devices, sessions), what stays (shared work, without the name), other workspaces untouched",
+          "Confirmation by an emailed step-up code (POST /api/auth/totp/step-up purpose account_delete), entered in the app; a resend; the demo code when the server answers one",
+          "A last trivial confirm before the delete; then a done screen saying what happened (the account is deleted, or the workspace is closed until its deletion date) and that this device is signed out",
+          "Sole member (409 SOLE_MEMBER): \"Delete this workspace and my account\" with the same code and the timing stated before the tap, as the server states it (`workspaceDeletion`, from its edition, never from the host name): a managed server closes it now and deletes it and its data N days later; a self-hosted one deletes it at once",
+          "After a Cloud workspace close: the deletion date from the server's answer (deleteAfter)",
+          "Last admin with other members (409 LAST_ADMIN): the refusal and the way out (make another member an admin, or remove the members and delete the workspace)"
+        ],
+        "mustNever": [
+          "\"Email us\", a support link, a web page or a form to send instead of deleting in the app (App Store 5.1.1(v))",
+          "A delete without the step-up code, or a code sent without the person asking",
+          "A deletion offered while offline (refused with a clear message, S17)",
+          "Workspace content still on screen after the deletion"
+        ],
+        "findings": [
+          "The timing copy does not match the server kind (Cloud vs self-hosted)",
+          "A refusal shows the raw server code",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
+      }
+    },
+    {
       "id": "ui:agent-draft-card",
       "kind": "cross-cutting",
       "source": "apps/web/src/modules/bug-report/BugReportDraftCard.tsx:1",
@@ -4250,10 +4347,12 @@
       "ios": {
         "status": "implemented",
         "symbol": "LockView",
-        "testId": "app-lock"
+        "testId": "lock.screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LockScreen",
+        "testId": "lock.screen"
       },
       "charter": {
         "mustShow": [
@@ -4467,6 +4566,39 @@
           "A switch to an address that does not parse as a server origin"
         ],
         "findings": [
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
+      }
+    },
+    {
+      "id": "ui:servers",
+      "kind": "cross-cutting",
+      "source": "apps/mobile/src/servers/server-list.ts:1",
+      "phase": "P2",
+      "ios": {
+        "status": "implemented",
+        "symbol": "ServersScreen",
+        "testId": "servers-screen"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "ServersSection",
+        "testId": "you.servers"
+      },
+      "charter": {
+        "mustShow": [
+          "You > Servers: every server this device knows, the current one marked, signed-in or signed-out state (a server signed out, deleted or ended by the server stays listed as signed out, its data gone)",
+          "Tap another signed-in server: switch to it (its tabs, its profile) without a new sign-in; a signed-out one opens its sign-in",
+          "Add a server or workspace: the sign-in flow with a way back"
+        ],
+        "mustNever": [
+          "A switch that keeps the previous server's rows, profile or navigation on screen",
+          "A silent switch from a link (ui:server-switch-confirm)"
+        ],
+        "findings": [
+          "The current server is not marked",
+          "Profile shows another account's name after a switch",
           "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
           "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
         ]

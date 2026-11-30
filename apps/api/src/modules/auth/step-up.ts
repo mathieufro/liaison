@@ -97,6 +97,26 @@ export class StepUpRequiredError extends HTTPException {
   }
 }
 
+/**
+ * Refusal codes of the emailed code a client tells apart (`error.code`): the day's
+ * wrong-code ceiling (429, try again tomorrow) and a code voided by too many wrong
+ * tries (422, ask for a new one). Status and message are unchanged by the code.
+ */
+export const STEP_UP_CODE_REFUSALS = {
+  exhaustedToday: "STEP_UP_CODES_EXHAUSTED",
+  voided: "STEP_UP_CODE_VOIDED",
+} as const
+
+class StepUpCodeRefusal extends HTTPException {
+  constructor(
+    status: 422 | 429,
+    message: string,
+    readonly code: string,
+  ) {
+    super(status, { message })
+  }
+}
+
 /** Purposes a password does not satisfy: the emailed code is the only proof. */
 const CODE_ONLY_PURPOSES: ReadonlySet<StepUpPurpose> = new Set(["account_delete", "mcp_connect"])
 
@@ -177,12 +197,13 @@ export async function assertStepUp(
       )
     ) {
       await redis.del(key, failKey)
-      throw new HTTPException(429, {
-        message:
-          purpose === "mcp_connect"
-            ? "Too many wrong codes today. Try again tomorrow."
-            : "Too many wrong codes today. Try again tomorrow, or confirm with your password.",
-      })
+      throw new StepUpCodeRefusal(
+        429,
+        purpose === "mcp_connect"
+          ? "Too many wrong codes today. Try again tomorrow."
+          : "Too many wrong codes today. Try again tomorrow, or confirm with your password.",
+        STEP_UP_CODE_REFUSALS.exhaustedToday,
+      )
     }
     const storedHash = await redis.get(key)
     const providedHash = hashToken(body.stepUpCode)
@@ -200,9 +221,11 @@ export async function assertStepUp(
         if (wrong === 1) await redis.expire(failKey, 600)
         if (wrong >= STEP_UP_MAX_WRONG_CODES) {
           await redis.del(key, failKey)
-          throw new HTTPException(422, {
-            message: "Too many wrong codes. This code no longer works; ask for a new one.",
-          })
+          throw new StepUpCodeRefusal(
+            422,
+            "Too many wrong codes. This code no longer works; ask for a new one.",
+            STEP_UP_CODE_REFUSALS.voided,
+          )
         }
       }
       throw new HTTPException(422, { message: "Invalid or expired step-up code" })

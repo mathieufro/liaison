@@ -177,6 +177,50 @@
   "lock": {
     "promptTitle": "Déverrouiller Liaison"
   },
+  "account": {
+    "deleteRow": "Supprimer mon compte",
+    "deleteHint": "Effacer votre compte dans cet espace de travail. C'est irréversible.",
+    "offline": "Vous êtes hors ligne. Connectez-vous à Internet pour supprimer votre compte.",
+    "unavailable": "La suppression du compte n'est pas disponible ici pour le moment. Revenez en arrière et rouvrez-la.",
+    "checkDeleted": "La connexion a été coupée avant la réponse du serveur : votre compte est peut-être déjà supprimé. Liaison vérifie : si c'est le cas, vous êtes déconnecté de ce serveur.",
+    "codeSentTo": "Nous avons envoyé un code à {{email}}. Saisissez-le ci-dessous.",
+    "finalTitle": "Supprimer votre compte maintenant ?",
+    "finalBody": "Votre compte sur {{host}} est effacé immédiatement. C'est irréversible.",
+    "adminsFirst": "Si vous êtes le seul administrateur et que d'autres membres restent, nommez d'abord l'un d'eux administrateur.",
+    "workspaceTitle": "Supprimer cet espace de travail et mon compte",
+    "workspaceIntro": "Vous êtes le seul membre de cet espace de travail : il est donc supprimé avec votre compte, avec chaque conversation, fichier, ticket et réglage qu'il contient.",
+    "workspaceWhenDeferred_one": "Ce serveur ferme l'espace de travail maintenant : plus personne ne peut s'y connecter. Il est supprimé avec toutes ses données {{count}} jour plus tard.",
+    "workspaceWhenDeferred_other": "Ce serveur ferme l'espace de travail maintenant : plus personne ne peut s'y connecter. Il est supprimé avec toutes ses données {{count}} jours plus tard.",
+    "workspaceWhenSelfHosted": "Ce serveur supprime l'espace de travail et toutes ses données immédiatement. C'est irréversible.",
+    "workspaceConfirm": "Supprimer l'espace de travail et mon compte",
+    "workspaceFinalTitle": "Supprimer cet espace de travail et votre compte maintenant ?",
+    "lastAdminTitle": "Nommez d'abord un autre administrateur",
+    "lastAdminBody": "Vous êtes le seul administrateur de cet espace de travail et d'autres membres y restent : votre compte ne peut donc pas encore être supprimé. Nommez un autre membre administrateur dans les Réglages sur le web, puis supprimez votre compte. Pour fermer l'espace de travail à la place, retirez ses autres membres, puis supprimez ici l'espace de travail avec votre compte.",
+    "operatorOrg": "C'est l'espace de travail propre au serveur, dont dépendent les autres espaces de travail qu'il héberge. Il ne peut pas être supprimé depuis l'application.",
+    "busy": "Un export ou une suppression de cet espace de travail est en cours. Réessayez quand il sera terminé.",
+    "closeUnavailable": "L'espace de travail ne peut pas être fermé pour le moment, et rien n'a été modifié. Réessayez dans quelques minutes.",
+    "tooManyWrongToday": "Trop de codes erronés aujourd'hui. Réessayez demain.",
+    "doneTitle": "Votre compte est supprimé",
+    "doneClosedTitle": "Votre espace de travail est fermé",
+    "doneBody": "Vous êtes déconnecté de {{host}} sur cet appareil.",
+    "doneWorkspaceClosed": "L'espace de travail est fermé. Liaison Cloud le supprime avec toutes ses données le {{date}}.",
+    "doneWorkspaceDeleting": "L'espace de travail et toutes ses données sont en cours de suppression sur le serveur."
+  },
+  "servers": {
+    "row": "Serveurs",
+    "title": "Serveurs",
+    "current": "Actuel",
+    "signedIn": "Connecté",
+    "signedOut": "Déconnecté",
+    "add": "Ajouter un serveur ou un espace de travail",
+    "footer": "Liaison garde votre connexion à chaque serveur sur cet appareil. Touchez-en un pour y passer."
+  },
+  "about": {
+    "privacy": "Politique de confidentialité",
+    "terms": "Conditions",
+    "licences": "Licences open source",
+    "licencesFooter": "Liaison est construit avec ces composants open source."
+  },
   "conversation": {
     "yesterday": "Hier",
     "camera": "Prendre une photo",

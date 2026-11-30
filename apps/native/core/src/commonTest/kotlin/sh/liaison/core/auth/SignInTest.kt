@@ -10,6 +10,7 @@ import kotlin.test.assertNull
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import sh.liaison.core.api.ApiError
+import sh.liaison.core.api.WorkspaceDeletionTiming
 import sh.liaison.core.api.FakeServer
 import sh.liaison.core.api.error
 import sh.liaison.core.api.json
@@ -228,5 +229,46 @@ class SignInTest {
         val e = assertFailsWith<ApiError.Http> { SignIn(api, api.auth).deleteWorkspaceAndAccount("654321") }
         assertEquals("NOT_SOLE_MEMBER", e.code)
         assertEquals(AuthState.SignedIn, api.auth.state.value)
+    }
+
+    @Test
+    fun theSoleMemberRefusalCarriesTheServersWorkspaceTiming() = runTest {
+        val deferred = FakeServer {
+            error(HttpStatusCode.Conflict, "SOLE_MEMBER", extra = ""","workspaceDeletion":{"timing":"deferred","afterDays":30}""")
+        }
+        val api = deferred.api(this)
+        api.auth.saveSession("A0", "R0")
+        val e = assertFailsWith<ApiError.Http> { SignIn(api, api.auth).deleteAccount("123456") }
+        assertEquals("SOLE_MEMBER", e.code)
+        assertEquals(WorkspaceDeletionTiming.Deferred(30), e.workspaceDeletion)
+
+        val immediate = FakeServer {
+            error(HttpStatusCode.Conflict, "SOLE_MEMBER", extra = ""","workspaceDeletion":{"timing":"immediate"}""")
+        }
+        val api2 = immediate.api(this)
+        api2.auth.saveSession("A0", "R0")
+        val e2 = assertFailsWith<ApiError.Http> { SignIn(api2, api2.auth).deleteAccount("123456") }
+        assertEquals(WorkspaceDeletionTiming.Immediate, e2.workspaceDeletion)
+    }
+
+    @Test
+    fun aTimingThisBuildDoesNotKnowKeepsTheRefusalCode() = runTest {
+        val server = FakeServer {
+            error(HttpStatusCode.Conflict, "SOLE_MEMBER", extra = ""","workspaceDeletion":{"timing":"someday"}""")
+        }
+        val api = server.api(this)
+        api.auth.saveSession("A0", "R0")
+        val e = assertFailsWith<ApiError.Http> { SignIn(api, api.auth).deleteAccount("123456") }
+        assertEquals("SOLE_MEMBER", e.code)
+        assertNull(e.workspaceDeletion)
+    }
+
+    @Test
+    fun theDaysWrongCodeCeilingIsARateLimitWithItsCode() = runTest {
+        val server = FakeServer { error(HttpStatusCode.TooManyRequests, "STEP_UP_CODES_EXHAUSTED", "Too many wrong codes today.") }
+        val api = server.api(this)
+        api.auth.saveSession("A0", "R0")
+        val e = assertFailsWith<ApiError.RateLimited> { SignIn(api, api.auth).deleteAccount("123456") }
+        assertEquals("STEP_UP_CODES_EXHAUSTED", e.code)
     }
 }

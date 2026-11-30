@@ -226,6 +226,7 @@ fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, of
                 onBack = { navController.popBackStack() },
                 onAppLock = actions.onAppLock,
                 onOpenSystemSettings = actions.onOpenSystemSettings,
+                onSection = { navController.navigate(YouSectionRoute(it)) },
             )
         }
     }

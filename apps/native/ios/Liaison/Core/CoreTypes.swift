@@ -25,7 +25,8 @@ enum CoreFailure: Error, Equatable, Sendable {
     case serverUpdateRequired
     /// The session on this server ended.
     case signedOut
-    case rateLimited(retryAfterSeconds: Int?)
+    /// A 429; `code` names it when the server does (`STEP_UP_CODES_EXHAUSTED`: the day's wrong-code ceiling).
+    case rateLimited(retryAfterSeconds: Int?, code: String? = nil)
     /// A 4xx refusal (wrong code, wrong password, bad request).
     case rejected(status: Int, code: String?)
     /// A 5xx answer.
@@ -50,6 +51,8 @@ struct Profile: Equatable, Sendable {
     let email: String
     let orgId: String
     let avatarUrl: String?
+    /// Two-factor sign-in is on (Security shows it; turning it on stays on the web).
+    var totpEnabled = false
 }
 
 /// One attention item on Home.
@@ -112,6 +115,11 @@ protocol ServerClient: AnyObject {
     /// Ends this server's session (server revoke, local tokens cleared whatever it answered),
     /// then stops its pushes to this device with the receipt credential.
     func signOut() async
+    /// S18 after the session is gone on this device (sign-out, account deletion): stops
+    /// this server's pushes to it with the receipt credential, no session needed; offline
+    /// keeps it pending for the retry at launch. Runs BEFORE the app deletes its copy of
+    /// the credential.
+    func unregisterPushAfterSignOut() async
     /// The realtime socket: open when the app is active, closed after it stays in the background.
     func openRealtime()
     func closeRealtime()

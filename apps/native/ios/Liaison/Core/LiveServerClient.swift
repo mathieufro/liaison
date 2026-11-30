@@ -8,7 +8,7 @@ final class LiveServerClient: ServerClient {
     let address: ServerAddress
     var onSessionEnded: (() -> Void)?
 
-    private let connection: ServerConnection
+    let connection: ServerConnection
     private let realtime: RealtimeHost
     private let push: PushRegistrar
     private var authWatch: Task<Void, Never>?
@@ -112,7 +112,7 @@ final class LiveServerClient: ServerClient {
     func loadProfile() async throws(CoreFailure) -> Profile {
         do {
             let p = try await connection.loadProfile(traceId: TraceId.shared.next())
-            return Profile(id: p.id, name: p.name, email: p.email, orgId: p.orgId, avatarUrl: p.avatarUrl)
+            return Profile(id: p.id, name: p.name, email: p.email, orgId: p.orgId, avatarUrl: p.avatarUrl, totpEnabled: p.totpEnabled)
         } catch {
             throw CoreFailure.from(error)
         }
@@ -177,6 +177,10 @@ final class LiveServerClient: ServerClient {
         realtime.close()
         try? await connection.signIn.logout(deviceId: nil, traceId: TraceId.shared.next())
         // S18: a signed-out device gets no push, even when the revoke did not land.
+        await unregisterPushAfterSignOut()
+    }
+
+    func unregisterPushAfterSignOut() async {
         _ = try? await push.unregisterAfterSignOut()
     }
 
@@ -251,7 +255,7 @@ extension CoreFailure {
         case .clientUpdateRequired(let e): return .clientUpdateRequired(minimum: e.minimum)
         case .serverUpdateRequired: return .serverUpdateRequired
         case .signedOut: return .signedOut
-        case .rateLimited(let e): return .rateLimited(retryAfterSeconds: e.retryAfterSeconds.map { Int(truncating: $0) })
+        case .rateLimited(let e): return .rateLimited(retryAfterSeconds: e.retryAfterSeconds.map { Int(truncating: $0) }, code: e.code)
         case .http(let e): return e.isServerError ? .server : .rejected(status: Int(e.status), code: e.code)
         case .decode: return .invalidAnswer
         }

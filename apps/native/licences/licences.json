@@ -1,0 +1,50 @@
+{
+  "$comment": "The open-source components each app ships, shown under About > Open-source licences; `url` opens the licence text. `maven` names the modules a component covers (`group:module`, or a prefix ending in `:` or `.`). The guards: Android LicencesTest (every module of releaseRuntimeClasspath), core LicencesGuardTest (every klib the iOS framework links, every Swift package the iOS app links), both against `buildOnly` and `notShipped` for the version catalog.",
+  "components": [
+    { "name": "Kotlin standard library", "licence": "Apache-2.0", "url": "https://github.com/JetBrains/kotlin/blob/master/license/LICENSE.txt", "platforms": ["ios", "android"], "maven": ["org.jetbrains.kotlin:"] },
+    { "name": "kotlinx.coroutines", "licence": "Apache-2.0", "url": "https://github.com/Kotlin/kotlinx.coroutines/blob/master/LICENSE.txt", "platforms": ["ios", "android"], "maven": ["org.jetbrains.kotlinx:kotlinx-coroutines-"] },
+    { "name": "kotlinx.serialization", "licence": "Apache-2.0", "url": "https://github.com/Kotlin/kotlinx.serialization/blob/master/LICENSE.txt", "platforms": ["ios", "android"], "maven": ["org.jetbrains.kotlinx:kotlinx-serialization-"] },
+    { "name": "kotlinx-io", "licence": "Apache-2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0", "platforms": ["ios", "android"], "maven": ["org.jetbrains.kotlinx:kotlinx-io-"] },
+    { "name": "atomicfu", "licence": "Apache-2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0", "platforms": ["ios"], "maven": ["org.jetbrains.kotlinx:atomicfu"] },
+    { "name": "JetBrains Java Annotations", "licence": "Apache-2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0", "platforms": ["android"], "maven": ["org.jetbrains:annotations"] },
+    { "name": "Ktor", "licence": "Apache-2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0", "platforms": ["ios", "android"], "maven": ["io.ktor:"] },
+    { "name": "SQLDelight", "licence": "Apache-2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0", "platforms": ["ios", "android"], "maven": ["app.cash.sqldelight:"] },
+    { "name": "SQLiter", "licence": "Apache-2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0", "platforms": ["ios"], "maven": ["co.touchlab:sqliter-driver"] },
+    { "name": "Stately", "licence": "Apache-2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0", "platforms": ["ios"], "maven": ["co.touchlab:stately-"] },
+    { "name": "SKIE", "licence": "Apache-2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0", "platforms": ["ios"], "maven": [] },
+    { "name": "OkHttp", "licence": "Apache-2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0", "platforms": ["android"], "maven": ["com.squareup.okhttp3:"] },
+    { "name": "Okio", "licence": "Apache-2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0", "platforms": ["android"], "maven": ["com.squareup.okio:"] },
+    { "name": "Android Jetpack (AndroidX)", "licence": "Apache-2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0", "platforms": ["android"], "maven": ["androidx."] },
+    { "name": "Jetpack Compose and Material 3", "licence": "Apache-2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0", "platforms": ["android"], "maven": ["androidx.compose."] },
+    { "name": "Firebase Cloud Messaging", "licence": "Apache-2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0", "platforms": ["android"], "maven": ["com.google.firebase:", "com.google.android.datatransport:"] },
+    { "name": "Google Play services", "licence": "Android Software Development Kit License", "url": "https://developer.android.com/studio/terms", "platforms": ["android"], "maven": ["com.google.android.gms:"] },
+    { "name": "Play Integrity", "licence": "Play Integrity API Terms of Service", "url": "https://developer.android.com/google/play/integrity/overview#tos", "platforms": ["android"], "maven": ["com.google.android.play:"] },
+    { "name": "Guava ListenableFuture", "licence": "Apache-2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0", "platforms": ["android"], "maven": ["com.google.guava:listenablefuture"] },
+    { "name": "Error Prone annotations", "licence": "Apache-2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0", "platforms": ["android"], "maven": ["com.google.errorprone:error_prone_annotations"] },
+    { "name": "JSpecify", "licence": "Apache-2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0", "platforms": ["android"], "maven": ["org.jspecify:jspecify"] },
+    { "name": "javax.inject", "licence": "Apache-2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0", "platforms": ["android"], "maven": ["javax.inject:javax.inject"] },
+    { "name": "SLF4J API", "licence": "MIT", "url": "https://www.slf4j.org/license.html", "platforms": ["android"], "maven": ["org.slf4j:slf4j-api"] }
+  ],
+  "notShipped": [
+    "io.livekit:",
+    "androidx.core:core-telecom"
+  ],
+  "buildOnly": [
+    "androidx.compose.ui:ui-test-junit4",
+    "androidx.compose.ui:ui-test-manifest",
+    "androidx.compose.ui:ui-tooling",
+    "androidx.navigation:navigation-testing",
+    "androidx.test.ext:junit",
+    "androidx.test:runner",
+    "app.cash.sqldelight:sqlite-driver",
+    "com.squareup.okhttp3:mockwebserver3",
+    "io.github.takahirom.roborazzi:",
+    "io.ktor:ktor-client-mock",
+    "io.ktor:ktor-server-cio",
+    "io.ktor:ktor-server-websockets",
+    "junit:junit",
+    "org.jetbrains.kotlinx:kotlinx-coroutines-test",
+    "org.json:json",
+    "org.robolectric:robolectric"
+  ]
+}

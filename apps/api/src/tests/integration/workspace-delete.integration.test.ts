@@ -3,6 +3,8 @@
 // "Delete this workspace and my account" (spec S15), through the real app.
 //
 // Pinned here:
+//   * the SOLE_MEMBER refusal says when a workspace deletion takes effect on this server
+//     (`workspaceDeletion`, from the edition: deferred 30 days when managed, immediate when not),
 //   * the last admin is refused only while other active members remain (409 LAST_ADMIN, which
 //     names both ways out); the sole member's plain account deletion is refused with
 //     409 SOLE_MEMBER, pointing at the workspace deletion,
@@ -146,8 +148,22 @@ describe("POST /api/auth/account/delete: the last admin", () => {
     const admin = await soleAdmin()
     const res = await post("delete", admin.bearer, { stepUpCode: await plantCode(admin.userId) })
     expect(res.status).toBe(409)
-    expect((await errorOf(res)).code).toBe("SOLE_MEMBER")
+    const error = (await res.json()) as { error: { code: string; workspaceDeletion?: unknown } }
+    expect(error.error.code).toBe("SOLE_MEMBER")
+    // Self-hosted: the apps say the workspace goes at once, whatever the host name.
+    expect(error.error.workspaceDeletion).toEqual({ timing: "immediate" })
     expect(await orgDeletingAt(admin.orgId)).toBeNull()
+  })
+
+  test("as the sole member of a managed server: the refusal says it closes now, deleted 30 days later", async () => {
+    _setEdition("managed")
+    const admin = await soleAdmin()
+    const res = await post("delete", admin.bearer, { stepUpCode: await plantCode(admin.userId) })
+    expect(res.status).toBe(409)
+    const error = (await res.json()) as { error: { code: string; workspaceDeletion?: unknown } }
+    expect(error.error.code).toBe("SOLE_MEMBER")
+    expect(error.error.workspaceDeletion).toEqual({ timing: "deferred", afterDays: 30 })
+    expect(await redis.get(stepUpCodeKey(admin.userId, "account_delete"))).not.toBeNull()
   })
 })
 

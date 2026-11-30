@@ -50,6 +50,13 @@ final class AppModel {
     /// Each tab's pushed screens (its root is the tab itself).
     var paths: [AppTab: [AppDestination]] = [:]
     var pendingServerSwitch: PendingServerSwitch?
+    /// The account was deleted (S15): shown over sign-in until dismissed.
+    var deletionNotice: DeletionNotice?
+    /// A delete went out without an answer (S15): if this server's session now ends,
+    /// it ended because the account is gone, and the notice says so.
+    var pendingDeletionCheck: ServerAddress?
+    /// The local clean-up after a deletion (push unregister, then the credential), for tests.
+    var deletionCleanup: Task<Void, Never>?
     private(set) var attention = ListState<AttentionRow>()
     private(set) var threads = ListState<ThreadRow>()
 
@@ -131,7 +138,7 @@ final class AppModel {
     }
 
     /// Shows `address`'s tabs: cached rows at once, then the profile and fresh lists.
-    private func enter(_ address: ServerAddress) {
+    func enter(_ address: ServerAddress) {
         current = address
         servers.setCurrent(address)
         let client = servers.client(for: address)
@@ -157,6 +164,10 @@ final class AppModel {
             guard let self, let client else { return }
             let remaining = self.signedInServers.count
             Task { await self.push.didSignOut(of: client.address, remaining: remaining) }
+            if self.pendingDeletionCheck == client.address {
+                self.pendingDeletionCheck = nil
+                self.deletionNotice = DeletionNotice(host: client.address.host, outcome: .accountDeleted)
+            }
             guard self.current == client.address, self.phase == .signedIn else { return }
             self.leaveToSignIn()
         }
@@ -217,7 +228,7 @@ final class AppModel {
         leaveToSignIn()
     }
 
-    private func leaveToSignIn() {
+    func leaveToSignIn() {
         client?.closeRealtime()
         push.cancelOffer()
         profile = nil
@@ -238,8 +249,11 @@ final class AppModel {
         }
     }
 
-    /// "This server needs an update": choose another server.
+    /// "This server needs an update", or You > Servers > Add: choose another server. The
+    /// current server's socket closes; its session stays, so Cancel returns to it.
     func chooseAnotherServer() {
+        client?.closeRealtime()
+        push.cancelOffer()
         onboarding.reset(for: nil)
         onboarding.canCancel = !signedInServers.isEmpty
         phase = .onboarding

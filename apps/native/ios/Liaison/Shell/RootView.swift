@@ -17,6 +17,9 @@ struct RootView: View {
             )
             .presentationDetents([.medium, .large])
         }
+        .sheet(item: $model.deletionNotice) { notice in
+            DeletionDoneView(notice: notice) { model.deletionNotice = nil }
+        }
         .onChange(of: scenePhase) { _, phase in
             model.scenePhaseChanged(active: phase == .active)
         }

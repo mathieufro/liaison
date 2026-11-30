@@ -79,3 +79,40 @@ sqldelight {
         }
     }
 }
+
+/**
+ * The `group:module` of every component a configuration resolves to, one per line: the
+ * licences guard compares them with apps/native/licences/licences.json.
+ */
+abstract class LicenceModules : DefaultTask() {
+    @get:Input
+    abstract val root: Property<org.gradle.api.artifacts.result.ResolvedComponentResult>
+
+    @get:OutputFile
+    abstract val output: RegularFileProperty
+
+    @TaskAction
+    fun write() {
+        val seen = mutableSetOf<org.gradle.api.artifacts.component.ComponentIdentifier>()
+        val modules = sortedSetOf<String>()
+        val queue = ArrayDeque(listOf(root.get()))
+        while (queue.isNotEmpty()) {
+            val component = queue.removeFirst()
+            if (!seen.add(component.id)) continue
+            (component.id as? org.gradle.api.artifacts.component.ModuleComponentIdentifier)?.let { modules += "${it.group}:${it.module}" }
+            component.dependencies.filterIsInstance<org.gradle.api.artifacts.result.ResolvedDependencyResult>().forEach { queue += it.selected }
+        }
+        output.get().asFile.apply { parentFile.mkdirs() }.writeText(modules.joinToString("\n", postfix = "\n"))
+    }
+}
+
+// The klibs the iOS framework links, for LicencesGuardTest (every one must be listed).
+val iosLicenceModules = tasks.register<LicenceModules>("iosLicenceModules") {
+    root.set(configurations.named("iosArm64CompileKlibraries").flatMap { it.incoming.resolutionResult.rootComponent })
+    output.set(layout.buildDirectory.file("licences/ios-modules.txt"))
+}
+val iosLicenceModulesPath: String = layout.buildDirectory.file("licences/ios-modules.txt").get().asFile.absolutePath
+tasks.named<Test>("jvmTest") {
+    dependsOn(iosLicenceModules)
+    systemProperty("liaison.iosLicenceModules", iosLicenceModulesPath)
+}

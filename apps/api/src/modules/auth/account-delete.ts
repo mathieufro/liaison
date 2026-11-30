@@ -24,7 +24,11 @@
 // and the erasure acts on this one only.
 
 import { randomUUID } from "node:crypto"
-import { CELL_BILLING_ERROR_CODES, type CellBillingReply } from "@liaison/control-plane-contract"
+import {
+  CELL_BILLING_ERROR_CODES,
+  type CellBillingReply,
+  CLOSED_WORKSPACE_DELETE_AFTER_DAYS,
+} from "@liaison/control-plane-contract"
 import { and, count, sql as drizzleSql, eq, ne } from "drizzle-orm"
 import { extractRows } from "~/db"
 import { withSystemDb } from "~/db/privileged"
@@ -83,9 +87,28 @@ export class AccountDeletionError extends Error {
     readonly status: 404 | 409 | 500 | 503,
     message: string,
     readonly code?: string,
+    /** Fields the error object carries beyond message and code (SOLE_MEMBER's `workspaceDeletion`). */
+    readonly fields: Readonly<Record<string, unknown>> = {},
   ) {
     super(message)
   }
+}
+
+/**
+ * When deleting a workspace takes effect on THIS server, decided by the same edition
+ * check `deleteWorkspaceWithAccount` uses: managed closes it now and deletes it
+ * `afterDays` later; self-hosted deletes it at once. The SOLE_MEMBER refusal carries it,
+ * so an app states the right timing before the person confirms (never guessed from
+ * the host name).
+ */
+export type WorkspaceDeletionTiming =
+  | { timing: "deferred"; afterDays: number }
+  | { timing: "immediate" }
+
+export function workspaceDeletionTiming(): WorkspaceDeletionTiming {
+  return isManagedEdition()
+    ? { timing: "deferred", afterDays: CLOSED_WORKSPACE_DELETE_AFTER_DAYS }
+    : { timing: "immediate" }
 }
 
 /** Where a user stands among the org's active admins and members. */
@@ -138,7 +161,8 @@ export async function adminStanding(orgId: string, userId: string): Promise<Admi
 /**
  * Why "Delete my account" is refused for this user, or null when it may go
  * ahead: the last admin with other members left (LAST_ADMIN), or the sole
- * member, whose way out is deleting the workspace (SOLE_MEMBER).
+ * member, whose way out is deleting the workspace (SOLE_MEMBER, with the
+ * `workspaceDeletion` timing of this server).
  */
 export async function accountDeleteRefusal(
   orgId: string,
@@ -148,7 +172,9 @@ export async function accountDeleteRefusal(
   if (!s.isAdmin || s.otherAdmins > 0) return null
   return s.otherMembers > 0
     ? new AccountDeletionError(409, LAST_ADMIN_MESSAGE, ACCOUNT_DELETE_CODES.lastAdmin)
-    : new AccountDeletionError(409, SOLE_MEMBER_MESSAGE, ACCOUNT_DELETE_CODES.soleMember)
+    : new AccountDeletionError(409, SOLE_MEMBER_MESSAGE, ACCOUNT_DELETE_CODES.soleMember, {
+        workspaceDeletion: workspaceDeletionTiming(),
+      })
 }
 
 /** Refused unless the user is the org's admin and its only active member. */

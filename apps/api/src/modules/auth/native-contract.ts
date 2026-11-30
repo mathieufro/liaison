@@ -158,7 +158,11 @@ registerNativeRoute({
   summary:
     "Delete my account in this organisation, confirmed by the emailed code (`stepUpCode`). " +
     "409 LAST_ADMIN: the only admin while other members remain (make one an admin, or remove " +
-    "them and delete the workspace); 409 SOLE_MEMBER: delete the workspace instead.",
+    "them and delete the workspace); 409 SOLE_MEMBER: delete the workspace instead, and " +
+    "`error.workspaceDeletion` says when that takes effect on this server (`deferred` with " +
+    "`afterDays`, or `immediate`): show it before the confirm. A wrong code is a 422 " +
+    "(`STEP_UP_CODE_VOIDED` once too many wrong tries voided it: ask for a new one); 429 " +
+    "`STEP_UP_CODES_EXHAUSTED` is the day's wrong-code ceiling (try again tomorrow).",
   auth: "bearer",
   requestBody: totpStepUpSchema,
   response: z.object({
@@ -176,7 +180,8 @@ registerNativeRoute({
   summary:
     "Delete this workspace and my account, for the admin who is its only member, confirmed by " +
     "the emailed code. Liaison Cloud: closed now, deleted at `deleteAfter` (show that date). " +
-    "Self-hosted: the deletion starts now (`deleting`) and the session ends with it.",
+    "Self-hosted: the deletion starts now (`deleting`) and the session ends with it. Code " +
+    "refusals as for POST /api/auth/account/delete.",
   auth: "bearer",
   requestBody: totpStepUpSchema,
   response: z.union([

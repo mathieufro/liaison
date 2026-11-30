@@ -239,15 +239,39 @@ function checkStrict(route: string, schema: z.ZodType, wire: unknown): void {
 }
 
 /**
+ * The fields an error object may carry beyond `message` and `code` that the apps
+ * read, published in the contract's error envelope (scripts/native-contract.ts) and,
+ * when present, type-checked in tests like the rest of the envelope.
+ */
+export const nativeErrorFieldsSchema = z.object({
+  /** 426 `client_update_required` only: the oldest supported version. */
+  minimum: z.string().optional(),
+  /**
+   * 409 `SOLE_MEMBER` of POST /api/auth/account/delete only: when deleting the
+   * workspace takes effect on this server. `deferred`: closed now, deleted with its
+   * data `afterDays` later; `immediate`: deleted at once. The apps state it before
+   * the person confirms.
+   */
+  workspaceDeletion: z
+    .discriminatedUnion("timing", [
+      z.object({ timing: z.literal("deferred"), afterDays: z.number().int().positive() }),
+      z.object({ timing: z.literal("immediate") }),
+    ])
+    .optional(),
+})
+
+/**
  * The error envelope every route answers a refusal with:
  * `{ error: { message, code? } }`, nothing else at the top level. The error
  * object may carry fields of its own (a 426's `minimum`, a 500's `ref`), which
- * the apps read when they know them; `message` and `code` are the contract.
+ * the apps read when they know them; `message`, `code` and the published
+ * fields (nativeErrorFieldsSchema) are the contract.
  */
 export const nativeErrorEnvelopeSchema = z.object({
   error: z.looseObject({
     message: z.string(),
     code: z.string().optional(),
+    ...nativeErrorFieldsSchema.shape,
   }),
 })
 

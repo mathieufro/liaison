@@ -124,6 +124,22 @@ describe("the error envelope of a contract route", () => {
       assertNativeErrorResponse("POST", "/api/auth/refresh", 401, { error: { message: "no" } }),
     ).not.toThrow()
   })
+  test("a published error field is type-checked: SOLE_MEMBER's workspaceDeletion timing", () => {
+    const route = ["POST", "/api/auth/account/delete", 409] as const
+    const sole = (workspaceDeletion: unknown) => ({
+      error: { message: "delete the workspace", code: "SOLE_MEMBER", workspaceDeletion },
+    })
+    for (const ok of [{ timing: "immediate" }, { timing: "deferred", afterDays: 30 }]) {
+      expect(() => assertNativeErrorResponse(...route, sole(ok))).not.toThrow()
+    }
+    for (const bad of [
+      { timing: "deferred" },
+      { timing: "later" },
+      { timing: "immediate", afterDays: 30 },
+    ]) {
+      expect(() => assertNativeErrorResponse(...route, sole(bad))).toThrow(NativeContractViolation)
+    }
+  })
 })
 
 describe("lists, statuses and unions", () => {

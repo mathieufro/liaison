@@ -20,6 +20,7 @@ import {
   declaredStatuses,
   isRawRequestBody,
   type NativeRouteContract,
+  nativeErrorFieldsSchema,
   nativeMessageSchemas,
   nativeRouteContract,
   nativeRouteContracts,
@@ -167,8 +168,9 @@ function errorEnvelopeSchema(codes?: readonly string[]): Record<string, unknown>
         properties: {
           message: { type: "string" },
           code,
-          // 426 `client_update_required` only: the oldest supported version.
-          minimum: { type: "string" },
+          // The published extra fields (`minimum` of a 426, `workspaceDeletion` of a
+          // SOLE_MEMBER 409): lib/native-contract.ts, nativeErrorFieldsSchema.
+          ...(jsonSchema(nativeErrorFieldsSchema).properties as Record<string, unknown>),
         },
         required: codes ? ["message", "code"] : ["message"],
       },

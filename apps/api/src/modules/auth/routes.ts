@@ -799,7 +799,7 @@ const ACCOUNT_DELETE_WINDOW_SECONDS = 3600
 
 function accountDeletionRefused(c: Context<AppEnv>, err: AccountDeletionError) {
   return c.json(
-    { error: { message: err.message, ...(err.code ? { code: err.code } : {}) } },
+    { error: { message: err.message, ...(err.code ? { code: err.code } : {}), ...err.fields } },
     err.status,
   )
 }

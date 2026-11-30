@@ -69,7 +69,23 @@ data class ErrorEnvelopeError(
     val code: String? = null,
     val message: String,
     val minimum: String? = null,
+    val workspaceDeletion: ErrorEnvelopeErrorWorkspaceDeletion? = null,
 )
+
+@OptIn(ExperimentalSerializationApi::class)
+@JsonClassDiscriminator("timing")
+@Serializable
+sealed interface ErrorEnvelopeErrorWorkspaceDeletion
+
+@Serializable
+@SerialName("deferred")
+data class ErrorEnvelopeErrorWorkspaceDeletionDeferred(
+    val afterDays: Long,
+) : ErrorEnvelopeErrorWorkspaceDeletion
+
+@Serializable
+@SerialName("immediate")
+data object ErrorEnvelopeErrorWorkspaceDeletionImmediate : ErrorEnvelopeErrorWorkspaceDeletion
 
 @Serializable
 data class PageMeta(

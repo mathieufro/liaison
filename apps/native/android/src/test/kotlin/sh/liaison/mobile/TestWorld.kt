@@ -91,10 +91,17 @@ class FakeLiaison {
         routes[path] = { json("""{"error":{"code":"$code","message":"nope"$extra}}""", status) }
     }
 
+    private val dropAnswer = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    /** The request to [path] reaches the server (it is seen) but its answer is lost. */
+    fun unreachableFor(path: String) {
+        dropAnswer += path
+    }
+
     val engine = MockEngine { request ->
         val path = request.url.encodedPath
         _seen.update { it + path }
-        if (unreachable) throw IOException("no route to host")
+        if (unreachable || path in dropAnswer) throw IOException("no route to host")
         val handler = routes[path] ?: return@MockEngine json("""{"error":{"message":"not found"}}""", HttpStatusCode.NotFound)
         handler(request)
     }

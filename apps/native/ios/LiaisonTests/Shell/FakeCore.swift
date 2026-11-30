@@ -64,7 +64,8 @@ final class FakeServerClient: ServerClient {
     }
 
     func loadProfile() async throws(CoreFailure) -> Profile { try profileResult.get() }
-    func cachedProfile() -> Profile? { nil }
+    var cachedProfileValue: Profile?
+    func cachedProfile() -> Profile? { cachedProfileValue }
     func cachedAttention() -> Rows<AttentionRow>? { cachedAttentionRows }
     func fetchAttention() async throws(CoreFailure) -> Rows<AttentionRow> { try attentionResult.get() }
     func cachedThreads() -> Rows<ThreadRow>? { cachedThreadRows }
@@ -85,6 +86,10 @@ final class FakeServerClient: ServerClient {
         signedOut = true
         hasSession = false
         isRealtimeOpen = false
+    }
+
+    func unregisterPushAfterSignOut() async {
+        calls.append("unregisterPush")
     }
 
     func openRealtime() { if hasSession { isRealtimeOpen = true } }

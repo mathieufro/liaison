@@ -32,6 +32,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.encodeToJsonElement
 import sh.liaison.core.auth.AuthStore
@@ -77,6 +80,9 @@ import sh.liaison.core.contract.EditThreadMessageResponse
 import sh.liaison.core.contract.EndCallData
 import sh.liaison.core.contract.Envelope
 import sh.liaison.core.contract.ErrorEnvelope
+import sh.liaison.core.contract.ErrorEnvelopeError
+import sh.liaison.core.contract.ErrorEnvelopeErrorWorkspaceDeletionDeferred
+import sh.liaison.core.contract.ErrorEnvelopeErrorWorkspaceDeletionImmediate
 import sh.liaison.core.contract.FileBugReportRequest
 import sh.liaison.core.contract.FileBugReportResponse
 import sh.liaison.core.contract.GetApprovalResultData
@@ -1041,7 +1047,7 @@ class LiaisonApi(
                 }
                 status == 429 && !rateRetried -> {
                     val wait = retryAfterSeconds(response) ?: retryPolicy.defaultRetryAfterSeconds
-                    if (wait > retryPolicy.maxAutoRetryAfterSeconds) throw ApiError.RateLimited(wait, traceId)
+                    if (wait > retryPolicy.maxAutoRetryAfterSeconds) throw ApiError.RateLimited(wait, traceId, errorCode(response))
                     logger.log(LogLevel.INFO, "429 ${route.path}: retrying in $wait s", traceId)
                     rateRetried = true
                     delay(wait * 1000)
@@ -1053,16 +1059,36 @@ class LiaisonApi(
 
     private suspend fun fail(route: RouteSpec, response: HttpResponse, traceId: String): Nothing {
         val status = response.status.value
-        val envelope = runCatching { ContractJson.decodeFromString(ErrorEnvelope.serializer(), response.bodyAsText()).error }.getOrNull()
+        val text = response.bodyAsText()
+        // A field this build cannot read (a new `workspaceDeletion` timing) must not lose
+        // the code and message: decode them alone then.
+        val envelope = runCatching { ContractJson.decodeFromString(ErrorEnvelope.serializer(), text).error }.getOrNull()
+            ?: runCatching { minimalError(text) }.getOrNull()
         val message = envelope?.message ?: response.status.description
         if (status == 426) {
             updateRequired.value = ClientUpdateRequired(envelope?.minimum, message)
             logger.log(LogLevel.WARN, "426 ${route.path}: client update required (minimum ${envelope?.minimum})", traceId)
             throw ApiError.ClientUpdateRequired(envelope?.minimum, message, traceId)
         }
-        if (status == 429) throw ApiError.RateLimited(retryAfterSeconds(response), traceId)
+        if (status == 429) throw ApiError.RateLimited(retryAfterSeconds(response), traceId, envelope?.code)
         logger.log(LogLevel.INFO, "$status ${route.method} ${route.path}: ${envelope?.code ?: "error"}", traceId)
-        throw ApiError.Http(status, envelope?.code, message, traceId)
+        val timing = when (val w = envelope?.workspaceDeletion) {
+            is ErrorEnvelopeErrorWorkspaceDeletionDeferred -> WorkspaceDeletionTiming.Deferred(w.afterDays.toInt())
+            ErrorEnvelopeErrorWorkspaceDeletionImmediate -> WorkspaceDeletionTiming.Immediate
+            null -> null
+        }
+        throw ApiError.Http(status, envelope?.code, message, traceId, timing)
+    }
+
+    /** The refusal's `error.code`, when its body has one. */
+    private suspend fun errorCode(response: HttpResponse): String? =
+        runCatching { minimalError(response.bodyAsText())?.code }.getOrNull()
+
+    /** `error.code` and `error.message` of an envelope whose other fields do not decode. */
+    private fun minimalError(text: String): ErrorEnvelopeError? {
+        val error = ContractJson.parseToJsonElement(text).jsonObject["error"]?.jsonObject ?: return null
+        val message = (error["message"] as? JsonPrimitive)?.contentOrNull ?: return null
+        return ErrorEnvelopeError(code = (error["code"] as? JsonPrimitive)?.contentOrNull, message = message)
     }
 
     private fun HttpRequestBuilder.build(

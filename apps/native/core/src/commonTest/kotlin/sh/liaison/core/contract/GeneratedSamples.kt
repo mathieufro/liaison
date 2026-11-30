@@ -375,7 +375,8 @@ object GeneratedSamples {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ErrorEnvelope>(it) }
         return listOf(
             ContractSample("ErrorEnvelope#0", "{\"error\":{\"message\":\"x\"}}", decode),
-            ContractSample("ErrorEnvelope#1", "{\"error\":{\"code\":\"x\",\"message\":\"x\",\"minimum\":\"x\"}}", decode),
+            ContractSample("ErrorEnvelope#1", "{\"error\":{\"code\":\"x\",\"message\":\"x\",\"minimum\":\"x\",\"workspaceDeletion\":{\"afterDays\":1,\"timing\":\"deferred\"}}}", decode),
+            ContractSample("ErrorEnvelope#2", "{\"error\":{\"code\":\"x\",\"message\":\"x\",\"minimum\":\"x\",\"workspaceDeletion\":{\"timing\":\"immediate\"}}}", decode),
         )
     }
 

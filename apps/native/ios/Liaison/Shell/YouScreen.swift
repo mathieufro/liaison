@@ -24,7 +24,7 @@ struct YouScreen: View {
                 }
                 .accessibilityIdentifier("settings-notifications")
                 NavigationLink {
-                    SecuritySettingsScreen(lock: lock)
+                    SecuritySettingsScreen(model: model, lock: lock)
                 } label: {
                     Label("kernel.security", systemImage: "lock.shield")
                 }
@@ -41,6 +41,12 @@ struct YouScreen: View {
                 }
                 .foregroundStyle(.primary)
                 .accessibilityIdentifier("settings-language")
+                NavigationLink {
+                    ServersScreen(model: model)
+                } label: {
+                    Label("native.servers.row", systemImage: "server.rack")
+                }
+                .accessibilityIdentifier("settings-servers")
                 NavigationLink {
                     AboutScreen(host: model.current?.origin)
                 } label: {
@@ -111,6 +117,7 @@ struct AppLockToggle: View {
 }
 
 struct SecuritySettingsScreen: View {
+    let model: AppModel
     let lock: AppLock
 
     var body: some View {
@@ -120,9 +127,42 @@ struct SecuritySettingsScreen: View {
             } footer: {
                 Text("native.settings.appLockFooter")
             }
+            Section {
+                LabeledContent("kernel.twoFactorAuthentication") {
+                    Text(LocalizedStringKey(model.profile?.totpEnabled == true ? "kernel.twoFactorAuthenticationIsEnabled" : "native.you.twoFactorOff"))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityIdentifier("security-two-factor")
+            }
+            Section {
+                NavigationLink {
+                    deletionScreen
+                } label: {
+                    Label("native.account.deleteRow", systemImage: "person.crop.circle.badge.xmark")
+                        .foregroundStyle(.red)
+                }
+                .accessibilityIdentifier("security-delete-account")
+            } footer: {
+                Text("native.account.deleteHint")
+            }
         }
         .navigationTitle("kernel.security")
         .accessibilityIdentifier("security-screen")
+    }
+
+    @ViewBuilder
+    private var deletionScreen: some View {
+        if let deleter = model.accountDeleting, let address = model.current {
+            AccountDeletionScreen(model: AccountDeletionModel(
+                host: address.host, email: model.profile?.email ?? model.client?.cachedProfile()?.email ?? "",
+                deleter: deleter, isOffline: { [weak model] in model?.isOffline ?? true },
+                onDeleted: { [weak model] outcome in model?.accountDeleted(outcome) },
+                onUnconfirmed: { [weak model] in model?.checkUnconfirmedDeletion() }))
+        } else {
+            ContentUnavailableView("native.account.unavailable", systemImage: "person.crop.circle.badge.exclamationmark")
+                .accessibilityIdentifier("account-delete-unavailable")
+        }
     }
 }
 
@@ -181,6 +221,14 @@ struct AboutScreen: View {
                 .accessibilityIdentifier("core-version")
             if let host {
                 LabeledContent("native.settings.server") { Text(verbatim: host) }
+            }
+            Section {
+                Link("native.about.privacy", destination: ProductLinks.privacy())
+                    .accessibilityIdentifier("about-privacy")
+                Link("native.about.terms", destination: ProductLinks.terms())
+                    .accessibilityIdentifier("about-terms")
+                NavigationLink("native.about.licences") { LicencesScreen() }
+                    .accessibilityIdentifier("about-licences")
             }
         }
         .navigationTitle("native.settings.about")

@@ -80,6 +80,9 @@ android {
         }
     }
 
+    // The open-source licences list both apps ship (apps/native/licences/licences.json).
+    sourceSets.getByName("main").assets.directories.add("../licences")
+
     buildFeatures {
         compose = true
         buildConfig = true
@@ -139,4 +142,41 @@ dependencies {
     testImplementation(libs.roborazzi.compose)
     testImplementation(libs.roborazzi.junit.rule)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+}
+
+/**
+ * The `group:module` of every component a configuration resolves to, one per line: the
+ * licences guard compares them with apps/native/licences/licences.json.
+ */
+abstract class LicenceModules : DefaultTask() {
+    @get:Input
+    abstract val root: Property<org.gradle.api.artifacts.result.ResolvedComponentResult>
+
+    @get:OutputFile
+    abstract val output: RegularFileProperty
+
+    @TaskAction
+    fun write() {
+        val seen = mutableSetOf<org.gradle.api.artifacts.component.ComponentIdentifier>()
+        val modules = sortedSetOf<String>()
+        val queue = ArrayDeque(listOf(root.get()))
+        while (queue.isNotEmpty()) {
+            val component = queue.removeFirst()
+            if (!seen.add(component.id)) continue
+            (component.id as? org.gradle.api.artifacts.component.ModuleComponentIdentifier)?.let { modules += "${it.group}:${it.module}" }
+            component.dependencies.filterIsInstance<org.gradle.api.artifacts.result.ResolvedDependencyResult>().forEach { queue += it.selected }
+        }
+        output.get().asFile.apply { parentFile.mkdirs() }.writeText(modules.joinToString("\n", postfix = "\n"))
+    }
+}
+
+// The modules the release APK ships, for LicencesTest (every one must be listed).
+val licenceModules = tasks.register<LicenceModules>("licenceModules") {
+    root.set(configurations.named("releaseRuntimeClasspath").flatMap { it.incoming.resolutionResult.rootComponent })
+    output.set(layout.buildDirectory.file("licences/runtime-modules.txt"))
+}
+val licenceModulesPath: String = layout.buildDirectory.file("licences/runtime-modules.txt").get().asFile.absolutePath
+tasks.withType<Test>().configureEach {
+    dependsOn(licenceModules)
+    systemProperty("liaison.licenceModules", licenceModulesPath)
 }

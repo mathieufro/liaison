@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.mobile
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +39,8 @@ import sh.liaison.mobile.shell.ServerUpdateScreen
 import sh.liaison.mobile.shell.ShellActions
 import sh.liaison.mobile.shell.StartingScreen
 import sh.liaison.mobile.signin.SignInFlow
+import sh.liaison.mobile.you.DeletionDoneDialog
+import sh.liaison.mobile.you.YouExtras
 import sh.liaison.mobile.you.YouState
 
 /** What the app asks of the device: the lock prompt, settings pages, the store page. */
@@ -91,6 +94,7 @@ fun LiaisonApp(app: AppModel, platform: AppPlatform) {
     val navigation by app.navigation.collectAsStateWithLifecycle()
     val pushPrompt by app.pushPermission.state.collectAsStateWithLifecycle()
     val webPage by app.webPage.collectAsStateWithLifecycle()
+    val deletionNotice by app.deletionNotice.collectAsStateWithLifecycle()
     LaunchedEffect(webPage) {
         webPage?.let {
             platform.openWebPage(it)
@@ -115,6 +119,7 @@ fun LiaisonApp(app: AppModel, platform: AppPlatform) {
                 Box(Modifier.fillMaxSize()) {
                     Box(Modifier.fillMaxSize().then(if (ui.locked) Modifier.clearAndSetSemantics {} else Modifier)) {
                         AppContent(app, platform, ui, workspace, signIn, navigation)
+                        deletionNotice?.let { DeletionDoneDialog(it, app::dismissDeletionNotice) }
                     }
                     if (ui.locked) {
                         var failed by remember { mutableStateOf(false) }
@@ -152,7 +157,11 @@ private fun AppContent(
         confirm != null -> ConfirmServerScreen(confirm.target.host, confirm.isLiaisonCloud, app::confirmSwitch, app::cancelSwitch)
         else -> when (val phase = ui.phase) {
             AppPhase.Starting -> StartingScreen()
-            AppPhase.Onboarding -> signIn?.let { OnboardingHost(it) } ?: StartingScreen()
+            AppPhase.Onboarding -> {
+                // A sign-in opened from You > Servers: back returns to the tabs.
+                BackHandler(enabled = app.serverEntries().any { it.signedIn }) { app.returnFromSignIn() }
+                signIn?.let { OnboardingHost(it) } ?: StartingScreen()
+            }
             is AppPhase.ClientUpdateRequired -> ClientUpdateScreen(platform::openStore)
             is AppPhase.ServerUpdateRequired -> ServerUpdateScreen(phase.host, onBack = app::backToSignIn)
             is AppPhase.Signed -> {
@@ -172,6 +181,13 @@ private fun AppContent(
                         notificationsEnabled = platform.notificationsEnabled(),
                         appVersion = platform.appVersion,
                         coreVersion = CoreInfo.version(),
+                        extras = YouExtras(
+                            servers = app.serverEntries(),
+                            onSwitchServer = app::switchServer,
+                            onAddServer = app::addServer,
+                            newDeletion = app::newDeletion,
+                            onOpenUrl = platform::openWebPage,
+                        ),
                     ),
                     actions = ShellActions(
                         onAppLock = { on ->

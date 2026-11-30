@@ -130,6 +130,7 @@ final class StubServerClient: ServerClient {
     }
 
     func signOut() async { hasSession = false }
+    func unregisterPushAfterSignOut() async {}
     func openRealtime() { isRealtimeOpen = hasSession }
     func closeRealtime() { isRealtimeOpen = false }
     func setOnline(_ online: Bool) {}

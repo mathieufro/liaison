@@ -987,6 +987,329 @@
         }
       }
     },
+    "kernel.deleteAccount.cancel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep my account"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garder mon compte"
+          }
+        }
+      }
+    },
+    "kernel.deleteAccount.codeLabel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code from the email"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code reçu par mail"
+          }
+        }
+      }
+    },
+    "kernel.deleteAccount.codeSent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We sent a code to your email address. Enter it below."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nous avons envoyé un code à votre adresse mail. Saisissez-le ci-dessous."
+          }
+        }
+      }
+    },
+    "kernel.deleteAccount.codeStep" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To confirm, we email you a 6-digit code. A password is not enough."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour confirmer, nous vous envoyons un code à 6 chiffres par mail. Un mot de passe ne suffit pas."
+          }
+        }
+      }
+    },
+    "kernel.deleteAccount.confirm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete my account for good"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer définitivement mon compte"
+          }
+        }
+      }
+    },
+    "kernel.deleteAccount.deleted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your profile, your private data (your personal agent, its memory, your preferences and your connected accounts) and your registered devices. You are signed out everywhere."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre profil, vos données privées (votre agent personnel, sa mémoire, vos préférences et vos comptes connectés) et vos appareils enregistrés. Vous êtes déconnecté partout."
+          }
+        }
+      }
+    },
+    "kernel.deleteAccount.deletedHeading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What is deleted"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce qui est supprimé"
+          }
+        }
+      }
+    },
+    "kernel.deleteAccount.demoCode" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demo account: your code is %1$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compte de démonstration : votre code est %1$@"
+          }
+        }
+      }
+    },
+    "kernel.deleteAccount.failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your account could not be deleted, and nothing was changed. Try again later."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre compte n'a pas pu être supprimé, rien n'a été modifié. Réessayez plus tard."
+          }
+        }
+      }
+    },
+    "kernel.deleteAccount.otherOrgs" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your accounts in other organizations are not affected."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos comptes dans d'autres organisations ne sont pas concernés."
+          }
+        }
+      }
+    },
+    "kernel.deleteAccount.resend" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send a new code"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer un nouveau code"
+          }
+        }
+      }
+    },
+    "kernel.deleteAccount.sendCode" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Email me a code"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "M'envoyer un code"
+          }
+        }
+      }
+    },
+    "kernel.deleteAccount.sendFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The code could not be sent. Try again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le code n'a pas pu être envoyé. Réessayez."
+          }
+        }
+      }
+    },
+    "kernel.deleteAccount.stays" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What you shared with your team, such as messages, tickets and documents, stays in the organization without your name."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que vous avez partagé avec votre équipe, comme les messages, les tickets et les documents, reste dans l'organisation sans votre nom."
+          }
+        }
+      }
+    },
+    "kernel.deleteAccount.staysHeading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What stays"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce qui reste"
+          }
+        }
+      }
+    },
+    "kernel.deleteAccount.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete your account"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer votre compte"
+          }
+        }
+      }
+    },
+    "kernel.deleteAccount.tooManyAttempts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Too many attempts. Wait an hour, then ask for a new code."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trop de tentatives. Attendez une heure, puis demandez un nouveau code."
+          }
+        }
+      }
+    },
+    "kernel.deleteAccount.tooManyWrong" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Too many wrong codes. Ask for a new code."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trop de codes incorrects. Demandez un nouveau code."
+          }
+        }
+      }
+    },
+    "kernel.deleteAccount.wrongCode" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That code is wrong or has expired. Check it, or ask for a new code."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce code est incorrect ou a expiré. Vérifiez-le, ou demandez un nouveau code."
+          }
+        }
+      }
+    },
     "kernel.deletedUser" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1017,6 +1340,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Messages directs"
+          }
+        }
+      }
+    },
+    "kernel.done" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminé"
           }
         }
       }
@@ -2755,6 +3095,540 @@
         }
       }
     },
+    "native.about.licences" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open-source licences"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Licences open source"
+          }
+        }
+      }
+    },
+    "native.about.licencesFooter" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liaison is built with these open-source components."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liaison est construit avec ces composants open source."
+          }
+        }
+      }
+    },
+    "native.about.privacy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy policy"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Politique de confidentialité"
+          }
+        }
+      }
+    },
+    "native.about.terms" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terms"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conditions"
+          }
+        }
+      }
+    },
+    "native.account.adminsFirst" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you are the only admin and other members remain, make one of them an admin first."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si vous êtes le seul administrateur et que d'autres membres restent, nommez d'abord l'un d'eux administrateur."
+          }
+        }
+      }
+    },
+    "native.account.busy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An export or a deletion of this workspace is running. Try again when it has finished."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un export ou une suppression de cet espace de travail est en cours. Réessayez quand il sera terminé."
+          }
+        }
+      }
+    },
+    "native.account.checkDeleted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The connection dropped before the server answered, so your account may already be deleted. Liaison is checking: if it is, you are signed out of this server."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La connexion a été coupée avant la réponse du serveur : votre compte est peut-être déjà supprimé. Liaison vérifie : si c'est le cas, vous êtes déconnecté de ce serveur."
+          }
+        }
+      }
+    },
+    "native.account.closeUnavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The workspace cannot be closed right now, and nothing was changed. Try again in a few minutes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'espace de travail ne peut pas être fermé pour le moment, et rien n'a été modifié. Réessayez dans quelques minutes."
+          }
+        }
+      }
+    },
+    "native.account.codeSentTo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We sent a code to %1$@. Enter it below."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nous avons envoyé un code à %1$@. Saisissez-le ci-dessous."
+          }
+        }
+      }
+    },
+    "native.account.deleteHint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erase your account in this workspace. This cannot be undone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effacer votre compte dans cet espace de travail. C'est irréversible."
+          }
+        }
+      }
+    },
+    "native.account.deleteRow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete my account"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer mon compte"
+          }
+        }
+      }
+    },
+    "native.account.doneBody" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You are signed out of %1$@ on this device."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous êtes déconnecté de %1$@ sur cet appareil."
+          }
+        }
+      }
+    },
+    "native.account.doneClosedTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your workspace is closed"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre espace de travail est fermé"
+          }
+        }
+      }
+    },
+    "native.account.doneTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your account is deleted"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre compte est supprimé"
+          }
+        }
+      }
+    },
+    "native.account.doneWorkspaceClosed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The workspace is closed. Liaison Cloud deletes it and all its data on %1$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'espace de travail est fermé. Liaison Cloud le supprime avec toutes ses données le %1$@."
+          }
+        }
+      }
+    },
+    "native.account.doneWorkspaceDeleting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The workspace and all its data are being deleted from the server now."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'espace de travail et toutes ses données sont en cours de suppression sur le serveur."
+          }
+        }
+      }
+    },
+    "native.account.finalBody" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your account on %1$@ is erased at once. This cannot be undone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre compte sur %1$@ est effacé immédiatement. C'est irréversible."
+          }
+        }
+      }
+    },
+    "native.account.finalTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete your account now?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer votre compte maintenant ?"
+          }
+        }
+      }
+    },
+    "native.account.lastAdminBody" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You are the only admin of this workspace and other members remain, so your account cannot be deleted yet. Make another member an admin in Settings on the web, then delete your account. To close the workspace instead, remove its other members, then delete the workspace with your account here."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous êtes le seul administrateur de cet espace de travail et d'autres membres y restent : votre compte ne peut donc pas encore être supprimé. Nommez un autre membre administrateur dans les Réglages sur le web, puis supprimez votre compte. Pour fermer l'espace de travail à la place, retirez ses autres membres, puis supprimez ici l'espace de travail avec votre compte."
+          }
+        }
+      }
+    },
+    "native.account.lastAdminTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make another member an admin first"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nommez d'abord un autre administrateur"
+          }
+        }
+      }
+    },
+    "native.account.offline" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You are offline. Connect to the internet to delete your account."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous êtes hors ligne. Connectez-vous à Internet pour supprimer votre compte."
+          }
+        }
+      }
+    },
+    "native.account.operatorOrg" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is the server's own workspace, which other workspaces on it depend on. It cannot be deleted from the app."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C'est l'espace de travail propre au serveur, dont dépendent les autres espaces de travail qu'il héberge. Il ne peut pas être supprimé depuis l'application."
+          }
+        }
+      }
+    },
+    "native.account.tooManyWrongToday" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Too many wrong codes today. Try again tomorrow."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trop de codes erronés aujourd'hui. Réessayez demain."
+          }
+        }
+      }
+    },
+    "native.account.unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account deletion is not available here right now. Go back and open it again."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La suppression du compte n'est pas disponible ici pour le moment. Revenez en arrière et rouvrez-la."
+          }
+        }
+      }
+    },
+    "native.account.workspaceConfirm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete the workspace and my account"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer l'espace de travail et mon compte"
+          }
+        }
+      }
+    },
+    "native.account.workspaceFinalTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete this workspace and your account now?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer cet espace de travail et votre compte maintenant ?"
+          }
+        }
+      }
+    },
+    "native.account.workspaceIntro" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You are the only member of this workspace, so it is deleted with your account: every conversation, file, ticket and setting in it."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous êtes le seul membre de cet espace de travail : il est donc supprimé avec votre compte, avec chaque conversation, fichier, ticket et réglage qu'il contient."
+          }
+        }
+      }
+    },
+    "native.account.workspaceTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete this workspace and my account"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer cet espace de travail et mon compte"
+          }
+        }
+      }
+    },
+    "native.account.workspaceWhenDeferred" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This server closes the workspace now: nobody can sign in to it any more. It is deleted with all its data %1$lld day later."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "This server closes the workspace now: nobody can sign in to it any more. It is deleted with all its data %1$lld days later."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ce serveur ferme l'espace de travail maintenant : plus personne ne peut s'y connecter. Il est supprimé avec toutes ses données %1$lld jour plus tard."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ce serveur ferme l'espace de travail maintenant : plus personne ne peut s'y connecter. Il est supprimé avec toutes ses données %1$lld jours plus tard."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "native.account.workspaceWhenSelfHosted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This server deletes the workspace and all its data at once. This cannot be undone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce serveur supprime l'espace de travail et toutes ses données immédiatement. C'est irréversible."
+          }
+        }
+      }
+    },
     "native.appLock.reason" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4169,6 +5043,125 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Une session a besoin de vous"
+          }
+        }
+      }
+    },
+    "native.servers.add" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a server or workspace"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un serveur ou un espace de travail"
+          }
+        }
+      }
+    },
+    "native.servers.current" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Current"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actuel"
+          }
+        }
+      }
+    },
+    "native.servers.footer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liaison keeps you signed in to each server on this device. Tap one to switch to it."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liaison garde votre connexion à chaque serveur sur cet appareil. Touchez-en un pour y passer."
+          }
+        }
+      }
+    },
+    "native.servers.row" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servers"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serveurs"
+          }
+        }
+      }
+    },
+    "native.servers.signedIn" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signed in"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecté"
+          }
+        }
+      }
+    },
+    "native.servers.signedOut" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signed out"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déconnecté"
+          }
+        }
+      }
+    },
+    "native.servers.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servers"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serveurs"
           }
         }
       }

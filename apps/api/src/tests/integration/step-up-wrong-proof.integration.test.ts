@@ -13,8 +13,11 @@ import { app } from "~/app"
 import { withSystemDb } from "~/db/privileged"
 import { hashToken } from "~/lib/crypto"
 import { redis } from "~/lib/redis"
+import { recordAccountFailure } from "~/middleware/brute-force"
 import {
+  STEP_UP_CODE_REFUSALS,
   STEP_UP_MAX_WRONG_CODES,
+  STEP_UP_MAX_WRONG_CODES_PER_DAY,
   STEP_UP_MAX_WRONG_PASSWORDS,
   type StepUpPurpose,
   stepUpCodeKey,
@@ -112,9 +115,25 @@ describe("a wrong step-up proof", () => {
         last = await call(route, session.bearer, { stepUpCode: wrongCode(code) })
         expect(last.status).toBe(422)
       }
-      expect(JSON.stringify(await last?.json())).toMatch(/too many wrong codes/i)
+      const body = (await last?.json()) as { error: { message: string; code?: string } }
+      expect(body.error.message).toMatch(/too many wrong codes/i)
+      // A client tells the voided code apart from a plain wrong one.
+      expect(body.error.code).toBe(STEP_UP_CODE_REFUSALS.voided)
       expect(await redis.get(stepUpCodeKey(session.userId, route.purpose))).toBeNull()
       await sessionStillWorks(session.bearer)
+    })
+
+    test(`${route.name}: past the day's wrong-code ceiling: 429 STEP_UP_CODES_EXHAUSTED`, async () => {
+      const session = await sessionFor(route)
+      const code = await plantCode(session.userId, route.purpose)
+      for (let i = 0; i < STEP_UP_MAX_WRONG_CODES_PER_DAY; i++) {
+        await recordAccountFailure(redis, "step-up-code", session.userId)
+      }
+      const res = await call(route, session.bearer, { stepUpCode: code })
+      expect(res.status).toBe(429)
+      const body = (await res.json()) as { error: { message: string; code?: string } }
+      expect(body.error.message).toMatch(/try again tomorrow/i)
+      expect(body.error.code).toBe(STEP_UP_CODE_REFUSALS.exhaustedToday)
     })
 
     test(`${route.name}: wrong passwords are counted, and past the limit even the right one is refused`, async () => {

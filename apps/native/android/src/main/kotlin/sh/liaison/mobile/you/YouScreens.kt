@@ -19,12 +19,15 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -49,6 +52,8 @@ data class YouState(
     val notificationsEnabled: Boolean,
     val appVersion: String,
     val coreVersion: String,
+    /** Servers, deletion and links (T2.9). */
+    val extras: YouExtras = YouExtras(),
 )
 
 /**
@@ -73,6 +78,7 @@ fun YouScreen(
             YouRow(stringResource(R.string.kernel_security), AppTags.YOU_SECURITY) { onSection(YouSectionRoute.SECURITY) }
             if (state.appLockAvailable) AppLockRow(state.appLockEnabled, onAppLock)
             YouRow(stringResource(R.string.kernel_youRowLanguage), AppTags.YOU_LANGUAGE) { onSection(YouSectionRoute.LANGUAGE) }
+            YouRow(stringResource(R.string.native_servers_row), YouTags.SERVERS_ROW) { onSection(YouSections.SERVERS) }
             YouRow(stringResource(R.string.native_you_about), AppTags.YOU_ABOUT) { onSection(YouSectionRoute.ABOUT) }
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -156,13 +162,27 @@ fun YouSectionScreen(
     onBack: () -> Unit,
     onAppLock: (Boolean) -> Unit,
     onOpenSystemSettings: (String) -> Unit,
+    onSection: (String) -> Unit = {},
 ) {
     val title = when (section) {
         YouSectionRoute.NOTIFICATIONS -> stringResource(R.string.kernel_youGroupNotifications)
         YouSectionRoute.SECURITY -> stringResource(R.string.kernel_security)
         YouSectionRoute.LANGUAGE -> stringResource(R.string.kernel_youRowLanguage)
+        YouSections.SERVERS -> stringResource(R.string.native_servers_title)
+        YouSections.DELETE_ACCOUNT -> stringResource(R.string.kernel_deleteAccount_title)
+        YouSections.LICENCES -> stringResource(R.string.native_about_licences)
         else -> stringResource(R.string.native_you_about)
     }
+    val context = LocalContext.current
+    // One flow per visit of the screen (a new visit starts again from the explanation),
+    // the same one across a rotation, restored where it was after a process death.
+    val flowId = rememberSaveable(section) { java.util.UUID.randomUUID().toString() }
+    var saved by rememberSaveable(section) { mutableStateOf(ArrayList<String>()) }
+    val deletion = remember(section, flowId) { if (section == YouSections.DELETE_ACCOUNT) state.extras.newDeletion(flowId, saved) else null }
+    if (deletion != null) {
+        LaunchedEffect(deletion) { deletion.state.collect { saved = ArrayList(it.saved()) } }
+    }
+    val licences = remember(section) { if (section == YouSections.LICENCES) Licences.load(context) else emptyList() }
     TabPage(title, offline, AppTags.YOU_SECTION, onBack = onBack) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
@@ -181,13 +201,20 @@ fun YouSectionScreen(
                     }
                     HorizontalDivider()
                     ListItem(
+                        modifier = Modifier.testTag(YouTags.TWO_FACTOR),
                         headlineContent = { Text(stringResource(R.string.kernel_twoFactorAuthentication)) },
                         supportingContent = {
                             Text(stringResource(if (state.profile?.totpEnabled == true) R.string.kernel_twoFactorAuthenticationIsEnabled else R.string.native_you_twoFactorOff))
                         },
                         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
                     )
+                    HorizontalDivider()
+                    DeleteAccountRow { onSection(YouSections.DELETE_ACCOUNT) }
                 }
+                YouSections.SERVERS -> ServersSection(state.extras)
+                YouSections.DELETE_ACCOUNT -> deletion?.let { AccountDeletionSection(it) }
+                    ?: Padded { BodyText(stringResource(R.string.native_account_unavailable), Modifier.testTag(YouTags.DELETE_UNAVAILABLE)) }
+                YouSections.LICENCES -> LicencesSection(licences, state.extras.onOpenUrl)
                 YouSectionRoute.LANGUAGE -> {
                     Padded { BodyText(stringResource(R.string.native_you_languageBody)) }
                     Padded { SecondaryButton(stringResource(R.string.native_you_openSystemSettings), { onOpenSystemSettings(section) }, testTag = AppTags.OPEN_SYSTEM_SETTINGS) }
@@ -196,13 +223,9 @@ fun YouSectionScreen(
                     Padded { BodyText(stringResource(R.string.native_you_appVersion, state.appVersion)) }
                     Padded { BodyText(stringResource(R.string.native_home_coreVersion, state.coreVersion)) }
                     Padded { BodyText(stringResource(R.string.kernel_youServerHost, state.host)) }
+                    AboutLinks(state.extras, onSection)
                 }
             }
         }
     }
-}
-
-@Composable
-private fun Padded(content: @Composable () -> Unit) {
-    Row(Modifier.padding(horizontal = 16.dp)) { content() }
 }
