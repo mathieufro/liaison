@@ -210,6 +210,23 @@ object GetMyCallRingDataStateSerializer : EnumFallbackSerializer<GetMyCallRingDa
 typealias GetMyCallRingResponse = Envelope<GetMyCallRingData>
 
 @Serializable
+data class InviteCallGuestData(
+    val deduped: Boolean,
+    val email: String,
+    val id: String,
+    val mailed: Boolean,
+    val name: String,
+)
+
+@Serializable
+data class InviteCallGuestRequest(
+    val name: String? = null,
+    val query: String,
+)
+
+typealias InviteCallGuestResponse = Envelope<InviteCallGuestData>
+
+@Serializable
 data class JoinCallData(
     val call: GetCallData,
     val identity: String,
@@ -233,6 +250,33 @@ data class LeaveCallRequest(
 )
 
 typealias LeaveCallResponse = Envelope<LeaveCallByBeaconData>
+
+@Serializable
+data class ListCallGuestsDataItem(
+    val email: String,
+    val id: String,
+    val name: String,
+    val state: ListCallGuestsDataItemState,
+)
+
+@Serializable(with = ListCallGuestsDataItemStateSerializer::class)
+enum class ListCallGuestsDataItemState(val wire: String) {
+    @SerialName("invited") INVITED("invited"),
+    @SerialName("admitted") ADMITTED("admitted"),
+    @SerialName("in_call") IN_CALL("in_call"),
+    @SerialName("left") LEFT("left"),
+    @SerialName("withdrawn") WITHDRAWN("withdrawn"),
+    UNKNOWN(""),
+}
+
+object ListCallGuestsDataItemStateSerializer : EnumFallbackSerializer<ListCallGuestsDataItemState>(
+    "sh.liaison.core.contract.ListCallGuestsDataItemState",
+    ListCallGuestsDataItemState.entries.toTypedArray(),
+    { it.wire },
+    ListCallGuestsDataItemState.UNKNOWN,
+)
+
+typealias ListCallGuestsResponse = Envelope<List<ListCallGuestsDataItem>>
 
 @Serializable
 data class RingCallMembersData(
@@ -267,3 +311,10 @@ data class UploadCallChunkData(
 )
 
 typealias UploadCallChunkResponse = Envelope<UploadCallChunkData>
+
+@Serializable
+data class WithdrawCallGuestData(
+    val withdrawn: Boolean,
+)
+
+typealias WithdrawCallGuestResponse = Envelope<WithdrawCallGuestData>

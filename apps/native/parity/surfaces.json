@@ -304,7 +304,7 @@
     {
       "id": "addon-settings:invoicing:einvoicing",
       "kind": "addon-settings-section",
-      "source": "bundled-apps/invoicing/app.manifest.json:8775",
+      "source": "bundled-apps/invoicing/app.manifest.json:8776",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -316,7 +316,7 @@
     {
       "id": "addon-settings:invoicing:hs-codes",
       "kind": "addon-settings-section",
-      "source": "bundled-apps/invoicing/app.manifest.json:8742",
+      "source": "bundled-apps/invoicing/app.manifest.json:8743",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -328,7 +328,7 @@
     {
       "id": "addon-settings:invoicing:issuers",
       "kind": "addon-settings-section",
-      "source": "bundled-apps/invoicing/app.manifest.json:8594",
+      "source": "bundled-apps/invoicing/app.manifest.json:8595",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -340,7 +340,7 @@
     {
       "id": "addon-settings:invoicing:shop-mappings",
       "kind": "addon-settings-section",
-      "source": "bundled-apps/invoicing/app.manifest.json:8620",
+      "source": "bundled-apps/invoicing/app.manifest.json:8621",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -352,7 +352,7 @@
     {
       "id": "addon-settings:invoicing:tax-regimes",
       "kind": "addon-settings-section",
-      "source": "bundled-apps/invoicing/app.manifest.json:8649",
+      "source": "bundled-apps/invoicing/app.manifest.json:8650",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -700,7 +700,7 @@
     {
       "id": "addon-tab:invoicing:billing_plan",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:8927",
+      "source": "bundled-apps/invoicing/app.manifest.json:8928",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -712,7 +712,7 @@
     {
       "id": "addon-tab:invoicing:dashboard",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:8869",
+      "source": "bundled-apps/invoicing/app.manifest.json:8870",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -724,7 +724,7 @@
     {
       "id": "addon-tab:invoicing:deferred",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:8908",
+      "source": "bundled-apps/invoicing/app.manifest.json:8909",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -736,7 +736,7 @@
     {
       "id": "addon-tab:invoicing:detail",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:8897",
+      "source": "bundled-apps/invoicing/app.manifest.json:8898",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -748,7 +748,7 @@
     {
       "id": "addon-tab:invoicing:documents",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:8878",
+      "source": "bundled-apps/invoicing/app.manifest.json:8879",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -760,7 +760,7 @@
     {
       "id": "addon-tab:invoicing:editor",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:8887",
+      "source": "bundled-apps/invoicing/app.manifest.json:8888",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -772,7 +772,7 @@
     {
       "id": "addon-tab:invoicing:home",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:8860",
+      "source": "bundled-apps/invoicing/app.manifest.json:8861",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -784,7 +784,7 @@
     {
       "id": "addon-tab:invoicing:identity",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:8917",
+      "source": "bundled-apps/invoicing/app.manifest.json:8918",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -796,7 +796,7 @@
     {
       "id": "addon-tab:invoicing:pending",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:8938",
+      "source": "bundled-apps/invoicing/app.manifest.json:8939",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -808,7 +808,7 @@
     {
       "id": "addon-tab:invoicing:readiness",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:8966",
+      "source": "bundled-apps/invoicing/app.manifest.json:8967",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -820,7 +820,7 @@
     {
       "id": "addon-tab:invoicing:received",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:8947",
+      "source": "bundled-apps/invoicing/app.manifest.json:8948",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -832,7 +832,7 @@
     {
       "id": "addon-tab:invoicing:received_detail",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:8956",
+      "source": "bundled-apps/invoicing/app.manifest.json:8957",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -844,7 +844,7 @@
     {
       "id": "addon-tab:invoicing:recurring",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:8975",
+      "source": "bundled-apps/invoicing/app.manifest.json:8976",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -856,7 +856,7 @@
     {
       "id": "addon-tab:invoicing:recurring_run",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:8996",
+      "source": "bundled-apps/invoicing/app.manifest.json:8997",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -868,7 +868,7 @@
     {
       "id": "addon-tab:invoicing:schedule",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:8985",
+      "source": "bundled-apps/invoicing/app.manifest.json:8986",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -1060,7 +1060,7 @@
     {
       "id": "api:DELETE /api/bug-reports/drafts/:draftId",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:421",
+      "source": "apps/native/contract/routes.json:436",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1069,6 +1069,18 @@
         "status": "implemented",
         "symbol": "BugDraftCard",
         "testId": "bugDraft.<id>.discard"
+      }
+    },
+    {
+      "id": "api:DELETE /api/calls/:id/guests/:linkId",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:281",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
       }
     },
     {
@@ -1104,7 +1116,7 @@
     {
       "id": "api:DELETE /api/threads/:threadId/messages/:messageId",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:301",
+      "source": "apps/native/contract/routes.json:316",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -1120,7 +1132,7 @@
     {
       "id": "api:DELETE /api/threads/:threadId/messages/:messageId/reactions/:emoji",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:311",
+      "source": "apps/native/contract/routes.json:326",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -1136,7 +1148,7 @@
     {
       "id": "api:DELETE /api/threads/:threadId/participants/:userId",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:331",
+      "source": "apps/native/contract/routes.json:346",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -1223,7 +1235,7 @@
     {
       "id": "api:GET /api/assist/capabilities",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:431",
+      "source": "apps/native/contract/routes.json:446",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1252,7 +1264,7 @@
     {
       "id": "api:GET /api/bug-reports/drafts",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:411",
+      "source": "apps/native/contract/routes.json:426",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1264,7 +1276,7 @@
     {
       "id": "api:GET /api/bug-reports/drafts/:draftId",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:416",
+      "source": "apps/native/contract/routes.json:431",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1278,7 +1290,7 @@
     {
       "id": "api:GET /api/bug-reports/forwarding",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:401",
+      "source": "apps/native/contract/routes.json:416",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1293,6 +1305,18 @@
       "id": "api:GET /api/calls/:id",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:206",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/calls/:id/guests",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:276",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1395,7 +1419,7 @@
     {
       "id": "api:GET /api/home/brief",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:451",
+      "source": "apps/native/contract/routes.json:466",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1409,7 +1433,7 @@
     {
       "id": "api:GET /api/me/node-sessions",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:376",
+      "source": "apps/native/contract/routes.json:391",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1423,7 +1447,7 @@
     {
       "id": "api:GET /api/me/node-sessions/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:381",
+      "source": "apps/native/contract/routes.json:396",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1437,7 +1461,7 @@
     {
       "id": "api:GET /api/me/node-sessions/:id/events",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:386",
+      "source": "apps/native/contract/routes.json:401",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1451,7 +1475,7 @@
     {
       "id": "api:GET /api/mentions",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:346",
+      "source": "apps/native/contract/routes.json:361",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -1467,7 +1491,7 @@
     {
       "id": "api:GET /api/mentions/members",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:351",
+      "source": "apps/native/contract/routes.json:366",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -1493,7 +1517,7 @@
     {
       "id": "api:GET /api/scope-requests",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:456",
+      "source": "apps/native/contract/routes.json:471",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1507,7 +1531,7 @@
     {
       "id": "api:GET /api/scope-requests/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:461",
+      "source": "apps/native/contract/routes.json:476",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1519,7 +1543,7 @@
     {
       "id": "api:GET /api/search",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:356",
+      "source": "apps/native/contract/routes.json:371",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1531,7 +1555,7 @@
     {
       "id": "api:GET /api/search/page",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:361",
+      "source": "apps/native/contract/routes.json:376",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1545,7 +1569,7 @@
     {
       "id": "api:GET /api/secret-requests/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:471",
+      "source": "apps/native/contract/routes.json:486",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1559,7 +1583,7 @@
     {
       "id": "api:GET /api/settings/calls",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:276",
+      "source": "apps/native/contract/routes.json:291",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1622,7 +1646,7 @@
     {
       "id": "api:GET /api/threads/:threadId/messages/:messageId/replies",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:316",
+      "source": "apps/native/contract/routes.json:331",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -1638,7 +1662,7 @@
     {
       "id": "api:GET /api/threads/unread-count",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:291",
+      "source": "apps/native/contract/routes.json:306",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1675,7 +1699,7 @@
     {
       "id": "api:PATCH /api/settings/calls",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:281",
+      "source": "apps/native/contract/routes.json:296",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1687,7 +1711,7 @@
     {
       "id": "api:PATCH /api/threads/:threadId/messages/:messageId",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:296",
+      "source": "apps/native/contract/routes.json:311",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -1703,7 +1727,7 @@
     {
       "id": "api:PATCH /api/threads/:threadId/read",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:336",
+      "source": "apps/native/contract/routes.json:351",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -1719,7 +1743,7 @@
     {
       "id": "api:PATCH /api/threads/:threadId/state",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:341",
+      "source": "apps/native/contract/routes.json:356",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -1765,7 +1789,7 @@
     {
       "id": "api:POST /api/assist/clean-dictation",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:441",
+      "source": "apps/native/contract/routes.json:456",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1779,7 +1803,7 @@
     {
       "id": "api:POST /api/assist/proofread",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:446",
+      "source": "apps/native/contract/routes.json:461",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1793,7 +1817,7 @@
     {
       "id": "api:POST /api/assist/transcribe",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:436",
+      "source": "apps/native/contract/routes.json:451",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1822,7 +1846,7 @@
     {
       "id": "api:POST /api/attention-items/mark-read-bulk",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:366",
+      "source": "apps/native/contract/routes.json:381",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1836,7 +1860,7 @@
     {
       "id": "api:POST /api/attention-items/mark-unread",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:371",
+      "source": "apps/native/contract/routes.json:386",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1989,7 +2013,7 @@
     {
       "id": "api:POST /api/bug-reports",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:396",
+      "source": "apps/native/contract/routes.json:411",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -2003,7 +2027,7 @@
     {
       "id": "api:POST /api/bug-reports/drafts/:draftId/send",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:426",
+      "source": "apps/native/contract/routes.json:441",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -2017,7 +2041,7 @@
     {
       "id": "api:POST /api/bug-reports/forward-preview",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:406",
+      "source": "apps/native/contract/routes.json:421",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -2031,7 +2055,7 @@
     {
       "id": "api:POST /api/call-beacon/leave",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:271",
+      "source": "apps/native/contract/routes.json:286",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -2080,6 +2104,18 @@
       "id": "api:POST /api/calls/:id/followups/:n/apply",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:261",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/calls/:id/guests",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:271",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -2190,7 +2226,7 @@
     {
       "id": "api:POST /api/me/node-sessions/:id/commands",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:391",
+      "source": "apps/native/contract/routes.json:406",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -2258,7 +2294,7 @@
     {
       "id": "api:POST /api/scope-requests/:id/decide",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:466",
+      "source": "apps/native/contract/routes.json:481",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -2272,7 +2308,7 @@
     {
       "id": "api:POST /api/secret-requests/:id/authorize",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:481",
+      "source": "apps/native/contract/routes.json:501",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -2286,7 +2322,7 @@
     {
       "id": "api:POST /api/secret-requests/:id/cancel",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:486",
+      "source": "apps/native/contract/routes.json:506",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -2300,7 +2336,7 @@
     {
       "id": "api:POST /api/secret-requests/:id/complete",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:476",
+      "source": "apps/native/contract/routes.json:491",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -2312,7 +2348,7 @@
     {
       "id": "api:POST /api/secret-requests/:id/submit",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:473",
+      "source": "apps/native/contract/routes.json:496",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -2324,7 +2360,7 @@
     {
       "id": "api:POST /api/threads",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:286",
+      "source": "apps/native/contract/routes.json:301",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -2369,7 +2405,7 @@
     {
       "id": "api:POST /api/threads/:threadId/messages/:messageId/reactions",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:306",
+      "source": "apps/native/contract/routes.json:321",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -2385,7 +2421,7 @@
     {
       "id": "api:POST /api/threads/:threadId/messages/:messageId/replies/read",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:321",
+      "source": "apps/native/contract/routes.json:336",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -2401,7 +2437,7 @@
     {
       "id": "api:POST /api/threads/:threadId/participants",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:326",
+      "source": "apps/native/contract/routes.json:341",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -4653,6 +4689,49 @@
       }
     },
     {
+      "id": "ui:agent-turn-stream",
+      "kind": "cross-cutting",
+      "source": "apps/web/src/modules/agent/AgentTurnBlock.tsx:1",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "AgentTurnBlock",
+        "testId": "agentTurn.working"
+      },
+      "note": "agent turn streaming in conversations: ThinkingBlock, ToolCallRow/ToolCard, text deltas, concurrent agents, resume (S16)",
+      "charter": {
+        "mustShow": [
+          "Each agent's live turn as its own block, labelled with the agent's name and an \"Agent\" mark (a personal agent as \"{User}'s agent\", a role agent by its name), so several agents working in one conversation each stream into their own block at the same time",
+          "Text arriving as deltas from the core AgentStream reducer and rendered as Markdown progressively, with a working indicator (\"Generating...\") until the turn ends",
+          "A thinking block: a live \"Thinking\" label while reasoning streams, collapsed by default, \"Thought\" (\"summary\" when it is a summary) once done, opening to the reasoning text; a turn with only redacted reasoning shows the label without a body, and none at all shows nothing",
+          "Tool calls in timeline order as compact rows (\"Reading {{app}}\", \"Used {{count}} tools\" when grouped), each expanding to its arguments and result, and a server-resolved result card drawn natively when the call has one (card actions call the tool route with the stored card ref)",
+          "A gated call shows its approval card inline under the row (\"Waiting for approval. Nothing ran yet.\"), decided with the same rules as tab:kernel:approvals, and the turn continues when it is approved",
+          "The agent's access-request, secret-request and bug-report tool calls draw ui:scope-request-card, ui:secret-request-card and ui:agent-draft-card under the call",
+          "After a reconnect, a gap in seq or an unsequenced frame (D11), the turn reseeds from GET /api/agent/stream-state/:threadId and continues without duplicating or losing text; opening a conversation mid-turn shows the running turn at once",
+          "An ended turn becomes the persisted agent message in place (same position, no flash); an interrupted turn says \"Interrupted\" and a failed one shows the error in calm words"
+        ],
+        "mustNever": [
+          "An agent's turn, tool call or result attributed to the human who triggered it, or a human's message shown as the agent's",
+          "Alarm colour, flashing or a blocking overlay for a running turn, an error or a pending approval",
+          "A finished turn left as a live block (a typing cursor under the answer, then \"Stuck\") after its done frame or reply arrived",
+          "Text from one agent's turn appended into another agent's block",
+          "Purchase guidance, a plan, credit top-up, upgrade or checkout link in agent output or a credit-cap message on a native session; the cap reads \"Your workspace admin can manage this on the web\" with no URL (S14)",
+          "Tool result content parsed as markup or a link opening anything other than a registered view or an https address"
+        ],
+        "findings": [
+          "Text is duplicated or missing after a reconnect or app resume mid-turn",
+          "Streaming a long answer drops frames or makes the message list jump while the user reads older messages",
+          "A tool row stays \"Working…\" after its result arrived",
+          "The thinking block opens by itself or pushes the answer out of view while streaming",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
+      }
+    },
+    {
       "id": "ui:app-lock",
       "kind": "cross-cutting",
       "source": "apps/mobile/src/native/app-lock.ts:1",
@@ -4729,6 +4808,46 @@
         "findings": [
           "The preview shows content different from what the server received (digest mismatch not caught)",
           "A Send button that stays enabled while the preview is still loading",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
+      }
+    },
+    {
+      "id": "ui:cloud-sign-in",
+      "kind": "cross-cutting",
+      "source": "apps/native/core/src/commonMain/kotlin/sh/liaison/core/cloud/CloudSignIn.kt:1",
+      "phase": "P2",
+      "ios": {
+        "status": "implemented",
+        "symbol": "CoreCloudSignIn",
+        "testId": "onboarding-cloud"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "ControlCloudSignIn",
+        "testId": "signin.cloudEmail"
+      },
+      "charter": {
+        "mustShow": [
+          "Email first: \"Sign in to your Liaison Cloud workspace.\", the work email and \"Continue\" as the one prominent action",
+          "One emailed code, then the workspace: signed in at once with one workspace; with several, \"Choose a workspace\" and no second code",
+          "The workspace list only after the code is verified",
+          "\"Sign in with a password\" (workspace name, email, password) and \"Use a self-hosted server\" each one tap from the email screen",
+          "The TOTP step after the token for an account with two-factor authentication",
+          "\"This code is no longer valid. Send a new code.\" for a spent code; \"Too many attempts\" with when to retry",
+          "Where the device cannot prove itself (simulator, no Play services, a refused proof): the security check in a system web session (ASWebAuthenticationSession / Custom Tab), then the same flow; \"The security check did not finish. Try again.\" if it is closed"
+        ],
+        "mustNever": [
+          "A code send without a device proof or the security check",
+          "A sign-in token redeemed on a host outside *.liaison.sh, or without the PKCE verifier of the challenge Control got",
+          "Different wording for an unknown email than for a known one",
+          "A Google or Sign in with Apple button",
+          "A Turnstile return accepted without the state of the check this app opened (P2F-11)"
+        ],
+        "findings": [
+          "The primary action enabled while a request is in flight, so a code can be sent twice",
+          "Autofill of the one-time code not offered on the code field",
           "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
           "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
         ]
@@ -4869,46 +4988,6 @@
         "findings": [
           "The banner fully covers a primary action",
           "The banner shows while the device is online",
-          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
-          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
-        ]
-      }
-    },
-    {
-      "id": "ui:cloud-sign-in",
-      "kind": "cross-cutting",
-      "source": "apps/native/core/src/commonMain/kotlin/sh/liaison/core/cloud/CloudSignIn.kt:1",
-      "phase": "P2",
-      "ios": {
-        "status": "implemented",
-        "symbol": "CoreCloudSignIn",
-        "testId": "onboarding-cloud"
-      },
-      "android": {
-        "status": "implemented",
-        "symbol": "ControlCloudSignIn",
-        "testId": "signin.cloudEmail"
-      },
-      "charter": {
-        "mustShow": [
-          "Email first: \"Sign in to your Liaison Cloud workspace.\", the work email and \"Continue\" as the one prominent action",
-          "One emailed code, then the workspace: signed in at once with one workspace; with several, \"Choose a workspace\" and no second code",
-          "The workspace list only after the code is verified",
-          "\"Sign in with a password\" (workspace name, email, password) and \"Use a self-hosted server\" each one tap from the email screen",
-          "The TOTP step after the token for an account with two-factor authentication",
-          "\"This code is no longer valid. Send a new code.\" for a spent code; \"Too many attempts\" with when to retry",
-          "Where the device cannot prove itself (simulator, no Play services, a refused proof): the security check in a system web session (ASWebAuthenticationSession / Custom Tab), then the same flow; \"The security check did not finish. Try again.\" if it is closed"
-        ],
-        "mustNever": [
-          "A code send without a device proof or the security check",
-          "A sign-in token redeemed on a host outside *.liaison.sh, or without the PKCE verifier of the challenge Control got",
-          "Different wording for an unknown email than for a known one",
-          "A Google or Sign in with Apple button",
-          "A Turnstile return accepted without the state of the check this app opened (P2F-11)"
-        ],
-        "findings": [
-          "The primary action enabled while a request is in flight, so a code can be sent twice",
-          "Autofill of the one-time code not offered on the code field",
           "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
           "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
         ]
@@ -5111,49 +5190,6 @@
       "excluded": {
         "reason": "web onboarding tours: native onboarding and first-run hints replace them",
         "decision": "G4"
-      }
-    },
-    {
-      "id": "ui:agent-turn-stream",
-      "kind": "cross-cutting",
-      "source": "apps/web/src/modules/agent/AgentTurnBlock.tsx:1",
-      "phase": "P3",
-      "ios": {
-        "status": "planned"
-      },
-      "android": {
-        "status": "implemented",
-        "symbol": "AgentTurnBlock",
-        "testId": "agentTurn.working"
-      },
-      "note": "agent turn streaming in conversations: ThinkingBlock, ToolCallRow/ToolCard, text deltas, concurrent agents, resume (S16)",
-      "charter": {
-        "mustShow": [
-          "Each agent's live turn as its own block, labelled with the agent's name and an \"Agent\" mark (a personal agent as \"{User}'s agent\", a role agent by its name), so several agents working in one conversation each stream into their own block at the same time",
-          "Text arriving as deltas from the core AgentStream reducer and rendered as Markdown progressively, with a working indicator (\"Generating...\") until the turn ends",
-          "A thinking block: a live \"Thinking\" label while reasoning streams, collapsed by default, \"Thought\" (\"summary\" when it is a summary) once done, opening to the reasoning text; a turn with only redacted reasoning shows the label without a body, and none at all shows nothing",
-          "Tool calls in timeline order as compact rows (\"Reading {{app}}\", \"Used {{count}} tools\" when grouped), each expanding to its arguments and result, and a server-resolved result card drawn natively when the call has one (card actions call the tool route with the stored card ref)",
-          "A gated call shows its approval card inline under the row (\"Waiting for approval. Nothing ran yet.\"), decided with the same rules as tab:kernel:approvals, and the turn continues when it is approved",
-          "The agent's access-request, secret-request and bug-report tool calls draw ui:scope-request-card, ui:secret-request-card and ui:agent-draft-card under the call",
-          "After a reconnect, a gap in seq or an unsequenced frame (D11), the turn reseeds from GET /api/agent/stream-state/:threadId and continues without duplicating or losing text; opening a conversation mid-turn shows the running turn at once",
-          "An ended turn becomes the persisted agent message in place (same position, no flash); an interrupted turn says \"Interrupted\" and a failed one shows the error in calm words"
-        ],
-        "mustNever": [
-          "An agent's turn, tool call or result attributed to the human who triggered it, or a human's message shown as the agent's",
-          "Alarm colour, flashing or a blocking overlay for a running turn, an error or a pending approval",
-          "A finished turn left as a live block (a typing cursor under the answer, then \"Stuck\") after its done frame or reply arrived",
-          "Text from one agent's turn appended into another agent's block",
-          "Purchase guidance, a plan, credit top-up, upgrade or checkout link in agent output or a credit-cap message on a native session; the cap reads \"Your workspace admin can manage this on the web\" with no URL (S14)",
-          "Tool result content parsed as markup or a link opening anything other than a registered view or an https address"
-        ],
-        "findings": [
-          "Text is duplicated or missing after a reconnect or app resume mid-turn",
-          "Streaming a long answer drops frames or makes the message list jump while the user reads older messages",
-          "A tool row stays \"Working…\" after its result arrived",
-          "The thinking block opens by itself or pushes the answer out of view while streaming",
-          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
-          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
-        ]
       }
     }
   ]

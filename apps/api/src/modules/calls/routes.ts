@@ -49,6 +49,7 @@ import {
   callSettingsSchema,
   callStartSchema,
   followupApplySchema,
+  guestInviteSchema,
 } from "~/modules/calls/native-contract"
 import {
   CallError,
@@ -67,10 +68,6 @@ import { memberIdentity, verifyLeaveToken } from "~/modules/calls/tokens"
 import { sendMessage } from "~/modules/threads/message"
 
 const uuid = z.string().uuid()
-const guestInviteSchema = z.object({
-  query: z.string().trim().min(1).max(320),
-  name: z.string().trim().min(1).max(200).optional(),
-})
 const followupIndex = z.coerce.number().int().min(0).max(19)
 
 const actor = (c: { get: (k: "orgId" | "userId") => string }, callId: string) => ({

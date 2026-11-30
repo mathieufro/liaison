@@ -100,6 +100,8 @@ import sh.liaison.core.contract.GetClientPolicyData
 import sh.liaison.core.contract.GetFileDownloadUrlData
 import sh.liaison.core.contract.GetFileMetadataData
 import sh.liaison.core.contract.GetMyCallRingData
+import sh.liaison.core.contract.InviteCallGuestData
+import sh.liaison.core.contract.InviteCallGuestRequest
 import sh.liaison.core.contract.GetNodeSessionResponse
 import sh.liaison.core.contract.GetHomeBriefResponse
 import sh.liaison.core.contract.GetOwnProfileData
@@ -112,6 +114,7 @@ import sh.liaison.core.contract.JoinCallRequest
 import sh.liaison.core.contract.LeaveCallByBeaconData
 import sh.liaison.core.contract.LeaveCallByBeaconRequest
 import sh.liaison.core.contract.LeaveCallRequest
+import sh.liaison.core.contract.ListCallGuestsDataItem
 import sh.liaison.core.contract.ListApprovalsDataItem
 import sh.liaison.core.contract.ListAttentionItemsData
 import sh.liaison.core.contract.ListBugReportDraftsResponse
@@ -178,6 +181,7 @@ import sh.liaison.core.contract.UpdateCallSettingsRequest
 import sh.liaison.core.contract.UpdateThreadStateRequest
 import sh.liaison.core.contract.UpdateThreadStateResponse
 import sh.liaison.core.contract.UploadCallChunkData
+import sh.liaison.core.contract.WithdrawCallGuestData
 import sh.liaison.core.contract.VerifyMagicLinkRequest
 import sh.liaison.core.contract.VerifyTotpRequest
 import sh.liaison.core.log.LogLevel
@@ -950,6 +954,20 @@ class LiaisonApi(
                 traceId = traceId,
             ),
         )
+
+    /** Invite an outside person (an address, or a contact's name) into a scheduled or live call. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun inviteCallGuest(id: String, body: InviteCallGuestRequest, traceId: String = TraceId.next()): InviteCallGuestData =
+        data(send(Routes.inviteCallGuest, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listCallGuests(id: String, traceId: String = TraceId.next()): List<ListCallGuestsDataItem> =
+        data(send(Routes.listCallGuests, path = mapOf("id" to id), traceId = traceId))
+
+    /** Withdraw a guest's join link ([linkId] from [listCallGuests]): the guest is taken out of the call. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun withdrawCallGuest(id: String, linkId: String, traceId: String = TraceId.next()): WithdrawCallGuestData =
+        data(send(Routes.withdrawCallGuest, path = mapOf("id" to id, "linkId" to linkId), traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun getCallTranscript(id: String, traceId: String = TraceId.next()): GetCallTranscriptData =

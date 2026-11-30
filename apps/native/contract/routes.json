@@ -270,6 +270,21 @@
     },
     {
       "method": "POST",
+      "path": "/api/calls/:id/guests",
+      "source": "apps/api/src/modules/calls/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/calls/:id/guests",
+      "source": "apps/api/src/modules/calls/native-contract.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/calls/:id/guests/:linkId",
+      "source": "apps/api/src/modules/calls/native-contract.ts"
+    },
+    {
+      "method": "POST",
       "path": "/api/call-beacon/leave",
       "source": "apps/api/src/modules/calls/native-contract.ts"
     },

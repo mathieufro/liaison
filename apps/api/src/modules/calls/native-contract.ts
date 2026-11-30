@@ -49,6 +49,11 @@ export const callLeaveSchema = z.object({
 })
 export const callRingSchema = z.object({ userIds: z.array(uuid).min(1).max(50) })
 export const callPatchSchema = z.object({ transcription: z.literal(false) })
+/** The call panel's Invite field: an address, or the name of a contact with one. */
+export const guestInviteSchema = z.object({
+  query: z.string().trim().min(1).max(320),
+  name: z.string().trim().min(1).max(200).optional(),
+})
 export const followupApplySchema = z.object({ projectId: uuid.optional() }).strict()
 export const callBeaconSchema = z.object({
   leaveToken: z.string().min(10).max(2048),
@@ -338,6 +343,55 @@ registerNativeRoute({
   pathParams: callIdParam,
   status: 201,
   response: z.object({ messageId: z.guid() }),
+})
+
+const guestLinkView = z.object({
+  /** The join link's id (the path's :linkId to withdraw it). */
+  id: z.guid(),
+  name: z.string(),
+  /** Masked when the guest came from a contact the caller cannot read. */
+  email: z.string(),
+  state: z.enum(["invited", "admitted", "in_call", "left", "withdrawn"]),
+})
+
+registerNativeRoute({
+  method: "POST",
+  path: "/api/calls/:id/guests",
+  operationId: "inviteCallGuest",
+  summary:
+    "Invite an outside person into a scheduled or live call by address or contact name: a join link is mailed (201); an open link for that address answers 200.",
+  auth: "bearer",
+  pathParams: callIdParam,
+  requestBody: guestInviteSchema,
+  status: [201, 200],
+  response: z.object({
+    id: z.guid(),
+    deduped: z.boolean(),
+    mailed: z.boolean(),
+    name: z.string(),
+    email: z.string(),
+  }),
+})
+
+registerNativeRoute({
+  method: "GET",
+  path: "/api/calls/:id/guests",
+  operationId: "listCallGuests",
+  summary:
+    "The call's invited guests and where each one is (invited, admitted, in the call, left, withdrawn).",
+  auth: "bearer",
+  pathParams: callIdParam,
+  response: z.array(guestLinkView),
+})
+
+registerNativeRoute({
+  method: "DELETE",
+  path: "/api/calls/:id/guests/:linkId",
+  operationId: "withdrawCallGuest",
+  summary: "Withdraw a guest's join link: it stops opening and the guest is taken out of the call.",
+  auth: "bearer",
+  pathParams: callIdParam.extend({ linkId: z.guid() }),
+  response: z.object({ withdrawn: z.boolean() }),
 })
 
 registerNativeRoute({
