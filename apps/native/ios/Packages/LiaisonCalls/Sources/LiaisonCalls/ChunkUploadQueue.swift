@@ -82,6 +82,16 @@ final class ChunkUploadQueue {
         while let task = pumpTask { await task.value }
     }
 
+    /// `settle()` for at most `timeout` seconds: true when the queue is idle (the leave
+    /// waits for the last chunk this long, then goes anyway; finalSeq covers the rest).
+    func settle(timeout: TimeInterval) async -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while !isIdle, Date() < deadline {
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        return isIdle
+    }
+
     private func stop(reason: String) {
         stopReason = reason
         for dropped in sequencer.drain() { try? FileManager.default.removeItem(at: dropped.file) }

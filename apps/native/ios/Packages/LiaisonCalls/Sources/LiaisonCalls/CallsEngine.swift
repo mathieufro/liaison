@@ -59,6 +59,9 @@ public final class CallsEngine: NSObject, ObservableObject {
     /// The calls in progress (ringing, connecting, connected).
     @Published public private(set) var calls: [CallSnapshot] = []
     public private(set) var voipToken: String?
+    /// A call's close (its last transcript chunk, then `/leave`) is still running; the
+    /// next call's join or start waits for it (CallSequence).
+    @Published public private(set) var closing = false
 
     private let api: any CallsAPI
     private let deviceId: String
@@ -106,6 +109,7 @@ public final class CallsEngine: NSObject, ObservableObject {
     }
 
     private var table: [UUID: Call] = [:]
+    private let sequence = CallSequence()
 
     /// `deviceId`: this phone's calls device id (spec "Device id": made once, kept;
     /// letters, digits, `_` and `-`, at most 64), the same one for every server.
@@ -318,9 +322,13 @@ public final class CallsEngine: NSObject, ObservableObject {
     public func startCall(server: String, threadId: String, ring: [String] = [], title: String) async throws {
         if let live = liveCall {
             if live.snapshot.threadId == threadId { return }
-            end(callId: live.callId)
+            endForNext(live)
         }
-        let grant = try await api.start(server: server, threadId: threadId, deviceId: deviceId, ring: ring)
+        let api = api
+        let deviceId = deviceId
+        let grant = try await sequence.next {
+            try await api.start(server: server, threadId: threadId, deviceId: deviceId, ring: ring)
+        }
         beginOutgoing(grant: grant, server: server, title: title)
     }
 
@@ -331,9 +339,23 @@ public final class CallsEngine: NSObject, ObservableObject {
             requestAction(CXAnswerCallAction(call: ringing.uuid))
             return
         }
-        if let live = liveCall, live.callId != callId { end(callId: live.callId) }
-        let grant = try await api.join(server: server, callId: callId, deviceId: deviceId)
+        if let live = liveCall, live.callId != callId { endForNext(live) }
+        let api = api
+        let deviceId = deviceId
+        let grant = try await sequence.next { try await api.join(server: server, callId: callId, deviceId: deviceId) }
         beginOutgoing(grant: grant, server: server, title: title)
+    }
+
+    /// Waits until every call's close (last chunk, then `/leave`) finished (a sign-out).
+    public func awaitClosed() async {
+        await sequence.awaitClosed()
+    }
+
+    /// Another call takes this one's place: its close starts now, so the next call's
+    /// first request waits for it; CallKit's end action follows (a no-op by then).
+    private func endForNext(_ call: Call) {
+        finish(call, why: "replaced")
+        requestAction(CXEndCallAction(call: call.uuid))
     }
 
     /// Decline a ring, or leave a call (CallKit's end action either way).
@@ -470,7 +492,10 @@ public final class CallsEngine: NSObject, ObservableObject {
         let callId = call.callId
         Task {
             do {
-                let grant = try await api.join(server: server, callId: callId, deviceId: deviceId)
+                // After any other call's close (CallKit ended it just before this answer).
+                let grant = try await self.sequence.next {
+                    try await api.join(server: server, callId: callId, deviceId: deviceId)
+                }
                 call.grant = grant
                 // Switched off while joining: the grant's flag is older than that.
                 call.snapshot.transcription = grant.call.transcription && !call.snapshot.transcriptStopped
@@ -501,36 +526,36 @@ public final class CallsEngine: NSObject, ObservableObject {
         finish(call, why: "local_hangup")
     }
 
-    /// Leaves the call once: the writer's last chunk goes as the final one, then
-    /// `leave {finalSeq}`, then the room.
+    /// Leaves the call once, in order (CallSequence): the writer's last chunk goes up as
+    /// the final one (waited for, at most 10 s), then `leave {finalSeq}` to this call's
+    /// server, then the room. The next call's join or start waits for all of it.
     func finish(_ call: Call, why: String) {
         guard !call.leaving else { return }
         call.leaving = true
         let bg = UIApplication.shared.beginBackgroundTask(withName: "call-leave")
         call.uploads?.beginLeaving()
-        if let writer = call.writer {
-            call.writer = nil
-            writer.stop {
-                Task { @MainActor in
-                    CallsLog.log("writer_stopped", ["callId": call.callId])
-                    call.uploads?.writerStopped(hadOpenChunk: false)
-                    self.leaveAndDisconnect(call, why: why, backgroundTask: bg)
-                }
-            }
-        } else {
-            leaveAndDisconnect(call, why: why, backgroundTask: bg)
-        }
-    }
-
-    private func leaveAndDisconnect(_ call: Call, why: String, backgroundTask bg: UIBackgroundTaskIdentifier) {
-        let finalSeq = call.uploads?.lastSeq ?? -1
+        let writer = call.writer
+        call.writer = nil
         let joined = call.grant != nil
         let api = api
         let deviceId = deviceId
         let server = call.server
         let callId = call.callId
-        let room = call.room
-        Task {
+        closing = true
+        sequence.close({
+            if let writer {
+                await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in writer.stop { done.resume() } }
+                // The writer's last chunk reaches the queue on the main actor first.
+                await Task.yield()
+                CallsLog.log("writer_stopped", ["callId": callId])
+            }
+            if let uploads = call.uploads {
+                uploads.writerStopped(hadOpenChunk: false)
+                if await !uploads.settle(timeout: 10) {
+                    CallsLog.log("final_chunk_not_sent_before_leave", ["callId": callId])
+                }
+            }
+            let finalSeq = call.uploads?.lastSeq ?? -1
             if joined {
                 do {
                     try await api.leave(server: server, callId: callId, deviceId: deviceId, finalSeq: finalSeq)
@@ -539,16 +564,14 @@ public final class CallsEngine: NSObject, ObservableObject {
                     CallsLog.log("call_leave_failed", ["callId": callId, "finalSeq": finalSeq, "error": "\(error)"])
                 }
             }
-            await room?.disconnect()
+            await call.room?.disconnect()
             CallsLog.log("livekit_disconnected", ["callId": callId, "why": why])
             call.room = nil
             self.drop(call)
-            // Let the last chunk's upload finish in the background.
-            for _ in 0..<20 where !(call.uploads?.isIdle ?? true) {
-                try? await Task.sleep(for: .milliseconds(500))
-            }
+        }, done: { [weak self] in
+            self?.closing = self?.sequence.isClosing ?? false
             UIApplication.shared.endBackgroundTask(bg)
-        }
+        })
     }
 
     private func drop(_ call: Call) {
