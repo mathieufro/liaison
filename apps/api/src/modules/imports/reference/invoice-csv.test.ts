@@ -149,11 +149,12 @@ describe("invoice-csv reference", () => {
     expect([paid.sub, paid.tax, paid.total]).toEqual(["121000", "24200", "145200"])
     expect(paid.counterparty_name).toBe("Contoso Retail")
     const lines = await sql`
-      SELECT description, tax_rate_bp, total_minor::text AS total FROM app_invoicing.document_lines
-      WHERE document_id = ${paid.id} ORDER BY position`
-    expect(lines.map((l) => [l.description, l.tax_rate_bp, l.total])).toEqual([
-      ["Pad controller", 2000, "110000"],
-      ["Carry case", 2000, "11000"],
+      SELECT description, tax_rate_bp, subtotal_minor::text AS net, tax_minor::text AS tax, total_minor::text AS total
+      FROM app_invoicing.document_lines WHERE document_id = ${paid.id} ORDER BY position`
+    // Each line keeps its own VAT (line_vat), and the lines add up to the invoice.
+    expect(lines.map((l) => [l.description, l.tax_rate_bp, l.net, l.tax, l.total])).toEqual([
+      ["Pad controller", 2000, "110000", "22000", "132000"],
+      ["Carry case", 2000, "11000", "2200", "13200"],
     ])
     expect(by.get("FAB-2025-0002")!.status).toBe("issued")
     expect(by.get("FAB-2025-0003")!.status).toBe("voided")

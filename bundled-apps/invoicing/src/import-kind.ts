@@ -16,6 +16,8 @@
 //  - a credit note links `original_document_id` to the document an earlier
 //    record or run imported with `originalExternalRef` (originals first), or
 //    else to the issuer's invoice numbered `originalNumber`;
+//  - the lines must add up to the document's net and VAT (`lines_mismatch`);
+//    a line's VAT is its `taxMinor`, else computed from its rate;
 //  - the document is written issued (paid when fully paid) with its lines, a
 //    lifecycle sourced `import:<source>`, and `pdf_status = ready`;
 //  - the host attaches the PDF (result `attachments`, the `pdf` file parent)
@@ -27,6 +29,7 @@
 // Imports only create; an existing document is never touched.
 
 import type { DbClient } from "@liaison/app-sdk"
+import { lineTax } from "./money"
 
 export interface ImportBatch {
   runId: string
@@ -242,18 +245,35 @@ function documentPreparer(
 
     const lineInput = Array.isArray(record.lines) ? (record.lines as Row[]) : []
     const lines = lineInput.map((l, i) => {
-      const total = minor(l.totalMinor, `lines[${i}].totalMinor`)
+      // `totalMinor` is the line's net; its VAT is `taxMinor` as the source
+      // states it, else computed from the rate (half to even, as an issue does).
+      const net = minor(l.totalMinor, `lines[${i}].totalMinor`)
+      const rate = typeof l.taxRateBp === "number" ? Math.round(l.taxRateBp) : 0
+      const lineTaxMinor =
+        l.taxMinor !== undefined && l.taxMinor !== null
+          ? minor(l.taxMinor, `lines[${i}].taxMinor`)
+          : String(lineTax({ subtotal_minor: BigInt(net), tax_rate_bp: rate }))
       return {
         position: i + 1,
         description: str(l.description) ?? "Item",
         quantity: String(l.quantity ?? "1"),
         unit_price_minor: minor(l.unitPriceMinor, `lines[${i}].unitPriceMinor`),
-        tax_rate_bp: typeof l.taxRateBp === "number" ? Math.round(l.taxRateBp) : 0,
-        subtotal_minor: total,
-        tax_minor: "0",
-        total_minor: total,
+        tax_rate_bp: rate,
+        subtotal_minor: net,
+        tax_minor: lineTaxMinor,
+        total_minor: String(BigInt(net) + BigInt(lineTaxMinor)),
       }
     })
+    // The lines are the document: their net and VAT must add up to its own.
+    if (lines.length > 0) {
+      const linesNet = lines.reduce((sum, l) => sum + BigInt(l.subtotal_minor), 0n)
+      const linesTax = lines.reduce((sum, l) => sum + BigInt(l.tax_minor), 0n)
+      if (linesNet !== BigInt(subtotal) || linesTax !== BigInt(tax)) {
+        throw new Error(
+          `lines_mismatch: the lines add up to net ${linesNet} and VAT ${linesTax}, the document says net ${subtotal} and VAT ${tax} (give each line its taxMinor when the VAT was not computed per line)`,
+        )
+      }
+    }
 
     // A number the issuer already used, by its integer or by its legal string.
     if (numberInt !== null) {

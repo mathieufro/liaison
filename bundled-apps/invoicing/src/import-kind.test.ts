@@ -251,6 +251,76 @@ describe("invoicing.document", () => {
     expect(db.__all("document_lines")).toHaveLength(0)
   })
 
+  it("stores each line's VAT: its taxMinor, else computed from its rate", async () => {
+    const { db, ctx } = await setup()
+    const out = await importDocuments(
+      batch([
+        doc({
+          lines: [
+            {
+              description: "Stated",
+              quantity: 1,
+              unitPriceMinor: 1000,
+              taxRateBp: 2000,
+              taxMinor: 200,
+              totalMinor: 1000,
+            },
+            {
+              description: "Computed",
+              quantity: 1,
+              unitPriceMinor: 333,
+              taxRateBp: 550,
+              totalMinor: 333,
+            },
+          ],
+          subtotalMinor: 1333,
+          taxTotalMinor: 218,
+          grandTotalMinor: 1551,
+          amountPaidMinor: 1551,
+        }),
+      ]),
+      ctx,
+    )
+    expect(out[0]!.status).toBe("created")
+    const lines = db
+      .__all("document_lines")
+      .sort((a, b) => Number(a.position) - Number(b.position))
+      .map((l) => [String(l.subtotal_minor), String(l.tax_minor), String(l.total_minor)])
+    // 333 x 5.5% = 18.315, half to even 18.
+    expect(lines).toEqual([
+      ["1000", "200", "1200"],
+      ["333", "18", "351"],
+    ])
+  })
+
+  it("refuses lines that do not add up to the document's net and VAT", async () => {
+    const { db, ctx } = await setup()
+    const out = await importDocuments(
+      batch([
+        doc({
+          lines: [
+            {
+              description: "Item",
+              quantity: 1,
+              unitPriceMinor: 1000,
+              taxRateBp: 2000,
+              taxMinor: 0,
+              totalMinor: 1000,
+            },
+          ],
+          taxTotalMinor: 200,
+          grandTotalMinor: 1200,
+          amountPaidMinor: 1200,
+        }),
+      ]),
+      ctx,
+    )
+    expect(out[0]!.status).toBe("failed")
+    expect(out[0]!.error).toMatch(/^lines_mismatch: /)
+    expect(db.__all("documents")).toHaveLength(0)
+    expect(db.__all("document_lines")).toHaveLength(0)
+  })
+
   it("finds the one active issuer among archived ones", async () => {
     const db = mockDb()
     for (let i = 0; i < 3; i++) {

@@ -332,7 +332,7 @@
       }
     ]
   },
-  "version": "0.48.4",
+  "version": "0.48.5",
   "iconName": "receipt",
   "description": "Liaison Invoicing app: invoices, quotes, proformas, purchase orders, credit notes.",
   "listing": {
@@ -7701,7 +7701,8 @@
                   "quantity": { "type": ["number", "string"] },
                   "unitPriceMinor": { "type": ["integer", "string"] },
                   "taxRateBp": { "type": "integer" },
-                  "totalMinor": { "type": ["integer", "string"] }
+                  "taxMinor": { "type": ["integer", "string"], "description": "The line's VAT in minor units, as the source states it. Absent: computed from taxRateBp." },
+                  "totalMinor": { "type": ["integer", "string"], "description": "The line's net (excl. VAT) in minor units." }
                 }
               }
             },

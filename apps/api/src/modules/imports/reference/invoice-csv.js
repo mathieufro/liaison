@@ -72,6 +72,7 @@ function lineOf(row, currency, negate) {
     quantity: text(row.qty) || "1",
     unitPriceMinor: minor(row.unit_price, currency, negate),
     totalMinor: minor(row.line_net, currency, negate),
+    taxMinor: minor(row.line_vat, currency, negate),
   }
   const rate = Number(text(row.vat_percent) || "0")
   if (Number.isFinite(rate)) line.taxRateBp = Math.round(rate * 100)
@@ -90,7 +91,7 @@ async function recordOf(doc, ctx) {
     const line = lineOf(row, currency, credit)
     lines.push(line)
     net += BigInt(line.totalMinor)
-    tax += BigInt(minor(row.line_vat, currency, credit))
+    tax += BigInt(line.taxMinor)
   }
   const counterparty = {}
   if (text(h.customer_name)) counterparty.name = text(h.customer_name)

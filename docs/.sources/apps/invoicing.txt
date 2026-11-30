@@ -339,3 +339,4 @@ overseas rules on the Shopify and revenue-stream path, deferred_tax_override mod
 DOM with VAT counts as French for e-invoicing -> bundled-apps/invoicing/src/einvoicing/territory.ts:57
 consumer overseas or in Monaco is e-reporting, no territory decision -> bundled-apps/invoicing/src/einvoicing/classify.ts:122
 The Stripe Home shows the invoice behind a payment, by charge or PaymentIntent, to readers of invoices -> bundled-apps/invoicing/src/reads-stripe-payments.ts (documentsForCardPayments) ; bundled-apps/invoicing/app.manifest.json (tools.documents_for_card_payments requiredScopes)
+Imported line VAT: stated taxMinor, else rate on net; lines must sum to document (lines_mismatch) -> bundled-apps/invoicing/src/import-kind.ts (lines_mismatch)
