@@ -28,10 +28,21 @@ screen from `CallsEngine.calls` (and `room(callId:)` for video).
    3. On sign-out delete both (`DELETE /api/push/tokens`); dropping the alert row drops its
       paired VoIP row on the server too.
 5. Forward the socket's `call_ring` frames (`reportRing`), `call_ring_cancel` and call events
-   (`ringChanged`), and transcription switched off (`transcriptionOff`).
-6. Ask for the microphone before the first call (`CallsEngine.requestMicrophone()`): a call
+   (`ringChanged`), and transcription switched off or taken over by another of the person's
+   devices (`stopTranscription(callId:reason:)`, `.transcriptionOff` / `.otherDevice`). The
+   engine also stops on its own when the room metadata says transcription is off
+   (`{"v":1,"transcription":false,…}`, which reaches a locked phone whose socket sleeps) and
+   when the server refuses a chunk with a stop.
+6. The call screen: `CallSnapshot` carries `transcription`, `reconnecting` and `participants`
+   (one `CallParticipant` per identity, this device first, then join order). Camera tiles
+   come from `createVideoView(callId:identity:)` (nil without an unmuted camera; ask again when
+   `cameraEnabled` flips) and go back with `releaseVideoView(_:)`. Set `appCallScreen` to show
+   the app's own call screen: the engine calls it when a call goes live with the app in front
+   and the phone unlocked, and when the person comes back to the app during a call; a locked
+   phone stays on the CallKit screen.
+7. Ask for the microphone before the first call (`CallsEngine.requestMicrophone()`): a call
    answered on the lock screen cannot show the prompt.
-7. App target: `UIBackgroundModes` `audio` and `voip`, the `aps-environment` entitlement,
+8. App target: `UIBackgroundModes` `audio` and `voip`, the `aps-environment` entitlement,
    `NSMicrophoneUsageDescription` and `NSCameraUsageDescription` worded for calls.
 
 ## Test

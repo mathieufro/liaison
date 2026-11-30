@@ -8,27 +8,6 @@ import LiaisonCallsCore
 @preconcurrency import PushKit
 import UIKit
 
-/// A call as the host shows it.
-public struct CallSnapshot: Sendable, Equatable, Identifiable {
-    public enum Phase: String, Sendable { case ringing, connecting, connected, ended }
-    public var id: String { callId }
-    public let callId: String
-    public let threadId: String
-    public let server: String
-    public let title: String
-    public let incoming: Bool
-    public var phase: Phase
-    public var micEnabled: Bool
-    public var cameraEnabled: Bool
-    public var speaker: Bool
-    public var transcription: Bool
-    /// "recording", "idle" or why recording stopped (transcription_off, other_device, removed).
-    public var recorder: String
-    /// Words for the person when the call failed.
-    public var error: String?
-    public var connectedAt: Date?
-}
-
 /// What the engine tells its host.
 @MainActor public protocol CallsEngineDelegate: AnyObject {
     /// PushKit gave this phone a VoIP token (hex) for `environment` ("sandbox" or
@@ -92,6 +71,14 @@ public final class CallsEngine: NSObject, ObservableObject {
     private var observers: [NSObjectProtocol] = []
     /// Simulator: no CallKit service there (F1). DEBUG builds only, by the host.
     public var bypassCallKit = false
+    /// The app's own call screen (its conversation's call screen), or nil to keep the
+    /// system one only. The engine calls it with the live call when the app should show
+    /// that screen: the call was answered or started (connecting or connected) while the
+    /// app is in front and the phone unlocked, or the person came back to the app during
+    /// the call (tapping the app in the CallKit screen, or unlocking with the app in
+    /// front). A locked phone stays on the system call screen. It may be called again
+    /// for the same call: showing a screen already shown changes nothing.
+    public var appCallScreen: (@MainActor (CallSnapshot) -> Void)?
 
     @MainActor final class Call {
         let uuid: UUID
@@ -101,11 +88,13 @@ public final class CallsEngine: NSObject, ObservableObject {
         var grant: CallsApi.JoinGrant?
         var room: Room?
         var writer: ChunkWriter?
-        var sequencer: ChunkSequencer?
-        var uploading = false
+        var uploads: ChunkUploadQueue?
+        fileprivate var renderer: RendererBridge?
         var offsetMs: Int64 = 0
         var answeredAt: Date?
         var leaving = false
+        /// The app's call screen was shown for this call's live phase (once per call).
+        var handedOff = false
 
         init(uuid: UUID, snapshot: CallSnapshot, ring: RingMachine?) {
             self.uuid = uuid
@@ -161,6 +150,13 @@ public final class CallsEngine: NSObject, ObservableObject {
             let outputs = AVAudioSession.sharedInstance().currentRoute.outputs.map { "\($0.portType.rawValue):\($0.portName)" }
             CallsLog.log("audio_route", ["reason": reason, "outputs": outputs])
         })
+        // Back to the app during a call (the CallKit screen's app button, the app
+        // switcher, an unlock with the app in front): the app's call screen.
+        for name in [UIApplication.didBecomeActiveNotification, UIApplication.protectedDataDidBecomeAvailableNotification] {
+            observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.offerAppCallScreen(returning: true) }
+            })
+        }
         let r = PKPushRegistry(queue: .main)
         r.delegate = self
         r.desiredPushTypes = [.voIP]
@@ -381,9 +377,38 @@ public final class CallsEngine: NSObject, ObservableObject {
         }
     }
 
-    /// Transcription went off for this call (the host saw the call event).
-    public func transcriptionOff(callId: String) {
-        stopTranscript(callId: callId, reason: "transcription_off")
+    /// Transcription went off for this call (someone switched it off; the host saw the
+    /// call event, or the room metadata said so) or another device of this person took
+    /// the recording over: the recorder stops now, without sending the piece it was
+    /// collecting, and `recorder` becomes `reason.rawValue`. `.transcriptionOff` also
+    /// clears `transcription`. Leaving the call later still works as usual.
+    public func stopTranscription(callId: String, reason: TranscriptionStopReason) {
+        guard let call = table.values.first(where: { $0.callId == callId }),
+              call.snapshot.applyTranscriptionStop(reason) else { return }
+        stopRecorder(call, why: reason.rawValue)
+        call.uploads?.abort(reason: reason)
+        publish(call)
+    }
+
+    /// A video view of `identity`'s camera in this call (the app's call tile), or nil
+    /// when the room has no such camera track or it is muted. The app asks again when
+    /// that participant's `cameraEnabled` flips, and releases each view with
+    /// `releaseVideoView(_:)` when its tile goes.
+    public func createVideoView(callId: String, identity: String) -> UIView? {
+        guard let room = room(callId: callId) else { return nil }
+        let participant: Participant? = room.localParticipant.identity?.stringValue == identity
+            ? room.localParticipant
+            : room.remoteParticipants.values.first(where: { $0.identity?.stringValue == identity })
+        guard let publication = participant?.firstCameraPublication, !publication.isMuted,
+              let track = publication.track as? VideoTrack else { return nil }
+        let view = VideoView()
+        view.layoutMode = .fill
+        view.track = track
+        return view
+    }
+
+    public func releaseVideoView(_ view: UIView) {
+        (view as? VideoView)?.track = nil
     }
 
     private func beginOutgoing(grant: CallsApi.JoinGrant, server: String, title: String) {
@@ -447,7 +472,8 @@ public final class CallsEngine: NSObject, ObservableObject {
             do {
                 let grant = try await api.join(server: server, callId: callId, deviceId: deviceId)
                 call.grant = grant
-                call.snapshot.transcription = grant.call.transcription
+                // Switched off while joining: the grant's flag is older than that.
+                call.snapshot.transcription = grant.call.transcription && !call.snapshot.transcriptStopped
                 CallsLog.log("call_joined", ["callId": callId, "msSinceAnswer": CallsLog.ms(since: call.answeredAt)])
                 if call.leaving { self.finish(call, why: "left_while_joining") } else { self.connect(call) }
             } catch {
@@ -481,13 +507,13 @@ public final class CallsEngine: NSObject, ObservableObject {
         guard !call.leaving else { return }
         call.leaving = true
         let bg = UIApplication.shared.beginBackgroundTask(withName: "call-leave")
+        call.uploads?.beginLeaving()
         if let writer = call.writer {
             call.writer = nil
             writer.stop {
                 Task { @MainActor in
                     CallsLog.log("writer_stopped", ["callId": call.callId])
-                    call.sequencer?.stop(writerHadOpenChunk: false)
-                    self.pumpUploads(call)
+                    call.uploads?.writerStopped(hadOpenChunk: false)
                     self.leaveAndDisconnect(call, why: why, backgroundTask: bg)
                 }
             }
@@ -497,7 +523,7 @@ public final class CallsEngine: NSObject, ObservableObject {
     }
 
     private func leaveAndDisconnect(_ call: Call, why: String, backgroundTask bg: UIBackgroundTaskIdentifier) {
-        let finalSeq = call.sequencer?.lastSeq ?? -1
+        let finalSeq = call.uploads?.lastSeq ?? -1
         let joined = call.grant != nil
         let api = api
         let deviceId = deviceId
@@ -518,7 +544,7 @@ public final class CallsEngine: NSObject, ObservableObject {
             call.room = nil
             self.drop(call)
             // Let the last chunk's upload finish in the background.
-            for _ in 0..<20 where (call.sequencer?.pending ?? 0) > 0 || call.uploading {
+            for _ in 0..<20 where !(call.uploads?.isIdle ?? true) {
                 try? await Task.sleep(for: .milliseconds(500))
             }
             UIApplication.shared.endBackgroundTask(bg)
@@ -527,6 +553,8 @@ public final class CallsEngine: NSObject, ObservableObject {
 
     private func drop(_ call: Call) {
         call.snapshot.phase = .ended
+        call.snapshot.reconnecting = false
+        call.snapshot.participants = []
         table[call.uuid] = nil
         publish(call)
     }
@@ -534,6 +562,21 @@ public final class CallsEngine: NSObject, ObservableObject {
     private func publish(_ call: Call) {
         calls = table.values.map(\.snapshot).filter { $0.phase != .ended }.sorted { $0.callId < $1.callId }
         delegate?.callsEngine(self, didChange: call.snapshot)
+        if call.snapshot.isLive, !call.handedOff { offerAppCallScreen(returning: false) }
+    }
+
+    /// The app's call screen for the live call, when `RoomTiles.handOffToApp` says so and
+    /// the app is in front. `returning`: the person came back to the app (every time);
+    /// otherwise once per call, as it goes live.
+    private func offerAppCallScreen(returning: Bool) {
+        guard let screen = appCallScreen, let call = liveCall, returning || !call.handedOff,
+              UIApplication.shared.applicationState == .active,
+              RoomTiles.handOffToApp(phase: call.snapshot.phase,
+                                     deviceLocked: !UIApplication.shared.isProtectedDataAvailable,
+                                     appHasScreen: true) else { return }
+        call.handedOff = true
+        CallsLog.log("app_call_screen", ["callId": call.callId, "returning": returning])
+        screen(call.snapshot)
     }
 
     // MARK: LiveKit
@@ -557,8 +600,16 @@ public final class CallsEngine: NSObject, ObservableObject {
                 if !call.snapshot.incoming, !self.bypassCallKit {
                     self.provider.reportOutgoingCall(with: call.uuid, connectedAt: Date())
                 }
+                call.snapshot.transcription = grant.call.transcription && !call.snapshot.transcriptStopped
+                self.refreshParticipants(room)
                 self.publish(call)
-                if grant.call.transcription { self.startTranscript(call, room: room, grant: grant) }
+                // The room metadata may already say transcription is off (set before we joined).
+                if let reason = RoomMetadata.stopReason(room.metadata) {
+                    self.stopTranscription(callId: call.callId, reason: reason)
+                }
+                if call.snapshot.transcription, !call.snapshot.transcriptStopped {
+                    self.startTranscript(call, room: room, grant: grant)
+                }
             } catch {
                 CallsLog.log("livekit_connect_failed", ["callId": call.callId, "error": "\(error)"])
                 call.snapshot.error = "The call could not connect"
@@ -572,9 +623,27 @@ public final class CallsEngine: NSObject, ObservableObject {
         // The offset from the join answer (serverNowMs at arrival, clock.ts's formula without the rtt).
         let offset = grant.serverNowMs - Int64(Date().timeIntervalSince1970 * 1000)
         call.offsetMs = offset
-        call.sequencer = ChunkSequencer(offsetMs: { offset })
-        let writer = ChunkWriter(prefix: call.callId, chunkSeconds: configuration.chunkSeconds)
+        let api = api
+        let deviceId = deviceId
+        let server = call.server
         let callId = call.callId
+        let uploads = ChunkUploadQueue(sequencer: ChunkSequencer(offsetMs: { offset }), upload: { chunk in
+            await api.upload(server: server, callId: callId, deviceId: deviceId, chunk: chunk)
+        })
+        uploads.log = { event, fields in
+            var fields = fields
+            fields["callId"] = callId
+            CallsLog.log(event, fields)
+        }
+        uploads.onStop = { [weak self, weak call] reason in
+            guard let self, let call else { return }
+            CallsLog.log("recorder_stopped_by_server", ["callId": callId, "reason": reason])
+            call.snapshot.applyServerStop(reason: reason)
+            self.stopRecorder(call, why: reason)
+            self.publish(call)
+        }
+        call.uploads = uploads
+        let writer = ChunkWriter(prefix: call.callId, chunkSeconds: configuration.chunkSeconds)
         writer.onEvent = { e, d in
             var d = d
             d["callId"] = callId
@@ -582,22 +651,22 @@ public final class CallsEngine: NSObject, ObservableObject {
         }
         writer.onChunk = { chunk in
             Task { @MainActor [weak self] in
-                guard let self, let sequencer = call.sequencer,
-                      call.snapshot.recorder == "recording" || call.leaving else {
+                guard self != nil, let uploads = call.uploads,
+                      let pending = uploads.add(file: chunk.url, startMs: chunk.startMs, durationMs: chunk.durationMs) else {
+                    // Recording stopped (transcription off, another device): never uploaded.
                     try? FileManager.default.removeItem(at: chunk.url)
                     return
                 }
-                let pending = sequencer.add(file: chunk.url, startMs: chunk.startMs, durationMs: chunk.durationMs)
                 CallsLog.log("chunk_written", ["callId": callId, "seq": pending.seq, "durationMs": chunk.durationMs,
                                                "peak": Double(chunk.peak), "writer": chunk.writer])
-                // While leaving, the last chunk waits for its final flag (finish()).
-                if !call.leaving { self.pumpUploads(call) }
             }
         }
         call.writer = writer
         call.snapshot.recorder = "recording"
         if let track = room.localParticipant.localAudioTracks.first?.track as? LocalAudioTrack {
-            track.add(audioRenderer: RendererBridge(writer: writer))
+            let renderer = RendererBridge(writer: writer)
+            call.renderer = renderer
+            track.add(audioRenderer: renderer)
             CallsLog.log("renderer_attached", ["callId": callId])
         } else {
             CallsLog.log("renderer_no_local_track", ["callId": callId])
@@ -605,38 +674,51 @@ public final class CallsEngine: NSObject, ObservableObject {
         publish(call)
     }
 
-    private func stopTranscript(callId: String, reason: String) {
-        guard let call = table.values.first(where: { $0.callId == callId }), call.snapshot.recorder == "recording" else { return }
-        call.snapshot.recorder = reason
+    /// The writer stops at once; the chunk it hands over then is dropped by the queue.
+    private func stopRecorder(_ call: Call, why: String) {
+        if let renderer = call.renderer,
+           let track = call.room?.localParticipant.localAudioTracks.first?.track as? LocalAudioTrack {
+            track.remove(audioRenderer: renderer)
+        }
+        call.renderer = nil
         let writer = call.writer
         call.writer = nil
         writer?.stop {}
-        for dropped in call.sequencer?.drain() ?? [] { try? FileManager.default.removeItem(at: dropped.file) }
-        CallsLog.log("recorder_stopped", ["callId": callId, "reason": reason])
+        CallsLog.log("recorder_stopped", ["callId": call.callId, "reason": why])
+    }
+
+    /// The room's people, this device first, then join order.
+    private func refreshParticipants(_ room: Room) {
+        guard let call = table.values.first(where: { $0.room === room }) else { return }
+        func tile(_ p: Participant, local: Bool) -> CallParticipant {
+            CallParticipant(identity: p.identity?.stringValue ?? "", name: p.name ?? "", isLocal: local,
+                            speaking: p.isSpeaking, micEnabled: p.isMicrophoneEnabled(),
+                            cameraEnabled: p.isCameraEnabled(), quality: RoomTiles.quality("\(p.connectionQuality)"))
+        }
+        let remotes = Array(room.remoteParticipants.values)
+        let order = RoomTiles.joinOrder(remotes.map { (identity: $0.identity?.stringValue ?? "", joinedAt: $0.joinedAt) })
+        let byIdentity = Dictionary(remotes.map { ($0.identity?.stringValue ?? "", $0) }, uniquingKeysWith: { a, _ in a })
+        let participants = RoomTiles.ordered(local: tile(room.localParticipant, local: true),
+                                             remote: order.compactMap { byIdentity[$0] }.map { tile($0, local: false) })
+        guard participants != call.snapshot.participants else { return }
+        call.snapshot.participants = participants
         publish(call)
     }
 
-    private func pumpUploads(_ call: Call) {
-        guard !call.uploading, let sequencer = call.sequencer, let chunk = sequencer.next() else { return }
-        call.uploading = true
-        let api = api
-        let deviceId = deviceId
-        let server = call.server
-        let callId = call.callId
-        Task {
-            var outcome = ChunkOutcome.retry
-            for attempt in 0...ChunkUploads.retryDelays.count {
-                outcome = await api.upload(server: server, callId: callId, deviceId: deviceId, chunk: chunk)
-                CallsLog.log("chunk_uploaded", ["callId": callId, "seq": chunk.seq, "outcome": "\(outcome)",
-                                                "final": chunk.final, "attempt": attempt])
-                guard outcome == .retry, attempt < ChunkUploads.retryDelays.count else { break }
-                try? await Task.sleep(for: .seconds(ChunkUploads.retryDelays[attempt]))
-            }
-            try? FileManager.default.removeItem(at: chunk.file)
-            call.uploading = false
-            if case let .stop(reason) = outcome { self.stopTranscript(callId: callId, reason: reason) }
-            self.pumpUploads(call)
-        }
+    private func setReconnecting(_ room: Room, _ on: Bool) {
+        guard let call = table.values.first(where: { $0.room === room }), call.snapshot.reconnecting != on else { return }
+        call.snapshot.reconnecting = on
+        CallsLog.log(on ? "livekit_reconnecting" : "livekit_reconnected", ["callId": call.callId])
+        publish(call)
+    }
+
+    /// The server's room metadata changed: transcription off reaches this phone even
+    /// when the app's socket sleeps.
+    private func roomMetadataChanged(_ room: Room, _ metadata: String?) {
+        guard let call = table.values.first(where: { $0.room === room }),
+              let reason = RoomMetadata.stopReason(metadata) else { return }
+        CallsLog.log("room_metadata_transcription_off", ["callId": call.callId])
+        stopTranscription(callId: call.callId, reason: reason)
     }
 
     fileprivate func applyMute(_ call: Call, _ muted: Bool) {
@@ -867,16 +949,82 @@ extension CallsEngine: CXProviderDelegate {
 // MARK: - LiveKit room events (any thread)
 
 extension CallsEngine: RoomDelegate {
+    /// The participant tiles follow the room (on the main actor).
+    private nonisolated func refresh(_ room: Room) {
+        Task { @MainActor in self.refreshParticipants(room) }
+    }
+
+    public nonisolated func roomDidConnect(_ room: Room) { refresh(room) }
+
     public nonisolated func room(_ room: Room, participantDidConnect participant: RemoteParticipant) {
         CallsLog.log("livekit_participant_joined", ["remotes": room.remoteParticipants.count])
+        refresh(room)
     }
 
     public nonisolated func room(_ room: Room, participantDidDisconnect participant: RemoteParticipant) {
         CallsLog.log("livekit_participant_left", ["remotes": room.remoteParticipants.count])
+        refresh(room)
     }
 
     public nonisolated func room(_ room: Room, participant: RemoteParticipant, didSubscribeTrack publication: RemoteTrackPublication) {
         CallsLog.log("livekit_remote_track_subscribed", ["kind": "\(publication.kind)"])
+        refresh(room)
+    }
+
+    public nonisolated func room(_ room: Room, participant: RemoteParticipant, didUnsubscribeTrack publication: RemoteTrackPublication) {
+        refresh(room)
+    }
+
+    public nonisolated func room(_ room: Room, participant: LocalParticipant, didPublishTrack publication: LocalTrackPublication) {
+        refresh(room)
+    }
+
+    public nonisolated func room(_ room: Room, participant: LocalParticipant, didUnpublishTrack publication: LocalTrackPublication) {
+        refresh(room)
+    }
+
+    public nonisolated func room(_ room: Room, participant: RemoteParticipant, didPublishTrack publication: RemoteTrackPublication) {
+        refresh(room)
+    }
+
+    public nonisolated func room(_ room: Room, participant: RemoteParticipant, didUnpublishTrack publication: RemoteTrackPublication) {
+        refresh(room)
+    }
+
+    public nonisolated func room(_ room: Room, participant: Participant, trackPublication: TrackPublication,
+                                 didUpdateIsMuted isMuted: Bool) {
+        refresh(room)
+    }
+
+    public nonisolated func room(_ room: Room, didUpdateSpeakingParticipants participants: [Participant]) {
+        refresh(room)
+    }
+
+    public nonisolated func room(_ room: Room, participant: Participant, didUpdateConnectionQuality quality: ConnectionQuality) {
+        refresh(room)
+    }
+
+    public nonisolated func room(_ room: Room, participant: Participant, didUpdateName name: String) {
+        refresh(room)
+    }
+
+    public nonisolated func room(_ room: Room, didStartReconnectWithMode reconnectMode: ReconnectMode) {
+        Task { @MainActor in
+            self.setReconnecting(room, true)
+            self.refreshParticipants(room)
+        }
+    }
+
+    public nonisolated func room(_ room: Room, didCompleteReconnectWithMode reconnectMode: ReconnectMode) {
+        Task { @MainActor in
+            self.setReconnecting(room, false)
+            self.refreshParticipants(room)
+        }
+    }
+
+    /// The server's `{"v":1,"transcription":…}` (RoomMetadata).
+    public nonisolated func room(_ room: Room, didUpdateMetadata metadata: String?) {
+        Task { @MainActor in self.roomMetadataChanged(room, metadata) }
     }
 
     public nonisolated func room(_ room: Room, didDisconnectWithError error: LiveKitError?) {
