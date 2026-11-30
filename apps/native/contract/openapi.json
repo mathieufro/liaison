@@ -4999,6 +4999,285 @@
         "summary": "Undo a bulk read: the caller's events it names are unread again."
       }
     },
+    "/api/auth/account/delete": {
+      "post": {
+        "operationId": "deleteAccount",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "currentPassword": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "stepUpCode": {
+                    "maxLength": 6,
+                    "minLength": 6,
+                    "pattern": "^\\d+$",
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "approvalsCancelled": {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "deleted": {
+                          "const": true,
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "deleted",
+                        "approvalsCancelled"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "LAST_ADMIN",
+                            "SOLE_MEMBER"
+                          ],
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "minimum": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "code"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Error envelope, error.code one of: LAST_ADMIN, SOLE_MEMBER"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete my account in this organisation, confirmed by the emailed code (`stepUpCode`). 409 LAST_ADMIN: the only admin while other members remain (make one an admin, or remove them and delete the workspace); 409 SOLE_MEMBER: delete the workspace instead."
+      }
+    },
+    "/api/auth/account/delete-workspace": {
+      "post": {
+        "operationId": "deleteWorkspaceAndAccount",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "currentPassword": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "stepUpCode": {
+                    "maxLength": 6,
+                    "minLength": 6,
+                    "pattern": "^\\d+$",
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "anyOf": [
+                        {
+                          "properties": {
+                            "deleteAfter": {
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                              "type": "string"
+                            },
+                            "deleted": {
+                              "const": true,
+                              "type": "boolean"
+                            },
+                            "workspace": {
+                              "const": "closed",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "deleted",
+                            "workspace",
+                            "deleteAfter"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "properties": {
+                            "deleted": {
+                              "const": true,
+                              "type": "boolean"
+                            },
+                            "workspace": {
+                              "const": "deleting",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "deleted",
+                            "workspace"
+                          ],
+                          "type": "object"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "NOT_SOLE_MEMBER",
+                            "OPERATOR_ORG",
+                            "WORKSPACE_BUSY"
+                          ],
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "minimum": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "code"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Error envelope, error.code one of: NOT_SOLE_MEMBER, OPERATOR_ORG, WORKSPACE_BUSY"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "WORKSPACE_CLOSE_UNAVAILABLE"
+                          ],
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "minimum": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "code"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Error envelope, error.code one of: WORKSPACE_CLOSE_UNAVAILABLE"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete this workspace and my account, for the admin who is its only member, confirmed by the emailed code. Liaison Cloud: closed now, deleted at `deleteAfter` (show that date). Self-hosted: the deletion starts now (`deleting`) and the session ends with it."
+      }
+    },
     "/api/auth/login": {
       "post": {
         "operationId": "login",
@@ -5232,6 +5511,11 @@
                     "pattern": "^\\d+$",
                     "type": "string"
                   },
+                  "codeVerifier": {
+                    "maxLength": 256,
+                    "minLength": 1,
+                    "type": "string"
+                  },
                   "confirm": {
                     "const": true,
                     "type": "boolean"
@@ -5360,7 +5644,7 @@
           }
         },
         "security": [],
-        "summary": "Redeem the emailed code or link: a session, a TOTP challenge, or a handoff to confirm."
+        "summary": "Redeem the emailed code or link (a session, a TOTP challenge, or a handoff to confirm), or a native app's one-time Cloud token with `{challengeId, token, codeVerifier}`: the verifier must hash (S256) to the code challenge the token was minted for, and is refused for any other challenge. Every refusal is the same 401."
       }
     },
     "/api/auth/refresh": {
@@ -5456,6 +5740,74 @@
         },
         "security": [],
         "summary": "Rotate the refresh token for a new access token. The presented token is spent."
+      }
+    },
+    "/api/auth/totp/step-up": {
+      "post": {
+        "operationId": "requestStepUpCode",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "purpose": {
+                    "enum": [
+                      "account_delete"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "demoCode": {
+                          "type": "string"
+                        },
+                        "retryAfterSeconds": {
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991,
+                          "type": "integer"
+                        },
+                        "sent": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "sent"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Email a 6-digit confirmation code for a sensitive action (`purpose: account_delete` for account and workspace deletion). Within the purpose's cooldown no new code is sent."
       }
     },
     "/api/auth/totp/verify": {
@@ -10544,6 +10896,334 @@
           }
         ],
         "summary": "Active members for a people picker, from the database (answers while search is down); `?q` (name or email), `?limit`."
+      }
+    },
+    "/api/notifications/badge": {
+      "get": {
+        "operationId": "getBadge",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "count": {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "count"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The app icon's count: the same number the web, desktop and Home show."
+      },
+      "post": {
+        "operationId": "syncBadge",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "settle": {
+                    "items": {
+                      "maxLength": 300,
+                      "type": "string"
+                    },
+                    "maxItems": 200,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "settle"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "count": {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "settled": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "count",
+                        "settled"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The badge count plus, of the settle keys the phone's delivered notifications carry, the ones now read or resolved: the app withdraws exactly those and keeps the rest."
+      }
+    },
+    "/api/notifications/receipts": {
+      "post": {
+        "operationId": "postNotificationReceipt",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "appState": {
+                    "maxLength": 32,
+                    "type": "string"
+                  },
+                  "deviceId": {
+                    "maxLength": 128,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "notificationId": {
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "type": "string"
+                  },
+                  "outcome": {
+                    "enum": [
+                      "received",
+                      "shown",
+                      "suppressed"
+                    ],
+                    "type": "string"
+                  },
+                  "reason": {
+                    "maxLength": 64,
+                    "type": "string"
+                  },
+                  "surface": {
+                    "enum": [
+                      "ios",
+                      "android",
+                      "desktop",
+                      "browser_tab",
+                      "browser_push"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "notificationId",
+                  "outcome"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "notificationId": {
+                          "type": "string"
+                        },
+                        "outcome": {
+                          "enum": [
+                            "received",
+                            "shown",
+                            "suppressed"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "notificationId",
+                        "outcome"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "UNAUTHORIZED"
+                          ],
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "minimum": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "code"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Error envelope, error.code one of: UNAUTHORIZED"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "FORBIDDEN"
+                          ],
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "minimum": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "code"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Error envelope, error.code one of: FORBIDDEN"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "NOT_FOUND"
+                          ],
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "minimum": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "code"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Error envelope, error.code one of: NOT_FOUND"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "receipt": []
+          }
+        ],
+        "summary": "Report what became of a push on this device, authorized by its receipt credential (`Authorization: Bearer lnr_...`), never a session. The server keeps the strongest outcome (received < shown < suppressed) and answers it. 404: no delivery of it to this device."
       }
     },
     "/api/push/tokens": {

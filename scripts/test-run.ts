@@ -532,6 +532,8 @@ const SUITES: Record<string, { cmd: string[]; cwd: string; env?: Record<string, 
             // Delete my account (S19, S20): code-only step-up, last admin,
             // approvals, push tokens, and the demo reviewer's displayed code.
             "src/tests/integration/account-delete.integration.test.ts",
+            // The sole admin deletes the workspace with the account (S15).
+            "src/tests/integration/workspace-delete.integration.test.ts",
             "src/tests/integration/answering-thread-taint.test.ts",
             // A wrong step-up proof is 422 on TOTP setup/disable and the
             // mailbox reset; a 401 read as a dead session to the web client.

@@ -9,6 +9,7 @@ import {
   loginSchema,
   magicLinkRequestSchema,
   magicLinkVerifySchema,
+  totpStepUpSchema,
   totpVerifySchema,
 } from "@liaison/shared"
 import { z } from "zod"
@@ -72,7 +73,11 @@ registerNativeRoute({
   method: "POST",
   path: "/api/auth/magic-link/verify",
   operationId: "verifyMagicLink",
-  summary: "Redeem the emailed code or link: a session, a TOTP challenge, or a handoff to confirm.",
+  summary:
+    "Redeem the emailed code or link (a session, a TOTP challenge, or a handoff to confirm), or a " +
+    "native app's one-time Cloud token with `{challengeId, token, codeVerifier}`: the verifier " +
+    "must hash (S256) to the code challenge the token was minted for, and is refused for any " +
+    "other challenge. Every refusal is the same 401.",
   auth: "none",
   requestBody: magicLinkVerifySchema,
   response: z.union([sessionTokensResponse, totpChallengeResponse, handoffConfirmResponse]),
@@ -126,4 +131,64 @@ registerNativeRoute({
   summary: "A single-use ticket (30 s) for GET /ws?ticket=. Refused for a restricted session.",
   auth: "bearer",
   response: z.object({ ticket: z.string().regex(/^[0-9a-f]{64}$/) }),
+})
+
+registerNativeRoute({
+  method: "POST",
+  path: "/api/auth/totp/step-up",
+  operationId: "requestStepUpCode",
+  summary:
+    "Email a 6-digit confirmation code for a sensitive action (`purpose: account_delete` for " +
+    "account and workspace deletion). Within the purpose's cooldown no new code is sent.",
+  auth: "bearer",
+  requestBody: z.object({ purpose: z.enum(["account_delete"]).optional() }),
+  response: z.object({
+    sent: z.boolean(),
+    /** Seconds before another code can be sent. */
+    retryAfterSeconds: z.number().int().positive().optional(),
+    /** The code itself, only for the reserved review org on a demo server. */
+    demoCode: z.string().optional(),
+  }),
+})
+
+registerNativeRoute({
+  method: "POST",
+  path: "/api/auth/account/delete",
+  operationId: "deleteAccount",
+  summary:
+    "Delete my account in this organisation, confirmed by the emailed code (`stepUpCode`). " +
+    "409 LAST_ADMIN: the only admin while other members remain (make one an admin, or remove " +
+    "them and delete the workspace); 409 SOLE_MEMBER: delete the workspace instead.",
+  auth: "bearer",
+  requestBody: totpStepUpSchema,
+  response: z.object({
+    deleted: z.literal(true),
+    /** Approvals the account had asked for, cancelled with it. */
+    approvalsCancelled: z.number().int().nonnegative(),
+  }),
+  errors: { 409: ["LAST_ADMIN", "SOLE_MEMBER"] },
+})
+
+registerNativeRoute({
+  method: "POST",
+  path: "/api/auth/account/delete-workspace",
+  operationId: "deleteWorkspaceAndAccount",
+  summary:
+    "Delete this workspace and my account, for the admin who is its only member, confirmed by " +
+    "the emailed code. Liaison Cloud: closed now, deleted at `deleteAfter` (show that date). " +
+    "Self-hosted: the deletion starts now (`deleting`) and the session ends with it.",
+  auth: "bearer",
+  requestBody: totpStepUpSchema,
+  response: z.union([
+    z.object({
+      deleted: z.literal(true),
+      workspace: z.literal("closed"),
+      deleteAfter: z.iso.datetime(),
+    }),
+    z.object({ deleted: z.literal(true), workspace: z.literal("deleting") }),
+  ]),
+  errors: {
+    409: ["NOT_SOLE_MEMBER", "OPERATOR_ORG", "WORKSPACE_BUSY"],
+    503: ["WORKSPACE_CLOSE_UNAVAILABLE"],
+  },
 })

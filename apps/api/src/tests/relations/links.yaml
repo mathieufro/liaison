@@ -1345,6 +1345,24 @@ links:
       Mv: a task moved to another project leaves the card's project, so its id on the card matches nothing; no generated cell yet
       Mi: a card made before the list was kept has only a count, and then only work closed after it is offered (tested beside the late work); no generated cell yet
 
+  - name: phone-push-sign-in
+    what: a phone's push delivery (its push token row and receipt credential) to the sign-in it registered under
+    storedIn: kernel.push_tokens.session_family_id, kernel.notification_device_credentials.session_family_id
+    columns: [kernel.push_tokens.session_family_id, kernel.notification_device_credentials.session_family_id]
+    paths:
+      - apps/api/src/modules/push/end-user-push.ts
+      - apps/api/src/modules/push/routes.ts
+      - apps/api/src/modules/notifications/devices.ts
+      - apps/api/src/modules/auth/session-revocation.ts
+      - apps/api/src/modules/auth/auth.ts
+    visibleState: [usual]
+    whoIsTold: [otherPhone]
+    copiedNameAt: []
+    cells: { Rn: a, Mg: a, Dl: H, Dx: c, Pm: a, Ap: a, Mv: K, Rs: a, Dr: e, Ex: a, Mi: M, Rv: a, Aw: a }
+    open:
+      Mv: an org move carries the sessions and the push rows together; no move world exists in this tree
+      Mi: a row registered before the sign-in was recorded (0364) has no family and is left alone by every sign-in end; no generated cell yet
+
   - name: call-thread
     what: a call to the chat thread it happens in
     storedIn: kernel.calls.thread_id

@@ -14,6 +14,8 @@ import {
   cloudErrorReplySchema,
   cloudHandoffReplySchema,
   cloudHandoffRequestSchema,
+  cloudSigninTokenReplySchema,
+  cloudSigninTokenRequestSchema,
   contractVectors,
   controlCanonicalString,
   messageSchemas,
@@ -314,6 +316,42 @@ describe("§3.4 body and reply schemas", () => {
     ).toBe(true)
     expect(cloudErrorReplySchema.safeParse({ ok: false, code: "slug_taken" }).success).toBe(true)
     expect(cloudErrorReplySchema.safeParse({ ok: false, code: "boom" }).success).toBe(false)
+  })
+
+  test("signin-token body (PKCE S256, strict) and reply", () => {
+    const body = {
+      orgId: "7d1f3a52-9c4e-4b8a-8f61-2b0e5c9d4a17",
+      email: "someone@acme.test",
+      codeChallenge: "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM",
+      codeChallengeMethod: "S256",
+      platform: "ios",
+    }
+    expect(cloudSigninTokenRequestSchema.safeParse(body).success).toBe(true)
+    expect(cloudSigninTokenRequestSchema.safeParse({ ...body, platform: "android" }).success).toBe(
+      true,
+    )
+    for (const bad of [
+      { ...body, codeChallenge: "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM=" },
+      { ...body, codeChallenge: "too-short" },
+      { ...body, codeChallengeMethod: "plain" },
+      { ...body, platform: "web" },
+      { ...body, email: "x".repeat(321) },
+      { ...body, orgId: "acme" },
+      { ...body, extra: true },
+    ]) {
+      expect(cloudSigninTokenRequestSchema.safeParse(bad).success).toBe(false)
+    }
+    const reply = {
+      ok: true,
+      challengeId: "c".repeat(22),
+      token: "t".repeat(43),
+      expiresAt: "2026-11-29T10:05:00.000Z",
+    }
+    expect(cloudSigninTokenReplySchema.safeParse(reply).success).toBe(true)
+    expect(cloudSigninTokenReplySchema.safeParse({ ...reply, token: "short" }).success).toBe(false)
+    expect(cloudSigninTokenReplySchema.safeParse({ ...reply, url: "https://x" }).success).toBe(
+      false,
+    )
   })
 
   test("router lookup body and replies", () => {

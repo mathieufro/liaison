@@ -5,7 +5,8 @@
 // email) and never renames; `POST /orgs/:id/handoff` mints a one-time sign-in
 // link bound to the owner, the org and the org's host, confirmed by a click.
 import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from "bun:test"
-import { randomUUID } from "node:crypto"
+import { createHash, randomBytes, randomUUID } from "node:crypto"
+import { cloudSigninTokenReplySchema } from "@liaison/control-plane-contract"
 import { deriveControlToCellKey, signControlRequest } from "@liaison/control-plane-contract/node"
 import type { AiModelsSettings } from "@liaison/shared"
 import { app } from "~/app"
@@ -37,6 +38,7 @@ import { markOrgDeleting } from "~/modules/org/purge/deleting"
 import { purgeOrg } from "~/modules/org/purge/purge-org"
 import { ensureOrg } from "~/modules/provisioning/ensure-org"
 import { seedOrgRow } from "~/seed/factories/org/rows"
+import * as minimal from "~/seed/tiers/minimal"
 import { acquireTestLock, clearRedisPatterns, releaseTestLock } from "~/tests/route-test-setup"
 
 const INSTANCE_KEY = "a1".repeat(32)
@@ -773,6 +775,237 @@ describe("POST /api/cloud/orgs/:id/handoff (S8)", () => {
     const { res } = await send(`/api/cloud/orgs/${other}/handoff`, { orgId: other })
     expect(res.status).toBe(404)
     expect(await res.json()).toEqual({ ok: false, code: "not_found" })
+  })
+})
+
+describe("POST /api/cloud/orgs/:id/signin-token (native Cloud sign-in, PKCE)", () => {
+  let orgId = ""
+  const slug = "signin-token-org"
+  const host = "signin-token-org.cells.test"
+  const ownerEmail = "sto-owner@acme.test"
+  let memberEmail = ""
+  let memberId = ""
+
+  const verifier = () => randomBytes(32).toString("base64url")
+  const challengeOf = (v: string) => createHash("sha256").update(v).digest("base64url")
+
+  beforeAll(async () => {
+    await clearRedisPatterns(["cloud:*"])
+    ;({ orgId } = await createOrg({ slug, ownerEmail }))
+    const member = await minimal.person(orgId, { role: "member" })
+    memberEmail = member.email
+    memberId = member.id
+  })
+
+  const body = (over: Record<string, unknown> = {}) => ({
+    orgId,
+    email: memberEmail,
+    codeChallenge: challengeOf(verifier()),
+    codeChallengeMethod: "S256",
+    platform: "ios",
+    ...over,
+  })
+
+  const mint = async (codeVerifier: string, over: Record<string, unknown> = {}) => {
+    const r = await send(
+      `/api/cloud/orgs/${orgId}/signin-token`,
+      body({ codeChallenge: challengeOf(codeVerifier), ...over }),
+    )
+    expect(r.res.status).toBe(200)
+    const reply = (await r.res.json()) as {
+      ok: true
+      challengeId: string
+      token: string
+      expiresAt: string
+    }
+    expect(cloudSigninTokenReplySchema.safeParse(reply).success).toBe(true)
+    return { ...reply, messageId: r.messageId }
+  }
+
+  test("a member's one-time token, 5 minutes, no mail; redeemed once with its verifier", async () => {
+    const prev = getSystemEmailProvider()
+    const capture = new ConsoleEmailProvider()
+    setSystemEmailProvider(capture)
+    const v = verifier()
+    const before = Date.now()
+    let reply: Awaited<ReturnType<typeof mint>>
+    try {
+      reply = await mint(v)
+    } finally {
+      setSystemEmailProvider(prev)
+    }
+    expect(capture.sent).toHaveLength(0)
+    const ttl = Date.parse(reply.expiresAt) - before
+    expect(ttl).toBeGreaterThan(290_000)
+    expect(ttl).toBeLessThanOrEqual(301_000)
+
+    const ok = await verifyAt(host, {
+      challengeId: reply.challengeId,
+      token: reply.token,
+      codeVerifier: v,
+    })
+    expect(ok.status).toBe(200)
+    const { data } = (await ok.json()) as { data: { accessToken?: string } }
+    expect(data.accessToken).toBeTruthy()
+    const payload = JSON.parse(
+      Buffer.from((data.accessToken ?? "").split(".")[1] ?? "", "base64url").toString(),
+    ) as { sub?: string; userId?: string }
+    expect(payload.sub ?? payload.userId).toBe(memberId)
+
+    const again = await verifyAt(host, {
+      challengeId: reply.challengeId,
+      token: reply.token,
+      codeVerifier: v,
+    })
+    expect(again.status).toBe(401)
+  })
+
+  test("a wrong verifier is the uniform 401 and spends the token", async () => {
+    const v = verifier()
+    const reply = await mint(v)
+    const wrong = await verifyAt(host, {
+      challengeId: reply.challengeId,
+      token: reply.token,
+      codeVerifier: verifier(),
+    })
+    expect(wrong.status).toBe(401)
+    const wrongBody = (await wrong.json()) as { error: { message: string } }
+    const right = await verifyAt(host, {
+      challengeId: reply.challengeId,
+      token: reply.token,
+      codeVerifier: v,
+    })
+    expect(right.status).toBe(401)
+    const rightBody = (await right.json()) as { error: { message: string } }
+    // The same answer as an expired or unknown challenge.
+    expect(wrongBody.error.message).toBe(rightBody.error.message)
+  })
+
+  test("without its verifier, or as a code, the token is refused and stays usable", async () => {
+    const v = verifier()
+    const reply = await mint(v)
+    const bare = await verifyAt(host, { challengeId: reply.challengeId, token: reply.token })
+    expect(bare.status).toBe(401)
+    const asCode = await verifyAt(host, {
+      challengeId: reply.challengeId,
+      code: "123456",
+      codeVerifier: v,
+    })
+    expect(asCode.status).toBe(401)
+    const ok = await verifyAt(host, {
+      challengeId: reply.challengeId,
+      token: reply.token,
+      codeVerifier: v,
+    })
+    expect(ok.status).toBe(200)
+  })
+
+  test("a challenge without a code challenge never accepts a verifier", async () => {
+    const r = await send(`/api/cloud/orgs/${orgId}/handoff`, { orgId })
+    const { challengeId, token } = linkParams(((await r.res.json()) as { url: string }).url)
+    const res = await verifyAt(host, {
+      challengeId,
+      token,
+      confirm: true,
+      codeVerifier: verifier(),
+    })
+    expect(res.status).toBe(401)
+    const ok = await verifyAt(host, { challengeId, token, confirm: true })
+    expect(ok.status).toBe(200)
+  })
+
+  test("bound to the org's host: refused on another org's host, then works on its own", async () => {
+    const v = verifier()
+    const reply = await mint(v)
+    const params = { challengeId: reply.challengeId, token: reply.token, codeVerifier: v }
+    const foreign = await verifyAt("other-org.cells.test", params)
+    expect(foreign.status).toBe(401)
+    const ok = await verifyAt(host, params)
+    expect(ok.status).toBe(200)
+  })
+
+  test("an expired token is refused", async () => {
+    const v = verifier()
+    const reply = await mint(v)
+    await redis.del(`magic:challenge:${reply.challengeId}`)
+    const res = await verifyAt(host, {
+      challengeId: reply.challengeId,
+      token: reply.token,
+      codeVerifier: v,
+    })
+    expect(res.status).toBe(401)
+  })
+
+  test("a deactivated member, an unknown address or another org's member: 404 not_found", async () => {
+    const gone = await minimal.person(orgId, { role: "member" })
+    await sql`UPDATE kernel.users SET status = 'deactivated' WHERE id = ${gone.id}`
+    const other = await createOrg({ slug: "signin-token-other", ownerEmail: "sto-other@acme.test" })
+    for (const email of [gone.email, "nobody@acme.test", "sto-other@acme.test"]) {
+      const { res } = await send(`/api/cloud/orgs/${orgId}/signin-token`, body({ email }))
+      expect({ email, status: res.status }).toEqual({ email, status: 404 })
+      expect(await res.json()).toEqual({ ok: false, code: "not_found" })
+    }
+    expect(other.ok).toBe(true)
+  })
+
+  test("a deactivation after the mint refuses the redeem", async () => {
+    const person = await minimal.person(orgId, { role: "member" })
+    const v = verifier()
+    const reply = await mint(v, { email: person.email })
+    await sql`UPDATE kernel.users SET status = 'deactivated' WHERE id = ${person.id}`
+    const res = await verifyAt(host, {
+      challengeId: reply.challengeId,
+      token: reply.token,
+      codeVerifier: v,
+    })
+    expect(res.status).toBe(401)
+  })
+
+  test("a retry with the same message id answers the same token; other fields are refused", async () => {
+    const v = verifier()
+    const first = await mint(v)
+    const retry = await send(
+      `/api/cloud/orgs/${orgId}/signin-token`,
+      body({ codeChallenge: challengeOf(v) }),
+      { messageId: first.messageId, ts: now() + 1 },
+    )
+    expect(retry.res.status).toBe(200)
+    expect(((await retry.res.json()) as { token: string }).token).toBe(first.token)
+    const changed = await send(`/api/cloud/orgs/${orgId}/signin-token`, body(), {
+      messageId: first.messageId,
+      ts: now() + 2,
+    })
+    expect(changed.res.status).toBe(400)
+  })
+
+  test("a malformed body is 400; a body for another org than the path is 401 org_mismatch", async () => {
+    for (const bad of [
+      body({ codeChallenge: "short" }),
+      body({ codeChallengeMethod: "plain" }),
+      body({ platform: "web" }),
+      body({ extra: 1 }),
+    ]) {
+      const { res } = await send(`/api/cloud/orgs/${orgId}/signin-token`, bad)
+      expect(res.status).toBe(400)
+    }
+    const { res } = await send(
+      `/api/cloud/orgs/${orgId}/signin-token`,
+      body({ orgId: randomUUID() }),
+    )
+    expect(res.status).toBe(401)
+    expect(await res.json()).toEqual({ ok: false, code: "org_mismatch" })
+  })
+
+  test("unsigned, mis-signed or replayed: 401 and no challenge", async () => {
+    for (const opts of [{ unsigned: true }, { key: WRONG_KEY }, { ts: now() - 301 }]) {
+      const { res } = await send(`/api/cloud/orgs/${orgId}/signin-token`, body(), opts)
+      expect(res.status).toBe(401)
+    }
+    expect(await redis.get(`magic:user:${memberId}`)).toBeNull()
+    const first = await send(`/api/cloud/orgs/${orgId}/signin-token`, body())
+    expect(first.res.status).toBe(200)
+    const replay = await resend(`/api/cloud/orgs/${orgId}/signin-token`, first.raw, first.headers)
+    expect(replay.status).toBe(401)
   })
 })
 

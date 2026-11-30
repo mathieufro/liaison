@@ -22,6 +22,7 @@ import { companyCells } from "./company-cells"
 import { MadeCase, type MadeLink, SHARE_SCOPE } from "./dashboard-world"
 import type { EventCode } from "./matrix"
 import { moneyCells } from "./payments-world"
+import { PushFamilyCase } from "./push-family-world"
 import { RoutineCase } from "./routine-world"
 import { ThreadCase, type ThreadOrg } from "./thread-world"
 
@@ -742,4 +743,16 @@ export const CELLS: CellImpl[] = [
   ...madeCells(),
   ...companyCells(),
   ...moneyCells(),
+
+  // ── phone-push-sign-in: a phone's push delivery ends with the sign-in it registered under ──
+  cell<PushFamilyCase>({
+    link: "phone-push-sign-in",
+    event: "Dl",
+    says: "its sign-in ended by a sign-out",
+    build: async (worlds) => new PushFamilyCase(worlds.approvals.orgId).build(),
+    mustSee: ["phone", "otherPhone"],
+    act: (w) => w.signOutPhone(),
+    took: async (w) => expect(await w.phoneSessions()).toBe(0),
+    facts: () => ({ lostAccess: "phone", neverHad: "outsider" }),
+  }),
 ]

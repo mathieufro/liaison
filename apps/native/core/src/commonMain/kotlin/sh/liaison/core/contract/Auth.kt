@@ -23,6 +23,42 @@ data class CreateWsTicketData(
 typealias CreateWsTicketResponse = Envelope<CreateWsTicketData>
 
 @Serializable
+data class DeleteAccountData(
+    val approvalsCancelled: Long,
+    val deleted: Boolean,
+)
+
+@Serializable
+data class DeleteAccountRequest(
+    val currentPassword: String? = null,
+    val stepUpCode: String? = null,
+)
+
+typealias DeleteAccountResponse = Envelope<DeleteAccountData>
+
+@OptIn(ExperimentalSerializationApi::class)
+@JsonClassDiscriminator("workspace")
+@Serializable
+sealed interface DeleteWorkspaceAndAccountData
+
+@Serializable
+@SerialName("closed")
+data class DeleteWorkspaceAndAccountDataClosed(
+    val deleteAfter: String,
+    val deleted: Boolean,
+) : DeleteWorkspaceAndAccountData
+
+@Serializable
+@SerialName("deleting")
+data class DeleteWorkspaceAndAccountDataDeleting(
+    val deleted: Boolean,
+) : DeleteWorkspaceAndAccountData
+
+typealias DeleteWorkspaceAndAccountRequest = DeleteAccountRequest
+
+typealias DeleteWorkspaceAndAccountResponse = Envelope<DeleteWorkspaceAndAccountData>
+
+@Serializable
 data class LoginRequest(
     val email: String,
     val orgSlug: String? = null,
@@ -72,9 +108,37 @@ data class RequestMagicLinkRequest(
 typealias RequestMagicLinkResponse = Envelope<RequestMagicLinkData>
 
 @Serializable
+data class RequestStepUpCodeData(
+    val demoCode: String? = null,
+    val retryAfterSeconds: Long? = null,
+    val sent: Boolean,
+)
+
+@Serializable
+data class RequestStepUpCodeRequest(
+    val purpose: RequestStepUpCodeRequestPurpose? = null,
+)
+
+@Serializable(with = RequestStepUpCodeRequestPurposeSerializer::class)
+enum class RequestStepUpCodeRequestPurpose(val wire: String) {
+    @SerialName("account_delete") ACCOUNT_DELETE("account_delete"),
+    UNKNOWN(""),
+}
+
+object RequestStepUpCodeRequestPurposeSerializer : EnumFallbackSerializer<RequestStepUpCodeRequestPurpose>(
+    "sh.liaison.core.contract.RequestStepUpCodeRequestPurpose",
+    RequestStepUpCodeRequestPurpose.entries.toTypedArray(),
+    { it.wire },
+    RequestStepUpCodeRequestPurpose.UNKNOWN,
+)
+
+typealias RequestStepUpCodeResponse = Envelope<RequestStepUpCodeData>
+
+@Serializable
 data class VerifyMagicLinkRequest(
     val challengeId: String,
     val code: String? = null,
+    val codeVerifier: String? = null,
     val confirm: Boolean? = null,
     val goal: VerifyMagicLinkRequestGoal? = null,
     val token: String? = null,

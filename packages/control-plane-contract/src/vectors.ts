@@ -375,6 +375,7 @@ export const moneyVectors = {
       "mail.domain_remove": cellMessage("mail.domain_remove", {}),
       "move.heartbeat": cellMessage("move.heartbeat", { transferId: TRANSFER_ID, phase: "frozen" }),
       "move.status": cellMessage("move.status", { transferId: TRANSFER_ID }),
+      "org.close_now": cellMessage("org.close_now", {}),
     },
     /** One invalid envelope per type, with the issue path it must fail on. */
     invalid: {
@@ -467,6 +468,10 @@ export const moneyVectors = {
       "move.status": {
         message: cellMessage("move.status", { transferId: "transfer-1" }),
         path: ["data", "transferId"],
+      },
+      "org.close_now": {
+        message: cellMessage("org.close_now", { reason: "x" }),
+        path: ["data"],
       },
     },
     /** Ok replies per type (the object under `{data: ...}`). */
@@ -579,6 +584,7 @@ export const moneyVectors = {
         { ok: true, state: "committed", leaseUntil: null },
         { ok: true, state: "frozen", leaseUntil: "2026-11-01T09:00:15.000Z" },
       ],
+      "org.close_now": [{ ok: true, deleteAfter: "2026-12-29T10:00:00.000Z" }],
     },
     /** One uniform error per documented code. */
     errors: [
@@ -604,6 +610,7 @@ export const moneyVectors = {
       { ok: false, code: "domain_limit" },
       { ok: false, code: "domain_invalid" },
       { ok: false, code: "domain_taken" },
+      { ok: false, code: "org_moving" },
     ],
   },
   /** Control→cell bodies (§3.4) with an invalid body and the replies. */

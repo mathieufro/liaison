@@ -198,9 +198,17 @@ const TREATED: Record<string, [Treatment, string]> = {
     "sign-in-door",
     "password reset by address, and the session's own row",
   ],
+  "modules/auth/account-delete.ts": [
+    "member-filter",
+    "the org's active admins and its other active members, for the sole-admin and sole-member refusals before a deletion",
+  ],
   "modules/bug-reports/service.ts": ["one-row", "the reporter"],
   "modules/cloud/handoff.ts": ["member-filter", "the org's earliest active member admin"],
   "modules/cloud/lookup.ts": ["member-filter", "the workspaces an address is an active member of"],
+  "modules/cloud/signin-token.ts": [
+    "sign-in-door",
+    "the Cloud sign-in token's member: active, user_type member, in a standard org",
+  ],
   "modules/contacts/companies.ts": [
     "stored-ids",
     "an account manager's name and status, by the id a company stores or a caller names",

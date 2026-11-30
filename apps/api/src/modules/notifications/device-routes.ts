@@ -43,6 +43,8 @@ import {
   revokeDeviceCredentials,
   verifyDeviceCredential,
 } from "./devices"
+// The receipt route's request schema and native contract (lib/native-contract.ts).
+import { receiptSchema } from "./native-contract"
 import { sendTestNotification } from "./test-send"
 
 /** The one path of this API that is not behind the session middleware. */
@@ -88,15 +90,6 @@ const browserSchema = z.object({
 })
 
 const credentialSchema = z.object({ surface: z.enum(CREDENTIAL_SURFACES) })
-
-const receiptSchema = z.object({
-  notificationId: z.string().uuid(),
-  deviceId: deviceIdSchema.optional(),
-  surface: z.enum(["ios", "android", "desktop", "browser_tab", "browser_push"]).optional(),
-  appState: z.string().max(32).optional(),
-  outcome: z.enum(["received", "shown", "suppressed"]),
-  reason: z.string().max(64).optional(),
-})
 
 export const notificationDeviceRoutes = new Hono<AppEnv>()
 

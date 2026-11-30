@@ -195,6 +195,9 @@ const NO_SESSION_ROUTES = new Set([
   "GET /.well-known/mcp",
   "GET /.well-known/oauth-authorization-server",
   "GET /.well-known/oauth-protected-resource",
+  "GET /.well-known/apple-app-site-association",
+  "GET /apple-app-site-association",
+  "GET /.well-known/assetlinks.json",
   "GET /api/auth/bootstrap-state",
   "POST /api/auth/register",
   "GET /api/auth/invites/:token/validate",
@@ -290,6 +293,7 @@ const NO_SESSION_ROUTES = new Set([
   // never a session, and they answer 404 on a self-hosted server.
   "POST /api/cloud/orgs",
   "POST /api/cloud/orgs/:id/handoff",
+  "POST /api/cloud/orgs/:id/signin-token",
   "POST /api/cloud/orgs/:id/billing",
   "POST /api/cloud/orgs/:id/credits",
   "PUT /api/cloud/settings/credit-rate",

@@ -68,6 +68,12 @@ export const magicLinkVerifySchema = z
      * server reads it only for a handoff and only for a workspace's first setup.
      */
     goal: z.enum(KICKOFF_GOALS).optional().catch(undefined),
+    /**
+     * The PKCE code verifier of a native app's one-time token (the app sent its
+     * S256 challenge when the token was minted). Required for such a token,
+     * refused for any other; a wrong one is the same 401 as a wrong token.
+     */
+    codeVerifier: z.string().min(1).max(256).optional(),
   })
   .refine((d) => (d.code === undefined) !== (d.token === undefined), {
     message: "Provide exactly one of code or token",

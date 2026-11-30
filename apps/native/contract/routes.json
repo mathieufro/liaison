@@ -160,6 +160,36 @@
     },
     {
       "method": "POST",
+      "path": "/api/auth/totp/step-up",
+      "source": "apps/api/src/modules/auth/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/account/delete",
+      "source": "apps/api/src/modules/auth/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/account/delete-workspace",
+      "source": "apps/api/src/modules/auth/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/notifications/receipts",
+      "source": "apps/api/src/modules/notifications/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/notifications/badge",
+      "source": "apps/api/src/modules/notifications/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/notifications/badge",
+      "source": "apps/api/src/modules/notifications/native-contract.ts"
+    },
+    {
+      "method": "POST",
       "path": "/api/threads/:threadId/calls",
       "source": "apps/api/src/modules/calls/native-contract.ts"
     },

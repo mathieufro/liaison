@@ -95,7 +95,9 @@ On a managed instance whose subscription is suspended (unpaid, or ended), only a
 
 ## Delete an account
 
-There is no admin action that deletes a user. Each person can delete their own account in **Settings › Security › Delete my account**, after confirming a 6-digit code sent by email. Their profile, personal agent and its memory, preferences, connected accounts and registered devices are deleted. What they shared with the team (messages, tickets, documents) stays, without their name: it is signed **Deleted user** (in French, "Utilisateur supprimé"). The only admin of an organization cannot delete their account until another member is an admin.
+There is no admin action that deletes a user. Each person can delete their own account in **Settings › Security › Delete my account**, after confirming a 6-digit code sent by email. Their profile, personal agent and its memory, preferences, connected accounts and registered devices are deleted. What they shared with the team (messages, tickets, documents) stays, without their name: it is signed **Deleted user** (in French, "Utilisateur supprimé"). The only admin of an organization cannot delete their account while other people are active members: they first make another member an admin, or remove the other members and delete the workspace.
+
+When the admin is the organization's only active member, they delete the workspace with their account instead, confirmed by the same emailed code (`POST /api/auth/account/delete-workspace`). On Liaison Cloud the workspace closes at once, its subscription ends without a refund, and it is deleted on the date the answer gives. On a self-hosted server the organization and everything in it are deleted right away; the server's operator organization (`LIAISON_OPERATOR_ORG_ID`, else the first one created) can be deleted this way only when it is the last one on the server.
 
 **Deleted user**, and **Liaison** (the author of call notes), are system accounts, not people. They never appear in the members list, in pickers or in seat counts, and they cannot be reactivated or given a role.
 

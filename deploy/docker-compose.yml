@@ -742,6 +742,11 @@ services:
       # the service-account JSON goes under ./data like the APNs key).
       FCM_PROJECT_ID: ${FCM_PROJECT_ID:-}
       FCM_SERVICE_ACCOUNT_PATH: ${FCM_SERVICE_ACCOUNT_PATH:-}
+      # Phone app links (optional): /.well-known/apple-app-site-association and
+      # /.well-known/assetlinks.json, 404 while unset.
+      LIAISON_IOS_APP_IDS: ${LIAISON_IOS_APP_IDS:-}
+      LIAISON_ANDROID_PACKAGE: ${LIAISON_ANDROID_PACKAGE:-}
+      LIAISON_ANDROID_CERT_SHA256: ${LIAISON_ANDROID_CERT_SHA256:-}
       # Web Push for the browser (optional, all three or none; docs/notifications.md).
       # Without them browser notifications stay off, with one warning in the log.
       # Generate once per deployment: `bunx web-push generate-vapid-keys`.

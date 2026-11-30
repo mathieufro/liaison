@@ -69,9 +69,10 @@ import {
 } from "~/middleware/brute-force"
 import {
   AccountDeletionError,
+  accountDeleteRefusal,
   deleteOwnAccount,
-  isLastActiveAdmin,
-  LAST_ADMIN_MESSAGE,
+  deleteWorkspaceWithAccount,
+  workspaceDeleteRefusal,
 } from "~/modules/auth/account-delete"
 import {
   AuthServiceError,
@@ -469,7 +470,7 @@ auth.post("/magic-link/request", zValidator("json", magicLinkRequestSchema), asy
 })
 
 auth.post("/magic-link/verify", zValidator("json", magicLinkVerifySchema), async (c) => {
-  const { challengeId, code, token, confirm, goal } = c.req.valid("json")
+  const { challengeId, code, token, confirm, goal, codeVerifier } = c.req.valid("json")
   const ip = getClientIp(c)
 
   // Light per-IP guard against challenge/code sweeping (the service also caps
@@ -491,7 +492,15 @@ auth.post("/magic-link/verify", zValidator("json", magicLinkVerifySchema), async
     // The host the client asked for, as the edge reports it (signed edge mode
     // carries it in a header; the request URL then names the cell origin).
     const host = effectiveRequest(c).host ?? undefined
-    const result = await verifyMagicLink({ challengeId, code, token, host, confirm, goal })
+    const result = await verifyMagicLink({
+      challengeId,
+      code,
+      token,
+      host,
+      confirm,
+      goal,
+      codeVerifier,
+    })
 
     // A handoff link before "Continue": who and where, no session yet.
     if ("confirmRequired" in result) {
@@ -779,25 +788,33 @@ auth.post("/totp/step-up", async (c) => {
  * Delete my account (spec S19). The emailed code is the ONLY confirmation
  * (step-up purpose `account_delete`; a password is refused, five wrong codes
  * void the code), behind a per-user limit on top of the auth routes' limiter.
- * The last admin is refused before the code is spent. On success the account
+ * The last admin is refused before the code is spent while other active
+ * members remain (409 LAST_ADMIN, with the way out), and so is the sole member
+ * (409 SOLE_MEMBER: delete the workspace instead, below). On success the account
  * is erased in this org (account-delete.ts), its sessions are gone with it, and
  * the refresh cookie is cleared so this browser is signed out too.
  */
 const ACCOUNT_DELETE_LIMIT = 10
 const ACCOUNT_DELETE_WINDOW_SECONDS = 3600
 
-auth.post("/account/delete", zValidator("json", totpStepUpSchema), async (c) => {
-  assertUnrestrictedSession(c, "delete the account")
+function accountDeletionRefused(c: Context<AppEnv>, err: AccountDeletionError) {
+  return c.json(
+    { error: { message: err.message, ...(err.code ? { code: err.code } : {}) } },
+    err.status,
+  )
+}
+
+/** The shared front of both deletions: limit, the user's row (for the step-up check). */
+async function accountDeletionFront(c: Context<AppEnv>, action: string) {
+  assertUnrestrictedSession(c, action)
   const userId = c.get("userId")
   const orgId = c.get("orgId")
-
   const rateKey = `account-delete-rate:${userId}`
   const count = await redis.incr(rateKey)
   if (count === 1) await redis.expire(rateKey, ACCOUNT_DELETE_WINDOW_SECONDS)
   if (count > ACCOUNT_DELETE_LIMIT) {
     throw new HTTPException(429, { message: "Too many account deletion attempts" })
   }
-
   const [user] = await withPrivilegedDb(orgId, "account-delete-step-up", (db) =>
     db
       .select({ passwordHash: users.passwordHash })
@@ -806,20 +823,46 @@ auth.post("/account/delete", zValidator("json", totpStepUpSchema), async (c) => 
       .limit(1),
   )
   if (!user) throw new HTTPException(404, { message: "User not found" })
-  if (await isLastActiveAdmin(orgId, userId)) {
-    throw new HTTPException(409, { message: LAST_ADMIN_MESSAGE })
-  }
+  return { userId, orgId, passwordHash: user.passwordHash }
+}
+
+auth.post("/account/delete", zValidator("json", totpStepUpSchema), async (c) => {
+  const { userId, orgId, passwordHash } = await accountDeletionFront(c, "delete the account")
+  const refused = await accountDeleteRefusal(orgId, userId)
+  if (refused) return accountDeletionRefused(c, refused)
   // A wrong code is a 422 (see assertStepUp): a 401 reads as a dead session.
-  await assertStepUp(userId, user.passwordHash, c.req.valid("json"), "account_delete")
+  await assertStepUp(userId, passwordHash, c.req.valid("json"), "account_delete")
 
   try {
     const result = await deleteOwnAccount(orgId, userId)
     clearRefreshTokenCookie(c)
     return success(c, { deleted: true, ...result })
   } catch (err) {
-    if (err instanceof AccountDeletionError) {
-      throw new HTTPException(err.status, { message: err.message })
-    }
+    if (err instanceof AccountDeletionError) return accountDeletionRefused(c, err)
+    throw err
+  }
+})
+
+/**
+ * Delete this workspace and my account (spec S15): for the org's admin who is
+ * its only active member, confirmed by the same emailed code (purpose
+ * `account_delete`). Managed edition: the control plane closes the workspace
+ * now and deletes it at `deleteAfter`, which the answer carries. Self-hosted:
+ * the org's deletion starts at once (`workspace: "deleting"`); from here every
+ * request to the org answers 410. Anyone else is refused before the code is
+ * spent (409 NOT_SOLE_MEMBER).
+ */
+auth.post("/account/delete-workspace", zValidator("json", totpStepUpSchema), async (c) => {
+  const { userId, orgId, passwordHash } = await accountDeletionFront(c, "delete the workspace")
+  const refused = await workspaceDeleteRefusal(orgId, userId)
+  if (refused) return accountDeletionRefused(c, refused)
+  await assertStepUp(userId, passwordHash, c.req.valid("json"), "account_delete")
+  try {
+    const result = await deleteWorkspaceWithAccount(orgId, userId)
+    if (result.workspace === "deleting") clearRefreshTokenCookie(c)
+    return success(c, result)
+  } catch (err) {
+    if (err instanceof AccountDeletionError) return accountDeletionRefused(c, err)
     throw err
   }
 })

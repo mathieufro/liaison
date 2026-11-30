@@ -97,3 +97,8 @@ An invitation follows the org's language, then the inviter's -> apps/api/src/mod
 Connect links and client portal mails use it -> apps/api/src/modules/apps/connections/connect-links.ts:435 ; apps/api/src/modules/portal/auth-service.ts:161
 Shipped languages are English and French -> packages/shared/src/i18n/locales/_generated.ts:1
 A hosted workspace starts with its creation language as default and owner's -> apps/api/src/modules/cloud/create-org.ts:138 ; apps/api/src/modules/cloud/create-org.ts:150
+The last admin is refused only while other active members remain, naming both ways out -> apps/api/src/modules/auth/account-delete.ts:149 ; apps/api/src/modules/auth/account-delete.ts:150
+The sole active member who is admin deletes the workspace with the account, same code -> apps/api/src/modules/auth/routes.ts:855 ; apps/api/src/modules/auth/account-delete.ts:160
+Liaison Cloud: org.close_now to the control plane, answered with the deletion date -> apps/api/src/modules/auth/account-delete.ts:212 ; apps/api/src/modules/auth/account-delete.ts:221 ; apps/api/src/modules/auth/account-delete.ts:237
+Self-hosted: the org's deletion path starts at once -> apps/api/src/modules/auth/account-delete.ts:292
+The operator org is deleted this way only when it is the last org -> apps/api/src/modules/auth/account-delete.ts:269

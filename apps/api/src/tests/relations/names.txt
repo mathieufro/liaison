@@ -191,3 +191,5 @@ payments-refund-charge: a reader lost the read scope, the reader who lost access
 payments-refund-charge: a reader lost the read scope, the reader who lost access sees nothing (fails with the event replaced by a no-op)
 payments-refund-charge: the payments connector switched off and on again, it reads as before
 payments-refund-charge: the payments connector switched off and on again, it reads as before (fails with the event replaced by a no-op)
+phone-push-sign-in: its sign-in ended by a sign-out, the reader who lost access sees nothing
+phone-push-sign-in: its sign-in ended by a sign-out, the reader who lost access sees nothing (fails with the event replaced by a no-op)

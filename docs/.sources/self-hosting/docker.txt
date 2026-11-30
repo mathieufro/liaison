@@ -321,3 +321,7 @@ The image builds the web app in both modes, the native build served under /nativ
 GET /api/shell/info names both build ids -> apps/api/src/modules/client-policy/shell-info-routes.ts:33
 LIAISON_SERVED_SHELL=false keeps the apps on their compiled-in build -> apps/api/src/lib/env.ts:303
 The compose file passes LIAISON_SERVED_SHELL to the app service, on when unset -> deploy/docker-compose.yml:431
+LIAISON_IOS_APP_IDS lists TEAMID.bundle.id app ids in apple-app-site-association -> apps/api/src/lib/env.ts:283 ; apps/api/src/modules/native-links/well-known-routes.ts:107 ; apps/api/src/modules/native-links/well-known-routes.ts:115
+LIAISON_ANDROID_PACKAGE and LIAISON_ANDROID_CERT_SHA256 build assetlinks.json, both or 404 -> apps/api/src/lib/env.ts:296 ; apps/api/src/lib/env.ts:303 ; apps/api/src/modules/native-links/well-known-routes.ts:111
+API, socket, sign-in, sign-up, payment and asset paths are excluded first -> apps/api/src/modules/native-links/well-known-routes.ts:27 ; apps/api/src/modules/native-links/well-known-routes.ts:35
+Compose passes the phone app link variables -> deploy/docker-compose.yml:747

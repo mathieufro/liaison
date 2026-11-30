@@ -64,8 +64,11 @@ import sh.liaison.core.contract.DecideApprovalRequest
 import sh.liaison.core.contract.DecideScopeRequestRequest
 import sh.liaison.core.contract.DecideScopeRequestResponse
 import sh.liaison.core.contract.DeclineCallData
+import sh.liaison.core.contract.DeleteAccountData
+import sh.liaison.core.contract.DeleteAccountRequest
 import sh.liaison.core.contract.DeletePushTokenRequest
 import sh.liaison.core.contract.DeleteThreadMessageResponse
+import sh.liaison.core.contract.DeleteWorkspaceAndAccountData
 import sh.liaison.core.contract.DiscardBugReportDraftResponse
 import sh.liaison.core.contract.EditApprovalPayloadData
 import sh.liaison.core.contract.EditApprovalPayloadRequest
@@ -78,6 +81,7 @@ import sh.liaison.core.contract.FileBugReportRequest
 import sh.liaison.core.contract.FileBugReportResponse
 import sh.liaison.core.contract.GetApprovalResultData
 import sh.liaison.core.contract.GetAssistCapabilitiesResponse
+import sh.liaison.core.contract.GetBadgeData
 import sh.liaison.core.contract.GetBugReportDraftResponse
 import sh.liaison.core.contract.GetBugReportForwardingResponse
 import sh.liaison.core.contract.GetCallData
@@ -121,6 +125,8 @@ import sh.liaison.core.contract.MarkAttentionUnreadResponse
 import sh.liaison.core.contract.MarkRepliesReadResponse
 import sh.liaison.core.contract.MarkThreadReadRequest
 import sh.liaison.core.contract.MarkThreadReadResponse
+import sh.liaison.core.contract.PostNotificationReceiptData
+import sh.liaison.core.contract.PostNotificationReceiptRequest
 import sh.liaison.core.contract.PostThreadMessageData
 import sh.liaison.core.contract.PostThreadMessageRequest
 import sh.liaison.core.contract.PreviewBugReportForwardRequest
@@ -135,6 +141,8 @@ import sh.liaison.core.contract.RequestFileUploadData
 import sh.liaison.core.contract.RequestFileUploadRequest
 import sh.liaison.core.contract.RequestMagicLinkData
 import sh.liaison.core.contract.RequestMagicLinkRequest
+import sh.liaison.core.contract.RequestStepUpCodeData
+import sh.liaison.core.contract.RequestStepUpCodeRequest
 import sh.liaison.core.contract.RingCallMembersData
 import sh.liaison.core.contract.RingCallMembersRequest
 import sh.liaison.core.contract.RouteAuth
@@ -151,6 +159,8 @@ import sh.liaison.core.contract.ShareCallSummaryData
 import sh.liaison.core.contract.StartCallData
 import sh.liaison.core.contract.StartCallRequest
 import sh.liaison.core.contract.StopCallTranscriptionRequest
+import sh.liaison.core.contract.SyncBadgeData
+import sh.liaison.core.contract.SyncBadgeRequest
 import sh.liaison.core.contract.TranscribeAudioResponse
 import sh.liaison.core.contract.UpdateCallSettingsRequest
 import sh.liaison.core.contract.UpdateThreadStateRequest
@@ -265,6 +275,23 @@ class LiaisonApi(
     @Throws(ApiError::class, CancellationException::class)
     suspend fun logout(body: LogoutRequest, traceId: String = TraceId.next()): LogoutData =
         data(send(Routes.logout, body = encode(body), traceId = traceId))
+
+    // ---- account (S15: deletion behind an emailed step-up code) -------------------------
+
+    /** Emails the 6-digit code a sensitive action asks for (`purpose`: account_delete). */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun requestStepUpCode(body: RequestStepUpCodeRequest, traceId: String = TraceId.next()): RequestStepUpCodeData =
+        data(send(Routes.requestStepUpCode, body = encode(body), traceId = traceId))
+
+    /** 409 `LAST_ADMIN` / `SOLE_MEMBER` throw as [ApiError.Http] with that code. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun deleteAccount(body: DeleteAccountRequest, traceId: String = TraceId.next()): DeleteAccountData =
+        data(send(Routes.deleteAccount, body = encode(body), traceId = traceId))
+
+    /** The sole member's workspace and account: closed (Cloud, deleted later) or deleting now. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun deleteWorkspaceAndAccount(body: DeleteAccountRequest, traceId: String = TraceId.next()): DeleteWorkspaceAndAccountData =
+        data(send(Routes.deleteWorkspaceAndAccount, body = encode(body), traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun createWsTicket(traceId: String = TraceId.next()): CreateWsTicketData =
@@ -451,6 +478,30 @@ class LiaisonApi(
     suspend fun unregisterPushDevice(receiptCredential: String, traceId: String = TraceId.next()) {
         send(Routes.unregisterPushDevice, receipt = receiptCredential, traceId = traceId)
     }
+
+    // ---- notifications: receipts and badge ---------------------------------------------
+
+    /**
+     * What became of one push on this device, with its receipt credential (no session:
+     * the notification extension or a cold start posts it). 404: no delivery to this device.
+     */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun postNotificationReceipt(
+        receiptCredential: String,
+        body: PostNotificationReceiptRequest,
+        traceId: String = TraceId.next(),
+    ): PostNotificationReceiptData =
+        data(send(Routes.postNotificationReceipt, body = encode(body), receipt = receiptCredential, traceId = traceId))
+
+    /** The app icon's count. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getBadge(traceId: String = TraceId.next()): GetBadgeData =
+        data(send(Routes.getBadge, traceId = traceId))
+
+    /** The count plus which of [SyncBadgeRequest.settle] are now read or resolved (withdraw those). */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun syncBadge(body: SyncBadgeRequest, traceId: String = TraceId.next()): SyncBadgeData =
+        data(send(Routes.syncBadge, body = encode(body), traceId = traceId))
 
     // ---- conversations: threads, messages, people (P3) -----------------------------
 

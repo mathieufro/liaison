@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
 // The signed Control→cell API, mounted at `/api/cloud` : create an
-// org, hand its owner a sign-in link, push its billing state, grant credits,
+// org, hand its owner a sign-in link, mint a member's native sign-in token, push its billing state, grant credits,
 // set the credit rate, look up an email's workspaces, delete a closed org,
 // push the org's own mail sender. These routes are outside the suspension
 // gate (suspension.ts): a suspended or closed org still receives them. Exists in the managed
@@ -20,6 +20,7 @@ import {
   cloudHandoffRequestSchema,
   cloudLookupRequestSchema,
   cloudMailSenderRequestSchema,
+  cloudSigninTokenRequestSchema,
 } from "@liaison/control-plane-contract"
 import { orgCapsSchema } from "@liaison/shared"
 import { Hono } from "hono"
@@ -34,6 +35,7 @@ import { cloudHandoff } from "./handoff"
 import { lookupOrgsByEmail } from "./lookup"
 import { applyMailSender } from "./mail-sender"
 import { purgeExpiredOutcomes } from "./outcomes"
+import { cloudSigninToken } from "./signin-token"
 import { type CloudEnv, cloudError, verifyCloudRequest } from "./verify"
 
 export const cloudRoutes = new Hono<CloudEnv>()
@@ -66,6 +68,16 @@ cloudRoutes.post("/orgs/:id/handoff", async (c) => {
   const parsed = cloudHandoffRequestSchema.safeParse(c.get("cloudBody"))
   if (!parsed.success) return cloudError(c, 400, CLOUD_ERROR_CODES.invalidRequest)
   const { status, reply } = await cloudHandoff(parsed.data.orgId, c.get("cloudMessageId"))
+  return c.json(reply, status)
+})
+
+// The native apps' Cloud sign-in: a one-time, PKCE-bound token for one member (signin-token.ts).
+cloudRoutes.post("/orgs/:id/signin-token", async (c) => {
+  const parsed = cloudSigninTokenRequestSchema.safeParse(c.get("cloudBody"))
+  if (!parsed.success || parsed.data.orgId !== c.req.param("id")) {
+    return cloudError(c, 400, CLOUD_ERROR_CODES.invalidRequest)
+  }
+  const { status, reply } = await cloudSigninToken(parsed.data, c.get("cloudMessageId"))
   return c.json(reply, status)
 })
 

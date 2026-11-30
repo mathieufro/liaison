@@ -6,34 +6,34 @@ import io.ktor.client.plugins.pluginOrNull
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import kotlin.test.Test
-import kotlinx.coroutines.flow.first
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
-import sh.liaison.core.contract.DecideApprovalDataApproved
-import sh.liaison.core.contract.DecideApprovalRequestApprove
 import kotlinx.serialization.decodeFromString
-import sh.liaison.core.contract.ContractJson
-import sh.liaison.core.contract.DecideApprovalRequest
-import sh.liaison.core.contract.GeneratedSamples
-import sh.liaison.core.contract.RouteAuth
-import sh.liaison.core.contract.Routes
 import sh.liaison.core.contract.AddMessageReactionRequest
 import sh.liaison.core.contract.AddThreadParticipantRequest
 import sh.liaison.core.contract.AuthorizeSecretRequestRequest
 import sh.liaison.core.contract.CleanDictationRequest
+import sh.liaison.core.contract.ContractJson
 import sh.liaison.core.contract.CreateThreadRequest
+import sh.liaison.core.contract.DecideApprovalDataApproved
+import sh.liaison.core.contract.DecideApprovalRequest
+import sh.liaison.core.contract.DecideApprovalRequestApprove
 import sh.liaison.core.contract.DecideScopeRequestRequest
 import sh.liaison.core.contract.EditThreadMessageRequest
 import sh.liaison.core.contract.FileBugReportRequest
+import sh.liaison.core.contract.GeneratedSamples
 import sh.liaison.core.contract.MarkAttentionReadBulkRequest
 import sh.liaison.core.contract.MarkAttentionUnreadRequest
 import sh.liaison.core.contract.MarkThreadReadRequest
 import sh.liaison.core.contract.PreviewBugReportForwardRequest
+import sh.liaison.core.contract.RouteAuth
+import sh.liaison.core.contract.Routes
 import sh.liaison.core.contract.SendBugReportDraftRequest
 import sh.liaison.core.contract.SendNodeSessionCommandRequest
 import sh.liaison.core.contract.UpdateThreadStateRequest
@@ -114,6 +114,41 @@ class LiaisonApiTest {
         val api = server.api(this)
         api.unregisterPushDevice("lnr_abc")
         assertEquals("Bearer lnr_abc", server.seen.single().header(HttpHeaders.Authorization))
+    }
+
+    @Test
+    fun aReceiptCarriesItsCredentialAndBodyWithoutTheSession() = runTest {
+        val server = FakeServer { json("""{"data":{"notificationId":"n1","outcome":"shown"}}""") }
+        val api = server.api(this)
+        api.auth.saveSession("A0", "R0")
+        val answer = api.postNotificationReceipt(
+            "lnr_abc",
+            sh.liaison.core.contract.PostNotificationReceiptRequest(
+                notificationId = "n1",
+                outcome = sh.liaison.core.contract.PostNotificationReceiptRequestOutcome.SHOWN,
+            ),
+        )
+        assertEquals(sh.liaison.core.contract.PostNotificationReceiptRequestOutcome.SHOWN, answer.outcome)
+        val seen = server.seen.single()
+        assertEquals("/api/notifications/receipts", seen.path)
+        assertEquals("Bearer lnr_abc", seen.header(HttpHeaders.Authorization), "the receipt credential, never the session")
+        assertEquals("shown", seen.bodyString("outcome"))
+    }
+
+    @Test
+    fun theBadgeIsReadAndSyncedWithTheSettleKeys() = runTest {
+        val server = FakeServer { seen ->
+            if (seen.data.method.value == "GET") json("""{"data":{"count":3}}""")
+            else json("""{"data":{"count":1,"settled":["k1"]}}""")
+        }
+        val api = server.api(this)
+        api.auth.saveSession("A0", "R0")
+        assertEquals(3, api.getBadge().count)
+        val synced = api.syncBadge(sh.liaison.core.contract.SyncBadgeRequest(settle = listOf("k1", "k2")))
+        assertEquals(listOf("k1"), synced.settled)
+        assertEquals(1, synced.count)
+        assertEquals("[\"k1\",\"k2\"]", server.seen.last().json["settle"].toString())
+        assertTrue(server.seen.all { it.header(HttpHeaders.Authorization) == "Bearer A0" })
     }
 
     @Test
@@ -304,6 +339,12 @@ class LiaisonApiTest {
             "listThreadMessages" to { api.listThreadMessages("th1") },
             "postThreadMessage" to { api.postThreadMessage("th1", j.decodeFromString(request("PostThreadMessageRequest"))) },
             "getOwnProfile" to { api.getOwnProfile() },
+            "requestStepUpCode" to { api.requestStepUpCode(j.decodeFromString(request("RequestStepUpCodeRequest"))) },
+            "deleteAccount" to { api.deleteAccount(j.decodeFromString(request("DeleteAccountRequest"))) },
+            "deleteWorkspaceAndAccount" to { api.deleteWorkspaceAndAccount(j.decodeFromString(request("DeleteWorkspaceAndAccountRequest"))) },
+            "getBadge" to { api.getBadge() },
+            "syncBadge" to { api.syncBadge(j.decodeFromString(request("SyncBadgeRequest"))) },
+            "postNotificationReceipt" to { api.postNotificationReceipt("lnr_1", j.decodeFromString(request("PostNotificationReceiptRequest"))) },
             "getCallsCapability" to { api.getCallsCapability() },
             "startCall" to { api.startCall("th1", j.decodeFromString(request("StartCallRequest"))) },
             "getCall" to { api.getCall("c1") },

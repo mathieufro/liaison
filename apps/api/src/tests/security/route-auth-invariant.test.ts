@@ -53,6 +53,18 @@ const PUBLIC_ROUTES: Record<string, PublicRoute> = {
   "GET /.well-known/mcp": { credential: "none", reason: "static MCP discovery" },
   "GET /.well-known/oauth-authorization-server": { credential: "none", reason: "RFC 8414" },
   "GET /.well-known/oauth-protected-resource": { credential: "none", reason: "RFC 9728" },
+  "GET /.well-known/apple-app-site-association": {
+    credential: "none",
+    reason: "iOS universal links: the configured app ids and link paths, no data",
+  },
+  "GET /apple-app-site-association": {
+    credential: "none",
+    reason: "the iOS association file at its root location, no data",
+  },
+  "GET /.well-known/assetlinks.json": {
+    credential: "none",
+    reason: "Android App Links: the configured package and certificate fingerprints, no data",
+  },
   // The client portal's sign-in (modules/portal/auth-routes.ts): its own doors,
   // never a member's; every other /api/portal route needs a portal token.
   "POST /api/portal/auth/request": {
@@ -225,6 +237,24 @@ const PUBLIC_ROUTES: Record<string, PublicRoute> = {
     credential: "own-bearer",
     reason: "device receipt credential",
   },
+  "POST /api/push/unregister": {
+    credential: "own-bearer",
+    reason:
+      "the device's receipt credential (lnr_), after a local sign-out; the same 204 for any (modules/push/routes.ts)",
+  },
+  // The buyer invoices API (modules/buyer-invoices/routes.ts): a shop's website, server to server.
+  "POST /api/buyer-invoices/list": {
+    credential: "own-bearer",
+    reason: "the shop's linv_ key, one issuer profile, rate limited per key",
+  },
+  "POST /api/buyer-invoices/link": {
+    credential: "own-bearer",
+    reason: "the shop's linv_ key, one issuer profile, rate limited per key",
+  },
+  "GET /api/buyer-invoices/pdf/:token": {
+    credential: "token-in-path",
+    reason: "a 5-minute download link the key minted for one document",
+  },
   // A commercial mail's opt-out link: the token is the 32-byte random secret it carries.
   "GET /public/opt-out/:token": { credential: "token-in-path", reason: "opt-out link, read only" },
   "POST /public/opt-out/:token": {
@@ -311,6 +341,10 @@ const PUBLIC_ROUTES: Record<string, PublicRoute> = {
     reason: "managed edition only; signed by the control plane (modules/cloud/verify.ts)",
   },
   "POST /api/cloud/orgs/:id/handoff": {
+    credential: "control-signature",
+    reason: "managed edition only; signed by the control plane (modules/cloud/verify.ts)",
+  },
+  "POST /api/cloud/orgs/:id/signin-token": {
     credential: "control-signature",
     reason: "managed edition only; signed by the control plane (modules/cloud/verify.ts)",
   },

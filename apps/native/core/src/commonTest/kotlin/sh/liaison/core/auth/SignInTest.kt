@@ -11,6 +11,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import sh.liaison.core.api.ApiError
 import sh.liaison.core.api.FakeServer
+import sh.liaison.core.api.error
 import sh.liaison.core.api.json
 
 class SignInTest {
@@ -133,5 +134,99 @@ class SignInTest {
         val api = server.api(this)
         val e = assertFailsWith<ApiError.RateLimited> { SignIn(api, api.auth).requestCode("a@example.com") }
         assertEquals(900, e.retryAfterSeconds)
+    }
+
+    @Test
+    fun aCloudTokenIsRedeemedWithItsPkceVerifier() = runTest {
+        val server = signInServer("""{"data":{"accessToken":"A1","refreshToken":"R1"}}""")
+        val api = server.api(this)
+        val pkce = Pkce.create()
+        assertEquals(SignInResult.Session, SignIn(api, api.auth).verifyCloudToken("c1", "tok", pkce.verifier))
+        val verify = server.seen("/api/auth/magic-link/verify").single()
+        assertEquals("c1", verify.bodyString("challengeId"))
+        assertEquals("tok", verify.bodyString("token"))
+        assertEquals(pkce.verifier, verify.bodyString("codeVerifier"))
+        assertNull(verify.json["code"])
+        assertEquals("R1", api.auth.storedRefreshToken())
+    }
+
+    @Test
+    fun anEmailedLinkTokenSendsNoVerifier() = runTest {
+        val server = signInServer("""{"data":{"accessToken":"A1","refreshToken":"R1"}}""")
+        val api = server.api(this)
+        SignIn(api, api.auth).verifyLinkToken("c1", "tok")
+        assertNull(server.seen("/api/auth/magic-link/verify").single().json["codeVerifier"])
+    }
+
+    private fun deletionServer(deleteAnswer: io.ktor.client.engine.mock.MockRequestHandleScope.() -> io.ktor.client.request.HttpResponseData) = FakeServer { seen ->
+        when (seen.path) {
+            "/api/auth/totp/step-up" -> json("""{"data":{"sent":true}}""")
+            else -> deleteAnswer()
+        }
+    }
+
+    @Test
+    fun theDeletionCodeIsAskedForTheAccountDeletePurpose() = runTest {
+        val server = deletionServer { json("{}") }
+        val api = server.api(this)
+        api.auth.saveSession("A0", "R0")
+        assertEquals(true, SignIn(api, api.auth).requestDeletionCode().sent)
+        val call = server.seen("/api/auth/totp/step-up").single()
+        assertEquals("account_delete", call.bodyString("purpose"))
+        assertEquals("Bearer A0", call.header("Authorization"))
+    }
+
+    @Test
+    fun deletingTheAccountSendsTheCodeThenEndsTheSessionHere() = runTest {
+        val server = deletionServer { json("""{"data":{"deleted":true,"approvalsCancelled":2}}""") }
+        val api = server.api(this)
+        api.auth.saveSession("A0", "R0")
+        assertEquals(AccountDeletion.AccountDeleted, SignIn(api, api.auth).deleteAccount("123456"))
+        assertEquals("123456", server.seen("/api/auth/account/delete").single().bodyString("stepUpCode"))
+        assertNull(api.auth.storedRefreshToken())
+        assertEquals(AuthState.SignedOut(SignOutReason.ACCOUNT_DELETED), api.auth.state.value)
+    }
+
+    @Test
+    fun theLastAdminIsRefusedAndKeepsTheSession() = runTest {
+        val server = FakeServer { error(HttpStatusCode.Conflict, "LAST_ADMIN", "Make another member an admin first") }
+        val api = server.api(this)
+        api.auth.saveSession("A0", "R0")
+        val e = assertFailsWith<ApiError.Http> { SignIn(api, api.auth).deleteAccount("123456") }
+        assertEquals(409, e.status)
+        assertEquals("LAST_ADMIN", e.code)
+        assertEquals("R0", api.auth.storedRefreshToken())
+        assertEquals(AuthState.SignedIn, api.auth.state.value)
+    }
+
+    @Test
+    fun aCloudWorkspaceIsClosedWithTheDateItIsDeleted() = runTest {
+        val server = FakeServer { json("""{"data":{"deleted":true,"workspace":"closed","deleteAfter":"2026-12-29T10:00:00Z"}}""") }
+        val api = server.api(this)
+        api.auth.saveSession("A0", "R0")
+        val result = SignIn(api, api.auth).deleteWorkspaceAndAccount("654321")
+        assertEquals(AccountDeletion.WorkspaceClosed("2026-12-29T10:00:00Z"), result)
+        val call = server.seen("/api/auth/account/delete-workspace").single()
+        assertEquals("654321", call.bodyString("stepUpCode"))
+        assertEquals(AuthState.SignedOut(SignOutReason.ACCOUNT_DELETED), api.auth.state.value)
+    }
+
+    @Test
+    fun aSelfHostedWorkspaceStartsDeletingNow() = runTest {
+        val server = FakeServer { json("""{"data":{"deleted":true,"workspace":"deleting"}}""") }
+        val api = server.api(this)
+        api.auth.saveSession("A0", "R0")
+        assertEquals(AccountDeletion.WorkspaceDeleting, SignIn(api, api.auth).deleteWorkspaceAndAccount("654321"))
+        assertNull(api.auth.storedRefreshToken())
+    }
+
+    @Test
+    fun aWorkspaceWithOtherMembersIsRefusedAndKeepsTheSession() = runTest {
+        val server = FakeServer { error(HttpStatusCode.Conflict, "NOT_SOLE_MEMBER") }
+        val api = server.api(this)
+        api.auth.saveSession("A0", "R0")
+        val e = assertFailsWith<ApiError.Http> { SignIn(api, api.auth).deleteWorkspaceAndAccount("654321") }
+        assertEquals("NOT_SOLE_MEMBER", e.code)
+        assertEquals(AuthState.SignedIn, api.auth.state.value)
     }
 }

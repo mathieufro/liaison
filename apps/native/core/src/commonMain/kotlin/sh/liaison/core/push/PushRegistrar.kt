@@ -13,6 +13,9 @@ import sh.liaison.core.api.ApiError
 import sh.liaison.core.api.LiaisonApi
 import sh.liaison.core.contract.DeletePushTokenRequest
 import sh.liaison.core.contract.DeletePushTokenRequestPlatform
+import sh.liaison.core.contract.PostNotificationReceiptRequest
+import sh.liaison.core.contract.PostNotificationReceiptRequestOutcome
+import sh.liaison.core.contract.PostNotificationReceiptRequestSurface
 import sh.liaison.core.contract.RegisterPushTokenRequest
 import sh.liaison.core.contract.RegisterPushTokenRequestApp
 import sh.liaison.core.contract.RegisterPushTokenRequestEnvironment
@@ -140,6 +143,48 @@ class PushRegistrar(
     suspend fun receiptCredential(): String? = registration()?.takeIf { !it.orphaned }?.receiptCredential
 
     /**
+     * Reports what became of push [notificationId] on this device (S18 receipts), with
+     * this server's receipt credential: no session needed. Returns the outcome the server
+     * keeps (the strongest so far), or null when this device holds no usable credential
+     * for the server or the server has no delivery of it to this device (404). Other
+     * failures throw: the caller may retry a receipt it could not deliver.
+     */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun postReceipt(
+        notificationId: String,
+        outcome: PostNotificationReceiptRequestOutcome,
+        appState: String? = null,
+        reason: String? = null,
+        deviceId: String? = null,
+    ): PostNotificationReceiptRequestOutcome? {
+        val credential = receiptCredential() ?: return null
+        return try {
+            api.postNotificationReceipt(
+                credential,
+                PostNotificationReceiptRequest(
+                    appState = appState,
+                    deviceId = deviceId,
+                    notificationId = notificationId,
+                    outcome = outcome,
+                    reason = reason,
+                    surface = wireSurface,
+                ),
+            ).outcome
+        } catch (e: ApiError.Http) {
+            if (e.status == 404) null else throw e
+        }
+    }
+
+    /**
+     * Drops this server's registration on this device without calling the server: after
+     * an account deletion the server deleted the push rows and the credential with it.
+     */
+    @Throws(CancellationException::class)
+    suspend fun forget() {
+        mutex.withLock { withContext(io) { store.remove(storageKey) } }
+    }
+
+    /**
      * After the user signed out of this server on this device: stops pushes with the
      * receipt credential (no session needed). Offline or a failing server keeps the
      * record as pending for [retryPendingUnregister]; any other answer ends it.
@@ -185,6 +230,12 @@ class PushRegistrar(
         get() = when (platform) {
             ClientPlatform.IOS -> DeletePushTokenRequestPlatform.IOS
             ClientPlatform.ANDROID -> DeletePushTokenRequestPlatform.ANDROID
+        }
+
+    private val wireSurface: PostNotificationReceiptRequestSurface
+        get() = when (platform) {
+            ClientPlatform.IOS -> PostNotificationReceiptRequestSurface.IOS
+            ClientPlatform.ANDROID -> PostNotificationReceiptRequestSurface.ANDROID
         }
 
     private suspend fun read(): PushRegistration? =

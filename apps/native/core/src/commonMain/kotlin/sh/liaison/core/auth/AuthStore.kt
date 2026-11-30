@@ -32,6 +32,9 @@ enum class SignOutReason {
 
     /** The server refused the refresh token: expired, revoked, or reuse detected. */
     SESSION_ENDED,
+
+    /** The user deleted their account (and maybe the workspace) from this device. */
+    ACCOUNT_DELETED,
 }
 
 sealed interface AuthState {

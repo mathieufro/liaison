@@ -1,0 +1,103 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+// The native apps' verified-link files: built from configuration, 404 without it, served as
+// cacheable JSON at /.well-known and (iOS) at the root, with the API, socket, sign-in, payment and
+// asset paths excluded before any path the apps route.
+import { afterEach, describe, expect, test } from "bun:test"
+import { Hono } from "hono"
+import { env } from "~/lib/env"
+import { isBackendPath } from "~/lib/server"
+import {
+  APP_LINK_EXCLUDED_PATHS,
+  nativeLinksRoot,
+  nativeLinksWellKnown,
+} from "~/modules/native-links/well-known-routes"
+
+const mutableEnv = env as {
+  LIAISON_IOS_APP_IDS?: string
+  LIAISON_ANDROID_PACKAGE?: string
+  LIAISON_ANDROID_CERT_SHA256?: string
+}
+const saved = { ...mutableEnv }
+const FP = Array.from({ length: 32 }, (_, i) => (i + 16).toString(16).toUpperCase()).join(":")
+
+const server = new Hono().route("/.well-known", nativeLinksWellKnown).route("/", nativeLinksRoot)
+const get = (path: string) => server.request(`https://acme.example.com${path}`)
+
+afterEach(() => {
+  Object.assign(mutableEnv, saved)
+})
+
+describe("apple-app-site-association", () => {
+  test("unset: 404 at both locations", async () => {
+    mutableEnv.LIAISON_IOS_APP_IDS = undefined
+    expect((await get("/.well-known/apple-app-site-association")).status).toBe(404)
+    expect((await get("/apple-app-site-association")).status).toBe(404)
+  })
+
+  test("configured: the app ids and the link paths, excluded paths first, as cacheable JSON", async () => {
+    mutableEnv.LIAISON_IOS_APP_IDS = "ABCDE12345.com.example.app, ABCDE12345.com.example.beta"
+    for (const path of ["/.well-known/apple-app-site-association", "/apple-app-site-association"]) {
+      const res = await get(path)
+      expect(res.status).toBe(200)
+      expect(res.headers.get("content-type")).toBe("application/json")
+      expect(res.headers.get("cache-control")).toContain("max-age=")
+      const doc = (await res.json()) as {
+        applinks: {
+          details: Array<{
+            appIDs: string[]
+            components: Array<{ "/": string; exclude?: boolean; "?"?: Record<string, string> }>
+          }>
+        }
+      }
+      const [detail] = doc.applinks.details
+      expect(detail?.appIDs).toEqual(["ABCDE12345.com.example.app", "ABCDE12345.com.example.beta"])
+      const components = detail?.components ?? []
+      const firstIncluded = components.findIndex((c) => !c.exclude)
+      expect(components.slice(0, firstIncluded).map((c) => c["/"])).toEqual([
+        ...APP_LINK_EXCLUDED_PATHS,
+      ])
+      expect(components.slice(firstIncluded).every((c) => !c.exclude)).toBe(true)
+      for (const p of ["/api/*", "/ws*", "/login*", "/signup*", "/pay*", "/.well-known/*"]) {
+        expect(components.find((c) => c["/"] === p)?.exclude).toBe(true)
+      }
+      expect(components.find((c) => c["/"] === "/register")?.["?"]).toEqual({ token: "?*" })
+      expect(components.find((c) => c["/"] === "/")?.["?"]).toEqual({ route: "attention/*" })
+      expect(components.at(-1)).toEqual({ "/": "/*" })
+    }
+  })
+})
+
+describe("assetlinks.json", () => {
+  test("404 unless both the package and a fingerprint are set", async () => {
+    mutableEnv.LIAISON_ANDROID_PACKAGE = undefined
+    mutableEnv.LIAISON_ANDROID_CERT_SHA256 = FP
+    expect((await get("/.well-known/assetlinks.json")).status).toBe(404)
+    mutableEnv.LIAISON_ANDROID_PACKAGE = "com.example.app"
+    mutableEnv.LIAISON_ANDROID_CERT_SHA256 = undefined
+    expect((await get("/.well-known/assetlinks.json")).status).toBe(404)
+  })
+
+  test("configured: one handle_all_urls statement for the package and its fingerprints", async () => {
+    mutableEnv.LIAISON_ANDROID_PACKAGE = "com.example.app"
+    mutableEnv.LIAISON_ANDROID_CERT_SHA256 = `${FP.toLowerCase()},${FP}`
+    const res = await get("/.well-known/assetlinks.json")
+    expect(res.status).toBe(200)
+    expect(res.headers.get("content-type")).toBe("application/json")
+    expect(await res.json()).toEqual([
+      {
+        relation: ["delegate_permission/common.handle_all_urls"],
+        target: {
+          namespace: "android_app",
+          package_name: "com.example.app",
+          sha256_cert_fingerprints: [FP],
+        },
+      },
+    ])
+  })
+})
+
+test("the server hands both locations to the API, never to the web app", () => {
+  expect(isBackendPath("/.well-known/assetlinks.json")).toBe(true)
+  expect(isBackendPath("/.well-known/apple-app-site-association")).toBe(true)
+  expect(isBackendPath("/apple-app-site-association")).toBe(true)
+})

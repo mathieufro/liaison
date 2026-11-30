@@ -20,7 +20,9 @@ import { withRequestRls } from "~/lib/request-rls"
 import { success } from "~/lib/response"
 import { zValidator } from "~/lib/validate"
 import { hasScope } from "~/modules/permissions/permissions"
-import { readBadge, SETTLE_KEYS_MAX } from "~/modules/push/badge-count"
+import { readBadge } from "~/modules/push/badge-count"
+// The badge routes' request schema and native contract (lib/native-contract.ts).
+import { badgeSettleSchema } from "./native-contract"
 import { loadOnCall, ON_CALL_DEFAULT_SCOPE, ON_CALL_SETTINGS_KEY } from "./on-call"
 import {
   DIGEST_CADENCES,
@@ -67,16 +69,12 @@ notificationSettingsRoutes.get("/badge", async (c) => {
   return success(c, { count: reading.count })
 })
 
-const settleSchema = z
-  .object({ settle: z.array(z.string().max(300)).max(SETTLE_KEYS_MAX) })
-  .strict()
-
 /**
  * The badge plus, of the settle keys the phone's delivered notifications
  * carry, the ones read or resolved (rule 5): the phone withdraws exactly those
  * on its foreground and keeps every other notification.
  */
-notificationSettingsRoutes.post("/badge", zValidator("json", settleSchema), async (c) => {
+notificationSettingsRoutes.post("/badge", zValidator("json", badgeSettleSchema), async (c) => {
   const { settle } = c.req.valid("json")
   return success(c, await readBadge(c.get("userId"), c.get("orgId"), settle))
 })

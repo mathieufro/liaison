@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import sh.liaison.core.api.ApiError
+import sh.liaison.core.auth.Pkce
 import sh.liaison.core.auth.SignInResult
 import sh.liaison.core.server.ServerConnection
 import sh.liaison.core.server.ServerOrigin
@@ -177,8 +178,9 @@ class SignInFlow(
         val token = cloud.select(requestId, selectToken, workspace.slug)
         val server = ServerOrigin.parse("https://${token.host}")?.takeIf { it.isLiaisonCloud }
             ?: return fail(SignInError.DidNotWork)
-        // The PKCE verifier joins this redeem once magic-link/verify accepts it (T2.5).
-        val result = host.connection(server).signIn.verifyLinkToken(token.challengeId, token.token)
+        // The verifier of the challenge Control got binds the token to this app (S12).
+        val verifier = pkce?.verifier ?: return fail(SignInError.DidNotWork)
+        val result = host.connection(server).signIn.verifyCloudToken(token.challengeId, token.token, verifier)
         settle(server, result, Redo.LinkToken(token.challengeId, token.token))
     }
 

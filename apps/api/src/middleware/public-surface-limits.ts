@@ -115,7 +115,8 @@ const BUDGETS: PublicBudget[] = [
   },
   {
     name: "well-known",
-    applies: (_m, p) => p.startsWith("/.well-known/"),
+    // `/apple-app-site-association` is the iOS association file's root location.
+    applies: (_m, p) => p.startsWith("/.well-known/") || p === "/apple-app-site-association",
     limit: 120,
     windowSeconds: 60,
   },

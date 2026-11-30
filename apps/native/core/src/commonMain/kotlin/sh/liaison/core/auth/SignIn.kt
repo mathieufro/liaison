@@ -9,10 +9,16 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import sh.liaison.core.api.ApiError
 import sh.liaison.core.api.LiaisonApi
+import sh.liaison.core.contract.DeleteAccountRequest
+import sh.liaison.core.contract.DeleteWorkspaceAndAccountDataClosed
+import sh.liaison.core.contract.DeleteWorkspaceAndAccountDataDeleting
 import sh.liaison.core.contract.LoginRequest
 import sh.liaison.core.contract.LogoutRequest
 import sh.liaison.core.contract.RequestMagicLinkData
 import sh.liaison.core.contract.RequestMagicLinkRequest
+import sh.liaison.core.contract.RequestStepUpCodeData
+import sh.liaison.core.contract.RequestStepUpCodeRequest
+import sh.liaison.core.contract.RequestStepUpCodeRequestPurpose
 import sh.liaison.core.contract.VerifyMagicLinkRequest
 import sh.liaison.core.contract.VerifyTotpRequest
 import sh.liaison.core.log.TraceId
@@ -35,6 +41,21 @@ sealed interface SignInResult {
         val accountEmail: String,
         val accountName: String,
     ) : SignInResult
+}
+
+/** What an in-app deletion (S15) did. The local session is already gone when it returns. */
+sealed interface AccountDeletion {
+    /** The account is deleted; the workspace stays with its other members. */
+    data object AccountDeleted : AccountDeletion
+
+    /**
+     * Liaison Cloud: the workspace is closed now and deleted at [deleteAfter] (ISO 8601,
+     * UTC): the screen states that date.
+     */
+    data class WorkspaceClosed(val deleteAfter: String) : AccountDeletion
+
+    /** Self-hosted: the workspace's deletion started now. */
+    data object WorkspaceDeleting : AccountDeletion
 }
 
 /** The `data` of login / magic-link verify, decoded (it is a union the contract leaves as JSON). */
@@ -100,6 +121,22 @@ class SignIn(private val api: LiaisonApi, private val auth: AuthStore) {
             traceId,
         )
 
+    /**
+     * The one-time token Liaison Cloud's Control minted for the chosen workspace, redeemed
+     * at that workspace with the PKCE [codeVerifier] whose challenge Control got ([Pkce]).
+     */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun verifyCloudToken(
+        challengeId: String,
+        token: String,
+        codeVerifier: String,
+        traceId: String = TraceId.next(),
+    ): SignInResult =
+        settle(
+            api.verifyMagicLink(VerifyMagicLinkRequest(challengeId = challengeId, token = token, codeVerifier = codeVerifier), traceId),
+            traceId,
+        )
+
     @Throws(ApiError::class, CancellationException::class)
     suspend fun password(
         email: String,
@@ -139,6 +176,39 @@ class SignIn(private val api: LiaisonApi, private val auth: AuthStore) {
                 }
             }
         }
+    }
+
+    /** Emails the step-up code account and workspace deletion ask for. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun requestDeletionCode(traceId: String = TraceId.next()): RequestStepUpCodeData =
+        api.requestStepUpCode(RequestStepUpCodeRequest(purpose = RequestStepUpCodeRequestPurpose.ACCOUNT_DELETE), traceId)
+
+    /**
+     * Deletes the account in this workspace, confirmed by the emailed [stepUpCode]; then
+     * forgets this server's session here. A refusal throws [ApiError.Http] and keeps the
+     * session: [ApiError.Http.code] `LAST_ADMIN` (other members remain: make one an admin)
+     * or `SOLE_MEMBER` (offer [deleteWorkspaceAndAccount] instead).
+     */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun deleteAccount(stepUpCode: String, traceId: String = TraceId.next()): AccountDeletion {
+        api.deleteAccount(DeleteAccountRequest(stepUpCode = stepUpCode), traceId)
+        auth.signOutLocally(SignOutReason.ACCOUNT_DELETED)
+        return AccountDeletion.AccountDeleted
+    }
+
+    /**
+     * The sole member deletes the workspace with their account, confirmed by the emailed
+     * [stepUpCode]; then forgets this server's session here. Refusals (`NOT_SOLE_MEMBER`,
+     * `OPERATOR_ORG`, `WORKSPACE_BUSY`) throw [ApiError.Http] and keep the session.
+     */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun deleteWorkspaceAndAccount(stepUpCode: String, traceId: String = TraceId.next()): AccountDeletion {
+        val result = when (val data = api.deleteWorkspaceAndAccount(DeleteAccountRequest(stepUpCode = stepUpCode), traceId)) {
+            is DeleteWorkspaceAndAccountDataClosed -> AccountDeletion.WorkspaceClosed(data.deleteAfter)
+            is DeleteWorkspaceAndAccountDataDeleting -> AccountDeletion.WorkspaceDeleting
+        }
+        auth.signOutLocally(SignOutReason.ACCOUNT_DELETED)
+        return result
     }
 
     private suspend fun settle(data: JsonElement, traceId: String): SignInResult =

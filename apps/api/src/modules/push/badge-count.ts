@@ -42,6 +42,8 @@ import { withPrivilegedDb } from "~/db/privileged"
 import { withRlsContext } from "~/db/rls"
 import { schemaRef } from "~/db/schema-ref"
 import { computeApprovalBadgeItems } from "~/modules/approvals/attention"
+// The badge sync's request bound, declared with the route's contract.
+import { SETTLE_KEYS_MAX } from "~/modules/notifications/native-contract"
 import { hasScope, loadEffectivePermissions } from "~/modules/permissions/permissions"
 import { parseSettleKey } from "~/modules/push/redact"
 import { notStatusLine } from "~/modules/threads/status-line-sql"
@@ -187,9 +189,6 @@ async function askRows(tx: RlsClient, userId: string, orgId: string) {
  * number stops rising, and Home's list still shows every one.
  */
 export const APPROVAL_BADGE_CAP = 200
-
-/** The most settle keys one foreground sweep may ask about. */
-export const SETTLE_KEYS_MAX = 200
 
 /** What the badge reads for one person, for the count and for the phone's foreground sync. */
 export interface BadgeReading {

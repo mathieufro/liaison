@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
-import { timingSafeEqual } from "node:crypto"
+import { createHash, timingSafeEqual } from "node:crypto"
 import type { KickoffGoal } from "@liaison/shared"
 import { and, eq } from "drizzle-orm"
 import { withSystemDb } from "~/db/privileged"
@@ -53,6 +53,10 @@ export class EmailProviderUnavailableError extends Error {
 const CHALLENGE_TTL_SECONDS = 10 * 60
 /** A portal sign-in link's lifetime (the client portal's sign-in mail). */
 export const PORTAL_CHALLENGE_TTL_SECONDS = 15 * 60
+/** A native app's sign-in token (PKCE-bound, minted by the control plane's signed request). */
+export const PKCE_CHALLENGE_TTL_SECONDS = 5 * 60
+/** RFC 7636 code verifier: 43 to 128 unreserved characters. */
+const PKCE_VERIFIER = /^[A-Za-z0-9._~-]{43,128}$/
 /** Max wrong-code guesses before the challenge is burned (link path is single-use anyway). */
 const MAX_CODE_ATTEMPTS = 5
 /** TOTP first-factor challenge lifetime, matching the password-login path. */
@@ -97,6 +101,12 @@ interface ChallengeRecord {
   handoff?: boolean
   /** A client portal sign-in link: no code, verified by the portal's route only. */
   door?: "portal"
+  /**
+   * A native app's token: SHA-256 (hex) of its PKCE S256 code challenge. Such a
+   * challenge has no code and redeems only with the code verifier that hashes
+   * to it; a challenge without it never accepts a verifier.
+   */
+  codeChallengeHash?: string
 }
 
 export interface MintChallengeOptions {
@@ -106,6 +116,11 @@ export interface MintChallengeOptions {
   handoff?: boolean
   /** A client portal sign-in link: no code, its own lifetime, the portal's route only. */
   portal?: boolean
+  /**
+   * A native app's token, bound to its PKCE S256 code challenge: no code, 5
+   * minutes, redeemed only with the matching `codeVerifier`.
+   */
+  pkce?: { codeChallenge: string }
 }
 
 export interface MintedChallenge {
@@ -316,9 +331,13 @@ export async function mintChallenge(
   opts: MintChallengeOptions = {},
 ): Promise<MintedChallenge> {
   const challengeId = generateToken(16)
-  const code = opts.handoff || opts.portal ? null : generateNumericCode(6)
+  const code = opts.handoff || opts.portal || opts.pkce ? null : generateNumericCode(6)
   const linkToken = generateToken(32)
-  const ttlSeconds = opts.portal ? PORTAL_CHALLENGE_TTL_SECONDS : CHALLENGE_TTL_SECONDS
+  const ttlSeconds = opts.portal
+    ? PORTAL_CHALLENGE_TTL_SECONDS
+    : opts.pkce
+      ? PKCE_CHALLENGE_TTL_SECONDS
+      : CHALLENGE_TTL_SECONDS
   const record: ChallengeRecord = {
     userId: user.id,
     orgId: user.orgId,
@@ -328,6 +347,7 @@ export async function mintChallenge(
     ...(opts.host !== undefined ? { host: opts.host } : {}),
     ...(opts.handoff ? { handoff: true } : {}),
     ...(opts.portal ? { door: "portal" as const } : {}),
+    ...(opts.pkce ? { codeChallengeHash: hashToken(opts.pkce.codeChallenge) } : {}),
   }
 
   // Invalidate any prior in-flight challenge for this user (single active challenge).
@@ -354,6 +374,11 @@ function hashesEqual(a: string, b: string): boolean {
   }
 }
 
+/** base64url(SHA-256(verifier)) without padding: the S256 code challenge of a verifier. */
+export function pkceS256Challenge(verifier: string): string {
+  return createHash("sha256").update(verifier, "ascii").digest("base64url")
+}
+
 /**
  * Verify a magic-link challenge by either the 6-digit `code` (code-entry screen)
  * or the opaque `token` (clicked link). On success returns a full session — or,
@@ -376,6 +401,8 @@ export async function verifyMagicLink(input: {
   confirm?: boolean
   /** The goal a signup chose: read for a handoff only, for its first setup only. */
   goal?: KickoffGoal
+  /** The PKCE code verifier of a native app's token (required exactly for one). */
+  codeVerifier?: string
 }): Promise<MagicLinkVerifyResult> {
   const { challengeId, code, token } = input
   const challengeKey = `${CHALLENGE_PREFIX}:${challengeId}`
@@ -401,6 +428,16 @@ export async function verifyMagicLink(input: {
   if (record.handoff && token === undefined) {
     throw new AuthServiceError("Invalid or expired code", 401)
   }
+  // A PKCE-bound token redeems by its token and verifier only; any other
+  // challenge refuses a verifier. Both left intact, like a wrong host.
+  const pkceBound = record.codeChallengeHash !== undefined
+  if (
+    pkceBound
+      ? token === undefined || input.codeVerifier === undefined
+      : input.codeVerifier !== undefined
+  ) {
+    throw new AuthServiceError("Invalid or expired code", 401)
+  }
 
   const burn = async () => {
     await redis.del(
@@ -413,6 +450,19 @@ export async function verifyMagicLink(input: {
   if (token !== undefined) {
     if (!hashesEqual(hashToken(token), record.linkTokenHash)) {
       throw new AuthServiceError("Invalid or expired code", 401)
+    }
+    if (record.codeChallengeHash !== undefined) {
+      // The token is right but the verifier is not: whoever holds the token is
+      // not the app that asked for it. The token is spent, nothing signs in.
+      const verifier = input.codeVerifier ?? ""
+      if (
+        !PKCE_VERIFIER.test(verifier) ||
+        !hashesEqual(hashToken(pkceS256Challenge(verifier)), record.codeChallengeHash)
+      ) {
+        await burn()
+        log.warn({ userId: record.userId }, "Native sign-in token presented with a wrong verifier")
+        throw new AuthServiceError("Invalid or expired code", 401)
+      }
     }
     // A handoff signs in only once the person saw where and as whom, and clicked
     // "Continue" (no silent login from a link someone else sent them).

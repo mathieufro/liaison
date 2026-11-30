@@ -18,11 +18,13 @@ import sh.liaison.core.api.error
 import sh.liaison.core.api.json
 import sh.liaison.core.api.noContent
 import sh.liaison.core.auth.SignOutReason
+import sh.liaison.core.contract.PostNotificationReceiptRequestOutcome
 import sh.liaison.core.platform.ClientPlatform
 
 class PushRegistrarTest {
     private var registrations = 0
     private var unregisterAnswer: HttpStatusCode = HttpStatusCode.NoContent
+    private var receiptAnswer: HttpStatusCode = HttpStatusCode.OK
     /** The server answers `receiptCredential: null` (its voip-token answer). */
     private var answerNoCredential = false
     private lateinit var api: LiaisonApi
@@ -37,6 +39,8 @@ class PushRegistrarTest {
                     val credential = if (answerNoCredential) "null" else "\"lnr_$registrations\""
                     json("""{"data":{"id":"row$registrations","receiptCredential":$credential}}""", HttpStatusCode.Created)
                 }
+            "/api/notifications/receipts" ->
+                if (receiptAnswer == HttpStatusCode.OK) json("""{"data":{"notificationId":"n1","outcome":"shown"}}""") else error(receiptAnswer, "NOT_FOUND")
             "/api/push/unregister" ->
                 if (unregisterAnswer == HttpStatusCode.NoContent) noContent() else error(unregisterAnswer, "nope")
             else -> error(HttpStatusCode.NotFound, "not_found")
@@ -167,5 +171,41 @@ class PushRegistrarTest {
         assertEquals(false, fresh.orphaned)
         val delete = server.seen("/api/push/tokens").single { it.data.method.value == "DELETE" }
         assertEquals("t", delete.bodyString("token"))
+    }
+
+    @Test
+    fun aReceiptGoesWithTheStoredCredentialAndThePlatformSurface() = runTest {
+        val registrar = signedIn(ClientPlatform.ANDROID, null)
+        registrar.register("fcm-1", multiServer = false)
+        api.auth.signOutLocally(SignOutReason.USER)
+        assertEquals(PostNotificationReceiptRequestOutcome.SHOWN, registrar.postReceipt("n1", PostNotificationReceiptRequestOutcome.SHOWN, appState = "background"))
+        val sent = server.seen("/api/notifications/receipts").single()
+        assertEquals("Bearer lnr_1", sent.header("Authorization"), "the receipt credential, with no session")
+        assertEquals("android", sent.bodyString("surface"))
+        assertEquals("shown", sent.bodyString("outcome"))
+        assertEquals("background", sent.bodyString("appState"))
+    }
+
+    @Test
+    fun aReceiptWithoutACredentialOrDeliveryIsNull() = runTest {
+        val registrar = signedIn()
+        assertNull(registrar.postReceipt("n1", PostNotificationReceiptRequestOutcome.RECEIVED), "nothing registered")
+        assertTrue(server.seen("/api/notifications/receipts").isEmpty())
+        registrar.register("t", multiServer = false)
+        receiptAnswer = HttpStatusCode.NotFound
+        assertNull(registrar.postReceipt("n1", PostNotificationReceiptRequestOutcome.RECEIVED), "no delivery to this device")
+        receiptAnswer = HttpStatusCode.Forbidden
+        assertFailsWith<ApiError.Http> { registrar.postReceipt("n1", PostNotificationReceiptRequestOutcome.RECEIVED) }
+    }
+
+    @Test
+    fun forgetDropsTheRegistrationWithoutCallingTheServer() = runTest {
+        val registrar = signedIn()
+        registrar.register("t", multiServer = false)
+        val calls = server.seen.size
+        registrar.forget()
+        assertNull(registrar.registration())
+        assertEquals(calls, server.seen.size)
+        assertEquals(UnregisterOutcome.NOTHING_REGISTERED, registrar.unregisterAfterSignOut())
     }
 }

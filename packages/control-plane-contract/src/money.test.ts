@@ -83,6 +83,7 @@ describe("cell-billing endpoint and message types", () => {
         "mail.domain_remove",
         "move.heartbeat",
         "move.status",
+        "org.close_now",
       ].sort(),
     )
   })
@@ -326,6 +327,7 @@ describe("Control→cell money endpoints (§3.4)", () => {
   test("paths", () => {
     expect(cloudPaths.orgs()).toBe(`${CLOUD_API_BASE}/orgs`)
     expect(cloudPaths.handoff(ORG)).toBe(`${CLOUD_API_BASE}/orgs/${ORG}/handoff`)
+    expect(cloudPaths.signinToken(ORG)).toBe(`${CLOUD_API_BASE}/orgs/${ORG}/signin-token`)
     expect(cloudPaths.billing(ORG)).toBe(`${CLOUD_API_BASE}/orgs/${ORG}/billing`)
     expect(cloudPaths.credits(ORG)).toBe(`${CLOUD_API_BASE}/orgs/${ORG}/credits`)
     expect(cloudPaths.creditRate()).toBe(`${CLOUD_API_BASE}/settings/credit-rate`)

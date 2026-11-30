@@ -318,6 +318,38 @@ export const cloudHandoffReplySchema = z
   })
   .strict()
 
+/** A PKCE S256 code challenge: base64url SHA-256 of the app's code verifier, no padding. */
+export const PKCE_CODE_CHALLENGE_PATTERN = /^[A-Za-z0-9_-]{43}$/
+
+/**
+ * `POST /api/cloud/orgs/:id/signin-token`: a one-time sign-in token for one
+ * active member, bound to a PKCE S256 code challenge. `orgId` must equal the
+ * path's `:id`; `email` is lowercased by the caller. Idempotent on the message id.
+ */
+export const cloudSigninTokenRequestSchema = z
+  .object({
+    orgId: z.uuid(),
+    email: z.string().min(1).max(320),
+    codeChallenge: z.string().regex(PKCE_CODE_CHALLENGE_PATTERN),
+    codeChallengeMethod: z.literal("S256"),
+    platform: z.enum(["ios", "android"]),
+  })
+  .strict()
+
+/**
+ * 200 reply: the challenge the app redeems at the org's host
+ * (`POST /api/auth/magic-link/verify {challengeId, token, codeVerifier}`),
+ * single use, at most 5 minutes. No mail is sent.
+ */
+export const cloudSigninTokenReplySchema = z
+  .object({
+    ok: z.literal(true),
+    challengeId: z.string().min(1).max(128),
+    token: z.string().min(16).max(512),
+    expiresAt: z.iso.datetime(),
+  })
+  .strict()
+
 /** Codes of a Control→cell `{ok:false, code}` body. */
 export const CLOUD_ERROR_CODES = {
   unauthorized: "unauthorized",
@@ -365,6 +397,8 @@ export type CloudCreateOrgRequest = z.infer<typeof cloudCreateOrgRequestSchema>
 export type CloudCreateOrgReply = z.infer<typeof cloudCreateOrgReplySchema>
 export type CloudHandoffRequest = z.infer<typeof cloudHandoffRequestSchema>
 export type CloudHandoffReply = z.infer<typeof cloudHandoffReplySchema>
+export type CloudSigninTokenRequest = z.infer<typeof cloudSigninTokenRequestSchema>
+export type CloudSigninTokenReply = z.infer<typeof cloudSigninTokenReplySchema>
 export type CloudErrorReply = z.infer<typeof cloudErrorReplySchema>
 export type RouterLookupRequest = z.infer<typeof routerLookupRequestSchema>
 export type RouterLookupReply = z.infer<typeof routerLookupReplySchema>

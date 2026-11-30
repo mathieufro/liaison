@@ -7,6 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import sh.liaison.core.auth.Pkce
 import sh.liaison.core.server.ServerOrigin
 import sh.liaison.mobile.SERVER
 import sh.liaison.mobile.TestWorld
@@ -170,8 +171,14 @@ class SignInFlowTest {
         w.onModel { flow.submitCloudEmail("Ada@Example.com") }
         eventually { flow.state.value.step is SignInStep.CloudCode }
         assertEquals(43, cloud.challenges.single().length)
+        var verifier: String? = null
+        w.server.routes["/api/auth/magic-link/verify"] = { request ->
+            verifier = Regex("\"codeVerifier\":\"([^\"]+)\"").find(w.server.bodyOf(request))?.groupValues?.get(1)
+            json(tokensJson())
+        }
         w.onModel { flow.submitCloudCode("123456") }
         eventually { w.app.state.value.phase == AppPhase.Signed(acmeOrigin) }
+        assertEquals("the redeem carries the verifier of the challenge Control got", cloud.challenges.single(), Pkce.challengeOf(verifier!!))
     }
 
     @Test

@@ -42,11 +42,14 @@ object Routes {
     val markAttentionRead = RouteSpec("markAttentionRead", "POST", "/api/attention-items/mark-read", RouteAuth.BEARER, listOf(204))
     val markAttentionReadBulk = RouteSpec("markAttentionReadBulk", "POST", "/api/attention-items/mark-read-bulk", RouteAuth.BEARER, listOf(200))
     val markAttentionUnread = RouteSpec("markAttentionUnread", "POST", "/api/attention-items/mark-unread", RouteAuth.BEARER, listOf(200))
+    val deleteAccount = RouteSpec("deleteAccount", "POST", "/api/auth/account/delete", RouteAuth.BEARER, listOf(200))
+    val deleteWorkspaceAndAccount = RouteSpec("deleteWorkspaceAndAccount", "POST", "/api/auth/account/delete-workspace", RouteAuth.BEARER, listOf(200))
     val login = RouteSpec("login", "POST", "/api/auth/login", RouteAuth.NONE, listOf(200))
     val logout = RouteSpec("logout", "POST", "/api/auth/logout", RouteAuth.NONE, listOf(200))
     val requestMagicLink = RouteSpec("requestMagicLink", "POST", "/api/auth/magic-link/request", RouteAuth.NONE, listOf(200))
     val verifyMagicLink = RouteSpec("verifyMagicLink", "POST", "/api/auth/magic-link/verify", RouteAuth.NONE, listOf(200))
     val refreshSession = RouteSpec("refreshSession", "POST", "/api/auth/refresh", RouteAuth.NONE, listOf(200))
+    val requestStepUpCode = RouteSpec("requestStepUpCode", "POST", "/api/auth/totp/step-up", RouteAuth.BEARER, listOf(200))
     val verifyTotp = RouteSpec("verifyTotp", "POST", "/api/auth/totp/verify", RouteAuth.NONE, listOf(200))
     val createWsTicket = RouteSpec("createWsTicket", "POST", "/api/auth/ws-ticket", RouteAuth.BEARER, listOf(200))
     val fileBugReport = RouteSpec("fileBugReport", "POST", "/api/bug-reports", RouteAuth.BEARER, listOf(200))
@@ -83,6 +86,9 @@ object Routes {
     val listNodeSessionEvents = RouteSpec("listNodeSessionEvents", "GET", "/api/me/node-sessions/{id}/events", RouteAuth.BEARER, listOf(200))
     val searchMentions = RouteSpec("searchMentions", "GET", "/api/mentions", RouteAuth.BEARER, listOf(200))
     val listMembers = RouteSpec("listMembers", "GET", "/api/mentions/members", RouteAuth.BEARER, listOf(200))
+    val getBadge = RouteSpec("getBadge", "GET", "/api/notifications/badge", RouteAuth.BEARER, listOf(200))
+    val syncBadge = RouteSpec("syncBadge", "POST", "/api/notifications/badge", RouteAuth.BEARER, listOf(200))
+    val postNotificationReceipt = RouteSpec("postNotificationReceipt", "POST", "/api/notifications/receipts", RouteAuth.RECEIPT, listOf(200))
     val deletePushToken = RouteSpec("deletePushToken", "DELETE", "/api/push/tokens", RouteAuth.BEARER, listOf(204))
     val registerPushToken = RouteSpec("registerPushToken", "POST", "/api/push/tokens", RouteAuth.BEARER, listOf(201))
     val unregisterPushDevice = RouteSpec("unregisterPushDevice", "POST", "/api/push/unregister", RouteAuth.RECEIPT, listOf(204))
@@ -132,11 +138,14 @@ object Routes {
         markAttentionRead,
         markAttentionReadBulk,
         markAttentionUnread,
+        deleteAccount,
+        deleteWorkspaceAndAccount,
         login,
         logout,
         requestMagicLink,
         verifyMagicLink,
         refreshSession,
+        requestStepUpCode,
         verifyTotp,
         createWsTicket,
         fileBugReport,
@@ -173,6 +182,9 @@ object Routes {
         listNodeSessionEvents,
         searchMentions,
         listMembers,
+        getBadge,
+        syncBadge,
+        postNotificationReceipt,
         deletePushToken,
         registerPushToken,
         unregisterPushDevice,

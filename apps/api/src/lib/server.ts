@@ -178,6 +178,8 @@ const API_PREFIXES = [
   "/webhooks/",
   "/mcp",
   "/.well-known/",
+  // iOS also fetches the association file at the root (modules/native-links).
+  "/apple-app-site-association",
   "/__chaos/",
   // A commercial mail's opt-out link: the API's own server-rendered page, never
   // the web app (which would send the recipient to the sign-in page).
@@ -206,7 +208,7 @@ export function maintenanceHtml(target: string | undefined): string {
   return maintenancePage(target)
 }
 
-function isBackendPath(path: string): boolean {
+export function isBackendPath(path: string): boolean {
   if (path === "/healthz" || path === "/readyz" || path === "/diag" || path === "/mcp") return true
   return API_PREFIXES.some((p) => path.startsWith(p))
 }

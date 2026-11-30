@@ -94,10 +94,14 @@ final class LiveServerClient: ServerClient {
         }
     }
 
-    /// `codeVerifier` is not sent yet: the core's verify request gains it with the cell's
-    /// PKCE binding (T2.5); until then a Cloud token is redeemed like an emailed link token.
+    /// A Cloud token goes with the PKCE verifier of the challenge Control got (S12); an
+    /// emailed link token has none.
     func redeemLinkToken(challengeId: String, token: String, codeVerifier: String?) async throws(CoreFailure) -> SignInStep {
         do {
+            if let codeVerifier {
+                return Self.step(try await connection.signIn.verifyCloudToken(
+                    challengeId: challengeId, token: token, codeVerifier: codeVerifier, traceId: TraceId.shared.next()))
+            }
             return Self.step(try await connection.signIn.verifyLinkToken(
                 challengeId: challengeId, token: token, confirm: false, traceId: TraceId.shared.next()))
         } catch {

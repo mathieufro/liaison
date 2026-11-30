@@ -277,6 +277,39 @@ export const envSchema = z
     // deployment's web app. Set it empty to refuse the apps outright.
     LIAISON_APP_ORIGINS: z.string().default(DEFAULT_APP_ORIGINS),
     TRUSTED_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
+    // The native apps' verified links (modules/native-links/well-known-routes.ts).
+    // LIAISON_IOS_APP_IDS: comma-separated `TEAMID.bundle.id` app ids served in
+    // /.well-known/apple-app-site-association (iOS universal links). Unset: 404.
+    LIAISON_IOS_APP_IDS: z.preprocess(
+      unsetIfEmpty,
+      z
+        .string()
+        .refine(
+          (v) => v.split(",").every((id) => /^[A-Z0-9]{10}\.[A-Za-z0-9.-]+$/.test(id.trim())),
+          "comma-separated TEAMID.bundle.id app ids",
+        )
+        .optional(),
+    ),
+    // The Android app's package name and the SHA-256 fingerprints of its signing
+    // certificates (comma-separated `AA:BB:...`, 32 bytes each), served in
+    // /.well-known/assetlinks.json (Android App Links). Either unset: 404.
+    LIAISON_ANDROID_PACKAGE: z.preprocess(
+      unsetIfEmpty,
+      z
+        .string()
+        .regex(/^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/, "an Android package name")
+        .optional(),
+    ),
+    LIAISON_ANDROID_CERT_SHA256: z.preprocess(
+      unsetIfEmpty,
+      z
+        .string()
+        .refine(
+          (v) => v.split(",").every((f) => /^([0-9A-Fa-f]{2}:){31}[0-9A-Fa-f]{2}$/.test(f.trim())),
+          "comma-separated SHA-256 fingerprints (AA:BB:..., 32 bytes)",
+        )
+        .optional(),
+    ),
     // The oldest desktop app version this server supports, published at
     // GET /api/client-policy; an older desktop shows an update notice. Keep it
     // covering at least the last three desktop releases and the last 90 days.

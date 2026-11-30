@@ -20,7 +20,7 @@ import {
   cloudPlanSchema,
   slugSchema,
 } from "./c2c"
-import { moveDataSchemas, moveOkReplySchemas } from "./moves"
+import { moveDataSchemas, moveOkReplySchemas, ORG_MOVING_CODE } from "./moves"
 
 // ── Shared field schemas ─────────────────────────────────────────────────────
 
@@ -114,6 +114,8 @@ export const cloudPaths = {
   /** `DELETE`: the org's deletion. */
   org: (orgId: string) => orgPath(orgId, ""),
   handoff: (orgId: string) => orgPath(orgId, "/handoff"),
+  /** `POST`: a one-time sign-in token for one member, PKCE-bound (native apps). */
+  signinToken: (orgId: string) => orgPath(orgId, "/signin-token"),
   billing: (orgId: string) => orgPath(orgId, "/billing"),
   credits: (orgId: string) => orgPath(orgId, "/credits"),
   creditRate: () => `${CLOUD_API_BASE}/settings/credit-rate`,
@@ -388,6 +390,7 @@ export const CELL_BILLING_MESSAGE_TYPES = [
   "mail.domain_remove",
   "move.heartbeat",
   "move.status",
+  "org.close_now",
 ] as const
 
 /** The org's sending-domain messages: Control holds the provider's full-access key. */
@@ -546,6 +549,13 @@ export const cellBillingDataSchemas = {
   /** An org move's lease (`./moves.ts`): heartbeat of the driving instance, and its outcome. */
   "move.heartbeat": moveDataSchemas["move.heartbeat"],
   "move.status": moveDataSchemas["move.status"],
+  /**
+   * The org's sole active admin asked, after an emailed step-up code, to delete
+   * the workspace with their account: Control ends the subscription now (no
+   * refund), closes the workspace and deletes it with its delete timer.
+   * Idempotent per `requestId`; a repeat for a closed org answers the same date.
+   */
+  "org.close_now": plainRequest,
 } as const satisfies Record<CellBillingMessageType, z.ZodType>
 
 export type CellBillingData<T extends CellBillingMessageType> = z.infer<
@@ -586,6 +596,7 @@ export const cellBillingMessageSchemas = {
   "mail.domain_remove": cellBillingEnvelope("mail.domain_remove"),
   "move.heartbeat": cellBillingEnvelope("move.heartbeat"),
   "move.status": cellBillingEnvelope("move.status"),
+  "org.close_now": cellBillingEnvelope("org.close_now"),
 } as const satisfies Record<CellBillingMessageType, z.ZodType>
 
 /** Any cell-billing message, discriminated on `type` (what the `cell-billing` dispatcher parses). */
@@ -609,6 +620,7 @@ export const cellBillingMessageSchema = z.discriminatedUnion("type", [
   cellBillingMessageSchemas["mail.domain_remove"],
   cellBillingMessageSchemas["move.heartbeat"],
   cellBillingMessageSchemas["move.status"],
+  cellBillingMessageSchemas["org.close_now"],
 ])
 
 export type CellBillingMessage<T extends CellBillingMessageType = CellBillingMessageType> = {
@@ -659,6 +671,8 @@ export const CELL_BILLING_ERROR_CODES = {
   domainLimit: CLOUD_LIMIT_ERROR_CODES.domainLimit,
   domainInvalid: CLOUD_LIMIT_ERROR_CODES.domainInvalid,
   domainTaken: CLOUD_LIMIT_ERROR_CODES.domainTaken,
+  /** `org.close_now`: the org is being moved between cells; retry later. */
+  orgMoving: ORG_MOVING_CODE,
 } as const
 
 export type CellBillingErrorCode =
@@ -889,6 +903,8 @@ export const cellBillingOkReplySchemas = {
   "mail.domain_remove": okOnly,
   "move.heartbeat": moveOkReplySchemas["move.heartbeat"],
   "move.status": moveOkReplySchemas["move.status"],
+  /** The workspace is closed; Control's delete timer deletes it at `deleteAfter`. */
+  "org.close_now": z.object({ ok: z.literal(true), deleteAfter: z.iso.datetime() }).strict(),
 } as const satisfies Record<CellBillingMessageType, z.ZodType>
 
 /** The full reply of each type: its ok shape or the uniform error. */

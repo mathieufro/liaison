@@ -1,0 +1,9 @@
+{
+  "connection": {
+    "tests/relations/push-family-world.ts": "The relation suite's push family world: reads push and receipt-credential rows as the database holds them to check that a sign-in's end took, outside any request context. Loaded by that suite only."
+  },
+  "privileged": {
+    "modules/auth/account-delete.ts": "Workspace deletion by its sole admin: reads the org row and counts the server's other orgs before the self-hosted org-delete path, which runs outside the deleted org's RLS context.",
+    "modules/cloud/signin-token.ts": "The control plane's signed request for a Cloud sign-in token: finds the one active member by email in the org it names, before any user context exists."
+  }
+}

@@ -150,6 +150,7 @@ import { mcpOAuth, mcpOAuthWellKnown } from "~/modules/mcp/oauth-server-routes"
 import { mcpSettings } from "~/modules/mcp/settings-routes"
 import { mcpTransport } from "~/modules/mcp/transport-routes"
 import { monitorDiagRoutes } from "~/modules/monitor"
+import { nativeLinksRoot, nativeLinksWellKnown } from "~/modules/native-links/well-known-routes"
 import { meNodeSessionCommandRoutes } from "~/modules/node-sessions/routes-commands"
 import { meLevelConfirmationRoutes } from "~/modules/node-sessions/routes-confirm"
 import {
@@ -1764,6 +1765,11 @@ app.use("/mcp/oauth/*", publicSurfaceBodyLimit(), publicSurfaceRateLimit(redis))
 app.use("/mcp/device/*", publicSurfaceBodyLimit(), publicSurfaceRateLimit(redis))
 app.use("/mcp", publicSurfaceBodyLimit())
 app.route("/.well-known", mcpOAuthWellKnown)
+// The native apps' verified links: iOS universal links and Android App Links,
+// from configuration (modules/native-links/well-known-routes.ts).
+app.route("/.well-known", nativeLinksWellKnown)
+app.use("/apple-app-site-association", publicSurfaceRateLimit(redis))
+app.route("/", nativeLinksRoot)
 // OAuth: register + token are public (DCR / PKCE token exchange). GET
 // /authorize is the PUBLIC consent screen (renders HTML, issues no code).
 // Code issuance happens only at POST /authorize/consent, which is behind
