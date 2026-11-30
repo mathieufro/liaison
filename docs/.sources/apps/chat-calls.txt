@@ -23,3 +23,17 @@ Ring… in the call; Find a person; Ring; Answer; Decline -> apps/web/src/module
 Call in progress, Join, Leave call; no End control in the web UI -> apps/web/src/modules/calls/CallJoinBar.tsx:56 ; apps/web/src/modules/calls/CallPanel.tsx:350
 Transcription switch; Transcribed until; Summary visible to the people in the call -> apps/web/src/modules/calls/CallPanel.tsx:202 ; apps/web/src/modules/calls/CallCard.tsx:200 ; apps/web/src/modules/calls/CallCard.tsx:210
 Project picker, Create task, Share summary in thread, Transcript -> apps/web/src/modules/calls/CallCard.tsx:453 ; apps/web/src/modules/calls/CallCard.tsx:294 ; apps/web/src/modules/calls/CallCard.tsx:310 ; packages/shared/src/i18n/locales/en/calls.json (ui.followupProject, ui.followupCreateTask)
+Invite a guest by email or contact name; members are rung instead -> apps/api/src/modules/calls/routes.ts:214 ; apps/api/src/modules/calls/guest.ts:124 ; apps/api/src/modules/client-actions/mint.ts:563 ; packages/shared/src/i18n/locales/en/calls.json:145
+Guest flow: name, microphone test, code, Join; no account -> apps/web/src/modules/client-action/CallGuestPage.tsx:1 ; apps/api/src/modules/client-actions/public-routes.ts:469 ; apps/api/src/modules/client-actions/public-routes.ts:577
+A guest sees the call only; microphone and camera, no screen share -> apps/api/src/modules/calls/guest-target.ts:1 ; apps/api/src/modules/calls/tokens.ts:57
+Guest words transcribed, marked as a guest -> apps/api/src/modules/calls/content.ts:188 ; apps/api/src/modules/calls/guest-routes.ts:1
+Guest list states and Withdraw; out of the call within seconds -> apps/api/src/modules/calls/routes.ts:227 ; apps/api/src/modules/calls/routes.ts:230 ; apps/api/src/modules/calls/guest.ts:219 ; apps/api/src/modules/calls/removal.ts:155
+Link dies with the call; "This call has ended" -> apps/api/src/modules/calls/guest-target.ts:23 ; packages/shared/src/i18n/locales/en/calls.json:122
+Scheduled call: Add a Liaison call, conversation of the member attendees, link on the event, first join starts it -> apps/api/src/modules/calls/schedule.ts:1 ; apps/api/src/modules/apps/sandbox/bridge/calendar.ts:656 ; apps/api/src/modules/calls/service.ts:926 ; packages/shared/src/i18n/locales/en/calendar.json:163
+Agent meeting with invites; outside invitations wait for approval -> apps/api/src/apps/calendar/app.manifest.json:19 ; apps/api/src/modules/client-actions/tools.ts:1
+Guests marked as guests in the call, whatever name they typed -> apps/web/src/modules/calls/room-view.ts:87 ; apps/api/src/modules/calls/guest.ts
+Invite only to a call of a conversation you are in -> apps/api/src/modules/calls/guest-target.ts:110
+Guest session is a secure cookie: HTTPS only -> apps/api/src/modules/client-actions/public-routes.ts:608
+Guest before the meeting starts waits; the first member's join starts it -> apps/api/src/modules/calls/guest.ts:461 ; apps/web/src/modules/client-action/CallGuestPage.tsx
+Moving the event moves the call; deleting it cancels the call and its guest links -> apps/api/src/modules/calls/schedule.ts:210 ; apps/api/src/modules/calls/schedule.ts:255 ; apps/api/src/modules/apps/sandbox/bridge/calendar.ts
+An invitation lasts at most 30 days -> apps/api/src/modules/calls/guest-target.ts:50

@@ -159,5 +159,6 @@
     "delete": "Supprimer l’événement ouvert (avec confirmation)",
     "escapeKey": "Échap",
     "deleteKey": "Suppr"
-  }
+  },
+  "addLiaisonCall": "Ajouter un appel Liaison"
 }

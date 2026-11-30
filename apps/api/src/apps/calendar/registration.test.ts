@@ -272,7 +272,13 @@ describe("calendar app registration", () => {
     const m = calendarAppManifest as any
     const create = m.tools.create_event
     const update = m.tools.update_event
-    expect(create.params.properties.conference.enum).toEqual(["google_meet", "none"])
+    // A Liaison call is made at creation only (D48); an update keeps or removes Google Meet.
+    expect(create.params.properties.conference.enum).toEqual([
+      "google_meet",
+      "liaison_call",
+      "none",
+    ])
+    expect(create.params.properties.conference.description).toContain('"liaison_call"')
     expect(update.params.properties.conference.enum).toEqual(["google_meet", "none"])
     expect(create.description).toContain('conference: "google_meet"')
     expect(create.description).toContain("Never write")

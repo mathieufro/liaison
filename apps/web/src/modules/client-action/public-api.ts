@@ -2,7 +2,8 @@
 //
 // The token page's only way to the server: POSTs to this origin's public client
 // action routes, the token in the JSON body (never a path, a query or a header),
-// no cookie. No member session either, except a staff signer's, which the member
+// no cookie, except the call guest's verify: its answer sets the room-bound guest
+// session cookie (D22), which a fetch without credentials would drop. No member session either, except a staff signer's, which the member
 // app's own sign tab passes for verify and decide. A network failure reads as the
 // `down` frame.
 
@@ -23,7 +24,11 @@ function url(route: PublicRoute): string {
   return `${apiBase()}/public/client-actions/${route}`
 }
 
-function init(body: Record<string, unknown>, bearer?: string | null): RequestInit {
+function init(
+  body: Record<string, unknown>,
+  bearer?: string | null,
+  credentials: RequestCredentials = "omit",
+): RequestInit {
   return {
     method: "POST",
     headers: {
@@ -32,7 +37,7 @@ function init(body: Record<string, unknown>, bearer?: string | null): RequestIni
       ...(bearer ? { authorization: `Bearer ${bearer}` } : {}),
     },
     body: JSON.stringify(body),
-    credentials: "omit",
+    credentials,
     cache: "no-store",
     referrerPolicy: "no-referrer",
   }
@@ -42,10 +47,12 @@ export async function postPublic(
   route: PublicRoute,
   body: Record<string, unknown>,
   bearer?: string | null,
+  /** "include" only where the answer sets the call guest's session cookie (verify of a join). */
+  credentials: RequestCredentials = "omit",
 ): Promise<PublicAnswer> {
   let res: Response
   try {
-    res = await fetch(url(route), init(body, bearer))
+    res = await fetch(url(route), init(body, bearer, credentials))
   } catch {
     return UNREACHABLE
   }

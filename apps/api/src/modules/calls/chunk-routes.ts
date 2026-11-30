@@ -9,7 +9,6 @@
 //
 // Mounted on /api/calls with its own body limit (app.ts, CALL_CHUNK_MAX_BYTES:
 // the generic /api cap is 1 MiB). Every check is in chunks.ts `ingestChunk`.
-import type { Context } from "hono"
 import { Hono } from "hono"
 import { z } from "zod"
 import type { AppEnv } from "~/app"
@@ -29,14 +28,6 @@ import { DEVICE_ID_PATTERN } from "~/modules/calls/tokens"
 
 const uuid = z.string().uuid()
 
-/**
- * A guest's room-bound session (D22). The guest session does not exist yet:
- * P5 fills this hook, and `ingestChunk` already holds a guest to its own room.
- */
-export const guestChunkSession: {
-  resolve: (c: Context<AppEnv>) => Promise<ChunkCaller | null>
-} = { resolve: async () => null }
-
 export const callChunkRoutes = new Hono<AppEnv>().post(
   "/:id/chunks",
   requireScope("kernel:threads:write"),
@@ -45,14 +36,12 @@ export const callChunkRoutes = new Hono<AppEnv>().post(
     if (!callId.success) throw new CallError(404, "call_not_found", "Call not found")
     const headers = parseChunkHeaders((name) => c.req.header(name))
     const contentType = chunkContentType(c.req.header("content-type"))
-    let caller = await guestChunkSession.resolve(c)
-    if (!caller) {
-      const device = c.req.header("x-call-device") ?? ""
-      if (!DEVICE_ID_PATTERN.test(device)) {
-        throw new CallError(400, "bad_chunk_headers", "x-call-device is missing or malformed")
-      }
-      caller = { kind: "member", userId: c.get("userId"), deviceId: device }
+    // A member's session; a guest posts to /api/public/calls/:id/chunks (guest-routes.ts).
+    const device = c.req.header("x-call-device") ?? ""
+    if (!DEVICE_ID_PATTERN.test(device)) {
+      throw new CallError(400, "bad_chunk_headers", "x-call-device is missing or malformed")
     }
+    const caller: ChunkCaller = { kind: "member", userId: c.get("userId"), deviceId: device }
     const audio = new Uint8Array(await c.req.arrayBuffer())
     if (audio.byteLength > CALL_CHUNK_MAX_BYTES) {
       throw new CallError(413, "too_large", "A call chunk is at most 2 MB")

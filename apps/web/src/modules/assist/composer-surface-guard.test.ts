@@ -95,7 +95,7 @@ const RECORDER = /<RecorderRow\b/g
  * drawing a recorder of its own.
  */
 const RECORDER_INTERNALS =
-  /[dD]ictation\.(elapsedMs|level|autoStopped)\(\)|getUserMedia|MediaRecorder|dictation-recorder|<RecorderBar\b|"voice-dictation-(?!button")[a-z-]+"/g
+  /[dD]ictation\.(elapsedMs|level|autoStopped)\(\)|getUserMedia|MediaRecorder|audio\/segment-recorder|<RecorderBar\b|"voice-dictation-(?!button")[a-z-]+"/g
 
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

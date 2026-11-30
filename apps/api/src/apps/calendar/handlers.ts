@@ -2021,8 +2021,23 @@ export async function calendarCreateEvent(params: unknown, ctx: CalendarCtx): Pr
   const result = JSON.parse(await ctx.calendar_createEvent(JSON.stringify(params ?? {}))) as {
     eventId: string
     conference?: string | null
+    liaisonCall?: { callId: string; threadId: string; link: string; outsideAttendees: string[] }
   }
-  return writeOutcome(params, (await withConferenceOutcome(result, ctx)) as Record<string, unknown>)
+  const out = writeOutcome(
+    params,
+    (await withConferenceOutcome(result, ctx)) as Record<string, unknown>,
+  )
+  return result.liaisonCall
+    ? { ...out, notice: `${out.notice} ${liaisonCallNotice(result.liaisonCall)}` }
+    : out
+}
+
+/** What an agent does next for a meeting with a Liaison call (D12, D26). */
+export function liaisonCallNotice(call: { callId: string; outsideAttendees: string[] }): string {
+  const members =
+    "A Liaison call is scheduled for this meeting in its own conversation (its link is on the event); members join from there and the first member to join starts the call (a guest who comes earlier waits for it)."
+  if (call.outsideAttendees.length === 0) return members
+  return `${members} The outside attendees (${call.outsideAttendees.join(", ")}) cannot open that conversation and are NOT invited to the call yet: send each one a join link with kernel__client_action_create (kind "join", target_app "kernel", target_type "call", target_id "${call.callId}", their contact_id, and an expires_in_days that reaches the meeting day: the tool names the one needed). Each link waits for a person's approval before it is mailed.`
 }
 
 export async function calendarUpdateEvent(params: unknown, ctx: CalendarCtx): Promise<unknown> {

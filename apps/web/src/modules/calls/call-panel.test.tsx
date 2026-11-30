@@ -169,6 +169,31 @@ describe("call panel tiles and controls", () => {
     expect(remoteTile()?.querySelector("video")).not.toBeNull()
   })
 
+  it("M4: a guest's tile is marked as a guest, whatever name they typed (a colleague's here)", async () => {
+    const live = fakeLiveRoom()
+    await start("t-1", { room: live.room })
+    panel()
+    await screen.findByTestId("call-panel")
+    // An outside guest typed the name of a thread member; the raw LiveKit name, as an older
+    // server minted it, carries no mark.
+    live.addRemote("guest:link-1", { name: "Ana Lopez" })
+    live.addRemote("guest:link-2", { name: "Bo Outside (guest)" })
+    await waitFor(() => expect(screen.getAllByTestId("call-tile")).toHaveLength(3))
+    const tileOf = (identity: string) =>
+      screen.getAllByTestId("call-tile").find((t) => t.dataset.identity === identity)
+    const spoof = tileOf("guest:link-1")
+    expect(spoof?.dataset.guest).toBe("true")
+    expect(spoof?.querySelector('[data-testid="call-tile-guest"]')?.textContent).toBe("Guest")
+    expect(spoof?.textContent).toContain("Ana Lopez (guest)")
+    // The server's own mark is not doubled.
+    const marked = tileOf("guest:link-2")
+    expect(marked?.textContent).toContain("Bo Outside (guest)")
+    expect(marked?.textContent).not.toContain("(guest) (guest)")
+    // A member's tile has no guest badge.
+    expect(tileOf("me:dev-A")?.dataset.guest).toBe("false")
+    expect(screen.getAllByTestId("call-tile-guest")).toHaveLength(2)
+  })
+
   it("mute, camera and leave drive the room through the store", async () => {
     const c = await start("t-1")
     panel()

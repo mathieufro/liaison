@@ -7,13 +7,13 @@
 // AudioContext and the API are faked at the boundary.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ApiError } from "~/lib/api-error"
+import { SEGMENT_OVERLAP_MS } from "~/lib/audio/segment-recorder"
 import {
   FakeMediaRecorder,
   installAudioContext,
   installMic,
   removeMic,
 } from "~/modules/assist/dictation-fakes"
-import { SEGMENT_OVERLAP_MS } from "~/modules/assist/dictation-recorder"
 import { CALL_SEGMENT_MS, type CallRecorderDeps, createCallRecorder } from "./chunk-recorder"
 
 interface Sent {

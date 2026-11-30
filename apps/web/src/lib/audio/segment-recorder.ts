@@ -7,14 +7,14 @@
 // closes a whole, decodable file (its own header). The next recorder starts
 // SEGMENT_OVERLAP_MS before the previous one stops, so a word spoken at the
 // cut is whole in at least one segment; the join drops the words heard twice
-// (dictation-join.ts).
+// (modules/assist/dictation-join.ts).
 // While recording, the level is read every SPEECH_FRAME_MS into each segment
 // still open, so each segment's speech is judged on its own readings before
-// anything is sent (dictation-speech.ts).
+// anything is sent (speech-gate.ts).
 // `MediaRecorder.start(timeslice)` was not used: its later chunks are
 // fragments of ONE file and do not decode on their own.
 
-import { SPEECH_FRAME_MS } from "./dictation-speech"
+import { SPEECH_FRAME_MS } from "./speech-gate"
 
 export const SEGMENT_MS = 45_000
 /** How long two consecutive segments record together. */

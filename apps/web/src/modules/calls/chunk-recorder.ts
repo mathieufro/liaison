@@ -29,8 +29,8 @@ import {
   pickAudioMimeType,
   recordSegments,
   type SegmentRecorder,
-} from "~/modules/assist/dictation-recorder"
-import { ambientOf, heardSpeech } from "~/modules/assist/dictation-speech"
+} from "~/lib/audio/segment-recorder"
+import { ambientOf, heardSpeech } from "~/lib/audio/speech-gate"
 
 /** One transcript piece of a call (the server accepts up to 45 s). */
 export const CALL_SEGMENT_MS = 30_000

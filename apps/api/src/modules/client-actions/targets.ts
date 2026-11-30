@@ -132,6 +132,49 @@ export const ClientActionTargetsTestAccess = {
   },
 }
 
+/**
+ * Targets the kernel itself declares, beside the ones app manifests declare (D22): a call's
+ * guest link (`kernel/call`, kind `join`). Its view and its after-withdrawal step are the
+ * kernel's own code, called by name below (viewKernelTarget, afterTargetLinkRevoked).
+ */
+interface KernelTarget {
+  kinds: ClientActionKind[]
+  mintedBy: "app" | "any"
+}
+
+const KERNEL_CALL = key("kernel", "call")
+
+const KERNEL_TARGETS = new Map<string, KernelTarget>([
+  [KERNEL_CALL, { kinds: ["join"], mintedBy: "any" }],
+])
+
+/** Kinds an app's manifest may declare: `join` belongs to the kernel's call target alone. */
+const APP_KINDS: readonly ClientActionKind[] = ["sign", "accept", "approve"]
+
+/** The view of a kernel target, read as the action's sender in the action's org. */
+async function viewKernelTarget(req: ViewRequest): Promise<ClientActionView | ViewRefusal | null> {
+  if (key(req.targetApp, req.targetType) !== KERNEL_CALL) return null
+  const { callGuestView } = await import("~/modules/calls/guest-target")
+  return callGuestView(req)
+}
+
+/** A kernel target's after-withdrawal step (a guest leaves the call), else nothing. */
+export async function afterTargetLinkRevoked(input: {
+  orgId: string
+  targetApp: string
+  targetType: string
+  targetId: string
+  clientActionId: string
+}): Promise<void> {
+  if (key(input.targetApp, input.targetType) !== KERNEL_CALL) return
+  const { callGuestLinkRevoked } = await import("~/modules/calls/guest-target")
+  await callGuestLinkRevoked({
+    orgId: input.orgId,
+    callId: input.targetId,
+    clientActionId: input.clientActionId,
+  })
+}
+
 /** The declared target, or null when no app of this org declares it. */
 export function declaredTarget(
   orgId: string,
@@ -140,13 +183,15 @@ export function declaredTarget(
 ): ClientActionTarget | null {
   const t = testTargets.get(key(app, type))
   if (t) return { app, type, kinds: t.kinds, viewTool: "__test__", mintedBy: t.mintedBy }
+  const k = KERNEL_TARGETS.get(key(app, type))
+  if (k) return { app, type, kinds: k.kinds, viewTool: "__kernel__", mintedBy: k.mintedBy }
   const decl = appBridgeManifest(orgId, app)?.clientActionTargets?.find((d) => d.type === type)
   if (!decl) return null
   return {
     app,
     type,
     kinds: decl.kinds.filter((k): k is ClientActionKind =>
-      ["sign", "accept", "approve"].includes(k),
+      (APP_KINDS as readonly string[]).includes(k),
     ),
     viewTool: decl.viewTool,
     mintedBy: decl.mintedBy === "app" ? "app" : "any",
@@ -351,8 +396,13 @@ export async function viewTarget(
     }, budgetMs)
   })
   const test = testTargets.get(key(req.targetApp, req.targetType))
+  const kernelTarget = KERNEL_TARGETS.get(key(req.targetApp, req.targetType))
   const asked = (
-    test ? test.view(req, controller.signal) : viewThroughTool(target, req, controller.signal)
+    test
+      ? test.view(req, controller.signal)
+      : kernelTarget
+        ? viewKernelTarget(req)
+        : viewThroughTool(target, req, controller.signal)
   ).then(
     (v) => {
       if (v && "refused" in v) {

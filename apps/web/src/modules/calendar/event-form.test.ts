@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest"
 import {
   addDays,
+  createPayload,
   formFromEvent,
   nextHalfHour,
   timesPayload,
@@ -10,6 +11,16 @@ import {
 } from "./event-form"
 
 describe("event form", () => {
+  it("a Liaison call wins over a Meet and is asked as conference liaison_call (D26)", () => {
+    const form = formFromEvent(null, { start: new Date(2026, 11, 3, 10, 0) }, [])
+    expect(form.liaisonCall).toBe(false)
+    expect(createPayload(form).conference).toBeUndefined()
+    expect(createPayload({ ...form, meet: true }).conference).toBe("google_meet")
+    expect(createPayload({ ...form, liaisonCall: true, meet: true }).conference).toBe(
+      "liaison_call",
+    )
+  })
+
   it("rounds a new event's start up to the next half hour", () => {
     expect(nextHalfHour(new Date(2026, 10, 27, 14, 57, 12)).getMinutes()).toBe(0)
     expect(nextHalfHour(new Date(2026, 10, 27, 14, 57, 12)).getHours()).toBe(15)

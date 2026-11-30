@@ -150,6 +150,10 @@ const JWT_SECRET_USES: Record<string, string> = {
     "call leave tokens (the page-close beacon's body): at most 12 h, nothing persisted; one minted before the move fails 401 and LiveKit's participant_left marks the person out instead",
   "modules/calls/routes.ts": "the leave beacon's token check: as above",
   "modules/calls/tokens.ts": "a comment: the leave token's key is derived from it",
+  "modules/calls/guest.ts":
+    "call guest session cookies: bound to one call, at most its end + 5 min, nothing persisted; one minted before the move fails 401 and the guest enters the emailed code again",
+  "modules/calls/guest-routes.ts": "the guest session cookie's check: as above",
+  "modules/calls/guest-session.ts": "a comment: the guest session's key is derived from it",
   "modules/auth/setup-token.ts": "first-run setup token of the instance: not an org's",
   "cli/agent/ask.ts": "a token the CLI mints for itself on this instance",
   "seed/tiers/minimal.ts": "seed tokens on this instance",

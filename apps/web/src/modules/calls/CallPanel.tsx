@@ -32,8 +32,15 @@ import {
   formatCallDuration,
   transcriptionBadge,
 } from "./call-status"
+import { GuestInvite } from "./GuestInvite"
 import { RingPicker } from "./RingPicker"
-import { type AttachableTrack, type CallTile, createRoomView, type RoomLike } from "./room-view"
+import {
+  type AttachableTrack,
+  type CallTile,
+  createRoomView,
+  guestTileName,
+  type RoomLike,
+} from "./room-view"
 import { screenShareSupport } from "./screen-share-support"
 import { activeCall, callRoom, callsStore } from "./store"
 import { isGroupThread, otherHumans } from "./thread-calls"
@@ -116,7 +123,11 @@ export const CallPanel: Component<CallPanelProps> = (props) => {
     ]
   }
   const tileName = (tile: CallTile) =>
-    tile.isLocal ? i18n.t("calls.ui.you") : nameOf(tile.userId) || tile.name
+    tile.isLocal
+      ? i18n.t("calls.ui.you")
+      : tile.guest
+        ? guestTileName(tile.name, (name) => i18n.t("calls.ui.guestTileName", { name }))
+        : nameOf(tile.userId) || tile.name
 
   const group = () =>
     isGroupThread({ type: props.threadType, participants: props.participants }, props.currentUserId)
@@ -227,6 +238,7 @@ export const CallPanel: Component<CallPanelProps> = (props) => {
                   data-identity={tile().identity}
                   data-speaking={tile().speaking ? "true" : "false"}
                   data-local={tile().isLocal ? "true" : "false"}
+                  data-guest={tile().guest ? "true" : "false"}
                   class="relative flex h-24 w-32 items-center justify-center overflow-hidden rounded-md border-2 bg-bg"
                   classList={{
                     "border-success": tile().speaking,
@@ -244,7 +256,10 @@ export const CallPanel: Component<CallPanelProps> = (props) => {
                           color: avatarColors(tile().userId).text,
                         }}
                       >
-                        {(nameOf(tile().userId) || tile().name || "?").charAt(0)}
+                        {(tile().guest
+                          ? guestTileName(tile().name, (n) => n)
+                          : nameOf(tile().userId) || tile().name || "?"
+                        ).charAt(0)}
                       </span>
                     }
                   >
@@ -265,6 +280,14 @@ export const CallPanel: Component<CallPanelProps> = (props) => {
                       <MicOff size={10} class="shrink-0 text-text-tertiary" />
                     </Show>
                     <span class="min-w-0 flex-1 truncate">{tileName(tile())}</span>
+                    <Show when={tile().guest && !tile().isLocal}>
+                      <span
+                        data-testid="call-tile-guest"
+                        class="shrink-0 rounded bg-surface-hover px-1 text-[10px] text-text-secondary"
+                      >
+                        {i18n.t("calls.ui.guestBadge")}
+                      </span>
+                    </Show>
                     <span
                       role="img"
                       data-testid="call-tile-quality"
@@ -363,6 +386,7 @@ export const CallPanel: Component<CallPanelProps> = (props) => {
                 onRing={(ids) => callsStore()?.ring(ids)}
               />
             </Show>
+            <GuestInvite callId={c().callId} />
             <button
               type="button"
               data-testid="call-leave"

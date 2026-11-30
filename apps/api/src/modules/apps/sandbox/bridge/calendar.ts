@@ -656,7 +656,9 @@ export function createCalendarMethods(
     calendar_createEvent: async (paramsJson: string): Promise<string> => {
       requireApp("calendar", "calendar_createEvent")
       const { createLocalEvent, getCalendarById } = await import("~/apps/calendar/sync")
-      const { isWellFormedEmail, resolveConferenceIntent } = await import("~/apps/calendar/tools")
+      const { isWellFormedEmail, resolveConferenceIntent, wantsLiaisonCall } = await import(
+        "~/apps/calendar/tools"
+      )
       const params = JSON.parse(paramsJson) as {
         calendarId: string
         title?: string
@@ -680,6 +682,39 @@ export function createCalendarMethods(
       if (!calendar) throw new Error(`calendar ${params.calendarId} not found`)
       assertWritableCalendar(calendar, "create_event")
       const points = eventPoints(params, calendar.time_zone)
+      // A Liaison call (D26): a scheduled call in a conversation, its link on the event.
+      const caller = personId(userId)
+      let liaisonCall: import("~/modules/calls/schedule").ScheduledCall | null = null
+      if (wantsLiaisonCall(params, "create")) {
+        if (!caller)
+          throw new Error("calendar_createEvent: a Liaison call needs a person to organise it")
+        // The start in the calendar's own zone, as the event stores it (m1).
+        const { meetingInstant } = await import("~/modules/calls/schedule")
+        const at = params.allDay ? null : meetingInstant(params.start ?? "", calendar.time_zone)
+        if (!at) {
+          throw new Error(
+            "calendar_createEvent: a Liaison call needs a start time (not an all-day event)",
+          )
+        }
+        const { scheduleCall } = await import("~/modules/calls/schedule")
+        liaisonCall = await scheduleCall({
+          orgId,
+          userId: caller,
+          title: params.title ?? "",
+          scheduledAt: at,
+          attendeeEmails: params.attendees ?? [],
+        })
+      }
+      const callLine = liaisonCall ? `Liaison call: ${liaisonCall.link}` : null
+      // The call was committed on its own: if the event is not made, it goes (m8).
+      const made = liaisonCall
+      const discard = async (err: unknown): Promise<never> => {
+        if (made) {
+          const { discardScheduledCall } = await import("~/modules/calls/schedule")
+          await discardScheduledCall(orgId, made).catch(() => {})
+        }
+        throw err
+      }
       const { eventId } = await createLocalEvent(
         txDb,
         orgId,
@@ -687,8 +722,11 @@ export function createCalendarMethods(
         calendar.calaccess,
         {
           title: params.title,
-          description: params.description,
-          location,
+          description:
+            callLine && location
+              ? [params.description, callLine].filter(Boolean).join("\n\n")
+              : params.description,
+          location: callLine && !location ? liaisonCall?.link : location,
           attendees: params.attendees,
           recurrence: params.recurrence,
           allDay: params.allDay,
@@ -697,7 +735,7 @@ export function createCalendarMethods(
           conference,
           sendUpdates: params.sendUpdates,
         },
-      )
+      ).catch(discard)
       // One job per row version: a duplicate request does not push twice. A conference change
       // is pushed by the tool handler right away (to return the Meet link); the job then only
       // backs it up.
@@ -711,8 +749,13 @@ export function createCalendarMethods(
         },
       )
       await announceEventsChanged({ eventId })
+      if (liaisonCall) {
+        const { setCallEventRef } = await import("~/modules/calls/schedule")
+        await setCallEventRef(orgId, liaisonCall.callId, `calendar:${eventId}`).catch(discard)
+      }
       return JSON.stringify({
         eventId,
+        ...(liaisonCall ? { liaisonCall } : {}),
         conference: conference ?? null,
         google: (await reachesGoogle(calendar.id)) ? "syncing" : "not_connected",
       })
@@ -721,7 +764,9 @@ export function createCalendarMethods(
     calendar_updateEvent: async (paramsJson: string): Promise<string> => {
       requireApp("calendar", "calendar_updateEvent")
       const { resolveUpdateTarget, updateLocalEvent } = await import("~/apps/calendar/sync")
-      const { isWellFormedEmail, resolveConferenceIntent } = await import("~/apps/calendar/tools")
+      const { isWellFormedEmail, resolveConferenceIntent, wantsLiaisonCall } = await import(
+        "~/apps/calendar/tools"
+      )
       const params = JSON.parse(paramsJson) as {
         eventId: string
         title?: string
@@ -738,6 +783,7 @@ export function createCalendarMethods(
         occurrenceStart?: string
         sendUpdates?: SendUpdates
       }
+      wantsLiaisonCall(params, "update")
       const { conference, location } = resolveConferenceIntent(params, "update")
       for (const email of params.attendees ?? []) {
         if (!isWellFormedEmail(email)) {
@@ -809,6 +855,12 @@ export function createCalendarMethods(
       }
       const eventId = target.eventId
       const { syncVersion } = await updateLocalEvent(txDb, orgId, eventId, edit)
+      if (params.start !== undefined && !params.allDay) {
+        // A Liaison call of this event moves with it (m2).
+        const { meetingInstant, moveEventCalls } = await import("~/modules/calls/schedule")
+        const at = meetingInstant(params.start, calendar?.time_zone)
+        if (at) await moveEventCalls(orgId, `calendar:${eventId}`, at)
+      }
       await enqueue(
         "calendar",
         "calendar-push",
@@ -904,6 +956,11 @@ export function createCalendarMethods(
       const { needsGooglePush, syncVersion } = await deleteLocalEvent(txDb, orgId, eventId, {
         sendUpdates: params.sendUpdates,
       })
+      {
+        // The event's Liaison call is cancelled: it ends and its guest links die (m2).
+        const { cancelEventCalls } = await import("~/modules/calls/schedule")
+        await cancelEventCalls(orgId, `calendar:${eventId}`, personId(userId) ?? null)
+      }
       if (needsGooglePush && syncVersion !== null) {
         await enqueue(
           "calendar",

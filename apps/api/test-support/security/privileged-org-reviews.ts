@@ -273,8 +273,6 @@ export const REVIEWED_CALLERS: Record<string, readonly string[]> = {
   "apps/api/src/modules/apps/org-features.ts#setOrgAppFeature": [
     "apps/api/src/modules/apps/org-features.ts",
   ],
-  // Reviewed in privileged-org-reviews/calls-removal.json until the guest withdraw path calls it.
-  "apps/api/src/modules/calls/removal.ts#withdrawGuestFromCall": [],
 }
 
 /**

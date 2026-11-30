@@ -70,11 +70,12 @@ interface Removed {
  * Mark the given rows of one locked live call out (left now), and end the call
  * when nobody is left in it. Runs inside the caller's transaction.
  */
-async function markOutAndMaybeEnd(
+export async function markOutAndMaybeEnd(
   tx: Parameters<Parameters<typeof withPrivilegedDb>[2]>[0],
   orgId: string,
   callId: string,
   identities: string[],
+  opts: { byGuest?: boolean } = {},
 ): Promise<{ ended: boolean; cancelled: string[] }> {
   const call = await lockCall(tx, orgId, callId)
   if (!call) return { ended: false, cancelled: [] }
@@ -93,8 +94,12 @@ async function markOutAndMaybeEnd(
     .where(
       and(
         eq(callParticipants.callId, callId),
-        drizzleSql`${callParticipants.joinedAt} IS NOT NULL`,
         drizzleSql`${callParticipants.leftAt} IS NULL`,
+        // A guest going out (a leave, a withdrawal) also counts a member whose connection is
+        // still on its way: a guest never ends a call a member was let into (M2).
+        opts.byGuest
+          ? drizzleSql`(${callParticipants.joinedAt} IS NOT NULL OR ${callParticipants.userId} IS NOT NULL)`
+          : drizzleSql`${callParticipants.joinedAt} IS NOT NULL`,
       ),
     )
     .limit(1)
@@ -160,7 +165,7 @@ export async function withdrawGuestFromCall(
   await denyIdentities(input.callId, [identity])
   await kickFromRoom(deps, input.callId, [identity])
   const ended = await withPrivilegedDb(input.orgId, "calls:withdraw-guest", (tx) =>
-    markOutAndMaybeEnd(tx, input.orgId, input.callId, [identity]),
+    markOutAndMaybeEnd(tx, input.orgId, input.callId, [identity], { byGuest: true }),
   )
   if (ended.ended) await finishEnd(deps, input.orgId, input.callId, ended.cancelled)
   return { callId: input.callId, identities: [identity], ...ended }

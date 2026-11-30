@@ -6,7 +6,7 @@ import { contacts } from "./contacts"
 import { kernel, organizations } from "./organizations"
 import { users } from "./users"
 
-export const CLIENT_ACTION_KINDS = ["sign", "accept", "approve"] as const
+export const CLIENT_ACTION_KINDS = ["sign", "accept", "approve", "join"] as const
 export const CLIENT_ACTION_DECISIONS = ["signed", "accepted", "approved", "declined"] as const
 export const CLIENT_ACTION_REVOKE_REASONS = [
   "withdrawn",

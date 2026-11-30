@@ -33,12 +33,19 @@
       "subject": "À vous de {{verb}} « {{title}} »",
       "body": "Ouvrez Liaison, trouvez « {{title}} » sur votre accueil et choisissez Lire et signer. Cet e-mail ne contient volontairement aucun lien : vous le faites dans votre propre session connectée.",
       "footer": "Aucun lien n'est envoyé par e-mail pour cela. Quand vous choisissez Lire et signer, un code de confirmation est envoyé à cette adresse."
+    },
+    "join": {
+      "subject": "{{sender}} ({{org}}) vous invite à un appel",
+      "body": "{{sender}} ({{org}}) vous invite à un appel. Ouvrez-le avec le bouton ci-dessous : aucun compte n’est nécessaire, seulement cette adresse e-mail.",
+      "safety": "Avant de rejoindre l’appel, nous vous envoyons un code par e-mail. Personne chez {{org}} ne vous demandera ce code.",
+      "cta": "Rejoindre l’appel"
     }
   },
   "verb": {
     "sign": "signer",
     "accept": "accepter",
-    "approve": "approuver"
+    "approve": "approuver",
+    "join": "rejoindre l’appel"
   },
   "decision": {
     "signed": "signé",

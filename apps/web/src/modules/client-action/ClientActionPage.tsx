@@ -16,6 +16,7 @@ import {
   type Component,
   createSignal,
   For,
+  lazy,
   Match,
   onCleanup,
   onMount,
@@ -24,6 +25,7 @@ import {
 } from "solid-js"
 import { createStore } from "solid-js/store"
 import { useI18n } from "~/modules/i18n/i18n-context"
+import { CallGuestEnded, type CallGuestOpen } from "./CallGuestPage"
 import { type DocumentContent, DocumentView, type PageEntry } from "./DocumentView"
 import {
   type CopyState,
@@ -54,6 +56,8 @@ export interface OpenBody {
 }
 
 interface PageState {
+  /** A call link (kind join): the guest's own page instead of the document steps (D22). */
+  guest: CallGuestOpen | "ended" | null
   phase: "loading" | "flow" | "frame"
   step: Step
   /** Where Decline's "Go back" returns. */
@@ -96,6 +100,24 @@ function isOpenBody(b: Record<string, unknown> | null): b is Record<string, unkn
   return !!b && b.state === "open" && typeof b.title === "string" && typeof b.kind === "string"
 }
 
+/** A call link's open answer (kind join): the call alone, with its id. */
+function isGuestOpen(
+  b: Record<string, unknown> | null,
+): b is Record<string, unknown> & CallGuestOpen {
+  const sender = b?.sender as { name?: unknown; org?: unknown } | undefined
+  return (
+    !!b &&
+    b.state === "open" &&
+    b.kind === "join" &&
+    typeof b.call_id === "string" &&
+    typeof b.title === "string" &&
+    typeof b.invited_email_masked === "string" &&
+    Array.isArray(b.summary) &&
+    typeof sender?.name === "string" &&
+    typeof sender?.org === "string"
+  )
+}
+
 /**
  * Opened at `/a`, the page reads its token from the fragment. A staff signer's own
  * sign tab in the member app passes the token it just made (`my-link`) and the
@@ -106,9 +128,12 @@ export interface ClientActionPageProps {
   memberBearer?: () => string | null
 }
 
+const CallGuestPage = lazy(() => import("./CallGuestPage"))
+
 const ClientActionPage: Component<ClientActionPageProps> = (props) => {
   const i18n = useI18n()
   const [s, set] = createStore<PageState>({
+    guest: null,
     phase: "loading",
     step: "read",
     back: "read",
@@ -200,6 +225,15 @@ const ClientActionPage: Component<ClientActionPageProps> = (props) => {
     }
     set({ phase: "loading" })
     const a = await postPublic("open", { t })
+    // A call link: its own page, no document (D22). Its call ended: it says so.
+    if (a.status === 200 && a.body?.call_ended === true) {
+      set({ guest: "ended", phase: "flow" })
+      return
+    }
+    if (a.status === 200 && isGuestOpen(a.body)) {
+      set({ guest: a.body, phase: "flow" })
+      return
+    }
     if (a.status === 200 && isOpenBody(a.body)) {
       set({ open: a.body as OpenBody, phase: "flow", step: "read" })
       await loadDocument(t)
@@ -514,6 +548,12 @@ const ClientActionPage: Component<ClientActionPageProps> = (props) => {
       </header>
 
       <Switch>
+        <Match when={s.guest === "ended"}>
+          <CallGuestEnded />
+        </Match>
+        <Match when={s.guest !== null && s.guest !== "ended" && token() ? s.guest : null}>
+          {(guest) => <CallGuestPage token={token() as string} open={guest() as CallGuestOpen} />}
+        </Match>
         <Match when={s.phase === "loading"}>
           <p data-testid="client-action-loading" class="px-4 py-16 text-center text-text-secondary">
             {i18n.t("client-action.page.doc.loading")}

@@ -127,21 +127,40 @@ export async function sendLinkMail(
     message: input.message ?? "",
   }
   const href = await actionLink(input.orgId, input.token)
-  const subject = input.resend ? t("mail.resend.subject", p) : t("mail.link.subject", p)
-  const paragraphs = input.resend
-    ? [t("mail.resend.body", p), t("mail.link.safety", p)]
-    : [
-        t("mail.link.body", p),
+  // A call guest's link (kind join) invites to a call, not to a document.
+  const join = input.kind === "join" && !input.resend
+  const subject = input.resend
+    ? t("mail.resend.subject", p)
+    : join
+      ? t("mail.join.subject", p)
+      : t("mail.link.subject", p)
+  const paragraphs = join
+    ? [
+        t("mail.join.body", p),
         ...(input.message ? [t("mail.link.message", p)] : []),
-        t("mail.link.safety", p),
+        t("mail.join.safety", p),
       ]
+    : input.resend
+      ? [t("mail.resend.body", p), t("mail.link.safety", p)]
+      : [
+          t("mail.link.body", p),
+          ...(input.message ? [t("mail.link.message", p)] : []),
+          t("mail.link.safety", p),
+        ]
   const { html, text } = renderBrandedEmail({
     subject,
     brand: input.orgName,
     eyebrow: t("mail.link.eyebrow", p),
     heading: input.title,
     paragraphs,
-    cta: { label: input.resend ? t("mail.resend.cta", p) : t("mail.link.cta", p), href },
+    cta: {
+      label: input.resend
+        ? t("mail.resend.cta", p)
+        : join
+          ? t("mail.join.cta", p)
+          : t("mail.link.cta", p),
+      href,
+    },
     footer: [t("mail.link.footer", p)],
   })
   await send(

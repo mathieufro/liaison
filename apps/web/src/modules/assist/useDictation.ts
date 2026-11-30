@@ -7,12 +7,22 @@
 // Stop (or the 5 minute cap) ends the take, and cancel or unmounting aborts
 // an upload still in flight. A segment in which no speech was heard is not
 // uploaded, and a take with none says so and inserts nothing
-// (dictation-speech.ts). The surface draws the take with the shared recorder
+// (lib/audio/speech-gate.ts). The surface draws the take with the shared recorder
 // line (RecorderBar.tsx), which shows while `shown()` holds.
 
 import type { CleanDictationResponse, TranscribeResponse } from "@liaison/shared"
 import { type Accessor, createEffect, createSignal, on, onCleanup } from "solid-js"
 import { ApiError } from "~/lib/api-error"
+import {
+  levelMeter,
+  MAX_RECORDING_MS,
+  pickAudioMimeType,
+  type RecordedSegment,
+  recordSegments,
+  releaseStream,
+  type SegmentRecorder,
+} from "~/lib/audio/segment-recorder"
+import { segmentsWithSpeech } from "~/lib/audio/speech-gate"
 import { useApi } from "~/modules/shell/ApiContext"
 import { useTabIsActive } from "~/modules/shell/TabVisibilityContext"
 import { assistCapabilities, canRecordAudio } from "./dictation-capabilities"
@@ -23,16 +33,6 @@ import {
   targetElement,
 } from "./dictation-insert"
 import { joinTranscripts } from "./dictation-join"
-import {
-  levelMeter,
-  MAX_RECORDING_MS,
-  pickAudioMimeType,
-  type RecordedSegment,
-  recordSegments,
-  releaseStream,
-  type SegmentRecorder,
-} from "./dictation-recorder"
-import { segmentsWithSpeech } from "./dictation-speech"
 
 export type DictationStatus = "idle" | "requesting" | "recording" | "transcribing" | "error"
 

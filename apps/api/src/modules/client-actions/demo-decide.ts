@@ -35,7 +35,8 @@ import type { ClientActionKind } from "./targets"
 
 const K = () => sql.raw(schemaRef("kernel"))
 
-const DECISION_OF: Record<ClientActionKind, "signed" | "accepted" | "approved"> = {
+/** A `join` (a call guest's link) is never decided: it admits until the call ends or is withdrawn. */
+const DECISION_OF: Record<Exclude<ClientActionKind, "join">, "signed" | "accepted" | "approved"> = {
   sign: "signed",
   accept: "accepted",
   approve: "approved",
@@ -63,6 +64,7 @@ export type DemoDecideRefusal =
   | "DEMO_DECIDE_NOT_OPEN"
   | "DEMO_DECIDE_VERSION_CHANGED"
   | "DEMO_DECIDE_UNAVAILABLE"
+  | "DEMO_DECIDE_NOT_DECIDABLE"
 
 export type DemoDecideOutcome =
   | { ok: true; actionId: string; decision: "signed" | "accepted" | "approved" }
@@ -160,6 +162,12 @@ export async function decideDemoClientAction(input: DemoDecideInput): Promise<De
       return refused(
         "DEMO_DECIDE_VERSION_CHANGED",
         `The document of client action ${actionId} changed since its link was made. Nothing was decided.`,
+      )
+    }
+    if (row.kind === "join") {
+      return refused(
+        "DEMO_DECIDE_NOT_DECIDABLE",
+        `Client action ${actionId} is a call link: it admits a guest and is never decided.`,
       )
     }
     const decision = DECISION_OF[row.kind]

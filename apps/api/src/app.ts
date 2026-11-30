@@ -103,6 +103,7 @@ import { buyerKeyAdminRoutes } from "~/modules/buyer-invoices/admin-routes"
 import { BUYER_INVOICES_PREFIX, buyerInvoicesRoutes } from "~/modules/buyer-invoices/routes"
 import { callChunkRoutes } from "~/modules/calls/chunk-routes"
 import { CALL_CHUNK_MAX_BYTES } from "~/modules/calls/chunks"
+import { CALLS_GUEST_PREFIX, callGuestRoutes } from "~/modules/calls/guest-routes"
 import {
   callBeaconRoutes,
   callRoutes,
@@ -517,7 +518,7 @@ export const apiBodyLimitMiddleware: MiddlewareHandler<AppEnv> = async (c, next)
   }
   // A call chunk: one participant's ~30 s of audio as its raw bytes (D21),
   // refused past CALL_CHUNK_MAX_BYTES with the calls' own error shape.
-  if (c.req.method === "POST" && /^\/api\/calls\/[^/]+\/chunks$/.test(c.req.path)) {
+  if (c.req.method === "POST" && /^\/api\/(public\/)?calls\/[^/]+\/chunks$/.test(c.req.path)) {
     return bodyLimit({
       maxSize: CALL_CHUNK_MAX_BYTES,
       onError: (ctx) =>
@@ -809,6 +810,11 @@ app.use("/api/auth/account/*", authPlusLimit)
 // any auth. The token is in the POST body only; each route takes its own budgets,
 // keyed on the token's hash, and fails closed when Redis is down.
 app.route(CLIENT_ACTIONS_PUBLIC_PREFIX, clientActionPublicRoutes)
+
+// A call guest's join, leave and chunks (modules/calls/guest-routes.ts): public, before any
+// auth. The room-bound guest session cookie the link page set is the only credential, and it
+// opens its own call alone.
+app.route(CALLS_GUEST_PREFIX, callGuestRoutes)
 
 // The buyer invoices API (modules/buyer-invoices): a shop's website, server to server, with its
 // own `linv_` key (never a session). Public, before any auth: each route takes its budgets (per

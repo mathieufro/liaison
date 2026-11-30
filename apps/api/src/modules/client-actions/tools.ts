@@ -40,7 +40,11 @@ function refusal(err: unknown) {
 }
 
 export const clientActionCreateParams = z.object({
-  kind: z.enum(["sign", "accept", "approve"]),
+  kind: z
+    .enum(["sign", "accept", "approve", "join"])
+    .describe(
+      "join: a guest link into a call (target_app kernel, target_type call, target_id the call id); the others for documents.",
+    ),
   target_app: z.string().min(1).max(64),
   target_type: z.string().min(1).max(64),
   target_id: z.string().uuid(),
@@ -148,6 +152,25 @@ export async function clientActionCreatePreflight(
           : `${params.target_app}.${params.target_type} ${params.target_id} could not be read: nothing was staged. Next: check the id with that app's own read, then ask again.`,
         status: 503,
       },
+    }
+  }
+  if (params.kind === "join" && params.target_app === "kernel" && params.target_type === "call") {
+    const { joinLinkExpiryProblem } = await import("~/modules/calls/guest-target")
+    // Read as the caller, under their RLS: only a member of the call's thread sees the call.
+    const problem = await joinLinkExpiryProblem(
+      ctx.db,
+      ctx.orgId,
+      params.target_id,
+      params.expires_in_days,
+    )
+    if (problem) {
+      return {
+        error: {
+          code: "LINK_ENDS_BEFORE_MEETING",
+          message: `${problem}. Nothing was staged.`,
+          status: 422,
+        },
+      }
     }
   }
   const sendGuard = {
@@ -450,7 +473,7 @@ export function registerClientActionTools(orgId: string): void {
     name: "client_action_create",
     deferLoading: true,
     description:
-      "Send a person outside the organization a link to sign, accept or approve one document an app offers for it. Liaison fixes the version the link is for when the request is staged. A person approves the send first; the recipient then acts alone with an emailed code. Never signs anything.",
+      "Send a person outside the organization a link to sign, accept or approve one document an app offers for it, or (kind join, target kernel.call) a guest link into a Liaison call or scheduled meeting. Liaison fixes the version the link is for when the request is staged. A person approves the send first; the recipient then acts alone with an emailed code. Never signs anything.",
     searchKeywords: [
       "signer",
       "faire signer",
@@ -460,6 +483,14 @@ export function registerClientActionTools(orgId: string): void {
       "approuver",
       "lien",
       "link",
+      "invite",
+      "inviter",
+      "meeting",
+      "réunion",
+      "call",
+      "appel",
+      "guest",
+      "invité",
     ],
     requiredScopes: ["kernel:client_actions:write"],
     approveScope: "kernel:client_actions:write",

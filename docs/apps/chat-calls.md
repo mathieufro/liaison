@@ -22,6 +22,25 @@ People in the call can ring more people of the conversation: click **Ring…** i
 
 While a call runs, the conversation shows **Call in progress** and who is in it. Click **Join** to enter. Click **Leave call** to leave. A call holds up to 25 people. When the last person leaves, the call ends.
 
+## Invite someone from outside
+
+People outside your organization can join a call without an account.
+
+1. In the call, click **Invite a guest**.
+2. Type their email address, or the name of a contact who has one, and click **Invite**.
+
+Liaison emails them a link. They open it in a browser, type their name, test their microphone if they like, and click **Continue**. Liaison emails them a code; they type it and click **Join the call**. A guest sees the call only: never the conversation, its people, its files or the transcript. A guest can speak and turn their camera on, but not share their screen. What they say is transcribed with everyone else, marked as a guest.
+
+**Invite a guest** also lists the call's guests and where each stands (**Invited**, **Code entered**, **In the call**, **Left**). Click **Withdraw** to take a guest out: their link stops working at once and they leave the call within seconds. Guests show in the call as guests, with their name and **(guest)**, whatever name they typed. A guest's link stops working when the call ends; opening it then reads **This call has ended**. You cannot invite someone of your own organization this way: ring them instead, and you can invite only to a call of a conversation you are in.
+
+A guest's session is a secure cookie, so a guest joins only over HTTPS: on a self-hosted install reached over plain HTTP, guests cannot join.
+
+## Schedule a call
+
+A calendar event can carry a Liaison call: tick **Add a Liaison call** when you create the event ([Calendar](calendar.md)). Liaison makes a conversation for the meeting with the attendees who are in your organization, titled after the event, and puts the call's link on the event. People outside your organization get their own invitation link by email. At the meeting time, open the event's link or the conversation and click **Join**: the first person of your organization to join starts the call. A guest who arrives earlier reads **The meeting has not started yet** and joins as soon as it starts. Moving the event moves its call; deleting the event cancels the call, and its guests' links stop working. An invitation lasts at most 30 days, so invite guests to a meeting less than 30 days away.
+
+You can also ask your agent, for example "create a meeting at 3 pm on Thursday with Sam and eli@example.com and send them invites". The agent creates the event with its Liaison call. Each invitation to someone outside your organization waits for your approval before it is emailed ([Approvals](../agents/approvals.md)).
+
 ## Read the transcript
 
 When the **Transcription** switch is on, Liaison writes down what each person says from their own microphone. After the call, the people who were in the call click **Transcript** on the call's card to read it in a tab: each line shows who spoke, when, and what they said. A part nobody could understand reads `[inaudible]`. Words from a guest are marked as coming from a guest.

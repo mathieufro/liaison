@@ -102,6 +102,29 @@ const PUBLIC_ROUTES: Record<string, PublicRoute> = {
       },
     ]),
   ),
+  // A call page's closing beacon (modules/calls/routes.ts, callBeaconRoutes): sendBeacon sends
+  // no Authorization, so the short-lived signed leave token in its body is the credential.
+  "POST /api/call-beacon/leave": {
+    credential: "challenge-or-credential-in-body",
+    reason: "the signed leave token minted at join names one identity of one call",
+  },
+  // The media server's call events (modules/calls/webhook-routes.ts): LiveKit's signature over
+  // the raw body; 404 while calls are not configured.
+  "POST /webhooks/livekit": {
+    credential: "webhook-verifier",
+    reason: "LiveKit WebhookReceiver: the Authorization JWT's sha256 claim over the raw body",
+  },
+  // A call guest's join, leave and chunks (modules/calls/guest-routes.ts): the room-bound
+  // guest session cookie the link page set after the emailed code; it opens its own call alone.
+  ...Object.fromEntries(
+    ["join", "leave", "chunks"].map((r) => [
+      `POST /api/public/calls/:id/${r}`,
+      {
+        credential: "own-bearer" as const,
+        reason: "the call guest's signed session cookie, bound to this call and its join link",
+      },
+    ]),
+  ),
   // Sign-in, recovery and registration: the request carries the credential.
   "GET /api/auth/bootstrap-state": { credential: "none", reason: "whether setup is pending" },
   "POST /api/auth/register": {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
 // JOINING A LONG TAKE'S PIECES. Consecutive segments overlap by about a second
-// of audio (dictation-recorder.ts), so the words of that second come back at
+// of audio (lib/audio/segment-recorder.ts), so the words of that second come back at
 // the end of one piece and the start of the next. The join drops the repeat:
 // the longest run of tokens that ends one piece and starts the next, compared
 // without case or punctuation, never more than MAX_OVERLAP_TOKENS (a second

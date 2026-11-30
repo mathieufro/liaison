@@ -252,7 +252,8 @@ export async function copyStateFromSend(
   return send?.all_signed ? "on_its_way" : "waiting_for_others"
 }
 
-const DECISION_OF: Record<ClientActionKind, "signed" | "accepted" | "approved"> = {
+/** A `join` (a call guest's link) is never decided: it admits until the call ends or is withdrawn. */
+const DECISION_OF: Record<Exclude<ClientActionKind, "join">, "signed" | "accepted" | "approved"> = {
   sign: "signed",
   accept: "accepted",
   approve: "approved",
@@ -439,6 +440,10 @@ export async function decideClientAction(input: DecideInput): Promise<DecideOutc
     const gate = await portalDecideGate(input.portal, input.actionId)
     if (!gate.ok) return gate
     pre = gate.row
+  }
+  // A call guest's link admits; nothing about it is decided (sign, accept, approve or decline).
+  if (pre.kind === "join") {
+    return { ok: false, status: 400, body: { error: { code: "not_decidable" } } }
   }
   const wanted = input.decision === "decline" ? "declined" : DECISION_OF[pre.kind]
   if (input.decision !== "decline" && input.decision !== pre.kind) {

@@ -159,5 +159,6 @@
     "delete": "Delete the open event (asks first)",
     "escapeKey": "Esc",
     "deleteKey": "Del"
-  }
+  },
+  "addLiaisonCall": "Add a Liaison call"
 }

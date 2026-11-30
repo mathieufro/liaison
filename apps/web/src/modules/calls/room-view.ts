@@ -44,7 +44,10 @@ export interface RoomLike {
 
 export interface CallTile {
   identity: string
+  /** The member's user id; empty for a guest (no user). */
   userId: string
+  /** A person outside the org, admitted by a join link (identity `guest:<linkId>`). */
+  guest?: boolean
   name: string
   isLocal: boolean
   speaking: boolean
@@ -80,16 +83,35 @@ function videoOf(p: ParticipantLike, source: Track.Source): AttachableTrack | nu
   return track as AttachableTrack
 }
 
-/** The user id in a member identity (`<userId>:<deviceId>`). */
+/** A guest's identity (`guest:<linkId>`): the server mints it, a guest cannot choose another. */
+export function isGuestIdentity(identity: string): boolean {
+  return identity.startsWith("guest:")
+}
+
+/** The user id in a member identity (`<userId>:<deviceId>`); empty for a guest. */
 export function userIdOfIdentity(identity: string): string {
+  if (isGuestIdentity(identity)) return ""
   const at = identity.indexOf(":")
   return at > 0 ? identity.slice(0, at) : identity
+}
+
+/** The server's own guest mark on the name (calls.guestSpeakerNamed, minted in English). */
+const SERVER_GUEST_MARK = /\s\(guest\)$/
+
+/**
+ * How every member sees a guest (M4): the name they typed, always marked as a guest, so an
+ * outside person who types a colleague's name is never shown as that colleague.
+ */
+export function guestTileName(name: string, mark: (name: string) => string): string {
+  const typed = name.replace(SERVER_GUEST_MARK, "").trim()
+  return mark(typed || "?")
 }
 
 function tileOf(p: ParticipantLike, isLocal: boolean): CallTile {
   return {
     identity: p.identity,
     userId: userIdOfIdentity(p.identity),
+    guest: isGuestIdentity(p.identity),
     name: p.name ?? "",
     isLocal,
     speaking: p.isSpeaking,

@@ -26,11 +26,11 @@ import {
   Show,
   Switch,
 } from "solid-js"
+import { MAX_RECORDING_MS } from "~/lib/audio/segment-recorder"
 import { cn } from "~/lib/cn"
 import { useI18n } from "~/modules/i18n/i18n-context"
 import type { DictationTarget } from "./dictation-insert"
 import { micPlatform } from "./dictation-platform"
-import { MAX_RECORDING_MS } from "./dictation-recorder"
 import { type Dictation, type DictationErrorKind, useDictation } from "./useDictation"
 
 /** From here the timer turns red: 15 seconds before the take stops by itself. */

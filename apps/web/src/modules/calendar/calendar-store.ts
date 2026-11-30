@@ -218,8 +218,31 @@ export function patchEventLocally(
   return before
 }
 
-export async function createCalendarEvent(api: ApiClient, input: CreateEventInput): Promise<void> {
-  await apiCreateEvent(api, input)
+/**
+ * A new event; with a Liaison call, the person creating it also invites the outside attendees to
+ * that call by a join link each (their own click: no approval, D45). Returns the addresses whose
+ * invitation could not be sent.
+ */
+export async function createCalendarEvent(
+  api: ApiClient,
+  input: CreateEventInput,
+): Promise<{ notInvited: string[] }> {
+  const made = await apiCreateEvent(api, input)
+  const call = made.liaisonCall
+  if (!call) return { notInvited: [] }
+  const notInvited: string[] = []
+  for (const email of call.outsideAttendees) {
+    try {
+      await api.post(
+        `/calls/${call.callId}/guests`,
+        { query: email },
+        { suppressGlobalError: true },
+      )
+    } catch {
+      notInvited.push(email)
+    }
+  }
+  return { notInvited }
 }
 
 export async function updateCalendarEvent(api: ApiClient, input: UpdateEventInput): Promise<void> {

@@ -281,6 +281,11 @@ const NO_SESSION_ROUTES = new Set([
   // only credential is the short-lived leave token in its body (modules/calls/routes.ts,
   // callBeaconRoutes), never a session; a body without a valid one answers 400 or 401.
   "POST /api/call-beacon/leave",
+  // A call guest's own routes: their only credential is the room-bound guest session cookie
+  // (modules/calls/guest-routes.ts, guest-session.ts), bound to one call, never a session.
+  "POST /api/public/calls/:id/join",
+  "POST /api/public/calls/:id/leave",
+  "POST /api/public/calls/:id/chunks",
   // The media server's call events: their only credential is LiveKit's signature
   // (modules/calls/webhook-routes.ts), never a session, and the route answers 404
   // while calls are not configured.

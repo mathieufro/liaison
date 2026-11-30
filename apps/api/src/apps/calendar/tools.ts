@@ -563,8 +563,9 @@ export function isWellFormedEmail(value: string): boolean {
 }
 
 /** The conferencing values `create_event` / `update_event` accept. Calendar connects Google
- * accounts only, so the one video-call product it can attach is Google Meet. */
-export const CONFERENCE_OPTIONS = ["google_meet", "none"] as const
+ * accounts only, so the one outside video-call product it can attach is Google Meet; a
+ * `liaison_call` is Liaison's own call (a scheduled call in a conversation, D26), at creation. */
+export const CONFERENCE_OPTIONS = ["google_meet", "liaison_call", "none"] as const
 
 /** A location that only names a video-call product ("Google Meet", "Hangouts"): not a place
  * and not a link. An agent asked for a Meet used to write this instead of creating one. */
@@ -590,7 +591,7 @@ export function resolveConferenceIntent(
     !(CONFERENCE_OPTIONS as readonly unknown[]).includes(conference)
   ) {
     throw new Error(
-      `calendar: unsupported conference "${String(conference)}". Use "google_meet" to add a Google Meet video link${
+      `calendar: unsupported conference "${String(conference)}". Use "liaison_call" for a Liaison call or "google_meet" to add a Google Meet video link${
         mode === "update" ? ' or "none" to remove the existing one' : ""
       }. Calendar connects Google accounts only: Zoom or Microsoft Teams links cannot be created here; put a link the user gives you in the description.`,
     )
@@ -607,6 +608,24 @@ export function resolveConferenceIntent(
     location = mode === "update" ? "" : undefined
   }
   return { conference: request, location }
+}
+
+/**
+ * True when a new event asks for a Liaison call (`conference: "liaison_call"`): the event gets a
+ * scheduled call in a conversation (calls/schedule.ts) and its link. Only at creation: an
+ * existing event's call is not added or moved by an update.
+ */
+export function wantsLiaisonCall(
+  params: { conference?: unknown },
+  mode: "create" | "update",
+): boolean {
+  if (params.conference !== "liaison_call") return false
+  if (mode === "update") {
+    throw new Error(
+      'calendar: a Liaison call is added when the event is created (conference: "liaison_call" in create_event), not by update_event.',
+    )
+  }
+  return true
 }
 
 /** The video link of a Google event: `hangoutLink` (Meet), else the conference's video entry

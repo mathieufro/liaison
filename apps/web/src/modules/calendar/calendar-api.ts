@@ -89,8 +89,8 @@ export interface CreateEventInput {
   allDay?: boolean
   attendees?: string[]
   recurrence?: string[]
-  /** "google_meet" adds a Meet link; "none" removes one. */
-  conference?: "google_meet" | "none"
+  /** "google_meet" adds a Meet link; "liaison_call" a Liaison call (new events); "none" removes one. */
+  conference?: "google_meet" | "liaison_call" | "none"
   /** "all": Google emails the guests (the "Send invitations" choice); omitted: nobody. */
   sendUpdates?: SendUpdates
 }
@@ -103,7 +103,11 @@ export type RsvpResponse = "accepted" | "declined" | "tentative"
 export async function createEvent(
   api: ApiClient,
   input: CreateEventInput,
-): Promise<{ eventId: string }> {
+): Promise<{
+  eventId: string
+  /** A Liaison call made for the event (conference "liaison_call"). */
+  liaisonCall?: { callId: string; threadId: string; link: string; outsideAttendees: string[] }
+}> {
   return invokeTool(api, "create_event", input)
 }
 

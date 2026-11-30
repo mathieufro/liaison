@@ -33,12 +33,19 @@
       "subject": "Your turn to {{verb}} \"{{title}}\"",
       "body": "Open Liaison, find \"{{title}}\" on your Home and choose Read and sign. This email has no link on purpose: you {{verb}} it in your own signed-in session.",
       "footer": "No link for this is sent by email. When you choose Read and sign, a code to confirm it is sent to this address."
+    },
+    "join": {
+      "subject": "{{sender}} at {{org}} invites you to a call",
+      "body": "{{sender}} at {{org}} invites you to a call. Open it with the button below: you need no account, only this email address.",
+      "safety": "Before you join, we email you a code. Nobody from {{org}} will ask you for this code.",
+      "cta": "Join the call"
     }
   },
   "verb": {
     "sign": "sign",
     "accept": "accept",
-    "approve": "approve"
+    "approve": "approve",
+    "join": "join the call"
   },
   "decision": {
     "signed": "signed",

@@ -48,6 +48,7 @@ import {
   callParticipants,
   callSummaries,
   calls,
+  clientActions,
   resourceGrants,
   threadParticipants,
   threadReferences,
@@ -57,6 +58,7 @@ import { schemaRef } from "~/db/schema-ref"
 import { rootLogger } from "~/lib/logger"
 import { isAppActiveForOrgAsync } from "~/modules/apps/org-apps"
 import { callObjectPrefix } from "~/modules/calls/chunks"
+import { guestSpeakerName } from "~/modules/calls/guest-target"
 import { type CardTranscript, lockCall, refreshCallCard } from "~/modules/calls/service"
 import {
   type CallSummaryResult,
@@ -241,9 +243,13 @@ async function readCallState(orgId: string, callId: string) {
         joinedAt: callParticipants.joinedAt,
         finalSeq: callParticipants.finalSeq,
         name: users.name,
+        guestName: drizzleSql<
+          string | null
+        >`coalesce(${clientActions.typedName}, ${clientActions.invitedName})`,
       })
       .from(callParticipants)
       .leftJoin(users, eq(users.id, callParticipants.userId))
+      .leftJoin(clientActions, eq(clientActions.id, callParticipants.clientActionId))
       .where(eq(callParticipants.callId, callId))
     const chunks: TranscriptChunk[] = await tx
       .select({
@@ -482,7 +488,7 @@ export async function finaliseCall(
       p.identity,
       p.userId
         ? { name: p.name || "Member", guest: false }
-        : { name: serverT("en", "calls.guestSpeaker"), guest: true },
+        : { name: guestSpeakerName(p.guestName), guest: true },
     ]),
   )
   const startMs = (call.startedAt ?? call.createdAt).getTime()

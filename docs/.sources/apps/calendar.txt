@@ -123,3 +123,4 @@ Approval card names the event, its time and its calendar, and who is emailed -> 
 A write after reading only the calendar runs without approval when nobody is emailed; other data read parks it -> apps/api/src/modules/agent/scopes/scope-taint.ts (rule 6l, returnsToOwnApp) ; apps/api/src/apps/calendar/app.manifest.json (taintReturnsToOwnApp)
 An unknown guest parks the write (Google shows them the event) -> apps/api/src/modules/agent/scopes/known-guests.ts
 The result says whether guests were emailed and whether the calendar reaches Google -> apps/api/src/apps/calendar/handlers.ts (writeOutcome) ; apps/api/src/apps/calendar/sync.ts (calendarReachesGoogle)
+Add a Liaison call on a new event, shown when calls are available; create_event conference liaison_call -> apps/web/src/modules/calendar/CalendarEventTab.tsx:741 ; packages/shared/src/i18n/locales/en/calendar.json:163 ; apps/api/src/apps/calendar/app.manifest.json:573

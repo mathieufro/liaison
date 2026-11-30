@@ -41,6 +41,7 @@ import {
   typedMessage,
 } from "./owed-mail"
 import {
+  afterTargetLinkRevoked,
   type ClientActionKind,
   type ClientActionView,
   declaredTarget,
@@ -556,6 +557,25 @@ async function insertClientAction(
     `),
   )
   const signerUserId = staff?.id ?? null
+  // A call link is for a person outside the org: a member is rung into the call instead.
+  if (input.kind === "join" && signerUserId) {
+    throw new ClientActionError(
+      "MEMBER_NOT_GUEST",
+      `${invitee.email} is a member of this organization: ring them into the call instead of sending a guest link`,
+      409,
+    )
+  }
+  if (input.kind === "join" && input.targetApp === "kernel" && input.targetType === "call") {
+    // A join link must still work on the meeting's day (m3), whoever chose its lifetime.
+    const { joinLinkExpiryProblem } = await import("~/modules/calls/guest-target")
+    const problem = await joinLinkExpiryProblem(
+      tx,
+      input.orgId,
+      input.targetId,
+      input.expiresInDays,
+    )
+    if (problem) throw new ClientActionError("LINK_ENDS_BEFORE_MEETING", problem, 422)
+  }
   const [row] = extractRows<{ id: string; expires_at: Date }>(
     await tx.execute(sql`
       INSERT INTO ${K()}.client_actions (
@@ -1253,14 +1273,19 @@ export async function revokeClientAction(input: {
   byUserId: string | null
   byAgent?: boolean
 }): Promise<RevokeResult> {
-  return withPrivilegedDb(input.orgId, "client-action-revoke", async (tx) => {
-    const rows = extractRows<{ id: string }>(
+  const out = await withPrivilegedDb(input.orgId, "client-action-revoke", async (tx) => {
+    const rows = extractRows<{
+      id: string
+      target_app: string
+      target_type: string
+      target_id: string
+    }>(
       await tx.execute(sql`
         UPDATE ${K()}.client_actions
            SET revoked_at = now(), revoked_by = ${input.byUserId}, revoke_reason = ${input.reason}
          WHERE id = ${input.id} AND org_id = ${input.orgId}
            AND decided_at IS NULL AND revoked_at IS NULL
-         RETURNING id
+         RETURNING id, target_app, target_type, target_id
       `),
     )
     if (rows.length === 0) {
@@ -1269,7 +1294,11 @@ export async function revokeClientAction(input: {
           sql`SELECT id FROM ${K()}.client_actions WHERE id = ${input.id} AND org_id = ${input.orgId}`,
         ),
       )
-      return { id: input.id, revoked: false, state: found ? "already_closed" : "not_found" }
+      return {
+        id: input.id,
+        revoked: false,
+        state: found ? ("already_closed" as const) : ("not_found" as const),
+      }
     }
     await writeClientActionEvent(tx, {
       orgId: input.orgId,
@@ -1279,8 +1308,29 @@ export async function revokeClientAction(input: {
       actorUserId: input.byUserId,
       meta: { reason: input.reason },
     })
-    return { id: input.id, revoked: true, state: "revoked" }
+    return { id: input.id, revoked: true, state: "revoked" as const, target: rows[0] }
   })
+  if (out.revoked && "target" in out && out.target) {
+    // A kernel target's own step once the withdrawal committed: a call guest leaves the room
+    // now (D19, S26), whichever path withdrew the link.
+    try {
+      await afterTargetLinkRevoked({
+        orgId: input.orgId,
+        targetApp: out.target.target_app,
+        targetType: out.target.target_type,
+        targetId: out.target.target_id,
+        clientActionId: input.id,
+      })
+    } catch (err) {
+      // The link is withdrawn either way (its next use refuses); the room's own re-check at
+      // the next join keeps the person out.
+      log.error(
+        { err, orgId: input.orgId, actionId: input.id },
+        "withdrawn link: target step failed",
+      )
+    }
+  }
+  return { id: out.id, revoked: out.revoked, state: out.state }
 }
 
 export interface OpenTurnResult {

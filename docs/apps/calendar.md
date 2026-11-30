@@ -56,7 +56,7 @@ Press **?** to see them. **t** goes to today, **j** and **k** to the next and pr
 ## Create or edit an event
 
 1. Click an empty slot in the **Day** or **Week** view (or a day in **Month**). A small card opens at that spot with the time already chosen.
-2. Type a title and press Enter. Pick another **Calendar** or tick **Add a Google Meet video call** first if you need to.
+2. Type a title and press Enter. Pick another **Calendar** or tick **Add a Google Meet video call** first if you need to. On a new event, **Add a Liaison call** makes a Liaison call for the meeting instead ([Schedule a call](chat-calls.md#schedule-a-call)); it shows when your organization can call.
 3. For everything else, click **More options**: the event opens in its own tab with **Title**, **Start** and **End** (or **All day**), **Calendar**, **Recurrence** (**Does not repeat**, **Daily**, **Weekly**, **Monthly**, **Yearly**, then **Every** so many days or weeks, the weekdays, and **Ends** **Never**, **On** a date or **After (times)**), **Location**, **Description** and **Attendees**.
 4. Click an existing event to open it in its tab. **Save**, **Cancel** and **Delete** sit at the top. **Delete** asks first, and **Undo** in the note that follows puts the event back.
 
@@ -141,7 +141,7 @@ Ask "Open the quarter review" and the agent opens the calendar on that event's d
 | `list_events` | List events in a time window. A recurring series comes once, with each of its occurrences in the window | `calendar:events:read` |
 | `search_events` | Search events by title, description and location | `calendar:events:read` |
 | `find_free_slots` | Find free times of a given length for you and your guests, inside working hours | `calendar:events:read` |
-| `create_event` | Create an event, optionally with a Google Meet link | `calendar:events:write` |
+| `create_event` | Create an event, optionally with a Google Meet link or a Liaison call | `calendar:events:write` |
 | `update_event` | Change time, title, description, location, guests or the Meet link, for one occurrence, this and the following occurrences, or the series | `calendar:events:write` |
 | `delete_event` | Delete an event, one occurrence, this and the following occurrences, or the series. Waits for your approval | `calendar:events:write` |
 | `respond_to_invitation` | Answer an invitation you received: yes, no or maybe | `calendar:events:write` |

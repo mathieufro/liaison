@@ -550,7 +550,7 @@
     },
     "calendar__create_event": {
       "desc": 677,
-      "schema": 194
+      "schema": 244
     },
     "calendar__delete_event": {
       "desc": 392,

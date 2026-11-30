@@ -31,13 +31,14 @@
 //
 // Call end never relies on webhooks alone: /leave, /end and the stale sweep
 // (reconcile.ts) end calls too.
-import { and, sql as drizzleSql, eq, isNotNull, isNull, lt } from "drizzle-orm"
+import { and, sql as drizzleSql, eq, isNotNull, isNull, lt, or } from "drizzle-orm"
 import type { PrivilegedDb } from "~/db"
 import { withPrivilegedDb, withSystemDb } from "~/db/privileged"
 import {
   callParticipants,
   calls,
   callWebhookEvents,
+  clientActions,
   threadParticipants,
   users,
 } from "~/db/schema/kernel"
@@ -125,14 +126,18 @@ async function isActiveThreadMember(
   return Boolean(row)
 }
 
-async function someoneIn(tx: PrivilegedDb, callId: string): Promise<boolean> {
+async function someoneIn(tx: PrivilegedDb, callId: string, byGuest = false): Promise<boolean> {
   const [row] = await tx
     .select({ id: callParticipants.id })
     .from(callParticipants)
     .where(
       and(
         eq(callParticipants.callId, callId),
-        isNotNull(callParticipants.joinedAt),
+        // A guest going out never ends a call a member was let into, connected or not yet
+        // (M2, as removal.ts markOutAndMaybeEnd); the idle sweep ends an empty one.
+        byGuest
+          ? or(isNotNull(callParticipants.joinedAt), isNotNull(callParticipants.userId))
+          : isNotNull(callParticipants.joinedAt),
         isNull(callParticipants.leftAt),
       ),
     )
@@ -262,7 +267,7 @@ export async function handleLiveKitEvent(
       .where(and(eq(callParticipants.callId, callId), eq(callParticipants.identity, identity)))
       .returning({ id: callParticipants.id })
     if (out.length === 0 || !live) return { duplicate: false as const, kick: null, ended: null }
-    if (await someoneIn(tx, callId)) {
+    if (await someoneIn(tx, callId, party?.kind === "guest")) {
       // Someone left and the call goes on: the card stops listing them.
       await refreshLiveCallCard(tx, call, party?.kind === "member" ? party.userId : null)
       return { duplicate: false as const, kick: null, ended: null }
@@ -290,17 +295,20 @@ export async function handleLiveKitEvent(
 
 /**
  * A guest stays only while the call holds their row (written by the guest
- * join, D22) and they are not denied (a withdrawn link, removal.ts).
+ * join, D22), their join link is not withdrawn (the database says so even when
+ * the denied list in Redis is gone) and they are not denied (removal.ts).
  */
 async function hasGuestRow(tx: PrivilegedDb, callId: string, identity: string): Promise<boolean> {
   const [row] = await tx
     .select({ id: callParticipants.id })
     .from(callParticipants)
+    .innerJoin(clientActions, eq(clientActions.id, callParticipants.clientActionId))
     .where(
       and(
         eq(callParticipants.callId, callId),
         eq(callParticipants.identity, identity),
         isNotNull(callParticipants.clientActionId),
+        isNull(clientActions.revokedAt),
       ),
     )
     .limit(1)

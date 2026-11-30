@@ -21,6 +21,8 @@ export interface EventFormValues {
   endDate: string
   calendarId: string
   meet: boolean
+  /** A new event with a Liaison call (a scheduled call in a conversation). */
+  liaisonCall: boolean
 }
 
 const pad = (n: number) => String(n).padStart(2, "0")
@@ -88,6 +90,7 @@ export function formFromEvent(
       endDate: endExclusive ? maxDate(startDate, addDays(endExclusive, -1)) : startDate,
       calendarId: event.calendarId,
       meet: Boolean(event.hangoutLink),
+      liaisonCall: false,
     }
   }
   const start = defaults.start ?? nextHalfHour()
@@ -105,6 +108,7 @@ export function formFromEvent(
     endDate: maxDate(startDate, lastDay),
     calendarId: fallbackCalendar,
     meet: false,
+    liaisonCall: false,
   }
 }
 
@@ -162,7 +166,11 @@ export function createPayload(
     ...timesPayload(form),
     ...(extra.recurrence ? { recurrence: extra.recurrence } : {}),
     ...(extra.attendees && extra.attendees.length > 0 ? { attendees: extra.attendees } : {}),
-    ...(form.meet ? { conference: "google_meet" as const } : {}),
+    ...(form.liaisonCall
+      ? { conference: "liaison_call" as const }
+      : form.meet
+        ? { conference: "google_meet" as const }
+        : {}),
   }
 }
 

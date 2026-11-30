@@ -1,0 +1,7 @@
+{
+  "privileged": {
+    "modules/calls/guest.ts": "Call guests (D22): the member side writes and lists one call's join links after memberCall checks the caller is an active member of its thread; the guest side (no member session) admits, joins, leaves and posts audio only for the org, call and link of the guest's HMAC-signed session, re-reading that link and call by id AND org on every use. The calls tables take privileged writes only (0365).",
+    "modules/calls/guest-target.ts": "The kernel/call client-action target: reads one call by id AND org for its link page (the org of the action found by its token hash) and for the sender's view (the action's own org, refused unless the sender is an active member of the call's thread).",
+    "modules/calls/schedule.ts": "Scheduled calls (D26): for the calendar bridge's organiser in the run's own org, finds the member attendees, loads the organiser's permissions to make the meeting's thread under their RLS, and writes the scheduled call and its card; moves, cancels and discards the calls of one calendar event in that org. The calls tables take privileged writes only (0365)."
+  }
+}

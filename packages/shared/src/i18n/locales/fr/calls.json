@@ -90,7 +90,9 @@
     "transcriptFailed": "Impossible de charger la transcription",
     "transcriptMembersOnly": "La transcription est visible par les personnes présentes à l'appel",
     "transcriptEmpty": "Cet appel n'a pas de transcription",
-    "transcriptGuest": "Invité"
+    "transcriptGuest": "Invité",
+    "guestBadge": "Invité",
+    "guestTileName": "{{name}} (invité)"
   },
   "settings": {
     "title": "Appels",
@@ -116,5 +118,47 @@
     "transcriptNoKnowledge": "Les transcriptions ont besoin de l'app Connaissances, qui est désactivée.",
     "loadFailed": "Impossible de charger les réglages des appels.",
     "saveFailed": "Impossible d'enregistrer la modification."
-  }
+  },
+  "guestLinkTitle": "Appel avec {{host}}",
+  "guestWhen": "Début",
+  "guestCallEnded": "Cet appel est terminé",
+  "cardScheduled": "{{caller}} a planifié un appel",
+  "scheduledThreadTitle": "Réunion",
+  "guest": {
+    "invitedBy": "{{name}} ({{org}}) vous invite à cet appel.",
+    "yourName": "Votre nom",
+    "micTest": "Tester le micro",
+    "micTestStop": "Arrêter le test",
+    "micLevel": "Niveau du micro",
+    "micBlocked": "Votre navigateur n’a pas autorisé le micro pour cette page. Autorisez-le dans la barre d’adresse, puis réessayez.",
+    "nameNeeded": "Indiquez d’abord votre nom : les autres le verront.",
+    "continue": "Continuer",
+    "codeExplained": "Nous envoyons un code à {{email}} avant que vous rejoigniez l’appel. Aucun compte n’est nécessaire.",
+    "codeSent": "Nous avons envoyé un code à {{email}}. Saisissez-le ici.",
+    "code": "Code",
+    "codeWrong": "Ce code n’a pas fonctionné. Vérifiez le dernier e-mail et réessayez.",
+    "codeFailed": "Le code n’a pas pu être envoyé. Réessayez dans une minute.",
+    "join": "Rejoindre l’appel",
+    "joinFailed": "Impossible de rejoindre l’appel. Réessayez.",
+    "waiting": "Vous êtes dans l’appel. En attente des autres…",
+    "left": "Vous avez quitté l’appel.",
+    "rejoin": "Revenir",
+    "withdrawn": "Cette invitation a été retirée.",
+    "invite": "Inviter une personne externe",
+    "invitePlaceholder": "Nom ou e-mail",
+    "inviteSend": "Inviter",
+    "inviteSent": "Invitation envoyée à {{email}}",
+    "inviteAlready": "{{email}} est déjà invité",
+    "withdraw": "Retirer",
+    "guestsTitle": "Invités",
+    "state": {
+      "invited": "Invité",
+      "admitted": "Code saisi",
+      "in_call": "Dans l’appel",
+      "left": "Parti",
+      "withdrawn": "Retiré"
+    },
+    "notStarted": "La réunion n’a pas encore commencé. Vous la rejoindrez dès qu’une personne de {{org}} l’ouvrira."
+  },
+  "guestSpeakerNamed": "{{name}} (invité)"
 }

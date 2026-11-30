@@ -276,11 +276,21 @@ clientActionPublicRoutes.post(
         copy_to: maskEmail(row.invited_email),
       })
     }
+    if (row.kind === "join") {
+      // A call guest's link (D22): once the call has ended its page says so, and admits no one.
+      const { joinLinkCallState } = await import("~/modules/calls/guest-target")
+      if ((await joinLinkCallState(row.org_id, row.target_id)) === "ended") {
+        return caJson(200, { ...deadFrameBody(row, "ended"), call_ended: true })
+      }
+    }
     if (env.LIAISON_DEMO_MODE) return caJson(503, { state: "down" })
     const view = await viewOf(row)
     if (view === "down") return caJson(503, { state: "down" })
     await recordHolderEvent(row, "link_loaded", ctx)
-    return caJson(200, openFrameBody(row, view))
+    return caJson(200, {
+      ...openFrameBody(row, view),
+      ...(row.kind === "join" ? { call_id: row.target_id } : {}),
+    })
   }),
 )
 
@@ -455,7 +465,10 @@ clientActionPublicRoutes.post(
     const { row } = ctx.match
     const dead = deadAnswer(ctx)
     if (dead) return dead.res
-    if (!row.document_shown_at) return caJson(409, { error: { code: "DOCUMENT_NOT_SHOWN" } })
+    // A call link shows no document: the code is the only step before joining.
+    if (!row.document_shown_at && row.kind !== "join") {
+      return caJson(409, { error: { code: "DOCUMENT_NOT_SHOWN" } })
+    }
     if (env.LIAISON_DEMO_MODE) return caJson(403, { error: { code: "NO_MAIL_ON_DEMO" } })
     const until = await pausedUntil(row.id)
     if (until) return caJson(423, { error: { code: "paused", retry_at: until.toISOString() } })
@@ -531,6 +544,7 @@ clientActionPublicRoutes.post(
       userAgent: ctx.userAgent,
     })
     if (!tried.ok) return caJson(tried.status, tried.body)
+    if (row.kind === "join") return admitCallGuest(row, name, ctx)
     const view = await viewOf(row)
     if (view === "down") return caJson(503, { state: "down" })
     const words = wordsFor(row, view.title, parsed.data.lang)
@@ -554,6 +568,47 @@ clientActionPublicRoutes.post(
     return caJson(200, { proof, words: words.words, words_key: words.words_key })
   }),
 )
+
+/**
+ * A call guest's good code (D22): the name they typed is kept, and their browser gets the
+ * room-bound session cookie for this link's call alone (calls/guest-session.ts). No proof and no
+ * decision: a join link admits until the call ends or the link is withdrawn.
+ */
+async function admitCallGuest(row: ActionRow, name: string, ctx: Ctx): Promise<Response> {
+  const { admitGuest } = await import("~/modules/calls/guest")
+  const admitted = await admitGuest(row)
+  if (!admitted.ok) return caJson(410, { ...deadFrameBody(row, "ended"), call_ended: true })
+  await inClientActionOrg(row, "client-action-guest-admitted", async (tx) => {
+    await tx.execute(sql`
+      UPDATE ${K()}.client_actions SET code_verified_at = now(), typed_name = ${name}
+       WHERE id = ${row.id} AND revoked_at IS NULL
+    `)
+    await writeClientActionEvent(tx, {
+      orgId: row.org_id,
+      actionId: row.id,
+      event: "code_ok",
+      actorKind: "holder",
+      ip: ctx.ip,
+      userAgent: ctx.userAgent,
+    })
+  })
+  const { GUEST_COOKIE, guestCookiePath, GUEST_SESSION_TTL_MS } = await import(
+    "~/modules/calls/guest-session"
+  )
+  const res = caJson(200, {
+    state: "admitted",
+    call_id: admitted.callId,
+    scheduled: admitted.scheduled,
+    name,
+  })
+  res.headers.append(
+    "set-cookie",
+    `${GUEST_COOKIE}=${admitted.session}; Path=${guestCookiePath(admitted.callId)}; Max-Age=${Math.floor(
+      GUEST_SESSION_TTL_MS / 1000,
+    )}; HttpOnly; Secure; SameSite=Strict`,
+  )
+  return res
+}
 
 const decideSchema = z.object({
   proof: z.string().max(128).optional(),

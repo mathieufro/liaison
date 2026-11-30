@@ -108,7 +108,6 @@ export const DOCS_MAP: { glob: string; pages: string[] }[] = [
   { glob: "apps/api/src/modules/threads/**", pages: ["apps/chat"] },
   { glob: "apps/api/src/modules/messages/**", pages: ["apps/chat"] },
   { glob: "apps/web/src/modules/threads/**", pages: ["apps/chat"] },
-  { glob: "apps/web/src/modules/calls/**", pages: ["apps/chat"] },
   { glob: "packages/shared/src/threads/**", pages: ["apps/chat"] },
   { glob: "apps/api/src/apps/knowledge/**", pages: ["apps/knowledge"] },
   { glob: "apps/web/src/modules/knowledge/**", pages: ["apps/knowledge"] },
@@ -190,6 +189,12 @@ export const DOCS_MAP: { glob: string; pages: string[] }[] = [
   { glob: "apps/web/src/modules/app-builder/**", pages: ["agents/build-an-app"] },
   { glob: "apps/api/src/modules/agent/prompts/kernel/build-app.md", pages: ["agents/build-an-app", "developers/org-app-with-an-assistant"] },
   { glob: "apps/api/src/modules/data-store/**", pages: ["agents/tools", "app-sandbox"] },
+  // The calendar's host bridge: its create_event writes the event and, with a Liaison call, the
+  // scheduled call (Calendar page, the meetings part of the calls page).
+  {
+    glob: "apps/api/src/modules/apps/sandbox/bridge/calendar.ts",
+    pages: ["apps/calendar", "apps/chat-calls", "app-sandbox"],
+  },
   { glob: "apps/api/src/modules/dashboards/**", pages: ["agents/tools", "agents/dashboards"] },
   // Dashboard tables: the rows, their sharing, history, tools, routines trigger and link picking.
   {
@@ -294,6 +299,10 @@ export const DOCS_EXEMPT: { glob: string; reason: string }[] = [
   { glob: "**/*.test.ts", reason: "tests" },
   { glob: "**/*.test.tsx", reason: "tests" },
   { glob: "**/__fixtures__/**", reason: "test fixtures" },
+  {
+    glob: "apps/api/src/modules/agent/tools/tool-bench/*.json",
+    reason: "the tool-finding bench's corpus and baseline: test data, never shown to users",
+  },
   { glob: "apps/api/scripts/dictation-bakeoff.ts", reason: "developer bake-off script for transcription models, never run by users" },
   {
     glob: "apps/native/**",

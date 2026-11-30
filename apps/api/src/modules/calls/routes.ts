@@ -17,6 +17,9 @@
 //   GET   /api/calls/:id/transcript                         the transcript's lines (call members, D38)
 //   POST  /api/calls/:id/followups/:n/apply {projectId?}    make a follow-up real (call members, D25)
 //   POST  /api/calls/:id/summary/share                      post the summary as my message
+//   POST  /api/calls/:id/guests          {query, name?}     invite a guest by email or contact name (D22)
+//   GET   /api/calls/:id/guests                             the call's guest links and where each stands
+//   DELETE /api/calls/:id/guests/:linkId                    withdraw: link dead, guest out of the room (S26)
 //   POST  /api/call-beacon/leave         {leaveToken, finalSeq?}  sendBeacon at page close, no bearer
 //   GET   /api/settings/calls                               capability, reasons, settings
 //   PATCH /api/settings/calls            {enabled?, transcriptionDefault?}  (kernel:org:admin)
@@ -36,6 +39,7 @@ import {
   readCallTranscript,
   sharedSummaryText,
 } from "~/modules/calls/content"
+import { inviteGuest, listGuests, withdrawGuest } from "~/modules/calls/guest"
 import {
   callBeaconSchema,
   callJoinSchema,
@@ -63,6 +67,10 @@ import { memberIdentity, verifyLeaveToken } from "~/modules/calls/tokens"
 import { sendMessage } from "~/modules/threads/message"
 
 const uuid = z.string().uuid()
+const guestInviteSchema = z.object({
+  query: z.string().trim().min(1).max(320),
+  name: z.string().trim().min(1).max(200).optional(),
+})
 const followupIndex = z.coerce.number().int().min(0).max(19)
 
 const actor = (c: { get: (k: "orgId" | "userId") => string }, callId: string) => ({
@@ -202,6 +210,31 @@ export const callRoutes = new Hono<AppEnv>()
       return success(c, result, undefined, result.kind === "task" && result.created ? 201 : 200)
     },
   )
+  .post(
+    "/:id/guests",
+    requireScope("kernel:threads:write"),
+    zValidator("json", guestInviteSchema),
+    async (c) => {
+      const body = c.req.valid("json")
+      const made = await inviteGuest({
+        ...actor(c, callIdOf(c.req.param("id"))),
+        query: body.query,
+        name: body.name ?? null,
+      })
+      return success(c, made, undefined, made.deduped ? 200 : 201)
+    },
+  )
+  .get("/:id/guests", requireScope("kernel:threads:read"), async (c) =>
+    success(c, await listGuests(actor(c, callIdOf(c.req.param("id"))))),
+  )
+  .delete("/:id/guests/:linkId", requireScope("kernel:threads:write"), async (c) => {
+    const linkId = uuid.safeParse(c.req.param("linkId"))
+    if (!linkId.success) throw new CallError(404, "guest_not_found", "No such guest in this call")
+    return success(
+      c,
+      await withdrawGuest({ ...actor(c, callIdOf(c.req.param("id"))), actionId: linkId.data }),
+    )
+  })
   .post("/:id/summary/share", requireScope("kernel:threads:write"), async (c) => {
     const view = await readCallSummary(actor(c, callIdOf(c.req.param("id"))), (fn) =>
       withRequestRls(c, fn),

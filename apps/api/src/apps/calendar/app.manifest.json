@@ -16,6 +16,13 @@
           "create_event",
           "update_event"
         ],
+        "text": "LIAISON CALLS: when the user asks for a meeting or call in Liaison (\"create a meeting at <time> with <people> and send them invites\"), call create_event with conference: \"liaison_call\" and every guest in attendees. The result's liaisonCall names the call, its conversation and outsideAttendees: the people outside the organisation get a join link only through kernel client_action_create with kind \"join\", target_app \"kernel\", target_type \"call\", target_id the liaisonCall.callId and their contact_id (one call per person, each approved by a person before it is mailed; never paste the conversation link to them, it opens only for members). The link must last until the meeting day: pick expires_in_days 7, 14 or 30 to cover it (the tool refuses a shorter one and says which; no link reaches a meeting more than 29 days away). Members join from the event or the conversation; the first member to join starts the call, and a guest who comes earlier waits for it."
+      },
+      {
+        "tools": [
+          "create_event",
+          "update_event"
+        ],
         "text": "VIDEO MEETINGS: when the user asks for a Google Meet, a video call, a visio or an online meeting, call create_event with conference: \"google_meet\" — Google then creates a real Meet link. Never put a conferencing product name (\"Google Meet\", \"Meet\", \"Hangouts\") in location: location is for a physical place or a link the user gave you. After creating, give the user the meetLink from the result (if it is not there yet, say the link is being created and read it from list_events hangoutLink shortly after). Only Google accounts are connected, so the only video link these tools can create is Google Meet: for Microsoft Teams or Zoom, say plainly that Calendar cannot create that link and offer a Google Meet, or put a link the user provides in the description."
       },
       {
@@ -42,7 +49,7 @@
       }
     ]
   },
-  "version": "1.12.1",
+  "version": "1.13.0",
   "description": "Calendar app: month/week UI backed by a bidirectional Google Calendar connector for org-wide and personal calendars.",
   "license": "FSL-1.1-ALv2",
   "listing": {
@@ -563,8 +570,8 @@
           },
           "conference": {
             "type": "string",
-            "enum": ["google_meet", "none"],
-            "description": "\"google_meet\" creates a Google Meet video link on the event (returned as meetLink). Omit or \"none\" for no video call."
+            "enum": ["google_meet", "liaison_call", "none"],
+            "description": "\"liaison_call\" makes a Liaison call for the meeting (a scheduled call in a conversation with the Liaison attendees; returned as liaisonCall with its link and the outside attendees). \"google_meet\" creates a Google Meet video link on the event (returned as meetLink). Omit or \"none\" for no video call."
           },
           "location": {
             "type": "string"

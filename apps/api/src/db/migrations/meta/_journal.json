@@ -2577,6 +2577,13 @@
       "when": 1900003450009,
       "tag": "0366_system_users",
       "breakpoints": true
+    },
+    {
+      "idx": 368,
+      "version": "7",
+      "when": 1900003450010,
+      "tag": "0367_client_action_join",
+      "breakpoints": true
     }
   ]
 }

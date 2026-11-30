@@ -57,7 +57,7 @@ fun clockOffset(sentAtMs: Long, receivedAtMs: Long, serverNowMs: Long): Long {
     return (serverNowMs + rtt / 2.0 - receivedAtMs).roundToLong()
 }
 
-/** The dictation speech gate (assist/dictation-speech.ts). */
+/** The dictation speech gate (apps/web/src/lib/audio/speech-gate.ts). */
 object SpeechGate {
     fun ambientOf(levels: List<Double>): Double? {
         if (levels.isEmpty()) return null

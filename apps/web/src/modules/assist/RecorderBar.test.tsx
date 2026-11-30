@@ -4,6 +4,7 @@ import { createSignal, type JSX, Show } from "solid-js"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { ApiClient } from "~/lib/api-client"
 import { ApiError } from "~/lib/api-error"
+import { SEGMENT_MS } from "~/lib/audio/segment-recorder"
 import { RichEditor, type RichEditorHandle } from "~/modules/editor/RichEditor"
 import { editorOf } from "~/modules/editor/test-helpers"
 import { I18nProvider } from "~/modules/i18n/i18n-context"
@@ -17,7 +18,6 @@ import {
   setGlobal,
 } from "./dictation-fakes"
 import type { DictationTarget } from "./dictation-insert"
-import { SEGMENT_MS } from "./dictation-recorder"
 import { DictationMic, RecorderFold, RecorderRow, TIMER_WARN_MS, waveformBars } from "./RecorderBar"
 import { useDictation } from "./useDictation"
 

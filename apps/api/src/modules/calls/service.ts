@@ -184,6 +184,18 @@ export async function isIdentityDenied(callId: string, identity: string): Promis
   }
 }
 
+/** Whether any identity of this person (`<userId>:<device>`) is on the call's denied list. */
+export async function isUserDeniedFromCall(callId: string, userId: string): Promise<boolean> {
+  try {
+    const denied = await redis.smembers(deniedKey(callId))
+    return denied.some((identity) => identity.startsWith(`${userId}:`))
+  } catch (err) {
+    // Fails closed, as isIdentityDenied.
+    log.error({ err, callId }, "denied list unreadable; refused")
+    return true
+  }
+}
+
 // ---------------------------------------------------------------------------
 // The ring throttle (SK9): Ring… sends sockets frames and a VoIP or FCM push
 // each time, and iOS throttles an app whose VoIP pushes are reported but never
@@ -304,7 +316,7 @@ interface ThreadFacts {
   humans: ThreadHuman[]
 }
 
-async function loadThread(tx: PrivilegedDb, orgId: string, threadId: string) {
+export async function loadThread(tx: PrivilegedDb, orgId: string, threadId: string) {
   const [thread] = await tx
     .select({ id: threads.id, type: threads.type, hidden: threads.hiddenFromList })
     .from(threads)
@@ -335,7 +347,7 @@ async function loadThread(tx: PrivilegedDb, orgId: string, threadId: string) {
 }
 
 /** The caller is an active human member of the thread, else 404 / 403. */
-function memberOf(thread: ThreadFacts | null, userId: string): ThreadHuman {
+export function memberOf(thread: ThreadFacts | null, userId: string): ThreadHuman {
   if (!thread) throw new CallError(404, "thread_not_found", "Conversation not found")
   const me = thread.humans.find((h) => h.userId === userId)
   if (!me?.active) {
@@ -356,7 +368,7 @@ function othersToCall(thread: ThreadFacts, userId: string): ThreadHuman[] {
   return others
 }
 
-async function assertAvailable(deps: CallsDeps, orgId: string): Promise<CallsCapability> {
+export async function assertAvailable(deps: CallsDeps, orgId: string): Promise<CallsCapability> {
   const cap = await deps.capability(orgId)
   if (!cap.available) {
     throw new CallError(503, "calls_unavailable", `Calls are unavailable (${cap.reason})`)
@@ -378,7 +390,7 @@ export async function lockCall(
   return row ?? null
 }
 
-function isLive(call: Call): boolean {
+export function isLive(call: Call): boolean {
   return call.status === "ringing" || call.status === "active"
 }
 
@@ -447,7 +459,7 @@ export type CardTranscript =
       transcriptOffReason: "transcription_off" | "knowledge_app_off" | "nothing_transcribed"
     }
 
-async function cardMetadata(
+export async function cardMetadata(
   tx: PrivilegedDb,
   call: Call,
   extra: Partial<CardTranscript> & { hasSummary?: boolean } = {},
@@ -472,6 +484,7 @@ async function cardMetadata(
     status: call.status,
     startedBy: call.startedBy,
     startedAt: call.startedAt?.toISOString() ?? null,
+    scheduledAt: call.scheduledAt?.toISOString() ?? null,
     endedAt: call.endedAt?.toISOString() ?? null,
     durationSec,
     participantIds: ids(joined),
@@ -486,7 +499,7 @@ async function cardMetadata(
   }
 }
 
-async function refreshCard(
+export async function refreshCard(
   tx: PrivilegedDb,
   call: Call,
   actorUserId: string | null,
@@ -494,7 +507,8 @@ async function refreshCard(
 ) {
   const messageId = await findCard(tx, call)
   if (!messageId) return
-  const ended = !isLive(call)
+  const scheduled = call.status === "scheduled"
+  const ended = !isLive(call) && !scheduled
   await updateThreadSystemMessage(tx, {
     orgId: call.orgId,
     threadId: call.threadId,
@@ -504,6 +518,15 @@ async function refreshCard(
     ...(ended
       ? {
           content: serverT("en", call.status === "failed" ? "calls.cardFailed" : "calls.cardEnded"),
+        }
+      : {}),
+    // A scheduled call's card says when it is (a moved event moves it, m2).
+    ...(scheduled && call.scheduledAt
+      ? {
+          content: serverT("en", "calls.cardScheduled", {
+            caller: await userName(tx, call.startedBy),
+            when: call.scheduledAt.toISOString(),
+          }),
         }
       : {}),
   })
@@ -570,7 +593,7 @@ function eventData(call: Call, extra: Record<string, unknown> = {}) {
   }
 }
 
-async function queueCallUpdated(
+export async function queueCallUpdated(
   tx: PrivilegedDb,
   call: Call,
   actorUserId: string | null,
@@ -893,6 +916,83 @@ async function joinLiveCallOfThread(input: StartInput, deps: CallsDeps): Promise
 // ---------------------------------------------------------------------------
 // Join, decline, ring, ring state.
 // ---------------------------------------------------------------------------
+// Scheduled calls (D26): the first join makes the call active.
+// ---------------------------------------------------------------------------
+
+/**
+ * The media room of a scheduled call that just became active: created on its first join, as a
+ * start creates it (`auto_create` is off). LiveKit's CreateRoom of an existing room is a no-op.
+ */
+export async function openRoomOfActivatedCall(deps: CallsDeps, call: Call): Promise<void> {
+  try {
+    const api = deps.liveKit()
+    if (!api) throw new Error("media server not configured")
+    await api.createRoom({
+      name: call.id,
+      maxParticipants: CALL_ROOM_MAX_PARTICIPANTS,
+      emptyTimeoutSec: CALL_ROOM_EMPTY_TIMEOUT_SEC,
+    })
+  } catch (err) {
+    log.error(
+      { err, callId: call.id, orgId: call.orgId },
+      "media room of a scheduled call not created",
+    )
+    throw new CallError(503, "media_server_error", "The call could not be started")
+  }
+}
+
+/**
+ * A locked scheduled call becomes active (started now, by the member who joined or by no one
+ * for a guest). The thread may hold another live call already: then 409, nothing moves.
+ */
+export async function activateScheduled(
+  tx: PrivilegedDb,
+  call: Call,
+  byUserId: string | null,
+): Promise<Call> {
+  if (call.status !== "scheduled") return call
+  const [busy] = await tx
+    .select({ id: calls.id })
+    .from(calls)
+    .where(
+      and(
+        eq(calls.threadId, call.threadId),
+        eq(calls.orgId, call.orgId),
+        drizzleSql`${calls.status} IN ('ringing', 'active')`,
+      ),
+    )
+    .limit(1)
+  if (busy) {
+    throw new CallError(409, "call_busy", "Another call is going on in this conversation")
+  }
+  let active: Call | undefined
+  try {
+    ;[active] = await tx
+      .update(calls)
+      .set({
+        status: "active",
+        startedAt: drizzleSql`now()`,
+        ...(byUserId
+          ? { startedBy: drizzleSql`COALESCE(${calls.startedBy}, ${byUserId}::uuid)` }
+          : {}),
+      })
+      .where(and(eq(calls.id, call.id), eq(calls.status, "scheduled"), isNull(calls.endedAt)))
+      .returning()
+  } catch (err) {
+    // Two scheduled calls of one thread started at once (m8): the second one's start hits the
+    // one-live-call index. Mapped and rethrown, so no caller keeps using the transaction.
+    const code =
+      (err as { code?: string }).code ?? (err as { cause?: { code?: string } }).cause?.code
+    if (code === "23505") {
+      throw new CallError(409, "call_busy", "Another call is going on in this conversation")
+    }
+    throw err
+  }
+  if (!active) return call
+  await refreshCard(tx, active, byUserId)
+  log.info({ orgId: call.orgId, callId: call.id }, "scheduled call started by its first join")
+  return active
+}
 
 export interface CallActor {
   orgId: string
@@ -910,9 +1010,11 @@ export async function joinCall(
     throw new CallError(403, "removed_from_call", "You were removed from this call")
   }
   const outcome = await withPrivilegedDb(input.orgId, "calls:join", async (tx) => {
-    const call = await lockCall(tx, input.orgId, input.callId)
-    if (!call) throw new CallError(404, "call_not_found", "Call not found")
-    const me = memberOf(await loadThread(tx, input.orgId, call.threadId), input.userId)
+    const locked = await lockCall(tx, input.orgId, input.callId)
+    if (!locked) throw new CallError(404, "call_not_found", "Call not found")
+    const me = memberOf(await loadThread(tx, input.orgId, locked.threadId), input.userId)
+    // D26: the first join of a scheduled call starts it.
+    const call = await activateScheduled(tx, locked, input.userId)
     if (!isLive(call)) throw new CallError(409, "call_ended", "This call has ended")
     await upsertParticipant(tx, call, input.userId, input.deviceId)
     const answered = await tx
@@ -945,8 +1047,14 @@ export async function joinCall(
       joinedAtMs: deps.now(),
       ...(answered.length > 0 ? { answeredBy: input.userId } : {}),
     })
-    return { call: current, me, answered: answered.length > 0 }
+    return {
+      call: current,
+      me,
+      answered: answered.length > 0,
+      activated: locked.status === "scheduled" && current.status === "active",
+    }
   })
+  if (outcome.activated) await openRoomOfActivatedCall(deps, outcome.call)
   if (outcome.answered) {
     // Answered here: every other device of this person stops ringing (S2).
     await sendRingCancelFrames(deps.frames, {

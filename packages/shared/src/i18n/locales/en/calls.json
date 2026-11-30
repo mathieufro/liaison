@@ -90,7 +90,9 @@
     "transcriptFailed": "The transcript could not be loaded",
     "transcriptMembersOnly": "The transcript is visible to the people in the call",
     "transcriptEmpty": "This call has no transcript",
-    "transcriptGuest": "Guest"
+    "transcriptGuest": "Guest",
+    "guestBadge": "Guest",
+    "guestTileName": "{{name}} (guest)"
   },
   "settings": {
     "title": "Calls",
@@ -116,5 +118,47 @@
     "transcriptNoKnowledge": "Transcripts need the Knowledge app, which is off.",
     "loadFailed": "The call settings could not be loaded.",
     "saveFailed": "The change could not be saved."
-  }
+  },
+  "guestLinkTitle": "Call with {{host}}",
+  "guestWhen": "Starts",
+  "guestCallEnded": "This call has ended",
+  "cardScheduled": "{{caller}} scheduled a call",
+  "scheduledThreadTitle": "Meeting",
+  "guest": {
+    "invitedBy": "{{name}} at {{org}} invites you to this call.",
+    "yourName": "Your name",
+    "micTest": "Test your microphone",
+    "micTestStop": "Stop the test",
+    "micLevel": "Microphone level",
+    "micBlocked": "Your browser did not let this page use the microphone. Allow it in the address bar, then try again.",
+    "nameNeeded": "Type your name first: the others see it.",
+    "continue": "Continue",
+    "codeExplained": "We email a code to {{email}} before you join. You need no account.",
+    "codeSent": "We sent a code to {{email}}. Type it here.",
+    "code": "Code",
+    "codeWrong": "That code did not work. Check the latest email and try again.",
+    "codeFailed": "The code could not be sent. Try again in a minute.",
+    "join": "Join the call",
+    "joinFailed": "The call could not be joined. Try again.",
+    "waiting": "You are in the call. Waiting for the others…",
+    "left": "You left the call.",
+    "rejoin": "Rejoin",
+    "withdrawn": "This invitation was withdrawn.",
+    "invite": "Invite a guest",
+    "invitePlaceholder": "Name or email",
+    "inviteSend": "Invite",
+    "inviteSent": "Invitation sent to {{email}}",
+    "inviteAlready": "{{email}} is already invited",
+    "withdraw": "Withdraw",
+    "guestsTitle": "Guests",
+    "state": {
+      "invited": "Invited",
+      "admitted": "Code entered",
+      "in_call": "In the call",
+      "left": "Left",
+      "withdrawn": "Withdrawn"
+    },
+    "notStarted": "The meeting has not started yet. You will join as soon as someone from {{org}} opens it."
+  },
+  "guestSpeakerNamed": "{{name}} (guest)"
 }

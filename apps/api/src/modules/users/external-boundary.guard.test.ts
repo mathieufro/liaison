@@ -243,9 +243,17 @@ const TREATED: Record<string, [Treatment, string]> = {
     "stored-ids",
     "the caller's own participant row, and the names of the people a call's participant rows name",
   ],
+  "modules/calls/guest-target.ts": [
+    "one-row",
+    "the inviting member's name for a guest's call page, by the action row's acting user id",
+  ],
   "modules/calls/finalise.ts": [
     "stored-ids",
     "the names and status of the people who joined the call, from its participant rows",
+  ],
+  "modules/calls/schedule.ts": [
+    "member-filter",
+    "a scheduled call's attendees who are active members of the org, by their email: members only",
   ],
   "modules/calls/service.ts": [
     "member-filter",

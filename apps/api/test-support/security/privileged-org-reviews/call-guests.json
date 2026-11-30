@@ -1,0 +1,9 @@
+{
+  "trustedSources": {
+    "requireCallGuestSession": "a call guest's session cookie (calls/guest-routes.ts): its claims are accepted only when the HMAC (a key HKDF-derived from JWT_SECRET) and the expiry verify, and only for the call in the URL (another call is a 403); it is minted only by admitGuest after the emailed code, for the org, call and link of the client action row found by the posted token's hash; every guest write re-reads that link and call by id AND that org (guest.ts heldSession)"
+  },
+  "reviewedOutsideRoutes": {
+    "apps/api/src/modules/calls/guest.ts#admitGuest": "its one caller, the public verify route (client-actions/public-routes.ts admitCallGuest), passes ctx.match.row after a good emailed code: the client action row enterClientAction found by the SHA-256 of the posted token; it reads only that row's call (row.target_id) by id AND row.org_id",
+    "apps/api/src/modules/calls/guest-target.ts#joinLinkCallState": "its one caller, the public open route (client-actions/public-routes.ts), passes row.org_id and row.target_id of the join link enterClientAction found by the SHA-256 of the posted token; it reads that one call by id AND org and returns only scheduled, live or ended"
+  }
+}

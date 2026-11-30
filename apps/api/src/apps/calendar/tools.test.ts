@@ -12,6 +12,7 @@ import {
   listEventsForCaller,
   resolveConferenceIntent,
   searchEventsForCaller,
+  wantsLiaisonCall,
 } from "~/apps/calendar/tools"
 import { withSystemDb } from "~/db/privileged"
 import { withRlsContext } from "~/db/rls"
@@ -501,6 +502,18 @@ describe("calendar agent tools", () => {
       resolveConferenceIntent({ location: "https://meet.google.com/abc-defg-hij" }, "create"),
     ).toEqual({ conference: undefined, location: "https://meet.google.com/abc-defg-hij" })
     expect(() => resolveConferenceIntent({ conference: "zoom" }, "create")).toThrow(/google_meet/)
+  })
+
+  it("conference liaison_call: a Liaison call at creation, never a Meet, refused on update (D26)", () => {
+    expect(resolveConferenceIntent({ conference: "liaison_call" }, "create")).toEqual({
+      conference: undefined,
+      location: undefined,
+    })
+    expect(wantsLiaisonCall({ conference: "liaison_call" }, "create")).toBe(true)
+    expect(wantsLiaisonCall({ conference: "google_meet" }, "create")).toBe(false)
+    expect(wantsLiaisonCall({}, "create")).toBe(false)
+    expect(() => wantsLiaisonCall({ conference: "liaison_call" }, "update")).toThrow(/create_event/)
+    expect(() => resolveConferenceIntent({ conference: "zoom" }, "create")).toThrow(/liaison_call/)
   })
 
   it("resolves the Google 'primary' alias to the account's primary calendar (no 22P02 uuid crash)", async () => {

@@ -5,7 +5,9 @@
 // delete asks first and offers Undo. An event of a recurring meeting asks which occurrences a
 // save or a delete applies to (this one, this and the following ones, all of them). Guests are
 // emailed only when "Send invitations" is ticked; the account's own invitation is answered here.
+
 import { type Component, createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js"
+import { callsCapability } from "~/modules/calls/store"
 import { useI18n } from "~/modules/i18n/i18n-context"
 import { useApi } from "~/modules/shell/ApiContext"
 import { useTabIsActive } from "~/modules/shell/TabVisibilityContext"
@@ -725,10 +727,27 @@ export const CalendarEventTab: Component<{ entityId?: string }> = (props) => {
             </div>
           </Show>
 
+          <Show when={isNew() && callsCapability()?.available}>
+            <label class="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={form().liaisonCall}
+                onChange={(e) =>
+                  update({
+                    liaisonCall: e.currentTarget.checked,
+                    ...(e.currentTarget.checked ? { meet: false } : {}),
+                  })
+                }
+                data-testid="event-liaison-call-toggle"
+              />
+              {i18n.t("calendar.addLiaisonCall")}
+            </label>
+          </Show>
           <label class="flex items-center gap-2 text-sm">
             <input
               type="checkbox"
               checked={form().meet}
+              disabled={form().liaisonCall}
               onChange={(e) => update({ meet: e.currentTarget.checked })}
               data-testid="event-meet-toggle"
             />

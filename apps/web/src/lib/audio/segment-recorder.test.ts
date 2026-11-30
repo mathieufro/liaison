@@ -3,9 +3,9 @@
 // SK8: the next segment's recorder starts about a second BEFORE the previous
 // one stops, so a word spoken at the cut is whole in at least one segment.
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { FakeMediaRecorder, installMic, removeMic } from "./dictation-fakes"
-import { recordSegments, SEGMENT_OVERLAP_MS } from "./dictation-recorder"
-import { SPEECH_FRAME_MS } from "./dictation-speech"
+import { FakeMediaRecorder, installMic, removeMic } from "~/modules/assist/dictation-fakes"
+import { recordSegments, SEGMENT_OVERLAP_MS } from "./segment-recorder"
+import { SPEECH_FRAME_MS } from "./speech-gate"
 
 afterEach(() => {
   vi.useRealTimers()

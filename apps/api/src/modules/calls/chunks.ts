@@ -218,7 +218,7 @@ function contentTypeOfKey(key: string): CallChunkAudioType | null {
 /** Who posts a chunk: a member's session, or a guest's room-bound session (D22). */
 export type ChunkCaller =
   | { kind: "member"; userId: string; deviceId: string }
-  /** P5 fills where this comes from (the guest session); the checks here already hold. */
+  /** A guest's room-bound session (guest-session.ts, guest-routes.ts). */
   | { kind: "guest"; clientActionId: string; callId: string }
 
 export interface ChunkHeaders {

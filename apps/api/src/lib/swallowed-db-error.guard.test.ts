@@ -42,6 +42,12 @@ interface AllowlistEntry {
 }
 
 const ALLOWLIST: AllowlistEntry[] = [
+  {
+    file: "modules/calls/service.ts",
+    function: "activateScheduled",
+    why: "rethrows",
+    note: "A race of two scheduled calls of one thread on calls_one_live_per_thread maps to 409 call_busy and rethrows; the transaction ends with it.",
+  },
   // --- savepoint: the fallible statement runs in its own nested tx.transaction() ---
   {
     file: "modules/contacts/groups.ts",

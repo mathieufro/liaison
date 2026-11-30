@@ -31,11 +31,13 @@ import {
   callParticipants,
   callSummaries,
   calls,
+  clientActions,
   threadParticipants,
   users,
 } from "~/db/schema/kernel"
 import { rootLogger } from "~/lib/logger"
 import type { RestToolCall } from "~/modules/apps/rest-tool-call"
+import { guestSpeakerName } from "~/modules/calls/guest-target"
 import { type CallActor, CallError, readCallForMember } from "~/modules/calls/service"
 import type { CallSummary, FollowupView, StoredFollowup } from "~/modules/calls/summary"
 import { asStoredLines } from "~/modules/calls/transcript"
@@ -171,9 +173,13 @@ async function speakersOf(
         identity: callParticipants.identity,
         userId: callParticipants.userId,
         name: users.name,
+        guestName: drizzleSql<
+          string | null
+        >`coalesce(${clientActions.typedName}, ${clientActions.invitedName})`,
       })
       .from(callParticipants)
       .leftJoin(users, eq(users.id, callParticipants.userId))
+      .leftJoin(clientActions, eq(clientActions.id, callParticipants.clientActionId))
       .where(and(eq(callParticipants.callId, callId), eq(callParticipants.orgId, orgId))),
   )
   return new Map(
@@ -181,7 +187,7 @@ async function speakersOf(
       r.identity,
       {
         userId: r.userId,
-        name: r.userId ? r.name || "Member" : serverT("en", "calls.guestSpeaker"),
+        name: r.userId ? r.name || "Member" : guestSpeakerName(r.guestName),
       },
     ]),
   )
@@ -217,7 +223,9 @@ export async function readCallTranscript(
       const who = speakers.get(l.participantKey)
       return {
         userId: l.guest ? null : (who?.userId ?? null),
-        speaker: l.guest ? serverT("en", "calls.guestSpeaker") : (who?.name ?? "Unknown speaker"),
+        speaker: l.guest
+          ? (who?.name ?? serverT("en", "calls.guestSpeaker"))
+          : (who?.name ?? "Unknown speaker"),
         guest: l.guest,
         offsetMs: l.offsetMs,
         at: new Date(startMs + l.offsetMs).toISOString(),

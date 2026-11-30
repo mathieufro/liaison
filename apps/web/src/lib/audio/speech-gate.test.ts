@@ -13,7 +13,7 @@ import {
   SPEECH_RMS_FLOOR,
   segmentsWithSpeech,
   speechThreshold,
-} from "./dictation-speech"
+} from "./speech-gate"
 
 const frames = (n: number, rms: number) => Array.from({ length: n }, () => rms)
 /** Steady room noise: about `rms`, wobbling ±20 % frame to frame. */
