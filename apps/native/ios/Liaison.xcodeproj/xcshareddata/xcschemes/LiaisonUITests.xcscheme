@@ -38,6 +38,11 @@
                BlueprintName = "LiaisonUITests"
                ReferencedContainer = "container:Liaison.xcodeproj">
             </BuildableReference>
+            <SkippedTests>
+               <Test
+                  Identifier = "NativePerfUITests">
+               </Test>
+            </SkippedTests>
          </TestableReference>
       </Testables>
    </TestAction>

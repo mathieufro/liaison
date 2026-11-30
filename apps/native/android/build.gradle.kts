@@ -93,6 +93,19 @@ android {
         unitTests.isIncludeAndroidResources = true
     }
 
+    buildTypes {
+        // The performance budget harness (S21, T2.12): a release build (no debuggable
+        // overhead) signed with the debug key, profileable, whose own sources
+        // (src/benchmark) start the app on a seeded stand-in server with JankStats on.
+        // Never shipped: only :benchmark installs it.
+        create("benchmark") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+            isDebuggable = false
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
@@ -131,6 +144,9 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.core)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    // The benchmark build's seeded server and frame monitor (src/benchmark).
+    "benchmarkImplementation"(libs.ktor.client.mock)
+    "benchmarkImplementation"(libs.androidx.metrics.performance)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.ktor.client.mock)

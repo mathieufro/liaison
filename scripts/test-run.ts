@@ -967,6 +967,8 @@ const SUITES: Record<string, { cmd: string[]; cwd: string; env?: Record<string, 
             "scripts/native-parity.test.ts",
             // The native toolchain pins stay inside what SKIE and the Kotlin line support. Pure file reads.
             "scripts/native-toolchain-check.test.ts",
+            // The S21 performance budget runner's verdicts (the runs themselves are CI-optional). Pure functions.
+            "scripts/native-perf.test.ts",
             // The native apps' String Catalogs and Android resources match the shared
             // strings, and no Swift or Kotlin copy site holds a literal. Pure file reads.
             "scripts/native-i18n.test.ts",

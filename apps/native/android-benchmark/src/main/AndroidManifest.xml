@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: FSL-1.1-ALv2 -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Macrobenchmark reads the app's package from the shell. -->
+    <queries>
+        <package android:name="sh.liaison.mobile" />
+    </queries>
+</manifest>

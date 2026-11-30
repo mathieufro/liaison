@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: FSL-1.1-ALv2 -->
+<!-- The `benchmark` build (S21 harness, never shipped): the seeded stand-in application,
+     profileable from the shell (Macrobenchmark's traces), and plain http to the loopback
+     picture server only. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application
+        android:name=".perf.PerfApplication"
+        android:networkSecurityConfig="@xml/perf_network"
+        tools:replace="android:name">
+        <profileable
+            android:shell="true"
+            tools:targetApi="29" />
+    </application>
+</manifest>

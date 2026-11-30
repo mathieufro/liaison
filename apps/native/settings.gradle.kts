@@ -33,6 +33,9 @@ dependencyResolutionManagement {
     }
 }
 
-include(":core", ":android", ":calls")
+include(":core", ":android", ":calls", ":benchmark")
 // The Android call engine (spec C5, D40): a plain Android library, no Capacitor.
 project(":calls").projectDir = file("android-calls")
+// The performance budget harness (S21, T2.12): Macrobenchmark against the app's `benchmark`
+// build on an emulator or a device. Never part of CI; scripts/native-perf.ts runs it.
+project(":benchmark").projectDir = file("android-benchmark")

@@ -22,6 +22,7 @@ struct LiaisonApp: App {
         WindowGroup {
             RootView(model: model, lock: lock)
                 .preferredColorScheme(AppEnvironment.forcedColorScheme)
+                .perfProbe(model)
                 .onAppear {
                     lockWindow.start()
                     model.start()

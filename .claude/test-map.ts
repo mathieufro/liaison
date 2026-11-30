@@ -293,6 +293,7 @@ export const TEST_MAP: { glob: string; suites: string[] }[] = [
   { glob: "scripts/dockerfile-cli-shim*", suites: ["guards"] },
   { glob: "scripts/check-desktop-no-node*", suites: ["guards"] },
   { glob: "scripts/native-toolchain-check*", suites: ["guards"] },
+  { glob: "scripts/native-perf*", suites: ["guards"] },
   { glob: "scripts/lint-copy-dashes.repo*", suites: ["guards"] },
   { glob: "scripts/test-run.suites*", suites: ["guards"] },
   { glob: "scripts/test-file-names*", suites: ["guards"] },

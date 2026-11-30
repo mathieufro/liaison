@@ -45,9 +45,10 @@ import sh.liaison.mobile.signin.installId
 /**
  * The process: one secure store, one cache, one [AppModel] for the life of the app
  * (app scoped, so the process lifecycle reaches it), and the foreground and
- * background signals that open and close the realtime socket (S16).
+ * background signals that open and close the realtime socket (S16). Open only for the
+ * `benchmark` build's seeded stand-in (src/benchmark, the performance budget harness).
  */
-class LiaisonApplication : Application() {
+open class LiaisonApplication : Application() {
     @Volatile private var model: AppModel? = null
     private var pushTokens: PushTokenSource? = null
 
@@ -101,7 +102,7 @@ class LiaisonApplication : Application() {
         )
     }
 
-    private fun buildEnvironment(): AppEnvironment {
+    protected open fun buildEnvironment(): AppEnvironment {
         val store = secureStore
         val cache = LiaisonCache(AndroidCacheDriverFactory(this).create())
         val client = ClientInfo(ClientPlatform.ANDROID, BuildConfig.VERSION_NAME)
