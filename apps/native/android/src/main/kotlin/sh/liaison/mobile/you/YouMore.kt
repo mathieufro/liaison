@@ -83,13 +83,17 @@ object YouTags {
     const val TERMS = "you.about.terms"
     const val LICENCES = "you.about.licences"
     const val LICENCES_SCREEN = "you.licences"
+    const val APP_LOCK_UNAVAILABLE = "you.security.appLockUnavailable"
+
+    /** One row of About > Open-source licences. */
+    fun licenceRow(name: String) = "you.licence.$name"
 }
 
 /**
  * One server row on You > Servers (charter ui:servers): every server this device knows,
  * signed in or not; a signed-out one opens its sign-in.
  */
-data class ServerEntry(val origin: String, val host: String, val current: Boolean, val signedIn: Boolean = true)
+data class ServerEntry(val origin: String, val label: String, val current: Boolean, val signedIn: Boolean = true)
 
 /** What the added You screens need from the app (not a data class: it carries actions). */
 class YouExtras(
@@ -137,7 +141,7 @@ fun ServersSection(extras: YouExtras) {
     Column(Modifier.testTag(YouTags.SERVERS)) {
         for (server in extras.servers) {
             ListItem(
-                headlineContent = { Text(server.host) },
+                headlineContent = { Text(server.label) },
                 supportingContent = { Text(stringResource(if (server.signedIn) R.string.native_servers_signedIn else R.string.native_servers_signedOut)) },
                 trailingContent = if (server.current) {
                     { Text(stringResource(R.string.native_servers_current), color = MaterialTheme.colorScheme.primary) }
@@ -149,7 +153,7 @@ fun ServersSection(extras: YouExtras) {
                     .fillMaxWidth()
                     .semantics { selected = server.current }
                     .clickable(role = Role.Button) { extras.onSwitchServer(server.origin) }
-                    .testTag("${YouTags.SERVER_ROW}.${server.host}"),
+                    .testTag("${YouTags.SERVER_ROW}.${server.label}"),
             )
         }
         Padded { BodyText(stringResource(R.string.native_servers_footer)) }
@@ -176,7 +180,7 @@ fun LicencesSection(licences: List<Licence>, onOpenUrl: (String) -> Unit) {
                 headlineContent = { Text(item.name) },
                 supportingContent = { Text(item.licence) },
                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpenUrl(item.url) },
+                modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpenUrl(item.url) }.testTag(YouTags.licenceRow(item.name)),
             )
         }
     }

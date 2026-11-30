@@ -14,7 +14,7 @@ struct YouScreen: View {
     var body: some View {
         List {
             Section {
-                ProfileHeader(profile: model.profile, host: model.current?.host)
+                ProfileHeader(profile: model.profile, host: model.current?.label)
             }
             Section("kernel.common.settings") {
                 NavigationLink {
@@ -61,40 +61,50 @@ struct YouScreen: View {
                     Label("kernel.servers.signOut", systemImage: "rectangle.portrait.and.arrow.right")
                 }
                 .accessibilityIdentifier("settings-sign-out")
+                // On the button, so the dialog (a popover on iPad and on iOS 26) points at it,
+                // not at the top of the list (P2W-6).
+                .confirmationDialog(
+                    "native.settings.signOutTitle", isPresented: $confirmingSignOut, titleVisibility: .visible
+                ) {
+                    Button("kernel.servers.signOut", role: .destructive) { Task { await model.signOut() } }
+                        .accessibilityIdentifier("settings-sign-out-confirm")
+                    Button("kernel.common.cancel", role: .cancel) {}
+                } message: {
+                    Text(String(format: String(localized: "native.settings.signOutMessage"), model.current?.label ?? ""))
+                }
             }
         }
         .listStyle(.insetGrouped)
         .navigationTitle("native.shell.you")
-        .confirmationDialog(
-            "native.settings.signOutTitle", isPresented: $confirmingSignOut, titleVisibility: .visible
-        ) {
-            Button("kernel.servers.signOut", role: .destructive) { Task { await model.signOut() } }
-                .accessibilityIdentifier("settings-sign-out-confirm")
-            Button("kernel.common.cancel", role: .cancel) {}
-        } message: {
-            Text(String(format: String(localized: "native.settings.signOutMessage"), model.current?.host ?? ""))
-        }
         .accessibilityIdentifier("you-screen")
     }
 }
 
-/// The signed-in person: picture or initials, name, email and the server.
+/// The signed-in person: picture or initials, name, email and the server. At accessibility
+/// text sizes the picture goes above the text, which then has the row's whole width
+/// (P2W-12); VoiceOver reads the name once (the picture is decoration here, P2W-11).
 struct ProfileHeader: View {
     let profile: Profile?
     let host: String?
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
-        HStack(spacing: 14) {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(spacing: 14))
+        layout {
             Avatar(name: profile?.name ?? host ?? "", baseSize: 56)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: profile?.name ?? "")
                     .font(.title3.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
                 if let email = profile?.email, !email.isEmpty {
-                    Text(verbatim: email).font(.subheadline).foregroundStyle(.secondary)
+                    BreakableText(email).font(.subheadline).foregroundStyle(.secondary)
                 }
                 if let host {
-                    Text(verbatim: host).font(.footnote).foregroundStyle(.tertiary)
+                    BreakableText(host).font(.footnote).foregroundStyle(.tertiary)
                 }
             }
         }
@@ -104,15 +114,30 @@ struct ProfileHeader: View {
     }
 }
 
-/// App lock: asks for Face ID before it turns on.
+/// App lock: asks for Face ID before it turns on. On a device without a passcode the
+/// switch cannot turn on, and the row says what to do instead of staying silently off (P2W-7).
 struct AppLockToggle: View {
     let lock: AppLock
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var available = true
 
     var body: some View {
-        Toggle(isOn: Binding(get: { lock.isEnabled }, set: { value in Task { await lock.setEnabled(value) } })) {
-            Label("native.settings.appLock", systemImage: "faceid")
+        VStack(alignment: .leading, spacing: 6) {
+            Toggle(isOn: Binding(get: { lock.isEnabled }, set: { value in Task { await lock.setEnabled(value) } })) {
+                Label("native.settings.appLock", systemImage: "faceid")
+            }
+            .disabled(!available && !lock.isEnabled)
+            .accessibilityIdentifier("settings-app-lock")
+            if !available && !lock.isEnabled {
+                Text("native.you.appLockUnavailable")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("app-lock-unavailable")
+            }
         }
-        .accessibilityIdentifier("settings-app-lock")
+        .onAppear { available = lock.isAvailable }
+        .onChange(of: scenePhase) { _, phase in if phase == .active { available = lock.isAvailable } }
     }
 }
 
@@ -155,7 +180,7 @@ struct SecuritySettingsScreen: View {
     private var deletionScreen: some View {
         if let deleter = model.accountDeleting, let address = model.current {
             AccountDeletionScreen(model: AccountDeletionModel(
-                host: address.host, email: model.profile?.email ?? model.client?.cachedProfile()?.email ?? "",
+                host: address.label, email: model.profile?.email ?? model.client?.cachedProfile()?.email ?? "",
                 deleter: deleter, isOffline: { [weak model] in model?.isOffline ?? true },
                 onDeleted: { [weak model] outcome in model?.accountDeleted(outcome) },
                 onUnconfirmed: { [weak model] in model?.checkUnconfirmedDeletion() }))

@@ -153,14 +153,27 @@ private fun AppContent(
     navigation: RouteResult.Open?,
 ) {
     val confirm = ui.confirm
+    // Each server's tabs keep their screens (back stacks included) while a confirm screen or
+    // a sign-in opened from You is up, so Cancel or back returns where the person was.
+    val shells = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+    // Read again each time the app comes back to the front: a screen lock or the notification
+    // permission set in the system settings shows at once, not after a restart (P2W-15).
+    var lockAvailable by remember { mutableStateOf(platform.appLockAvailable()) }
+    var notificationsOn by remember { mutableStateOf(platform.notificationsEnabled()) }
+    androidx.lifecycle.compose.LifecycleResumeEffect(platform) {
+        lockAvailable = platform.appLockAvailable()
+        notificationsOn = platform.notificationsEnabled()
+        onPauseOrDispose {}
+    }
     when {
-        confirm != null -> ConfirmServerScreen(confirm.target.host, confirm.isLiaisonCloud, app::confirmSwitch, app::cancelSwitch)
+        confirm != null -> ConfirmServerScreen(confirm.target.label, confirm.isLiaisonCloud, app::confirmSwitch, app::cancelSwitch)
         else -> when (val phase = ui.phase) {
             AppPhase.Starting -> StartingScreen()
             AppPhase.Onboarding -> {
                 // A sign-in opened from You > Servers: back returns to the tabs.
-                BackHandler(enabled = app.serverEntries().any { it.signedIn }) { app.returnFromSignIn() }
-                signIn?.let { OnboardingHost(it) } ?: StartingScreen()
+                val canReturn = app.serverEntries().any { it.signedIn }
+                BackHandler(enabled = canReturn) { app.returnFromSignIn() }
+                signIn?.let { OnboardingHost(it, onExit = if (canReturn) ({ app.returnFromSignIn() }) else null) } ?: StartingScreen()
             }
             is AppPhase.ClientUpdateRequired -> ClientUpdateScreen(platform::openStore)
             is AppPhase.ServerUpdateRequired -> ServerUpdateScreen(phase.host, onBack = app::backToSignIn)
@@ -169,6 +182,7 @@ private fun AppContent(
                 val profile by ws.profile.collectAsStateWithLifecycle()
                 val desk by app.desk.collectAsStateWithLifecycle()
                 androidx.compose.runtime.CompositionLocalProvider(sh.liaison.mobile.agent.LocalAgentDesk provides desk) {
+                shells.SaveableStateProvider("${phase.server.origin}#${ui.shellSession}") {
                 MainShell(
                     workspace = ws,
                     offline = ui.offline,
@@ -177,10 +191,10 @@ private fun AppContent(
                     onScreenShows = app::screenShows,
                     you = YouState(
                         profile = profile,
-                        host = ws.server.host,
-                        appLockAvailable = platform.appLockAvailable(),
+                        host = ws.server.label,
+                        appLockAvailable = lockAvailable,
                         appLockEnabled = ui.appLockEnabled,
-                        notificationsEnabled = platform.notificationsEnabled(),
+                        notificationsEnabled = notificationsOn,
                         appVersion = platform.appVersion,
                         coreVersion = CoreInfo.version(),
                         extras = YouExtras(
@@ -208,6 +222,7 @@ private fun AppContent(
                         onOpenSystemSettings = platform::openSystemSettings,
                     ),
                 )
+                }
                 }
             }
         }

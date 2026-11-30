@@ -54,6 +54,7 @@ struct ClientUpdateRequiredView: View {
                 UIApplication.shared.open(AppStore.pageURL)
             }
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("client-update-required")
     }
 }
@@ -71,6 +72,7 @@ struct ServerUpdateRequiredView: View {
         } actions: {
             SecondaryButton(title: "native.update.chooseServer", id: "server-update-choose", action: chooseAnother)
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("server-update-required")
     }
 }
@@ -120,7 +122,7 @@ struct ServerSwitchConfirmView: View {
             Text(pending.target.isLiaisonCloud ? "native.onboarding.cloudDeepLinkConfirm" : "native.onboarding.deepLinkConfirm")
                 .font(.title3.weight(.semibold))
                 .fixedSize(horizontal: false, vertical: true)
-            Text(verbatim: pending.target.host)
+            BreakableText(pending.target.label)
                 .font(.body.monospaced())
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -138,6 +140,8 @@ struct ServerSwitchConfirmView: View {
             SecondaryButton(title: "kernel.common.cancel", id: "server-switch-cancel", fullWidth: true, action: onCancel)
         }
         .padding(24)
+        // Contain, or the container's id replaces every control's own (P2W-13).
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("server-switch-confirm")
     }
 }

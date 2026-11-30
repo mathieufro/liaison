@@ -264,9 +264,9 @@ struct SignInScreen: View {
             Text("kernel.signInToYourWorkspace")
                 .font(.title2.weight(.semibold))
                 .fixedSize(horizontal: false, vertical: true)
-            if let host = model.server?.host {
+            if let host = model.server?.label {
                 Label {
-                    Text(verbatim: host)
+                    BreakableText(host)
                 } icon: {
                     Image(systemName: "server.rack")
                 }
@@ -298,7 +298,8 @@ struct CodeScreen: View {
     var body: some View {
         OnboardingPage(id: "onboarding-code") {
             Text("kernel.auth.signInCode").font(.title2.weight(.semibold))
-            Text(String(format: String(localized: "kernel.auth.codeSent"), model.email))
+            Text(verbatim: String(format: String(localized: "kernel.auth.codeSent"), BreakableText.breakable(model.email)))
+                .accessibilityLabel(Text(verbatim: String(format: String(localized: "kernel.auth.codeSent"), model.email)))
                 .font(.body)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -354,8 +355,8 @@ struct PasswordScreen: View {
                     }
                     .fieldWell()
                 }
-            } else if let host = model.server?.host {
-                Label { Text(verbatim: host) } icon: { Image(systemName: "server.rack") }
+            } else if let host = model.server?.label {
+                Label { BreakableText(host) } icon: { Image(systemName: "server.rack") }
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -403,8 +404,7 @@ struct TotpScreen: View {
                 title: model.useRecoveryCode ? "kernel.auth.useAuthenticatorCode" : "kernel.auth.useRecoveryCode",
                 id: "onboarding-totp-switch"
             ) {
-                model.useRecoveryCode.toggle()
-                model.totpCode = ""
+                model.toggleRecoveryCode()
             }
         }
         .navigationBarTitleDisplayMode(.inline)

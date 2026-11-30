@@ -26,10 +26,12 @@ extension AppModel {
     func accountDeleted(_ outcome: DeletionOutcome) {
         guard let address = current else { return }
         pendingDeletionCheck = nil
-        deletionNotice = DeletionNotice(host: address.host, outcome: outcome)
+        deletionNotice = DeletionNotice(host: address.label, outcome: outcome)
         let remaining = signedInServers.count
         let client = servers.client(for: address)
         if phase == .signedIn { leaveToSignIn() }
+        // Nothing of the account stays on screen: the sign-in under the notice is empty (P2W-17).
+        onboarding.email = ""
         deletionCleanup = Task {
             // As after a sign-out (S18): stop this device's pushes with the receipt
             // credential first (a closed Cloud workspace keeps its push rows until it is

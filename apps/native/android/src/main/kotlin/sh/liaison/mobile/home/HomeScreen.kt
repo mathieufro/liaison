@@ -50,6 +50,8 @@ import sh.liaison.mobile.designsystem.ListRow
 import sh.liaison.mobile.designsystem.SectionHeader
 import sh.liaison.mobile.designsystem.Toast
 import sh.liaison.mobile.shell.TabPage
+import sh.liaison.mobile.shell.appDisplayName
+import sh.liaison.mobile.shell.displayRelativeTime
 import sh.liaison.mobile.shell.displayTime
 import sh.liaison.mobile.ui.P3Icons
 
@@ -109,8 +111,6 @@ private fun greeting(firstName: String?): String {
 }
 
 /** An app's name as its rows' overline: the app id, capitalised (the catalogue's own label lands with P6). */
-internal fun appLabel(app: String): String = app.replace('-', ' ').replaceFirstChar { it.titlecase() }
-
 /**
  * Home (charter tab:kernel:home): the greeting, the live status line, the section chips,
  * the brief, Needs you with the decision cards, then mentions, queues and agents. Mark
@@ -157,7 +157,7 @@ fun HomeFeedScreen(
                 for (app in sourceErrors) {
                     item(key = "sourceFailed-$app") {
                         Text(
-                            stringResource(R.string.kernel_homeDecisions_sourceFailedTitle, appLabel(app)),
+                            stringResource(R.string.kernel_homeDecisions_sourceFailedTitle, appDisplayName(app)),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).testTag(HomeTags.sourceFailed(app)),
@@ -363,7 +363,7 @@ private fun DecisionRow(row: AttentionRow, ui: HomeUi, actions: HomeActions) {
     }
     ApprovalCard(
         title = detail?.title ?: row.title,
-        agentName = detail?.agentName?.let { agentDisplayName(it) } ?: appLabel(row.app),
+        agentName = detail?.agentName?.let { agentDisplayName(it) } ?: appDisplayName(row.app),
         summary = detail?.summary,
         onApprove = { actions.onDecide(row, true) },
         onDeny = { actions.onDecide(row, false) },
@@ -376,13 +376,13 @@ private fun DecisionRow(row: AttentionRow, ui: HomeUi, actions: HomeActions) {
 
 /** A feed row: tap opens it (and reads it); its menu marks it read. */
 @Composable
-private fun FeedRow(row: AttentionRow, actions: HomeActions, menu: Boolean = true) {
+internal fun FeedRow(row: AttentionRow, actions: HomeActions, menu: Boolean = true) {
     var open by remember { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         ListRow(
             title = row.title,
-            overline = appLabel(row.app),
-            meta = displayTime(row.occurredAt),
+            overline = appDisplayName(row.app),
+            meta = displayRelativeTime(row.occurredAt),
             onClick = { actions.onOpen(row) },
             testTag = HomeTags.row(row.id),
             modifier = Modifier.weight(1f),

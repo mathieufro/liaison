@@ -67,6 +67,11 @@ data class AppUiState(
     val appLockEnabled: Boolean = false,
     /** A link named another server: the confirm screen (S12), never a silent switch. */
     val confirm: RouteResult.ConfirmServerSwitch? = null,
+    /**
+     * Counts fresh sign-ins: the tabs keep their back stacks across a confirm screen or a
+     * sign-in left with back (P2W-3, P2W-20), and start again from Home after a sign-in.
+     */
+    val shellSession: Int = 0,
 )
 
 /**
@@ -195,6 +200,7 @@ class AppModel(
     override suspend fun signedIn(server: ServerOrigin) {
         signedOut.remove(server)
         env.registry.add(server)
+        _state.update { it.copy(shellSession = it.shellSession + 1) }
         enterWorkspace(server)
         push.registerAll()
     }
@@ -338,7 +344,7 @@ class AppModel(
         // A delete whose answer was lost, then this: the account is gone, and the notice says so.
         if (pendingDeletionCheck == server) {
             pendingDeletionCheck = null
-            _deletionNotice.value = DeletionNotice(server.host, AccountDeletion.AccountDeleted)
+            _deletionNotice.value = DeletionNotice(server.label, AccountDeletion.AccountDeleted)
         }
         signedOut.add(server)
         env.registry.remove(server)
@@ -360,7 +366,7 @@ class AppModel(
         }
     }
 
-    /** "Log out": ends the current server's session (the server revokes it), then leaves it. */
+    /** "Sign out": ends the current server's session (the server revokes it), then leaves it. */
     fun signOut() {
         val ws = _workspace.value ?: return
         scope.launch {
@@ -413,8 +419,8 @@ class AppModel(
     fun serverEntries(): List<ServerEntry> {
         val current = _workspace.value?.server
         val signedIn = signedInServers()
-        return signedIn.map { ServerEntry(it.origin, it.host, it == current) } +
-            signedOut.servers().filter { it !in signedIn }.map { ServerEntry(it.origin, it.host, current = false, signedIn = false) }
+        return signedIn.map { ServerEntry(it.origin, it.label, it == current) } +
+            signedOut.servers().filter { it !in signedIn }.map { ServerEntry(it.origin, it.label, current = false, signedIn = false) }
     }
 
     /** You > Servers: a signed-in server shows its tabs at once; a signed-out one opens its sign-in (back returns). */
@@ -450,9 +456,9 @@ class AppModel(
     fun newDeletion(flowId: String, saved: List<String> = emptyList()): AccountDeletionModel? {
         val ws = _workspace.value ?: return null
         val server = ws.server
-        deletionFlow?.let { (id, model) -> if (id == flowId && model.host == server.host) return model }
+        deletionFlow?.let { (id, model) -> if (id == flowId && model.host == server.label) return model }
         val model = AccountDeletionModel(
-            host = server.host,
+            host = server.label,
             email = ws.profile.value?.email.orEmpty(),
             deleter = CoreAccountDeleter(ws.connection.signIn),
             scope = scope,
@@ -476,7 +482,7 @@ class AppModel(
     internal fun accountDeleted(server: ServerOrigin, outcome: AccountDeletion) {
         pendingDeletionCheck = null
         deletionFlow = null
-        _deletionNotice.value = DeletionNotice(server.host, outcome)
+        _deletionNotice.value = DeletionNotice(server.label, outcome)
         stopRealtime()
         signedOut.add(server)
         env.registry.remove(server)

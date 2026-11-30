@@ -28,6 +28,9 @@ const OPERATOR_DOCS = [
   // A demo box's own variables (demo worlds, pool split): once silently not
   // passed through, so the box opened only the default world.
   "docs/getting-started/demo.md",
+  // The apps' minimum versions (LIAISON_MIN_CLIENT_*), set by the server: once silently
+  // not passed through, so the "update required" screen could not be turned on.
+  "docs/getting-started/desktop-and-phone.md",
 ]
 
 /** Named in the docs but composed by compose itself from other variables. */

@@ -5,6 +5,7 @@ import SwiftUI
 /// marked; tap to switch; add another.
 struct ServersScreen: View {
     let model: AppModel
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         List {
@@ -13,21 +14,29 @@ struct ServersScreen: View {
                     Button {
                         model.switchServer(to: address)
                     } label: {
-                        HStack {
+                        // At accessibility sizes "Current" goes under the address, which keeps the
+                        // row's width instead of breaking mid-word (P2W-12).
+                        let layout = typeSize.isAccessibilitySize
+                            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                            : AnyLayout(HStackLayout())
+                        layout {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(verbatim: address.host).foregroundStyle(.primary)
+                                BreakableText(address.label).foregroundStyle(.primary)
                                 Text(LocalizedStringKey(signedIn(address) ? "native.servers.signedIn" : "native.servers.signedOut"))
                                     .font(.footnote)
                                     .foregroundStyle(.secondary)
                             }
-                            Spacer()
+                            if !typeSize.isAccessibilitySize { Spacer() }
                             if address == model.current {
-                                Text("native.servers.current").font(.footnote).foregroundStyle(.secondary)
-                                Image(systemName: "checkmark").foregroundStyle(.tint).accessibilityHidden(true)
+                                HStack(spacing: 4) {
+                                    Text("native.servers.current").font(.footnote).foregroundStyle(.secondary)
+                                    Image(systemName: "checkmark").foregroundStyle(.tint).accessibilityHidden(true)
+                                }
                             }
                         }
                     }
-                    .accessibilityIdentifier("server-row-\(address.host)")
+                    // The label keeps the port: two servers on one host get two ids (P2W-8).
+                    .accessibilityIdentifier("server-row-\(address.label)")
                     .accessibilityAddTraits(address == model.current ? .isSelected : [])
                 }
             } footer: {
@@ -100,6 +109,7 @@ struct LicencesScreen: View {
                                 Text(verbatim: item.licence).font(.footnote).foregroundStyle(.secondary)
                             }
                         }
+                        .accessibilityIdentifier("licence-\(item.name)")
                     }
                 }
             } footer: {

@@ -19,6 +19,15 @@ class ServerRegistryTest {
     }
 
     @Test
+    fun theLabelKeepsANonDefaultPortSoTwoServersOnOneHostDiffer() {
+        // P2W-8: two servers on one host read the same without their ports.
+        assertEquals("localhost:3900", ServerOrigin.parse("http://localhost:3900")?.label)
+        assertEquals("localhost:3901", ServerOrigin.parse("http://localhost:3901")?.label)
+        assertEquals("liaison.example.com", ServerOrigin.parse("https://liaison.example.com:443")?.label)
+        assertEquals("liaison.example.com:8443", ServerOrigin.parse("https://liaison.example.com:8443")?.label)
+    }
+
+    @Test
     fun plainHttpToTheEmulatorHostNeedsTheDebugFlag() {
         // On a real device 10.0.2.2 is an ordinary LAN host: no clear-text password to it.
         assertNull(ServerOrigin.parse("http://10.0.2.2:3000"))

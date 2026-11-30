@@ -58,7 +58,7 @@ data class YouState(
 
 /**
  * You (charter tab:kernel:settings): the profile header, then the web You order —
- * Notifications, Security, App lock, Language, About — and Log out set apart. No plan,
+ * Notifications, Security, App lock, Language, About — and Sign out set apart. No plan,
  * billing or usage row (S14).
  */
 @Composable
@@ -84,7 +84,7 @@ fun YouScreen(
             if (onReportBug != null) YouRow(stringResource(R.string.kernel_bugReport_title), YOU_REPORT_BUG) { onReportBug() }
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                SecondaryButton(stringResource(R.string.kernel_logOut), { confirming = true }, testTag = AppTags.YOU_SIGN_OUT)
+                SecondaryButton(stringResource(R.string.kernel_servers_signOut), { confirming = true }, testTag = AppTags.YOU_SIGN_OUT)
             }
         }
     }
@@ -97,7 +97,7 @@ fun YouScreen(
                 TextButton(onClick = {
                     confirming = false
                     onSignOut()
-                }, modifier = Modifier.testTag(AppTags.SIGN_OUT_CONFIRM)) { Text(stringResource(R.string.kernel_logOut)) }
+                }, modifier = Modifier.testTag(AppTags.SIGN_OUT_CONFIRM)) { Text(stringResource(R.string.kernel_servers_signOut)) }
             },
             dismissButton = {
                 TextButton(onClick = { confirming = false }, modifier = Modifier.testTag(AppTags.SIGN_OUT_CANCEL)) {
@@ -199,7 +199,7 @@ fun YouSectionScreen(
                     if (state.appLockAvailable) {
                         AppLockRow(state.appLockEnabled, onAppLock)
                     } else {
-                        Padded { BodyText(stringResource(R.string.native_you_appLockUnavailable)) }
+                        Padded { BodyText(stringResource(R.string.native_you_appLockUnavailable), Modifier.testTag(YouTags.APP_LOCK_UNAVAILABLE)) }
                     }
                     HorizontalDivider()
                     ListItem(

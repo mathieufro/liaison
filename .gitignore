@@ -118,3 +118,6 @@ BLOCKED.md
 
 # Agent worktrees (the repo convention puts them under .claude/worktrees/)
 .claude/worktrees/
+
+# Per-worktree Xcode build output (xcodebuild -derivedDataPath); never committed.
+apps/native/ios/.dd/

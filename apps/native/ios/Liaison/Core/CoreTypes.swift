@@ -13,6 +13,17 @@ struct ServerAddress: Hashable, Sendable {
     let host: String
     /// A Liaison Cloud workspace host (`*.liaison.sh`).
     let isLiaisonCloud: Bool
+
+    /// What screens show: the host, plus its port when not the scheme's default
+    /// (`localhost:3901`), so two servers on one host differ (P2W-8; the core's `label`).
+    var label: String {
+        guard let range = origin.range(of: "://") else { return host }
+        return String(origin[range.upperBound...])
+    }
+
+    /// The address as the person types it back in: https needs no scheme, plain http
+    /// (a server on this machine) keeps it, or Connect would try https (P2W-9).
+    var typed: String { origin.hasPrefix("http://") ? origin : label }
 }
 
 /// Why a core call failed, from the core's `ApiError` (each keeps its trace id, S31).

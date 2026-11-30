@@ -181,6 +181,9 @@ final class FakeCloudSignIn: CloudSignIn {
 final class FakeAuthenticator: DeviceAuthenticator {
     var answer = true
     private(set) var asked = 0
+    /// The device has a passcode.
+    var available = true
+    var canAuthenticate: Bool { available }
 
     func authenticate(reason: String) async -> Bool {
         asked += 1

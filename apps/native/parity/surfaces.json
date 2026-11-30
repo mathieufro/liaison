@@ -2954,7 +2954,9 @@
         "testId": "client-update-required"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ClientUpdateScreen",
+        "testId": "update.client"
       },
       "charter": {
         "mustShow": [
@@ -5113,7 +5115,9 @@
         "testId": "server-switch-confirm"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConfirmServerScreen",
+        "testId": "server.confirm"
       },
       "charter": {
         "mustShow": [

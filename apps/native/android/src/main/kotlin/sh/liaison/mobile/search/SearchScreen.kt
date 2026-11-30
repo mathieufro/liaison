@@ -41,7 +41,7 @@ import sh.liaison.mobile.designsystem.EmptyState
 import sh.liaison.mobile.designsystem.ErrorState
 import sh.liaison.mobile.designsystem.ListRow
 import sh.liaison.mobile.designsystem.SectionHeader
-import sh.liaison.mobile.home.appLabel
+import sh.liaison.mobile.shell.appDisplayName
 import sh.liaison.mobile.shell.TabPage
 import sh.liaison.mobile.ui.AppIcons
 import sh.liaison.mobile.ui.P3Icons
@@ -157,7 +157,7 @@ fun SearchScreen(state: SearchState, offline: Boolean, actions: SearchActions, a
             if (chips.apps.size + chips.types.size > 1 || state.app != null || state.type != null) {
                 FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (app in chips.apps) {
-                        FilterChip(selected = state.app == app, onClick = { actions.onToggleApp(app) }, label = { Text(appLabel(app)) }, modifier = Modifier.testTag(SearchTags.appChip(app)))
+                        FilterChip(selected = state.app == app, onClick = { actions.onToggleApp(app) }, label = { Text(appDisplayName(app)) }, modifier = Modifier.testTag(SearchTags.appChip(app)))
                     }
                     for (type in chips.types) {
                         FilterChip(selected = state.type == type, onClick = { actions.onToggleType(type) }, label = { Text(typeChipLabel(type)) }, modifier = Modifier.testTag(SearchTags.typeChip(type)))
@@ -232,7 +232,7 @@ private fun Results(page: SearchResults.Page, actions: SearchActions) {
             val type = entityLabel(hit.entityType, plural = false)
             ListRow(
                 title = hit.title ?: type.replaceFirstChar { it.titlecase() },
-                overline = "${appLabel(hit.app)} · $type",
+                overline = "${appDisplayName(hit.app)} · $type",
                 supporting = hit.body?.take(SNIPPET),
                 onClick = { actions.onOpen(hit) },
                 testTag = SearchTags.hit(hit.id),

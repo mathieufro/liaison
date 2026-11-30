@@ -23,6 +23,13 @@ import sh.liaison.core.contract.VerifyMagicLinkRequest
 import sh.liaison.core.contract.VerifyTotpRequest
 import sh.liaison.core.log.TraceId
 
+/**
+ * Seconds before "Send a new code" comes back when the server names no wait (a self-hosted
+ * server's emailed code never does; Liaison Cloud sends `resendAfterSeconds`). One value
+ * for both apps (P2W-16).
+ */
+const val DEFAULT_CODE_RESEND_SECONDS: Int = 60
+
 /** Where a sign-in step landed. A session is already stored when [Session] comes back. */
 sealed interface SignInResult {
     /** Signed in: the tokens are in the [AuthStore]. */

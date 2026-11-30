@@ -149,9 +149,15 @@ class AndroidAppPlatform(private val activity: FragmentActivity, override val ap
         }
 }
 
-/** Whether the device has a validated network, as a flow (the offline line, the socket). */
+/**
+ * Whether the device has a network that carries the internet, as a flow (the offline line,
+ * the socket). It follows the networks the callback reports (P2W-4): a lost network is
+ * dropped at once, since `activeNetwork` can still name it while it is being lost, so
+ * re-reading it there missed every drop while the app was open.
+ */
 class AndroidConnectivity(context: Context) : Connectivity {
     private val manager = context.getSystemService(ConnectivityManager::class.java)
+    private val networks = java.util.concurrent.ConcurrentHashMap.newKeySet<Network>()
     private val state = MutableStateFlow(isOnlineNow())
     override val online: StateFlow<Boolean> = state.asStateFlow()
 
@@ -161,16 +167,19 @@ class AndroidConnectivity(context: Context) : Connectivity {
             request,
             object : ConnectivityManager.NetworkCallback() {
                 override fun onAvailable(network: Network) {
+                    networks += network
                     state.value = true
                 }
 
                 override fun onLost(network: Network) {
-                    state.value = isOnlineNow()
+                    networks -= network
+                    state.value = networks.isNotEmpty()
                 }
             },
         )
     }
 
+    /** The state before the callback reports anything (the cold start). */
     private fun isOnlineNow(): Boolean =
         manager.getNetworkCapabilities(manager.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
 }

@@ -8,9 +8,21 @@ import Observation
 @MainActor
 protocol DeviceAuthenticator: AnyObject {
     func authenticate(reason: String) async -> Bool
+    /// The device can be asked at all: it has a passcode (and so Face ID or Touch ID, or the
+    /// passcode alone). Without one the lock cannot turn on, and You says why (P2W-7).
+    var canAuthenticate: Bool { get }
+}
+
+extension DeviceAuthenticator {
+    var canAuthenticate: Bool { true }
 }
 
 final class SystemAuthenticator: DeviceAuthenticator {
+    var canAuthenticate: Bool {
+        var error: NSError?
+        return LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: &error)
+    }
+
     func authenticate(reason: String) async -> Bool {
         let context = LAContext()
         var error: NSError?
@@ -79,9 +91,14 @@ final class AppLock {
         isLocked || (isEnabled && (scenes[scene] ?? activity) != .active)
     }
 
+    /// The device has a passcode, so the lock can turn on (read when You draws it, so a
+    /// passcode set in Settings counts as soon as the person is back).
+    var isAvailable: Bool { authenticator.canAuthenticate }
+
     /// Turning the lock on asks for Face ID first, so a user cannot lock themselves out.
     func setEnabled(_ enabled: Bool) async {
         if enabled {
+            guard isAvailable else { return }
             guard await authenticator.authenticate(reason: reason) else { return }
         }
         isEnabled = enabled

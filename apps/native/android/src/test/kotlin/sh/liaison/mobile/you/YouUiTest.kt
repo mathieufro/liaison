@@ -174,7 +174,7 @@ class YouUiTest {
         assertNull("no profile of it stays", world.store.get(WorkspaceModel.profileKey(SERVER.origin)))
         assertNull(world.app.workspace.value)
         val entry = world.app.serverEntries().single()
-        assertEquals(SERVER.host, entry.host)
+        assertEquals(SERVER.label, entry.label)
         assertFalse("listed signed out (charter ui:servers)", entry.signedIn)
     }
 

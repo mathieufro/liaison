@@ -78,9 +78,16 @@ enum AppEnvironment {
     /// Stub launches: `-LiaisonStubAppLock` starts with the app lock on and a Face ID that
     /// accepts once (the launch) and refuses after (UI tests of the cover over dialogs).
     private static func stubLock(_ args: [String], defaults: UserDefaults) -> AppLock {
+        // `-LiaisonStubNoDeviceLock`: a device without a passcode (the lock cannot turn on).
+        if args.contains("-LiaisonStubNoDeviceLock") { return AppLock(defaults: defaults, authenticator: NoPasscodeAuthenticator()) }
         guard args.contains("-LiaisonStubAppLock") else { return AppLock(defaults: defaults) }
         defaults.set(true, forKey: AppLock.enabledKey)
         return AppLock(defaults: defaults, authenticator: OnceAuthenticator())
+    }
+
+    private final class NoPasscodeAuthenticator: DeviceAuthenticator {
+        var canAuthenticate: Bool { false }
+        func authenticate(reason: String) async -> Bool { false }
     }
 
     private final class OnceAuthenticator: DeviceAuthenticator {
@@ -97,6 +104,8 @@ enum AppEnvironment {
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments
         if args.contains("-LiaisonStubOffline") { model.setOnline(false) }
+        // `-LiaisonStubUpdateRequired`: the server answered 426 (the update screen).
+        if args.contains("-LiaisonStubUpdateRequired") { model.handle(.clientUpdateRequired(minimum: nil)) }
         if let i = args.firstIndex(of: "-LiaisonStubTab"), i + 1 < args.count, let tab = AppTab(rawValue: args[i + 1]) {
             model.selectedTab = tab
         }

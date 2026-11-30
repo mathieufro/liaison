@@ -429,6 +429,12 @@ services:
       # (docs/getting-started/desktop-and-phone.md); false keeps them on the
       # build compiled into the app. On unless set.
       LIAISON_SERVED_SHELL: ${LIAISON_SERVED_SHELL:-true}
+      # The oldest desktop, iPhone and Android app this server supports
+      # (docs/getting-started/desktop-and-phone.md); an older app shows "update
+      # required". Empty keeps the server's defaults (docs/reference/env.md).
+      LIAISON_MIN_CLIENT_DESKTOP: ${LIAISON_MIN_CLIENT_DESKTOP:-}
+      LIAISON_MIN_CLIENT_IOS: ${LIAISON_MIN_CLIENT_IOS:-}
+      LIAISON_MIN_CLIENT_ANDROID: ${LIAISON_MIN_CLIENT_ANDROID:-}
       # Workers app executor (every sandboxed app on a remote V8 isolate loader,
       # when the three loader variables are set). All empty by default: every
       # app runs on the local sandbox (docs/reference/env.md).

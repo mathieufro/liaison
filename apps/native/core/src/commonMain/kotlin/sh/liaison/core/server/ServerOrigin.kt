@@ -13,6 +13,12 @@ class ServerOrigin private constructor(
     val origin: String,
     val host: String,
 ) {
+    /**
+     * What the screens show for this server: the host, plus its port when it is not the
+     * scheme's default (`localhost:3901`), so two servers on one host can be told apart.
+     */
+    val label: String get() = origin.substringAfter("://")
+
     /** A managed Liaison Cloud workspace host (`*.liaison.sh`); a link to any other host shows the hint (S12). */
     val isLiaisonCloud: Boolean get() = host == CLOUD_DOMAIN || host.endsWith(".$CLOUD_DOMAIN")
 

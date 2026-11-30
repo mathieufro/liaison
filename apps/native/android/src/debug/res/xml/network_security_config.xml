@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: FSL-1.1-ALv2 -->
+<!-- Debug builds only (P2W-5): plain http to a development server on this machine
+     (localhost, 127.0.0.1; adb reverse) and to the emulator's host (10.0.2.2), the hosts the
+     core accepts over http in a debug build. The iOS app allows the same loopback hosts and no
+     LAN host. Everything else stays https, and a release build has no exception at all. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">localhost</domain>
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">10.0.2.2</domain>
+    </domain-config>
+</network-security-config>

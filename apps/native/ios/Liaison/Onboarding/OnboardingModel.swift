@@ -118,7 +118,7 @@ final class OnboardingModel {
                 workspaceInput = Self.slug(of: address) ?? ""
             } else {
                 root = .address
-                addressInput = address.host
+                addressInput = address.typed
             }
             path = [.signIn]
         } else {
@@ -140,13 +140,21 @@ final class OnboardingModel {
 
     func cancel() { onCancel?() }
 
+    /// The TOTP step's switch between an authenticator code and a recovery code: a fresh
+    /// field, and no notice about the code typed for the other one (P2W-10).
+    func toggleRecoveryCode() {
+        useRecoveryCode.toggle()
+        totpCode = ""
+        notice = nil
+    }
+
     // ---- self-hosted ---------------------------------------------------------------
 
     /// A confirmed `liaison://connect` link: the address screen, then the server's sign-in.
     func beginSelfHosted(_ address: ServerAddress) {
         reset(for: nil)
         root = address.isLiaisonCloud ? .cloud : .address
-        addressInput = address.isLiaisonCloud ? (Self.slug(of: address) ?? address.host) : address.host
+        addressInput = address.isLiaisonCloud ? (Self.slug(of: address) ?? address.host) : address.typed
         workspaceInput = Self.slug(of: address) ?? ""
         Task { await connect(to: address) }
     }
@@ -155,7 +163,7 @@ final class OnboardingModel {
     func offer(_ address: ServerAddress) {
         offeredAddress = address
         root = address.isLiaisonCloud ? .cloud : .address
-        addressInput = address.host
+        addressInput = address.typed
         workspaceInput = Self.slug(of: address) ?? ""
     }
 

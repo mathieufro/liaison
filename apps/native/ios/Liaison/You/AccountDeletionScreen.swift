@@ -29,13 +29,6 @@ struct AccountDeletionScreen: View {
         .navigationTitle("kernel.deleteAccount.title")
         .navigationBarTitleDisplayMode(.inline)
         .disabled(model.working)
-        .confirmationDialog(finalTitle, isPresented: $confirming, titleVisibility: .visible) {
-            Button(confirmLabel, role: .destructive) { Task { await model.delete() } }
-                .accessibilityIdentifier("account-delete-final-confirm")
-            Button("kernel.deleteAccount.cancel", role: .cancel) {}
-        } message: {
-            Text(finalMessage)
-        }
         .accessibilityIdentifier("account-delete-screen")
     }
 
@@ -100,6 +93,14 @@ struct AccountDeletionScreen: View {
                 Button(confirmLabel, role: .destructive) { confirming = true }
                     .disabled(!model.canDelete)
                     .accessibilityIdentifier("account-delete-confirm")
+                    // On the button, so the dialog points at it, not at the top of the form (P2W-6).
+                    .confirmationDialog(finalTitle, isPresented: $confirming, titleVisibility: .visible) {
+                        Button(confirmLabel, role: .destructive) { Task { await model.delete() } }
+                            .accessibilityIdentifier("account-delete-final-confirm")
+                        Button("kernel.deleteAccount.cancel", role: .cancel) {}
+                    } message: {
+                        Text(finalMessage)
+                    }
             }
             if let key = model.errorKey {
                 Text(LocalizedStringKey(key))

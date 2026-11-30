@@ -32,12 +32,16 @@ import sh.liaison.mobile.ui.PageTitle
 import sh.liaison.mobile.ui.QuietAction
 import sh.liaison.mobile.ui.signInErrorText
 
-/** The onboarding flow on screen: one step at a time, system back steps back (predictive). */
+/**
+ * The onboarding flow on screen: one step at a time, system back steps back (predictive).
+ * [onExit] (a sign-in opened from You, with a signed-in server to return to) puts a back
+ * arrow on the flow's first screen too, as iOS has Cancel (P2W-20).
+ */
 @Composable
-fun OnboardingHost(flow: SignInFlow) {
+fun OnboardingHost(flow: SignInFlow, onExit: (() -> Unit)? = null) {
     val state by flow.state.collectAsState()
     BackHandler(enabled = state.canGoBack) { flow.back() }
-    val onBack: (() -> Unit)? = if (state.canGoBack) ({ flow.back() }) else null
+    val onBack: (() -> Unit)? = if (state.canGoBack) ({ flow.back() }) else onExit
     val error = state.error?.let { signInErrorText(it) }
     val busy = state.busy
     when (val step = state.step) {
@@ -50,6 +54,7 @@ fun OnboardingHost(flow: SignInFlow) {
             onSelfHosted = flow::useSelfHosted,
             onCreate = flow::createWorkspace,
             onPassword = flow::useCloudPassword,
+            onBack = onBack,
         )
         is SignInStep.CloudPassword -> CloudPasswordScreen(step.email, error, busy, onBack, flow::submitCloudPassword)
         is SignInStep.CloudCode -> CodeScreen(
@@ -65,19 +70,19 @@ fun OnboardingHost(flow: SignInFlow) {
         )
         is SignInStep.CloudWorkspaces -> WorkspacesScreen(step.email, step.workspaces, busy, error, onBack, flow::chooseWorkspace)
         SignInStep.SelfHosted -> SelfHostedScreen(error, busy, onBack, flow::submitAddress, flow::useCloud)
-        is SignInStep.ServerEmail -> ServerEmailScreen(step.server.host, error, busy, onBack, flow::submitServerEmail, flow::usePassword)
+        is SignInStep.ServerEmail -> ServerEmailScreen(step.server.label, error, busy, onBack, flow::submitServerEmail, flow::usePassword)
         is SignInStep.ServerCode -> CodeScreen(
             email = step.email,
             error = error,
             busy = busy,
-            resendAfterSeconds = DEFAULT_RESEND_SECONDS,
+            resendAfterSeconds = step.resendAfterSeconds,
             onBack = onBack,
             onVerify = flow::submitServerCode,
             onResend = flow::resendServerCode,
             onDifferentEmail = { flow.back() },
             onPassword = { flow.usePassword(step.email) },
         )
-        is SignInStep.ServerPassword -> PasswordScreen(step.server.host, step.email, error, busy, onBack, flow::submitPassword, flow::useCodeInstead)
+        is SignInStep.ServerPassword -> PasswordScreen(step.server.label, step.email, error, busy, onBack, flow::submitPassword, flow::useCodeInstead)
         is SignInStep.Totp -> TotpScreen(step.recovery, error, busy, onBack, flow::submitTotp, flow::toggleRecovery)
         is SignInStep.Confirm -> ConfirmSignInScreen(step.workspaceName, step.accountEmail, error, busy, onBack, flow::confirm)
         SignInStep.Signup -> SignupScreen(error, busy, onBack, flow::submitSignup)
@@ -108,8 +113,6 @@ fun OnboardingHost(flow: SignInFlow) {
     }
 }
 
-private const val DEFAULT_RESEND_SECONDS = 30
-
 /** The first screen (S12): Liaison Cloud, email first. */
 @Composable
 fun CloudEmailScreen(
@@ -121,9 +124,10 @@ fun CloudEmailScreen(
     onSelfHosted: () -> Unit,
     onCreate: () -> Unit,
     onPassword: (String) -> Unit = {},
+    onBack: (() -> Unit)? = null,
 ) {
     var email by rememberSaveable { mutableStateOf("") }
-    PageScaffold(testTag = AppTags.CLOUD_EMAIL) {
+    PageScaffold(onBack = onBack, testTag = AppTags.CLOUD_EMAIL) {
         PageTitle(stringResource(R.string.native_onboarding_cloudPrompt))
         Field(
             value = email,

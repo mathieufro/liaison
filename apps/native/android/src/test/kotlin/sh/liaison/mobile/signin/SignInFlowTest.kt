@@ -159,6 +159,20 @@ class SignInFlowTest {
     }
 
     @Test
+    fun aSelfHostedCodeWaitsTheSameAsOnIosBeforeANewOne() {
+        // P2W-16: a self-hosted server names no wait; both apps use the core's (60 s), not 30.
+        val w = world()
+        w.server.ok("/api/auth/magic-link/request", """{"data":{"challengeId":"c1","message":"sent"}}""")
+        val flow = w.app.signIn.value!!
+        w.onModel { flow.startAt(SERVER) }
+        w.onModel { flow.submitServerEmail("ada@example.com") }
+        eventually { flow.state.value.step is SignInStep.ServerCode }
+        val step = flow.state.value.step as SignInStep.ServerCode
+        assertEquals(60, sh.liaison.core.auth.DEFAULT_CODE_RESEND_SECONDS)
+        assertEquals(sh.liaison.core.auth.DEFAULT_CODE_RESEND_SECONDS, step.resendAfterSeconds)
+    }
+
+    @Test
     fun aTotpAccountAsksForTheCodeThenSignsIn() {
         val w = world()
         w.server.ok("/api/auth/login", """{"data":{"totpRequired":true,"challengeToken":"tt1"}}""")

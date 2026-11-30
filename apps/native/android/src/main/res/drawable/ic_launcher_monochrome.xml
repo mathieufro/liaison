@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: FSL-1.1-ALv2 -->
+<!-- Liaison's mark, the drawing of the iOS AppIcon and the web favicon (32-unit tile mapped
+     onto the adaptive icon's 72dp visible area: x 2.25, +18), inside the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M40.5,36V63H67.5"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="6.1875"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M61.875,63a5.625,5.625 0,1 0,11.25 0a5.625,5.625 0,1 0,-11.25 0z" />
+</vector>

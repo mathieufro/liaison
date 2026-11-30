@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: FSL-1.1-ALv2 -->
+<resources>
+    <!-- The launcher icon's background, the iOS AppIcon's (#1F2937). -->
+    <color name="ic_launcher_background">#FF1F2937</color>
+</resources>

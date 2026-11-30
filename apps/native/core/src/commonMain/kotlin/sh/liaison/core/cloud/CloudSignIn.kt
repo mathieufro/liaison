@@ -365,7 +365,7 @@ class ControlCloudSignIn internal constructor(
     }
 
     private companion object {
-        const val DEFAULT_RESEND_SECONDS = 60
+        const val DEFAULT_RESEND_SECONDS = sh.liaison.core.auth.DEFAULT_CODE_RESEND_SECONDS
         const val PLATFORM_ATTEMPTS = 2
 
         /** The request or its code is spent: only a new code helps (`not_found`: unknown or expired request). */

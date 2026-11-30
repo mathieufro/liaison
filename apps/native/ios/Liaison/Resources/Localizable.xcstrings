@@ -4574,23 +4574,6 @@
         }
       }
     },
-    "kernel.logOut" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Log out"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Se déconnecter"
-          }
-        }
-      }
-    },
     "kernel.magicWand" : {
       "extractionState" : "manual",
       "localizations" : {

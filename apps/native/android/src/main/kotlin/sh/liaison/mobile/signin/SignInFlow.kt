@@ -42,7 +42,7 @@ sealed interface SignInStep {
     /** A server that answered: email (code, primary) or the password alternate. */
     data class ServerEmail(val server: ServerOrigin) : SignInStep
 
-    data class ServerCode(val server: ServerOrigin, val email: String, val challengeId: String) : SignInStep
+    data class ServerCode(val server: ServerOrigin, val email: String, val challengeId: String, val resendAfterSeconds: Int = sh.liaison.core.auth.DEFAULT_CODE_RESEND_SECONDS) : SignInStep
 
     data class ServerPassword(val server: ServerOrigin, val email: String) : SignInStep
 

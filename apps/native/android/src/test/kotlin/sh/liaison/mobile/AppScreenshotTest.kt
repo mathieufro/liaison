@@ -42,7 +42,9 @@ import sh.liaison.mobile.onboarding.WorkspacesScreen
 import sh.liaison.mobile.shell.AppTab
 import sh.liaison.mobile.shell.ClientUpdateScreen
 import sh.liaison.mobile.shell.ConfirmServerScreen
+import sh.liaison.mobile.shell.LocalNow
 import sh.liaison.mobile.shell.LocalToday
+import sh.liaison.mobile.shell.LocalZone
 import sh.liaison.mobile.shell.LockScreen
 import sh.liaison.mobile.shell.ServerUpdateScreen
 import sh.liaison.mobile.shell.ShellFrame
@@ -68,6 +70,7 @@ class AppScreenshotTest(private val variant: KitVariant) {
         fun variants(): List<Array<Any>> = KitVariant.entries.map { arrayOf(it) }
 
         val TODAY: java.time.LocalDate = java.time.LocalDate.of(2026, 11, 29)
+        val NOW: java.time.Instant = java.time.Instant.parse("2026-11-29T12:00:00Z")
 
         val HOME_ROWS = ListState(
             listOf(
@@ -98,7 +101,7 @@ class AppScreenshotTest(private val variant: KitVariant) {
         compose.setContent {
             LiaisonTheme(dynamicColor = false) {
                 Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize().testTag(SHOT_TAG)) {
-                    Box(Modifier.fillMaxSize()) { CompositionLocalProvider(LocalToday provides TODAY) { content() } }
+                    Box(Modifier.fillMaxSize()) { CompositionLocalProvider(LocalToday provides TODAY, LocalNow provides NOW, LocalZone provides java.time.ZoneOffset.UTC) { content() } }
                 }
             }
         }

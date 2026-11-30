@@ -38,9 +38,11 @@ import sh.liaison.mobile.ui.AppTags
 class FakePlatform : AppPlatform {
     @Volatile var answer = UnlockResult.FAILED
     @Volatile var prompts = 0
+    /** Whether the device has a screen lock or biometric (it can change while the app is away). */
+    @Volatile var lockAvailable = true
     override val appVersion = "2.0.0"
 
-    override fun appLockAvailable() = true
+    override fun appLockAvailable() = lockAvailable
 
     override fun authenticate(onResult: (UnlockResult) -> Unit) {
         prompts++

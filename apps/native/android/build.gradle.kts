@@ -68,7 +68,8 @@ android {
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1
-        versionName = "0.1.0"
+        // The same marketing version as the iOS app (MARKETING_VERSION; P2W-18).
+        versionName = "2.0.0"
         // The Cloud site host the "Create a workspace" calls go to (a walk box overrides it).
         val cloudSite = providers.gradleProperty("liaison.cloudSite").orNull?.takeIf { it.startsWith("https://") } ?: "https://liaison.sh"
         buildConfigField("String", "CLOUD_SITE", "\"${cloudSite.trimEnd('/')}\"")

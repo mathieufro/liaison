@@ -125,15 +125,8 @@ fun NotOnMobileYetScreen(
     }
 }
 
-/** `2026-11-29T09:41:00Z` -> `09:41` today, else a short localized day (`28 Nov`); plain text, no colour. */
-internal fun shortTime(iso: String, zone: java.time.ZoneId = java.time.ZoneId.systemDefault(), today: java.time.LocalDate = java.time.LocalDate.now(zone)): String {
-    val instant = runCatching { java.time.Instant.parse(iso) }.getOrNull() ?: return iso.take(10)
-    val at = instant.atZone(zone)
-    val locale = java.util.Locale.getDefault()
-    val pattern = if (at.toLocalDate() == today) "Hm" else if (at.year == today.year) "dMMM" else "dMMMy"
-    val skeleton = android.text.format.DateFormat.getBestDateTimePattern(locale, pattern)
-    return java.time.format.DateTimeFormatter.ofPattern(skeleton, locale).format(at)
-}
+/** "Now" for relative times; screenshot tests pin it so goldens do not age. */
+val LocalNow = androidx.compose.runtime.staticCompositionLocalOf<java.time.Instant?> { null }
 
 /** "Today" for the list dates; screenshot tests pin it so goldens do not age. */
 val LocalToday = androidx.compose.runtime.staticCompositionLocalOf<java.time.LocalDate?> { null }
@@ -145,4 +138,13 @@ val LocalZone = androidx.compose.runtime.staticCompositionLocalOf<java.time.Zone
 internal fun displayTime(iso: String): String {
     val zone = LocalZone.current ?: java.time.ZoneId.systemDefault()
     return shortTime(iso, zone, LocalToday.current ?: java.time.LocalDate.now(zone))
+}
+
+/** A Home row's time, relative (P2W-2), through the shell's formatter. */
+@Composable
+internal fun displayRelativeTime(iso: String): String {
+    val zone = LocalZone.current ?: java.time.ZoneId.systemDefault()
+    val now = LocalNow.current ?: LocalToday.current?.atTime(12, 0)?.atZone(zone)?.toInstant() ?: java.time.Instant.now()
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    return relativeTime(iso, now, zone, locale)
 }

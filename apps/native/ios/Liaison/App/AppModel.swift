@@ -173,10 +173,11 @@ final class AppModel {
             Task { await self.push.didSignOut(of: client.address, remaining: remaining) }
             if self.pendingDeletionCheck == client.address {
                 self.pendingDeletionCheck = nil
-                self.deletionNotice = DeletionNotice(host: client.address.host, outcome: .accountDeleted)
+                self.deletionNotice = DeletionNotice(host: client.address.label, outcome: .accountDeleted)
             }
             guard self.current == client.address, self.phase == .signedIn else { return }
             self.leaveToSignIn()
+            if self.deletionNotice != nil { self.onboarding.email = "" }
         }
     }
 
