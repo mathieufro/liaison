@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { sql as drizzleSql } from "drizzle-orm"
+import {
+  TICKET_STORED_FILE_MAX_BYTES,
+  TICKET_STORED_FILES_TOTAL_MAX_BYTES,
+} from "~/apps/tickets/attachment-limits"
 import { cancelSilentCloseCards, silentStepRefusal } from "~/apps/tickets/close-silent"
 import { displayHandleFor, loadSegmentConfig } from "~/apps/tickets/display-handle"
 import { loadTicketParties } from "~/apps/tickets/participants"
@@ -49,11 +53,29 @@ const SYSTEM_ACTOR = {
 }
 
 /** Caps for the files one ticket message carries (a reply, a new ticket's
- *  first message, a note): model-proofing a runaway agent and bounding how
- *  much the API process buffers in memory for an outbound MIME. */
+ *  first message): model-proofing a runaway agent and bounding how much the
+ *  API process buffers in memory for an outbound MIME. */
 const MAX_OUTBOUND_ATTACHMENTS = 10
 const MAX_OUTBOUND_PER_FILE_BYTES = 25 * 1024 * 1024
 const MAX_OUTBOUND_TOTAL_BYTES = 35 * 1024 * 1024
+
+export interface AttachmentLimits {
+  perFileBytes: number
+  totalBytes: number
+}
+
+/** A message whose files may be emailed: the email providers' limits. */
+const OUTBOUND_ATTACHMENT_LIMITS: AttachmentLimits = {
+  perFileBytes: MAX_OUTBOUND_PER_FILE_BYTES,
+  totalBytes: MAX_OUTBOUND_TOTAL_BYTES,
+}
+
+/** An internal note is never emailed: its files are only stored, so they take
+ *  the same caps as a file a relay stages onto a ticket. */
+export const NOTE_ATTACHMENT_LIMITS: AttachmentLimits = {
+  perFileBytes: TICKET_STORED_FILE_MAX_BYTES,
+  totalBytes: TICKET_STORED_FILES_TOTAL_MAX_BYTES,
+}
 
 interface AttachableFile {
   id: string
@@ -73,6 +95,7 @@ interface AttachableFile {
 export async function resolveAttachableFiles(
   ctx: { tx: Pick<RlsClient, "execute">; orgId: string },
   fileIds: string[],
+  limits: AttachmentLimits = OUTBOUND_ATTACHMENT_LIMITS,
 ): Promise<AttachableFile[]> {
   if (fileIds.length > MAX_OUTBOUND_ATTACHMENTS) {
     throw new FileServiceError(
@@ -115,17 +138,17 @@ export async function resolveAttachableFiles(
       )
     }
     const sizeBytes = Number(row.size_bytes)
-    if (sizeBytes > MAX_OUTBOUND_PER_FILE_BYTES) {
+    if (sizeBytes > limits.perFileBytes) {
       throw new FileServiceError(
         "FILE_TOO_LARGE",
-        `Attachment exceeds ${MAX_OUTBOUND_PER_FILE_BYTES} bytes: ${row.filename}`,
+        `Attachment exceeds ${limits.perFileBytes} bytes: ${row.filename}`,
       )
     }
     cumulative += sizeBytes
-    if (cumulative > MAX_OUTBOUND_TOTAL_BYTES) {
+    if (cumulative > limits.totalBytes) {
       throw new FileServiceError(
         "FILE_TOO_LARGE",
-        `Cumulative attachment size exceeds ${MAX_OUTBOUND_TOTAL_BYTES} bytes`,
+        `Cumulative attachment size exceeds ${limits.totalBytes} bytes`,
       )
     }
     out.push({

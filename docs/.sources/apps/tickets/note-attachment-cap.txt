@@ -1,0 +1,2 @@
+create and reply keep 25 MB per file, 35 MB total (emailed) -> apps/api/src/apps/tickets/tools.ts (OUTBOUND_ATTACHMENT_LIMITS)
+addNote takes 100 MB per file, 250 MB total, same as a relay's staged upload -> apps/api/src/apps/tickets/tools.ts (NOTE_ATTACHMENT_LIMITS) ; apps/api/src/apps/tickets/attachment-limits.ts (TICKET_STORED_FILE_MAX_BYTES) ; apps/api/src/apps/tickets/admin.ts (runAdminOp)

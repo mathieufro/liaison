@@ -345,11 +345,16 @@ async function addNote(
   if (!ref.ok) return { error: ref.error }
   const ticketId = ref.ticketId
   // Agent-supplied file ids get the reply's checks BEFORE the note is written,
-  // so a refused file adds no note.
+  // so a refused file adds no note. A note is never emailed, so its size caps
+  // are the stored-file ones, not the email ones.
   const ticketsTools = attachments.length > 0 ? await import("~/apps/tickets/tools") : null
   if (ticketsTools) {
     try {
-      await ticketsTools.resolveAttachableFiles({ tx: tx as RlsClient, orgId }, attachments)
+      await ticketsTools.resolveAttachableFiles(
+        { tx: tx as RlsClient, orgId },
+        attachments,
+        ticketsTools.NOTE_ATTACHMENT_LIMITS,
+      )
     } catch (err) {
       if (err instanceof FileServiceError) {
         return { error: { code: err.code.toLowerCase(), message: err.message, retryable: false } }

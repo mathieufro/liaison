@@ -187,7 +187,7 @@ The same checks apply to all three tools:
 
 - The agent can only attach files it can read, from its own organization. Any other id is refused as not visible.
 - Executable and script file types are refused.
-- At most 10 files per call, 25 MB per file and 35 MB in total.
+- At most 10 files per call. On `create` and `reply`, 25 MB per file and 35 MB in total. A note is never emailed, so `addNote` takes up to 100 MB per file and 250 MB in total, the same limits as a file a relay stages onto a new ticket.
 
 A refused file stops the whole call: no ticket or note is created.
 

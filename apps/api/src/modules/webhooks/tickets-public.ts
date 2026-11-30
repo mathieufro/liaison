@@ -6,6 +6,10 @@ import { sql as drizzleSql } from "drizzle-orm"
 import { type Context, Hono } from "hono"
 import { z } from "zod"
 import type { AppEnv } from "~/app"
+import {
+  TICKET_STORED_FILE_MAX_BYTES,
+  TICKET_STORED_FILES_TOTAL_MAX_BYTES,
+} from "~/apps/tickets/attachment-limits"
 import { displayHandleOfRow, loadSegmentConfig } from "~/apps/tickets/display-handle"
 import { recordInboundOnTicket } from "~/apps/tickets/inbound-record"
 import {
@@ -44,10 +48,8 @@ const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024
 export const ATTACHMENT_REQUEST_MAX_BYTES = MAX_ATTACHMENT_BYTES + 64 * 1024
 // One file staged through a presigned PUT (`tickets/attachments/uploads`): the
 // bytes go straight to object storage and never pass through this process, so
-// this cap is a policy figure, not a memory one. A relay (the Erae Hub, whose
-// support form takes files up to 50 MiB) must be able to hand over every file
-// its own form accepted.
-export const STAGED_UPLOAD_MAX_BYTES = 100 * 1024 * 1024
+// this cap is a policy figure, not a memory one, shared with a note's files.
+export const STAGED_UPLOAD_MAX_BYTES = TICKET_STORED_FILE_MAX_BYTES
 /** How long the presigned PUT stays valid. */
 const STAGED_UPLOAD_PUT_TTL_SECONDS = 900
 /** How long an upload may wait for its confirm before the slot is forgotten. */
@@ -55,7 +57,7 @@ const STAGED_UPLOAD_PENDING_TTL_SECONDS = 3600
 /** The JSON body of an upload request is three short fields. */
 const STAGED_UPLOAD_REQUEST_MAX_BYTES = 4096
 const MAX_ATTACHMENT_COUNT = 8
-const MAX_ATTACHMENTS_TOTAL_BYTES = 250 * 1024 * 1024
+const MAX_ATTACHMENTS_TOTAL_BYTES = TICKET_STORED_FILES_TOTAL_MAX_BYTES
 const ANON_REPLAY_TTL_SECONDS = 60
 const APIKEY_REPLAY_TTL_SECONDS = 60
 const log = rootLogger.child({ module: "tickets-public-webhook" })

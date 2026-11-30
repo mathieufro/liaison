@@ -13,19 +13,23 @@
 
 import { beforeAll, describe, expect, it } from "bun:test"
 import { sql as drizzleSql } from "drizzle-orm"
+import { TICKET_STORED_FILE_MAX_BYTES } from "~/apps/tickets/attachment-limits"
 import { extractRows } from "~/db"
 import { withSystemDb } from "~/db/privileged"
 import { putObject } from "~/infra/storage/object-storage"
 import { executeTool } from "~/modules/apps/execute-tool"
 import { ensureAppsForOrg, reloadInstalledApps } from "~/modules/apps/init"
 
+const MIB = 1024 * 1024
 const SUPPORT_SCOPES = ["tickets:tickets:read", "tickets:tickets:write", "tickets:tickets:reply"]
 
 let orgId = ""
 let userId = ""
 let otherOrgFileId = ""
 let visibleTicketId = ""
-const ids: Record<"pdf" | "png" | "csv" | "exe" | "hidden", string> = {
+const ids: Record<"pdf" | "png" | "csv" | "exe" | "hidden" | "video40" | "overCap", string> = {
+  video40: "",
+  overCap: "",
   pdf: "",
   png: "",
   csv: "",
@@ -83,6 +87,7 @@ async function seedFile(
   messageId: string,
   filename: string,
   mimeType: string,
+  declaredSizeBytes?: number,
 ): Promise<string> {
   const body = Buffer.from(`bytes of ${filename}\n`)
   const storageKey = `orgs/${org}/tickets/message/${messageId}/${crypto.randomUUID()}/${filename}`
@@ -94,7 +99,7 @@ async function seedFile(
         await tx.execute(drizzleSql`
         INSERT INTO kernel.files (id, org_id, app, entity_type, entity_id, filename, mime_type, size_bytes, storage_key)
         VALUES (gen_random_uuid(), ${org}, 'tickets', 'message', ${messageId}, ${filename}, ${mimeType},
-                ${body.byteLength}, ${storageKey})
+                ${declaredSizeBytes ?? body.byteLength}, ${storageKey})
         RETURNING id::text AS id`),
       )[0]!.id,
   )
@@ -112,6 +117,16 @@ beforeAll(async () => {
   ids.csv = await seedFile(orgId, visible.messageId, "logs.csv", "text/csv")
   ids.exe = await seedFile(orgId, visible.messageId, "setup.exe", "application/x-msdownload")
   ids.hidden = await seedFile(orgId, hidden.messageId, "secret.pdf", "application/pdf")
+  // The size caps read the stored row's size: a declared size stands in for
+  // the bytes, so the fixture does not upload 40 MiB.
+  ids.video40 = await seedFile(orgId, visible.messageId, "clip.mov", "video/quicktime", 40 * MIB)
+  ids.overCap = await seedFile(
+    orgId,
+    visible.messageId,
+    "huge.mov",
+    "video/quicktime",
+    TICKET_STORED_FILE_MAX_BYTES + 1,
+  )
 
   const b = await seedOrg("create-att-other")
   const otherSource = await seedSourceMessage(b.org, b.slug, null)
@@ -273,6 +288,39 @@ describe("tickets:create / tickets:addNote attachments", () => {
       "parent_not_found",
     )
     expect(await noteCount(visibleTicketId)).toBe(before)
+  })
+
+  it("addNote with a 40 MiB file -> the note carries it (a note is never emailed)", async () => {
+    const note = await call<{ messageId: string }>("tickets:addNote", {
+      ticketId: visibleTicketId,
+      text: "Recovered attachment: clip.mov",
+      attachments: [ids.video40],
+    })
+    const got = await call<GetResult>("tickets:get", { ticketId: visibleTicketId })
+    const added = got.messages.items.find((m) => m.id === note.messageId)
+    expect(added?.attachments?.map((a) => [a.filename, a.sizeBytes])).toEqual([
+      ["clip.mov", 40 * MIB],
+    ])
+  })
+
+  it("addNote over the stored-file cap -> file_too_large, no note", async () => {
+    const before = await noteCount(visibleTicketId)
+    await expectRefused(
+      "tickets:addNote",
+      { ticketId: visibleTicketId, text: "x", attachments: [ids.overCap] },
+      "file_too_large",
+    )
+    expect(await noteCount(visibleTicketId)).toBe(before)
+  })
+
+  it("create keeps the email cap: a 40 MiB file -> file_too_large, nothing created", async () => {
+    const subject = `forty ${crypto.randomUUID()}`
+    await expectRefused(
+      "tickets:create",
+      { subject, initialMessage: { kind: "note", textBody: "x" }, attachments: [ids.video40] },
+      "file_too_large",
+    )
+    expect(await ticketCountWithSubject(subject)).toBe(0)
   })
 
   it("attachments without an initial message -> invalid_params, nothing created", async () => {
