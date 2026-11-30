@@ -311,7 +311,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
-      fail-fast: false
+      # One failed part fails the group: the others stop at once (see `stop-*`).
+      fail-fast: true
       matrix:
         part: ${{ fromJSON(needs.scope.outputs.unit_parts) }}
     steps:
@@ -405,7 +406,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
-      fail-fast: false
+      # One failed part fails the group: the others stop at once (see `stop-*`).
+      fail-fast: true
       matrix:
         part: ${{ fromJSON(needs.scope.outputs.web_parts) }}
     steps:
@@ -655,6 +657,90 @@ jobs:
           name: native-ios-xcresult
           path: ${{ runner.temp }}/native-ios.xcresult
 
+  # Fail fast. A merge group's `checks` waits for every job, so a group whose
+  # `static` failed in 8 minutes still held its runners and kept its PR in the
+  # queue until its slowest unit part ended, half an hour later on a busy queue,
+  # and every group behind it was rebuilt that much later. The first failed job
+  # now cancels the rest of the run: its `stop-*` job (which runs no repository
+  # code, so it alone holds `actions: write`) cancels the run, and `checks`
+  # (`always()`) still runs and fails on the failed job, so the queue ejects the
+  # PR at once. A matrix job fails as a whole as soon as one part fails
+  # (`fail-fast`). Skipped unless a job failed, so it costs no runner otherwise.
+  stop-static:
+    needs: [scope, static]
+    if: failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Cancel the rest of this run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          REPO: ${{ github.repository }}
+        run: gh run cancel "$RUN_ID" -R "$REPO"
+
+  stop-unit:
+    needs: [scope, unit]
+    if: failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Cancel the rest of this run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          REPO: ${{ github.repository }}
+        run: gh run cancel "$RUN_ID" -R "$REPO"
+
+  stop-web-unit:
+    needs: [scope, web-unit]
+    if: failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Cancel the rest of this run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          REPO: ${{ github.repository }}
+        run: gh run cancel "$RUN_ID" -R "$REPO"
+
+  stop-native-jvm:
+    needs: [scope, native-jvm]
+    if: failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Cancel the rest of this run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          REPO: ${{ github.repository }}
+        run: gh run cancel "$RUN_ID" -R "$REPO"
+
+  stop-native-ios:
+    needs: [scope, native-ios]
+    if: failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Cancel the rest of this run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          REPO: ${{ github.repository }}
+        run: gh run cancel "$RUN_ID" -R "$REPO"
+
   # The required check. It runs whatever happened above (`always()`), and fails
   # when a job that ran did not pass. On a merge group, `scope`, `static`, the
   # unit and web unit jobs must have passed (a skip there is a broken scope);
@@ -662,7 +748,8 @@ jobs:
   # pull request every job above is skipped and this passes: the merge queue is
   # the gate.
   checks:
-    needs: [scope, static, unit, web-unit, native-jvm, native-ios]
+    needs:
+      [scope, static, unit, web-unit, native-jvm, native-ios, stop-static, stop-unit, stop-web-unit, stop-native-jvm, stop-native-ios]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

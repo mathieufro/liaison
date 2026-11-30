@@ -7,6 +7,12 @@
 //   - every check on its head commit is green, and the required ones
 //     (REQUIRED_CHECKS) have all reported; the secret scan must have passed,
 //     a skipped run does not count (MUST_SUCCEED).
+//   - the local pre-queue gate passes: the `static` job of ci.yml, run on this
+//     machine on the PR's head in a temporary worktree inside a machine slot
+//     (scripts/pre-queue-gate.ts). A pull request runs no test job in CI, so
+//     without it a PR that fails lint, typecheck or a guard reaches the queue,
+//     fails its merge group and has every group behind it rebuilt.
+//     `--skip-local "<reason>"` skips it; the reason is posted on the PR.
 // A refusal prints what failed and the tail of the failing log. The entry is
 // pinned to the head commit that was checked, so a push made meanwhile is not
 // queued unchecked.
@@ -34,6 +40,9 @@
 // to main, and GitHub's branch protection and ruleset enforce the same on the
 // server.
 import { spawnSync } from "node:child_process"
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 
 export type CheckEntry =
   | {
@@ -254,12 +263,87 @@ interface Pr {
   id: string
   number: number
   url: string
+  title: string
+  body: string
   state: string
   isDraft: boolean
   baseRefName: string
   headRefOid: string
   mergeable: string
   statusCheckRollup: CheckEntry[]
+}
+
+export type SkipLocal = { skip: false } | { skip: true; reason: string } | { error: string }
+
+/** `--skip-local <reason>`: an escape from the local gate that has to say why. */
+export function parseSkipLocal(args: string[]): SkipLocal {
+  const at = args.indexOf("--skip-local")
+  if (at === -1) return { skip: false }
+  const reason = args[at + 1]?.trim() ?? ""
+  if (!reason || reason.startsWith("--") || /^\d+$/.test(reason))
+    return { error: '--skip-local needs a reason: --skip-local "<why the local gate cannot run>"' }
+  return { skip: true, reason }
+}
+
+export interface GateRun {
+  ok: boolean
+  out: string
+}
+
+/**
+ * The local pre-queue gate's verdict: null when the PR may be queued, else
+ * the refusal text with the failing steps' output.
+ */
+export function localGateRefusal(url: string, gate: GateRun): string | null {
+  if (gate.ok) return null
+  const out = gate.out.trim()
+  return `${url} fails the local pre-queue gate (the static job of ci.yml, run on its head):\n\n${out.split("\n").slice(-120).join("\n")}\n\nFix it on the PR branch, push, and re-run pr:land.`
+}
+
+/** Runs scripts/pre-queue-gate.ts on the head commit, inside a machine slot. */
+function runLocalGate(head: string, title: string, body: string): GateRun {
+  const root = sh("git", ["rev-parse", "--show-toplevel"]).out.trim()
+  const fetched = sh("git", ["fetch", "--quiet", "origin", "main", head])
+  if (!fetched.ok) return { ok: false, out: `git fetch of ${head} failed: ${fetched.out}` }
+  const dir = mkdtempSync(join(process.env.TMPDIR || tmpdir(), "pr-land-"))
+  const bodyFile = join(dir, "body.md")
+  writeFileSync(bodyFile, body)
+  try {
+    console.error(
+      `pr:land: running the local pre-queue gate on ${head.slice(0, 9)} (a few minutes)`,
+    )
+    const r = spawnSync(
+      "bun",
+      [
+        "run",
+        "scripts/with-test-lock.ts",
+        "--slot-only",
+        "--",
+        "timeout",
+        "1800",
+        "bun",
+        "run",
+        "scripts/pre-queue-gate.ts",
+        "--head",
+        head,
+        "--base",
+        "origin/main",
+        "--title",
+        title,
+        "--body-file",
+        bodyFile,
+      ],
+      {
+        cwd: root,
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "inherit"],
+        maxBuffer: 64 * 1024 * 1024,
+      },
+    )
+    return { ok: r.status === 0, out: r.stdout ?? "" }
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 }
 
 function refuse(msg: string): number {
@@ -271,15 +355,18 @@ function main(): number {
   const args = process.argv.slice(2)
   const wait = args.includes("--wait")
   const number = args.find((a) => /^\d+$/.test(a))
-  if (!number) {
-    console.error("usage: bun run pr:land <pr number> [--wait]")
+  const skipLocal = parseSkipLocal(args)
+  if (!number || "error" in skipLocal) {
+    if ("error" in skipLocal) console.error(skipLocal.error)
+    console.error('usage: bun run pr:land <pr number> [--wait] [--skip-local "<reason>"]')
     return 2
   }
   const remote = sh("git", ["remote", "get-url", "origin"]).out.trim()
   const slug = remote.match(/github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?$/)?.[1]
   if (!slug) return refuse(`origin (${remote || "none"}) is not a GitHub repository`)
 
-  const fields = "id,number,url,state,isDraft,baseRefName,headRefOid,mergeable,statusCheckRollup"
+  const fields =
+    "id,number,url,title,body,state,isDraft,baseRefName,headRefOid,mergeable,statusCheckRollup"
   const deadline = Date.now() + 30 * 60_000
   let pr: Pr
   let checks: PrChecks
@@ -370,6 +457,18 @@ function main(): number {
       `pr:land: ${pr.url} is already in the merge queue (${before.pr.mergeQueueEntry.state}).`,
     )
   } else {
+    if (skipLocal.skip) {
+      const note = `pr:land: local pre-queue gate skipped for ${pr.headRefOid.slice(0, 9)}: ${skipLocal.reason}`
+      console.error(note)
+      sh("gh", ["pr", "comment", number, "-R", slug, "--body", note])
+    } else {
+      const refusal = localGateRefusal(pr.url, runLocalGate(pr.headRefOid, pr.title, pr.body ?? ""))
+      if (refusal) return refuse(refusal)
+      // The gate took minutes: queue only the head it checked.
+      const now = ghJson<Pr>(["pr", "view", number, "-R", slug, "--json", "headRefOid"])
+      if (now.headRefOid !== pr.headRefOid)
+        return refuse(`${pr.url} got a new push while the local gate ran; re-run pr:land.`)
+    }
     const queued = sh("gh", [
       "api",
       "graphql",

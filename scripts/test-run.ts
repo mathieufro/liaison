@@ -1081,6 +1081,9 @@ const SUITES: Record<string, { cmd: string[]; cwd: string; env?: Record<string, 
             // The merge gate (pr:land): which PR checks count as red, and where a
             // queued PR stands in the merge queue. Pure.
             "scripts/pr-land.test.ts",
+            // The local pre-queue gate pr:land runs: ci.yml's static job read as
+            // its step list, expressions resolved, every step run. Pure.
+            "scripts/pre-queue-gate.test.ts",
             // The secret and address gates in scripts/git-hooks and the vector allowlist.
             "scripts/git-hooks.test.ts",
             // scripts/test-run.suites.test.ts is NOT listed here: it is a repo-root
