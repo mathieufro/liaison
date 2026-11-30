@@ -22,7 +22,7 @@
 // resolve to one save and one "already saved".
 
 import { connectFailureReason } from "@liaison/shared"
-import { and, eq, isNull, lt, notInArray } from "drizzle-orm"
+import { and, eq, isNull, lt, notInArray, or } from "drizzle-orm"
 import { HTTPException } from "hono/http-exception"
 import type { PrivilegedDb, RlsClient, RlsTx } from "~/db"
 import { withPrivilegedDb, withSystemDb } from "~/db/privileged"
@@ -223,6 +223,12 @@ export interface CompleteSecretRequestArgs {
    * that happens to be new.
    */
   fingerprint?: string
+  /**
+   * Judge expiry at this time instead of now: a submit's claim time
+   * (withSubmitClaim), so a card pending when it was claimed settles even if
+   * its store ran past the expiry.
+   */
+  asOf?: Date
 }
 
 /**
@@ -242,7 +248,7 @@ export async function completeSecretRequest(
     if (!canSubmitRequest(args.orgId, target, args.scopes, args.userId, row.requestedBy)) {
       throw new HTTPException(403, { message: "You cannot save this secret." })
     }
-    const status = effectiveStatus(row)
+    const status = effectiveStatus(row, args.asOf)
     if (status !== "pending") throw new SecretRequestStateError(status)
 
     const state = await readStoredSecretState(args.orgId, target, row.requestedBy, tx)
@@ -313,6 +319,61 @@ export interface CancelSecretRequestArgs {
 }
 
 /** Cancel a pending request: its requester, or a holder of the target's scope. */
+/** How long a submit holds its card at most (a provider check takes up to 10 s). */
+const SUBMIT_CLAIM_MS = 2 * 60_000
+
+/** A submit or a cancel of a card another submit is saving now. */
+export class SecretRequestBusyError extends HTTPException {
+  readonly code = "secret_request_busy"
+  constructor() {
+    super(409, { message: "This card is being saved." })
+  }
+}
+
+/** Whether a submit holds the card now (withSubmitClaim). */
+function claimedNow(row: SecretRequest, now = new Date()): boolean {
+  return row.submitClaimedUntil !== null && row.submitClaimedUntil.getTime() > now.getTime()
+}
+
+/**
+ * Run a card's submit under its claim (`submit_claimed_until`, migration
+ * 0368): taken under the row lock while the card is pending, so a second
+ * submit, a cancel and the expiry sweep all leave the card to this one until
+ * it settles or fails; cleared when `fn` ends, either way. No connection is
+ * held while `fn` stores the value. `fn` gets the claim time: its settle judges
+ * expiry by it, so a card pending when claimed is not expired by a slow store.
+ * 409 `secret_request_busy` when another submit holds it, 409 when it is no
+ * longer pending, 404 when it is gone.
+ */
+export async function withSubmitClaim<T>(
+  orgId: string,
+  id: string,
+  fn: (claimedAt: Date) => Promise<T>,
+): Promise<T> {
+  const claimedAt = new Date()
+  await withPrivilegedDb(orgId, "secret-request-submit-claim", async (tx) => {
+    const row = await lockRow(tx, orgId, id)
+    if (!row) throw new HTTPException(404, { message: "Secret request not found" })
+    if (claimedNow(row, claimedAt)) throw new SecretRequestBusyError()
+    const status = effectiveStatus(row, claimedAt)
+    if (status !== "pending") throw new SecretRequestStateError(status)
+    await tx
+      .update(secretRequests)
+      .set({ submitClaimedUntil: new Date(claimedAt.getTime() + SUBMIT_CLAIM_MS) })
+      .where(eq(secretRequests.id, row.id))
+  })
+  try {
+    return await fn(claimedAt)
+  } finally {
+    await withPrivilegedDb(orgId, "secret-request-submit-release", (tx) =>
+      tx
+        .update(secretRequests)
+        .set({ submitClaimedUntil: null })
+        .where(and(eq(secretRequests.id, id), eq(secretRequests.orgId, orgId))),
+    )
+  }
+}
+
 export async function cancelSecretRequest(args: CancelSecretRequestArgs): Promise<SecretRequest> {
   return withPrivilegedDb(args.orgId, "secret-request-cancel", async (tx) => {
     const row = await lockRow(tx, args.orgId, args.id)
@@ -323,6 +384,8 @@ export async function cancelSecretRequest(args: CancelSecretRequestArgs): Promis
       (target !== null &&
         canSubmitRequest(args.orgId, target, args.scopes, args.userId, row.requestedBy))
     if (!mayCancel) throw new HTTPException(403, { message: "You cannot cancel this request." })
+    // A submit is saving this card: it settles it, the cancel would lose to it.
+    if (claimedNow(row)) throw new SecretRequestBusyError()
     const status = effectiveStatus(row)
     if (status !== "pending") throw new SecretRequestStateError(status)
     const [cancelled] = await tx
@@ -349,6 +412,8 @@ export async function expireSecretRequests(now = new Date()): Promise<{ expired:
           eq(secretRequests.status, "pending"),
           lt(secretRequests.expiresAt, now),
           moving.length > 0 ? notInArray(secretRequests.orgId, moving) : undefined,
+          // A card a submit is saving now is left to that submit (withSubmitClaim).
+          or(isNull(secretRequests.submitClaimedUntil), lt(secretRequests.submitClaimedUntil, now)),
         ),
       )
       .returning()

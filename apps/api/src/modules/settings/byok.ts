@@ -2,6 +2,7 @@
 // The model providers an organization can bring its own key for, and their
 // names as people read them. One list for the key routes and the secret card.
 
+import type { Context } from "hono"
 import { createMiddleware } from "hono/factory"
 import type { AppEnv } from "~/app"
 import { isManagedEdition } from "~/lib/edition"
@@ -25,17 +26,24 @@ export const BYOK_PROVIDER_NAMES: Record<ByokProvider, string> = {
  * Decided per request (lib/edition.ts).
  */
 export const refuseByokInManaged = createMiddleware<AppEnv>(async (c, next) => {
-  if (isManagedEdition() && c.req.method !== "GET" && c.req.method !== "DELETE") {
-    return c.json(
-      {
-        error: {
-          message:
-            "This service runs models on its own keys: your own keys and servers are not used.",
-          code: "managed_no_byok",
-        },
-      },
-      403,
-    )
+  if (c.req.method !== "GET" && c.req.method !== "DELETE") {
+    const refused = refuseByokSave(c)
+    if (refused) return refused
   }
   await next()
 })
+
+/** The managed edition's refusal of a save of an own provider key, or null where keys are saved. */
+export function refuseByokSave(c: Context<AppEnv>): Response | null {
+  if (!isManagedEdition()) return null
+  return c.json(
+    {
+      error: {
+        message:
+          "This service runs models on its own keys: your own keys and servers are not used.",
+        code: "managed_no_byok",
+      },
+    },
+    403,
+  )
+}

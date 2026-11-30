@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { orgKernelSettingsSchema } from "@liaison/shared"
 import { sql as drizzleSql } from "drizzle-orm"
+import type { Context } from "hono"
 import { Hono } from "hono"
 import { z } from "zod"
 import type { AppEnv } from "~/app"
@@ -18,7 +19,12 @@ import { hasUsableModelKey, isModelKeyAvailable } from "~/modules/agent/credits/
 import { openRouterBaseURL } from "~/modules/agent/providers/openrouter"
 import { invalidateOrgEmbedder } from "~/modules/search/message-indexer"
 import { settleSecretRequestsForTarget } from "~/modules/secret-requests/announce"
-import { BYOK_PROVIDER_NAMES, BYOK_PROVIDERS, type ByokProvider } from "~/modules/settings/byok"
+import {
+  BYOK_PROVIDER_NAMES,
+  BYOK_PROVIDERS,
+  type ByokProvider,
+  refuseByokSave,
+} from "~/modules/settings/byok"
 
 const log = rootLogger.child({ module: "ai-keys" })
 
@@ -90,6 +96,92 @@ function fetchFailure(err: unknown): { name: string; code?: string } {
   return { name: err.name, ...(typeof code === "string" ? { code } : {}) }
 }
 
+/** A provider key as saved: its last characters and when it was checked, never the key. */
+export interface SavedByokKey {
+  provider: Provider
+  maskedHint: string
+  validatedAt: string
+}
+
+/**
+ * Check a provider key against the provider, store it encrypted, and settle the
+ * requests waiting on it: the settings page's save and a secret card's submit
+ * (secret-requests/routes.ts) are this one call. A key the provider refuses, or
+ * cannot check, is answered as the refusal it is and nothing is stored. The
+ * caller checks the scope (kernel:org:admin).
+ */
+export async function saveByokKey(
+  c: Context<AppEnv>,
+  provider: Provider,
+  apiKey: string,
+): Promise<SavedByokKey | Response> {
+  const orgId = c.get("orgId")
+  // The route's own middleware refuses it first; a card's submit reaches here without it.
+  const managed = refuseByokSave(c)
+  if (managed) return managed
+
+  const { url, headers } = PROVIDER_VALIDATION[provider](apiKey)
+  try {
+    const res = await fetch(url, { headers, signal: AbortSignal.timeout(10_000) })
+    if (!res.ok) {
+      return c.json(
+        { error: { message: `Invalid API key for ${PROVIDER_DISPLAY[provider]}` } },
+        400,
+      )
+    }
+  } catch (err) {
+    log.warn({ provider, failure: fetchFailure(err) }, "Provider validation endpoint unreachable")
+    return c.json(
+      {
+        error: {
+          message: `Cannot validate key — ${PROVIDER_DISPLAY[provider]} API is unreachable. Try again.`,
+        },
+      },
+      502,
+    )
+  }
+
+  if (!byokEncryptionKey) {
+    return c.json({ error: { message: "BYOK encryption not configured" } }, 500)
+  }
+
+  const encrypted = encryptSecret(apiKey, byokEncryptionKey, CryptoContext.byokApiKey)
+  const maskedHint = apiKey.slice(-6)
+  const validatedAt = new Date().toISOString()
+
+  const k = drizzleSql.raw(schemaRef("kernel"))
+  await withPrivilegedDb(orgId, "save-byok-key", async (tx) => {
+    await tx.execute(drizzleSql`
+        UPDATE ${k}.organizations
+        SET settings = COALESCE(settings, '{}'::jsonb) ||
+          jsonb_build_object('providerKeys',
+            COALESCE(settings->'providerKeys', '{}'::jsonb) ||
+            jsonb_build_object(${provider}::text, jsonb_build_object(
+              'encrypted', ${encrypted}::text,
+              'maskedHint', ${maskedHint}::text,
+              'validatedAt', ${validatedAt}::text
+            ))
+          ),
+          updated_at = now()
+        WHERE id = ${orgId}::uuid
+      `)
+  })
+
+  // The semantic search leg memoises "this org has no usable embedding key"
+  // per process. A key written here is exactly the event that answer stops
+  // being true, so the memo is dropped rather than left to a restart.
+  invalidateOrgEmbedder(orgId)
+  if (provider === "openrouter") {
+    await refreshWebSearch(orgId)
+    await ensureOpenRouterAuto(orgId)
+  }
+  // An agent waiting on this provider's key (its card, or a new
+  // workspace's setup card) hears it was saved, wherever it was saved.
+  await settleSecretRequestsForTarget(extractRlsContext(c), { kind: "byok", provider })
+
+  return { provider, maskedHint, validatedAt }
+}
+
 export const aiKeysRoutes = new Hono<AppEnv>()
   .post(
     "/",
@@ -101,72 +193,10 @@ export const aiKeysRoutes = new Hono<AppEnv>()
       }),
     ),
     async (c) => {
-      const orgId = c.get("orgId")
       const { provider, apiKey } = c.req.valid("json")
-
-      const { url, headers } = PROVIDER_VALIDATION[provider](apiKey)
-      try {
-        const res = await fetch(url, { headers, signal: AbortSignal.timeout(10_000) })
-        if (!res.ok) {
-          return c.json(
-            { error: { message: `Invalid API key for ${PROVIDER_DISPLAY[provider]}` } },
-            400,
-          )
-        }
-      } catch (err) {
-        log.warn(
-          { provider, failure: fetchFailure(err) },
-          "Provider validation endpoint unreachable",
-        )
-        return c.json(
-          {
-            error: {
-              message: `Cannot validate key — ${PROVIDER_DISPLAY[provider]} API is unreachable. Try again.`,
-            },
-          },
-          502,
-        )
-      }
-
-      if (!byokEncryptionKey) {
-        return c.json({ error: { message: "BYOK encryption not configured" } }, 500)
-      }
-
-      const encrypted = encryptSecret(apiKey, byokEncryptionKey, CryptoContext.byokApiKey)
-      const maskedHint = apiKey.slice(-6)
-      const validatedAt = new Date().toISOString()
-
-      const k = drizzleSql.raw(schemaRef("kernel"))
-      await withPrivilegedDb(orgId, "save-byok-key", async (tx) => {
-        await tx.execute(drizzleSql`
-          UPDATE ${k}.organizations
-          SET settings = COALESCE(settings, '{}'::jsonb) ||
-            jsonb_build_object('providerKeys',
-              COALESCE(settings->'providerKeys', '{}'::jsonb) ||
-              jsonb_build_object(${provider}::text, jsonb_build_object(
-                'encrypted', ${encrypted}::text,
-                'maskedHint', ${maskedHint}::text,
-                'validatedAt', ${validatedAt}::text
-              ))
-            ),
-            updated_at = now()
-          WHERE id = ${orgId}::uuid
-        `)
-      })
-
-      // The semantic search leg memoises "this org has no usable embedding key"
-      // per process. A key written here is exactly the event that answer stops
-      // being true, so the memo is dropped rather than left to a restart.
-      invalidateOrgEmbedder(orgId)
-      if (provider === "openrouter") {
-        await refreshWebSearch(orgId)
-        await ensureOpenRouterAuto(orgId)
-      }
-      // An agent waiting on this provider's key (its card, or a new
-      // workspace's setup card) hears it was saved, wherever it was saved.
-      await settleSecretRequestsForTarget(extractRlsContext(c), { kind: "byok", provider })
-
-      return success(c, { provider, maskedHint, validatedAt })
+      const saved = await saveByokKey(c, provider, apiKey)
+      if (saved instanceof Response) return saved
+      return success(c, saved)
     },
   )
   .get("/", async (c) => {

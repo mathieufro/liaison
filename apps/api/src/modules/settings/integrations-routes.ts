@@ -39,6 +39,35 @@ function announceGoogleClientChanged(orgId: string, configured: boolean): void {
   )
 }
 
+/** The org's Google client as the settings page and a client card send it. */
+export const googleIntegrationClientBody = z.object({
+  clientId: googleOAuthClientIdSchema,
+  clientSecret: z.string().trim().min(1),
+})
+
+/**
+ * Save the org's Google client and say how many connected accounts still run on
+ * another one: the settings page's save and a client card's submit
+ * (secret-requests/routes.ts) are this one call. The caller checks the scope
+ * (kernel:org:admin) and validates the body (googleIntegrationClientBody).
+ */
+export async function saveGoogleIntegrationClient(
+  orgId: string,
+  client: z.infer<typeof googleIntegrationClientBody>,
+): Promise<Awaited<ReturnType<typeof getGoogleIntegrationSummary>> & { reconnectToMove: number }> {
+  await saveGoogleIntegrationConfig(orgId, client)
+  announceGoogleClientChanged(orgId, true)
+  const summary = await getGoogleIntegrationSummary(orgId)
+  // Gmail and Calendar accounts connected with another client keep working on
+  // it; a reconnect moves each one to this client.
+  const reconnectToMove = await accountsMintedByAnotherClient(
+    orgId,
+    [...GOOGLE_WORKSPACE_CLIENT_CONNECTIONS],
+    client.clientId,
+  )
+  return { ...summary, reconnectToMove }
+}
+
 export const integrationsRoutes = new Hono<AppEnv>()
   .get("/google", async (c) => {
     const orgId = c.get("orgId")
@@ -50,37 +79,15 @@ export const integrationsRoutes = new Hono<AppEnv>()
     const summary = await getGoogleIntegrationSummary(orgId)
     return success(c, summary)
   })
-  .patch(
-    "/google",
-    zValidator(
-      "json",
-      z.object({
-        clientId: googleOAuthClientIdSchema,
-        clientSecret: z.string().trim().min(1),
-      }),
-    ),
-    async (c) => {
-      const orgId = c.get("orgId")
-      const scopes = c.get("scopes") as string[]
-      if (!hasScope("kernel:org:admin", scopes)) {
-        throw new HTTPException(403, { message: "Forbidden" })
-      }
+  .patch("/google", zValidator("json", googleIntegrationClientBody), async (c) => {
+    const orgId = c.get("orgId")
+    const scopes = c.get("scopes") as string[]
+    if (!hasScope("kernel:org:admin", scopes)) {
+      throw new HTTPException(403, { message: "Forbidden" })
+    }
 
-      const { clientId, clientSecret } = c.req.valid("json")
-      await saveGoogleIntegrationConfig(orgId, { clientId, clientSecret })
-      announceGoogleClientChanged(orgId, true)
-
-      const summary = await getGoogleIntegrationSummary(orgId)
-      // Gmail and Calendar accounts connected with another client keep working on
-      // it; a reconnect moves each one to this client.
-      const reconnectToMove = await accountsMintedByAnotherClient(
-        orgId,
-        [...GOOGLE_WORKSPACE_CLIENT_CONNECTIONS],
-        clientId,
-      )
-      return success(c, { ...summary, reconnectToMove })
-    },
-  )
+    return success(c, await saveGoogleIntegrationClient(orgId, c.req.valid("json")))
+  })
   .delete("/google", async (c) => {
     const orgId = c.get("orgId")
     const scopes = c.get("scopes") as string[]

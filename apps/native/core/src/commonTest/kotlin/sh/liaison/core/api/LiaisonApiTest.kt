@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import sh.liaison.core.contract.AddMessageReactionRequest
 import sh.liaison.core.contract.AddThreadParticipantRequest
 import sh.liaison.core.contract.AuthorizeSecretRequestRequest
@@ -25,6 +27,7 @@ import sh.liaison.core.contract.DecideApprovalDataApproved
 import sh.liaison.core.contract.DecideApprovalRequest
 import sh.liaison.core.contract.DecideApprovalRequestApprove
 import sh.liaison.core.contract.DecideScopeRequestRequest
+import sh.liaison.core.contract.EditApprovalPayloadRequest
 import sh.liaison.core.contract.EditThreadMessageRequest
 import sh.liaison.core.contract.FileBugReportRequest
 import sh.liaison.core.contract.GeneratedSamples
@@ -36,6 +39,7 @@ import sh.liaison.core.contract.RouteAuth
 import sh.liaison.core.contract.Routes
 import sh.liaison.core.contract.SendBugReportDraftRequest
 import sh.liaison.core.contract.SendNodeSessionCommandRequest
+import sh.liaison.core.contract.SubmitSecretRequestRequest
 import sh.liaison.core.contract.UpdateThreadStateRequest
 import sh.liaison.core.log.TraceId
 
@@ -317,6 +321,47 @@ class LiaisonApiTest {
         assertEquals(1234L, hit.data.body.contentLength)
     }
 
+    @Test
+    fun aSecretCardSubmitSendsItsValuesOnceAndLogsNone() = runTest {
+        val secret = "typed-value-never-logged"
+        val samples = GeneratedSamples.all.associateBy { it.name }
+        val server = FakeServer { json(samples["SubmitSecretRequestResponse#0"]!!.json) }
+        val api = server.api(this)
+        api.auth.saveSession("A0", "R0")
+        api.submitSecretRequest("x1", SubmitSecretRequestRequest(values = mapOf("apiKey" to secret), takeOver = true))
+        val hit = server.seen.single()
+        assertEquals("/api/secret-requests/x1/submit", hit.path)
+        assertEquals("POST", hit.data.method.value)
+        assertEquals(secret, hit.json["values"]!!.jsonObject["apiKey"]!!.jsonPrimitive.content)
+        assertEquals("true", hit.bodyString("takeOver"))
+        assertTrue(server.logger.lines.value.none { secret in it.message }, "the value is never logged")
+    }
+
+    @Test
+    fun aSecretCardSubmitNeverPrintsItsValues() {
+        val secret = "typed-value-never-printed"
+        val request = SubmitSecretRequestRequest(values = mapOf("apiKey" to secret), takeOver = false)
+        val printed = request.toString()
+        assertTrue(secret !in printed, "toString redacts the values")
+        assertTrue("values=<redacted>" in printed)
+        assertTrue("takeOver=false" in printed, "the other fields still print")
+        assertTrue(secret !in listOf(request).toString(), "nor when printed inside a collection")
+    }
+
+    @Test
+    fun anApprovalEditCarriesTheVersionItStartedFromOnlyWhenGiven() = runTest {
+        val samples = GeneratedSamples.all.associateBy { it.name }
+        val server = FakeServer { json(samples["EditApprovalPayloadResponse#0"]!!.json) }
+        val api = server.api(this)
+        api.auth.saveSession("A0", "R0")
+        val fields = mapOf("message" to kotlinx.serialization.json.JsonPrimitive("hi"))
+        api.editApprovalPayload("ap1", EditApprovalPayloadRequest(fields))
+        api.editApprovalPayload("ap1", EditApprovalPayloadRequest(fields, payloadHash = "h1"))
+        val (plain, based) = server.seen
+        assertNull(plain.json["payloadHash"], "absent unless the caller gives it")
+        assertEquals("h1", based.bodyString("payloadHash"))
+    }
+
     /** Calls every contract route once against answers synthesised from its schema. */
     @Test
     fun everyContractRouteHasATypedCallThatHitsIt() = runTest {
@@ -434,6 +479,7 @@ class LiaisonApiTest {
             "completeSecretRequest" to { api.completeSecretRequest("x1") },
             "authorizeSecretRequest" to { api.authorizeSecretRequest("x1", j.decodeFromString<AuthorizeSecretRequestRequest>(request("AuthorizeSecretRequestRequest"))) },
             "cancelSecretRequest" to { api.cancelSecretRequest("x1") },
+            "submitSecretRequest" to { api.submitSecretRequest("x1", j.decodeFromString<SubmitSecretRequestRequest>(request("SubmitSecretRequestRequest"))) },
         )
         assertEquals(Routes.all.map { it.operationId }.toSet(), calls.keys, "one typed call per contract route")
         for (route in Routes.all) {

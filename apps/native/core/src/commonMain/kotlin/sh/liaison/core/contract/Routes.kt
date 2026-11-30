@@ -102,6 +102,7 @@ object Routes {
     val authorizeSecretRequest = RouteSpec("authorizeSecretRequest", "POST", "/api/secret-requests/{id}/authorize", RouteAuth.BEARER, listOf(200))
     val cancelSecretRequest = RouteSpec("cancelSecretRequest", "POST", "/api/secret-requests/{id}/cancel", RouteAuth.BEARER, listOf(200))
     val completeSecretRequest = RouteSpec("completeSecretRequest", "POST", "/api/secret-requests/{id}/complete", RouteAuth.BEARER, listOf(200))
+    val submitSecretRequest = RouteSpec("submitSecretRequest", "POST", "/api/secret-requests/{id}/submit", RouteAuth.BEARER, listOf(200))
     val getCallSettings = RouteSpec("getCallSettings", "GET", "/api/settings/calls", RouteAuth.BEARER, listOf(200))
     val updateCallSettings = RouteSpec("updateCallSettings", "PATCH", "/api/settings/calls", RouteAuth.BEARER, listOf(200))
     val listThreads = RouteSpec("listThreads", "GET", "/api/threads", RouteAuth.BEARER, listOf(200))
@@ -199,6 +200,7 @@ object Routes {
         authorizeSecretRequest,
         cancelSecretRequest,
         completeSecretRequest,
+        submitSecretRequest,
         getCallSettings,
         updateCallSettings,
         listThreads,

@@ -5,6 +5,11 @@
 //   GET  /:id           the card: what is asked, for which target, by whom, the
 //                       form's fields and read-only destination, and whether the
 //                       caller may submit or cancel it. Never a secret.
+//   POST /:id/submit    the typed values: saved to the target's own store with
+//                       the very save its settings route makes, then the card
+//                       is settled, while it is pending and the caller may
+//                       submit it. The native apps' path (one call, no
+//                       settings routes); never logged, never answered back.
 //   POST /:id/complete  no body: the server checks the store (service.ts).
 //   POST /:id/cancel    the requester, or a holder of the target's scope.
 //   POST /:id/authorize an `oauth_connect` card's Connect: starts the
@@ -13,8 +18,9 @@
 //                       settles the card (connect-settle.ts); the code and
 //                       the tokens never pass through the card.
 //
-// The secret itself never comes here: the card posts it to the target's own
-// route (targets.ts). Every route reads the row under the caller's RLS first,
+// The web card posts the secret to the target's own route (targets.ts), then
+// completes; the submit route makes the same save for a client that holds the
+// card only. Every route reads the row under the caller's RLS first,
 // so a person outside the conversation gets a 404, as for a row that does not
 // exist.
 
@@ -39,6 +45,11 @@ import {
 } from "~/modules/apps/connections/app-secrets"
 import { ConnectionTurnedOffError } from "~/modules/apps/connections/oauth-client-config"
 import {
+  saveAppSecret,
+  saveConnectionOAuthClient,
+  saveCredentialConnection,
+} from "~/modules/apps/connections/routes"
+import {
   CONNECT_BINDING_COOKIE,
   CONNECT_CALLBACK_PATH,
   OAuthStartRefusedError,
@@ -52,13 +63,18 @@ import {
   knownImapSettings,
 } from "~/modules/secret-requests/approved-settings"
 import { clientCardGuide, type SecretRequestGuide } from "~/modules/secret-requests/guides"
-import { authorizeSecretRequestSchema } from "~/modules/secret-requests/native-contract"
+import {
+  authorizeSecretRequestSchema,
+  submitSecretRequestSchema,
+} from "~/modules/secret-requests/native-contract"
 import {
   cancelSecretRequest,
   completeSecretRequest,
   effectiveStatus,
   getSecretRequest,
   requestPeople,
+  SecretRequestStateError,
+  withSubmitClaim,
 } from "~/modules/secret-requests/service"
 import {
   accountField,
@@ -68,6 +84,11 @@ import {
   targetFields,
   targetFromRow,
 } from "~/modules/secret-requests/targets"
+import { saveByokKey } from "~/modules/settings/ai-keys-routes"
+import {
+  googleIntegrationClientBody,
+  saveGoogleIntegrationClient,
+} from "~/modules/settings/integrations-routes"
 
 /** One field of the card's form. `secret` fields are password inputs, cleared after a save. */
 export interface SecretFormField {
@@ -378,11 +399,155 @@ async function visibleRow(c: Context<AppEnv>, id: string): Promise<SecretRequest
   return row
 }
 
+/**
+ * Save a card's typed values to its target with the save the target's own
+ * settings route makes (the same function, its checks included). Answers how
+ * many accounts still run on a previous OAuth client, or the target's refusal
+ * as the Response its route sends. Never logs or returns a value.
+ */
+async function storeForTarget(
+  c: Context<AppEnv>,
+  target: SecretTarget,
+  values: Record<string, string>,
+  takeOver: boolean,
+): Promise<number | Response> {
+  const orgId = c.get("orgId")
+  switch (target.kind) {
+    case "byok": {
+      const saved = await saveByokKey(c, target.provider, values.apiKey ?? "")
+      return saved instanceof Response ? saved : 0
+    }
+    case "connection_credentials": {
+      const saved = await saveCredentialConnection(
+        c,
+        target.app,
+        target.connection,
+        { ...(takeOver ? { takeOver: true } : {}), credentials: values },
+        target.mode === "personal" ? "personal" : "org",
+      )
+      return saved instanceof Response ? saved : 0
+    }
+    case "oauth_client":
+      return (
+        await saveConnectionOAuthClient(orgId, target.app, target.connection, {
+          clientId: values.clientId,
+          clientSecret: values.clientSecret,
+        })
+      ).reconnectToMove
+    case "google_integration_client": {
+      const client = googleIntegrationClientBody.safeParse({
+        clientId: values.clientId,
+        clientSecret: values.clientSecret,
+      })
+      if (!client.success) {
+        // The field's name only: zod's issue never quotes the value.
+        const field = client.error.issues[0]?.path[0]
+        throw new HTTPException(400, {
+          message: `The ${typeof field === "string" ? field : "client"} is not valid.`,
+        })
+      }
+      return (await saveGoogleIntegrationClient(orgId, client.data)).reconnectToMove
+    }
+    case "app_secret":
+      await saveAppSecret(c, target.app, target.connection, target.field, values.value)
+      return 0
+    case "oauth_connect":
+    case "api_key":
+      throw new HTTPException(400, { message: "This card takes no typed secret." })
+  }
+}
+
 export const secretRequestRoutes = new Hono<AppEnv>()
   .get("/:id", zValidator("param", idParam), async (c) => {
     const row = await visibleRow(c, c.req.valid("param").id)
     return success(c, await viewOf(c, row))
   })
+  .post(
+    "/:id/submit",
+    zValidator("param", idParam),
+    zValidator("json", submitSecretRequestSchema),
+    async (c) => {
+      // Under the caller's RLS: someone outside the conversation gets a 404.
+      const id = c.req.valid("param").id
+      const row = await visibleRow(c, id)
+      const { values, takeOver } = c.req.valid("json")
+      const orgId = c.get("orgId")
+      const userId = c.get("userId")
+      const scopes = (c.get("scopes") as string[] | undefined) ?? []
+      const target = targetFromRow(row.kind, row.target, row.orgId)
+      if (!target) {
+        throw new HTTPException(409, { message: "This request's target is no longer valid." })
+      }
+      // Single use: a settled card takes nothing (judged again under the claim).
+      const status = effectiveStatus(row)
+      if (status !== "pending") throw new SecretRequestStateError(status)
+      // The card's intended submitter: the target route's own scope, and a
+      // personal account only for the person it was asked for.
+      if (!canSubmitRequest(orgId, target, scopes, userId, row.requestedBy)) {
+        throw new HTTPException(403, { message: "You cannot save this secret." })
+      }
+      if (target.kind === "oauth_connect" || target.kind === "api_key") {
+        throw new HTTPException(400, { message: "This card takes no typed secret." })
+      }
+      await ensureAppsForOrg(orgId)
+      // The card's own form: its declared fields only, its required ones
+      // present, and the account it names (`fixed`) from the server, never
+      // from the client. Refusals name a field, never a value.
+      const form = await formFor(orgId, target, true)
+      for (const name of Object.keys(values)) {
+        if (!form.fields.some((f) => f.name === name)) {
+          throw new HTTPException(400, { message: `This card has no field "${name}".` })
+        }
+      }
+      const entered: Record<string, string> = {}
+      for (const f of form.fields) {
+        const value = f.secret ? (values[f.name] ?? "") : (values[f.name] ?? "").trim()
+        if (f.required && !value) {
+          throw new HTTPException(400, { message: `"${f.name}" is required.` })
+        }
+        if (value) entered[f.name] = value
+      }
+      // The card is claimed from here to its settle (withSubmitClaim): a
+      // second submit and a cancel are refused, the expiry sweep skips it. So a
+      // value is stored only for a card still pending, which this submit then
+      // settles, and a card that answers 409 stored nothing.
+      const outcome = await withSubmitClaim(orgId, id, async (claimedAt) => {
+        const stored = await storeForTarget(
+          c,
+          target,
+          { ...entered, ...(form.fixed ?? {}) },
+          takeOver === true,
+        )
+        // The target's own refusal: nothing was stored, the card stays pending.
+        if (stored instanceof Response) return stored
+        // A key save settles every pending request for its target itself
+        // (settings/ai-keys-routes.ts); otherwise this card is settled here,
+        // through the same server-side check of the store as /complete, with
+        // expiry judged at the claim.
+        const after = await visibleRow(c, id)
+        if (after.status === "saved" && after.completedBy === userId) {
+          return { settled: after, reconnectToMove: stored, announce: false }
+        }
+        const settled = await completeSecretRequest({
+          orgId,
+          id,
+          userId,
+          scopes,
+          asOf: claimedAt,
+        })
+        return { settled, reconnectToMove: stored, announce: true }
+      })
+      if (outcome instanceof Response) return outcome
+      // After the claim's commit: the conversation hears the save once.
+      if (outcome.announce) {
+        await announceSecretRequestResult(extractRlsContext(c), outcome.settled)
+      }
+      return success(c, {
+        request: await viewOf(c, outcome.settled),
+        reconnectToMove: outcome.reconnectToMove,
+      })
+    },
+  )
   .post("/:id/complete", zValidator("param", idParam), async (c) => {
     const row = await visibleRow(c, c.req.valid("param").id)
     // Already saved by this person: the save itself settled it (a key route

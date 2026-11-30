@@ -56,6 +56,12 @@ export const secretRequests = kernel.table(
       .default(sql`now() + interval '24 hours'`),
     turnClaimedAt: timestamp("turn_claimed_at", { withTimezone: true }),
     /**
+     * A submit saving this card holds it until then (migration 0368,
+     * secret-requests/service.ts withSubmitClaim): a second submit and a cancel
+     * are refused, the expiry sweep skips it. Past this time the claim is void.
+     */
+    submitClaimedUntil: timestamp("submit_claimed_until", { withTimezone: true }),
+    /**
      * The scopes of the turn that filed it (migration 0220): a reader must hold
      * every one to see the row, since its target holds text the agent chose.
      */

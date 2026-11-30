@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
 // The native apps' contract for the secret-request card (routes.ts): the card
-// as it reads (SecretRequestView), its completion once the secret is saved
-// where the card names, the consent start of a connect card, and its cancel.
-// The secret values themselves never pass through these routes: the card
-// saves them to the destination its `kind` and `target` name, then completes.
+// as it reads (SecretRequestView), its submit (the typed values, saved where
+// the card names and the card settled in one call), its completion once the
+// secret was saved elsewhere, the consent start of a connect card, and its
+// cancel. Only the submit carries a secret, and no answer ever does.
 import { z } from "zod"
 import { registerNativeRoute } from "~/lib/native-contract"
 
@@ -79,6 +79,20 @@ export const authorizeSecretRequestSchema = z
   })
   .strict()
 
+/**
+ * A card's typed values, by the names of its `fields` (a field it does not
+ * declare is refused). The card's `fixed` values are the server's own, never
+ * sent. Bounded: a secret is a key or a password, not a document.
+ */
+export const submitSecretRequestSchema = z
+  .object({
+    // `x-liaison-secret`: the generated native request type redacts it when printed.
+    values: z.record(z.string().max(64), z.string().max(8192)).meta({ "x-liaison-secret": true }),
+    /** Replace a member's personal account of the same identifier (after a 409 connection_held_by_member). */
+    takeOver: z.boolean().optional(),
+  })
+  .strict()
+
 registerNativeRoute({
   method: "GET",
   path: "/api/secret-requests/:id",
@@ -86,6 +100,21 @@ registerNativeRoute({
   summary: "A secret-request card; 404 when the caller may not see it.",
   auth: "bearer",
   response: secretRequestViewSchema,
+})
+
+registerNativeRoute({
+  method: "POST",
+  path: "/api/secret-requests/:id/submit",
+  operationId: "submitSecretRequest",
+  summary:
+    "Save a pending card's typed secret where the card names and settle the card, in one call. The card is claimed for the call: a second submit or a cancel meanwhile is 409 secret_request_busy. 404 outside the conversation; 403 unless the caller may submit it; 409 once it is saved, cancelled or expired, before anything is stored. Values are never logged or answered back. 409 connection_held_by_member: a member holds the account personally; resend with `takeOver: true` to replace it. 400 or 422: the value was refused (a key the provider rejects, a server address that is not allowed, a missing or undeclared field); 502: the provider could not be reached. On any refusal nothing is stored and the card stays pending. `reconnectToMove`: accounts still on a previous OAuth client.",
+  auth: "bearer",
+  requestBody: submitSecretRequestSchema,
+  response: z.object({
+    request: secretRequestViewSchema,
+    reconnectToMove: z.number().int().nonnegative(),
+  }),
+  errors: { 409: ["connection_held_by_member", "secret_request_busy", "CONFLICT"] },
 })
 
 registerNativeRoute({

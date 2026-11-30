@@ -87,6 +87,7 @@ data class EditApprovalPayloadDataSealedEdit(
 @Serializable
 data class EditApprovalPayloadRequest(
     val fields: Map<String, JsonElement>,
+    val payloadHash: String? = null,
 )
 
 typealias EditApprovalPayloadResponse = Envelope<EditApprovalPayloadData>

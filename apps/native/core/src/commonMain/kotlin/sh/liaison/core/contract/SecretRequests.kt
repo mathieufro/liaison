@@ -136,3 +136,19 @@ data class GetSecretRequestDataGuideApp(
 ) : GetSecretRequestDataGuide
 
 typealias GetSecretRequestResponse = Envelope<GetSecretRequestData>
+
+@Serializable
+data class SubmitSecretRequestData(
+    val reconnectToMove: Long,
+    val request: GetSecretRequestData,
+)
+
+@Serializable
+data class SubmitSecretRequestRequest(
+    val takeOver: Boolean? = null,
+    val values: Map<String, String>,
+) {
+    override fun toString(): String = "SubmitSecretRequestRequest(takeOver=$takeOver, values=<redacted>)"
+}
+
+typealias SubmitSecretRequestResponse = Envelope<SubmitSecretRequestData>

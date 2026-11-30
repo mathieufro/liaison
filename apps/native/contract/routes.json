@@ -470,6 +470,11 @@
     },
     {
       "method": "POST",
+      "path": "/api/secret-requests/:id/submit",
+      "source": "apps/api/src/modules/secret-requests/native-contract.ts"
+    },
+    {
+      "method": "POST",
       "path": "/api/secret-requests/:id/authorize",
       "source": "apps/api/src/modules/secret-requests/native-contract.ts"
     },

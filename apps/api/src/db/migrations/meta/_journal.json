@@ -2584,6 +2584,13 @@
       "when": 1900003450010,
       "tag": "0367_client_action_join",
       "breakpoints": true
+    },
+    {
+      "idx": 369,
+      "version": "7",
+      "when": 1900003450011,
+      "tag": "0368_secret_request_submit_claim",
+      "breakpoints": true
     }
   ]
 }

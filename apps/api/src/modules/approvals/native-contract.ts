@@ -30,7 +30,15 @@ export const decideBodySchema = z.discriminatedUnion("decision", [
   z.object({ decision: z.literal("deny"), reason: z.string().optional() }),
 ])
 
-export const payloadBodySchema = z.object({ fields: z.record(z.string(), z.unknown()) })
+export const payloadBodySchema = z.object({
+  fields: z.record(z.string(), z.unknown()),
+  // The `payloadHash` of the version the editor started from, as decide's body carries the one
+  // the decider was shown: when given, the edit is refused with 409 `payload_changed` if the
+  // stored payload moved on since (edit.ts). Optional, so a client that does not send it edits
+  // whatever is stored, as before. (Named so it sorts after `fields`: the generated native
+  // request classes keep their constructor order.)
+  payloadHash: z.string().min(1).max(128).optional(),
+})
 
 const statusSchema = z.enum([
   "pending",
@@ -220,9 +228,11 @@ registerNativeRoute({
   method: "POST",
   path: "/api/approvals/:id/payload",
   operationId: "editApprovalPayload",
-  summary: "Edit a pending request's editable fields; answers the new payload and its hash.",
+  summary:
+    "Edit a pending request's editable fields; answers the new payload and its hash. With `payloadHash` (the version the editor started from), 409 payload_changed when the stored payload moved on since that version.",
   auth: "bearer",
   requestBody: payloadBodySchema,
+  errors: { 409: ["payload_changed", "stale_status", "sealed_draft_not_editable"] },
   response: z.object({
     id: z.string(),
     currentPayload: z.record(z.string(), z.unknown()),

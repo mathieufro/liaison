@@ -165,6 +165,8 @@ import sh.liaison.core.contract.ShareCallSummaryData
 import sh.liaison.core.contract.StartCallData
 import sh.liaison.core.contract.StartCallRequest
 import sh.liaison.core.contract.StopCallTranscriptionRequest
+import sh.liaison.core.contract.SubmitSecretRequestRequest
+import sh.liaison.core.contract.SubmitSecretRequestResponse
 import sh.liaison.core.contract.SyncBadgeData
 import sh.liaison.core.contract.SyncBadgeRequest
 import sh.liaison.core.contract.TranscribeAudioResponse
@@ -813,6 +815,19 @@ class LiaisonApi(
         traceId: String = TraceId.next(),
     ): GetSecretRequestResponse =
         decode(send(Routes.getSecretRequest, path = mapOf("id" to id), traceId = traceId))
+
+    /**
+     * Save a pending card's typed values (by its `fields` names) where the card names and settle
+     * the card, in one call. The values are never logged here or answered back; a 409
+     * `connection_held_by_member` is answered by resending with `takeOver = true`.
+     */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun submitSecretRequest(
+        id: String,
+        body: SubmitSecretRequestRequest,
+        traceId: String = TraceId.next(),
+    ): SubmitSecretRequestResponse =
+        decode(send(Routes.submitSecretRequest, path = mapOf("id" to id), body = encode(body), traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun completeSecretRequest(

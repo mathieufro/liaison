@@ -79,6 +79,7 @@ export class UpdatePayloadError extends Error {
     | "forbidden"
     | "not_found"
     | "stale_status"
+    | "payload_changed"
     | "E_SCOPE_TAINT_BLOCKED"
     | "sealed_draft_not_editable"
   details?: unknown
@@ -141,6 +142,14 @@ export interface UpdatePayloadArgs {
    * Absent (a person's edit through the route) leaves the checks below as they are.
    */
   callerScopes?: readonly string[]
+  /**
+   * The fingerprint (`payloadHash`) of the version the editor started from. When given, the edit
+   * applies only while the stored payload still has that fingerprint, judged under the row lock;
+   * otherwise it is refused with 409 `payload_changed` and nothing is written, so an editor never
+   * marks as seen a version that merged someone else's edit. Absent: the edit applies to whatever
+   * is stored, as before.
+   */
+  expectedPayloadHash?: string
 }
 
 /** Editing a request the caller did not raise, through the agent tool: the approver capability. */
@@ -482,6 +491,16 @@ export async function updatePayload(input: UpdatePayloadArgs): Promise<UpdatePay
     }
 
     const currentPayload = normalizeApprovalPayload(locked.current_payload)
+    if (
+      args.expectedPayloadHash !== undefined &&
+      approvalPayloadHash(row.tool_name, currentPayload) !== args.expectedPayloadHash
+    ) {
+      throw new UpdatePayloadError(
+        409,
+        "payload_changed",
+        "this request was edited after you opened it: review the current version and edit again",
+      )
+    }
     if (sealedPlan) {
       // The plan was sealed against the payload read before the lock. Another
       // edit landing in between would be silently overwritten by it.

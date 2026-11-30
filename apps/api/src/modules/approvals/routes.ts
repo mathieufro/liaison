@@ -166,7 +166,7 @@ approvals.post(
     // Editing a pending payload is authorized on stored grants too (edit.ts).
     assertUnrestrictedSession(c, "edit an approval")
     const { id } = c.req.valid("param")
-    const { fields } = c.req.valid("json")
+    const { fields, payloadHash } = c.req.valid("json")
     const actor = extractRlsContext(c)
     // A11: a PERSON is editing through the HTTP surface, so the acting agent is
     // positively none. Without this the edit inherits whatever turn is live.
@@ -176,6 +176,8 @@ approvals.post(
       fields,
       actor,
       actingAgentId: null,
+      // The version the editor started from: 409 payload_changed when it moved on.
+      ...(payloadHash !== undefined ? { expectedPayloadHash: payloadHash } : {}),
     })
     return success(c, result)
   },

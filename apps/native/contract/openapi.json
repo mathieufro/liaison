@@ -4261,6 +4261,11 @@
                       "type": "string"
                     },
                     "type": "object"
+                  },
+                  "payloadHash": {
+                    "maxLength": 128,
+                    "minLength": 1,
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -4371,6 +4376,78 @@
             },
             "description": "Success"
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "payload_changed",
+                            "stale_status",
+                            "sealed_draft_not_editable"
+                          ],
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "minimum": {
+                          "type": "string"
+                        },
+                        "workspaceDeletion": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "afterDays": {
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991,
+                                  "type": "integer"
+                                },
+                                "timing": {
+                                  "const": "deferred",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "timing",
+                                "afterDays"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "properties": {
+                                "timing": {
+                                  "const": "immediate",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "timing"
+                              ],
+                              "type": "object"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "code"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Error envelope, error.code one of: payload_changed, stale_status, sealed_draft_not_editable"
+          },
           "default": {
             "$ref": "#/components/responses/Error"
           }
@@ -4380,7 +4457,7 @@
             "bearer": []
           }
         ],
-        "summary": "Edit a pending request's editable fields; answers the new payload and its hash."
+        "summary": "Edit a pending request's editable fields; answers the new payload and its hash. With `payloadHash` (the version the editor started from), 409 payload_changed when the stored payload moved on since that version."
       }
     },
     "/api/approvals/{id}/result": {
@@ -13883,6 +13960,408 @@
           }
         ],
         "summary": "Settle the card once its secret was saved where it names; the conversation hears it and the agent that asked takes its turn."
+      }
+    },
+    "/api/secret-requests/{id}/submit": {
+      "post": {
+        "operationId": "submitSecretRequest",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "takeOver": {
+                    "type": "boolean"
+                  },
+                  "values": {
+                    "additionalProperties": {
+                      "maxLength": 8192,
+                      "type": "string"
+                    },
+                    "propertyNames": {
+                      "maxLength": 64,
+                      "type": "string"
+                    },
+                    "type": "object",
+                    "x-liaison-secret": true
+                  }
+                },
+                "required": [
+                  "values"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "reconnectToMove": {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "request": {
+                          "properties": {
+                            "agentId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "agentName": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "canCancel": {
+                              "type": "boolean"
+                            },
+                            "canSubmit": {
+                              "type": "boolean"
+                            },
+                            "completedAt": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "connect": {
+                              "anyOf": [
+                                {
+                                  "properties": {
+                                    "provider": {
+                                      "anyOf": [
+                                        {
+                                          "enum": [
+                                            "google",
+                                            "shopify",
+                                            "microsoft",
+                                            "meta"
+                                          ],
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "provider"
+                                  ],
+                                  "type": "object"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "createdAt": {
+                              "type": "string"
+                            },
+                            "destination": {
+                              "items": {
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "value"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "expiresAt": {
+                              "type": "string"
+                            },
+                            "fields": {
+                              "items": {
+                                "properties": {
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "required": {
+                                    "type": "boolean"
+                                  },
+                                  "secret": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "secret",
+                                  "required"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "fixed": {
+                              "additionalProperties": {
+                                "type": "string"
+                              },
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "type": "object"
+                            },
+                            "guide": {
+                              "anyOf": [
+                                {
+                                  "oneOf": [
+                                    {
+                                      "properties": {
+                                        "provider": {
+                                          "const": "google",
+                                          "type": "string"
+                                        },
+                                        "values": {
+                                          "additionalProperties": {},
+                                          "propertyNames": {
+                                            "type": "string"
+                                          },
+                                          "type": "object"
+                                        }
+                                      },
+                                      "required": [
+                                        "provider",
+                                        "values"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "properties": {
+                                        "provider": {
+                                          "const": "shopify",
+                                          "type": "string"
+                                        },
+                                        "values": {
+                                          "additionalProperties": {},
+                                          "propertyNames": {
+                                            "type": "string"
+                                          },
+                                          "type": "object"
+                                        }
+                                      },
+                                      "required": [
+                                        "provider",
+                                        "values"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "properties": {
+                                        "docsUrl": {
+                                          "type": "string"
+                                        },
+                                        "provider": {
+                                          "const": "app",
+                                          "type": "string"
+                                        },
+                                        "steps": {
+                                          "items": {
+                                            "type": "string"
+                                          },
+                                          "type": "array"
+                                        },
+                                        "summary": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "provider",
+                                        "steps"
+                                      ],
+                                      "type": "object"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "hint": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "id": {
+                              "type": "string"
+                            },
+                            "kind": {
+                              "type": "string"
+                            },
+                            "requestedBy": {
+                              "type": "string"
+                            },
+                            "requesterName": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "status": {
+                              "type": "string"
+                            },
+                            "target": {
+                              "additionalProperties": {},
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "type": "object"
+                            },
+                            "threadId": {
+                              "type": "string"
+                            },
+                            "title": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "kind",
+                            "target",
+                            "title",
+                            "status",
+                            "hint",
+                            "requestedBy",
+                            "agentId",
+                            "threadId",
+                            "createdAt",
+                            "expiresAt",
+                            "completedAt",
+                            "canSubmit",
+                            "canCancel",
+                            "fields",
+                            "destination",
+                            "fixed",
+                            "agentName",
+                            "requesterName",
+                            "connect",
+                            "guide"
+                          ],
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "request",
+                        "reconnectToMove"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "connection_held_by_member",
+                            "secret_request_busy",
+                            "CONFLICT"
+                          ],
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "minimum": {
+                          "type": "string"
+                        },
+                        "workspaceDeletion": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "afterDays": {
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991,
+                                  "type": "integer"
+                                },
+                                "timing": {
+                                  "const": "deferred",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "timing",
+                                "afterDays"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "properties": {
+                                "timing": {
+                                  "const": "immediate",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "timing"
+                              ],
+                              "type": "object"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "code"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Error envelope, error.code one of: connection_held_by_member, secret_request_busy, CONFLICT"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Save a pending card's typed secret where the card names and settle the card, in one call. The card is claimed for the call: a second submit or a cancel meanwhile is 409 secret_request_busy. 404 outside the conversation; 403 unless the caller may submit it; 409 once it is saved, cancelled or expired, before anything is stored. Values are never logged or answered back. 409 connection_held_by_member: a member holds the account personally; resend with `takeOver: true` to replace it. 400 or 422: the value was refused (a key the provider rejects, a server address that is not allowed, a missing or undeclared field); 502: the provider could not be reached. On any refusal nothing is stored and the card stays pending. `reconnectToMove`: accounts still on a previous OAuth client."
       }
     },
     "/api/settings/calls": {

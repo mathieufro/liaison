@@ -2238,6 +2238,18 @@
       }
     },
     {
+      "id": "api:POST /api/secret-requests/:id/submit",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:473",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "api:POST /api/threads",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:286",

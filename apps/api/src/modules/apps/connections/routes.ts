@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { resolveLocale } from "@liaison/shared"
 import { and, eq } from "drizzle-orm"
+import type { Context } from "hono"
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
 import type { AppEnv } from "~/app"
@@ -22,6 +23,7 @@ import {
 } from "~/modules/apps/connections/app-secrets"
 import { runBeforeDisconnect } from "~/modules/apps/connections/before-disconnect"
 import { claimConnectLink, peekConnectLink } from "~/modules/apps/connections/connect-links"
+import { assertCredentialHostsAllowed } from "~/modules/apps/connections/credential-hosts"
 import {
   accountsMintedByAnotherClient,
   oauthConnectionKey,
@@ -120,6 +122,243 @@ function credentialRefused(c: any, err: CredentialRefusedError) {
     },
     422,
   )
+}
+
+/**
+ * Store a credentials connection's account from the fields a person typed: the
+ * settings form's save and a secret card's submit (secret-requests/routes.ts)
+ * are this one call. Checks the connection's declared fields, the org admin
+ * scope for an org save, and the connection's own check of the key; answers the
+ * account, or the refusal (a key the connection refuses, an account a member
+ * holds) as the Response the route sends. `mode` forces the owner (a card
+ * names it); without it the request's own mode is read, as the settings form
+ * sends it.
+ */
+export async function saveCredentialConnection(
+  c: Context<AppEnv>,
+  appName: string,
+  connectionName: string,
+  body: Record<string, any>,
+  forcedMode?: ConnectMode,
+): Promise<Awaited<ReturnType<typeof createCredentialConnection>> | Response> {
+  const orgId = c.get("orgId")
+  const userId = c.get("userId")
+
+  // Validate the connection exists in the app manifest and only declared fields are provided
+  const connConfig = connectionConfigRegistry.get([orgId, appName, connectionName])
+  if (!connConfig) {
+    throw new HTTPException(404, {
+      message: `Connection "${connectionName}" not declared in app "${appName}" manifest`,
+    })
+  }
+  if (connConfig.type !== "credentials") {
+    throw new HTTPException(400, {
+      message: `Connection "${connectionName}" is not a credentials-type connection`,
+    })
+  }
+
+  // A multiInstance connection is org-owned only and addressed by the body's
+  // slug `identifier` (never a credential field): mode is forced to org, so
+  // the accounts-admin scope is always required.
+  const multiInstance = connConfig.multiInstance === true
+  const envelopeKeys = ["ownerType", "mode", "credentials", "displayName", "takeOver"]
+  if (multiInstance) envelopeKeys.push("identifier")
+
+  // Extract credentials — support both { credentials: {...} } and flat body
+  const rawCredentials: Record<string, string> = body.credentials ?? body
+  const providedCredentials = Object.fromEntries(
+    Object.entries(rawCredentials).filter(([key]) => !envelopeKeys.includes(key)),
+  ) as Record<string, string>
+  const mode = multiInstance ? "org" : (forcedMode ?? getConnectMode(c, body))
+  const ownerType = ownerTypeFromMode(mode)
+  requireOrgConnectScope(c, appName, connectionName, mode)
+  let multiInstanceIdentifier: string | null = null
+  if (multiInstance) {
+    // Top-level `identifier`, or inside `credentials` (the settings form's shape).
+    const raw = typeof body.identifier === "string" ? body.identifier : rawCredentials.identifier
+    if (typeof raw !== "string" || !MULTI_INSTANCE_IDENTIFIER_RE.test(raw)) {
+      throw new HTTPException(400, {
+        message:
+          "identifier is required: a lowercase slug (letters, digits, -) of at most 40 characters",
+      })
+    }
+    multiInstanceIdentifier = raw
+  }
+
+  if (connConfig.credentialFields && Array.isArray(connConfig.credentialFields)) {
+    const declaredKeys = new Set(connConfig.credentialFields.map((f: any) => f.name))
+    const requiredKeys = connConfig.credentialFields
+      .filter((f: any) => f.required !== false)
+      .map((f: any) => f.name)
+    for (const key of requiredKeys) {
+      if (!providedCredentials[key]) {
+        throw new HTTPException(400, { message: `Missing required credential field: "${key}"` })
+      }
+    }
+    for (const key of Object.keys(providedCredentials)) {
+      if (!declaredKeys.has(key)) {
+        throw new HTTPException(400, { message: `Undeclared credential field: "${key}"` })
+      }
+    }
+  }
+
+  if (multiInstanceIdentifier !== null) {
+    const check = getMultiInstanceCredentialCheck(orgId, appName, connectionName)
+    if (check) {
+      const verdict = await check({
+        orgId,
+        identifier: multiInstanceIdentifier,
+        credentials: providedCredentials,
+      })
+      if (!verdict.ok) throw new HTTPException(verdict.status, { message: verdict.message })
+    }
+  }
+
+  // The account's identifier: the slug, else the "email" or "identifier"
+  // field. A connection whose fields name no account keys a personal save on
+  // the person and an ORG save on the org, never on the admin who typed it:
+  // keyed on the admin, it met their own personal account of the same
+  // connection and retired it. An existing org row keyed on an admin's id is
+  // re-keyed by its next save (the upsert matches the owner, not the identifier).
+  const identifier =
+    multiInstanceIdentifier ??
+    providedCredentials.email ??
+    providedCredentials.identifier ??
+    (ownerType === "org" ? orgId : userId)
+
+  try {
+    // A server the person typed must not point at this server's own network
+    // (credential-hosts.ts); then the connection's own check of the key before
+    // it is kept: a refused key replaces nothing (precheck.ts).
+    await assertCredentialHostsAllowed(providedCredentials)
+    await precheckCredentials({
+      actor: extractRlsContext(c),
+      appName,
+      connectionName,
+      credentials: providedCredentials,
+    })
+  } catch (err) {
+    if (err instanceof CredentialRefusedError) return credentialRefused(c, err)
+    throw err
+  }
+
+  const connectionInput = {
+    identifier,
+    credentials: providedCredentials,
+    displayName: body.displayName,
+    ownerType,
+    takeOver: body.takeOver === true,
+  }
+  try {
+    const account =
+      ownerType === "org"
+        ? await withPrivilegedDb(orgId, "create-org-credential-connection", async (tx) =>
+            createCredentialConnection(tx, orgId, userId, appName, connectionName, connectionInput),
+          )
+        : await withRequestRls(c, async (tx) =>
+            createCredentialConnection(tx, orgId, userId, appName, connectionName, connectionInput),
+          )
+    return account
+  } catch (err) {
+    // The account is someone else's (service.ts, one active account per identifier).
+    if (err instanceof ConnectionHeldByOtherOwnerError) {
+      throw new HTTPException(409, { message: err.message })
+    }
+    // The wrong kind of secret: nothing was stored; the field's own message says why.
+    if (err instanceof CredentialRefusedError) return credentialRefused(c, err)
+    // A member holds it personally: the caller confirms with `takeOver: true`.
+    if (err instanceof ConnectionHeldByMemberError) {
+      return c.json(
+        {
+          error: {
+            message: err.message,
+            code: err.code,
+            details: { memberName: err.memberName },
+          },
+        },
+        409,
+      )
+    }
+    throw err
+  }
+}
+
+/**
+ * Save an app-held secret (a webhook signing secret): the settings page's write
+ * and a secret card's submit (secret-requests/routes.ts). The caller checks the
+ * connection's admin scope. Its refusals never carry the value.
+ */
+export async function saveAppSecret(
+  c: Context<AppEnv>,
+  appName: string,
+  connectionName: string,
+  key: string,
+  value: unknown,
+): Promise<{ key: string; set: true; rolled: boolean; unchanged: boolean }> {
+  const orgId = c.get("orgId")
+  try {
+    const saved = await setAppSecret({ orgId, appName, connectionName, key, value })
+    log.info(
+      {
+        orgId,
+        appName,
+        connectionName,
+        key: saved.key,
+        rolled: saved.rolled,
+        userId: c.get("userId"),
+      },
+      "app-held secret set by a person",
+    )
+    return { key: saved.key, set: true, rolled: saved.rolled, unchanged: saved.unchanged }
+  } catch (err) {
+    throw appSecretHttpError(err)
+  }
+}
+
+/**
+ * Save an oauth2 connection's OAuth client: the settings page's write and a
+ * client card's submit (secret-requests/routes.ts). The caller checks
+ * kernel:apps:admin and has the org's apps loaded.
+ */
+export async function saveConnectionOAuthClient(
+  orgId: string,
+  appName: string,
+  connectionName: string,
+  body: { clientId?: string; clientSecret?: string },
+): Promise<{ configured: true; created: boolean; clientId: string; reconnectToMove: number }> {
+  const clientId = body.clientId?.trim()
+  const clientSecret = body.clientSecret
+  if (!clientId || !clientSecret) {
+    throw new HTTPException(400, { message: "clientId and clientSecret are required" })
+  }
+  // Only oauth2 connections have a client. Guard so a typo'd connection name or
+  // a credentials connection can't silently create a dangling client row.
+  const connConfig = connectionConfigRegistry.get([orgId, appName, connectionName])
+  if (!connConfig) {
+    throw new HTTPException(404, {
+      message: `Connection "${connectionName}" not declared in app "${appName}" manifest (is the app installed?)`,
+    })
+  }
+  if (connConfig.type !== "oauth2") {
+    throw new HTTPException(400, {
+      message: `Connection "${connectionName}" is not an oauth2 connection`,
+    })
+  }
+  const { created } = await upsertConnectionOAuthClient({
+    orgId,
+    appName,
+    connectionName,
+    clientId,
+    clientSecret,
+  })
+  // Accounts connected with another client keep working on it; a reconnect
+  // moves each one to this client. Say so, with the count.
+  const reconnectToMove = await accountsMintedByAnotherClient(
+    orgId,
+    [oauthConnectionKey(appName, connectionName)],
+    clientId,
+  )
+  return { configured: true, created, clientId, reconnectToMove }
 }
 
 export const connectionRoutes = new Hono<AppEnv>()
@@ -256,45 +495,14 @@ export const connectionRoutes = new Hono<AppEnv>()
     return c.json({ data: await getConnectionOAuthClient(orgId, appName, connectionName) })
   })
   .put("/:appName/:connectionName/oauth-client", requireScope("kernel:apps:admin"), async (c) => {
-    const orgId = c.get("orgId")
     const { appName, connectionName } = c.req.param()
     const body = (await c.req.json().catch(() => ({}))) as {
       clientId?: string
       clientSecret?: string
     }
-    const clientId = body.clientId?.trim()
-    const clientSecret = body.clientSecret
-    if (!clientId || !clientSecret) {
-      throw new HTTPException(400, { message: "clientId and clientSecret are required" })
-    }
-    // Only oauth2 connections have a client. Guard so a typo'd connection name or
-    // a credentials connection can't silently create a dangling client row.
-    const connConfig = connectionConfigRegistry.get([orgId, appName, connectionName])
-    if (!connConfig) {
-      throw new HTTPException(404, {
-        message: `Connection "${connectionName}" not declared in app "${appName}" manifest (is the app installed?)`,
-      })
-    }
-    if (connConfig.type !== "oauth2") {
-      throw new HTTPException(400, {
-        message: `Connection "${connectionName}" is not an oauth2 connection`,
-      })
-    }
-    const { created } = await upsertConnectionOAuthClient({
-      orgId,
-      appName,
-      connectionName,
-      clientId,
-      clientSecret,
+    return c.json({
+      data: await saveConnectionOAuthClient(c.get("orgId"), appName, connectionName, body),
     })
-    // Accounts connected with another client keep working on it; a reconnect
-    // moves each one to this client. Say so, with the count.
-    const reconnectToMove = await accountsMintedByAnotherClient(
-      orgId,
-      [oauthConnectionKey(appName, connectionName)],
-      clientId,
-    )
-    return c.json({ data: { configured: true, created, clientId, reconnectToMove } })
   })
   // App-held secrets a person gives Liaison (connections/app-secrets.ts): which are set (never
   // a value) with the app's webhook addresses, and the write the settings page and the secret
@@ -319,25 +527,7 @@ export const connectionRoutes = new Hono<AppEnv>()
     await ensureAppsForOrg(orgId)
     requireOrgConnectScope(c, appName, connectionName, "org")
     const body = ((await c.req.json().catch(() => null)) ?? {}) as { value?: unknown }
-    try {
-      const saved = await setAppSecret({ orgId, appName, connectionName, key, value: body.value })
-      log.info(
-        {
-          orgId,
-          appName,
-          connectionName,
-          key: saved.key,
-          rolled: saved.rolled,
-          userId: c.get("userId"),
-        },
-        "app-held secret set by a person",
-      )
-      return c.json({
-        data: { key: saved.key, set: true, rolled: saved.rolled, unchanged: saved.unchanged },
-      })
-    } catch (err) {
-      throw appSecretHttpError(err)
-    }
+    return c.json({ data: await saveAppSecret(c, appName, connectionName, key, body.value) })
   })
   // Re-drive an app connection's post-connect initialization, keyed by
   // app + connection name (the identity the Settings UI already holds). Org-owned
@@ -426,160 +616,11 @@ export const connectionRoutes = new Hono<AppEnv>()
     }
   })
   .post("/:appName/:connectionName/credentials", async (c) => {
-    const orgId = c.get("orgId")
-    const userId = c.get("userId")
     const { appName, connectionName } = c.req.param()
     const body = await c.req.json()
-
-    // Validate the connection exists in the app manifest and only declared fields are provided
-    const connConfig = connectionConfigRegistry.get([orgId, appName, connectionName])
-    if (!connConfig) {
-      throw new HTTPException(404, {
-        message: `Connection "${connectionName}" not declared in app "${appName}" manifest`,
-      })
-    }
-    if (connConfig.type !== "credentials") {
-      throw new HTTPException(400, {
-        message: `Connection "${connectionName}" is not a credentials-type connection`,
-      })
-    }
-
-    // A multiInstance connection is org-owned only and addressed by the body's
-    // slug `identifier` (never a credential field): mode is forced to org, so
-    // the accounts-admin scope is always required.
-    const multiInstance = connConfig.multiInstance === true
-    const envelopeKeys = ["ownerType", "mode", "credentials", "displayName", "takeOver"]
-    if (multiInstance) envelopeKeys.push("identifier")
-
-    // Extract credentials — support both { credentials: {...} } and flat body
-    const rawCredentials: Record<string, string> = body.credentials ?? body
-    const providedCredentials = Object.fromEntries(
-      Object.entries(rawCredentials).filter(([key]) => !envelopeKeys.includes(key)),
-    ) as Record<string, string>
-    const mode = multiInstance ? "org" : getConnectMode(c, body)
-    const ownerType = ownerTypeFromMode(mode)
-    requireOrgConnectScope(c, appName, connectionName, mode)
-    let multiInstanceIdentifier: string | null = null
-    if (multiInstance) {
-      // Top-level `identifier`, or inside `credentials` (the settings form's shape).
-      const raw = typeof body.identifier === "string" ? body.identifier : rawCredentials.identifier
-      if (typeof raw !== "string" || !MULTI_INSTANCE_IDENTIFIER_RE.test(raw)) {
-        throw new HTTPException(400, {
-          message:
-            "identifier is required: a lowercase slug (letters, digits, -) of at most 40 characters",
-        })
-      }
-      multiInstanceIdentifier = raw
-    }
-
-    if (connConfig.credentialFields && Array.isArray(connConfig.credentialFields)) {
-      const declaredKeys = new Set(connConfig.credentialFields.map((f: any) => f.name))
-      const requiredKeys = connConfig.credentialFields
-        .filter((f: any) => f.required !== false)
-        .map((f: any) => f.name)
-      for (const key of requiredKeys) {
-        if (!providedCredentials[key]) {
-          throw new HTTPException(400, { message: `Missing required credential field: "${key}"` })
-        }
-      }
-      for (const key of Object.keys(providedCredentials)) {
-        if (!declaredKeys.has(key)) {
-          throw new HTTPException(400, { message: `Undeclared credential field: "${key}"` })
-        }
-      }
-    }
-
-    if (multiInstanceIdentifier !== null) {
-      const check = getMultiInstanceCredentialCheck(orgId, appName, connectionName)
-      if (check) {
-        const verdict = await check({
-          orgId,
-          identifier: multiInstanceIdentifier,
-          credentials: providedCredentials,
-        })
-        if (!verdict.ok) throw new HTTPException(verdict.status, { message: verdict.message })
-      }
-    }
-
-    // The account's identifier: the slug, else the "email" or "identifier"
-    // field. A connection whose fields name no account keys a personal save on
-    // the person and an ORG save on the org, never on the admin who typed it:
-    // keyed on the admin, it met their own personal account of the same
-    // connection and retired it. An existing org row keyed on an admin's id is
-    // re-keyed by its next save (the upsert matches the owner, not the identifier).
-    const identifier =
-      multiInstanceIdentifier ??
-      providedCredentials.email ??
-      providedCredentials.identifier ??
-      (ownerType === "org" ? orgId : userId)
-
-    try {
-      // The connection's own check of the key before it is kept: a refused key
-      // replaces nothing (precheck.ts).
-      await precheckCredentials({
-        actor: extractRlsContext(c),
-        appName,
-        connectionName,
-        credentials: providedCredentials,
-      })
-    } catch (err) {
-      if (err instanceof CredentialRefusedError) return credentialRefused(c, err)
-      throw err
-    }
-
-    const connectionInput = {
-      identifier,
-      credentials: providedCredentials,
-      displayName: body.displayName,
-      ownerType,
-      takeOver: body.takeOver === true,
-    }
-    try {
-      const account =
-        ownerType === "org"
-          ? await withPrivilegedDb(orgId, "create-org-credential-connection", async (tx) =>
-              createCredentialConnection(
-                tx,
-                orgId,
-                userId,
-                appName,
-                connectionName,
-                connectionInput,
-              ),
-            )
-          : await withRequestRls(c, async (tx) =>
-              createCredentialConnection(
-                tx,
-                orgId,
-                userId,
-                appName,
-                connectionName,
-                connectionInput,
-              ),
-            )
-      return c.json({ data: account }, 201)
-    } catch (err) {
-      // The account is someone else's (service.ts, one active account per identifier).
-      if (err instanceof ConnectionHeldByOtherOwnerError) {
-        throw new HTTPException(409, { message: err.message })
-      }
-      // The wrong kind of secret: nothing was stored; the field's own message says why.
-      if (err instanceof CredentialRefusedError) return credentialRefused(c, err)
-      // A member holds it personally: the caller confirms with `takeOver: true`.
-      if (err instanceof ConnectionHeldByMemberError) {
-        return c.json(
-          {
-            error: {
-              message: err.message,
-              code: err.code,
-              details: { memberName: err.memberName },
-            },
-          },
-          409,
-        )
-      }
-      throw err
-    }
+    const saved = await saveCredentialConnection(c, appName, connectionName, body)
+    if (saved instanceof Response) return saved
+    return c.json({ data: saved }, 201)
   })
   // The non-secret settings an account stores (hosts, ports, username), for the
   // edit form: never a password-type field (connections/settings.ts).

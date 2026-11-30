@@ -215,9 +215,9 @@ class Generator {
         this.addDecl("Ws", `${name}s`, closeCodeObject(`${name}s`, this.closeCodes))
       }
     }
-    const errorSchema = (((this.doc.components?.responses as Record<string, Schema> | undefined)
-      ?.Error?.content as Record<string, { schema: Schema }> | undefined) ?? {})["application/json"]
-      ?.schema
+    const responses = this.doc.components?.responses as Record<string, Schema> | undefined
+    const errorContent = responses?.Error?.content as Record<string, { schema: Schema }> | undefined
+    const errorSchema = errorContent?.["application/json"]?.schema
     if (errorSchema) {
       const t = this.typeOf(errorSchema, "ErrorEnvelope", "Common")
       this.alias("ErrorEnvelope", t, "Common")
@@ -427,6 +427,8 @@ object ${name}Serializer : EnumFallbackSerializer<${name}>(
     const required = new Set((s.required as string[] | undefined) ?? [])
     const params: string[] = []
     const used = new Set<string>()
+    /** Kotlin names in order, and which of them hold a secret (`x-liaison-secret`). */
+    const shown: Array<{ kt: string; secret: boolean }> = []
     for (const key of Object.keys(props)) {
       if (key === omit) continue
       const t = this.typeOf(props[key], `${name}${pascal(key)}`, module)
@@ -434,6 +436,8 @@ object ${name}Serializer : EnumFallbackSerializer<${name}>(
       let ktName = kt
       for (let i = 2; used.has(ktName); i++) ktName = `${kt}${i}`
       used.add(ktName)
+      const prop = props[key]
+      shown.push({ kt: ktName, secret: isObj(prop) && prop["x-liaison-secret"] === true })
       const optional = !required.has(key) || t.nullable
       const ann = serial || ktName !== kt ? `@SerialName(${ktString(key)}) ` : ""
       params.push(`    ${ann}val ${ktName}: ${t.kt}${optional ? "? = null" : ""},`)
@@ -445,7 +449,15 @@ object ${name}Serializer : EnumFallbackSerializer<${name}>(
         ? `@Serializable\n${serialName}data object ${name}${sup}`
         : `@Serializable\nclass ${name}`
     }
-    return `@Serializable\n${serialName}data class ${name}(\n${params.join("\n")}\n)${sup}`
+    // A type holding a secret never prints it: a log line, a crash report or a
+    // failed assertion that stringifies the value shows the field redacted.
+    const fieldsText = shown
+      .map((p) => (p.secret ? `${p.kt}=<redacted>` : `${p.kt}=$${p.kt}`))
+      .join(", ")
+    const redacted = shown.some((p) => p.secret)
+      ? ` {\n    override fun toString(): String = "${name}(${fieldsText})"\n}`
+      : ""
+    return `@Serializable\n${serialName}data class ${name}(\n${params.join("\n")}\n)${sup}${redacted}`
   }
 
   private sealed(branches: Schema[], disc: string, hint: string, module: string): string {

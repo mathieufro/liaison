@@ -20,6 +20,8 @@ afterAll(() => {
 })
 
 const crypto = await import("node:crypto")
+const pino = (await import("pino")).default
+const { rootLogger } = await import("~/lib/logger")
 const { app } = await import("~/app")
 const { sql } = await import("~/db")
 const { withPrivilegedDb } = await import("~/db/privileged")
@@ -27,10 +29,13 @@ const { withRlsContext } = await import("~/db/rls")
 const { threadParticipants } = await import("~/db/schema/kernel")
 const { systemEventLine } = await import("~/modules/agent/context/system-event-replay")
 const { ensureAppsForOrg } = await import("~/modules/apps/init")
+const { nativeRequest } = await import("~/tests/helpers/native-request")
 const { loadEffectivePermissions } = await import("~/modules/permissions/permissions")
-const { claimSecretRequestTurn, createSecretRequest } = await import(
+const { claimSecretRequestTurn, createSecretRequest, expireSecretRequests } = await import(
   "~/modules/secret-requests/service"
 )
+const { _setEdition } = await import("~/lib/edition")
+const { seedUserScopeGrantRow } = await import("~/seed/factories/org/rows")
 const minimal = await import("~/seed/tiers/minimal")
 const { createTestOrg } = await import("~/tests/helpers/org")
 const { acquireTestLock, releaseTestLock } = await import("~/tests/route-test-setup")
@@ -63,7 +68,7 @@ async function req(token: string, path: string, init: { method?: string; body?: 
   return { status: res.status, body: (text ? JSON.parse(text) : {}) as Json }
 }
 
-async function agentAsks(provider: "openrouter" | "mistral" | "openai" | "anthropic") {
+async function agentAsks(provider: "openrouter" | "mistral" | "openai" | "anthropic" | "google") {
   const perms = await withPrivilegedDb(orgId, "test-secret-perms", (tx) =>
     loadEffectivePermissions(tx, adminId, orgId),
   )
@@ -433,5 +438,394 @@ describe("secret request routes", () => {
     })
     expect(line).toContain("[Event: OpenRouter API key saved by Dana (ends 1234).]")
     expect(line).toContain("never see it")
+  })
+  describe("submit: the typed values, saved and settled in one call (the native card)", () => {
+    /** Every log line written while `run` runs. */
+    async function logsDuring<T>(run: () => Promise<T>): Promise<{ result: T; logs: string }> {
+      const stream: unknown = Reflect.get(rootLogger, pino.symbols.streamSym)
+      if (!stream || typeof stream !== "object" || !("write" in stream)) {
+        throw new Error("the root logger has no stream to capture")
+      }
+      const original = stream.write
+      if (typeof original !== "function") throw new Error("the root logger stream cannot write")
+      const lines: string[] = []
+      Reflect.set(stream, "write", (chunk: unknown) => {
+        lines.push(String(chunk))
+        return Reflect.apply(original, stream, [chunk])
+      })
+      try {
+        return { result: await run(), logs: lines.join("\n") }
+      } finally {
+        Reflect.set(stream, "write", original)
+      }
+    }
+
+    async function submit(token: string, id: string, body: unknown) {
+      const res = await nativeRequest(app, `/api/secret-requests/${id}/submit`, {
+        method: "POST",
+        token,
+        json: body,
+      })
+      const text = await res.text()
+      return { status: res.status, text, body: (text ? JSON.parse(text) : {}) as Json }
+    }
+
+    /** The provider-key check: counts the calls, answers `status`. */
+    function countingProvider(status: number): { calls: () => number } {
+      let calls = 0
+      globalThis.fetch = Object.assign(
+        async () => {
+          calls++
+          return new Response("{}", { status })
+        },
+        { preconnect: realFetch.preconnect },
+      )
+      return { calls: () => calls }
+    }
+
+    async function storedHint(provider: string): Promise<string | null> {
+      const [row] = await sql<{ hint: string | null }[]>`
+        SELECT settings->'providerKeys'->${provider}->>'maskedHint' AS hint
+        FROM kernel.organizations WHERE id = ${orgId}`
+      return row?.hint ?? null
+    }
+
+    it("saves the key, settles the card once, and never logs or answers the value", async () => {
+      const row = await agentAsks("google")
+      const value = `AIza-SUBMIT-SENTINEL-${crypto.randomUUID()}`
+      const provider = countingProvider(200)
+      const { result, logs } = await logsDuring(() =>
+        submit(adminToken, row.id, { values: { apiKey: value } }),
+      )
+      expect(result.status).toBe(200)
+      expect(result.body.data).toMatchObject({
+        reconnectToMove: 0,
+        request: { id: row.id, status: "saved", canSubmit: false },
+      })
+      expect(provider.calls()).toBe(1)
+      expect(await storedHint("google")).toBe(value.slice(-6))
+      // Never answered back, never logged.
+      expect(result.text).not.toContain(value)
+      expect(logs).not.toContain(value)
+      // The conversation hears it once, and the agent that asked takes one turn.
+      const lines = await sql`SELECT 1 FROM kernel.messages
+        WHERE thread_id = ${threadId} AND metadata->>'secretRequestId' = ${row.id}`
+      expect(lines).toHaveLength(1)
+      expect(enqueued.filter((e) => e.payload.secretRequestId === row.id)).toHaveLength(1)
+
+      // Single use: a settled card takes nothing more, and nothing reaches the store.
+      const again = await submit(adminToken, row.id, { values: { apiKey: `${value}-again` } })
+      expect(again.status).toBe(409)
+      expect(provider.calls()).toBe(1)
+      expect(await storedHint("google")).toBe(value.slice(-6))
+      expect(again.text).not.toContain(value)
+    })
+
+    it("a key the provider refuses stores nothing and leaves the card pending", async () => {
+      const row = await agentAsks("openai")
+      const value = `sk-REFUSED-SENTINEL-${crypto.randomUUID()}`
+      countingProvider(401)
+      const before = await storedHint("openai")
+      const { result, logs } = await logsDuring(() =>
+        submit(adminToken, row.id, { values: { apiKey: value } }),
+      )
+      expect(result.status).toBe(400)
+      expect(result.text).not.toContain(value)
+      expect(logs).not.toContain(value)
+      expect(await storedHint("openai")).toBe(before)
+      const card = await req(adminToken, `/api/secret-requests/${row.id}`)
+      expect(card.body.data.status).toBe("pending")
+    })
+
+    it("refuses a participant without the target's scope, before anything is stored", async () => {
+      const row = await agentAsks("openrouter")
+      const provider = countingProvider(200)
+      const res = await submit(memberToken, row.id, { values: { apiKey: "sk-or-member-1234" } })
+      expect(res.status).toBe(403)
+      expect(provider.calls()).toBe(0)
+      expect((await req(adminToken, `/api/secret-requests/${row.id}`)).body.data.status).toBe(
+        "pending",
+      )
+    })
+
+    it("is a 404 for someone outside the conversation, and for no card at all", async () => {
+      const row = await agentAsks("openrouter")
+      const provider = countingProvider(200)
+      expect(
+        (await submit(outsiderToken, row.id, { values: { apiKey: "sk-or-outsider-1234" } })).status,
+      ).toBe(404)
+      expect(
+        (
+          await submit(adminToken, crypto.randomUUID(), {
+            values: { apiKey: "sk-or-nothing-1234" },
+          })
+        ).status,
+      ).toBe(404)
+      expect(provider.calls()).toBe(0)
+    })
+
+    it("a personal account's card is only for the person it was asked for", async () => {
+      const row = await withRlsContext(
+        { actorType: "user", userId: adminId, orgId, scopes: ["*"], dimensionGrants: {} },
+        (tx) =>
+          createSecretRequest(tx, {
+            orgId,
+            threadId,
+            requestedBy: adminId,
+            agentId,
+            target: {
+              kind: "connection_credentials",
+              app: "mail",
+              connection: "imap",
+              mode: "personal",
+            },
+          }),
+      )
+      const res = await submit(memberToken, row.id, {
+        values: { email: "member@example.com", password: "member-password-1234" },
+      })
+      expect(res.status).toBe(403)
+      const accounts = await sql`SELECT 1 FROM kernel.connected_accounts
+        WHERE org_id = ${orgId} AND app_name = 'mail' AND connection_name = 'imap'
+          AND identifier = 'member@example.com'`
+      expect(accounts).toHaveLength(0)
+    })
+
+    /** A provider-key check that waits until `release()`; counts the calls. */
+    function heldProvider(): { calls: () => number; called: Promise<void>; release: () => void } {
+      let calls = 0
+      let release = () => {}
+      let markCalled = () => {}
+      const called = new Promise<void>((r) => {
+        markCalled = r
+      })
+      const gate = new Promise<void>((r) => {
+        release = r
+      })
+      globalThis.fetch = Object.assign(
+        async () => {
+          calls++
+          markCalled()
+          await gate
+          return new Response("{}", { status: 200 })
+        },
+        { preconnect: realFetch.preconnect },
+      )
+      return { calls: () => calls, called, release }
+    }
+
+    it("claims the card while it saves: a second submit and a cancel are refused, the sweep skips it", async () => {
+      const row = await agentAsks("anthropic")
+      const first = `sk-ant-FIRST-${crypto.randomUUID()}`
+      const provider = heldProvider()
+      const saving = submit(adminToken, row.id, { values: { apiKey: first } })
+      await provider.called
+
+      // A second submit meanwhile stores nothing.
+      const second = await submit(adminToken, row.id, { values: { apiKey: "sk-ant-second-9999" } })
+      expect(second.status).toBe(409)
+      expect(second.body.error.code).toBe("secret_request_busy")
+      // A cancel meanwhile is refused; the expiry sweep leaves the claimed card alone.
+      const cancel = await req(adminToken, `/api/secret-requests/${row.id}/cancel`, {
+        method: "POST",
+      })
+      expect(cancel.status).toBe(409)
+      expect(cancel.body.error.code).toBe("secret_request_busy")
+      // The card expires while it saves (after the claim, before the settle).
+      await sql`UPDATE kernel.secret_requests SET expires_at = now() WHERE id = ${row.id}`
+      await new Promise((r) => setTimeout(r, 10))
+      await expireSecretRequests()
+      const [during] = await sql<{ status: string }[]>`
+        SELECT status FROM kernel.secret_requests WHERE id = ${row.id}`
+      expect(during.status).toBe("pending")
+
+      provider.release()
+      const saved = await saving
+      expect(saved.status).toBe(200)
+      expect(saved.body.data.request.status).toBe("saved")
+      const [claim] = await sql<{ submit_claimed_until: Date | null }[]>`
+        SELECT submit_claimed_until FROM kernel.secret_requests WHERE id = ${row.id}`
+      expect(claim.submit_claimed_until).toBeNull()
+      expect(provider.calls()).toBe(1)
+      expect(await storedHint("anthropic")).toBe(first.slice(-6))
+    })
+
+    it("refuses an expired card before anything is stored", async () => {
+      const row = await agentAsks("mistral")
+      await sql`UPDATE kernel.secret_requests SET expires_at = now() - interval '1 second'
+        WHERE id = ${row.id}`
+      const provider = countingProvider(200)
+      const res = await submit(adminToken, row.id, { values: { apiKey: "mistral-late-1234" } })
+      expect(res.status).toBe(409)
+      expect(provider.calls()).toBe(0)
+    })
+
+    it("refuses an own provider key on the managed edition, as the settings route does", async () => {
+      const row = await agentAsks("openrouter")
+      const provider = countingProvider(200)
+      _setEdition("managed")
+      try {
+        const res = await submit(adminToken, row.id, { values: { apiKey: "sk-or-managed-1234" } })
+        expect(res.status).toBe(403)
+        expect(res.body.error.code).toBe("managed_no_byok")
+      } finally {
+        _setEdition(null)
+      }
+      expect(provider.calls()).toBe(0)
+      expect((await req(adminToken, `/api/secret-requests/${row.id}`)).body.data.status).toBe(
+        "pending",
+      )
+    })
+
+    async function orgMailboxCard(address: string) {
+      return withRlsContext(
+        { actorType: "user", userId: adminId, orgId, scopes: ["*"], dimensionGrants: {} },
+        (tx) =>
+          createSecretRequest(tx, {
+            orgId,
+            threadId,
+            requestedBy: adminId,
+            agentId,
+            target: {
+              kind: "connection_credentials",
+              app: "mail",
+              connection: "imap",
+              identifier: address,
+            },
+          }),
+      )
+    }
+
+    function mailbox(address: string, imapHost = "imap.example.com") {
+      return {
+        imapHost,
+        imapPort: "993",
+        smtpHost: "smtp.example.com",
+        smtpPort: "465",
+        username: address,
+        password: `mailbox-password-${crypto.randomUUID()}`,
+      }
+    }
+
+    async function activeMailbox(address: string) {
+      return sql<{ owner_type: string; owner_id: string | null }[]>`
+        SELECT owner_type, owner_id FROM kernel.connected_accounts
+        WHERE org_id = ${orgId} AND app_name = 'mail' AND connection_name = 'imap'
+          AND identifier = ${address} AND status = 'active'`
+    }
+
+    it("an org mailbox a member holds personally: 409 naming them, then takeOver replaces it", async () => {
+      const address = `held-${crypto.randomUUID().slice(0, 8)}@example.com`
+      const personal = await req(memberToken, "/api/connections/mail/imap/credentials", {
+        method: "POST",
+        body: { mode: "personal", credentials: { email: address, ...mailbox(address) } },
+      })
+      expect(personal.status).toBe(201)
+      const row = await orgMailboxCard(address)
+      const held = await submit(adminToken, row.id, { values: mailbox(address) })
+      expect(held.status).toBe(409)
+      expect(held.body.error.code).toBe("connection_held_by_member")
+      expect((await activeMailbox(address)).map((r) => r.owner_type)).toEqual(["user"])
+
+      const taken = await submit(adminToken, row.id, { values: mailbox(address), takeOver: true })
+      expect(taken.status).toBe(200)
+      expect(taken.body.data.request.status).toBe("saved")
+      expect((await activeMailbox(address)).map((r) => r.owner_type)).toEqual(["org"])
+    })
+
+    it("the account a card names is the server's: a client value for it is refused", async () => {
+      const address = `fixed-${crypto.randomUUID().slice(0, 8)}@example.com`
+      const other = `other-${crypto.randomUUID().slice(0, 8)}@example.com`
+      const row = await orgMailboxCard(address)
+      const res = await submit(adminToken, row.id, {
+        values: { ...mailbox(address), email: other },
+      })
+      expect(res.status).toBe(400)
+      expect(await activeMailbox(other)).toHaveLength(0)
+      expect(await activeMailbox(address)).toHaveLength(0)
+    })
+
+    it("an org mailbox card needs the connection's admin scope", async () => {
+      const address = `scope-${crypto.randomUUID().slice(0, 8)}@example.com`
+      const row = await orgMailboxCard(address)
+      const res = await submit(memberToken, row.id, { values: mailbox(address) })
+      expect(res.status).toBe(403)
+      expect(await activeMailbox(address)).toHaveLength(0)
+    })
+
+    it("a server typed as a link-local or metadata address is refused on the card and in Settings", async () => {
+      const address = `ssrf-${crypto.randomUUID().slice(0, 8)}@example.com`
+      const row = await orgMailboxCard(address)
+      const res = await submit(adminToken, row.id, {
+        values: mailbox(address, "169.254.169.254"),
+      })
+      expect(res.status).toBe(422)
+      expect(res.body.error.code).toBe("host_not_allowed")
+      expect(res.text).not.toContain("169.254.169.254")
+      expect(await activeMailbox(address)).toHaveLength(0)
+      expect((await req(adminToken, `/api/secret-requests/${row.id}`)).body.data.status).toBe(
+        "pending",
+      )
+      const settings = await req(adminToken, "/api/connections/mail/imap/credentials", {
+        method: "POST",
+        body: {
+          mode: "org",
+          credentials: { email: address, ...mailbox(address, "169.254.169.254") },
+        },
+      })
+      expect(settings.status).toBe(422)
+      expect(settings.body.error.code).toBe("host_not_allowed")
+    })
+
+    it("an OAuth client card needs kernel:apps:admin: an organization admin scope alone is refused", async () => {
+      const orgAdminOnly = (await minimal.person(orgId)).id
+      await seedUserScopeGrantRow({ userId: orgAdminOnly, orgId, scope: "kernel:org:admin" })
+      await withPrivilegedDb(orgId, "test-secret-org-admin-only", (tx) =>
+        tx.insert(threadParticipants).values({ threadId, userId: orgAdminOnly, orgId }),
+      )
+      const token = await minimal.token(orgAdminOnly)
+      const row = await withRlsContext(
+        { actorType: "user", userId: adminId, orgId, scopes: ["*"], dimensionGrants: {} },
+        (tx) =>
+          createSecretRequest(tx, {
+            orgId,
+            threadId,
+            requestedBy: adminId,
+            agentId,
+            target: { kind: "oauth_client", app: "calendar", connection: "google-calendar" },
+          }),
+      )
+      const res = await submit(token, row.id, {
+        values: { clientId: "client-id-1", clientSecret: `client-secret-${crypto.randomUUID()}` },
+      })
+      expect(res.status).toBe(403)
+      const clients = await sql`SELECT 1 FROM kernel.oauth_providers
+        WHERE org_id = ${orgId} AND client_id = 'client-id-1'`
+      expect(clients).toHaveLength(0)
+    })
+
+    it("refuses a cancelled card, a field the card does not declare and a missing one, quoting no value", async () => {
+      const cancelled = await agentAsks("anthropic")
+      await req(adminToken, `/api/secret-requests/${cancelled.id}/cancel`, { method: "POST" })
+      const provider = countingProvider(200)
+      expect(
+        (await submit(adminToken, cancelled.id, { values: { apiKey: "sk-ant-late-1234" } })).status,
+      ).toBe(409)
+
+      const row = await agentAsks("mistral")
+      const value = `UNDECLARED-SENTINEL-${crypto.randomUUID()}`
+      const undeclared = await submit(adminToken, row.id, {
+        values: { apiKey: "mistral-key-ok-1234", token: value },
+      })
+      expect(undeclared.status).toBe(400)
+      expect(undeclared.text).not.toContain(value)
+      const missing = await submit(adminToken, row.id, { values: {} })
+      expect(missing.status).toBe(400)
+      // A body the contract does not allow (an extra key) is refused as well.
+      const extra = await submit(adminToken, row.id, { values: {}, fixed: { apiKey: value } })
+      expect(extra.status).toBe(400)
+      expect(extra.text).not.toContain(value)
+      expect(provider.calls()).toBe(0)
+    })
   })
 })

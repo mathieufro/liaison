@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { afterAll, beforeAll, describe, expect, it } from "bun:test"
+import { app } from "~/app"
 import { sql } from "~/db"
 import { type UserContext, withRlsContext } from "~/db/rls"
+import { env } from "~/lib/env"
 import { updatePayload } from "~/modules/approvals/edit"
 import { getApproval, listApprovals } from "~/modules/approvals/list"
 import { approvalPayloadHash } from "~/modules/approvals/payload-hash"
@@ -11,7 +13,9 @@ import {
   toolRegistry,
 } from "~/modules/apps/app-registries"
 import { registerApprovalSummarizer } from "~/modules/apps/approval-summarizers"
+import { signAccessToken } from "~/modules/auth/jwt"
 import { insertSql } from "~/seed/factories/org/test-rows"
+import { nativeRequest } from "~/tests/helpers/native-request"
 
 const ORG = "00000000-0000-4000-8000-000000064001"
 const REQUESTER = "00000000-0000-4000-8000-000000064002"
@@ -1002,5 +1006,127 @@ describe("updatePayload", () => {
       if (editable) approvalEditableFieldsRegistry.set([ORG, "edit_approval", "tool"], editable)
       else approvalEditableFieldsRegistry.delete([ORG, "edit_approval", "tool"])
     }
+  })
+  describe("the version the editor started from (expectedPayloadHash; the route's payloadHash)", () => {
+    const BASE_REQUEST = "00000000-0000-4000-8000-000000064040"
+    async function seedBase(message: string) {
+      await sql`DELETE FROM kernel.approval_requests WHERE id = ${BASE_REQUEST}`
+      await sql`INSERT INTO kernel.approval_requests (
+        id, org_id, handle, thread_id, originating_thread_id, tool_name, tool_params,
+        current_payload, expires_at, notify_user_ids, requested_by, status, reason, summary
+      ) VALUES
+        (${BASE_REQUEST}, ${ORG}, 'request-base-hash', ${THREAD}, ${THREAD}, 'edit_approval:tool',
+         ${JSON.stringify({ message })}::jsonb, ${JSON.stringify({ message })}::jsonb,
+         now() + interval '1 hour', ARRAY[${REQUESTER}, ${APPROVER}]::uuid[], ${REQUESTER}, 'pending', 'gated',
+         '{"kind":"edit","title":"Base Hash","lines":[]}'::jsonb)`
+    }
+    async function storedMessage(): Promise<string> {
+      const [row] =
+        await sql`SELECT current_payload FROM kernel.approval_requests WHERE id = ${BASE_REQUEST}`
+      const payload =
+        typeof row.current_payload === "string"
+          ? JSON.parse(row.current_payload)
+          : row.current_payload
+      return (payload as { message: string }).message
+    }
+
+    it("applies the edit when the stored payload is still the version the editor started from", async () => {
+      await seedBase("v1")
+      const res = await updatePayload({
+        orgId: ORG,
+        requestId: BASE_REQUEST,
+        fields: { message: "mine" },
+        actor: requesterActor,
+        expectedPayloadHash: approvalPayloadHash("edit_approval:tool", { message: "v1" }),
+      })
+      expect(res.currentPayload.message).toBe("mine")
+      expect(await storedMessage()).toBe("mine")
+    })
+
+    it("refuses with 409 payload_changed and writes nothing when the payload moved on", async () => {
+      await seedBase("v1")
+      const startedFrom = approvalPayloadHash("edit_approval:tool", { message: "v1" })
+      // Someone else's edit lands first.
+      await updatePayload({
+        orgId: ORG,
+        requestId: BASE_REQUEST,
+        fields: { message: "theirs" },
+        actor: requesterActor,
+      })
+      const refused = await updatePayload({
+        orgId: ORG,
+        requestId: BASE_REQUEST,
+        fields: { message: "mine" },
+        actor: requesterActor,
+        expectedPayloadHash: startedFrom,
+      }).catch((err: unknown) => err)
+      expect(refused).toMatchObject({ status: 409, code: "payload_changed" })
+      expect(await storedMessage()).toBe("theirs")
+    })
+
+    it("without it, an edit applies to whatever is stored (the web's call, unchanged)", async () => {
+      await seedBase("v1")
+      await updatePayload({
+        orgId: ORG,
+        requestId: BASE_REQUEST,
+        fields: { message: "theirs" },
+        actor: requesterActor,
+      })
+      const res = await updatePayload({
+        orgId: ORG,
+        requestId: BASE_REQUEST,
+        fields: { message: "mine" },
+        actor: requesterActor,
+      })
+      expect(res.currentPayload.message).toBe("mine")
+    })
+
+    it("the route passes it through: 409 payload_changed in the error envelope, then 200 with the current hash", async () => {
+      await seedBase("v1")
+      const token = await signAccessToken(
+        {
+          userId: REQUESTER,
+          orgId: ORG,
+          name: "Approval Requester",
+          authVersion: 1,
+          permissionVersion: 1,
+          scopes: ["kernel", "edit_approval:approve", "kernel:approvals:read"],
+        },
+        env.JWT_SECRET,
+      )
+      await updatePayload({
+        orgId: ORG,
+        requestId: BASE_REQUEST,
+        fields: { message: "theirs" },
+        actor: requesterActor,
+      })
+      const stale = await nativeRequest(app, `/api/approvals/${BASE_REQUEST}/payload`, {
+        method: "POST",
+        token,
+        json: {
+          fields: { message: "mine" },
+          payloadHash: approvalPayloadHash("edit_approval:tool", { message: "v1" }),
+        },
+      })
+      expect(stale.status).toBe(409)
+      expect(((await stale.json()) as { error: { code: string } }).error.code).toBe(
+        "payload_changed",
+      )
+      expect(await storedMessage()).toBe("theirs")
+
+      const fresh = await nativeRequest(app, `/api/approvals/${BASE_REQUEST}/payload`, {
+        method: "POST",
+        token,
+        json: {
+          fields: { message: "mine" },
+          payloadHash: approvalPayloadHash("edit_approval:tool", { message: "theirs" }),
+        },
+      })
+      expect(fresh.status).toBe(200)
+      const body = (await fresh.json()) as { data: { payloadHash: string } }
+      expect(body.data.payloadHash).toBe(
+        approvalPayloadHash("edit_approval:tool", { message: "mine" }),
+      )
+    })
   })
 })
