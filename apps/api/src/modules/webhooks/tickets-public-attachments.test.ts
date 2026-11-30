@@ -430,3 +430,138 @@ describe("tickets-public pre-authentication throttle", () => {
     }
   })
 })
+
+// --- presigned staging (tickets/attachments/uploads) -------------------------
+
+function postJson(path: string, key: string, body: unknown): Promise<Response> {
+  return Promise.resolve(
+    app.fetch(
+      new Request(`http://x/webhooks/${path}`, {
+        method: "POST",
+        headers: { "content-type": "application/json", ...authHeader(key) },
+        body: JSON.stringify(body),
+      }),
+    ),
+  )
+}
+
+async function stageThroughPresignedPut(
+  key: string,
+  file: { name: string; type: string; bytes: Uint8Array },
+): Promise<{ fileId: string; confirm: Response }> {
+  const res = await postJson(`${orgId}/tickets/attachments/uploads`, key, {
+    filename: file.name,
+    mimeType: file.type,
+    sizeBytes: file.bytes.byteLength,
+  })
+  expect(res.status).toBe(200)
+  const data = ((await res.json()) as any).data
+  expect(data.method).toBe("PUT")
+  const put = await fetch(data.uploadUrl, {
+    method: "PUT",
+    headers: data.headers,
+    body: file.bytes,
+  })
+  expect(put.status).toBe(200)
+  const confirm = await postJson(
+    `${orgId}/tickets/attachments/uploads/${data.fileId}/confirm`,
+    key,
+    {},
+  )
+  return { fileId: data.fileId as string, confirm }
+}
+
+describe("tickets-public presigned staging", () => {
+  it("stages a file over the 10 MiB multipart cap and the ticket carries it", async () => {
+    // A 40 MB screen recording: refused by the multipart route, accepted here.
+    const bytes = new Uint8Array(40 * 1024 * 1024)
+    bytes[0] = 7
+    bytes[bytes.length - 1] = 9
+    const { fileId, confirm } = await stageThroughPresignedPut(orgKey, {
+      name: "IMG_0349.mov",
+      type: "video/quicktime",
+      bytes,
+    })
+    expect(confirm.status).toBe(200)
+    const confirmed = ((await confirm.json()) as any).data
+    expect(confirmed.sizeBytes).toBe(bytes.byteLength)
+    expect(confirmed.filename).toBe("IMG_0349.mov")
+
+    // A replayed confirm answers the same file, and records it once.
+    const again = await postJson(
+      `${orgId}/tickets/attachments/uploads/${fileId}/confirm`,
+      orgKey,
+      {},
+    )
+    expect(again.status).toBe(200)
+    expect(((await again.json()) as any).data.fileId).toBe(fileId)
+
+    const created = await postCreate(
+      orgId,
+      {
+        subject: "Pads lag on video",
+        fromEmail: "customer@x.test",
+        sourceInboxId: orgInboxId,
+        textBody: "Recording attached.",
+        attachmentFileIds: [fileId],
+      },
+      authHeader(orgKey),
+    )
+    expect(created.status).toBe(200)
+    const filesRows = await withPrivilegedDb(orgId, "tickets-staged-assert", async (tx) =>
+      extractRows<{ entity_type: string; size_bytes: number }>(
+        await tx.execute(drizzleSql`
+          SELECT entity_type, size_bytes FROM kernel.files WHERE id = ${fileId}::uuid`),
+      ),
+    )
+    expect(filesRows).toHaveLength(1)
+    expect(filesRows[0]!.entity_type).toBe("message")
+    expect(Number(filesRows[0]!.size_bytes)).toBe(bytes.byteLength)
+  }, 120_000)
+
+  it("refuses a declared size over the staged cap with 413 naming the limit", async () => {
+    const { STAGED_UPLOAD_MAX_BYTES } = await import("./tickets-public")
+    expect(STAGED_UPLOAD_MAX_BYTES).toBeGreaterThanOrEqual(50 * 1024 * 1024)
+    const res = await postJson(`${orgId}/tickets/attachments/uploads`, orgKey, {
+      filename: "huge.mov",
+      mimeType: "video/quicktime",
+      sizeBytes: STAGED_UPLOAD_MAX_BYTES + 1,
+    })
+    expect(res.status).toBe(413)
+    const body = (await res.json()) as any
+    expect(body.error.code).toBe("payload_too_large")
+    expect(body.error.maxBytes).toBe(STAGED_UPLOAD_MAX_BYTES)
+  })
+
+  it("refuses a confirm when nothing was uploaded, and a confirm from another key", async () => {
+    const res = await postJson(`${orgId}/tickets/attachments/uploads`, orgKey, {
+      filename: "never.txt",
+      mimeType: "text/plain",
+      sizeBytes: 5,
+    })
+    const { fileId } = ((await res.json()) as any).data
+    const missing = await postJson(
+      `${orgId}/tickets/attachments/uploads/${fileId}/confirm`,
+      orgKey,
+      {},
+    )
+    expect(missing.status).toBe(409)
+    expect(((await missing.json()) as any).error.code).toBe("upload_missing")
+
+    const foreign = await postJson(
+      `${otherOrgId}/tickets/attachments/uploads/${fileId}/confirm`,
+      otherOrgKey,
+      {},
+    )
+    expect(foreign.status).toBe(404)
+  })
+
+  it("401s with no API key", async () => {
+    const res = await postJson(`${orgId}/tickets/attachments/uploads`, "", {
+      filename: "a.txt",
+      mimeType: "text/plain",
+      sizeBytes: 1,
+    })
+    expect(res.status).toBe(401)
+  })
+})

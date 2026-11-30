@@ -259,6 +259,8 @@ const NO_SESSION_ROUTES = new Set([
   "OPTIONS /webhooks/:orgId/inboxes/:inboxId/tickets/create",
   "POST /webhooks/:orgId/tickets/attachments",
   "OPTIONS /webhooks/:orgId/tickets/attachments",
+  "POST /webhooks/:orgId/tickets/attachments/uploads",
+  "POST /webhooks/:orgId/tickets/attachments/uploads/:fileId/confirm",
   "POST /webhooks/:orgId/inboxes/:inboxId/tickets/attachments",
   "OPTIONS /webhooks/:orgId/inboxes/:inboxId/tickets/attachments",
   "POST /webhooks/:orgId/tickets/csat/:token",

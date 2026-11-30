@@ -50,6 +50,8 @@ const REVIEWED: Record<string, string> = {
   // only narrows the lookup, the token / API key / signature is the authority.
   "apps/api/src/modules/webhooks/tickets-public.ts#POST /:orgId/tickets/csat/:token":
     "row matched on org_id AND survey_token (tickets-public.ts:316)",
+  "apps/api/src/modules/webhooks/tickets-public.ts#POST /:orgId/tickets/attachments/uploads/:fileId/confirm":
+    "replayed confirm: row matched on org_id AND id, and its storage key must carry the API key that authorized this request",
   "apps/api/src/modules/webhooks/routes.ts#POST /:orgId/:appName/:endpointName":
     "org from the registration found under the URL key; signature verified before the handler",
   "apps/api/src/modules/webhooks/routes.ts#GET /:orgId/:appName/:endpointName":

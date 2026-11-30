@@ -257,8 +257,6 @@ export const REVIEWED_OUTSIDE_ROUTES: Record<string, string> = {
     "reindex listing of every org id, under a placeholder org (system sweep)",
   "apps/api/src/modules/sharing/service.ts#asAdmin":
     "elevates for one sharing statement, then restores the quoted caller role (sharing/service.ts:340-348)",
-  "apps/api/src/modules/webhooks/tickets-public.ts#handleAttachmentUpload":
-    "public ticket intake: the URL org only scopes the lookup; an API key of that org (classifyTier) is the authority, behind the pre-auth throttle",
   "apps/api/src/modules/webhooks/tickets-public.ts#handleTicketCreate":
     "public ticket intake: the URL org only scopes the lookup; an API key of that org (classifyTier) or the org's enabled public form is the authority, behind the pre-auth throttle",
 }
@@ -420,6 +418,10 @@ export const REVIEWED_ORIGINS: Record<string, string> = {
     "public ticket intake: the URL org only scopes the lookup; an API key of that org (classifyTier) or the org's enabled public form is the authority, behind the pre-auth throttle",
   "apps/api/src/modules/webhooks/tickets-public.ts#handleAttachmentUpload":
     "public ticket intake: the URL org only scopes the lookup; an API key of that org (classifyTier) is the authority, behind the pre-auth throttle",
+  "apps/api/src/modules/webhooks/tickets-public.ts#POST /:orgId/tickets/attachments/uploads":
+    "public ticket attachment staging: the URL org only scopes the lookup; an API key of that org (classifyTier, in authorizeStaging) is the authority, behind the pre-auth throttle",
+  "apps/api/src/modules/webhooks/tickets-public.ts#POST /:orgId/tickets/attachments/uploads/:fileId/confirm":
+    "public ticket attachment staging: the URL org only scopes the lookup; an API key of that org (classifyTier, in authorizeStaging) is the authority, and the pending upload must name that org and key",
   "apps/api/src/modules/cloud/create-org.ts#createCloudOrg":
     "signed control plane org creation (modules/cloud/verify.ts): the org is the one this request just created or found by its own requested slug (an idempotent retry), and every write after it (plan, mail provider, default models) is pinned to that org",
   "apps/api/src/modules/cloud/routes.ts#PUT /orgs/:id/mail-sender":

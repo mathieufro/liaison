@@ -17,7 +17,7 @@ import { ticketsRel } from "~/apps/tickets/schema-refs"
 import { extractRows } from "~/db"
 import { withPrivilegedDb } from "~/db/privileged"
 import { schemaRef } from "~/db/schema-ref"
-import { putObject, sanitizeFilename } from "~/infra/storage/object-storage"
+import { headObject, presignPut, putObject, sanitizeFilename } from "~/infra/storage/object-storage"
 import { sanitizeCustomerHtml } from "~/lib/email/sanitize"
 import { rootLogger } from "~/lib/logger"
 import { redis } from "~/lib/redis"
@@ -42,6 +42,18 @@ const MAX_BODY_BYTES = 51_200
 const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024
 /** The request cap for the staging route: the file plus multipart framing. */
 export const ATTACHMENT_REQUEST_MAX_BYTES = MAX_ATTACHMENT_BYTES + 64 * 1024
+// One file staged through a presigned PUT (`tickets/attachments/uploads`): the
+// bytes go straight to object storage and never pass through this process, so
+// this cap is a policy figure, not a memory one. A relay (the Erae Hub, whose
+// support form takes files up to 50 MiB) must be able to hand over every file
+// its own form accepted.
+export const STAGED_UPLOAD_MAX_BYTES = 100 * 1024 * 1024
+/** How long the presigned PUT stays valid. */
+const STAGED_UPLOAD_PUT_TTL_SECONDS = 900
+/** How long an upload may wait for its confirm before the slot is forgotten. */
+const STAGED_UPLOAD_PENDING_TTL_SECONDS = 3600
+/** The JSON body of an upload request is three short fields. */
+const STAGED_UPLOAD_REQUEST_MAX_BYTES = 4096
 const MAX_ATTACHMENT_COUNT = 8
 const MAX_ATTACHMENTS_TOTAL_BYTES = 250 * 1024 * 1024
 const ANON_REPLAY_TTL_SECONDS = 60
@@ -540,16 +552,18 @@ async function recordAuthFailure(ip: string): Promise<void> {
   if (n === 1) await redis.expire(key, AUTH_FAILURE_WINDOW_SECONDS)
 }
 
-async function handleAttachmentUpload(c: Context<AppEnv>) {
-  const orgId = c.req.param("orgId") as string
+/**
+ * The checks every staging call makes before it touches a byte: the pre-auth
+ * throttle, a server API key (a browser key cannot stage files), and the per-key
+ * and per-IP upload budgets. Returns the key id, or the refusal to send.
+ */
+async function authorizeStaging(
+  c: Context<AppEnv>,
+  orgId: string,
+  json: (status: number, payload: unknown) => Response,
+  cors: Record<string, string>,
+): Promise<{ keyId: string } | Response> {
   const origin = c.req.header("origin") ?? null
-  const cors = corsHeaders(origin)
-  const json = (status: number, payload: unknown): Response =>
-    new Response(JSON.stringify(payload), {
-      status,
-      headers: { "content-type": "application/json", ...cors },
-    })
-
   const preIp = getClientIp(c)
   const throttled = await preAuthThrottle(preIp, cors)
   if (throttled) return throttled
@@ -609,6 +623,70 @@ async function handleAttachmentUpload(c: Context<AppEnv>) {
       },
     )
   }
+  return { keyId: tierResult.keyId }
+}
+
+/**
+ * Record a staged object as a `webhook_staged` kernel file, once: a replayed
+ * confirm finds the row and queues no second event.
+ */
+async function recordStagedFile(
+  orgId: string,
+  f: { fileId: string; filename: string; mimeType: string; sizeBytes: number; storageKey: string },
+): Promise<void> {
+  const { fileId, filename, mimeType, storageKey } = f
+  const KS = drizzleSql.raw(schemaRef("kernel"))
+  await withPrivilegedDb(orgId, "tickets-public-attachment-upload", async (tx) => {
+    const inserted = await tx.execute(drizzleSql`
+      INSERT INTO ${KS}.files
+        (id, org_id, app, entity_type, entity_id, filename, mime_type, size_bytes,
+         storage_key, uploaded_by, disposition, ordinal)
+      VALUES (
+        ${fileId}, ${orgId}, 'tickets', 'webhook_staged', ${fileId},
+        ${filename}, ${mimeType}, ${f.sizeBytes},
+        ${storageKey}, NULL, 'attachment', 0
+      )
+      ON CONFLICT (id) DO NOTHING
+      RETURNING id
+    `)
+    if (extractRows(inserted).length === 0) return
+    // Emit the standard kernel `file:create` event (same shape as the upload
+    // path in files/service.ts) via the transactional outbox so the thumbnail
+    // pipeline fires for webhook-staged image attachments.
+    await tx.queueEvent({
+      app: "kernel",
+      entity: "file",
+      action: "create",
+      entityId: fileId,
+      orgId,
+      actorId: "00000000-0000-0000-0000-000000000000",
+      actorType: "system",
+      data: {
+        id: fileId,
+        app: "tickets",
+        entityType: "webhook_staged",
+        entityId: fileId,
+        filename,
+        mimeType,
+        sizeBytes: f.sizeBytes,
+        storageKey,
+      },
+    })
+  })
+}
+
+async function handleAttachmentUpload(c: Context<AppEnv>) {
+  const orgId = c.req.param("orgId") as string
+  const cors = corsHeaders(c.req.header("origin") ?? null)
+  const json = (status: number, payload: unknown): Response =>
+    new Response(JSON.stringify(payload), {
+      status,
+      headers: { "content-type": "application/json", ...cors },
+    })
+
+  const authorized = await authorizeStaging(c, orgId, json, cors)
+  if (authorized instanceof Response) return authorized
+  const { keyId } = authorized
 
   // Reject oversized bodies up front when Content-Length is present, before buffering.
   const declaredLength = Number(c.req.header("content-length") ?? "0")
@@ -643,7 +721,7 @@ async function handleAttachmentUpload(c: Context<AppEnv>) {
   const fileId = randomUUID()
   // The uploading key's id is part of the storage path: a ticket create may only
   // claim files its own key staged (see the attachmentFileIds check).
-  const storageKey = `orgs/${orgId}/tickets/staged/${tierResult.keyId}/${fileId}/${filename}`
+  const storageKey = `orgs/${orgId}/tickets/staged/${keyId}/${fileId}/${filename}`
 
   try {
     await putObject({ key: storageKey, body: bytes, contentType: mimeType })
@@ -652,40 +730,12 @@ async function handleAttachmentUpload(c: Context<AppEnv>) {
     return json(503, { error: { code: "storage_unavailable", message: "storage unavailable" } })
   }
 
-  const KS = drizzleSql.raw(schemaRef("kernel"))
-  await withPrivilegedDb(orgId, "tickets-public-attachment-upload", async (tx) => {
-    await tx.execute(drizzleSql`
-      INSERT INTO ${KS}.files
-        (id, org_id, app, entity_type, entity_id, filename, mime_type, size_bytes,
-         storage_key, uploaded_by, disposition, ordinal)
-      VALUES (
-        ${fileId}, ${orgId}, 'tickets', 'webhook_staged', ${fileId},
-        ${filename}, ${mimeType}, ${bytes.byteLength},
-        ${storageKey}, NULL, 'attachment', 0
-      )
-    `)
-    // Emit the standard kernel `file:create` event (same shape as the upload
-    // path in files/service.ts) via the transactional outbox so the thumbnail
-    // pipeline fires for webhook-staged image attachments.
-    await tx.queueEvent({
-      app: "kernel",
-      entity: "file",
-      action: "create",
-      entityId: fileId,
-      orgId,
-      actorId: "00000000-0000-0000-0000-000000000000",
-      actorType: "system",
-      data: {
-        id: fileId,
-        app: "tickets",
-        entityType: "webhook_staged",
-        entityId: fileId,
-        filename,
-        mimeType,
-        sizeBytes: bytes.byteLength,
-        storageKey,
-      },
-    })
+  await recordStagedFile(orgId, {
+    fileId,
+    filename,
+    mimeType,
+    sizeBytes: bytes.byteLength,
+    storageKey,
   })
 
   return json(200, {
@@ -706,6 +756,188 @@ ticketsPublicRoutes.options("/:orgId/inboxes/:inboxId/tickets/attachments", (c) 
 ticketsPublicRoutes.post("/:orgId/inboxes/:inboxId/tickets/attachments", (c) =>
   handleAttachmentUpload(c),
 )
+
+// --- presigned attachment staging --------------------------------------------
+//
+// The multipart route above buffers the whole file in this process, so it stays
+// at 10 MiB. A relay with larger files (a customer's screen recording) stages
+// them in two calls instead, and the bytes never pass through here:
+//   1. POST tickets/attachments/uploads {filename, mimeType, sizeBytes}
+//      -> {fileId, uploadUrl, headers}: a presigned PUT whose Content-Length and
+//      Content-Type are signed, so the store refuses any other body.
+//   2. PUT the bytes to uploadUrl, then POST tickets/attachments/uploads/:fileId/confirm
+//      -> the stored object is checked against the declared size and the file
+//      is recorded exactly as the multipart route records it.
+// The confirmed fileId goes in `attachmentFileIds` on tickets/create as usual.
+
+const stagedUploadRequestSchema = z.object({
+  filename: z.string().min(1).max(255),
+  mimeType: z.string().min(1).max(255),
+  sizeBytes: z.number().int().positive(),
+})
+
+interface PendingStagedUpload {
+  orgId: string
+  keyId: string
+  fileId: string
+  filename: string
+  mimeType: string
+  sizeBytes: number
+  storageKey: string
+}
+
+function pendingStagedUploadKey(fileId: string): string {
+  return `tickets-public:staged-upload:${fileId}`
+}
+
+function jsonResponder(c: Context<AppEnv>) {
+  const cors = corsHeaders(c.req.header("origin") ?? null)
+  const json = (status: number, payload: unknown): Response =>
+    new Response(JSON.stringify(payload), {
+      status,
+      headers: { "content-type": "application/json", ...cors },
+    })
+  return { cors, json }
+}
+
+ticketsPublicRoutes.post("/:orgId/tickets/attachments/uploads", async (c) => {
+  const orgId = c.req.param("orgId")
+  const { cors, json } = jsonResponder(c)
+  const authorized = await authorizeStaging(c, orgId, json, cors)
+  if (authorized instanceof Response) return authorized
+
+  let parsed: z.infer<typeof stagedUploadRequestSchema>
+  try {
+    const raw = await readRequestTextWithLimit(c.req.raw, STAGED_UPLOAD_REQUEST_MAX_BYTES)
+    const result = stagedUploadRequestSchema.safeParse(JSON.parse(raw))
+    if (!result.success) {
+      return json(400, {
+        error: { code: "invalid_body", message: "filename, mimeType and sizeBytes are required" },
+      })
+    }
+    parsed = result.data
+  } catch (err) {
+    if (err instanceof RequestBodyTooLargeError) {
+      return json(413, { error: { code: "payload_too_large", message: "request too large" } })
+    }
+    return json(400, { error: { code: "invalid_body", message: "invalid JSON body" } })
+  }
+  if (parsed.sizeBytes > STAGED_UPLOAD_MAX_BYTES) {
+    return json(413, {
+      error: {
+        code: "payload_too_large",
+        message: `attachment too large: the limit is ${STAGED_UPLOAD_MAX_BYTES} bytes`,
+        maxBytes: STAGED_UPLOAD_MAX_BYTES,
+      },
+    })
+  }
+
+  const fileId = randomUUID()
+  const filename = sanitizeFilename(parsed.filename)
+  const mimeType = parsed.mimeType.trim()
+  const storageKey = `orgs/${orgId}/tickets/staged/${authorized.keyId}/${fileId}/${filename}`
+  let uploadUrl: string
+  try {
+    uploadUrl = await presignPut({
+      key: storageKey,
+      contentLength: parsed.sizeBytes,
+      contentType: mimeType,
+      expiresInSec: STAGED_UPLOAD_PUT_TTL_SECONDS,
+    })
+  } catch (err) {
+    log.error({ err, orgId }, "tickets-public staged upload: presign failed")
+    return json(503, { error: { code: "storage_unavailable", message: "storage unavailable" } })
+  }
+  const pending: PendingStagedUpload = {
+    orgId,
+    keyId: authorized.keyId,
+    fileId,
+    filename,
+    mimeType,
+    sizeBytes: parsed.sizeBytes,
+    storageKey,
+  }
+  await redis.set(
+    pendingStagedUploadKey(fileId),
+    JSON.stringify(pending),
+    "EX",
+    STAGED_UPLOAD_PENDING_TTL_SECONDS,
+  )
+  return json(200, {
+    data: {
+      fileId,
+      uploadUrl,
+      method: "PUT",
+      headers: { "Content-Type": mimeType, "Content-Length": String(parsed.sizeBytes) },
+      expiresInSec: STAGED_UPLOAD_PUT_TTL_SECONDS,
+      maxBytes: STAGED_UPLOAD_MAX_BYTES,
+    },
+  })
+})
+
+ticketsPublicRoutes.post("/:orgId/tickets/attachments/uploads/:fileId/confirm", async (c) => {
+  const orgId = c.req.param("orgId")
+  const fileId = c.req.param("fileId")
+  const { cors, json } = jsonResponder(c)
+  const authorized = await authorizeStaging(c, orgId, json, cors)
+  if (authorized instanceof Response) return authorized
+
+  const unknown = () =>
+    json(404, { error: { code: "unknown_upload", message: "no pending upload with this id" } })
+  const raw = await redis.get(pendingStagedUploadKey(fileId))
+  if (!raw) {
+    // A confirm retried after it succeeded: the file is recorded, answer the same.
+    const KS = drizzleSql.raw(schemaRef("kernel"))
+    const done = await withPrivilegedDb(orgId, "tickets-public-staged-confirm-replay", async (tx) =>
+      extractRows<{ filename: string; mime_type: string; size_bytes: number; storage_key: string }>(
+        await tx.execute(drizzleSql`
+          SELECT filename, mime_type, size_bytes, storage_key FROM ${KS}.files
+           WHERE id = ${fileId}::uuid AND org_id = ${orgId}::uuid`),
+      ),
+    ).catch(() => [])
+    const row = done[0]
+    if (!row?.storage_key.includes(`/tickets/staged/${authorized.keyId}/`)) return unknown()
+    return json(200, {
+      data: {
+        fileId,
+        filename: row.filename,
+        mimeType: row.mime_type,
+        sizeBytes: Number(row.size_bytes),
+      },
+    })
+  }
+  const pending = JSON.parse(raw) as PendingStagedUpload
+  // Only the key that asked for the upload may confirm it.
+  if (pending.orgId !== orgId || pending.keyId !== authorized.keyId) return unknown()
+
+  let stored: { contentLength: number }
+  try {
+    stored = await headObject(pending.storageKey)
+  } catch {
+    return json(409, {
+      error: { code: "upload_missing", message: "nothing was uploaded to the presigned URL" },
+    })
+  }
+  if (stored.contentLength !== pending.sizeBytes) {
+    return json(409, {
+      error: {
+        code: "size_mismatch",
+        message: `stored ${stored.contentLength} bytes, declared ${pending.sizeBytes}`,
+      },
+    })
+  }
+
+  await recordStagedFile(orgId, pending)
+  await redis.del(pendingStagedUploadKey(fileId))
+  return json(200, {
+    data: {
+      fileId,
+      filename: pending.filename,
+      mimeType: pending.mimeType,
+      sizeBytes: pending.sizeBytes,
+    },
+  })
+})
 
 // Shared handler for BOTH the generic `/:orgId/tickets/create` endpoint and the
 // per-inbox `/:orgId/inboxes/:inboxId/tickets/create` endpoint. `forcedInboxId`

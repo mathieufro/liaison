@@ -61,6 +61,12 @@ The answer is `{"data": {"ticketId": "…", "ticketHandle": "…"}}`. The generi
 
 Upload each file first, as the multipart field `file`, to `/webhooks/<orgId>/tickets/attachments` (or `/webhooks/<orgId>/inboxes/<inboxId>/tickets/attachments`). This needs a key. The answer carries a `fileId`. Pass the ids in `attachmentFileIds` when you create the ticket.
 
+That route takes files up to 10 MiB. A larger file, up to 100 MiB, goes in three calls and its bytes never pass through Liaison:
+
+1. `POST /webhooks/<orgId>/tickets/attachments/uploads` with `{"filename", "mimeType", "sizeBytes"}`. The answer carries a `fileId`, an `uploadUrl` and the `headers` to send. A size over the limit is refused with `413 payload_too_large` and the limit in `maxBytes`.
+2. `PUT` the file to `uploadUrl` with those headers, within 15 minutes. The body must be exactly `sizeBytes` bytes.
+3. `POST /webhooks/<orgId>/tickets/attachments/uploads/<fileId>/confirm`. Liaison checks the stored size and answers the `fileId`, ready for `attachmentFileIds`. Only the key that asked for the upload can confirm it.
+
 ### Use a key in a web page
 
 A key with **Allowed origins** is meant for a form in a public page, where every visitor can read it. Liaison then refuses:

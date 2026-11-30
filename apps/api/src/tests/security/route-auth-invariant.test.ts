@@ -325,6 +325,14 @@ const PUBLIC_ROUTES: Record<string, PublicRoute> = {
     reason: "API key",
   },
   "OPTIONS /webhooks/:orgId/tickets/attachments": { credential: "none", reason: "CORS preflight" },
+  "POST /webhooks/:orgId/tickets/attachments/uploads": {
+    credential: "webhook-verifier",
+    reason: "API key",
+  },
+  "POST /webhooks/:orgId/tickets/attachments/uploads/:fileId/confirm": {
+    credential: "webhook-verifier",
+    reason: "API key",
+  },
   "POST /webhooks/:orgId/inboxes/:inboxId/tickets/attachments": {
     credential: "webhook-verifier",
     reason: "API key",
