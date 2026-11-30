@@ -78,6 +78,7 @@ object Routes {
     val confirmFileUpload = RouteSpec("confirmFileUpload", "POST", "/api/files/confirm", RouteAuth.BEARER, listOf(200))
     val createUploadSession = RouteSpec("createUploadSession", "POST", "/api/files/upload-sessions", RouteAuth.BEARER, listOf(200))
     val requestFileUpload = RouteSpec("requestFileUpload", "POST", "/api/files/upload-url", RouteAuth.BEARER, listOf(200))
+    val deleteFile = RouteSpec("deleteFile", "DELETE", "/api/files/{id}", RouteAuth.BEARER, listOf(204))
     val getFileDownloadUrl = RouteSpec("getFileDownloadUrl", "GET", "/api/files/{id}/download-url", RouteAuth.BEARER, listOf(200))
     val getFileMetadata = RouteSpec("getFileMetadata", "GET", "/api/files/{id}/metadata", RouteAuth.BEARER, listOf(200))
     val listNodeSessions = RouteSpec("listNodeSessions", "GET", "/api/me/node-sessions", RouteAuth.BEARER, listOf(200))
@@ -174,6 +175,7 @@ object Routes {
         confirmFileUpload,
         createUploadSession,
         requestFileUpload,
+        deleteFile,
         getFileDownloadUrl,
         getFileMetadata,
         listNodeSessions,

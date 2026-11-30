@@ -251,6 +251,22 @@ class AppModelTest {
     }
 
     @Test
+    fun logOutAndASessionTheServerEndsDeleteTheServersOpenedAttachments() {
+        val w = world()
+        w.signInWithPassword()
+        val opened = w.attachments.target(SERVER.origin, "u1", "f1", "contract.pdf").apply { parentFile!!.mkdirs(); writeText("secret") }
+        w.onModel { w.app.signOut() }
+        eventually(message = "onboarding") { w.app.state.value.phase == AppPhase.Onboarding }
+        assertFalse("the next person on this device never sees it", opened.exists())
+
+        val again = world()
+        again.signInWithPassword()
+        val file = again.attachments.target(SERVER.origin, "u1", "f2", "photo.jpg").apply { parentFile!!.mkdirs(); writeText("x") }
+        runBlocking { again.app.connection(SERVER).auth.signOutLocally(SignOutReason.SESSION_ENDED) }
+        eventually(message = "deleted") { !file.exists() }
+    }
+
+    @Test
     fun aSessionTheServerEndsAlsoClearsItsNotices() {
         val w = world()
         w.signInWithPassword()

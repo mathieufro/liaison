@@ -19,6 +19,7 @@ import sh.liaison.core.server.ServerRegistry
 import androidx.core.app.NotificationManagerCompat
 import sh.liaison.mobile.app.AppEnvironment
 import sh.liaison.mobile.app.AppPush
+import sh.liaison.mobile.threads.AttachmentStore
 import sh.liaison.mobile.push.FirebasePush
 import sh.liaison.mobile.push.PrefsPushPromptMemory
 import sh.liaison.mobile.push.PushNotifier
@@ -119,6 +120,7 @@ class LiaisonApplication : Application() {
             secureStore = store,
             cache = cache,
             cacheDispatcher = Dispatchers.IO,
+            attachments = AttachmentStore.of(this),
             // Debug builds only: a release build never trusts a spoofable device string (P2A-14).
             allowEmulatorHost = BuildConfig.DEBUG,
             locale = { Locale.getDefault().language },

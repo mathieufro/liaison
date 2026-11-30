@@ -458,6 +458,12 @@ class LiaisonApi(
     suspend fun getFileDownloadUrl(id: String, traceId: String = TraceId.next()): GetFileDownloadUrlData =
         data(send(Routes.getFileDownloadUrl, path = mapOf("id" to id), traceId = traceId))
 
+    /** Deletes a file; its uploader may always drop one still staged on an upload session. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun deleteFile(id: String, traceId: String = TraceId.next()) {
+        send(Routes.deleteFile, path = mapOf("id" to id), traceId = traceId)
+    }
+
     @Throws(ApiError::class, CancellationException::class)
     suspend fun getFileMetadata(id: String, traceId: String = TraceId.next()): GetFileMetadataData =
         data(send(Routes.getFileMetadata, path = mapOf("id" to id), traceId = traceId))
@@ -955,6 +961,18 @@ class LiaisonApi(
             HttpHeaders.UserAgent to client.userAgent,
             REQUEST_ID_HEADER to traceId,
         )
+
+    /**
+     * The headers of an authorized request the typed routes do not cover: a file's bytes
+     * sent to or read from this server's file relay (`/api/file-relay/...`, the download
+     * URL of a relayed file), streamed by the platform so it can show progress. The
+     * native headers and the bearer token, refreshed first when none is held. A 401 on
+     * that request: call [refreshAccessToken] and try once more. Never for another host
+     * (a presigned object-store URL carries its own signature).
+     */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun authorizedHeaders(traceId: String = TraceId.next()): Map<String, String> =
+        nativeHeaders(traceId) + (HttpHeaders.Authorization to "Bearer ${auth.accessToken(refresher, traceId)}")
 
     /**
      * The socket transport of this server: the same HTTP client as every call (the

@@ -166,6 +166,10 @@ class TestWorld(
     /** The servers whose notifications the app cleared (sign-out, session end). */
     val clearedNotices: MutableList<ServerOrigin> = java.util.Collections.synchronizedList(mutableListOf())
 
+    /** Where opened attachments are written (deleted with the world). */
+    val attachmentRoot: java.io.File = java.nio.file.Files.createTempDirectory("attachments").toFile()
+    val attachments = sh.liaison.mobile.threads.AttachmentStore(attachmentRoot)
+
     /** The settle keys of each server's notifications in the shade (the badge sync withdraws them). */
     val shade: MutableMap<ServerOrigin, MutableList<String>> = java.util.concurrent.ConcurrentHashMap()
 
@@ -199,6 +203,7 @@ class TestWorld(
             }
         },
         signupMemory = signupMemory,
+        attachments = attachments,
     )
 
     val app: AppModel by lazy { AppModel(env, scope, realtimeGraceMs, nowMs = { clock.get() }) }
@@ -209,6 +214,7 @@ class TestWorld(
     fun close() {
         scope.cancel()
         thread.close()
+        attachmentRoot.deleteRecursively()
     }
 }
 

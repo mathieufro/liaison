@@ -145,3 +145,14 @@ registerNativeRoute({
     thumbnailUrl: z.string().optional(),
   }),
 })
+
+registerNativeRoute({
+  method: "DELETE",
+  path: "/api/files/:id",
+  operationId: "deleteFile",
+  summary:
+    "Delete a file. Its uploader may always delete a file still staged on an upload session (a composer that drops an attachment before the send). 403 FORBIDDEN, 404 PARENT_NOT_FOUND.",
+  auth: "bearer",
+  status: 204,
+  response: null,
+})

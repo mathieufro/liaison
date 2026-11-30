@@ -1,0 +1,19 @@
+{
+  "key": {
+    "native.conversation.yesterday": "Hier",
+    "native.conversation.attachmentTooLarge": "plus de {{limit}} Mo",
+    "native.conversation.camera": "Prendre une photo",
+    "native.conversation.photos": "Photothèque",
+    "native.conversation.files": "Fichiers",
+    "native.conversation.offlineRefused": "Vous êtes hors ligne. Votre message n'a pas été envoyé et reste dans la zone de saisie.",
+    "native.conversation.actionFailed": "Cela n'a pas abouti. Réessayez.",
+    "native.conversation.moreActions": "Plus d'actions",
+    "native.conversation.moreEmoji": "Plus d'emoji",
+    "native.conversation.uploadProgress": "{{name}}, {{percent}} % envoyé",
+    "native.conversation.editing": "Modification du message",
+    "native.conversation.openFailed": "Aucune application de cet appareil n'ouvre ce fichier.",
+    "native.conversation.showChats": "Conversations archivées et plus",
+    "native.conversation.details": "Détails",
+    "native.conversation.mentionSuggestions": "Personnes et agents à mentionner"
+  }
+}

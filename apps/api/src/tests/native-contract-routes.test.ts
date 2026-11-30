@@ -201,6 +201,11 @@ describe("native contract routes, as the apps call them", () => {
         expect(res.status).toBe(404)
         expect(typeof res.body.error.message).toBe("string")
       }
+
+      // A composer drops a staged attachment with DELETE; a missing file is a 404 envelope.
+      const removed = await call(`/api/files/${MISSING}`, { method: "DELETE" })
+      expect(removed.status).toBe(404)
+      expect(typeof removed.body.error.message).toBe("string")
     })
 
     it("opens a composer upload session on a thread message", async () => {

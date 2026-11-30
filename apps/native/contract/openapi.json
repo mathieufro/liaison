@@ -9176,6 +9176,25 @@
         "summary": "Authorize an upload onto a parent: where to PUT the bytes, and the fileToken confirm takes. 413 FILE_TOO_LARGE, 409 STORAGE_QUOTA_EXCEEDED."
       }
     },
+    "/api/files/{id}": {
+      "delete": {
+        "operationId": "deleteFile",
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete a file. Its uploader may always delete a file still staged on an upload session (a composer that drops an attachment before the send). 403 FORBIDDEN, 404 PARENT_NOT_FOUND."
+      }
+    },
     "/api/files/{id}/download-url": {
       "get": {
         "operationId": "getFileDownloadUrl",

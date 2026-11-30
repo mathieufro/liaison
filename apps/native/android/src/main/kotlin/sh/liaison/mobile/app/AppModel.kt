@@ -148,6 +148,8 @@ class AppModel(
                 updateOffline()
             }
         }
+        // Files of servers this device no longer holds a session for go (one that ended while away).
+        env.attachments?.let { a -> scope.launch(env.cacheDispatcher) { a.keepOnly(env.registry.servers().mapNotNull { ServerOrigin.parse(it.origin, env.allowEmulatorHost)?.origin }) } }
         scope.launch {
             env.appLock.enabled.collect { on -> _state.update { it.copy(appLockEnabled = on, locked = it.locked && on) } }
         }
@@ -292,6 +294,7 @@ class AppModel(
         val ws = _workspace.value
         if (ws?.server == server) ws.forget()
         env.registry.remove(server)
+        env.attachments?.clearServer(server.origin)
         forgetNotices(server)
         // The server dropped the push rows with the session; this ends the local record.
         scope.launch { push.afterSignOut(server) }
@@ -319,6 +322,7 @@ class AppModel(
             // Off this device before any network step can stall (offline sign-out, P2A-9):
             // from here a push for this server is dropped unseen and its notices are gone.
             env.registry.remove(ws.server)
+            env.attachments?.clearServer(ws.server.origin)
             forgetNotices(ws.server)
             push.afterSignOut(ws.server)
             ws.forget()
@@ -438,6 +442,7 @@ class AppModel(
             return
         }
         realtime = session
+        ws.attachRealtime(session)
         session.connect()
     }
 
@@ -456,6 +461,7 @@ class AppModel(
         backgroundJob?.cancel()
         realtime?.disconnect()
         realtime = null
+        _workspace.value?.attachRealtime(null)
     }
 
     /** The live socket, for tests and the debug screen. */

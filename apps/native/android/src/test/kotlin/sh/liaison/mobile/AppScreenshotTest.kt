@@ -24,9 +24,7 @@ import org.robolectric.annotation.GraphicsMode
 import sh.liaison.core.routing.Destination
 import sh.liaison.mobile.app.AttentionRow
 import sh.liaison.mobile.app.ListState
-import sh.liaison.mobile.app.MessageRow
 import sh.liaison.mobile.app.ProfileSummary
-import sh.liaison.mobile.app.ThreadRow
 import sh.liaison.mobile.designsystem.KitVariant
 import sh.liaison.mobile.designsystem.LiaisonTheme
 import sh.liaison.mobile.designsystem.SHOT_TAG
@@ -48,7 +46,6 @@ import sh.liaison.mobile.shell.LocalToday
 import sh.liaison.mobile.shell.LockScreen
 import sh.liaison.mobile.shell.ServerUpdateScreen
 import sh.liaison.mobile.shell.ShellFrame
-import sh.liaison.mobile.shell.ThreadsScreen
 import sh.liaison.mobile.shell.YouSectionRoute
 import sh.liaison.mobile.signin.CloudWorkspace
 import sh.liaison.mobile.ui.AppTags
@@ -77,14 +74,6 @@ class AppScreenshotTest(private val variant: KitVariant) {
                 AttentionRow("a2", "Approve the refund for order 1042", "invoicing", "2026-11-28T08:00:00Z", Destination.Approval("ap1")),
                 AttentionRow("a1", "Claire mentioned you in Returns", "kernel", "2026-11-28T09:41:00Z", Destination.Thread("t1")),
                 AttentionRow("a3", "Ticket 381 is waiting for your answer since Monday", "tickets", "2026-11-24T16:20:00Z", Destination.Home),
-            ),
-            loading = false,
-        )
-        val THREAD_ROWS = ListState(
-            listOf(
-                ThreadRow("t1", "Returns", "The box arrived damaged, can we send a replacement before Friday?", 2, "2026-11-28T09:41:00Z"),
-                ThreadRow("t2", "Weekly sales review", "Agenda attached", 0, "2026-11-27T10:00:00Z"),
-                ThreadRow("t3", null, "Thanks, done.", 0, "2026-11-20T10:00:00Z"),
             ),
             loading = false,
         )
@@ -216,11 +205,6 @@ class AppScreenshotTest(private val variant: KitVariant) {
     }
 
     @Test
-    fun threads() = shot("threads", AppTags.THREADS) {
-        ShellFrame(AppTab.THREADS, {}) { ThreadsScreen(THREAD_ROWS, null, null, false, onOpen = {}, onRetry = {}, onBack = null) }
-    }
-
-    @Test
     fun you() = shot("you", AppTags.YOU) {
         ShellFrame(AppTab.YOU, {}) { YouScreen(YOU, offline = false, onSection = {}, onAppLock = {}, onSignOut = {}) }
     }
@@ -228,40 +212,5 @@ class AppScreenshotTest(private val variant: KitVariant) {
     @Test
     fun youSecurity() = shot("youSecurity", AppTags.YOU_SECTION) {
         ShellFrame(AppTab.YOU, {}) { YouSectionScreen(YouSectionRoute.SECURITY, YOU, false, onBack = {}, onAppLock = {}, onOpenSystemSettings = {}) }
-    }
-}
-
-/** A tablet-width window: the rail and the thread list beside the open thread. */
-@RunWith(org.robolectric.RobolectricTestRunner::class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36], qualifiers = "w1000dp-h700dp-xhdpi")
-class AppWideScreenshotTest {
-    @get:Rule
-    val compose = createComposeRule()
-
-    @Test
-    fun threadsListDetail() {
-        KitVariant.Light1.apply()
-        RuntimeEnvironment.setQualifiers("w1000dp-h700dp-xhdpi")
-        val messages = ListState(
-            listOf(
-                MessageRow("m1", "Claire Martin", "The box arrived damaged, can we send a replacement before Friday?", "2026-11-28T09:30:00Z"),
-                MessageRow("m2", "Ada Lovelace", "Yes, I'll ask the warehouse.", "2026-11-28T09:41:00Z"),
-            ),
-            loading = false,
-        )
-        compose.setContent {
-            LiaisonTheme(dynamicColor = false) {
-                Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize().testTag(SHOT_TAG)) {
-                    CompositionLocalProvider(LocalToday provides AppScreenshotTest.TODAY) {
-                        ShellFrame(AppTab.THREADS, {}) {
-                            ThreadsScreen(AppScreenshotTest.THREAD_ROWS, "t1", messages, false, onOpen = {}, onRetry = {}, onBack = {})
-                        }
-                    }
-                }
-            }
-        }
-        compose.onNodeWithTag(AppTags.threadRow("t2")).assertIsDisplayed()
-        compose.onNodeWithTag(SHOT_TAG).captureRoboImage("src/test/screenshots/app_threadsWide_light_1.0.png")
     }
 }

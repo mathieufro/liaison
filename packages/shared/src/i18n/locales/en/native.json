@@ -176,5 +176,22 @@
   },
   "lock": {
     "promptTitle": "Unlock Liaison"
+  },
+  "conversation": {
+    "yesterday": "Yesterday",
+    "camera": "Take a photo",
+    "photos": "Photo library",
+    "files": "Files",
+    "offlineRefused": "You are offline. Your message was not sent and is still in the box.",
+    "actionFailed": "That did not go through. Try again.",
+    "moreActions": "More actions",
+    "moreEmoji": "More emoji",
+    "uploadProgress": "{{name}}, {{percent}}% uploaded",
+    "editing": "Editing message",
+    "openFailed": "No app on this device opens this file.",
+    "showChats": "Archived threads and more",
+    "details": "Details",
+    "mentionSuggestions": "People and agents to mention",
+    "attachmentTooLarge": "larger than {{limit}} MB"
   }
 }

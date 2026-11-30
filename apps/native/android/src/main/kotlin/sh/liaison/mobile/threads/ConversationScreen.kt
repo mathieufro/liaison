@@ -1,0 +1,892 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+package sh.liaison.mobile.threads
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.dp
+import java.time.ZoneId
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import sh.liaison.core.contract.ListThreadMessagesDataItemAttachmentsItem
+import sh.liaison.mobile.R
+import sh.liaison.mobile.designsystem.Avatar
+import sh.liaison.mobile.designsystem.LiaisonAlertDialog
+import sh.liaison.mobile.designsystem.LiaisonBottomSheet
+import sh.liaison.mobile.designsystem.LiaisonDropdownMenu
+import sh.liaison.mobile.designsystem.AvatarKind
+import sh.liaison.mobile.designsystem.EmptyState
+import sh.liaison.mobile.designsystem.ErrorState
+import sh.liaison.mobile.designsystem.OfflineBanner
+import sh.liaison.mobile.designsystem.ToastHost
+import sh.liaison.mobile.ui.AppIcons
+import sh.liaison.mobile.ui.AppTags
+
+/** The time zone the conversation's times and days are shown in. */
+val LocalChatZone = androidx.compose.runtime.staticCompositionLocalOf<ZoneId> { ZoneId.systemDefault() }
+
+/** What the conversation screen does: every callback goes to [ConversationModel] or the shell. */
+class ConversationActions(
+    val onBack: (() -> Unit)?,
+    val onSend: (String) -> Boolean,
+    val onTyping: () -> Unit = {},
+    val onLoadOlder: () -> Unit = {},
+    val onRetry: () -> Unit = {},
+    val onReact: (String, String) -> Unit = { _, _ -> },
+    val onReplies: (String) -> Unit = {},
+    val onQuote: (ChatMessage?) -> Unit = {},
+    val onStartEdit: (String?) -> Unit = {},
+    val onSaveEdit: (String, String) -> Unit = { _, _ -> },
+    val onDelete: (String) -> Unit = {},
+    val canEdit: (ChatMessage) -> Boolean = { false },
+    val canDelete: (ChatMessage) -> Boolean = { false },
+    val onAttach: () -> AttachLaunchers? = { null },
+    val onRemoveAttachment: (String) -> Unit = {},
+    val onRetryAttachment: (String) -> Unit = {},
+    val onOpenAttachment: (ListThreadMessagesDataItemAttachmentsItem) -> Unit = {},
+    val onSearchMentions: suspend (String) -> List<MentionCandidate> = { emptyList() },
+    val onMute: (Boolean) -> Unit = {},
+    val onPin: (Boolean) -> Unit = {},
+    val onArchive: () -> Unit = {},
+    val onLeave: () -> Unit = {},
+    val onCopy: (String) -> Unit = {},
+)
+
+/**
+ * A conversation (tab:kernel:thread), or the replies under one message ([replies]):
+ * the nav bar with the thread menu, the messages oldest at the top (a LazyColumn keyed
+ * by message, reversed so the newest stays in view and older pages load above without
+ * a jump), and the composer pinned above the keyboard.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ConversationScreen(
+    state: ConversationState,
+    me: String,
+    offline: Boolean,
+    composer: TextFieldValue,
+    onComposer: (TextFieldValue) -> Unit,
+    actions: ConversationActions,
+    replies: Boolean = false,
+    toasts: SnackbarHostState = remember { SnackbarHostState() },
+    zone: ZoneId = ZoneId.systemDefault(),
+    listState: LazyListState = rememberLazyListState(),
+) {
+    var sheetFor by remember { mutableStateOf<ChatMessage?>(null) }
+    var reactionsFor by remember { mutableStateOf<ChatMessage?>(null) }
+    var pickerFor by remember { mutableStateOf<String?>(null) } // message key, or "" for the composer
+    var deleteFor by remember { mutableStateOf<ChatMessage?>(null) }
+    var attachOpen by remember { mutableStateOf(false) }
+    var detailsOpen by remember { mutableStateOf(false) }
+    var leaveOpen by remember { mutableStateOf(false) }
+    val header = state.header
+    val title = when {
+        replies -> stringResource(R.string.kernel_replyThreads_title)
+        header != null -> conversationName(header.name)
+        else -> stringResource(R.string.kernel_replyThreads_title)
+    }
+    androidx.compose.runtime.CompositionLocalProvider(LocalChatZone provides zone) {
+    Scaffold(
+        modifier = Modifier.testTag(if (replies) ThreadTags.REPLIES else ThreadTags.THREAD),
+        topBar = {
+            TopAppBar(
+                title = {
+                    Column(Modifier.testTag(ThreadTags.THREAD_TITLE)) {
+                        Text(title, style = MaterialTheme.typography.titleMedium)
+                        val sub = subtitle(state, replies)
+                        if (sub != null) Text(sub, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                },
+                navigationIcon = {
+                    if (actions.onBack != null) {
+                        IconButton(onClick = actions.onBack, modifier = Modifier.testTag(AppTags.BACK)) {
+                            Icon(AppIcons.ArrowBack, contentDescription = stringResource(R.string.kernel_back))
+                        }
+                    }
+                },
+                actions = {
+                    if (!replies && header != null) ThreadMenu(header, actions, onDetails = { detailsOpen = true }, onLeave = { leaveOpen = true })
+                },
+            )
+        },
+        snackbarHost = { ToastHost(toasts) },
+        contentWindowInsets = WindowInsets(0.dp),
+    ) { insets ->
+        Column(Modifier.fillMaxSize().padding(insets)) {
+            if (offline) OfflineBanner(Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                val messages = state.messages
+                when {
+                    messages == null && state.failed -> ErrorState(
+                        stringResource(if (replies) R.string.kernel_replyThreads_repliesLoadFailed else R.string.native_shell_loadFailed),
+                        onRetry = actions.onRetry,
+                    )
+                    messages == null -> Unit
+                    messages.isEmpty() && state.root == null -> EmptyState(stringResource(R.string.kernel_threadsUi_noMessagesYetStartTheConversation), icon = AppIcons.Chat, testTag = ThreadTags.EMPTY)
+                    else -> MessageList(
+                        state = state,
+                        me = me,
+                        zone = zone,
+                        listState = listState,
+                        actions = actions,
+                        replies = replies,
+                        onActions = { sheetFor = it },
+                        onReactions = { reactionsFor = it },
+                    )
+                }
+            }
+            ComposerArea(
+                state = state,
+                value = composer,
+                onValue = onComposer,
+                actions = actions,
+                replies = replies,
+                onAttach = { attachOpen = true },
+                onEmoji = { pickerFor = "" },
+            )
+        }
+    }
+    }
+
+    sheetFor?.let { m ->
+        MessageActionsSheet(
+            message = m,
+            replies = replies,
+            actions = actions,
+            onDismiss = { sheetFor = null },
+            onMoreEmoji = {
+                sheetFor = null
+                pickerFor = m.item.id
+            },
+            onDelete = {
+                sheetFor = null
+                deleteFor = m
+            },
+        )
+    }
+    reactionsFor?.let { m ->
+        val live = state.messages?.firstOrNull { it.item.id == m.item.id } ?: state.root?.takeIf { it.item.id == m.item.id } ?: m
+        ReactionsSheet(live, me, actions, onDismiss = { reactionsFor = null }, onAdd = {
+            reactionsFor = null
+            pickerFor = m.item.id
+        })
+    }
+    pickerFor?.let { target ->
+        EmojiPickerSheet(onDismiss = { pickerFor = null }) { emoji ->
+            pickerFor = null
+            if (target.isEmpty()) {
+                val v = composer
+                val next = v.text.substring(0, v.selection.start) + emoji + v.text.substring(v.selection.end)
+                onComposer(TextFieldValue(next, androidx.compose.ui.text.TextRange(v.selection.start + emoji.length)))
+            } else {
+                actions.onReact(target, emoji)
+            }
+        }
+    }
+    deleteFor?.let { m ->
+        LiaisonAlertDialog(
+            onDismissRequest = { deleteFor = null },
+            title = { Text(stringResource(R.string.kernel_messageDeleteConfirmTitle)) },
+            text = { Text(stringResource(R.string.kernel_messageDeleteConfirmBody)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    deleteFor = null
+                    actions.onDelete(m.item.id)
+                }, modifier = Modifier.testTag(ThreadTags.DELETE_CONFIRM)) { Text(stringResource(R.string.kernel_common_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteFor = null }, modifier = Modifier.testTag(ThreadTags.DELETE_CANCEL)) { Text(stringResource(R.string.kernel_common_cancel)) }
+            },
+        )
+    }
+    if (attachOpen) {
+        AttachSheet(onDismiss = { attachOpen = false }) { which ->
+            attachOpen = false
+            val launchers = actions.onAttach() ?: return@AttachSheet
+            when (which) {
+                0 -> launchers.camera()
+                1 -> launchers.photos()
+                else -> launchers.files()
+            }
+        }
+    }
+    if (detailsOpen && header != null) DetailsSheet(header, onDismiss = { detailsOpen = false })
+    if (leaveOpen) {
+        LiaisonAlertDialog(
+            onDismissRequest = { leaveOpen = false },
+            title = { Text(stringResource(R.string.kernel_leaveThisThread)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    leaveOpen = false
+                    actions.onLeave()
+                }, modifier = Modifier.testTag(ThreadTags.LEAVE_CONFIRM)) { Text(stringResource(R.string.kernel_threadsUi_leave)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { leaveOpen = false }, modifier = Modifier.testTag(ThreadTags.LEAVE_CANCEL)) { Text(stringResource(R.string.kernel_common_cancel)) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun subtitle(state: ConversationState, replies: Boolean): String? {
+    if (replies) return null
+    state.agentWorking?.let { name ->
+        val agent = if (name.isNotEmpty()) agentDisplayName(name) + " · " else ""
+        return agent + stringResource(R.string.kernel_agentStateWorking)
+    }
+    if (state.onlineCount > 0) return stringResource(R.string.kernel_threadOnlineCount, state.onlineCount.toString())
+    return null
+}
+
+@Composable
+private fun ThreadMenu(header: ThreadHeader, actions: ConversationActions, onDetails: () -> Unit, onLeave: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }, modifier = Modifier.testTag(ThreadTags.THREAD_MENU)) {
+            Icon(ThreadIcons.MoreVert, contentDescription = stringResource(R.string.native_conversation_moreActions))
+        }
+        LiaisonDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            fun item(label: Int, tag: String, icon: androidx.compose.ui.graphics.vector.ImageVector, run: () -> Unit): @Composable () -> Unit = {
+                DropdownMenuItem(
+                    text = { Text(stringResource(label)) },
+                    leadingIcon = { Icon(icon, contentDescription = null) },
+                    onClick = {
+                        open = false
+                        run()
+                    },
+                    modifier = Modifier.testTag(tag),
+                )
+            }
+            item(if (header.isPinned) R.string.kernel_threadsUi_unpin else R.string.kernel_threadsUi_pin, ThreadTags.THREAD_MENU_PIN, ThreadIcons.Pin) { actions.onPin(!header.isPinned) }()
+            item(if (header.isMuted) R.string.kernel_threadsUi_unmute else R.string.kernel_threadsUi_mute, ThreadTags.THREAD_MENU_MUTE, ThreadIcons.Muted) { actions.onMute(!header.isMuted) }()
+            item(R.string.kernel_threadsUi_archiveThread, ThreadTags.THREAD_MENU_ARCHIVE, ThreadIcons.Archive) { actions.onArchive() }()
+            if (header.isChannel) item(R.string.kernel_threadDescription, ThreadTags.THREAD_MENU_DETAILS, ThreadIcons.Info, onDetails)()
+            item(R.string.kernel_threadsUi_leave, ThreadTags.THREAD_MENU_LEAVE, ThreadIcons.Leave, onLeave)()
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DetailsSheet(header: ThreadHeader, onDismiss: () -> Unit) {
+    LiaisonBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.testTag(ThreadTags.DETAILS_SHEET)) {
+        Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(conversationName(header.name), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+            Text(stringResource(R.string.kernel_threadTopic), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            Text(header.topic ?: "—")
+            Text(stringResource(R.string.kernel_threadDescription), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            Text(header.description ?: "—")
+            Spacer(Modifier.padding(bottom = 24.dp))
+        }
+    }
+}
+
+// ---- the message list -----------------------------------------------------------------------
+
+@Composable
+private fun MessageList(
+    state: ConversationState,
+    me: String,
+    zone: ZoneId,
+    listState: LazyListState,
+    actions: ConversationActions,
+    replies: Boolean,
+    onActions: (ChatMessage) -> Unit,
+    onReactions: (ChatMessage) -> Unit,
+) {
+    val messages = state.messages.orEmpty()
+    val rows = remember(messages, zone, state.firstUnreadId, state.unreadAtOpen) {
+        ChatLogic.timeline(messages, zone, state.firstUnreadId, state.unreadAtOpen).asReversed()
+    }
+    val scope = rememberCoroutineScope()
+    // "New activity below": a message arrived while the user reads older ones.
+    var seenNewest by remember { mutableStateOf(rows.firstOrNull()?.key) }
+    val newest = rows.firstOrNull()?.key
+    val atBottom by remember { derivedStateOf { listState.firstVisibleItemIndex <= 1 } }
+    val newBelow = newest != seenNewest && !atBottom
+    LaunchedEffect(newest, atBottom) { if (atBottom) seenNewest = newest }
+    // Older pages load as the top comes near.
+    LaunchedEffect(listState, rows.size) {
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
+            .collect { last -> if (last >= rows.size - OLDER_PREFETCH) actions.onLoadOlder() }
+    }
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(
+            state = listState,
+            reverseLayout = true,
+            modifier = Modifier.fillMaxSize().testTag(ThreadTags.MESSAGES),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp),
+        ) {
+            items(rows, key = { it.key }, contentType = { it::class }) { row ->
+                when (row) {
+                    is ChatLogic.TimelineItem.Day -> DaySeparator(row)
+                    is ChatLogic.TimelineItem.Unread -> UnreadMarker(row.count)
+                    is ChatLogic.TimelineItem.Message -> MessageRow(
+                        message = row.message,
+                        grouped = row.grouped,
+                        editing = state.editingId == row.message.item.id,
+                        actions = actions,
+                        onActions = onActions,
+                        onReactions = onReactions,
+                        showReplies = !replies,
+                    )
+                }
+            }
+            state.root?.let { root ->
+                item(key = "root", contentType = "root") {
+                    Column {
+                        MessageRow(root, grouped = false, editing = state.editingId == root.item.id, actions = actions, onActions = onActions, onReactions = onReactions, showReplies = false)
+                        HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                    }
+                }
+            }
+            if (state.loadingOlder) {
+                item(key = "older", contentType = "older") {
+                    Text(
+                        stringResource(R.string.kernel_threadsUi_loadingOlderMessages),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.fillMaxWidth().padding(12.dp).testTag(ThreadTags.LOADING_OLDER),
+                    )
+                }
+            }
+        }
+        if (newBelow) {
+            Surface(
+                onClick = { scope.launch { listState.animateScrollToItem(0) } },
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp).testTag(ThreadTags.NEW_BELOW),
+            ) {
+                Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(ThreadIcons.ArrowDown, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.kernel_threadsUi_newActivityBelow), style = MaterialTheme.typography.labelLarge)
+                }
+            }
+        }
+    }
+}
+
+private const val OLDER_PREFETCH = 5
+
+@Composable
+private fun DaySeparator(day: ChatLogic.TimelineItem.Day) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 16.dp).testTag(ThreadTags.day(day.date)), verticalAlignment = Alignment.CenterVertically) {
+        HorizontalDivider(Modifier.weight(1f))
+        Text(
+            dayLabel(day.date),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 12.dp).semantics { heading() },
+        )
+        HorizontalDivider(Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun UnreadMarker(count: Int) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp, horizontal = 16.dp).testTag(ThreadTags.UNREAD_MARKER), verticalAlignment = Alignment.CenterVertically) {
+        HorizontalDivider(Modifier.weight(1f), color = MaterialTheme.colorScheme.primary)
+        Text(
+            stringResource(R.string.kernel_threadsUi_unreadCount, count.toString()),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(horizontal = 12.dp),
+        )
+        HorizontalDivider(Modifier.weight(1f), color = MaterialTheme.colorScheme.primary)
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
+@Composable
+fun MessageRow(
+    message: ChatMessage,
+    grouped: Boolean,
+    editing: Boolean,
+    actions: ConversationActions,
+    onActions: (ChatMessage) -> Unit,
+    onReactions: (ChatMessage) -> Unit,
+    showReplies: Boolean,
+) {
+    val m = message.item
+    val deleted = ChatLogic.isDeleted(m)
+    val agent = m.authorType == "agent"
+    val name = authorName(m)
+    val clickable = if (deleted || editing || message.state != SendState.SENT) Modifier else {
+        Modifier.combinedClickable(
+            onClick = { onActions(message) },
+            onLongClick = { onActions(message) },
+            onClickLabel = stringResource(R.string.native_conversation_moreActions),
+        )
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .then(clickable)
+            .alpha(if (message.state == SendState.SENDING) 0.6f else 1f)
+            .padding(start = 12.dp, end = 16.dp, top = if (grouped) 2.dp else 10.dp, bottom = 2.dp)
+            .testTag(ThreadTags.message(message.key)),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(Modifier.width(40.dp)) {
+            if (!grouped) Avatar(name.ifBlank { "?" }, kind = if (agent) AvatarKind.Agent else AvatarKind.Person, testTag = "${ThreadTags.message(message.key)}.avatar")
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (!grouped) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f, fill = false))
+                    Text(clockTime(m.createdAt, LocalChatZone.current), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            when {
+                deleted -> Text(stringResource(R.string.kernel_messageDeleted), fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                editing -> EditField(m.id, m.content.orEmpty(), actions)
+                else -> {
+                    val content = m.content.orEmpty()
+                    if (content.isNotBlank() || m.editedAt != null) {
+                        val edited = if (m.editedAt != null) " " + stringResource(R.string.kernel_threadsUi_edited) else ""
+                        Text(messageText(content + edited), style = MaterialTheme.typography.bodyLarge)
+                    }
+                    for (a in m.attachments.sortedBy { it.ordinal }) AttachmentView(a, actions)
+                }
+            }
+            if (!deleted && m.reactions.isNotEmpty()) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for (r in m.reactions) {
+                        val label = stringResource(R.string.kernel_threadsUi_reactWith, r.emoji) + ", " + r.count
+                        Surface(
+                            onClick = { onReactions(message) },
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (r.reacted) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                            modifier = Modifier.testTag(ThreadTags.reaction(message.key, r.emoji)).semantics { contentDescription = label },
+                        ) {
+                            Text(r.emoji + " " + r.count, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp), style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                }
+            }
+            if (showReplies && !deleted && m.replyCount > 0) {
+                val n = m.replyCount.toInt()
+                TextButton(onClick = { actions.onReplies(m.id) }, modifier = Modifier.testTag(ThreadTags.replies(message.key))) {
+                    Text(if (n == 1) stringResource(R.string.kernel_replyThreads_replyCountOne) else stringResource(R.string.kernel_replyThreads_replyCountMany, n.toString()))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EditField(id: String, initial: String, actions: ConversationActions) {
+    var value by remember(id) { mutableStateOf(TextFieldValue(initial, androidx.compose.ui.text.TextRange(initial.length))) }
+    val chip = MentionTransformation(MaterialTheme.colorScheme.onSecondaryContainer, MaterialTheme.colorScheme.secondaryContainer)
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.native_conversation_editing), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+        OutlinedTextField(
+            value = value,
+            onValueChange = { value = it },
+            visualTransformation = chip,
+            modifier = Modifier.fillMaxWidth().testTag(ThreadTags.EDIT_FIELD),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = { actions.onStartEdit(null) }, modifier = Modifier.testTag(ThreadTags.EDIT_CANCEL)) { Text(stringResource(R.string.kernel_common_cancel)) }
+            TextButton(onClick = { actions.onSaveEdit(id, value.text) }, modifier = Modifier.testTag(ThreadTags.EDIT_SAVE)) { Text(stringResource(R.string.kernel_common_save)) }
+        }
+    }
+}
+
+/** An image inline (from the loader), any other file as a name + size row that opens in a viewer app. */
+@Composable
+private fun AttachmentView(a: ListThreadMessagesDataItemAttachmentsItem, actions: ConversationActions) {
+    val loader = LocalAttachmentImages.current
+    if (a.mimeType.startsWith("image/") && loader != null) {
+        val image by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, a.id) { value = loader.load(a.id) }
+        val img = image
+        if (img != null) {
+            Image(
+                bitmap = img,
+                contentDescription = a.filename,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .widthIn(max = 280.dp)
+                    .heightIn(max = 280.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .combinedClickableCompat { actions.onOpenAttachment(a) }
+                    .testTag(ThreadTags.attachment(a.id)),
+            )
+            return
+        }
+    }
+    Surface(
+        onClick = { actions.onOpenAttachment(a) },
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = Modifier.widthIn(max = 320.dp).testTag(ThreadTags.attachment(a.id)),
+    ) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Icon(if (a.mimeType.startsWith("image/")) ThreadIcons.Image else ThreadIcons.File, contentDescription = null)
+            Column(Modifier.weight(1f, fill = false)) {
+                Text(a.filename, style = MaterialTheme.typography.bodyMedium)
+                Text(fileSize(a.sizeBytes), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+private fun Modifier.combinedClickableCompat(onClick: () -> Unit): Modifier = this.then(Modifier.combinedClickable(onClick = onClick))
+
+// ---- the composer area ----------------------------------------------------------------------
+
+@Composable
+private fun ComposerArea(
+    state: ConversationState,
+    value: TextFieldValue,
+    onValue: (TextFieldValue) -> Unit,
+    actions: ConversationActions,
+    replies: Boolean,
+    onAttach: () -> Unit,
+    onEmoji: () -> Unit,
+) {
+    val query = remember(value) { Mentions.queryAt(value.text, value.selection.end) }
+    val candidates by produceState<List<MentionCandidate>>(emptyList(), query?.query) {
+        val q = query?.query
+        if (q == null) {
+            this.value = emptyList()
+            return@produceState
+        }
+        delay(MENTION_DEBOUNCE_MS)
+        this.value = runCatching { actions.onSearchMentions(q) }.getOrDefault(emptyList())
+    }
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth().testTag(ThreadTags.COMPOSER)) {
+        Column(Modifier.windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)).padding(horizontal = 8.dp, vertical = 6.dp)) {
+            if (query != null && candidates.isNotEmpty()) MentionSuggestions(candidates) { c -> Mentions.insert(value.text, query, c)?.let { (t, caret) -> onValue(TextFieldValue(t, androidx.compose.ui.text.TextRange(caret))) } }
+            ChatLogic.typingLine(state.typing)?.let { line ->
+                StatusLine(typingText(line), ThreadTags.TYPING)
+            }
+            if (state.reconnecting) StatusLine(stringResource(R.string.kernel_reconnecting), ThreadTags.RECONNECTING)
+            if (state.queuedText != null) StatusLine(stringResource(R.string.kernel_filesUi_sendWhenUploaded), ThreadTags.COMPOSER_HOLD)
+            state.quote?.let { q -> QuoteBar(q, onRemove = { actions.onQuote(null) }) }
+            for (a in state.attachments) PendingRow(a, actions)
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                IconButton(onClick = onAttach, modifier = Modifier.testTag(ThreadTags.COMPOSER_ATTACH)) {
+                    Icon(ThreadIcons.Attach, contentDescription = stringResource(R.string.kernel_filesUi_attach))
+                }
+                val placeholder = stringResource(if (replies) R.string.kernel_replyThreads_replyPlaceholder else R.string.kernel_writeAMessage)
+                TextField(
+                    value = value,
+                    onValueChange = {
+                        if (it.text != value.text) actions.onTyping()
+                        onValue(it)
+                    },
+                    placeholder = { Text(placeholder) },
+                    maxLines = 6,
+                    visualTransformation = MentionTransformation(MaterialTheme.colorScheme.onSecondaryContainer, MaterialTheme.colorScheme.secondaryContainer),
+                    shape = MaterialTheme.shapes.large,
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                    ),
+                    modifier = Modifier.weight(1f).testTag(ThreadTags.COMPOSER_FIELD).semantics { contentDescription = placeholder },
+                )
+                IconButton(onClick = onEmoji, modifier = Modifier.testTag(ThreadTags.COMPOSER_EMOJI)) {
+                    Icon(ThreadIcons.Emoji, contentDescription = stringResource(R.string.kernel_composeEmoji))
+                }
+                val canSend = (value.text.isNotBlank() || state.attachments.isNotEmpty()) && state.attachments.none { it.failed }
+                FilledIconButton(
+                    onClick = { if (actions.onSend(value.text)) onValue(TextFieldValue("")) },
+                    enabled = canSend || state.queuedText != null,
+                    modifier = Modifier.testTag(ThreadTags.COMPOSER_SEND),
+                ) {
+                    Icon(sh.liaison.mobile.designsystem.LiaisonIcons.Send, contentDescription = stringResource(R.string.native_kit_send))
+                }
+            }
+        }
+    }
+}
+
+private const val MENTION_DEBOUNCE_MS = 200L
+
+@Composable
+private fun StatusLine(text: String, tag: String) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).testTag(tag).semantics { liveRegion = LiveRegionMode.Polite },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Dot(MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun MentionSuggestions(candidates: List<MentionCandidate>, onPick: (MentionCandidate) -> Unit) {
+    val label = stringResource(R.string.native_conversation_mentionSuggestions)
+    Column(Modifier.fillMaxWidth().heightIn(max = 240.dp).testTag(ThreadTags.MENTIONS).semantics { contentDescription = label }) {
+        for (c in candidates.take(MAX_SUGGESTIONS)) {
+            val name = if (c.kind == "agent") agentDisplayName(c.label) else c.label
+            ListItem(
+                headlineContent = { Text(name) },
+                supportingContent = c.secondary?.let { s -> { Text(s) } },
+                leadingContent = { Avatar(name, kind = if (c.kind == "agent") AvatarKind.Agent else AvatarKind.Person, size = 32.dp, testTag = "${ThreadTags.mention(c.id)}.avatar") },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                modifier = Modifier.fillMaxWidth().combinedClickableCompat { onPick(c) }.testTag(ThreadTags.mention(c.id)),
+            )
+        }
+    }
+}
+
+private const val MAX_SUGGESTIONS = 5
+
+@Composable
+private fun QuoteBar(q: ChatMessage, onRemove: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(8.dp)).padding(8.dp).testTag(ThreadTags.QUOTE_BAR),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.kernel_replyThreads_quoting, authorName(q.item)), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            Text(Mentions.plain(q.item.content.orEmpty()), style = MaterialTheme.typography.bodySmall)
+        }
+        IconButton(onClick = onRemove, modifier = Modifier.testTag(ThreadTags.QUOTE_REMOVE)) {
+            Icon(sh.liaison.mobile.designsystem.LiaisonIcons.Close, contentDescription = stringResource(R.string.kernel_replyThreads_removeQuote))
+        }
+    }
+}
+
+@Composable
+private fun PendingRow(a: PendingAttachment, actions: ConversationActions) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).testTag(ThreadTags.pending(a.localId))) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(if (a.mimeType.startsWith("image/")) ThreadIcons.Image else ThreadIcons.File, contentDescription = null, modifier = Modifier.size(20.dp))
+            Column(Modifier.weight(1f)) {
+                Text(a.name, style = MaterialTheme.typography.bodyMedium)
+                when {
+                    a.failed -> Text(
+                        a.failureReason?.let { stringResource(R.string.kernel_filesUi_attachmentFailed, it) } ?: stringResource(R.string.kernel_filesUi_attachmentFailedGeneric),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                    a.uploading -> {
+                        val pct = (a.progress * 100).toInt()
+                        val label = stringResource(R.string.native_conversation_uploadProgress, a.name, pct.toString())
+                        LinearProgressIndicator(progress = { a.progress }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp).semantics { contentDescription = label })
+                    }
+                    else -> Text(fileSize(a.sizeBytes.toDouble()), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            if (a.failed) {
+                TextButton(onClick = { actions.onRetryAttachment(a.localId) }, modifier = Modifier.testTag(ThreadTags.pendingRetry(a.localId))) { Text(stringResource(R.string.kernel_common_retry2)) }
+            }
+            IconButton(onClick = { actions.onRemoveAttachment(a.localId) }, modifier = Modifier.testTag(ThreadTags.pendingRemove(a.localId))) {
+                Icon(sh.liaison.mobile.designsystem.LiaisonIcons.Close, contentDescription = stringResource(R.string.kernel_filesUi_removeFile, a.name))
+            }
+        }
+    }
+}
+
+// ---- sheets ---------------------------------------------------------------------------------
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun MessageActionsSheet(
+    message: ChatMessage,
+    replies: Boolean,
+    actions: ConversationActions,
+    onDismiss: () -> Unit,
+    onMoreEmoji: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val m = message.item
+    LiaisonBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.testTag(ThreadTags.ACTIONS_SHEET)) {
+        FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            for (e in EmojiSets.FAVORITES) {
+                val label = stringResource(R.string.kernel_threadsUi_reactWith, e)
+                Surface(
+                    onClick = {
+                        onDismiss()
+                        actions.onReact(m.id, e)
+                    },
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.testTag(ThreadTags.quickReact(e)).semantics { contentDescription = label },
+                ) { Text(e, modifier = Modifier.padding(10.dp), style = MaterialTheme.typography.titleLarge) }
+            }
+            Surface(
+                onClick = onMoreEmoji,
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.testTag(ThreadTags.MORE_EMOJI),
+            ) {
+                Icon(ThreadIcons.Emoji, contentDescription = stringResource(R.string.native_conversation_moreEmoji), modifier = Modifier.padding(12.dp))
+            }
+        }
+        if (!replies) {
+            SheetAction(R.string.kernel_replyThreads_replyInThread, ThreadIcons.Reply, ThreadTags.ACTION_REPLY) {
+                onDismiss()
+                actions.onReplies(m.id)
+            }
+        }
+        SheetAction(R.string.kernel_replyThreads_quote, ThreadIcons.Quote, ThreadTags.ACTION_QUOTE) {
+            onDismiss()
+            actions.onQuote(message)
+        }
+        if (!m.content.isNullOrBlank()) {
+            SheetAction(R.string.kernel_threadsUi_copyText, ThreadIcons.Copy, ThreadTags.ACTION_COPY) {
+                onDismiss()
+                actions.onCopy(Mentions.plain(m.content.orEmpty()))
+            }
+        }
+        if (actions.canEdit(message)) {
+            SheetAction(R.string.kernel_common_edit, ThreadIcons.Edit, ThreadTags.ACTION_EDIT) {
+                onDismiss()
+                actions.onStartEdit(m.id)
+            }
+        }
+        if (actions.canDelete(message)) SheetAction(R.string.kernel_common_delete, ThreadIcons.Delete, ThreadTags.ACTION_DELETE, onDelete)
+        Spacer(Modifier.padding(bottom = 16.dp))
+    }
+}
+
+/** Who reacted with what; the user's own reactions removable, one more addable. Never toggles by itself. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReactionsSheet(message: ChatMessage, me: String, actions: ConversationActions, onDismiss: () -> Unit, onAdd: () -> Unit) {
+    val you = stringResource(R.string.kernel_threadsUi_reactorsYou)
+    LiaisonBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.testTag(ThreadTags.REACTIONS_SHEET)) {
+        Text(
+            stringResource(R.string.kernel_threadsUi_reactionsTitle),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp).semantics { heading() },
+        )
+        for (r in message.item.reactions) {
+            val others = r.users.filter { it.id != me }.mapNotNull { it.name?.takeIf { n -> n.isNotBlank() } }
+            val who = (if (r.reacted) listOf(you) else emptyList()) + others
+            ListItem(
+                headlineContent = { Text(who.distinct().joinToString(", ").ifBlank { r.count.toString() }) },
+                leadingContent = { Text(r.emoji, style = MaterialTheme.typography.titleLarge) },
+                trailingContent = if (r.reacted) {
+                    {
+                        TextButton(onClick = { actions.onReact(message.item.id, r.emoji) }, modifier = Modifier.testTag(ThreadTags.removeReaction(r.emoji))) {
+                            Text(stringResource(R.string.kernel_common_remove))
+                        }
+                    }
+                } else {
+                    null
+                },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            )
+        }
+        TextButton(onClick = onAdd, modifier = Modifier.padding(horizontal = 16.dp).testTag(ThreadTags.REACTIONS_ADD)) {
+            Icon(ThreadIcons.Emoji, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.kernel_addReaction))
+        }
+        Spacer(Modifier.padding(bottom = 16.dp))
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun EmojiPickerSheet(onDismiss: () -> Unit, onPick: (String) -> Unit) {
+    LiaisonBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.testTag(ThreadTags.EMOJI_PICKER)) {
+        LazyVerticalGrid(columns = GridCells.Adaptive(52.dp), modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp).padding(horizontal = 12.dp)) {
+            items(EmojiSets.ALL, key = { it }) { e ->
+                val label = stringResource(R.string.kernel_threadsUi_reactWith, e)
+                Box(
+                    Modifier.size(52.dp).combinedClickableCompat { onPick(e) }.testTag(ThreadTags.emoji(e)).semantics { contentDescription = label },
+                    contentAlignment = Alignment.Center,
+                ) { Text(e, style = MaterialTheme.typography.headlineSmall) }
+            }
+        }
+        Spacer(Modifier.padding(bottom = 16.dp))
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AttachSheet(onDismiss: () -> Unit, onPick: (Int) -> Unit) {
+    LiaisonBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.testTag(ThreadTags.ATTACH_SHEET)) {
+        SheetAction(R.string.native_conversation_camera, ThreadIcons.Camera, ThreadTags.ATTACH_CAMERA) { onPick(0) }
+        SheetAction(R.string.native_conversation_photos, ThreadIcons.Image, ThreadTags.ATTACH_PHOTOS) { onPick(1) }
+        SheetAction(R.string.native_conversation_files, ThreadIcons.File, ThreadTags.ATTACH_FILES) { onPick(2) }
+        Spacer(Modifier.padding(bottom = 16.dp))
+    }
+}

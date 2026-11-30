@@ -176,5 +176,22 @@
   },
   "lock": {
     "promptTitle": "Déverrouiller Liaison"
+  },
+  "conversation": {
+    "yesterday": "Hier",
+    "camera": "Prendre une photo",
+    "photos": "Photothèque",
+    "files": "Fichiers",
+    "offlineRefused": "Vous êtes hors ligne. Votre message n'a pas été envoyé et reste dans la zone de saisie.",
+    "actionFailed": "Cela n'a pas abouti. Réessayez.",
+    "moreActions": "Plus d'actions",
+    "moreEmoji": "Plus d'emoji",
+    "uploadProgress": "{{name}}, {{percent}} % envoyé",
+    "editing": "Modification du message",
+    "openFailed": "Aucune application de cet appareil n'ouvre ce fichier.",
+    "showChats": "Conversations archivées et plus",
+    "details": "Détails",
+    "mentionSuggestions": "Personnes et agents à mentionner",
+    "attachmentTooLarge": "plus de {{limit}} Mo"
   }
 }

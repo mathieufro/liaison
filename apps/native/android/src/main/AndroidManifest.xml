@@ -114,6 +114,18 @@
 
         <!-- Firebase starts by hand from build-time values (FirebasePush): no google-services
              resources, so its auto-init provider would only log a failure. -->
+        <!-- Attachments opened in another app, and camera shots: files under the app's
+             cache only (res/xml/attachment_paths.xml), granted per intent. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.attachments"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/attachment_paths" />
+        </provider>
+
         <provider
             android:name="com.google.firebase.provider.FirebaseInitProvider"
             android:authorities="${applicationId}.firebaseinitprovider"

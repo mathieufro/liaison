@@ -1072,7 +1072,7 @@
     {
       "id": "api:DELETE /api/bug-reports/drafts/:draftId",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:416",
+      "source": "apps/native/contract/routes.json:421",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1080,6 +1080,21 @@
       "android": {
         "status": "planned"
       }
+    },
+    {
+      "id": "api:DELETE /api/files/:id",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:161",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "ThreadFiles.delete",
+        "testId": "thread.composer.attach"
+      },
+      "note": "composer: a removed staged attachment leaves the upload session before the send"
     },
     {
       "id": "api:DELETE /api/push/tokens",
@@ -1097,37 +1112,43 @@
     {
       "id": "api:DELETE /api/threads/:threadId/messages/:messageId",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:296",
+      "source": "apps/native/contract/routes.json:301",
       "phase": "P3",
       "ios": {
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConversationModel.delete",
+        "testId": "thread.actions.delete"
       }
     },
     {
       "id": "api:DELETE /api/threads/:threadId/messages/:messageId/reactions/:emoji",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:306",
+      "source": "apps/native/contract/routes.json:311",
       "phase": "P3",
       "ios": {
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConversationModel.toggleReaction",
+        "testId": "thread.reactions"
       }
     },
     {
       "id": "api:DELETE /api/threads/:threadId/participants/:userId",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:326",
+      "source": "apps/native/contract/routes.json:331",
       "phase": "P3",
       "ios": {
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConversationModel.leave",
+        "testId": "thread.menu.leave"
       }
     },
     {
@@ -1198,7 +1219,7 @@
     {
       "id": "api:GET /api/assist/capabilities",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:426",
+      "source": "apps/native/contract/routes.json:431",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1223,7 +1244,7 @@
     {
       "id": "api:GET /api/bug-reports/drafts",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:406",
+      "source": "apps/native/contract/routes.json:411",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1235,7 +1256,7 @@
     {
       "id": "api:GET /api/bug-reports/drafts/:draftId",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:411",
+      "source": "apps/native/contract/routes.json:416",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1247,7 +1268,7 @@
     {
       "id": "api:GET /api/bug-reports/forwarding",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:396",
+      "source": "apps/native/contract/routes.json:401",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1259,7 +1280,7 @@
     {
       "id": "api:GET /api/calls/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:201",
+      "source": "apps/native/contract/routes.json:206",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1271,7 +1292,7 @@
     {
       "id": "api:GET /api/calls/:id/ring",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:236",
+      "source": "apps/native/contract/routes.json:241",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1283,7 +1304,7 @@
     {
       "id": "api:GET /api/calls/:id/summary",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:246",
+      "source": "apps/native/contract/routes.json:251",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1295,7 +1316,7 @@
     {
       "id": "api:GET /api/calls/:id/transcript",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:251",
+      "source": "apps/native/contract/routes.json:256",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1307,7 +1328,7 @@
     {
       "id": "api:GET /api/calls/capability",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:196",
+      "source": "apps/native/contract/routes.json:201",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1338,7 +1359,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ThreadFiles.download",
+        "testId": "thread.messages"
       },
       "note": "core: LiaisonApi.getFileDownloadUrl (T1.4); UI pending"
     },
@@ -1358,7 +1381,7 @@
     {
       "id": "api:GET /api/me/node-sessions",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:371",
+      "source": "apps/native/contract/routes.json:376",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1370,7 +1393,7 @@
     {
       "id": "api:GET /api/me/node-sessions/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:376",
+      "source": "apps/native/contract/routes.json:381",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1382,7 +1405,7 @@
     {
       "id": "api:GET /api/me/node-sessions/:id/events",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:381",
+      "source": "apps/native/contract/routes.json:386",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1394,65 +1417,19 @@
     {
       "id": "api:GET /api/mentions",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:341",
-      "phase": "P3",
-      "ios": {
-        "status": "planned"
-      },
-      "android": {
-        "status": "planned"
-      }
-    },
-    {
-      "id": "api:GET /api/mentions/members",
-      "kind": "api-route",
       "source": "apps/native/contract/routes.json:346",
       "phase": "P3",
       "ios": {
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ChatsModel.searchPeople",
+        "testId": "thread.mentions"
       }
     },
     {
-      "id": "api:GET /api/notifications/badge",
-      "kind": "api-route",
-      "source": "apps/native/contract/routes.json:181",
-      "phase": "P2",
-      "ios": {
-        "status": "planned"
-      },
-      "android": {
-        "status": "planned"
-      }
-    },
-    {
-      "id": "api:GET /api/scope-requests",
-      "kind": "api-route",
-      "source": "apps/native/contract/routes.json:441",
-      "phase": "P3",
-      "ios": {
-        "status": "planned"
-      },
-      "android": {
-        "status": "planned"
-      }
-    },
-    {
-      "id": "api:GET /api/scope-requests/:id",
-      "kind": "api-route",
-      "source": "apps/native/contract/routes.json:446",
-      "phase": "P3",
-      "ios": {
-        "status": "planned"
-      },
-      "android": {
-        "status": "planned"
-      }
-    },
-    {
-      "id": "api:GET /api/search",
+      "id": "api:GET /api/mentions/members",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:351",
       "phase": "P3",
@@ -1464,7 +1441,43 @@
       }
     },
     {
-      "id": "api:GET /api/search/page",
+      "id": "api:GET /api/notifications/badge",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:186",
+      "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/scope-requests",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:446",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/scope-requests/:id",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:451",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/search",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:356",
       "phase": "P3",
@@ -1476,9 +1489,21 @@
       }
     },
     {
+      "id": "api:GET /api/search/page",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:361",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "api:GET /api/secret-requests/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:456",
+      "source": "apps/native/contract/routes.json:461",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1490,7 +1515,7 @@
     {
       "id": "api:GET /api/settings/calls",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:271",
+      "source": "apps/native/contract/routes.json:276",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1508,7 +1533,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "WorkspaceModel.refreshThreads",
+        "testId": "chats.list"
       },
       "note": "core: LiaisonApi.listThreads (T1.4); UI pending"
     },
@@ -1521,7 +1548,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConversationModel.loadHeader",
+        "testId": "thread.title"
       },
       "note": "core: LiaisonApi.getThread (T1.4); UI pending"
     },
@@ -1534,26 +1563,30 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConversationModel.load",
+        "testId": "thread.messages"
       },
       "note": "core: LiaisonApi.listThreadMessages (T1.4); UI pending"
     },
     {
       "id": "api:GET /api/threads/:threadId/messages/:messageId/replies",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:311",
+      "source": "apps/native/contract/routes.json:316",
       "phase": "P3",
       "ios": {
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConversationModel.load",
+        "testId": "replies.screen"
       }
     },
     {
       "id": "api:GET /api/threads/unread-count",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:286",
+      "source": "apps/native/contract/routes.json:291",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1578,7 +1611,7 @@
     {
       "id": "api:PATCH /api/calls/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:206",
+      "source": "apps/native/contract/routes.json:211",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1590,7 +1623,7 @@
     {
       "id": "api:PATCH /api/settings/calls",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:276",
+      "source": "apps/native/contract/routes.json:281",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1602,29 +1635,19 @@
     {
       "id": "api:PATCH /api/threads/:threadId/messages/:messageId",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:291",
+      "source": "apps/native/contract/routes.json:296",
       "phase": "P3",
       "ios": {
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConversationModel.saveEdit",
+        "testId": "thread.edit.save"
       }
     },
     {
       "id": "api:PATCH /api/threads/:threadId/read",
-      "kind": "api-route",
-      "source": "apps/native/contract/routes.json:331",
-      "phase": "P3",
-      "ios": {
-        "status": "planned"
-      },
-      "android": {
-        "status": "planned"
-      }
-    },
-    {
-      "id": "api:PATCH /api/threads/:threadId/state",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:336",
       "phase": "P3",
@@ -1632,7 +1655,23 @@
         "status": "planned"
       },
       "android": {
+        "status": "implemented",
+        "symbol": "ConversationModel.markRead",
+        "testId": "chats.action.read"
+      }
+    },
+    {
+      "id": "api:PATCH /api/threads/:threadId/state",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:341",
+      "phase": "P3",
+      "ios": {
         "status": "planned"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "ChatsModel.setMuted",
+        "testId": "chats.action.mute"
       }
     },
     {
@@ -1664,7 +1703,7 @@
     {
       "id": "api:POST /api/assist/clean-dictation",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:436",
+      "source": "apps/native/contract/routes.json:441",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1676,7 +1715,7 @@
     {
       "id": "api:POST /api/assist/transcribe",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:431",
+      "source": "apps/native/contract/routes.json:436",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1701,7 +1740,7 @@
     {
       "id": "api:POST /api/attention-items/mark-read-bulk",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:361",
+      "source": "apps/native/contract/routes.json:366",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1713,7 +1752,7 @@
     {
       "id": "api:POST /api/attention-items/mark-unread",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:366",
+      "source": "apps/native/contract/routes.json:371",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1725,7 +1764,7 @@
     {
       "id": "api:POST /api/auth/account/delete",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:166",
+      "source": "apps/native/contract/routes.json:171",
       "phase": "P2",
       "ios": {
         "status": "planned"
@@ -1737,7 +1776,7 @@
     {
       "id": "api:POST /api/auth/account/delete-workspace",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:171",
+      "source": "apps/native/contract/routes.json:176",
       "phase": "P2",
       "ios": {
         "status": "planned"
@@ -1814,7 +1853,7 @@
     {
       "id": "api:POST /api/auth/totp/step-up",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:161",
+      "source": "apps/native/contract/routes.json:166",
       "phase": "P2",
       "ios": {
         "status": "planned"
@@ -1852,7 +1891,7 @@
     {
       "id": "api:POST /api/bug-reports",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:391",
+      "source": "apps/native/contract/routes.json:396",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1864,7 +1903,7 @@
     {
       "id": "api:POST /api/bug-reports/drafts/:draftId/send",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:421",
+      "source": "apps/native/contract/routes.json:426",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1876,7 +1915,7 @@
     {
       "id": "api:POST /api/bug-reports/forward-preview",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:401",
+      "source": "apps/native/contract/routes.json:406",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1888,7 +1927,7 @@
     {
       "id": "api:POST /api/call-beacon/leave",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:266",
+      "source": "apps/native/contract/routes.json:271",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1900,7 +1939,7 @@
     {
       "id": "api:POST /api/calls/:id/chunks",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:241",
+      "source": "apps/native/contract/routes.json:246",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1912,7 +1951,7 @@
     {
       "id": "api:POST /api/calls/:id/decline",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:216",
+      "source": "apps/native/contract/routes.json:221",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1924,7 +1963,7 @@
     {
       "id": "api:POST /api/calls/:id/end",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:226",
+      "source": "apps/native/contract/routes.json:231",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1936,7 +1975,7 @@
     {
       "id": "api:POST /api/calls/:id/followups/:n/apply",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:256",
+      "source": "apps/native/contract/routes.json:261",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1948,7 +1987,7 @@
     {
       "id": "api:POST /api/calls/:id/join",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:211",
+      "source": "apps/native/contract/routes.json:216",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1960,7 +1999,7 @@
     {
       "id": "api:POST /api/calls/:id/leave",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:221",
+      "source": "apps/native/contract/routes.json:226",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1972,7 +2011,7 @@
     {
       "id": "api:POST /api/calls/:id/ring",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:231",
+      "source": "apps/native/contract/routes.json:236",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1984,7 +2023,7 @@
     {
       "id": "api:POST /api/calls/:id/summary/share",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:261",
+      "source": "apps/native/contract/routes.json:266",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -2002,7 +2041,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ThreadFiles.upload",
+        "testId": "thread.composer.attach"
       },
       "note": "core: LiaisonApi.confirmFileUpload (T1.4); UI pending"
     },
@@ -2015,7 +2056,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ThreadFiles.createSession",
+        "testId": "thread.composer.attach"
       },
       "note": "core: LiaisonApi.createUploadSession (T1.4); UI pending"
     },
@@ -2028,14 +2071,16 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ThreadFiles.upload",
+        "testId": "thread.composer.attach"
       },
       "note": "core: LiaisonApi.requestFileUpload (T1.4); UI pending"
     },
     {
       "id": "api:POST /api/me/node-sessions/:id/commands",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:386",
+      "source": "apps/native/contract/routes.json:391",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -2047,7 +2092,7 @@
     {
       "id": "api:POST /api/notifications/badge",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:186",
+      "source": "apps/native/contract/routes.json:191",
       "phase": "P2",
       "ios": {
         "status": "planned"
@@ -2059,7 +2104,7 @@
     {
       "id": "api:POST /api/notifications/receipts",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:176",
+      "source": "apps/native/contract/routes.json:181",
       "phase": "P2",
       "ios": {
         "status": "planned"
@@ -2101,7 +2146,7 @@
     {
       "id": "api:POST /api/scope-requests/:id/decide",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:451",
+      "source": "apps/native/contract/routes.json:456",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -2113,7 +2158,7 @@
     {
       "id": "api:POST /api/secret-requests/:id/authorize",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:466",
+      "source": "apps/native/contract/routes.json:471",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -2125,7 +2170,7 @@
     {
       "id": "api:POST /api/secret-requests/:id/cancel",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:471",
+      "source": "apps/native/contract/routes.json:476",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -2137,7 +2182,7 @@
     {
       "id": "api:POST /api/secret-requests/:id/complete",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:461",
+      "source": "apps/native/contract/routes.json:466",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -2149,19 +2194,21 @@
     {
       "id": "api:POST /api/threads",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:281",
+      "source": "apps/native/contract/routes.json:286",
       "phase": "P3",
       "ios": {
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ChatsModel.open",
+        "testId": "new.submit"
       }
     },
     {
       "id": "api:POST /api/threads/:threadId/calls",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:191",
+      "source": "apps/native/contract/routes.json:196",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -2179,38 +2226,44 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConversationModel.send",
+        "testId": "thread.composer.send"
       },
       "note": "core: LiaisonApi.postThreadMessage (T1.4); UI pending"
     },
     {
       "id": "api:POST /api/threads/:threadId/messages/:messageId/reactions",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:301",
+      "source": "apps/native/contract/routes.json:306",
       "phase": "P3",
       "ios": {
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConversationModel.toggleReaction",
+        "testId": "thread.reactions"
       }
     },
     {
       "id": "api:POST /api/threads/:threadId/messages/:messageId/replies/read",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:316",
+      "source": "apps/native/contract/routes.json:321",
       "phase": "P3",
       "ios": {
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConversationModel.markRead",
+        "testId": "replies.screen"
       }
     },
     {
       "id": "api:POST /api/threads/:threadId/participants",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:321",
+      "source": "apps/native/contract/routes.json:326",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -2228,7 +2281,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ChatsModel.open",
+        "testId": "new.submit"
       },
       "note": "core: LiaisonApi.createAgentDm (T1.4); UI pending"
     },
@@ -3909,7 +3964,38 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ChatsScreen",
+        "testId": "chats.screen"
+      },
+      "charter": {
+        "mustShow": [
+          "A large \"Chats\" title with a compose control that offers \"New message\" and \"New channel\", and a \"Search threads...\" field filtering the list as the user types",
+          "Sections in the web's order (thread-list-model.ts): Agents (the user's own agent first, marked \"yours\"), Unread (only when something is unread), Direct messages, Channels (folded after 3 rows to \"N more channels\", then \"Browse channels\")",
+          "Each row: avatar or channel mark, the conversation name, the relative time of the last message, a one-line preview, a pinned and a muted mark when set, and the unread count (\"N unread\"; with an \"@\" when the user was mentioned)",
+          "A row in Unread is not repeated in its own section below, and a DM with the same people appears once",
+          "Swipe on a row for Read and Pin/Unpin; a long press opens the chat actions (Pin/Unpin, Mute/Unmute, Archive) as a native sheet or context menu",
+          "\"Archived threads\" reachable from the list, with \"No archived threads\" when empty and Unarchive on each archived row",
+          "Pull to refresh reloads the list; new messages, reads and mutes from other devices update rows live without a manual refresh",
+          "Tapping a row pushes the conversation (tab:kernel:thread) with back returning to Chats at its scroll position; on iPad and Android tablets the list is the sidebar beside the open conversation or \"Pick a conversation\"",
+          "\"New message\" and \"New channel\" open as pushed screens or full-height sheets: one \"To\" field listing existing conversations first, agents, and people as chips (several people make a group DM); an existing DM with exactly those people is opened, never duplicated",
+          "\"No threads match\" when the search finds nothing, and a load failure with a retry instead of an empty list"
+        ],
+        "mustNever": [
+          "A modal popup or small dialog for composing a new message or channel",
+          "Alarm colour, a banner or a highlighted row for urgency; urgency changes sort order and the count only (the mention pill is the one stronger badge, as on the web)",
+          "A muted conversation counted in the app badge or shown as unread-loud (it stays in the list with its muted mark)",
+          "An agent post's preview attributed to the human (it reads as \"{User}'s agent\" or the role agent's name)",
+          "A conversation the user is not a participant of, or a deleted message's text as a row preview"
+        ],
+        "findings": [
+          "The unread count on a row, the Unread section and the app badge disagree after reading a conversation on another device",
+          "A row shows the same conversation twice (DM twin or Unread plus its section)",
+          "Scrolling a 500-conversation list drops frames (iOS hitch ratio >= 5 ms/s, Android JankStats janky frames >= 1%)",
+          "A swipe or long-press action fails without rolling the row back and saying so in a calm toast",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -4090,7 +4176,46 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConversationScreen",
+        "testId": "thread.screen"
+      },
+      "charter": {
+        "mustShow": [
+          "A nav bar with back to Chats, the conversation name (\"Thread\" until it loads), the agent's state when one is working, the online count, and a thread actions menu (Pin/Unpin, Mute/Unmute, Archive thread, Description and Set topic for a channel, Leave this thread with a trivial confirm)",
+          "Messages oldest at the top, newest at the bottom, with day separators (Today, Yesterday, then the date), consecutive messages from one author grouped, \"Loading older messages...\" when paging back, and \"New activity below\" when new messages arrive above the fold",
+          "Each message: author name and avatar, time, text with mentions as chips, \"(edited)\" when edited, reactions as chips with counts, attachments (images inline, files as name + size rows that open in Quick Look / an Android viewer intent), and \"N replies\" under a root with replies",
+          "An agent's message labelled with the agent's name: a personal agent as \"{User}'s agent\", a role agent by its own name, with the agent mark, never as the human",
+          "A deleted message as \"[message deleted]\" in italics, with no text, quote or attachments",
+          "Tap or long press a message opens the message actions sheet: React (favourites strip and full picker), Reply in thread, Quote, Copy text, Edit (own messages only), Delete (own messages, or any message for a thread admin)",
+          "Delete always asks \"Delete this message? This cannot be undone.\" with Cancel and Delete; Edit edits in place and saves or cancels",
+          "Tapping a reaction chip opens the reactions card (who reacted with what, the user's own reactions removable, add one); it never toggles a reaction by itself",
+          "\"Reply in thread\" opens the replies as a pushed screen: the root, its replies oldest first, and a \"Reply…\" composer; opening it marks the replies read",
+          "A composer pinned above the keyboard (system glass on iOS) with \"Write a message\", Send, Attach (camera, photo library, files) and Emoji; \"@\" opens a member and agent picker from the members search and inserts a mention chip",
+          "Attachments upload through upload-url/confirm with visible progress per file; Send waits for uploads (\"Send when files finish uploading\") and a failure reads \"Attachment failed: <reason>\" with retry or remove",
+          "\"{name} is typing...\" (one, two, or \"N people are typing...\") above the composer while others type",
+          "Opening the conversation marks it read on the server; other devices and the Chats list update; realtime messages, edits, deletes and reactions appear without refresh",
+          "\"No messages yet. Start the conversation!\" for an empty conversation; a load failure with \"Try again\"; \"Reconnecting…\" in the composer area while the socket is down"
+        ],
+        "mustNever": [
+          "Edit offered on another user's message, or Delete on another user's message for a non-admin",
+          "An agent post attributed to the human who triggered it, or a human post labelled as an agent",
+          "A deleted message's original text, quote or files still visible anywhere (row, preview, quote, replies screen, notification)",
+          "A modal popup for composing or for the replies screen (pushed screens or full-height sheets only)",
+          "Alarm colour, a flashing row or a blocking overlay for mentions, urgency or new activity",
+          "A message sent while offline queued silently (it is refused with a clear message), or a send that loses the typed text on failure",
+          "Delete without the confirm, or a reaction toggled by a stray tap on a chip"
+        ],
+        "findings": [
+          "Scrolling a 500-message thread drops frames in a 10 s fling (iOS hitch ratio >= 5 ms/s, Android JankStats janky frames >= 1%) or the list jumps when older messages load",
+          "The scroll position jumps to the bottom while the user is reading older messages and a new message arrives",
+          "A message appears twice (optimistic send plus realtime echo) or out of order",
+          "The read marker or unread count stays set after the conversation was read",
+          "An image attachment renders blank or a file attachment opens nothing",
+          "The composer or the last message is hidden under the keyboard",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {

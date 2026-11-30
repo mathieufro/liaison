@@ -3,7 +3,13 @@ package sh.liaison.mobile.shell
 
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
+import androidx.compose.runtime.rememberUpdatedState
+import sh.liaison.mobile.threads.rememberThreadsDeps
+import sh.liaison.mobile.threads.threadsGraph
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
@@ -11,7 +17,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -29,8 +34,6 @@ import androidx.navigation.toRoute
 import sh.liaison.core.routing.RouteResult
 import sh.liaison.core.routing.Router
 import sh.liaison.mobile.R
-import sh.liaison.mobile.app.ListState
-import sh.liaison.mobile.app.MessageRow
 import sh.liaison.mobile.app.WorkspaceModel
 import sh.liaison.mobile.ui.AppIcons
 import sh.liaison.mobile.ui.AppTags
@@ -58,6 +61,7 @@ fun conversationOf(entry: NavBackStackEntry?): String? {
     val d = entry?.destination ?: return null
     return when {
         d.hasRoute(ThreadRoute::class) -> entry.toRoute<ThreadRoute>().threadId
+        d.hasRoute(RepliesRoute::class) -> entry.toRoute<RepliesRoute>().threadId
         d.hasRoute(ElsewhereRoute::class) -> entry.toRoute<ElsewhereRoute>().takeIf { it.kind == "session" }?.id
         else -> null
     }
@@ -67,7 +71,8 @@ fun conversationOf(entry: NavBackStackEntry?): String? {
 fun tabOf(entry: NavBackStackEntry?): AppTab {
     val d = entry?.destination ?: return AppTab.HOME
     return when {
-        d.hasRoute(ThreadsRoute::class) || d.hasRoute(ThreadRoute::class) -> AppTab.THREADS
+        d.hasRoute(ThreadsRoute::class) || d.hasRoute(ThreadRoute::class) || d.hasRoute(RepliesRoute::class) ||
+            d.hasRoute(NewConversationRoute::class) || d.hasRoute(ArchivedThreadsRoute::class) -> AppTab.THREADS
         d.hasRoute(WorkRoute::class) -> AppTab.WORK
         d.hasRoute(SearchRoute::class) -> AppTab.SEARCH
         d.hasRoute(YouRoute::class) || d.hasRoute(YouSectionRoute::class) -> AppTab.YOU
@@ -102,9 +107,12 @@ private fun AppTab.label(): String =
  * windows, a drawer on expanded ones (Material 3 adaptive).
  */
 @Composable
-fun ShellFrame(selected: AppTab, onTab: (AppTab) -> Unit, content: @Composable () -> Unit) {
+fun ShellFrame(selected: AppTab, onTab: (AppTab) -> Unit, fullScreen: Boolean = false, content: @Composable () -> Unit) {
+    val adaptive = NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(currentWindowAdaptiveInfo())
     NavigationSuiteScaffold(
         modifier = Modifier.testTag(AppTags.SHELL),
+        // A conversation on a phone takes the whole screen (the composer sits on the keyboard); back returns.
+        layoutType = if (fullScreen && adaptive == NavigationSuiteType.NavigationBar) NavigationSuiteType.None else adaptive,
         navigationSuiteItems = {
             for (tab in AppTab.entries) {
                 item(
@@ -162,7 +170,10 @@ fun MainShell(
             onNavigationHandled()
         }
     }
-    ShellFrame(selected = tabOf(entry), onTab = navController::selectTab) {
+    val fullScreen = entry?.destination?.let { d ->
+        d.hasRoute(ThreadRoute::class) || d.hasRoute(RepliesRoute::class) || d.hasRoute(NewConversationRoute::class)
+    } == true
+    ShellFrame(selected = tabOf(entry), onTab = navController::selectTab, fullScreen = fullScreen) {
         ShellNavHost(navController, workspace, offline, you, actions)
     }
 }
@@ -170,7 +181,8 @@ fun MainShell(
 @Composable
 fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, offline: Boolean, you: YouState, actions: ShellActions) {
     val home by workspace.home.collectAsStateWithLifecycle()
-    val threads by workspace.threads.collectAsStateWithLifecycle()
+    val threadsDeps = rememberThreadsDeps(workspace)
+    val offlineNow by rememberUpdatedState(offline)
     NavHost(navController, startDestination = HomeRoute) {
         composable<HomeRoute> {
             HomeScreen(
@@ -183,22 +195,7 @@ fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, of
                 onRetry = workspace::refreshHome,
             )
         }
-        composable<ThreadsRoute> {
-            ThreadsScreen(threads, null, null, offline, onOpen = { navController.navigate(ThreadRoute(it)) }, onRetry = workspace::refreshThreads, onBack = null)
-        }
-        composable<ThreadRoute> { e ->
-            val route = e.toRoute<ThreadRoute>()
-            val messages by produceState<ListState<MessageRow>>(ListState(), route.threadId) { value = workspace.messages(route.threadId) }
-            ThreadsScreen(
-                threads = threads,
-                selected = route.threadId,
-                messages = messages,
-                offline = offline,
-                onOpen = { navController.navigate(ThreadRoute(it)) { popUpTo(ThreadsRoute) } },
-                onRetry = workspace::refreshThreads,
-                onBack = { navController.popBackStack() },
-            )
-        }
+        threadsGraph(navController, threadsDeps) { offlineNow }
         composable<WorkRoute> { NotOnMobileYetScreen(stringResource(R.string.kernel_phoneTabWork), offline, AppTags.WORK, AppIcons.Work) }
         composable<SearchRoute> { NotOnMobileYetScreen(stringResource(R.string.kernel_phoneTabSearch), offline, AppTags.SEARCH, AppIcons.Search) }
         composable<ElsewhereRoute> { e ->

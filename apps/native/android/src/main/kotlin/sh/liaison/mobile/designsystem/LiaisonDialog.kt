@@ -34,3 +34,31 @@ fun LiaisonAlertDialog(
         text = text,
     )
 }
+
+/** The app's bottom sheet (fully expanded at once): hidden under the app lock like [LiaisonAlertDialog]. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun LiaisonBottomSheet(
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
+    if (LocalAppLocked.current) return
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onDismissRequest,
+        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        modifier = modifier,
+        content = content,
+    )
+}
+
+/** The app's dropdown menu: a popup window, so hidden under the app lock as well. */
+@Composable
+fun LiaisonDropdownMenu(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
+    if (LocalAppLocked.current) return
+    androidx.compose.material3.DropdownMenu(expanded = expanded, onDismissRequest = onDismissRequest, content = content)
+}

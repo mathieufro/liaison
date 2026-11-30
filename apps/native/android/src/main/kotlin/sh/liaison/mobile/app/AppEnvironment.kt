@@ -13,6 +13,7 @@ import sh.liaison.core.server.ServerRegistry
 import sh.liaison.mobile.signin.CloudSignIn
 import sh.liaison.mobile.signin.CloudSignup
 import sh.liaison.mobile.signin.SignupMemory
+import sh.liaison.mobile.threads.AttachmentStore
 import sh.liaison.mobile.push.PushPromptMemory
 import sh.liaison.mobile.push.PushTokenSource
 
@@ -79,6 +80,8 @@ class AppEnvironment(
     val notices: PushNotices = PushNotices {},
     /** The signup this device started and has not finished (survives a restart). */
     val signupMemory: SignupMemory = SignupMemory.InMemory(),
+    /** Opened attachments on disk, deleted with their server's session (null: none kept). */
+    val attachments: AttachmentStore? = null,
     /** Tests only: the realtime socket; null is the server's own WebSocket. */
     val realtimeTransport: ((ServerConnection) -> WsTransport)? = null,
 )

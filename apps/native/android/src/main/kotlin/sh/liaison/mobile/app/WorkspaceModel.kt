@@ -17,9 +17,11 @@ import kotlinx.serialization.json.contentOrNull
 import sh.liaison.core.api.ApiError
 import sh.liaison.core.contract.GetOwnProfileData
 import sh.liaison.core.contract.ListAttentionItemsDataItemsItem
-import sh.liaison.core.contract.ListThreadMessagesDataItem
 import sh.liaison.core.contract.ListThreadsDataItem
 import sh.liaison.core.platform.SecureStore
+import sh.liaison.core.realtime.RealtimeEvent
+import sh.liaison.core.realtime.RealtimeSession
+import kotlinx.coroutines.Job
 import sh.liaison.core.routing.Destination
 import sh.liaison.core.server.ServerConnection
 import sh.liaison.core.server.SessionScope
@@ -45,17 +47,6 @@ data class AttentionRow(
     val destination: Destination,
 )
 
-data class ThreadRow(
-    val id: String,
-    /** null: the screen shows the untitled fallback. */
-    val title: String?,
-    val preview: String?,
-    val unreadCount: Long,
-    val updatedAt: String,
-)
-
-data class MessageRow(val id: String, val author: String?, val text: String, val createdAt: String)
-
 /** A list a screen shows: what is known (cached or fetched) and whether the last fetch failed. */
 data class ListState<T>(
     val items: List<T>? = null,
@@ -80,11 +71,25 @@ class WorkspaceModel(
     private val cache = connection.cache
     private val _profile = MutableStateFlow(rememberedProfile())
     private val _home = MutableStateFlow(ListState<AttentionRow>())
-    private val _threads = MutableStateFlow(ListState<ThreadRow>())
+    private val _threads = MutableStateFlow(ListState<ListThreadsDataItem>())
+    private val _mentionedThreads = MutableStateFlow<Set<String>>(emptySet())
+    private val _realtime = MutableStateFlow<RealtimeSession?>(null)
+    private val _presence = MutableStateFlow<Map<String, String>>(emptyMap())
+    private var presenceJob: Job? = null
 
     val profile: StateFlow<ProfileSummary?> = _profile.asStateFlow()
     val home: StateFlow<ListState<AttentionRow>> = _home.asStateFlow()
-    val threads: StateFlow<ListState<ThreadRow>> = _threads.asStateFlow()
+    /** The thread list as the server sends it; the Chats model derives its sections. */
+    val threads: StateFlow<ListState<ListThreadsDataItem>> = _threads.asStateFlow()
+
+    /** Threads where an attention item says the user was mentioned (the "@" on a row). */
+    val mentionedThreads: StateFlow<Set<String>> = _mentionedThreads.asStateFlow()
+
+    /** The live socket while one is open (events, typing, agent streams), else null. */
+    val realtime: StateFlow<RealtimeSession?> = _realtime.asStateFlow()
+
+    /** Who is online (`presence_sync` and presence events): user id to status. */
+    val presence: StateFlow<Map<String, String>> = _presence.asStateFlow()
 
     val server get() = connection.origin
 
@@ -126,6 +131,7 @@ class WorkspaceModel(
                 val bound = connection.sessionScope.value
                 if (cache != null && bound != null) withContext(cacheDispatcher) { cache.putAttentionItems(bound, items) }
                 _home.value = ListState(attentionRows(items), loading = false)
+                _mentionedThreads.value = mentionedThreadIds(items)
                 onUnreachable(false)
             } catch (e: CancellationException) {
                 throw e
@@ -140,10 +146,10 @@ class WorkspaceModel(
         scope.launch {
             _threads.update { it.copy(loading = true) }
             try {
-                val threads = connection.api.listThreads(limit = THREAD_PAGE).data
+                val threads = allThreads()
                 val bound = connection.sessionScope.value
                 if (cache != null && bound != null) withContext(cacheDispatcher) { cache.putThreads(bound, threads) }
-                _threads.value = ListState(threadRows(threads), loading = false)
+                _threads.value = ListState(threads, loading = false)
                 onUnreachable(false)
             } catch (e: CancellationException) {
                 throw e
@@ -154,19 +160,115 @@ class WorkspaceModel(
         }
     }
 
-    /** One thread's latest messages, cached first; a minimal reader until P3's thread screen. */
-    suspend fun messages(threadId: String): ListState<MessageRow> {
-        val bound = connection.sessionScope.value
-        val cached = if (cache != null && bound != null) withContext(cacheDispatcher) { cache.messages(bound, threadId).value } else emptyList()
-        return try {
-            val page = connection.api.listThreadMessages(threadId, limit = THREAD_PAGE).data
-            if (cache != null && bound != null) withContext(cacheDispatcher) { cache.putMessages(bound, threadId, page, null, false, newest = true) }
-            ListState(messageRows(page), loading = false)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: ApiError) {
-            handle(e)
-            ListState(messageRows(cached).takeIf { it.isNotEmpty() }, loading = false, failed = true)
+    /**
+     * Every page of the thread list (the server pages with a cursor), up to
+     * [THREAD_PAGES_MAX] pages: conversations past the first page are in Chats and its search.
+     */
+    private suspend fun allThreads(): List<ListThreadsDataItem> {
+        val all = LinkedHashMap<String, ListThreadsDataItem>()
+        var cursor: String? = null
+        for (page in 0 until THREAD_PAGES_MAX) {
+            val answer = connection.api.listThreads(limit = THREAD_PAGE, cursor = cursor)
+            answer.data.forEach { all[it.id] = it }
+            cursor = answer.meta?.cursor
+            if (answer.meta?.hasMore != true || cursor == null) break
+        }
+        return all.values.toList()
+    }
+
+    /**
+     * Changes one thread row in place (an optimistic pin, mute or read); returns the row
+     * before. The cache gets the same row, so a cache read never brings the old one back.
+     */
+    fun patchThread(threadId: String, change: (ListThreadsDataItem) -> ListThreadsDataItem): ListThreadsDataItem? {
+        var before: ListThreadsDataItem? = null
+        var after: ListThreadsDataItem? = null
+        _threads.update { state ->
+            val items = state.items ?: return@update state
+            state.copy(items = items.map { if (it.id == threadId) change(it).also { c -> before = it; after = c } else it })
+        }
+        after?.let { row -> writeCache { c, bound -> c.putThread(bound, row) } }
+        return before
+    }
+
+    /** Puts a row back as it was (a failed action), or drops [threadId] when [row] is null. */
+    fun restoreThread(threadId: String, row: ListThreadsDataItem?) {
+        _threads.update { state ->
+            val items = state.items ?: return@update state
+            val rest = items.filterNot { it.id == threadId }
+            state.copy(items = if (row == null) rest else if (items.any { it.id == threadId }) items.map { if (it.id == threadId) row else it } else listOf(row) + rest)
+        }
+        writeCache { c, bound -> if (row == null) c.removeThread(bound, threadId) else c.putThread(bound, row) }
+    }
+
+    /** Drops a row from the list (archived, left), in the cache too. */
+    fun removeThread(threadId: String) {
+        _threads.update { state -> state.copy(items = state.items?.filterNot { it.id == threadId }) }
+        writeCache { c, bound -> c.removeThread(bound, threadId) }
+    }
+
+    /** Writes through to the cache, in order (one writer: the cache dispatcher, serialized). */
+    private fun writeCache(write: (sh.liaison.core.cache.LiaisonCache, SessionScope) -> Unit) {
+        val c = cache ?: return
+        val bound = connection.sessionScope.value ?: return
+        cacheWrites.trySend { write(c, bound) }
+    }
+
+    private val cacheWrites = kotlinx.coroutines.channels.Channel<() -> Unit>(kotlinx.coroutines.channels.Channel.UNLIMITED).also { ch ->
+        if (connection.cache != null) scope.launch { for (w in ch) withContext(cacheDispatcher) { w() } }
+    }
+
+    private var reloadJob: Job? = null
+
+    /** A message, thread or membership changed: the list is fetched again, once per burst. */
+    private fun scheduleThreadsReload() {
+        reloadJob?.cancel()
+        reloadJob = scope.launch {
+            kotlinx.coroutines.delay(THREADS_RELOAD_DEBOUNCE_MS)
+            refreshThreads()
+        }
+    }
+
+    /**
+     * The app opened (or closed, null) the socket of this workspace: screens read its
+     * events from [realtime]; presence and other devices' reads are followed here.
+     */
+    fun attachRealtime(session: RealtimeSession?) {
+        _realtime.value = session
+        presenceJob?.cancel()
+        presenceJob = session?.let { s -> scope.launch { s.events.collect(::onRealtime) } }
+    }
+
+    internal fun onRealtime(event: RealtimeEvent) {
+        when (event) {
+            is RealtimeEvent.PresenceSync -> _presence.value = event.users
+            is RealtimeEvent.ResyncRequired -> {
+                refreshThreads()
+                refreshHome()
+            }
+            is RealtimeEvent.Event -> {
+                val p = event.payload
+                if (p.app != "kernel") return
+                val data = p.data as? kotlinx.serialization.json.JsonObject
+                fun str(key: String) = (data?.get(key) as? JsonPrimitive)?.contentOrNull
+                when (p.entity) {
+                    "presence" -> {
+                        val user = str("userId") ?: return
+                        val status = str("status")
+                        _presence.update { if (status == null) it - user else it + (user to status) }
+                    }
+                    // Another device read a conversation: its count follows at once (no refetch).
+                    "read_state" -> if (str("kind") == "thread") {
+                        val threadId = str("threadId") ?: return
+                        val count = str("unreadCount")?.toLongOrNull()?.coerceAtLeast(0) ?: 0
+                        patchThread(threadId) { it.copy(unreadCount = count) }
+                    }
+                    // Previews, order and counts move live, with a device cache or without.
+                    "message", "thread", "participant" -> scheduleThreadsReload()
+                    else -> Unit
+                }
+            }
+            else -> Unit
         }
     }
 
@@ -180,7 +282,8 @@ class WorkspaceModel(
         val c = cache ?: return
         val (attention, threads) = withContext(cacheDispatcher) { c.attentionItems(bound).value to c.threads(bound).value }
         if (attention.isNotEmpty() || _home.value.items == null) _home.update { it.copy(items = attentionRows(attention)) }
-        if (threads.isNotEmpty() || _threads.value.items == null) _threads.update { it.copy(items = threadRows(threads)) }
+        if (threads.isNotEmpty() || _threads.value.items == null) _threads.update { it.copy(items = threads) }
+        if (attention.isNotEmpty()) _mentionedThreads.value = mentionedThreadIds(attention)
     }
 
     private fun handle(e: ApiError) {
@@ -202,6 +305,9 @@ class WorkspaceModel(
 
     companion object {
         const val THREAD_PAGE: Int = 50
+        /** At most this many pages (2,500 conversations) are read into the list. */
+        const val THREAD_PAGES_MAX: Int = 50
+        const val THREADS_RELOAD_DEBOUNCE_MS: Long = 300
         private val json = Json { ignoreUnknownKeys = true }
 
         fun profileKey(origin: String): String = "liaison.native.profile@$origin"
@@ -218,19 +324,10 @@ class WorkspaceModel(
             return Destination.AttentionEntity(item.app, item.entity, item.entityId, threadId = threadId)
         }
 
-        fun threadRows(threads: List<ListThreadsDataItem>): List<ThreadRow> =
-            threads.map { t ->
-                ThreadRow(
-                    id = t.id,
-                    title = t.title?.takeIf { it.isNotBlank() },
-                    preview = t.lastMessage?.content?.takeIf { it.isNotBlank() },
-                    unreadCount = t.unreadCount,
-                    updatedAt = t.lastMessage?.createdAt ?: t.updatedAt,
-                )
-            }
-
-        fun messageRows(messages: List<ListThreadMessagesDataItem>): List<MessageRow> =
-            // A deleted message reads with no content.
-            messages.map { MessageRow(it.id, it.authorName, it.content.orEmpty(), it.createdAt) }
+        /** Threads an attention item names as a mention of the user (web `mentionedThreadIds`). */
+        fun mentionedThreadIds(items: List<ListAttentionItemsDataItemsItem>): Set<String> =
+            items.filter { it.app == "kernel" && it.entity == "thread" && (it.kind == "mention" || it.alsoKinds?.contains("mention") == true) }
+                .map { it.entityId }
+                .toSet()
     }
 }

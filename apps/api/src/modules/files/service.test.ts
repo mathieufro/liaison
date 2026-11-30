@@ -1277,6 +1277,54 @@ describe("confirmUpload", () => {
     ).rejects.toMatchObject({ code: "PARENT_NOT_FOUND" })
   })
 
+  it("deleteFile lets the uploader drop a file still staged on an upload session, and nobody else", async () => {
+    // A composer that removes an attachment before the send deletes it here, so the
+    // session no longer holds it when the message reparents the session's files.
+    const row = {
+      id: "00000000-0000-0000-0000-000000000e05",
+      orgId: ORG,
+      app: "kernel",
+      entityType: "file_upload_session",
+      entityId: "00000000-0000-0000-0000-000000000e06",
+      filename: "wrong.jpg",
+      mimeType: "image/jpeg",
+      sizeBytes: 5,
+      storageKey: "orgs/d5",
+      thumbnailKey: null,
+      uploadedBy: USER,
+      createdAt: new Date(),
+    }
+    const run = async (userId: string) => {
+      const events: Array<{ action: string; entityId: string }> = []
+      const statements: unknown[] = []
+      const tx = {
+        execute: mock(async (q: unknown) => {
+          statements.push(q)
+          return [row]
+        }),
+        queueEvent: mock(async (e: { action: string; entityId: string }) => {
+          events.push(e)
+        }),
+      }
+      await svc.deleteFile(row.id, {
+        orgId: ORG,
+        userId,
+        // No scope on messages at all: the staged file is the uploader's own.
+        scopes: [],
+        rlsTx: { execute: mock(async () => []) } as any,
+        privileged: async (_r, fn) => fn(tx as any),
+      })
+      return { events, statements }
+    }
+    const own = await run(USER)
+    expect(own.statements).toHaveLength(2)
+    expect(own.events).toHaveLength(1)
+    expect(own.events[0]).toMatchObject({ action: "delete", entityId: row.id })
+    await expect(run("00000000-0000-0000-0000-0000000000ff")).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    })
+  })
+
   it("deleteFile refuses a file whose parent the caller cannot see (write scope alone is not enough)", async () => {
     const row = {
       id: "00000000-0000-0000-0000-000000000e04",

@@ -35,6 +35,14 @@ enum class AppTab {
 
 @Serializable data class ThreadRoute(val threadId: String, val replyRootId: String? = null, val focusMessageId: String? = null)
 
+/** The replies under one message of a conversation (a pushed screen). */
+@Serializable data class RepliesRoute(val threadId: String, val rootId: String)
+
+/** New message ([channel] false) or New channel, as a pushed screen. */
+@Serializable data class NewConversationRoute(val channel: Boolean = false)
+
+@Serializable data object ArchivedThreadsRoute
+
 @Serializable data object WorkRoute
 
 @Serializable data object SearchRoute
@@ -105,7 +113,7 @@ object Routes {
     /** The tab a route on screen belongs to (the selected tab follows the screen). */
     fun tabOfRoute(route: Any?): AppTab =
         when (route) {
-            ThreadsRoute, is ThreadRoute -> AppTab.THREADS
+            ThreadsRoute, is ThreadRoute, is RepliesRoute, is NewConversationRoute, ArchivedThreadsRoute -> AppTab.THREADS
             WorkRoute -> AppTab.WORK
             SearchRoute -> AppTab.SEARCH
             YouRoute, is YouSectionRoute -> AppTab.YOU

@@ -73,6 +73,37 @@ class LiaisonApiTest {
     }
 
     @Test
+    fun authorizedHeadersCarryTheNativeHeadersAndTheBearerRefreshedWhenNoneIsHeld() = runTest {
+        val server = FakeServer { json("""{"data":{"accessToken":"A1","refreshToken":"R1"}}""") }
+        val api = server.api(this)
+        api.auth.saveSession("A0", "R0")
+        val held = api.authorizedHeaders("trace-0123456789")
+        assertEquals("Bearer A0", held[HttpHeaders.Authorization])
+        assertEquals("1", held["X-Liaison-Native"])
+        assertEquals("trace-0123456789", held["X-Request-Id"])
+        assertTrue(server.seen.isEmpty(), "a held token needs no request")
+
+        val fresh = server.api(this)
+        fresh.auth.saveSession("A0", "R0")
+        fresh.refreshAccessToken()
+        assertEquals("Bearer A1", fresh.authorizedHeaders()[HttpHeaders.Authorization])
+    }
+
+    @Test
+    fun authorizedHeadersRefreshOnceWhenOnlyTheRefreshTokenIsHeld() = runTest {
+        val server = FakeServer { json("""{"data":{"accessToken":"A1","refreshToken":"R1"}}""") }
+        // A cold start: the refresh token is in the store, no access token in memory.
+        server.api(this).auth.saveSession("A0", "R0")
+        val cold = server.api(this)
+        assertEquals("Bearer A1", cold.authorizedHeaders()[HttpHeaders.Authorization])
+        assertEquals(1, server.seen.size, "one refresh, nothing else")
+        assertEquals("/api/auth/refresh", server.seen.single().path)
+        // Held now: the next call spends nothing.
+        assertEquals("Bearer A1", cold.authorizedHeaders()[HttpHeaders.Authorization])
+        assertEquals(1, server.seen.size)
+    }
+
+    @Test
     fun eachCallGetsItsOwnTraceIdByDefault() = runTest {
         val server = FakeServer { json("""{"data":{"desktop":"0.1.33","ios":"2.0.0","android":"0.0.0","settingsSchema":1,"servedShell":false}}""") }
         val api = server.api(this)
@@ -330,6 +361,7 @@ class LiaisonApiTest {
             "requestFileUpload" to { api.requestFileUpload(j.decodeFromString(request("RequestFileUploadRequest"))) },
             "getFileDownloadUrl" to { api.getFileDownloadUrl("f1") },
             "getFileMetadata" to { api.getFileMetadata("f1") },
+            "deleteFile" to { api.deleteFile("f1") },
             "deletePushToken" to { api.deletePushToken(j.decodeFromString(request("DeletePushTokenRequest"))) },
             "registerPushToken" to { api.registerPushToken(j.decodeFromString(request("RegisterPushTokenRequest"))) },
             "unregisterPushDevice" to { api.unregisterPushDevice("lnr_1") },
