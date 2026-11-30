@@ -63,3 +63,5 @@ Shopify CLI file uses Shopify-managed installation, store gets exactly its scope
 coding agent turns full order history on first so the file lists read_all_orders; deploy refused: off, deploy, request -> .claude/skills/setup-liaison/SKILL.md:524
 the printed file carries the org's opted-in protected scopes -> apps/api/src/modules/connection-guides/plan.ts:258
 External consent screen lists optional scopes too (calendar.freebusy) -> apps/api/src/modules/connection-guides/google.ts:291
+Server guide includes an optional calls step (rtc/turn DNS, firewall, calls-setup.sh), 10 to 20 min plus DNS -> .claude/skills/setup-liaison/SKILL.md:431
+Calls step of the server guide -> apps/api/src/modules/connection-guides/server-setup.ts:461

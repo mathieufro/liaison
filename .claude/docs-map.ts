@@ -42,6 +42,12 @@ export const DOCS_MAP: { glob: string; pages: string[] }[] = [
   { glob: "apps/api/src/modules/scope-requests/**", pages: ["agents/permissions"] },
   { glob: "apps/web/src/modules/admin-scope-requests/**", pages: ["agents/permissions"] },
   { glob: "apps/api/src/modules/secret-requests/**", pages: ["agents/tools"] },
+  // The server guide (`liaison guide server`) and its step timings feed the setup reference
+  // and the install page, not the app connection pages.
+  {
+    glob: "apps/api/src/modules/connection-guides/{server-setup,setup-timings}.ts",
+    pages: ["reference/setup", "getting-started/install", "self-hosting/calls"],
+  },
   { glob: "apps/api/src/modules/connection-guides/**", pages: ["connecting-apps", "apps/store"] },
   { glob: "packages/shared/src/setup-guides*", pages: ["connecting-apps", "apps/store"] },
   { glob: "apps/web/src/modules/secret-request/**", pages: ["agents/tools"] },
@@ -244,6 +250,7 @@ export const DOCS_MAP: { glob: string; pages: string[] }[] = [
   { glob: "deploy/**", pages: ["self-hosting/docker", "runbooks/production-bootstrap", "admin/backups"] },
   { glob: "deploy/docker-compose.yml", pages: ["self-hosting/pools", "self-hosting/sandbox"] },
   { glob: "deploy/sandbox-firewall.sh", pages: ["self-hosting/sandbox"] },
+  { glob: "deploy/calls-setup.sh", pages: ["self-hosting/calls"] },
   { glob: "packages/sandbox-supervisor/**", pages: ["self-hosting/sandbox"] },
   { glob: "apps/api/src/modules/apps/workers/bridge-listener.ts", pages: ["self-hosting/sandbox"] },
   { glob: "apps/api/src/modules/apps/usage/run-{health,health-checks,pool-gauges}.ts", pages: ["self-hosting/docker"] },

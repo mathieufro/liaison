@@ -1,0 +1,1 @@
+livekit service: livekit/livekit-server v1.13.11, host network, profile calls, 1 GB LIVEKIT_MEM_LIMIT -> deploy/docker-compose.yml (services.livekit) ; deploy/calls-setup.sh (set_var COMPOSE_PROFILES)

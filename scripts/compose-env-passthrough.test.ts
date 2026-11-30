@@ -37,6 +37,11 @@ const COMPOSED: Record<string, string> = {
   MIGRATION_DATABASE_URL: "built from POSTGRES_PASSWORD",
 }
 
+/** Read by docker compose itself from deploy/.env, never passed to a container. */
+const COMPOSE_ITSELF: Record<string, string> = {
+  COMPOSE_PROFILES: "the optional services to start (`calls`, `meaning`)",
+}
+
 /** Named in the docs but set inside the image by its build, never by deploy/.env. */
 const FROM_IMAGE: Record<string, string> = {
   LIAISON_VERSION: "ENV in apps/api/Dockerfile, from the build's version argument",
@@ -81,6 +86,7 @@ describe("compose passes every documented variable to the app", () => {
         ([name]) =>
           !passed.has(name) &&
           !(name in COMPOSED) &&
+          !(name in COMPOSE_ITSELF) &&
           !(name in FROM_IMAGE) &&
           !(name in COMPOSE_PENDING),
       )

@@ -211,6 +211,31 @@ describe("server surfaces", () => {
     expect(ok?.steps[1]?.values?.[0]).toContain("_dmarc.mail.acme.example")
     expect(JSON.stringify(ok)).not.toContain("re_x")
   })
+
+  it("calls: to do without a media server, names rtc/turn of the Liaison domain, done with a wss address", () => {
+    const calls = serverSetup({ BASE_URL: "https://liaison.acme.example" }).find(
+      (s) => s.id === "calls",
+    )
+    expect(calls?.done).toBe(false)
+    expect(calls?.optional).toBe(true)
+    expect(calls?.steps[0]?.values).toEqual(["deploy/calls-setup.sh --domain acme.example"])
+    expect(calls?.steps[1]?.text).toContain("rtc.acme.example and turn.acme.example")
+    expect(calls?.steps[2]?.text).toContain("UDP 50000-60000, TCP 7881 and UDP 3478")
+    const keys = {
+      BASE_URL: "https://liaison.acme.example",
+      LIVEKIT_URL: "http://livekit-host:7880",
+      LIVEKIT_API_KEY: "APIk",
+      LIVEKIT_API_SECRET: "the-secret",
+    }
+    const plain = serverSetup(keys).find((s) => s.id === "calls")
+    expect(plain?.done).toBe(false)
+    expect(plain?.detail).toContain("calls need a domain with https")
+    const on = serverSetup({ ...keys, LIVEKIT_PUBLIC_URL: "wss://rtc.acme.example" }).find(
+      (s) => s.id === "calls",
+    )
+    expect(on?.done).toBe(true)
+    expect(JSON.stringify(on)).not.toContain("the-secret")
+  })
 })
 
 describe("setup timings: one source, quoted everywhere", () => {

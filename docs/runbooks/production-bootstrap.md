@@ -306,6 +306,12 @@ sudo caddy reload --config /etc/caddy/Caddyfile
 Nginx + Certbot also works; mind WebSocket upgrade headers
 (`proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection "upgrade";`).
 
+**Calls.** Calls in conversations need two more DNS-only names on this server
+(`rtc.<domain>`, `turn.<domain>`), media ports in the firewall and one more Caddy
+site: `deploy/calls-setup.sh --domain <domain>` writes the keys and prints all
+three ([Calls on your server](../self-hosting/calls.md)). A Cloudflare Tunnel
+cannot carry media: calls need the server's own public address.
+
 **Cloudflare Tunnel instead of a proxy.** A host with no public port (a
 home or office machine, or a VPS you would rather not expose) can run
 `cloudflared` as a service with a tunnel route from your hostname to

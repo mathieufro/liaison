@@ -1079,13 +1079,15 @@ export const envSchema = z
     // Calls in chat threads (modules/calls) through a LiveKit media server.
     // All optional: without the URL, key and secret the calls capability is
     // false and no call button shows. LIVEKIT_URL is where this server reaches
-    // LiveKit's API (http://host.docker.internal:7880 beside the compose stack);
-    // LIVEKIT_PUBLIC_URL is the signalling URL browsers and phones connect to
-    // (wss://rtc.<domain>), defaulting to LIVEKIT_URL.
-    LIVEKIT_URL: z.string().url().optional(),
-    LIVEKIT_PUBLIC_URL: z.string().url().optional(),
-    LIVEKIT_API_KEY: z.string().min(1).optional(),
-    LIVEKIT_API_SECRET: z.string().min(1).optional(),
+    // LiveKit's API (http://livekit-host:7880 beside the compose stack, whose
+    // `livekit` service deploy/calls-setup.sh turns on); LIVEKIT_PUBLIC_URL is
+    // the signalling URL browsers and phones connect to (wss://rtc.<domain>),
+    // defaulting to LIVEKIT_URL. An empty value (compose passes unset ones as
+    // "") reads as unset.
+    LIVEKIT_URL: z.preprocess(unsetIfEmpty, z.string().url().optional()),
+    LIVEKIT_PUBLIC_URL: z.preprocess(unsetIfEmpty, z.string().url().optional()),
+    LIVEKIT_API_KEY: z.preprocess(unsetIfEmpty, z.string().min(1).optional()),
+    LIVEKIT_API_SECRET: z.preprocess(unsetIfEmpty, z.string().min(1).optional()),
     // How a new personal mailbox is encrypted at rest when its owner has not
     // chosen. `managed`: encrypted with a per-mailbox key the server holds, so
     // the owner and the owner's agent read it with no mailbox password.

@@ -1,12 +1,26 @@
 LiveKit media server; capability false without it -> apps/api/src/modules/calls/config.ts:1 ; apps/api/src/modules/calls/capability.ts:75
-Rooms created by Liaison, 60 s tokens -> apps/api/src/modules/calls/livekit.ts:33 ; apps/api/src/modules/calls/tokens.ts:22
-Env LIVEKIT_URL / LIVEKIT_PUBLIC_URL / LIVEKIT_API_KEY / LIVEKIT_API_SECRET; public URL defaults to LIVEKIT_URL -> apps/api/src/lib/env.ts:1079 ; apps/api/src/lib/env.ts:1085 ; apps/api/src/modules/calls/config.ts:49
+Shipped as the livekit service, profile calls, off until set up -> deploy/docker-compose.yml:1038 ; deploy/docker-compose.yml:1040
+Calls need https (wss signalling) -> apps/api/src/modules/calls/capability.ts:72 ; apps/api/src/modules/calls/capability.ts:109
+Setup takes 10 to 20 minutes plus DNS -> apps/api/src/modules/connection-guides/setup-timings.ts:68
+calls-setup.sh: key pair into deploy/.env, rerun keeps, --rotate-keys -> deploy/calls-setup.sh:154 ; deploy/calls-setup.sh:67
+Writes LIVEKIT_* and COMPOSE_PROFILES calls; never prints the secret -> deploy/calls-setup.sh:173 ; deploy/calls-setup.sh:181
+--public-ip behind NAT, --webhook-url for rolling -> deploy/calls-setup.sh:21 ; deploy/calls-setup.sh:27
+DNS rtc + turn, DNS only -> deploy/calls-setup.sh:191
+Firewall UDP 50000-60000, TCP 7881, UDP 3478, 443 shared; never 7880/5349; docker networks to 7880 -> deploy/calls-setup.sh:196 ; deploy/calls-setup.sh:200 ; deploy/calls-setup.sh:207
+Caddy signalling site -> deploy/calls-setup.sh:213
+Start with docker compose up -d -> deploy/calls-setup.sh:264
+Health check every 20 s; Settings > Calls says why -> apps/api/src/modules/calls/health.ts:29 ; apps/api/src/modules/calls/capability.ts:117
+liaison guide server surface Calls in conversations -> apps/api/src/modules/connection-guides/server-setup.ts:461
+TURN/TLS: LiveKit advertises turns:<turn domain>:443; layer4 edge, Caddy https_port 8443, PROXY protocol -> deploy/docker-compose.yml:1065 ; deploy/calls-setup.sh:228 ; deploy/calls-setup.sh:246
+Without layer4: TCP 7881 + TURN/UDP cover most networks -> deploy/calls-setup.sh:259
+Pinned image, host network, no capability, read-only, unprivileged user, limits -> deploy/docker-compose.yml:1039 ; deploy/docker-compose.yml:1042 ; deploy/docker-compose.yml:1075 ; deploy/docker-compose.yml:1084 ; deploy/docker-compose.yml:1086
+Config from deploy/.env: node_ip, no auto-created rooms, TURN domain, webhook -> deploy/docker-compose.yml:1058 ; deploy/docker-compose.yml:1060 ; deploy/docker-compose.yml:1072
+App reaches livekit-host = LIVEKIT_HOST_IP -> deploy/docker-compose.yml:887
+Env LIVEKIT_URL / LIVEKIT_PUBLIC_URL / LIVEKIT_API_KEY / LIVEKIT_API_SECRET; public URL defaults to LIVEKIT_URL -> deploy/docker-compose.yml:756 ; apps/api/src/lib/env.ts:1087 ; apps/api/src/modules/calls/config.ts:49
 Calls off until URL, key and secret are set -> apps/api/src/modules/calls/config.ts:48
-Health check every 20 s, stale after 60 s -> apps/api/src/modules/calls/health.ts:29 ; apps/api/src/modules/calls/health.ts:32
 Webhook /webhooks/livekit, signature verified, repeats ignored -> apps/api/src/modules/calls/webhook-routes.ts:3 ; apps/api/src/modules/calls/webhook.ts:1
-DNS rtc + turn, UDP 50000-60000, TCP 7881, UDP 3478, TURN/TLS 443 via a layer-4 edge -> apps/api/src/modules/calls/config.ts:9
 Bandwidth 50 / 5 Mbit/s, under 15 % CPU -> apps/api/src/modules/calls/config.ts:19
 25 per call -> apps/api/src/modules/calls/livekit.ts:33
+Restart ends calls in progress (rooms in memory) -> deploy/docker-compose.yml:1035 ; deploy/docker-compose.yml:1036
 Transcripts need a model and Knowledge; audio deleted; transcript after the call -> apps/api/src/modules/calls/capability.ts:106 ; apps/api/src/modules/calls/finalise.ts:17 ; apps/api/src/modules/calls/chunks.ts:1
 Settings > Calls: Transcribe new calls by default switch -> apps/web/src/modules/settings/CallsSettings.tsx:132 ; packages/shared/src/i18n/locales/en/calls.json (settings.transcriptionDefault)
-Settings page links to this page -> apps/web/src/modules/settings/CallsSettings.tsx:22

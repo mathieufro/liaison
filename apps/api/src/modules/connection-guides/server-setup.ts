@@ -2,7 +2,7 @@
 /**
  * What the person who runs the server sets up, outside any workspace: the
  * domain and https, outbound mail and its sender records, Google sign-in, the
- * OAuth clients the server provides, push, storage, keys and backups.
+ * OAuth clients the server provides, push, storage, keys, backups and calls.
  *
  * One definition per surface, read by every surface that guides it: the
  * in-product agent's `kernel__setup_state` (`server`: which are done), the
@@ -38,6 +38,7 @@ export const SERVER_SURFACE_IDS = [
   "phonePush",
   "objectStorage",
   "webSearch",
+  "calls",
 ] as const
 export type ServerSurfaceId = (typeof SERVER_SURFACE_IDS)[number]
 
@@ -94,6 +95,14 @@ export function serverSetup(e: ServerEnv): ServerSurface[] {
   const sendDomain = fromDomain && !PLACEHOLDER_SENDER_DOMAINS.has(fromDomain) ? fromDomain : ""
   const transport = set(e, "RESEND_API_KEY") ? "resend" : set(e, "SMTP_HOST") ? "smtp" : "none"
   const d = sendDomain || "<your-domain>"
+  // Calls: the parent of the Liaison host (liaison.acme.com -> acme.com) names
+  // rtc.<domain> and turn.<domain>; calls need a wss:// signalling address.
+  const hostLabels = publicHttps ? host.split(".") : []
+  const callsDomain =
+    hostLabels.length > 2 ? hostLabels.slice(1).join(".") : publicHttps ? host : "<your-domain>"
+  const callsOn =
+    allSet(e, ["LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET"]) &&
+    String(e.LIVEKIT_PUBLIC_URL || e.LIVEKIT_URL).startsWith("wss://")
 
   const surfaces: ServerSurface[] = [
     {
@@ -447,6 +456,46 @@ export function serverSetup(e: ServerEnv): ServerSurface[] {
         { who: "agent", text: `Set EXA_API_KEY in deploy/.env. ${RESTART}` },
       ],
       verify: "`liaison agent ask` with a question about a public web page cites the page.",
+    },
+    {
+      id: "calls",
+      title: "Calls in conversations",
+      optional: true,
+      env: ["LIVEKIT_URL", "LIVEKIT_PUBLIC_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET"],
+      done: callsOn,
+      detail: callsOn
+        ? `the media server's signalling address is ${String(e.LIVEKIT_PUBLIC_URL)}`
+        : allSet(e, ["LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET"])
+          ? "LIVEKIT_PUBLIC_URL is not a wss:// address: calls need a domain with https"
+          : "no media server: the Call button stays hidden (docs/self-hosting/calls.md)",
+      steps: [
+        {
+          who: "agent",
+          text: "On the server, from the clone: generate the media server's key pair and write the LIVEKIT_* values and COMPOSE_PROFILES=calls into deploy/.env. It prints the DNS records, the firewall rules and the Caddyfile lines for the next steps, never the secret.",
+          values: [`deploy/calls-setup.sh --domain ${callsDomain}`],
+        },
+        {
+          who: "human",
+          minutes: 3,
+          place: "own",
+          text: `At your DNS provider, add two A records to this server's public IP address, DNS only (not proxied): rtc.${callsDomain} and turn.${callsDomain}.`,
+        },
+        {
+          who: "human",
+          minutes: 3,
+          place: "own",
+          text: "In your hosting provider's firewall, open from anywhere: UDP 50000-60000, TCP 7881 and UDP 3478 (TCP 443 is open already). Never open 7880 or 5349.",
+        },
+        {
+          who: "agent",
+          text: "Add the signalling site the script printed to the Caddyfile and reload Caddy; open the same ports in the host firewall (ufw) if it has one. TURN over TLS on 443 is optional and needs Caddy with the layer4 module.",
+        },
+        {
+          who: "agent",
+          text: "Start the media server and restart the app: `docker compose -f deploy/docker-compose.yml up -d`.",
+        },
+      ],
+      verify: `curl -fsS https://rtc.${callsDomain}/ answers OK, and Settings > Calls says calls are on.`,
     },
   ]
   return surfaces

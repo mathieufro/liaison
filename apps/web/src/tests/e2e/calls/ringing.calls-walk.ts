@@ -4,7 +4,8 @@
 // microphones are silent, nothing is transcribed.
 //   S1  click Call -> the callee's `call_ring` frame, p50 over 20 trials (< 2 s)
 //   S2  two tabs of the callee both ring; answering on one cancels the other
-//       (< 2 s); a caller hang-up cancels both; one declined line per call
+//       (< 2 s); the caller leaving ends the 1:1 for the callee too; a caller
+//       hang-up cancels both; one declined line per call
 //   S25 20 x two parallel starts in one thread -> one call, both get a token
 
 import { randomUUID } from "node:crypto"
@@ -14,7 +15,6 @@ import {
   type CallUser,
   createThread,
   launchUser,
-  leaveAnywhere,
   leaveCall,
   openTab,
   openThread,
@@ -122,9 +122,16 @@ test("S2 two tabs ring; answer on one cancels the other; caller hang-up; one dec
   await waitConnected(caller.page)
   await shot(caller.page, "call-panel-connected-1to1")
   await shot(callee.page, "call-mini-bar-callee-home")
+  const leftAt = Date.now()
   await leaveCall(caller.page)
-  // a 1:1 stays open while one person is still in it: the callee hangs up too
-  await leaveAnywhere(callee.page)
+  // a 1:1 ends for both when one side leaves: the callee is back to idle
+  // (no panel, no mini bar) without touching anything
+  const calleeLeave = callee.page
+    .getByTestId("call-leave")
+    .or(callee.page.getByTestId("call-mini-bar-leave"))
+  await expect(calleeLeave).toBeHidden({ timeout: 10_000 })
+  await expect(callee.page.getByTestId("call-panel")).toBeHidden({ timeout: 5_000 })
+  notes.oneToOneEndedForCalleeMs = Date.now() - leftAt
   await sleep(1500)
 
   // (b) caller hangs up while ringing: both tabs stop

@@ -428,6 +428,18 @@ order (required ones first), and for the optional ones the owner wants:
 - Then run its `Verify:` line and say the result. Re-run `liaison guide
   server`: the surface must now read `done`.
 
+Calls in conversations (optional, 10 to 20 minutes plus DNS, the surface
+**Calls in conversations**): only on a server with a domain and https. Run
+`deploy/calls-setup.sh --domain <domain>` on the server yourself (it writes the
+key pair and the `LIVEKIT_*` values into `deploy/.env` and never prints the
+secret), then relay what it printed, one step per message: the two DNS-only
+records `rtc.<domain>` and `turn.<domain>`, the firewall ports (UDP
+50000-60000, TCP 7881, UDP 3478; never 7880 or 5349), and add the signalling
+site to the Caddyfile yourself. TURN over TLS on 443 needs Caddy with the
+layer4 module: offer it, never require it. Then `docker compose -f
+deploy/docker-compose.yml up -d` and the `Verify:` line
+(docs/self-hosting/calls.md).
+
 Two things to say plainly, as the guide does: Liaison's sign-in is by emailed
 code, so a server without working mail (and a sender domain with its records)
 cannot let anyone else in; and the published phone app gets no push

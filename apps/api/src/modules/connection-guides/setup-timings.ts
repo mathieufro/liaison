@@ -64,6 +64,12 @@ export const SERVER_ESTIMATES: Record<string, StepEstimate> = {
   // The bundled store needs nothing; an external bucket is 15 to 20 minutes.
   objectStorage: { minutes: [0, 0] },
   webSearch: { minutes: [1, 2] },
+  // The script, two DNS records, three firewall rules, one Caddy site.
+  calls: {
+    minutes: [10, 20],
+    part: "extra",
+    waits: "DNS changes usually apply within minutes, sometimes hours",
+  },
 }
 
 /** Per group of connections set up together (one Google client serves all of them). */

@@ -1,0 +1,3 @@
+# The calls media server in the compose file, and deploy/calls-setup.sh on a copy of an env file.
+scripts/compose-calls.test.ts
+deploy/calls-setup.test.ts

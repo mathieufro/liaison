@@ -49,6 +49,7 @@ To run Compose yourself, name the project and file: `docker compose -p liaison -
 | `data-init` | `busybox` | Prepares the app's data directory, then exits | |
 | `sandbox` | the app's image | Runs the sandboxed apps (workerd under gVisor), on its own network: [The app sandbox service](sandbox.md). Its host firewall step comes back at every boot before Docker starts ([At boot](sandbox.md#at-boot)) | 2 GB |
 | `pdf-render` | the app's image | Reads uploaded PDFs for agreements: file checks, page pictures, the signed copy of an upload. No network, no secret, no data volume, read-only, its own user | 3 GB |
+| `livekit` | `livekit/livekit-server:v1.13.11` | The media server for calls in conversations, on the host network. Off until `deploy/calls-setup.sh` adds the `calls` profile ([Calls on your server](calls.md)) | 1 GB (`LIVEKIT_MEM_LIMIT`) |
 
 ### Run without the render service
 
