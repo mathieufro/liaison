@@ -55,22 +55,9 @@
 		D7E302100000000000000002 /* NotificationService.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = NotificationService.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
-/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		D7E30210000000000000000F /* Exceptions for "Liaison" folder in "NotificationService" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Resources/Localizable.xcstrings,
-			);
-			target = D7E302100000000000000001 /* NotificationService */;
-		};
-/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
-
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		1E115B881D104BD769CB2859 /* Liaison */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				D7E30210000000000000000F /* Exceptions for "Liaison" folder in "NotificationService" target */,
-			);
 			path = Liaison;
 			sourceTree = "<group>";
 		};
@@ -162,6 +149,7 @@
 				1FD396268CD10605FF3DEEAE /* Sources */,
 				A785EC30190660724D40A986 /* Frameworks */,
 				0EBBEAB7B75EBCDA09344706 /* Resources */,
+				B4A9C0DE0000000000000001 /* Compile string catalogs */,
 				D7E302100000000000000008 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
@@ -233,6 +221,7 @@
 				D7E302100000000000000005 /* Sources */,
 				D7E302100000000000000006 /* Frameworks */,
 				D7E302100000000000000007 /* Resources */,
+				B4A9C0DE0000000000000002 /* Compile string catalogs */,
 			);
 			buildRules = (
 			);
@@ -348,6 +337,44 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "# Builds the shared Kotlin core (apps/native/core) as LiaisonCore.framework\n# and embeds it into the app. Needs a JDK 21 (JAVA_HOME) and the Android SDK\n# location Gradle reads (ANDROID_HOME or apps/native/local.properties).\nset -e\nif [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping the Gradle build: OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED is YES\"\n  exit 0\nfi\ncd \"$SRCROOT/..\"\n./gradlew :core:embedAndSignAppleFrameworkForXcode\n";
+		};
+		B4A9C0DE0000000000000001 /* Compile string catalogs */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Compile string catalogs";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# The app's String Catalogs (Localizable, InfoPlist),\n# generated at build time (never committed), see the script.\n\"$SRCROOT/scripts/compile-strings.sh\" Localizable InfoPlist\n";
+		};
+		B4A9C0DE0000000000000002 /* Compile string catalogs */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Compile string catalogs";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# The extension's String Catalog (Localizable, its redaction copy),\n# generated at build time (never committed), see the script.\n\"$SRCROOT/scripts/compile-strings.sh\" Localizable\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

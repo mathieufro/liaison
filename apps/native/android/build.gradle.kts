@@ -7,6 +7,7 @@ plugins {
     // Typed Navigation Compose routes (@Serializable destinations).
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.roborazzi)
+    id("liaison.native-strings")
 }
 
 /**
@@ -117,6 +118,22 @@ kotlin {
     jvmToolchain(21)
 }
 
+/**
+ * The app's strings (values/strings.xml, values-fr/strings.xml) are generated at build time from
+ * apps/native/strings/keys.json and the shared locale JSON (build-logic NativeStrings), one task
+ * per variant, and never committed. Tests read the debug variant's files at the path in the
+ * system property `liaison.nativeStringsRes`.
+ */
+androidComponents {
+    onVariants { variant ->
+        val task = tasks.register<sh.liaison.build.GenerateNativeStrings>("generate${variant.name.replaceFirstChar { it.uppercase() }}NativeStrings") {
+            keysManifest.set(rootProject.layout.projectDirectory.file("strings/keys.json"))
+            localesDir.set(rootProject.layout.projectDirectory.dir("../../packages/shared/src/i18n/locales"))
+        }
+        variant.sources.res?.addGeneratedSourceDirectory(task, sh.liaison.build.GenerateNativeStrings::androidResDir)
+    }
+}
+
 // Design-kit screenshot goldens live with the tests and are committed:
 // recordRoborazziDebug writes them, verifyRoborazziDebug compares against them.
 roborazzi {
@@ -193,7 +210,12 @@ val licenceModules = tasks.register<LicenceModules>("licenceModules") {
     output.set(layout.buildDirectory.file("licences/runtime-modules.txt"))
 }
 val licenceModulesPath: String = layout.buildDirectory.file("licences/runtime-modules.txt").get().asFile.absolutePath
+val nativeStringsRes: String = layout.buildDirectory.dir("generated/res/generateDebugNativeStrings").get().asFile.absolutePath
 tasks.withType<Test>().configureEach {
     dependsOn(licenceModules)
     systemProperty("liaison.licenceModules", licenceModulesPath)
+    dependsOn("generateDebugNativeStrings")
+    systemProperty("liaison.nativeStringsRes", nativeStringsRes)
+    // The generator's own tests (apps/native/build-logic), run with the app's unit tests.
+    dependsOn(gradle.includedBuild("build-logic").task(":test"))
 }

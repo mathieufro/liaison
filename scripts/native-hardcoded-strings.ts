@@ -6,8 +6,8 @@
  * Android lint's HardcodedText covers XML layouts only, and SwiftUI turns any
  * `Text("…")` literal into a lookup that silently falls back to English. Copy
  * belongs in packages/shared/src/i18n (namespace `native`), listed in
- * apps/native/strings/keys.json and generated into the platform catalogs by
- * scripts/native-i18n.ts.
+ * apps/native/strings/keys.json and generated into the platform catalogs at
+ * build time (apps/native/build-logic, NativeStrings.kt).
  *
  * Flagged: a string literal with a letter in it as the text argument of a
  * SwiftUI or Compose copy site (Text, Button, Label, Toggle, TextField,
@@ -174,7 +174,7 @@ if (import.meta.main) {
     console.error(`native-hardcoded-strings: ${findings.length} hard-coded string(s):`)
     for (const f of findings) console.error(`  ${f.file}:${f.line}  ${JSON.stringify(f.literal)}`)
     console.error(
-      "Move the copy to packages/shared/src/i18n/locales/en/native.json, list it in apps/native/strings/keys.json, run bun run native:i18n.",
+      "Move the copy to packages/shared/src/i18n/locales/en/native.json, list it in apps/native/strings/keys.json (the builds generate the catalogs).",
     )
     process.exit(1)
   }

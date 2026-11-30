@@ -969,10 +969,12 @@ const SUITES: Record<string, { cmd: string[]; cwd: string; env?: Record<string, 
             "scripts/native-toolchain-check.test.ts",
             // The S21 performance budget runner's verdicts (the runs themselves are CI-optional). Pure functions.
             "scripts/native-perf.test.ts",
-            // The native apps' String Catalogs and Android resources match the shared
-            // strings, and no Swift or Kotlin copy site holds a literal. Pure file reads.
+            // The native apps' string sources are complete (the builds generate the
+            // catalogs), and no Swift or Kotlin copy site holds a literal. Pure file reads.
             "scripts/native-i18n.test.ts",
             "scripts/native-hardcoded-strings.test.ts",
+            // The three-way merge of the native string sources. Spawns git in a temp repo.
+            "scripts/native-merge-strings.test.ts",
             // The raw test INSERT ratchet's counter and comparison. Pure file reads.
             "scripts/check-raw-insert.test.ts",
           ]),

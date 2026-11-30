@@ -10,3 +10,11 @@ xcuserdata/
 # IDEs
 .idea/
 *.iml
+# The string catalogs are generated at build time (build-logic NativeStrings); a stale copy
+# here would shadow or duplicate the generated one, so the builds refuse it.
+ios/Liaison/Resources/Localizable.xcstrings
+ios/Liaison/Resources/InfoPlist.xcstrings
+android/src/main/res/values/strings.xml
+android/src/main/res/values-fr/strings.xml
+# build-logic sources live in the package sh.liaison.build: never ignore that source directory.
+!/build-logic/src/**/build/

@@ -14,3 +14,9 @@ apps/desktop/ci/fixtures/** -text
 # stopping on two pull requests that each appended a claim (git's built-in
 # union driver, for local merges and rebases of main into a branch).
 docs/.sources/**/*.txt merge=union
+# The native apps' key list is one sorted key per line (native:i18n:check holds the order):
+# two branches that each add keys merge line by line instead of stopping on a conflict. A
+# union merge that breaks the JSON or repeats a key fails native:i18n:check loudly. The
+# nested locale files (packages/shared/src/i18n/locales/*/native.json) cannot union-merge:
+# scripts/native-merge-strings.py resolves their conflicts three-way.
+apps/native/strings/keys.json merge=union

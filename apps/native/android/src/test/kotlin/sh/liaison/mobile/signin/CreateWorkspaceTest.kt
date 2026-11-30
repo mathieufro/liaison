@@ -275,8 +275,10 @@ class CreateWorkspaceTest {
     @Test
     fun noCopyOfTheFlowInEitherLanguageNamesAPurchase() {
         val keys = Regex("""<string name="(native_signup_[^"]+|native_signIn_createWorkspace)">([^<]*)</string>""")
-        for (file in listOf("src/main/res/values/strings.xml", "src/main/res/values-fr/strings.xml")) {
-            val copy = keys.findAll(File(file).readText()).map { it.groupValues[2] }.toList()
+        // The generated resources (android/build.gradle.kts, `liaison.nativeStringsRes`).
+        val res = File(requireNotNull(System.getProperty("liaison.nativeStringsRes")) { "liaison.nativeStringsRes is not set" })
+        for (file in listOf("values/strings.xml", "values-fr/strings.xml")) {
+            val copy = keys.findAll(File(res, file).readText()).map { it.groupValues[2] }.toList()
             assertTrue(file, copy.size >= 10)
             val hits = copy.filter { PURCHASE_WORDS.containsMatchIn(it.replace(Regex("""%\d+\$[sd]"""), "")) }
             assertEquals(file, emptyList<String>(), hits)

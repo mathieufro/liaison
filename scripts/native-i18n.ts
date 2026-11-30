@@ -1,55 +1,52 @@
 #!/usr/bin/env bun
 // SPDX-License-Identifier: FSL-1.1-ALv2
 /**
- * Native string catalogs, generated from the shared i18n dictionaries.
+ * Checks the sources of the native string catalogs; writes nothing.
  *
  * The native apps read their copy from the same JSON the web reads
  * (packages/shared/src/i18n/locales/{en,fr}/<ns>.json), but only the keys the
  * apps use: `apps/native/strings/keys.json` lists them (`keys`, dotted
- * `<ns>.<path>`), plus the iOS Info.plist usage descriptions (`infoPlist`,
- * plist key to dotted key). `androidOnly` names the `keys` entries only the
- * Android app shows (its signup, its notification channels): the iOS bundle
- * leaves them out, so its strings carry no copy for a route iOS does not have.
- * An `androidOnly` entry ending in `.` is a prefix (`native.signup.` covers every
- * signup key, including ones added later); any other entry is one exact key.
- * The iOS app's own Swift sources (tests aside) must not name an excluded key:
- * the generator fails if one does, since the lookup would show the raw key.
- * This script writes:
+ * `<ns>.<path>`, sorted), plus the iOS Info.plist usage descriptions
+ * (`infoPlist`, plist key to dotted key). `androidOnly` names the `keys` entries
+ * only the Android app shows (its signup, its notification channels): the iOS
+ * catalog leaves them out. An `androidOnly` entry ending in `.` is a prefix
+ * (`native.signup.` covers every signup key, including ones added later); any
+ * other entry is one exact key.
  *
- *   apps/native/ios/Liaison/Resources/Localizable.xcstrings   every `keys` entry but `androidOnly`
- *   apps/native/ios/Liaison/Resources/InfoPlist.xcstrings     every `infoPlist` entry
- *   apps/native/android/src/main/res/values/strings.xml       `keys`, English
- *   apps/native/android/src/main/res/values-fr/strings.xml    `keys`, French
+ * The catalogs themselves (Localizable.xcstrings, InfoPlist.xcstrings, the
+ * Android values/strings.xml and values-fr/strings.xml) are generated at build
+ * time by the native builds (apps/native/build-logic, NativeStrings.kt: the
+ * Android app per variant, the iOS app in its "Compile string catalogs" phase)
+ * and never committed. This check fails fast, before any native build, on what
+ * would make that generation fail or ship a raw key:
  *
- * Naming: the xcstrings key is the dotted key itself; the Android resource name
- * is the dotted key with `.` and `-` turned into `_`.
- * Placeholders: `{{name}}` becomes `%1$@` (iOS) / `%1$s` (Android), numbered by
- * first appearance in the English value; French reuses the English numbers.
- * Plurals: a key listed without suffix whose JSON holds `<key>_one` and
- * `<key>_other` becomes an xcstrings plural variation and an Android
- * `<plurals>`; its count (`{{n}}` or `{{count}}`) is formatted as an integer
- * (`%1$lld` / `%1$d`). JSON `_one` maps to the CLDR `one` category, which in
- * French covers 0 and 1, and `_other` to `other`.
+ *   - keys.json is well formed, sorted, without duplicates;
+ *   - every key resolves in English (a string, or `_one` + `_other` for a
+ *     plural) and in French (FR completeness), with the same `{{params}}`;
+ *   - a plural has a `{{n}}` or `{{count}}` count; an Info.plist text is a plain
+ *     string without params;
+ *   - every key maps to a valid, unique Android resource name;
+ *   - every `androidOnly` entry matches a key, and the iOS app's own Swift
+ *     sources (tests aside) name no Android-only key;
+ *   - no stale generated catalog sits in the source tree.
  *
- * French comes from the generated fr dictionaries (scripts/i18n-fr/*.json via
- * `bun run i18n:fr`), never from here.
- *
- * Run: bun run scripts/native-i18n.ts [--check]
- *   --check : exit 1 if any generated file differs from what would be written.
+ * Run: bun run native:i18n:check   (`--check` is accepted and changes nothing)
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
-import { dirname, join, relative } from "node:path"
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
+import { join, relative } from "node:path"
 
 export const KEYS_MANIFEST = "apps/native/strings/keys.json"
-export const IOS_LOCALIZABLE = "apps/native/ios/Liaison/Resources/Localizable.xcstrings"
-export const IOS_INFOPLIST = "apps/native/ios/Liaison/Resources/InfoPlist.xcstrings"
-export const ANDROID_STRINGS_EN = "apps/native/android/src/main/res/values/strings.xml"
-export const ANDROID_STRINGS_FR = "apps/native/android/src/main/res/values-fr/strings.xml"
 export const IOS_SOURCES = "apps/native/ios"
+/** Where the catalogs lived when they were committed: a copy left there is stale. */
+export const STALE_GENERATED = [
+  "apps/native/ios/Liaison/Resources/Localizable.xcstrings",
+  "apps/native/ios/Liaison/Resources/InfoPlist.xcstrings",
+  "apps/native/android/src/main/res/values/strings.xml",
+  "apps/native/android/src/main/res/values-fr/strings.xml",
+]
 const LOCALES_DIR = "packages/shared/src/i18n/locales"
 const LANGS = ["en", "fr"] as const
 type Lang = (typeof LANGS)[number]
-type Platform = "ios" | "android"
 
 export interface KeysManifest {
   keys: string[]
@@ -86,46 +83,6 @@ export function placeholderOrder(value: string): string[] {
     if (!out.includes(name)) out.push(name)
   }
   return out
-}
-
-/** `{{param}}` to positional platform specifiers; a literal `%` doubles when the string has args. */
-export function toPlatformFormat(
-  value: string,
-  order: string[],
-  platform: Platform,
-  countParam?: string,
-): string {
-  const hasArgs = placeholderOrder(value).length > 0
-  let out = ""
-  let last = 0
-  for (const m of value.matchAll(PLACEHOLDER)) {
-    const name = m[1] as string
-    const idx = order.indexOf(name)
-    if (idx < 0) throw new Error(`placeholder {{${name}}} not in ${JSON.stringify(order)}`)
-    const literal = value.slice(last, m.index)
-    out += hasArgs ? literal.replaceAll("%", "%%") : literal
-    const pos = idx + 1
-    if (name === countParam) out += platform === "ios" ? `%${pos}$lld` : `%${pos}$d`
-    else out += platform === "ios" ? `%${pos}$@` : `%${pos}$s`
-    last = (m.index ?? 0) + m[0].length
-  }
-  const tail = value.slice(last)
-  return out + (hasArgs ? tail.replaceAll("%", "%%") : tail)
-}
-
-/** Escape a value for an Android string resource (aapt rules + XML). */
-export function escapeAndroid(value: string): string {
-  let s = value
-    .replaceAll("\\", "\\\\")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll("'", "\\'")
-    .replaceAll('"', '\\"')
-    .replaceAll("\n", "\\n")
-    .replaceAll("\t", "\\t")
-  if (s.startsWith("@") || s.startsWith("?")) s = `\\${s}`
-  return s
 }
 
 /** Dotted key to Android resource name. */
@@ -210,105 +167,47 @@ function orderFor(entry: Entry): { order: string[]; countParam?: string } {
   return { order }
 }
 
-// Xcode writes String Catalogs as JSON with `" : "` separators, two-space
-// indentation and sorted keys; emitting the same keeps a save from Xcode a no-op.
-function xcodeJson(value: unknown, indent = ""): string {
-  const next = `${indent}  `
-  if (value && typeof value === "object" && !Array.isArray(value)) {
-    const keys = Object.keys(value).sort()
-    if (keys.length === 0) return "{\n\n}"
-    const body = keys
-      .map(
-        (k) =>
-          `${next}${JSON.stringify(k)} : ${xcodeJson((value as Record<string, unknown>)[k], next)}`,
-      )
-      .join(",\n")
-    return `{\n${body}\n${indent}}`
+/**
+ * Every problem of the sources, one line each (empty when they would generate cleanly):
+ * the same rules the build-time generator (apps/native/build-logic NativeStrings.kt) enforces.
+ */
+export function validateSources(manifest: KeysManifest, dicts: NativeDicts): string[] {
+  const problems: string[] = []
+  const dupes = [...new Set(manifest.keys.filter((k, i) => manifest.keys.indexOf(k) !== i))]
+  if (dupes.length > 0) problems.push(`keys.json lists twice: ${dupes.join(", ")}`)
+  const unsorted = manifest.keys.findIndex((k, i) => i > 0 && (manifest.keys[i - 1] as string) > k)
+  if (unsorted > 0) {
+    problems.push(
+      `keys.json "keys" must stay sorted (git merges it line by line): ${manifest.keys[unsorted]} comes after ${manifest.keys[unsorted - 1]}`,
+    )
   }
-  return JSON.stringify(value)
-}
-
-const unit = (value: string) => ({ stringUnit: { state: "translated", value } })
-
-function xcstringsEntry(entry: Entry): Record<string, unknown> {
-  const { order, countParam } = orderFor(entry)
-  const localizations: Record<string, unknown> = {}
-  for (const lang of LANGS) {
-    if (entry.kind === "string") {
-      localizations[lang] = unit(toPlatformFormat(entry.values[lang], order, "ios"))
-    } else {
-      const v = entry.values[lang]
-      localizations[lang] = {
-        variations: {
-          plural: {
-            one: unit(toPlatformFormat(v.one, order, "ios", countParam)),
-            other: unit(toPlatformFormat(v.other, order, "ios", countParam)),
-          },
-        },
-      }
-    }
-  }
-  return { extractionState: "manual", localizations }
-}
-
-function xcstrings(strings: Record<string, Record<string, unknown>>): string {
-  return `${xcodeJson({ sourceLanguage: "en", strings, version: "1.0" })}\n`
-}
-
-function androidXml(entries: Entry[], lang: Lang): string {
-  const lines = [
-    `<?xml version="1.0" encoding="utf-8"?>`,
-    `<!-- GENERATED by scripts/native-i18n.ts from packages/shared/src/i18n/locales/${lang}. Do not edit: change the JSON, then run bun run native:i18n. -->`,
-    "<resources>",
-  ]
-  const seen = new Map<string, string>()
-  for (const entry of entries) {
-    const name = androidName(entry.key)
-    const clash = seen.get(name)
-    if (clash) throw new Error(`${entry.key} and ${clash} map to the same Android name ${name}`)
-    seen.set(name, entry.key)
-    const { order, countParam } = orderFor(entry)
-    if (entry.kind === "string") {
-      const v = escapeAndroid(toPlatformFormat(entry.values[lang], order, "android"))
-      lines.push(`    <string name="${name}">${v}</string>`)
-    } else {
-      const v = entry.values[lang]
-      lines.push(`    <plurals name="${name}">`)
-      for (const q of ["one", "other"] as const) {
-        const text = escapeAndroid(toPlatformFormat(v[q], order, "android", countParam))
-        lines.push(`        <item quantity="${q}">${text}</item>`)
-      }
-      lines.push("    </plurals>")
-    }
-  }
-  lines.push("</resources>", "")
-  return lines.join("\n")
-}
-
-/** Every generated file's content, by repo-relative path. */
-export function buildOutputs(manifest: KeysManifest, dicts: NativeDicts): Record<string, string> {
-  const dupes = manifest.keys.filter((k, i) => manifest.keys.indexOf(k) !== i)
-  if (dupes.length > 0) throw new Error(`keys.json lists twice: ${dupes.join(", ")}`)
   const only = manifest.androidOnly ?? []
   const unlisted = only.filter((e) => !manifest.keys.some((k) => isAndroidOnly(k, [e])))
   if (unlisted.length > 0)
-    throw new Error(`androidOnly names keys not in keys: ${unlisted.join(", ")}`)
-  const entries = [...manifest.keys].sort().map((k) => resolveEntry(dicts, k))
-  const localizable: Record<string, Record<string, unknown>> = {}
-  for (const e of entries) if (!isAndroidOnly(e.key, only)) localizable[e.key] = xcstringsEntry(e)
-  const info: Record<string, Record<string, unknown>> = {}
+    problems.push(`androidOnly names keys not in keys: ${unlisted.join(", ")}`)
+  const names = new Map<string, string>()
+  for (const key of manifest.keys) {
+    try {
+      orderFor(resolveEntry(dicts, key))
+      const name = androidName(key)
+      const clash = names.get(name)
+      if (clash) problems.push(`${key} and ${clash} map to the same Android name ${name}`)
+      names.set(name, key)
+    } catch (err) {
+      problems.push(err instanceof Error ? err.message : String(err))
+    }
+  }
   for (const [plistKey, key] of Object.entries(manifest.infoPlist)) {
-    const e = resolveEntry(dicts, key)
-    if (e.kind !== "string") throw new Error(`${plistKey}: a usage description cannot be a plural`)
-    if (orderFor(e).order.length > 0) throw new Error(`${plistKey}: Info.plist text takes no args`)
-    info[plistKey] = xcstringsEntry(e)
+    try {
+      const e = resolveEntry(dicts, key)
+      if (e.kind !== "string") problems.push(`${plistKey}: a usage description cannot be a plural`)
+      else if (orderFor(e).order.length > 0)
+        problems.push(`${plistKey}: Info.plist text takes no args`)
+    } catch (err) {
+      problems.push(`${plistKey}: ${err instanceof Error ? err.message : String(err)}`)
+    }
   }
-  return {
-    [IOS_LOCALIZABLE]: xcstrings(localizable),
-    [IOS_INFOPLIST]: xcstrings(info),
-    [ANDROID_STRINGS_EN]: androidXml(entries, "en"),
-    [ANDROID_STRINGS_FR]: androidXml(entries, "fr"),
-  }
+  return problems
 }
 
 function loadManifest(root: string): KeysManifest {
@@ -369,59 +268,46 @@ export function iosReferencesToAndroidOnly(
   return out
 }
 
-export interface RunResult {
+export interface CheckResult {
   ok: boolean
-  drift: string[]
-  wrote: string[]
+  problems: string[]
   count: number
 }
 
-/** Generate (or, with `check`, compare) the native catalogs under `root`. */
-export function runNativeI18n(root: string, opts: { check: boolean }): RunResult {
+/** Check the native string sources under `root`. */
+export function checkNativeStrings(root: string): CheckResult {
   const manifest = loadManifest(root)
   const only = manifest.androidOnly ?? []
+  const problems = validateSources(manifest, loadDicts(root, manifest))
   const refs = swiftSources(join(root, IOS_SOURCES)).flatMap((abs) =>
     iosReferencesToAndroidOnly(relative(root, abs), readFileSync(abs, "utf8"), only),
   )
   if (refs.length > 0) {
-    throw new Error(
+    problems.push(
       `the iOS app names keys androidOnly leaves out of its catalog: ${refs.join("; ")}`,
     )
   }
-  const outputs = buildOutputs(manifest, loadDicts(root, manifest))
-  const drift: string[] = []
-  const wrote: string[] = []
-  for (const [rel, content] of Object.entries(outputs)) {
-    const abs = join(root, rel)
-    const current = existsSync(abs) ? readFileSync(abs, "utf8") : undefined
-    if (current === content) continue
-    if (opts.check) drift.push(rel)
-    else {
-      mkdirSync(dirname(abs), { recursive: true })
-      writeFileSync(abs, content)
-      wrote.push(rel)
+  for (const rel of STALE_GENERATED) {
+    if (existsSync(join(root, rel))) {
+      problems.push(
+        `${rel}: a stale generated catalog (the native builds generate it now): delete it`,
+      )
     }
   }
   const count = manifest.keys.length + Object.keys(manifest.infoPlist).length
-  return { ok: drift.length === 0, drift, wrote, count }
+  return { ok: problems.length === 0, problems, count }
 }
 
 if (import.meta.main) {
-  const check = process.argv.includes("--check")
   const root = join(import.meta.dir, "..")
   try {
-    const res = runNativeI18n(root, { check })
+    const res = checkNativeStrings(root)
     if (!res.ok) {
-      console.error("native-i18n: generated catalogs are STALE:")
-      for (const d of res.drift) console.error(`  ${d}`)
-      console.error("Run `bun run native:i18n` and commit the result.")
+      console.error("native-i18n: the native string sources have problems:")
+      for (const p of res.problems) console.error(`  ${p}`)
       process.exit(1)
     }
-    console.log(
-      check
-        ? `native-i18n: ${res.count} keys, catalogs up to date.`
-        : `native-i18n: ${res.count} keys, wrote ${res.wrote.length} file(s).`,
-    )
+    console.log(`native-i18n: ${res.count} keys, sources OK (the builds generate the catalogs).`)
   } catch (err) {
     console.error(`native-i18n: ${err instanceof Error ? err.message : String(err)}`)
     process.exit(1)

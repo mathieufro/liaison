@@ -27,7 +27,7 @@ function listDirs(p: string): string[] {
 /**
  * Namespaces the web and api never read, kept out of the dictionaries they
  * load: `native` is the iOS and Android apps' copy, generated into their own
- * catalogs by scripts/native-i18n.ts (the French parity check reads the files).
+ * catalogs at build time by apps/native/build-logic (the French parity check reads the files).
  */
 const NOT_LOADED = new Set(["native"])
 

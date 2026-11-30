@@ -27,7 +27,7 @@ interface CallsHost {
 /**
  * The engine's copy. The module carries no strings of its own: the app passes
  * these from its `native.calls.*` resources (packages/shared i18n, generated
- * by scripts/native-i18n.ts), so they are translated with the rest.
+ * at build time by apps/native/build-logic), so they are translated with the rest.
  */
 data class CallStrings(
     val ringChannel: String,

@@ -89,3 +89,31 @@ useful to compare runs on the same machine; a budget is met only by a run on a d
 (`bun scripts/native-perf.ts --android --serial <device>`; on iOS, run the `LiaisonPerf`
 scheme on a connected iPhone from Xcode and read the `NATIVE_PERF` lines and the result
 bundle's metrics: the script drives simulators only).
+
+## Strings
+
+The iOS and Android apps take their copy from the shared i18n dictionaries
+(`packages/shared/src/i18n/locales/{en,fr}/<ns>.json`). `strings/keys.json` lists the keys the
+apps use, sorted, plus the iOS Info.plist usage descriptions and the `androidOnly` keys the iOS
+catalog leaves out.
+
+The platform catalogs are generated at build time and never committed:
+
+- Android: `generate<Variant>NativeStrings` writes `values/strings.xml` and
+  `values-fr/strings.xml` under `android/build/generated/res/` and adds them to the variant's
+  resources.
+- iOS: the "Compile string catalogs" build phase (`ios/scripts/compile-strings.sh`) runs
+  `./gradlew generateIosStrings` (into `build/generated/native-strings/ios/`) and compiles
+  `Localizable.xcstrings` and `InfoPlist.xcstrings` into the app and the notification
+  extension.
+
+Both run the same generator, `build-logic/src/main/kotlin/sh/liaison/build/NativeStrings.kt`,
+with only a JDK. To add a string: put it in the English JSON, run `bun run i18n:fr` for the
+French, add its key to `strings/keys.json` in sorted order, and run `bun run native:i18n:check`,
+which checks the sources (every key in English and French, same placeholders, plurals with a
+count, Android names, `androidOnly`).
+
+Merges: `strings/keys.json` merges line by line (`merge=union` in `.gitattributes`). A conflict
+in the nested locale files resolves with `python3 scripts/native-merge-strings.py`, then
+`bun run native:i18n:check`. A branch made before the catalogs left git may hit a modify/delete
+conflict on them: keep the deletion (`git rm` the file).

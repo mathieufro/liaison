@@ -4,6 +4,8 @@
 rootProject.name = "liaison-native"
 
 pluginManagement {
+    // The string catalog generator both apps build with (build-logic/, plugin liaison.native-strings).
+    includeBuild("build-logic")
     repositories {
         google()
         // Google's mirror of Maven Central first: CI runners get 429 Too Many Requests from
