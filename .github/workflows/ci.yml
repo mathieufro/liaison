@@ -449,9 +449,12 @@ jobs:
       # distribution in gradle-wrapper.properties, which pins the zip's own).
       - name: Verify the Gradle wrapper jar
         run: shasum -a 256 -c apps/native/gradle/wrapper/gradle-wrapper.jar.sha256
-      # The Gradle distribution and dependency caches.
-      - name: Cache Gradle
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      # The Gradle distribution and dependency caches. Restore only: a cache a
+      # merge group saves is scoped to its own gh-readonly-queue ref and no later
+      # group can read it. native-cache.yml saves them on main (same keys and
+      # paths), where every merge group can read them.
+      - name: Restore the Gradle caches
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: |
             ~/.gradle/caches
@@ -553,22 +556,39 @@ jobs:
       # distribution in gradle-wrapper.properties, which pins the zip's own).
       - name: Verify the Gradle wrapper jar
         run: shasum -a 256 -c apps/native/gradle/wrapper/gradle-wrapper.jar.sha256
-      # The Gradle distribution and dependency caches.
-      - name: Cache Gradle
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      # The Gradle distribution and dependency caches. Restore only: a cache a
+      # merge group saves is scoped to its own gh-readonly-queue ref and no later
+      # group can read it, so saving here only spent minutes uploading and
+      # evicted useful entries. native-cache.yml saves them on main (same keys
+      # and paths), where every merge group can read them.
+      - name: Restore the Gradle caches
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: |
             ~/.gradle/caches
+            !~/.gradle/caches/build-cache-1
             ~/.gradle/wrapper
           key: gradle-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/native/**/*.gradle.kts', 'apps/native/gradle/**') }}
           restore-keys: gradle-${{ runner.os }}-${{ runner.arch }}-
       # The Kotlin/Native toolchain and its dependencies (about 1 GB), which the
-      # Gradle cache above does not hold.
-      - name: Cache the Kotlin/Native toolchain
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      # Gradle cache above does not hold. Restore only, as above.
+      - name: Restore the Kotlin/Native toolchain
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.konan
           key: konan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/native/gradle/libs.versions.toml') }}
+      # Gradle's build cache: the shared core's compiled Kotlin/Native klib
+      # (compileKotlinIosSimulatorArm64, the costly task; the framework link
+      # is not cacheable and reruns). Keyed on the core's inputs; the newest
+      # entry main saved is restored when the key misses, and Gradle reuses
+      # whatever task outputs still match (entries are content-addressed, so a
+      # stale entry is a miss, never a wrong output).
+      - name: Restore the Gradle build cache (Kotlin core)
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: gradle-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/native/core/**', 'apps/native/build-logic/**', 'apps/native/**/*.gradle.kts', 'apps/native/gradle/**', 'apps/native/gradle.properties') }}
+          restore-keys: gradle-build-${{ runner.os }}-${{ runner.arch }}-
       # Gradle configures the Android module too, so the SDK must be there.
       - name: Android SDK present
         run: |
