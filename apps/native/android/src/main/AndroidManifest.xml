@@ -8,6 +8,18 @@
     <!-- Asked after the first sign-in, at a calm moment (PushPermissionGate), never at launch. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- The browser a workspace page opens in (BrowserPages), named so it never comes back here. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
+        <intent>
+            <action android:name="android.support.customtabs.action.CustomTabsService" />
+        </intent>
+    </queries>
+
     <!-- Nothing is backed up or moved to another device (S11, S17): the token store and the
          cache database live in noBackupFilesDir, and both rule sets exclude every domain. -->
     <application
@@ -35,7 +47,61 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="liaison" />
             </intent-filter>
+            <!-- Liaison Cloud links open the app (A3, S13a, S32): every web path of a workspace
+                 host except the ones that must stay in the browser, the same lists the server's
+                 app link files carry (apps/api/src/modules/native-links/well-known-routes.ts;
+                 AppLinksManifestTest keeps them equal). The core Router then routes or refuses:
+                 conversations, lists, invites (/register?token=), notification routes
+                 (/?route=attention/...) and add-on app views. Android 15+ applies the
+                 exclusions itself; below it, MainActivity hands a refused link to the browser.
+                 Verified against liaison.sh's assetlinks (the wildcard host is verified on the
+                 apex; the apex itself is the website, not a workspace). -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="*.liaison.sh" />
+                <uri-relative-filter-group android:allow="false">
+                    <data android:pathPrefix="/api/" />
+                </uri-relative-filter-group>
+                <uri-relative-filter-group android:allow="false">
+                    <data android:pathPrefix="/ws" />
+                </uri-relative-filter-group>
+                <uri-relative-filter-group android:allow="false">
+                    <data android:pathPrefix="/auth/" />
+                </uri-relative-filter-group>
+                <uri-relative-filter-group android:allow="false">
+                    <data android:pathPrefix="/oauth/" />
+                </uri-relative-filter-group>
+                <uri-relative-filter-group android:allow="false">
+                    <data android:pathPrefix="/.well-known/" />
+                </uri-relative-filter-group>
+                <uri-relative-filter-group android:allow="false">
+                    <data android:pathPrefix="/assets/" />
+                </uri-relative-filter-group>
+                <uri-relative-filter-group android:allow="false">
+                    <data android:pathPrefix="/login" />
+                </uri-relative-filter-group>
+                <uri-relative-filter-group android:allow="false">
+                    <data android:pathPrefix="/signup" />
+                </uri-relative-filter-group>
+                <uri-relative-filter-group android:allow="false">
+                    <data android:pathPrefix="/pay" />
+                </uri-relative-filter-group>
+                <data android:pathPrefix="/" />
+            </intent-filter>
         </activity>
+
+        <!-- Notification taps only (P2A-8): not exported, so just this app's own immutable
+             PendingIntent starts it; it hands the tap to MainActivity in memory. -->
+        <activity
+            android:name=".push.PushTapActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <!-- Data-only FCM pushes and new tokens (T2.10); the app posts every notification itself. -->
         <service

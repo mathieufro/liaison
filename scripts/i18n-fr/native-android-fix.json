@@ -1,0 +1,8 @@
+{
+  "key": {
+    "native.signup.cancel": "Annuler l'inscription",
+    "native.signup.activatedTitle": "Votre espace de travail est prêt",
+    "native.signup.activatedBody": "Connectez-vous avec {{email}} pour l'ouvrir.",
+    "native.signup.checkFailed": "La vérification n'a pas abouti. Réessayez."
+  }
+}

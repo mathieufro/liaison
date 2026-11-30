@@ -22,7 +22,6 @@ import sh.liaison.core.routing.Destination
 import sh.liaison.core.routing.RouteResult
 import sh.liaison.core.routing.Router
 import sh.liaison.core.routing.RouterContext
-import sh.liaison.mobile.MainActivity
 import sh.liaison.mobile.R
 import sh.liaison.mobile.SERVER
 
@@ -141,11 +140,11 @@ class PushNotifierTest {
     }
 
     @Test
-    fun theTapOpensMainActivityWithTheRoutingKeysOnly() {
+    fun theTapOpensTheNonExportedTrampolineWithTheRoutingKeysOnly() {
         val payload = PushPayload.parse(data("dm", "title" to "Claire", "body" to "secret text", "replyRootId" to "r1", "messageId" to "m1"))!!
         val intent = shadowOf(notifier.tapIntent(payload)).savedIntent
-        assertEquals(MainActivity::class.java.name, intent.component!!.className)
-        val extras = MainActivity.pushPayload(intent)!!
+        assertEquals(PushTapActivity::class.java.name, intent.component!!.className)
+        val extras = PushTaps.payloadOf(intent)!!
         assertFalse("the text stays out of the intent", extras.containsKey("title") || extras.containsKey("body"))
         val routed = Router.routePush(extras, RouterContext(SERVER, setOf(SERVER), false)) as RouteResult.Open
         assertEquals(Destination.Thread("t1", replyRootId = "r1", focusMessageId = "m1"), routed.destination)
@@ -155,14 +154,14 @@ class PushNotifierTest {
     @Test
     fun anApprovalTapOpensTheApprovalOverHome() {
         val payload = PushPayload.parse(data("approval", "deepLink" to "liaison://attention/kernel/approval_request/ap1"))!!
-        val extras = MainActivity.pushPayload(shadowOf(notifier.tapIntent(payload)).savedIntent)!!
+        val extras = PushTaps.payloadOf(shadowOf(notifier.tapIntent(payload)).savedIntent)!!
         val routed = Router.routePush(extras, RouterContext(SERVER, setOf(SERVER), false)) as RouteResult.Open
         assertEquals(listOf(Destination.Home, Destination.Approval("ap1")), routed.backStack)
     }
 
     @Test
     fun theForegroundRuleSuppressesTheConversationOnScreenOnly() {
-        val handler = PushHandler(notifier) { server, ids -> server == SERVER.origin && "t1" in ids }
+        val handler = PushHandler(notifier, { true }) { server, ids -> server == SERVER.origin && "t1" in ids }
         assertEquals(PushOutcome.SUPPRESSED_ON_SCREEN, handler.handle(data("dm", "title" to "C", "body" to "B")))
         assertTrue(posted().isEmpty())
         assertEquals(PushOutcome.SHOWN, handler.handle(data("dm", "threadId" to "t2", "deepLink" to "liaison://thread/t2")))
@@ -171,11 +170,53 @@ class PushNotifierTest {
 
     @Test
     fun notALiaisonPushOrNotificationsOffPostsNothing() {
-        val handler = PushHandler(notifier) { _, _ -> false }
+        val handler = PushHandler(notifier, { true }) { _, _ -> false }
         assertEquals(PushOutcome.IGNORED, handler.handle(mapOf("type" to "dm")))
         assertEquals(PushOutcome.IGNORED, handler.handle(data("newsletter")))
         shadowOf(system).setNotificationsEnabled(false)
         assertEquals(PushOutcome.NOTIFICATIONS_OFF, handler.handle(data("dm")))
         assertTrue(posted().isEmpty())
+    }
+
+    @Test
+    fun aPushForAServerThisDeviceIsSignedOutOfShowsNothing() {
+        val handler = PushHandler(notifier, { it == SERVER.origin }) { _, _ -> false }
+        val other = data("dm", "server" to "https://previous.example.com", "title" to "Claire", "body" to "the previous user's text")
+        assertEquals(PushOutcome.NOT_SIGNED_IN, handler.handle(other))
+        assertTrue(posted().isEmpty())
+        assertEquals(PushOutcome.SHOWN, handler.handle(data("dm")))
+    }
+
+    @Test
+    fun signingOutClearsThatServersNotificationsOnly() {
+        notifier.show(PushPayload.parse(data("dm", "title" to "C", "body" to "B"))!!)
+        notifier.show(PushPayload.parse(data("dm", "server" to "https://other.example.com"))!!)
+        PushTaps.offer(mapOf("deepLink" to "liaison://thread/t1", "server" to SERVER.origin))
+        AndroidPushNotices(app).clear(SERVER)
+        val left = system.activeNotifications.map { PushNotifier.serverOfTag(it.tag) }
+        assertEquals(listOf("https://other.example.com", "https://other.example.com"), left)
+        assertNull("the waiting tap went with the session", PushTaps.take())
+    }
+
+    @Test
+    fun theTrampolineIsNotExportedAndTheExportedActivityReadsNoPushExtras() {
+        val pm = app.packageManager
+        val info = pm.getActivityInfo(android.content.ComponentName(app, PushTapActivity::class.java), 0)
+        assertFalse(info.exported)
+        val source = java.io.File("src/main/kotlin/sh/liaison/mobile/MainActivity.kt").readText()
+        assertFalse("MainActivity never reads a push from extras", source.contains("extras") || source.contains("getStringExtra"))
+    }
+
+    @Test
+    fun aTapGoesThroughTheTrampolineInMemoryAndMainActivityIsStartedBare() {
+        PushTaps.take()
+        val payload = PushPayload.parse(data("dm", "title" to "C", "body" to "B"))!!
+        val tap = shadowOf(notifier.tapIntent(payload)).savedIntent
+        val controller = org.robolectric.Robolectric.buildActivity(PushTapActivity::class.java, tap).create()
+        val next = shadowOf(controller.get()).nextStartedActivity
+        assertEquals(sh.liaison.mobile.MainActivity::class.java.name, next.component!!.className)
+        assertNull("nothing of the push rides on the exported activity's intent", next.extras)
+        assertEquals("liaison://thread/t1", PushTaps.take()!!["deepLink"])
+        assertTrue(controller.get().isFinishing)
     }
 }

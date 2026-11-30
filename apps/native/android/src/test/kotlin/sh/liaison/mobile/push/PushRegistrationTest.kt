@@ -6,8 +6,10 @@ import java.util.concurrent.CopyOnWriteArrayList
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import sh.liaison.core.contract.PostNotificationReceiptRequestOutcome
 import sh.liaison.mobile.SERVER
 import sh.liaison.mobile.TestWorld
 import sh.liaison.mobile.app.AppPhase
@@ -102,6 +104,83 @@ class PushRegistrationTest {
         val unregister = calls.first { it.startsWith("POST /api/push/unregister") }
         assertTrue(unregister, unregister.contains("Bearer lnr_"))
         assertEquals(AppPhase.Onboarding, w.app.state.value.phase)
+    }
+
+    private fun TestWorld.registered() {
+        signIn()
+        eventually(message = "stored") { kotlinx.coroutines.runBlocking { app.push.registrar(SERVER).registration() } != null }
+    }
+
+    private fun receipts() = calls.filter { it.startsWith("POST /api/notifications/receipts") }
+
+    private fun TestWorld.answerReceipts(status: () -> HttpStatusCode) {
+        server.routes["/api/notifications/receipts"] = { request ->
+            calls += "POST /api/notifications/receipts ${request.headers["Authorization"]} ${server.bodyOf(request)}"
+            val s = status()
+            if (s == HttpStatusCode.OK) json("""{"data":{"notificationId":"n1","outcome":"shown"}}""") else json("""{"error":{"message":"x"}}""", s)
+        }
+    }
+
+    @Test
+    fun eachOutcomeReportsTheReceiptTheWebAppSends() {
+        assertEquals(PostNotificationReceiptRequestOutcome.SHOWN to null, receiptFor(PushOutcome.SHOWN))
+        assertEquals(PostNotificationReceiptRequestOutcome.SUPPRESSED to "on_screen", receiptFor(PushOutcome.SUPPRESSED_ON_SCREEN))
+        assertEquals(PostNotificationReceiptRequestOutcome.SUPPRESSED to "notifications_off", receiptFor(PushOutcome.NOTIFICATIONS_OFF))
+        assertNull(receiptFor(PushOutcome.NOT_SIGNED_IN))
+        assertNull(receiptFor(PushOutcome.IGNORED))
+    }
+
+    @Test
+    fun aReceiptIsPostedWithTheReceiptCredentialAndAFailedOneOnTheNextForeground() {
+        val w = world()
+        w.registered()
+        var status = HttpStatusCode.ServiceUnavailable
+        w.answerReceipts { status }
+        val receipts = w.app.receipts
+        kotlinx.coroutines.runBlocking { receipts.post(SERVER.origin, "n1", PostNotificationReceiptRequestOutcome.SHOWN, null, "background") }
+        assertEquals("a server error keeps it", 1, kotlinx.coroutines.runBlocking { receipts.queued() }.size)
+        status = HttpStatusCode.OK
+        w.onModel { w.app.onForeground() }
+        eventually(message = "sent again") { kotlinx.coroutines.runBlocking { receipts.queued() }.isEmpty() }
+        val sent = receipts().last()
+        assertTrue(sent, sent.contains("Bearer lnr_"))
+        assertTrue(sent, sent.contains("\"notificationId\":\"n1\"") && sent.contains("\"outcome\":\"shown\"") && sent.contains("\"surface\":\"android\""))
+        assertTrue(sent, sent.contains("\"appState\":\"background\""))
+    }
+
+    @Test
+    fun aRefusedReceiptIsDroppedAndAQueuedOneExpiresAfterADay() {
+        val w = world()
+        w.registered()
+        var status = HttpStatusCode.NotFound
+        w.answerReceipts { status }
+        var now = 1_000_000L
+        val receipts = PushReceipts(w.store, { w.app.push.registrar(it) }, nowMs = { now })
+        kotlinx.coroutines.runBlocking { receipts.post(SERVER.origin, "n1", PostNotificationReceiptRequestOutcome.SHOWN) }
+        assertTrue("no delivery to this device: nothing to retry", kotlinx.coroutines.runBlocking { receipts.queued() }.isEmpty())
+        status = HttpStatusCode.ServiceUnavailable
+        kotlinx.coroutines.runBlocking { receipts.post(SERVER.origin, "n2", PostNotificationReceiptRequestOutcome.SHOWN) }
+        assertEquals(1, kotlinx.coroutines.runBlocking { receipts.queued() }.size)
+        now += PushReceipts.MAX_AGE_MS
+        val before = receipts().size
+        kotlinx.coroutines.runBlocking { receipts.flush() }
+        assertEquals("an expired receipt is not sent", before, receipts().size)
+        assertTrue(kotlinx.coroutines.runBlocking { receipts.queued() }.isEmpty())
+    }
+
+    @Test
+    fun theForegroundWithdrawsTheNotificationsTheServerSaysAreRead() {
+        val w = world()
+        w.registered()
+        w.shade[SERVER] = java.util.concurrent.CopyOnWriteArrayList(listOf("message/m1", "message/m2"))
+        w.server.routes["/api/notifications/badge"] = { request ->
+            calls += "POST /api/notifications/badge ${w.server.bodyOf(request)}"
+            json("""{"data":{"count":1,"settled":["message/m1"]}}""")
+        }
+        w.onModel { w.app.onForeground() }
+        eventually(message = "settled") { w.shade[SERVER] == listOf("message/m2") }
+        val sync = calls.first { it.startsWith("POST /api/notifications/badge") }
+        assertTrue(sync, sync.contains("\"settle\":[\"message/m1\",\"message/m2\"]"))
     }
 
     @Test

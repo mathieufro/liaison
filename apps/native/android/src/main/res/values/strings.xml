@@ -178,6 +178,10 @@
     <string name="native_signIn_createWorkspace">Create a workspace</string>
     <string name="native_signIn_invalidEmail">Enter a valid email address.</string>
     <string name="native_signIn_notCloudHint">This is not a Liaison Cloud address. Connect only if you trust this server.</string>
+    <string name="native_signup_activatedBody">Sign in with %1$s to open it.</string>
+    <string name="native_signup_activatedTitle">Your workspace is ready</string>
+    <string name="native_signup_cancel">Cancel the signup</string>
+    <string name="native_signup_checkFailed">The check did not finish. Try again.</string>
     <string name="native_signup_company">Company</string>
     <string name="native_signup_expiredBody">Signups that are not activated within 14 days are removed. You can start again.</string>
     <string name="native_signup_expiredTitle">This signup has expired</string>

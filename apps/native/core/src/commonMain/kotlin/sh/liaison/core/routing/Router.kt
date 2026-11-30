@@ -21,7 +21,10 @@ import sh.liaison.core.server.ServerOrigin
  * - `liaison://connect?server=<origin>`: always [RouteResult.ConfirmServerSwitch].
  * - `https://<label>.liaison.sh/<web path>` (A3): `/threads/<id>`, `/sessions[/<id>]`,
  *   `/chats`, `/approvals`, `/work`, `/settings`, `/search`, `/help`, `/` and
- *   `/?route=attention/...`, and any other view path as [Destination.AppView]. A host
+ *   `/?route=attention/...`, an invitation `/register?token=<token>` as
+ *   [Destination.Join], and any other view path as [Destination.AppView]. The paths the
+ *   server keeps in the browser (API, socket, sign-in, signup, payment, assets) are
+ *   refused, as its app link files exclude them. A host
  *   other than the current server's asks first ([RouteResult.ConfirmServerSwitch]).
  *   An https link to any other host is not this app's (self-hosted servers bounce through
  *   `liaison://`).
@@ -75,7 +78,7 @@ object Router {
     /** The back stack a destination opens with: root first, the destination last. */
     fun backStackFor(destination: Destination): List<Destination> =
         when (destination) {
-            Destination.Home, Destination.ThreadsList, Destination.Work, Destination.Settings -> listOf(destination)
+            Destination.Home, Destination.ThreadsList, Destination.Work, Destination.Settings, is Destination.Join -> listOf(destination)
             is Destination.Thread -> listOf(Destination.ThreadsList, destination)
             is Destination.Session -> listOf(Destination.SessionsList, destination)
             else -> listOf(Destination.Home, destination)
@@ -171,6 +174,12 @@ object Router {
             if (!route.startsWith("attention/")) return null
             return parseAttention(route.substring("attention/".length))
         }
+        if (path == "/register") {
+            // `/register?token=<token>`: an invitation, one parameter, the token as issued.
+            if (!query.startsWith("token=") || query.contains('&')) return null
+            val token = query.substring("token=".length)
+            return if (INVITE_TOKEN.matches(token)) Destination.Join(token) else null
+        }
         if (query.isNotEmpty() || !path.startsWith("/")) return null
         val segments = path.substring(1).split('/')
         val first = segments.first()
@@ -186,7 +195,7 @@ object Router {
                 else -> null
             }
         }
-        if (first in NOT_VIEWS || segments.size > MAX_VIEW_SEGMENTS || path.length > MAX_VIEW_PATH) return null
+        if (first in NOT_VIEWS || NOT_VIEW_PREFIXES.any { first.startsWith(it) } || segments.size > MAX_VIEW_SEGMENTS || path.length > MAX_VIEW_PATH) return null
         if (segments.any { !VIEW_SEGMENT.matches(it) || it == "." || it.contains("..") }) return null
         return Destination.AppView(path)
     }
@@ -260,8 +269,14 @@ object Router {
     /** First segments the native app has its own screen for: an unknown shape under them is refused. */
     private val WEB_ROUTES: Set<String> = SINGLE_WEB_ROUTES.keys + "threads"
 
-    /** Server paths that are not views of the web app. */
-    private val NOT_VIEWS = setOf("api", "ws", "auth", "oauth", ".well-known", "assets", "")
+    /** Server paths that are not views of the web app (the app link files' exclusions). */
+    private val NOT_VIEWS = setOf("api", "auth", "oauth", ".well-known", "assets", "register", "")
+
+    /** First segments excluded by prefix (`/ws*`, `/login*`, `/signup*`, `/pay*`). */
+    private val NOT_VIEW_PREFIXES = listOf("ws", "login", "signup", "pay")
+
+    /** An invite token: base64url, as `generateToken` issues it. */
+    private val INVITE_TOKEN = Regex("^[A-Za-z0-9_-]{16,256}$")
 
     private val VIEW_SEGMENT = Regex("^[A-Za-z0-9_.:@~+=,-]{1,128}$")
     private const val MAX_VIEW_SEGMENTS = 8

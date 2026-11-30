@@ -52,6 +52,9 @@ enum AppDestination: Hashable, Sendable {
         case .search: self = .search
         case .help: self = .help
         case .appView(let v): self = .appView(path: v.path)
+        // An invitation (Android opens the server's join page); iOS gets https links once
+        // its associated domains land, and shows the page's path like any other view.
+        case .join(let j): self = .appView(path: "/register?token=\(j.token)")
         }
     }
 }

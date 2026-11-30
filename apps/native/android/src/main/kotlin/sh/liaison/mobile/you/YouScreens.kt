@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -33,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import sh.liaison.mobile.R
 import sh.liaison.mobile.app.ProfileSummary
 import sh.liaison.mobile.designsystem.Avatar
+import sh.liaison.mobile.designsystem.LiaisonAlertDialog
 import sh.liaison.mobile.designsystem.SecondaryButton
 import sh.liaison.mobile.shell.TabPage
 import sh.liaison.mobile.shell.YouSectionRoute
@@ -81,7 +81,7 @@ fun YouScreen(
         }
     }
     if (confirming) {
-        AlertDialog(
+        LiaisonAlertDialog(
             onDismissRequest = { confirming = false },
             title = { Text(stringResource(R.string.native_you_signOutTitle, state.host)) },
             text = { Text(stringResource(R.string.native_you_signOutBody)) },

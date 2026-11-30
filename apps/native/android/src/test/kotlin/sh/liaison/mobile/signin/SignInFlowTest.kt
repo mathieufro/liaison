@@ -32,8 +32,14 @@ class FakeCloud(private val workspaces: List<CloudWorkspace>) : CloudSignIn {
         CloudSignInToken(workspaces.first { it.slug == slug }.host, "ch-$slug", "tok-$slug", "2026-11-29T12:05:00Z")
 }
 
-class FakeSignup(var verifyAnswer: SignupState = SignupState.WAITING_ACTIVATION, var statusAnswer: SignupState = SignupState.WAITING_ACTIVATION) : CloudSignup {
-    var resends = 0
+class FakeSignup(
+    var verifyAnswer: SignupState = SignupState.WAITING_ACTIVATION,
+    var statusAnswer: SignupState = SignupState.WAITING_ACTIVATION,
+    var resendAnswer: SignupState = SignupState.WAITING_ACTIVATION,
+) : CloudSignup {
+    @Volatile var resends = 0
+    @Volatile var cancels = 0
+    @Volatile var statusCalls = 0
     var started: Triple<String, String, String>? = null
 
     override suspend fun start(company: String, name: String, email: String, locale: String): PendingSignup {
@@ -43,11 +49,19 @@ class FakeSignup(var verifyAnswer: SignupState = SignupState.WAITING_ACTIVATION,
 
     override suspend fun verify(signup: PendingSignup, code: String): SignupState = verifyAnswer
 
-    override suspend fun resend(signup: PendingSignup) {
+    override suspend fun resend(signup: PendingSignup, locale: String): SignupState {
         resends++
+        return resendAnswer
     }
 
-    override suspend fun status(signup: PendingSignup): SignupState = statusAnswer
+    override suspend fun status(signup: PendingSignup): SignupState {
+        statusCalls++
+        return statusAnswer
+    }
+
+    override suspend fun cancel(signup: PendingSignup) {
+        cancels++
+    }
 }
 
 class SignInFlowTest {
@@ -217,7 +231,7 @@ class SignInFlowTest {
 
     @Test
     fun anExpiredSignupSaysSoAndStartsAgain() {
-        val signup = FakeSignup(statusAnswer = SignupState.EXPIRED)
+        val signup = FakeSignup(resendAnswer = SignupState.EXPIRED)
         val w = world { TestWorld(signup = signup) }
         val flow = w.app.signIn.value!!
         w.onModel { flow.createWorkspace() }
@@ -227,7 +241,6 @@ class SignInFlowTest {
         eventually { flow.state.value.step is SignInStep.SignupWaiting }
         w.onModel { flow.resendActivation() }
         eventually { (flow.state.value.step as SignInStep.SignupWaiting).expired }
-        assertEquals(0, signup.resends)
         w.onModel { flow.startSignupAgain() }
         assertEquals(SignInStep.Signup, flow.state.value.step)
     }

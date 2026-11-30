@@ -55,7 +55,16 @@ sealed interface SignInStep {
 
     data class SignupCode(val signup: PendingSignup) : SignInStep
 
-    data class SignupWaiting(val signup: PendingSignup, val expired: Boolean = false, val resent: Boolean = false) : SignInStep
+    /**
+     * "We've emailed you how to activate your workspace" (S13b, S14): Resend and Cancel only.
+     * [expired]: gone, start again. [activated]: paid on the web, sign in.
+     */
+    data class SignupWaiting(
+        val signup: PendingSignup,
+        val expired: Boolean = false,
+        val resent: Boolean = false,
+        val activated: Boolean = false,
+    ) : SignInStep
 }
 
 /** What a [SignInStep.Confirm] repeats with `confirm = true`. */
@@ -80,6 +89,9 @@ sealed interface SignInError {
     data class TooManyAttempts(val retryAfterSeconds: Long?) : SignInError
 
     data object Offline : SignInError
+
+    /** No device proof and the spam check did not finish: try again. */
+    data object CheckNotFinished : SignInError
 }
 
 data class SignInState(
@@ -113,15 +125,23 @@ class SignInFlow(
     private val host: SignInHost,
     private val cloud: CloudSignIn,
     private val signup: CloudSignup,
+    private val signupMemory: SignupMemory = SignupMemory.InMemory(),
     private val locale: () -> String,
     private val allowEmulatorHost: Boolean = false,
     /** Android offers create (D10); the flag keeps the flow honest in tests. */
     val offersCreate: Boolean = true,
     initial: SignInStep = SignInStep.CloudEmail,
 ) {
-    private val _state = MutableStateFlow(SignInState(stack = listOf(initial)))
+    private val _state = MutableStateFlow(SignInState(stack = restored(initial)))
     val state: StateFlow<SignInState> = _state.asStateFlow()
     private var pkce: Pkce? = null
+
+    /** A signup this device started comes back on the first screen it reached (D10). */
+    private fun restored(initial: SignInStep): List<SignInStep> {
+        val pending = signupMemory.load()?.takeIf { offersCreate && initial == SignInStep.CloudEmail } ?: return listOf(initial)
+        val top = if (pending.verified) SignInStep.SignupWaiting(pending) else SignInStep.SignupCode(pending)
+        return listOf(SignInStep.CloudEmail, SignInStep.Signup, top)
+    }
 
     /** Back one screen; false at the first one (the system handles back then). */
     fun back(): Boolean {
@@ -306,33 +326,110 @@ class SignInFlow(
         if (!offersCreate || _state.value.step != SignInStep.Signup) return
         val e = email.trim()
         if (company.isBlank() || name.isBlank() || !looksLikeEmail(e)) return fail(SignInError.InvalidEmail)
-        run { push(SignInStep.SignupCode(signup.start(company.trim(), name.trim(), e.lowercase(), locale()))) }
+        run {
+            val pending = signup.start(company.trim(), name.trim(), e.lowercase(), locale())
+            signupMemory.save(pending)
+            push(SignInStep.SignupCode(pending))
+        }
     }
 
     fun submitSignupCode(code: String) {
         val step = _state.value.step as? SignInStep.SignupCode ?: return
         run {
             when (signup.verify(step.signup, code.trim())) {
-                SignupState.EXPIRED -> push(SignInStep.SignupWaiting(step.signup, expired = true))
+                SignupState.EXPIRED -> {
+                    signupMemory.clear()
+                    replaceTop(SignInStep.SignupWaiting(step.signup, expired = true))
+                }
                 SignupState.AWAITING_CODE -> fail(SignInError.DidNotWork)
-                SignupState.WAITING_ACTIVATION, SignupState.ACTIVATED -> push(SignInStep.SignupWaiting(step.signup))
+                SignupState.WAITING_ACTIVATION -> waitForActivation(step.signup)
+                SignupState.ACTIVATED -> {
+                    signupMemory.clear()
+                    replaceTop(SignInStep.SignupWaiting(step.signup.copy(verified = true), activated = true))
+                }
             }
         }
+    }
+
+    /** The code again (before verification). */
+    fun resendSignupCode() {
+        val step = _state.value.step as? SignInStep.SignupCode ?: return
+        run { settleSignup(step.signup, signup.resend(step.signup, locale()), resent = false) }
+    }
+
+    private fun waitForActivation(pending: PendingSignup) {
+        val verified = pending.copy(verified = true)
+        signupMemory.save(verified)
+        replaceTop(SignInStep.SignupWaiting(verified))
     }
 
     fun resendActivation() {
         val step = _state.value.step as? SignInStep.SignupWaiting ?: return
+        if (step.expired || step.activated) return
+        run { settleSignup(step.signup, signup.resend(step.signup, locale()), resent = true) }
+    }
+
+    /** Ends the unpaid signup now (S15). */
+    fun cancelSignup() {
+        val step = _state.value.step
+        val pending = when (step) {
+            is SignInStep.SignupWaiting -> step.signup
+            is SignInStep.SignupCode -> step.signup
+            else -> return
+        }
+        // Before the code: "use a different email" returns to the form; after it, to the start.
+        val stack = if (step is SignInStep.SignupCode) listOf(SignInStep.CloudEmail, SignInStep.Signup) else listOf(SignInStep.CloudEmail)
         run {
-            if (signup.status(step.signup) == SignupState.EXPIRED) {
-                replaceTop(step.copy(expired = true))
-            } else {
-                signup.resend(step.signup)
-                replaceTop(step.copy(resent = true))
+            signup.cancel(pending)
+            signupMemory.clear()
+            _state.update { SignInState(stack = stack) }
+        }
+    }
+
+    /** The app came back to the front: a waiting signup may have been paid or expired. */
+    fun onResume() {
+        val step = _state.value.step as? SignInStep.SignupWaiting ?: return
+        if (step.expired || step.activated || _state.value.busy) return
+        scope.launch {
+            val state = try {
+                signup.status(step.signup)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                return@launch // Quietly: the next return tries again.
+            }
+            if (_state.value.step == step) settleSignup(step.signup, state, resent = false)
+        }
+    }
+
+    private fun settleSignup(pending: PendingSignup, state: SignupState, resent: Boolean) {
+        when (state) {
+            SignupState.AWAITING_CODE -> replaceTop(SignInStep.SignupCode(pending))
+            SignupState.WAITING_ACTIVATION -> replaceTop(SignInStep.SignupWaiting(pending.copy(verified = true), resent = resent))
+            SignupState.ACTIVATED -> {
+                signupMemory.clear()
+                replaceTop(SignInStep.SignupWaiting(pending, activated = true))
+            }
+            SignupState.EXPIRED -> {
+                signupMemory.clear()
+                replaceTop(SignInStep.SignupWaiting(pending, expired = true))
             }
         }
     }
 
-    fun startSignupAgain() = _state.update { SignInState(stack = listOf(SignInStep.CloudEmail, SignInStep.Signup)) }
+    /** Activated on the web: the email-first sign-in with the signup's email. */
+    fun signInAfterActivation() {
+        val step = _state.value.step as? SignInStep.SignupWaiting ?: return
+        if (!step.activated) return
+        _state.update { SignInState(stack = listOf(SignInStep.CloudEmail)) }
+        submitCloudEmail(step.signup.email)
+    }
+
+    /** Expired: a neutral fresh start on the form. */
+    fun startSignupAgain() {
+        signupMemory.clear()
+        _state.update { SignInState(stack = listOf(SignInStep.CloudEmail, SignInStep.Signup)) }
+    }
 
     // ---- shared ---------------------------------------------------------------------------
 
@@ -366,6 +463,8 @@ class SignInFlow(
                 fail(SignInError.Offline)
             } catch (_: ApiError) {
                 fail(SignInError.DidNotWork)
+            } catch (_: HumanCheckNotFinishedException) {
+                fail(SignInError.CheckNotFinished)
             } catch (_: CloudUnavailableException) {
                 fail(SignInError.CloudUnreachable)
             } catch (e: CloudRefusedException) {

@@ -22,6 +22,19 @@ val googleServicesJson: String? =
         .orElse(providers.environmentVariable("LIAISON_GOOGLE_SERVICES_JSON"))
         .orNull?.takeIf { it.isNotBlank() }
 
+/**
+ * Play Integrity (S13): the Google Cloud project number the standard requests name, from the
+ * Gradle property `liaison.cloudProjectNumber` or the environment variable
+ * LIAISON_CLOUD_PROJECT_NUMBER, kept out of the repo like the Firebase file. Without it the
+ * build skips Play Integrity and every signup proof is the web spam check (Custom Tab).
+ */
+val cloudProjectNumber: Long =
+    providers.gradleProperty("liaison.cloudProjectNumber")
+        .orElse(providers.environmentVariable("LIAISON_CLOUD_PROJECT_NUMBER"))
+        .orNull?.trim()?.takeIf { it.isNotEmpty() }
+        ?.let { value -> requireNotNull(value.toLongOrNull()?.takeIf { it > 0 }) { "liaison.cloudProjectNumber / LIAISON_CLOUD_PROJECT_NUMBER must be a project number, got $value" } }
+        ?: 0L
+
 fun firebaseValues(path: String?, packageName: String): Map<String, String> {
     if (path == null) return emptyMap()
     val file = File(path)
@@ -56,6 +69,11 @@ android {
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1
         versionName = "0.1.0"
+        // The Cloud site host the "Create a workspace" calls go to (a walk box overrides it).
+        val cloudSite = providers.gradleProperty("liaison.cloudSite").orNull?.takeIf { it.startsWith("https://") } ?: "https://liaison.sh"
+        buildConfigField("String", "CLOUD_SITE", "\"${cloudSite.trimEnd('/')}\"")
+        // 0: no project configured, Play Integrity off (the Custom Tab check is used).
+        buildConfigField("long", "CLOUD_PROJECT_NUMBER", "${cloudProjectNumber}L")
         val firebase = firebaseValues(googleServicesJson, "sh.liaison.mobile")
         for (name in listOf("FIREBASE_APP_ID", "FIREBASE_API_KEY", "FIREBASE_PROJECT_ID", "FIREBASE_SENDER_ID")) {
             buildConfigField("String", name, "\"${firebase[name].orEmpty()}\"")
@@ -105,6 +123,8 @@ dependencies {
     implementation(libs.androidx.biometric)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
+    implementation(libs.play.integrity)
+    implementation(libs.androidx.browser)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.core)
     debugImplementation(libs.androidx.compose.ui.tooling)

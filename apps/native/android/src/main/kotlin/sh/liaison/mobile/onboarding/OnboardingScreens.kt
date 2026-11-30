@@ -86,12 +86,23 @@ fun OnboardingHost(flow: SignInFlow) {
             resendAfterSeconds = step.signup.resendAfterSeconds,
             onBack = onBack,
             onVerify = flow::submitSignupCode,
-            onResend = null,
-            onDifferentEmail = { flow.back() },
+            onResend = flow::resendSignupCode,
+            onDifferentEmail = flow::cancelSignup,
             onPassword = null,
             testTag = AppTags.SIGNUP_CODE,
         )
-        is SignInStep.SignupWaiting -> SignupWaitingScreen(step.expired, step.resent, error, busy, flow::resendActivation, flow::startSignupAgain)
+        is SignInStep.SignupWaiting -> SignupWaitingScreen(
+            email = step.signup.email,
+            expired = step.expired,
+            activated = step.activated,
+            resent = step.resent,
+            error = error,
+            busy = busy,
+            onResend = flow::resendActivation,
+            onCancel = flow::cancelSignup,
+            onStartAgain = flow::startSignupAgain,
+            onSignIn = flow::signInAfterActivation,
+        )
     }
 }
 
@@ -382,27 +393,45 @@ fun SignupScreen(
     }
 }
 
-/** "We've emailed you how to activate your workspace": no price, plan, button or link (S13b, S14). */
+/**
+ * "We've emailed you how to activate your workspace" (S13b, S14): Resend and Cancel, and
+ * no price, plan, button or link to pay. Expired: a neutral restart. Activated (paid on
+ * the web): sign in with the signup's email.
+ */
 @Composable
 fun SignupWaitingScreen(
+    email: String,
     expired: Boolean,
+    activated: Boolean,
     resent: Boolean,
     error: String?,
     busy: Boolean,
     onResend: () -> Unit,
+    onCancel: () -> Unit,
     onStartAgain: () -> Unit,
+    onSignIn: () -> Unit,
 ) {
     PageScaffold(testTag = AppTags.SIGNUP_WAITING) {
-        if (expired) {
-            PageTitle(stringResource(R.string.native_signup_expiredTitle))
-            BodyText(stringResource(R.string.native_signup_expiredBody))
-            PrimaryButton(stringResource(R.string.native_signup_startAgain), onStartAgain, testTag = AppTags.SIGNUP_AGAIN)
-        } else {
-            PageTitle(stringResource(R.string.native_signup_waitingTitle))
-            BodyText(stringResource(R.string.native_signup_waitingBody))
-            if (resent) BodyText(stringResource(R.string.native_signup_resent), Modifier)
-            if (error != null) BodyText(error)
-            QuietAction(stringResource(R.string.native_signup_resend), onResend, AppTags.SIGNUP_RESEND, enabled = !busy)
+        when {
+            expired -> {
+                PageTitle(stringResource(R.string.native_signup_expiredTitle))
+                BodyText(stringResource(R.string.native_signup_expiredBody))
+                PrimaryButton(stringResource(R.string.native_signup_startAgain), onStartAgain, testTag = AppTags.SIGNUP_AGAIN)
+            }
+            activated -> {
+                PageTitle(stringResource(R.string.native_signup_activatedTitle))
+                BodyText(stringResource(R.string.native_signup_activatedBody, email))
+                if (error != null) BodyText(error)
+                PrimaryButton(stringResource(R.string.kernel_auth_signIn), onSignIn, enabled = !busy, testTag = AppTags.SIGNUP_SIGN_IN)
+            }
+            else -> {
+                PageTitle(stringResource(R.string.native_signup_waitingTitle))
+                BodyText(stringResource(R.string.native_signup_waitingBody))
+                if (resent) BodyText(stringResource(R.string.native_signup_resent), Modifier)
+                if (error != null) BodyText(error)
+                QuietAction(stringResource(R.string.native_signup_resend), onResend, AppTags.SIGNUP_RESEND, enabled = !busy)
+                QuietAction(stringResource(R.string.native_signup_cancel), onCancel, AppTags.SIGNUP_CANCEL, enabled = !busy)
+            }
         }
     }
 }

@@ -273,6 +273,47 @@ class RouterTest {
     }
 
     @Test
+    fun anInviteLinkOpensTheJoinFlowOfItsWorkspace() {
+        val token = "invite_" + "0".repeat(36)
+        val open = opened("https://acme.liaison.sh/register?token=$token")
+        assertEquals(Destination.Join(token), open.destination)
+        assertEquals(listOf(Destination.Join(token)), open.backStack)
+        // Another workspace's invite asks first, then joins there.
+        val confirm = assertIs<RouteResult.ConfirmServerSwitch>(Router.route("https://beta.liaison.sh/register?token=$token", ctx))
+        assertEquals(other, confirm.target)
+        assertEquals(Destination.Join(token), confirm.then!!.destination)
+        // Signed in nowhere: the invite is how a new member arrives.
+        val none = RouterContext(null, emptySet())
+        val first = assertIs<RouteResult.ConfirmServerSwitch>(Router.route("https://acme.liaison.sh/register?token=$token", none))
+        assertEquals(Destination.Join(token), first.then!!.destination)
+    }
+
+    @Test
+    fun refusesMalformedInvitesAndThePathsThatStayInTheBrowser() {
+        for (link in listOf(
+            "https://acme.liaison.sh/register",
+            "https://acme.liaison.sh/register?token=",
+            "https://acme.liaison.sh/register?token=short",
+            "https://acme.liaison.sh/register?token=${"0".repeat(43)}&x=1",
+            "https://acme.liaison.sh/register?x=1&token=${"0".repeat(43)}",
+            "https://acme.liaison.sh/register?token=${"0".repeat(20)}%2F${"0".repeat(20)}",
+            "https://acme.liaison.sh/register/x",
+            "https://acme.liaison.sh/login",
+            "https://acme.liaison.sh/login/verify",
+            "https://acme.liaison.sh/signup",
+            "https://acme.liaison.sh/signups/x",
+            "https://acme.liaison.sh/pay",
+            "https://acme.liaison.sh/payments/p1",
+            "https://acme.liaison.sh/wsx",
+            "https://acme.liaison.sh/auth/callback",
+            "https://acme.liaison.sh/oauth/x",
+            "https://acme.liaison.sh/assets/a.js",
+        )) {
+            ignored(link)
+        }
+    }
+
+    @Test
     fun aUniversalLinkToAnotherWorkspaceAsksBeforeSwitching() {
         val confirm = assertIs<RouteResult.ConfirmServerSwitch>(Router.route("https://beta.liaison.sh/threads/abc123", ctx))
         assertEquals(other, confirm.target)

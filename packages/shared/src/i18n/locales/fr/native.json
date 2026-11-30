@@ -154,7 +154,11 @@
     "resent": "Nous avons renvoyé l'e-mail.",
     "expiredTitle": "Cette inscription a expiré",
     "expiredBody": "Les inscriptions non activées sous 14 jours sont supprimées. Vous pouvez recommencer.",
-    "startAgain": "Recommencer"
+    "startAgain": "Recommencer",
+    "cancel": "Annuler l'inscription",
+    "activatedTitle": "Votre espace de travail est prêt",
+    "activatedBody": "Connectez-vous avec {{email}} pour l'ouvrir.",
+    "checkFailed": "La vérification n'a pas abouti. Réessayez."
   },
   "you": {
     "appLock": "Verrouillage de l'app",

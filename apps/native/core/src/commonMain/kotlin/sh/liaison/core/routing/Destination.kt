@@ -60,6 +60,13 @@ sealed interface Destination {
      * is identifier-safe; no query, no fragment.
      */
     data class AppView(val path: String) : Destination
+
+    /**
+     * An invitation to the link's workspace (web `/register?token=<token>`, S13a): the
+     * invited person accepts it in that server's join flow, then signs in. [token] is the
+     * invite's base64url token, exactly as the link carries it.
+     */
+    data class Join(val token: String) : Destination
 }
 
 /** What a link or a push asks the app to do. */

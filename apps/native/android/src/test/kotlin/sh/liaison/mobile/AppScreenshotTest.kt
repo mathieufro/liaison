@@ -178,7 +178,17 @@ class AppScreenshotTest(private val variant: KitVariant) {
 
     @Test
     fun signupWaiting() = shot("signupWaiting", AppTags.SIGNUP_WAITING) {
-        SignupWaitingScreen(expired = false, resent = true, error = null, busy = false, onResend = {}, onStartAgain = {})
+        SignupWaitingScreen("ada@example.com", expired = false, activated = false, resent = true, error = null, busy = false, onResend = {}, onCancel = {}, onStartAgain = {}, onSignIn = {})
+    }
+
+    @Test
+    fun signupExpired() = shot("signupExpired", AppTags.SIGNUP_WAITING) {
+        SignupWaitingScreen("ada@example.com", expired = true, activated = false, resent = false, error = null, busy = false, onResend = {}, onCancel = {}, onStartAgain = {}, onSignIn = {})
+    }
+
+    @Test
+    fun signupActivated() = shot("signupActivated", AppTags.SIGNUP_WAITING) {
+        SignupWaitingScreen("ada@example.com", expired = false, activated = true, resent = false, error = null, busy = false, onResend = {}, onCancel = {}, onStartAgain = {}, onSignIn = {})
     }
 
     @Test

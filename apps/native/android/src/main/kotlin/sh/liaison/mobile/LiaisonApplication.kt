@@ -22,12 +22,22 @@ import sh.liaison.mobile.app.AppPush
 import sh.liaison.mobile.push.FirebasePush
 import sh.liaison.mobile.push.PrefsPushPromptMemory
 import sh.liaison.mobile.push.PushNotifier
+import sh.liaison.mobile.push.PushReceipts
+import sh.liaison.core.push.PushRegistrar
 import sh.liaison.mobile.push.PushTokenSource
 import sh.liaison.mobile.app.AppModel
 import sh.liaison.mobile.platform.AndroidConnectivity
 import sh.liaison.mobile.platform.PrefsAppLockSettings
 import sh.liaison.mobile.signin.UnavailableCloudSignIn
-import sh.liaison.mobile.signin.UnavailableCloudSignup
+import sh.liaison.core.platform.platformHttpEngine
+import sh.liaison.core.server.ServerOrigin
+import sh.liaison.mobile.push.AndroidPushNotices
+import sh.liaison.mobile.signin.ControlCloudSignup
+import sh.liaison.mobile.signin.CustomTabHumanCheck
+import sh.liaison.mobile.signin.PlayIntegrityTokens
+import sh.liaison.mobile.signin.integrityFor
+import sh.liaison.mobile.signin.SignupMemory
+import sh.liaison.mobile.signin.installId
 
 /**
  * The process: one secure store, one cache, one [AppModel] for the life of the app
@@ -40,6 +50,32 @@ class LiaisonApplication : Application() {
 
     /** The model when the app already built it (a push may wake the process without it). */
     val existingModel: AppModel? get() = model
+
+    /** The one secure store of the process (sessions, the server list, the signup). */
+    val secureStore: AndroidSecureStore by lazy { AndroidSecureStore(this) }
+
+    /**
+     * Whether this device holds a session for a push's [server] (P2A-9): the model's
+     * registry when it runs, else the saved list. A signed-out server's push is dropped.
+     */
+    fun holdsSession(server: String): Boolean {
+        model?.let { return it.holdsSession(server) }
+        val origin = ServerOrigin.parse(server, BuildConfig.DEBUG) ?: return false
+        return ServerRegistry(secureStore).contains(origin)
+    }
+
+    /**
+     * The push service's receipts (P2A-1): each server's registrar built on its own, from
+     * the saved credential, so a push that wakes the process posts without the app's model.
+     */
+    val pushReceipts: PushReceipts by lazy {
+        val client = ClientInfo(ClientPlatform.ANDROID, BuildConfig.VERSION_NAME)
+        PushReceipts(
+            store = secureStore,
+            registrarFor = { origin -> PushRegistrar(ServerConnection(origin, client, secureStore, NoopLogger).api, secureStore, ClientPlatform.ANDROID, null) },
+            allowEmulatorHost = BuildConfig.DEBUG,
+        )
+    }
 
     /** Built by the first activity; the lifecycle signals reach it once it exists. */
     val appModel: AppModel
@@ -63,7 +99,7 @@ class LiaisonApplication : Application() {
     }
 
     private fun buildEnvironment(): AppEnvironment {
-        val store = AndroidSecureStore(this)
+        val store = secureStore
         val cache = LiaisonCache(AndroidCacheDriverFactory(this).create())
         val client = ClientInfo(ClientPlatform.ANDROID, BuildConfig.VERSION_NAME)
         return AppEnvironment(
@@ -71,12 +107,20 @@ class LiaisonApplication : Application() {
             connectionFor = { origin -> ServerConnection(origin, client, store, NoopLogger, cache) },
             connectivity = AndroidConnectivity(this),
             cloudSignIn = UnavailableCloudSignIn,
-            cloudSignup = UnavailableCloudSignup,
+            cloudSignup = ControlCloudSignup(
+                engine = platformHttpEngine(),
+                site = BuildConfig.CLOUD_SITE,
+                integrity = integrityFor(BuildConfig.CLOUD_PROJECT_NUMBER) { PlayIntegrityTokens(this, it) },
+                humanCheck = CustomTabHumanCheck(BuildConfig.CLOUD_SITE),
+                installId = { installId(store) },
+            ),
+            signupMemory = SignupMemory.Stored(store),
             appLock = PrefsAppLockSettings(this),
             secureStore = store,
             cache = cache,
             cacheDispatcher = Dispatchers.IO,
-            allowEmulatorHost = BuildConfig.DEBUG || Build.FINGERPRINT.contains("generic"),
+            // Debug builds only: a release build never trusts a spoofable device string (P2A-14).
+            allowEmulatorHost = BuildConfig.DEBUG,
             locale = { Locale.getDefault().language },
             push = AppPush(
                 tokens = pushTokens,
@@ -84,6 +128,7 @@ class LiaisonApplication : Application() {
                 notificationsAllowed = { NotificationManagerCompat.from(this).areNotificationsEnabled() },
                 sdk = Build.VERSION.SDK_INT,
             ),
+            notices = AndroidPushNotices(this),
         )
     }
 }

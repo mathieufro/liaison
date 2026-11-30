@@ -154,7 +154,11 @@
     "resent": "We sent the email again.",
     "expiredTitle": "This signup has expired",
     "expiredBody": "Signups that are not activated within 14 days are removed. You can start again.",
-    "startAgain": "Start again"
+    "startAgain": "Start again",
+    "cancel": "Cancel the signup",
+    "activatedTitle": "Your workspace is ready",
+    "activatedBody": "Sign in with {{email}} to open it.",
+    "checkFailed": "The check did not finish. Try again."
   },
   "you": {
     "appLock": "App lock",

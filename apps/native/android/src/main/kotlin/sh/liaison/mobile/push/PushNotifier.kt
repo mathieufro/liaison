@@ -8,7 +8,6 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import sh.liaison.mobile.MainActivity
 import sh.liaison.mobile.R
 
 /**
@@ -16,8 +15,9 @@ import sh.liaison.mobile.R
  * never sees the text. Channels per kind group ([PushChannel]); a redacted push (no
  * title or body) says only what kind of thing happened; a [PushPayload.silent] one shows
  * without sound or heads-up; [PushPayload.groupKey] bundles under a summary and
- * [PushPayload.notificationTag] replaces. A tap opens [MainActivity] with the routing
- * extras, which the core router turns into a back stack (cold and warm start).
+ * [PushPayload.notificationTag] replaces. A tap opens [PushTapActivity] (not exported)
+ * with the routing extras; it hands them to [MainActivity], whose core router turns them
+ * into a back stack (cold and warm start).
  *
  * No inline reply: the payload grants no reply credential (the receipt credential
  * authorizes receipts only), so replying would need the app's session anyway.
@@ -71,6 +71,8 @@ class PushNotifier(private val context: Context) {
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(publicVersion(payload))
             .setContentIntent(tapIntent(payload))
+        // The badge sync withdraws it once the server says its item is read (AndroidPushNotices).
+        payload.settle?.let { builder.addExtras(android.os.Bundle().apply { putString(EXTRA_SETTLE, it) }) }
         if (!redacted && payload.body != null) builder.setStyle(NotificationCompat.BigTextStyle().bigText(payload.body))
         return builder.build()
     }
@@ -96,11 +98,11 @@ class PushNotifier(private val context: Context) {
             .setContentIntent(tapIntent(payload))
             .build()
 
-    /** Opens MainActivity (singleTask: onNewIntent when it runs) with the routing extras. */
+    /** Opens [PushTapActivity] (not exported) with the routing extras; it brings MainActivity forward. */
     fun tapIntent(payload: PushPayload): PendingIntent {
-        val intent = Intent(context, MainActivity::class.java)
+        val intent = Intent(context, PushTapActivity::class.java)
             .setAction(ACTION_OPEN_PUSH)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
         payload.routing.forEach { (key, value) -> intent.putExtra(key, value) }
         return PendingIntent.getActivity(
             context,
@@ -114,6 +116,12 @@ class PushNotifier(private val context: Context) {
         const val ACTION_OPEN_PUSH = "sh.liaison.mobile.OPEN_PUSH"
         const val NOTIFICATION_ID = 1
         const val SUMMARY_TAG_PREFIX = "summary|"
+
+        /** The notification extra holding the push's settle key. */
+        const val EXTRA_SETTLE = "sh.liaison.settle"
+
+        /** The server a posted notification's tag names ([PushPayload.notificationTag], summaries included). */
+        fun serverOfTag(tag: String?): String? = tag?.removePrefix(SUMMARY_TAG_PREFIX)?.substringBefore('|')?.takeIf { it.isNotEmpty() }
 
         fun channelName(channel: PushChannel): Int =
             when (channel) {

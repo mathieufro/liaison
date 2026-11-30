@@ -35,6 +35,8 @@ import sh.liaison.core.server.ServerOrigin
 import sh.liaison.core.server.ServerRegistry
 import sh.liaison.mobile.app.AppEnvironment
 import sh.liaison.mobile.app.AppPush
+import sh.liaison.mobile.app.PushNotices
+import sh.liaison.mobile.signin.SignupMemory
 import sh.liaison.mobile.app.AppLockSettings
 import sh.liaison.mobile.app.AppModel
 import sh.liaison.mobile.signin.CloudSignIn
@@ -126,13 +128,18 @@ class FakeTransport : WsTransport {
     @Volatile var connects = 0
     @Volatile var closes = 0
 
+    /** Every frame the app sent, in order. */
+    val sent: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
+
     override suspend fun connect(url: String): WsConnection {
         connects++
         val incoming = Channel<WsIncoming>(Channel.UNLIMITED)
         return object : WsConnection {
             override val incoming = incoming
 
-            override suspend fun send(text: String) = Unit
+            override suspend fun send(text: String) {
+                sent += text
+            }
 
             override suspend fun close(code: Int) {
                 closes++
@@ -152,7 +159,16 @@ class TestWorld(
     val store: InMemorySecureStore = InMemorySecureStore(),
     realtimeGraceMs: Long = 50,
     val push: AppPush = AppPush(),
+    val signupMemory: SignupMemory = SignupMemory.InMemory(),
+    /** The model's monotonic clock (ms); tests move it to age a lock prompt. */
+    val clock: java.util.concurrent.atomic.AtomicLong = java.util.concurrent.atomic.AtomicLong(1_000_000),
 ) {
+    /** The servers whose notifications the app cleared (sign-out, session end). */
+    val clearedNotices: MutableList<ServerOrigin> = java.util.Collections.synchronizedList(mutableListOf())
+
+    /** The settle keys of each server's notifications in the shade (the badge sync withdraws them). */
+    val shade: MutableMap<ServerOrigin, MutableList<String>> = java.util.concurrent.ConcurrentHashMap()
+
     private val thread = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
     val scope = CoroutineScope(SupervisorJob() + thread)
     val transport = FakeTransport()
@@ -171,9 +187,21 @@ class TestWorld(
         cacheDispatcher = Dispatchers.Unconfined,
         realtimeTransport = { transport },
         push = push,
+        notices = object : PushNotices {
+            override fun clear(server: ServerOrigin) {
+                clearedNotices += server
+            }
+
+            override fun settleKeys(server: ServerOrigin): List<String> = shade[server].orEmpty().toList()
+
+            override fun withdraw(server: ServerOrigin, settled: Set<String>) {
+                shade[server]?.removeAll(settled)
+            }
+        },
+        signupMemory = signupMemory,
     )
 
-    val app: AppModel by lazy { AppModel(env, scope, realtimeGraceMs) }
+    val app: AppModel by lazy { AppModel(env, scope, realtimeGraceMs, nowMs = { clock.get() }) }
 
     /** Runs [block] on the model's own thread (the app calls it on Main). */
     fun <T> onModel(block: () -> T): T = kotlinx.coroutines.runBlocking(thread) { block() }
@@ -192,4 +220,16 @@ fun eventually(timeoutMs: Long = 5_000, message: String = "condition", condition
         Thread.sleep(10)
     }
     throw AssertionError("timed out waiting for $message")
+}
+
+/** Self-hosted, password: what a first launch does to reach the tabs. */
+fun TestWorld.signInWithPassword() {
+    val flow = app.signIn.value!!
+    onModel { flow.useSelfHosted() }
+    onModel { flow.submitAddress("liaison.example.com") }
+    eventually(message = "server email step") { flow.state.value.step is sh.liaison.mobile.signin.SignInStep.ServerEmail }
+    onModel { flow.usePassword("ada@example.com") }
+    onModel { flow.submitPassword("ada@example.com", "correct horse") }
+    eventually(message = "signed in") { app.state.value.phase == sh.liaison.mobile.app.AppPhase.Signed(SERVER) }
+    eventually(message = "profile") { app.workspace.value?.profile?.value?.name == "Ada Lovelace" }
 }

@@ -65,7 +65,7 @@ object Routes {
     /** The tab a destination lives in. */
     fun tabOf(destination: Destination): AppTab =
         when (destination) {
-            Destination.Home, is Destination.Approval, Destination.ApprovalsList, is Destination.AttentionEntity, Destination.Help, is Destination.AppView -> AppTab.HOME
+            Destination.Home, is Destination.Approval, Destination.ApprovalsList, is Destination.AttentionEntity, Destination.Help, is Destination.AppView, is Destination.Join -> AppTab.HOME
             Destination.ThreadsList, is Destination.Thread -> AppTab.THREADS
             Destination.Work, Destination.SessionsList, is Destination.Session -> AppTab.WORK
             Destination.Search -> AppTab.SEARCH
@@ -87,6 +87,8 @@ object Routes {
             is Destination.AttentionEntity -> ElsewhereRoute("attention", AppTab.HOME, "${destination.app}/${destination.entityType}/${destination.entityId}")
             Destination.Help -> ElsewhereRoute("help", AppTab.HOME)
             is Destination.AppView -> ElsewhereRoute("app", AppTab.HOME, destination.path)
+            // Never pushed: AppModel opens the server's join page in the browser instead.
+            is Destination.Join -> ElsewhereRoute("join", AppTab.HOME)
         }
 
     /**

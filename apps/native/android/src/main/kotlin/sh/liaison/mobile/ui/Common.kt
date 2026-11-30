@@ -149,6 +149,7 @@ fun signInErrorText(error: SignInError): String =
         SignInError.CloudUnreachable -> stringResource(R.string.native_signIn_cloudUnreachable)
         SignInError.DidNotWork -> stringResource(R.string.kernel_auth_didNotWork)
         SignInError.Offline -> stringResource(R.string.kernel_cannotReachTheServer)
+        SignInError.CheckNotFinished -> stringResource(R.string.native_signup_checkFailed)
         is SignInError.TooManyAttempts -> {
             val retry = error.retryAfterSeconds?.takeIf { it > 0 }?.let { stringResource(R.string.kernel_retryDelay_seconds, it.toString()) }
                 ?: stringResource(R.string.kernel_retryDelay_moment)
@@ -198,6 +199,8 @@ object AppTags {
     const val SIGNUP_WAITING = "signup.waiting"
     const val SIGNUP_RESEND = "signup.resend"
     const val SIGNUP_AGAIN = "signup.startAgain"
+    const val SIGNUP_CANCEL = "signup.cancel"
+    const val SIGNUP_SIGN_IN = "signup.signIn"
 
     const val SERVER_CONFIRM = "server.confirm"
     const val SERVER_CONFIRM_CONNECT = "server.confirm.connect"

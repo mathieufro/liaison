@@ -178,6 +178,10 @@
     <string name="native_signIn_createWorkspace">Créer un espace de travail</string>
     <string name="native_signIn_invalidEmail">Saisissez une adresse e-mail valide.</string>
     <string name="native_signIn_notCloudHint">Ce n\'est pas une adresse Liaison Cloud. Connectez-vous uniquement si vous faites confiance à ce serveur.</string>
+    <string name="native_signup_activatedBody">Connectez-vous avec %1$s pour l\'ouvrir.</string>
+    <string name="native_signup_activatedTitle">Votre espace de travail est prêt</string>
+    <string name="native_signup_cancel">Annuler l\'inscription</string>
+    <string name="native_signup_checkFailed">La vérification n\'a pas abouti. Réessayez.</string>
     <string name="native_signup_company">Entreprise</string>
     <string name="native_signup_expiredBody">Les inscriptions non activées sous 14 jours sont supprimées. Vous pouvez recommencer.</string>
     <string name="native_signup_expiredTitle">Cette inscription a expiré</string>

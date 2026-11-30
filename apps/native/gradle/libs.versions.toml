@@ -45,6 +45,10 @@ sqldelight = "2.4.1"
 # no compileSdk above 36. The google-services plugin is not used (the json stays out of
 # the repo): android/build.gradle.kts reads it from LIAISON_GOOGLE_SERVICES_JSON.
 firebase-bom = "35.2.0"
+# Android "Create a workspace" (T2.8): Play Integrity's standard API, and the Custom Tab the
+# Turnstile fallback opens. browser 1.10.0 asks compileSdk 36 (checked 2026-11-29).
+play-integrity = "1.6.0"
+androidx-browser = "1.10.0"
 # Calls (:calls, android-calls/): media, the system call, test runners. Coroutines and
 # OkHttp come from the shell pins above.
 livekit-android = "2.31.0"
@@ -97,6 +101,8 @@ roborazzi-junit-rule = { module = "io.github.takahirom.roborazzi:roborazzi-junit
 
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebase-bom" }
 firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
+play-integrity = { module = "com.google.android.play:integrity", version.ref = "play-integrity" }
+androidx-browser = { module = "androidx.browser:browser", version.ref = "androidx-browser" }
 
 # Calls (:calls).
 livekit-android = { module = "io.livekit:livekit-android", version.ref = "livekit-android" }

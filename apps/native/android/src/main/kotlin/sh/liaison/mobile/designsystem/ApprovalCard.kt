@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -99,7 +98,7 @@ fun ApprovalCard(
         }
     }
     if (confirmingDeny) {
-        AlertDialog(
+        LiaisonAlertDialog(
             onDismissRequest = { confirmingDeny = false },
             title = { Text(stringResource(R.string.native_kit_denyConfirmTitle)) },
             text = { Text(stringResource(R.string.native_kit_denyConfirmMessage)) },

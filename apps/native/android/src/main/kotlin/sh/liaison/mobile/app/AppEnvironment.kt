@@ -12,6 +12,7 @@ import sh.liaison.core.server.ServerOrigin
 import sh.liaison.core.server.ServerRegistry
 import sh.liaison.mobile.signin.CloudSignIn
 import sh.liaison.mobile.signin.CloudSignup
+import sh.liaison.mobile.signin.SignupMemory
 import sh.liaison.mobile.push.PushPromptMemory
 import sh.liaison.mobile.push.PushTokenSource
 
@@ -27,6 +28,21 @@ class AppPush(
     /** The device's API level (the runtime permission exists from 33). */
     val sdk: Int = 33,
 )
+
+/**
+ * The notifications a server left on this device: cleared when its session ends here
+ * (P2A-9), and withdrawn once the server says their item is read or resolved (the
+ * foreground badge sync, S18 rule 5).
+ */
+fun interface PushNotices {
+    fun clear(server: ServerOrigin)
+
+    /** The settle keys (`message/<id>`, …) of [server]'s notifications in the shade. */
+    fun settleKeys(server: ServerOrigin): List<String> = emptyList()
+
+    /** Removes [server]'s notifications whose settle key is in [settled]. */
+    fun withdraw(server: ServerOrigin, settled: Set<String>) = Unit
+}
 
 /** Whether the app lock is on (a plain preference: it holds no secret). */
 interface AppLockSettings {
@@ -59,6 +75,10 @@ class AppEnvironment(
     /** The device's language, for the Cloud mails (`en`, `fr`). */
     val locale: () -> String = { "en" },
     val push: AppPush = AppPush(),
+    /** Clears a signed-out server's notifications and waiting tap. */
+    val notices: PushNotices = PushNotices {},
+    /** The signup this device started and has not finished (survives a restart). */
+    val signupMemory: SignupMemory = SignupMemory.InMemory(),
     /** Tests only: the realtime socket; null is the server's own WebSocket. */
     val realtimeTransport: ((ServerConnection) -> WsTransport)? = null,
 )

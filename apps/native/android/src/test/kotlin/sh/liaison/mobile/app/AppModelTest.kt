@@ -17,6 +17,7 @@ import sh.liaison.core.server.ServerOrigin
 import sh.liaison.mobile.SERVER
 import sh.liaison.mobile.TestWorld
 import sh.liaison.mobile.eventually
+import sh.liaison.mobile.signInWithPassword
 import sh.liaison.mobile.shell.AppTab
 import sh.liaison.mobile.shell.Routes
 import sh.liaison.mobile.shell.ThreadRoute
@@ -31,18 +32,6 @@ class AppModelTest {
 
     @After
     fun tearDown() = worlds.forEach { it.close() }
-
-    /** Self-hosted, password: what a first launch does to reach the tabs. */
-    private fun TestWorld.signInWithPassword() {
-        val flow = app.signIn.value!!
-        onModel { flow.useSelfHosted() }
-        onModel { flow.submitAddress("liaison.example.com") }
-        eventually(message = "server email step") { flow.state.value.step is SignInStep.ServerEmail }
-        onModel { flow.usePassword("ada@example.com") }
-        onModel { flow.submitPassword("ada@example.com", "correct horse") }
-        eventually(message = "signed in") { app.state.value.phase == AppPhase.Signed(SERVER) }
-        eventually(message = "profile") { app.workspace.value?.profile?.value?.name == "Ada Lovelace" }
-    }
 
     @Test
     fun withNoSavedServerTheAppOpensOnTheCloudEmailScreen() {
@@ -191,6 +180,31 @@ class AppModelTest {
     }
 
     @Test
+    fun anInviteLinkAsksForItsWorkspaceThenOpensItsJoinPageAndItsSignIn() {
+        val w = world()
+        val token = "invite_" + "0".repeat(36)
+        val routed = w.onModel { w.app.handleLink("https://acme.liaison.sh/register?token=$token") }
+        assertTrue(routed)
+        assertNotNull("a link naming a server always asks first", w.app.state.value.confirm)
+        assertNull(w.app.webPage.value)
+        w.onModel { w.app.confirmSwitch() }
+        assertEquals("the workspace's own join page", "https://acme.liaison.sh/register?token=$token", w.app.webPage.value)
+        val acme = ServerOrigin.parse("https://acme.liaison.sh")!!
+        assertEquals("then the sign-in on that workspace", SignInStep.ServerEmail(acme), w.app.signIn.value!!.state.value.step)
+        assertNull("not a tab destination", w.app.navigation.value)
+        w.onModel { w.app.consumeWebPage() }
+        assertNull(w.app.webPage.value)
+    }
+
+    @Test
+    fun aRefusedWorkspaceLinkIsReportedSoTheActivityHandsItToTheBrowser() {
+        val w = world()
+        assertFalse(w.onModel { w.app.handleLink("https://acme.liaison.sh/login") })
+        assertFalse(w.onModel { w.app.handleLink("https://acme.liaison.sh/pay/x") })
+        assertNull(w.app.state.value.confirm)
+    }
+
+    @Test
     fun cancellingTheConfirmLeavesTheAppWhereItWas() {
         val w = world()
         w.signInWithPassword()
@@ -221,5 +235,89 @@ class AppModelTest {
         w.signInWithPassword()
         w.onModel { w.app.handlePush(mapOf("deepLink" to "liaison://thread/t1", "server" to "https://stranger.example.net")) }
         assertNull(w.app.navigation.value)
+    }
+
+    @Test
+    fun anOfflineSignOutForgetsTheServerAndItsNoticesBeforeAnyNetworkStep() {
+        val w = world()
+        w.signInWithPassword()
+        assertTrue(w.app.holdsSession(SERVER.origin))
+        w.server.unreachable = true
+        w.onModel { w.app.signOut() }
+        eventually(message = "onboarding") { w.app.state.value.phase == AppPhase.Onboarding }
+        assertEquals(listOf(SERVER), w.clearedNotices.toList())
+        assertFalse("a push for it is not shown any more", w.app.holdsSession(SERVER.origin))
+        assertNull(w.app.navigation.value)
+    }
+
+    @Test
+    fun aSessionTheServerEndsAlsoClearsItsNotices() {
+        val w = world()
+        w.signInWithPassword()
+        runBlocking { w.app.connection(SERVER).auth.signOutLocally(SignOutReason.SESSION_ENDED) }
+        eventually(message = "notices cleared") { w.clearedNotices.contains(SERVER) }
+    }
+
+    @Test
+    fun theLockLocksAsTheAppLeavesButNotForItsOwnPrompt() {
+        val w = world { TestWorld(appLock = sh.liaison.mobile.FakeAppLock(initial = true)) }
+        w.onModel { w.app.unlocked() }
+        w.onModel { w.app.onForeground() }
+        w.onModel { w.app.onBackground() }
+        assertTrue("locked before the recents card is drawn", w.app.state.value.locked)
+        w.onModel { w.app.onForeground() }
+        w.onModel { w.app.unlocked() }
+        // The device-credential screen of the prompt stops the activity (Android 9-10).
+        w.onModel { w.app.authenticationStarted() }
+        w.onModel { w.app.onBackground() }
+        w.onModel { w.app.onForeground() }
+        w.onModel { w.app.authenticationEnded() }
+        assertFalse(w.app.state.value.locked)
+    }
+
+    @Test
+    fun leavingDuringALockPromptStillClosesTheSocketAndSaysAway() {
+        val w = world { TestWorld(appLock = sh.liaison.mobile.FakeAppLock(initial = true)) }
+        w.onModel { w.app.unlocked() }
+        w.onModel { w.app.onForeground() }
+        w.signInWithPassword()
+        eventually(message = "connected") { w.app.realtimeSession?.status?.value == RealtimeStatus.CONNECTED }
+        // Home pressed while the prompt is up: ON_STOP comes before the prompt's error callback.
+        w.onModel { w.app.authenticationStarted() }
+        val before = w.transport.sent.size
+        w.onModel { w.app.onBackground() }
+        eventually(message = "away sent") { w.transport.sent.drop(before).any { "\"focused\":false" in it } }
+        eventually(message = "closed after the grace") { w.app.realtimeSession?.status?.value == RealtimeStatus.DISCONNECTED }
+        w.onModel { w.app.authenticationEnded() }
+        // The trip away was recorded: the return locks.
+        w.onModel { w.app.onForeground() }
+        assertTrue("the return from a real trip away locks", w.app.state.value.locked)
+    }
+
+    @Test
+    fun aLostPromptCallbackDoesNotKeepTheAppUnlocked() {
+        val w = world { TestWorld(appLock = sh.liaison.mobile.FakeAppLock(initial = true)) }
+        w.onModel { w.app.unlocked() }
+        w.onModel { w.app.onForeground() }
+        // A prompt opened and its answer never came back (activity recreated meanwhile).
+        w.onModel { w.app.authenticationStarted() }
+        w.clock.addAndGet(AppModel.AUTH_PROMPT_MAX_MS + 1)
+        w.onModel { w.app.onBackground() }
+        assertTrue("a stale prompt does not hold the lock off as the app leaves", w.app.state.value.locked)
+        w.onModel { w.app.unlocked() }
+        w.onModel { w.app.authenticationStarted() }
+        w.onModel { w.app.onBackground() }
+        w.clock.addAndGet(AppModel.AUTH_PROMPT_MAX_MS + 1)
+        w.onModel { w.app.onForeground() }
+        assertTrue("a return after the prompt went stale locks", w.app.state.value.locked)
+    }
+
+    @Test
+    fun aDeviceWithoutAScreenLockTurnsTheLockOff() {
+        val lock = sh.liaison.mobile.FakeAppLock(initial = true)
+        val w = world { TestWorld(appLock = lock) }
+        w.onModel { w.app.lockUnusable() }
+        assertFalse(w.app.state.value.locked)
+        assertFalse(lock.enabled.value)
     }
 }

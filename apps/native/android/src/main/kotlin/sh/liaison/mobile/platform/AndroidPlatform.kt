@@ -2,6 +2,8 @@
 package sh.liaison.mobile.platform
 
 import android.Manifest
+import android.app.Activity
+import android.view.WindowManager
 import androidx.activity.result.contract.ActivityResultContracts
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -27,6 +29,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import sh.liaison.core.realtime.Connectivity
 import sh.liaison.mobile.AppPlatform
 import sh.liaison.mobile.R
+import sh.liaison.mobile.UnlockResult
 import sh.liaison.mobile.app.AppLockSettings
 import sh.liaison.mobile.shell.YouSectionRoute
 
@@ -37,6 +40,38 @@ import sh.liaison.mobile.shell.YouSectionRoute
  */
 fun appLockAuthenticators(sdk: Int = Build.VERSION.SDK_INT): Int =
     if (sdk >= Build.VERSION_CODES.R) BIOMETRIC_STRONG or DEVICE_CREDENTIAL else BIOMETRIC_WEAK or DEVICE_CREDENTIAL
+
+/**
+ * What the lock does when [canAuthenticate] (BiometricManager) is not a success: null
+ * means ask. Only a device that can never be asked (no screen lock enrolled, no hardware,
+ * an unsupported combination) lets the user in, and the lock then goes off; a passing
+ * state (the sensor busy, a security update pending) keeps the lock (P2A-11).
+ */
+fun unlockDecision(canAuthenticate: Int): UnlockResult? =
+    when (canAuthenticate) {
+        BiometricManager.BIOMETRIC_SUCCESS -> null
+        BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED,
+        BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE,
+        BiometricManager.BIOMETRIC_ERROR_UNSUPPORTED,
+        -> UnlockResult.NO_SCREEN_LOCK
+        else -> UnlockResult.FAILED
+    }
+
+/**
+ * Keeps the app's content out of the recents card while the lock is on (P2A-11): Android
+ * 13+ turns the recents screenshot off; below 13 the window is FLAG_SECURE (which also
+ * blocks screenshots, the only way to hide the card there).
+ */
+fun applyLockPrivacy(activity: Activity, lockOn: Boolean) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        activity.setRecentsScreenshotEnabled(!lockOn)
+        activity.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    } else if (lockOn) {
+        activity.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    } else {
+        activity.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    }
+}
 
 /** The device side of the app: BiometricPrompt, settings pages, the Play Store page. */
 class AndroidAppPlatform(private val activity: FragmentActivity, override val appVersion: String) : AppPlatform {
@@ -51,19 +86,18 @@ class AndroidAppPlatform(private val activity: FragmentActivity, override val ap
     override fun appLockAvailable(): Boolean =
         BiometricManager.from(activity).canAuthenticate(appLockAuthenticators()) == BiometricManager.BIOMETRIC_SUCCESS
 
-    override fun authenticate(onResult: (Boolean) -> Unit) {
-        if (!appLockAvailable()) {
-            // The screen lock was removed since the lock was turned on: nothing can be asked.
-            onResult(true)
+    override fun authenticate(onResult: (UnlockResult) -> Unit) {
+        unlockDecision(BiometricManager.from(activity).canAuthenticate(appLockAuthenticators()))?.let {
+            onResult(it)
             return
         }
         val prompt = BiometricPrompt(
             activity,
             ContextCompat.getMainExecutor(activity),
             object : BiometricPrompt.AuthenticationCallback() {
-                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = onResult(true)
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = onResult(UnlockResult.PASSED)
 
-                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) = onResult(false)
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) = onResult(UnlockResult.FAILED)
             },
         )
         val info = BiometricPrompt.PromptInfo.Builder()
@@ -93,6 +127,10 @@ class AndroidAppPlatform(private val activity: FragmentActivity, override val ap
             else -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", activity.packageName, null))
         }
         launch(intent)
+    }
+
+    override fun openWebPage(url: String) {
+        BrowserPages.open(activity, url)
     }
 
     override fun openStore() {

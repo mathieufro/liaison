@@ -16,7 +16,12 @@ import kotlinx.coroutines.launch
 import sh.liaison.core.api.ApiError
 import sh.liaison.core.auth.AuthState
 import sh.liaison.core.auth.SignOutReason
+import sh.liaison.core.contract.SyncBadgeRequest
+import sh.liaison.core.contract.WsClientFrameHelloNotificationPermission
+import sh.liaison.core.contract.WsClientFrameHelloViewing
+import sh.liaison.core.realtime.RealtimePresence
 import sh.liaison.core.realtime.RealtimeSession
+import sh.liaison.core.routing.Destination
 import sh.liaison.core.routing.RouteResult
 import sh.liaison.core.routing.Router
 import sh.liaison.core.routing.RouterContext
@@ -24,6 +29,7 @@ import sh.liaison.core.server.ServerConnection
 import sh.liaison.core.server.ServerOrigin
 import sh.liaison.mobile.push.PushCoordinator
 import sh.liaison.mobile.push.PushPermissionGate
+import sh.liaison.mobile.push.PushReceipts
 import sh.liaison.mobile.signin.SignInFlow
 import sh.liaison.mobile.signin.SignInHost
 import sh.liaison.mobile.signin.SignInStep
@@ -69,6 +75,8 @@ class AppModel(
     scopeOverride: CoroutineScope? = null,
     /** How long the socket stays open in the background (tests shorten it). */
     private val realtimeGraceMs: Long = REALTIME_GRACE_MS,
+    /** A monotonic clock in ms (tests move it to age a lock prompt). */
+    private val nowMs: () -> Long = { System.nanoTime() / 1_000_000 },
 ) : ViewModel(), SignInHost {
     private val scope: CoroutineScope = scopeOverride ?: viewModelScope
     private val connections = mutableMapOf<ServerOrigin, ServerConnection>()
@@ -85,6 +93,11 @@ class AppModel(
     val workspace: StateFlow<WorkspaceModel?> = _workspace.asStateFlow()
     val signIn: StateFlow<SignInFlow?> = _signIn.asStateFlow()
 
+    private val _webPage = MutableStateFlow<String?>(null)
+
+    /** A page of a server to open in the browser (an invitation's join page), then [consumeWebPage]. */
+    val webPage: StateFlow<String?> = _webPage.asStateFlow()
+
     /** A link or push to open in the tabs; the shell builds its back stack, then [consumeNavigation]. */
     val navigation: StateFlow<RouteResult.Open?> = _navigation.asStateFlow()
 
@@ -98,6 +111,12 @@ class AppModel(
         notificationsAllowed = env.push.notificationsAllowed,
     )
 
+    /** Receipts a push could not post when it came (P2A-1): sent again on each foreground. */
+    val receipts = PushReceipts(env.secureStore, { push.registrar(it) }, env.allowEmulatorHost)
+
+    /** The process is in front (ON_START until ON_STOP). */
+    val inForeground: Boolean get() = foreground
+
     /** When the notification permission prompt is due (after the first sign-in, at a calm moment). */
     val pushPermission = PushPermissionGate(env.push.promptMemory, env.push.sdk) { env.push.notificationsAllowed() }
 
@@ -107,6 +126,17 @@ class AppModel(
     private var realtime: RealtimeSession? = null
     @Volatile private var foreground = false
     private var wasInBackground = false
+
+    /**
+     * When a lock prompt opened (null when none is up): the system credential screen it may
+     * open is not "leaving the app". A prompt whose answer never came (the activity was
+     * recreated under it) stops counting after [AUTH_PROMPT_MAX_MS], so it cannot hold the
+     * lock off for good (P2F-4).
+     */
+    @Volatile private var authenticatingSince: Long? = null
+
+    private val authenticating: Boolean
+        get() = authenticatingSince?.let { nowMs() - it < AUTH_PROMPT_MAX_MS } ?: false
     private var backgroundJob: Job? = null
 
     init {
@@ -166,6 +196,7 @@ class AppModel(
             host = this,
             cloud = env.cloudSignIn,
             signup = env.cloudSignup,
+            signupMemory = env.signupMemory,
             locale = env.locale,
             allowEmulatorHost = env.allowEmulatorHost,
             initial = initial,
@@ -232,6 +263,7 @@ class AppModel(
     fun screenShows(id: String?) {
         val server = _workspace.value?.server
         onScreen = if (id != null && server != null) server to id else null
+        realtime?.client?.sendPresence()
     }
 
     /** Whether a push about [ids] on [server] is about what the user is looking at now. */
@@ -260,6 +292,7 @@ class AppModel(
         val ws = _workspace.value
         if (ws?.server == server) ws.forget()
         env.registry.remove(server)
+        forgetNotices(server)
         // The server dropped the push rows with the session; this ends the local record.
         scope.launch { push.afterSignOut(server) }
         if (_workspace.value?.server == server) leaveServer()
@@ -283,11 +316,30 @@ class AppModel(
             stopRealtime()
             // With the push row's id the server drops it together with the session.
             ws.connection.signIn.logout(push.deviceId(ws.server))
+            // Off this device before any network step can stall (offline sign-out, P2A-9):
+            // from here a push for this server is dropped unseen and its notices are gone.
+            env.registry.remove(ws.server)
+            forgetNotices(ws.server)
             push.afterSignOut(ws.server)
             ws.forget()
-            env.registry.remove(ws.server)
             leaveServer()
         }
+    }
+
+    /** The signed-out [server]'s notifications, its waiting tap, what was on screen. */
+    private fun forgetNotices(server: ServerOrigin) {
+        env.notices.clear(server)
+        if (onScreen?.first == server) onScreen = null
+        if (_navigation.value?.server.let { it == null || it == server }) _navigation.value = null
+    }
+
+    /**
+     * Whether this device still holds a session for the push's [server] (any thread: the
+     * registry is a state flow). A push for a server signed out here is never shown.
+     */
+    fun holdsSession(server: String): Boolean {
+        val origin = ServerOrigin.parse(server, env.allowEmulatorHost) ?: return false
+        return env.registry.contains(origin)
     }
 
     /** "This server needs an update": back to the sign-in to pick another server. */
@@ -317,7 +369,7 @@ class AppModel(
         foreground = true
         backgroundJob?.cancel()
         backgroundJob = null
-        if (wasInBackground && _state.value.appLockEnabled) _state.update { it.copy(locked = true) }
+        if (wasInBackground && _state.value.appLockEnabled && !authenticating) _state.update { it.copy(locked = true) }
         wasInBackground = false
         val session = realtime
         if (session != null) {
@@ -328,17 +380,51 @@ class AppModel(
         }
         // Re-asserted on each foreground (a dropped row comes back; a switch turned on in
         // Settings starts the registration). Not before anybody signed in.
-        if (_workspace.value != null) push.registerAll()
+        if (_workspace.value != null) {
+            push.registerAll()
+            scope.launch {
+                receipts.flush()
+                settleNotices()
+            }
+        }
+        realtime?.client?.sendPresence()
+        // A signup waiting for its activation may have been paid on the web meanwhile.
+        _signIn.value?.onResume()
     }
 
     /** The process went to the background (ON_STOP): the socket closes after a grace period. */
     fun onBackground() {
         foreground = false
+        // Recorded even under a lock prompt (P2F-4): Home pressed while it is up is a real
+        // trip away, and the return decides with the prompt answered (or gone stale).
         wasInBackground = true
+        // Locked as the app leaves (P2A-11): the recents card and the return show the lock.
+        // Not under the prompt's own credential screen, which stops the activity too.
+        if (_state.value.appLockEnabled && !authenticating) _state.update { it.copy(locked = true) }
+        // Away at once (P2A-12): the server pushes what arrives during the grace period.
+        realtime?.client?.sendPresence()
         backgroundJob?.cancel()
         backgroundJob = scope.launch {
             delay(realtimeGraceMs)
             realtime?.disconnect()
+        }
+    }
+
+    /**
+     * The foreground badge sync (S18 rule 5): asks each signed-in server which of its
+     * notifications in the shade are now read or resolved, and withdraws those. Android
+     * draws the launcher badge from the notifications themselves, so the count is not kept.
+     */
+    private suspend fun settleNotices() {
+        for (server in signedInServers()) {
+            val keys = env.notices.settleKeys(server).take(SETTLE_KEYS_MAX)
+            if (keys.isEmpty()) continue
+            try {
+                val answer = connection(server).api.syncBadge(SyncBadgeRequest(settle = keys))
+                env.notices.withdraw(server, answer.settled.toSet())
+            } catch (_: ApiError) {
+                // Offline or refused: the next foreground asks again.
+            }
         }
     }
 
@@ -347,13 +433,24 @@ class AppModel(
         val conn = ws.connection
         val session = try {
             val transport = env.realtimeTransport?.invoke(conn) ?: conn.api.webSocketTransport()
-            conn.openRealtime(env.connectivity, scope, transport = transport)
+            conn.openRealtime(env.connectivity, scope, presence = presence(conn.origin), transport = transport)
         } catch (_: ApiError) {
             return
         }
         realtime = session
         session.connect()
     }
+
+    /** What the socket tells the server about this device: in front or not, the thread read. */
+    private fun presence(server: ServerOrigin) = RealtimePresence(
+        viewing = {
+            val screen = onScreen?.takeIf { it.first == server && foreground }
+            WsClientFrameHelloViewing(focused = foreground, threadIds = listOfNotNull(screen?.second))
+        },
+        notificationPermission = {
+            if (env.push.notificationsAllowed()) WsClientFrameHelloNotificationPermission.GRANTED else WsClientFrameHelloNotificationPermission.DENIED
+        },
+    )
 
     private fun stopRealtime() {
         backgroundJob?.cancel()
@@ -369,6 +466,21 @@ class AppModel(
     /** The user passed the biometric or device-credential prompt. */
     fun unlocked() = _state.update { it.copy(locked = false) }
 
+    /** A lock prompt opened ([authenticationEnded] when it answered). */
+    fun authenticationStarted() {
+        authenticatingSince = nowMs()
+    }
+
+    fun authenticationEnded() {
+        authenticatingSince = null
+    }
+
+    /** The device has no screen lock any more: nothing can be asked, so the lock goes off. */
+    fun lockUnusable() {
+        env.appLock.setEnabled(false)
+        unlocked()
+    }
+
     /** Turned on only after a successful prompt (the screen asks first), off at once. */
     fun setAppLock(enabled: Boolean) = env.appLock.setEnabled(enabled)
 
@@ -380,8 +492,12 @@ class AppModel(
         return RouterContext(current, signedIn, env.allowEmulatorHost)
     }
 
-    /** A link the system handed the app (`liaison://…`, a Cloud host). */
-    fun handleLink(link: String) = handle(Router.route(link, routerContext()))
+    /** A link the system handed the app (`liaison://…`, a Cloud host); false when it is not one the app routes. */
+    fun handleLink(link: String): Boolean {
+        val result = Router.route(link, routerContext())
+        handle(result)
+        return result != RouteResult.Ignored
+    }
 
     /** A notification tap (the FCM data map). */
     fun handlePush(payload: Map<String, String>) = handle(Router.routePush(payload, routerContext()))
@@ -395,6 +511,11 @@ class AppModel(
     }
 
     private fun open(result: RouteResult.Open) {
+        val invite = result.destination
+        if (invite is Destination.Join) {
+            result.server?.let { join(it, invite) }
+            return
+        }
         val target = result.server
         if (target != null && result.switchesServer && _workspace.value?.server != target) {
             env.registry.setCurrent(target)
@@ -408,11 +529,34 @@ class AppModel(
         _navigation.value = null
     }
 
+    /**
+     * An invitation (S13a): the server's own join page, in the browser (the app has no
+     * account-creation screen for an existing workspace); its link names that workspace.
+     */
+    private fun join(server: ServerOrigin, invite: Destination.Join) {
+        _webPage.value = "${server.origin}/register?token=${invite.token}"
+    }
+
+    /** The shell opened [webPage]. */
+    fun consumeWebPage() {
+        _webPage.value = null
+    }
+
     /** The confirm screen's Connect: a known server becomes current, else its sign-in opens. */
     fun confirmSwitch() {
         val confirm = _state.value.confirm ?: return
         _state.update { it.copy(confirm = null) }
         val target = confirm.target
+        val invite = confirm.then?.destination as? Destination.Join
+        if (invite != null) {
+            join(target, invite)
+            // Accepted on the web, the new member then signs in here, on that server.
+            if (!(env.registry.contains(target) && connection(target).auth.isSignedIn)) {
+                enterOnboarding()
+                _signIn.value?.startAt(target)
+            }
+            return
+        }
         if (confirm.known || (env.registry.contains(target) && connection(target).auth.isSignedIn)) {
             env.registry.setCurrent(target)
             enterWorkspace(target)
@@ -439,6 +583,12 @@ class AppModel(
     companion object {
         /** How long the socket stays open after the app left the foreground. */
         const val REALTIME_GRACE_MS: Long = 30_000
+
+        /** How long an unanswered lock prompt still counts as up (a device credential takes a while). */
+        const val AUTH_PROMPT_MAX_MS: Long = 120_000
+
+        /** The most settle keys one badge sync carries (the server takes up to 200). */
+        const val SETTLE_KEYS_MAX = 100
 
         /** How long Home stays on screen before the notification prompt may come. */
         const val PUSH_PROMPT_CALM_MS: Long = 1_500
