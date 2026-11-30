@@ -126,10 +126,10 @@ test("S2 two tabs ring; answer on one cancels the other; caller hang-up; one dec
   await leaveCall(caller.page)
   // a 1:1 ends for both when one side leaves: the callee is back to idle
   // (no panel, no mini bar) without touching anything
-  const calleeLeave = callee.page
-    .getByTestId("call-leave")
-    .or(callee.page.getByTestId("call-mini-bar-leave"))
-  await expect(calleeLeave).toBeHidden({ timeout: 10_000 })
+  // the panel and the mini bar can both be up on the callee (answered away
+  // from the thread): each must go
+  await expect(callee.page.getByTestId("call-leave")).toBeHidden({ timeout: 10_000 })
+  await expect(callee.page.getByTestId("call-mini-bar-leave")).toBeHidden({ timeout: 10_000 })
   await expect(callee.page.getByTestId("call-panel")).toBeHidden({ timeout: 5_000 })
   notes.oneToOneEndedForCalleeMs = Date.now() - leftAt
   await sleep(1500)
