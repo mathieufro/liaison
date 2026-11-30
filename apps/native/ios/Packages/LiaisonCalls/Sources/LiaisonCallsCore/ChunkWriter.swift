@@ -61,6 +61,15 @@ public final class ChunkWriter: @unchecked Sendable {
     private var tail: [Int16] = []
     /// Wall clock (ms) at the end of the last buffer written.
     private var lastEndMs: Int64 = 0
+    /// Each chunk's file finishes on its own (`finishWriting` is asynchronous), so a
+    /// short chunk can finish before a longer one started earlier. Finished chunks wait
+    /// here (nil: nothing to hand over) until every chunk before them is handed over,
+    /// so `onChunk` always sees indexes in order.
+    private var settled: [Int: Chunk?] = [:]
+    private var nextToHandOver = 1
+    /// Chunks whose file is still being finished, and the `stop` callbacks waiting for them.
+    private var finishing = 0
+    private var stopWaiters: [@Sendable () -> Void] = []
 
     public init(prefix: String, chunkSeconds: Double = 30, overlapSeconds: Double = 1,
                 directory: URL? = nil) {
@@ -85,12 +94,13 @@ public final class ChunkWriter: @unchecked Sendable {
     /// Waits for every buffer appended so far to be written (tests).
     public func flush() { queue.sync {} }
 
-    /// Finishes the current chunk (if any) and stops. `done` runs after the last
-    /// chunk was handed to `onChunk`.
+    /// Finishes the current chunk (if any) and stops. `done` runs after every chunk,
+    /// the current one and any still being finished, was handed to `onChunk`.
     public func stop(done: @escaping @Sendable () -> Void) {
         queue.async {
             self.stopped = true
-            self.finishChunk { done() }
+            self.finishChunk {}
+            if self.finishing == 0 { done() } else { self.stopWaiters.append(done) }
         }
     }
 
@@ -198,6 +208,7 @@ public final class ChunkWriter: @unchecked Sendable {
 
     private func finishChunk(_ done: @escaping @Sendable () -> Void) {
         guard let url = fileURL else { done(); return }
+        let index = seq
         let frames = framesInChunk
         let chunk = Chunk(url: url, index: seq, startMs: chunkStartMs,
                           durationMs: Int(Double(frames) / target.sampleRate * 1000), frames: frames,
@@ -209,23 +220,41 @@ public final class ChunkWriter: @unchecked Sendable {
             input.markAsFinished()
             writer.endSession(atSourceTime: CMTime(value: frames, timescale: Int32(target.sampleRate)))
             nonisolated(unsafe) let writer = writer // read on this queue only, after it finished
+            finishing += 1
             writer.finishWriting { [weak self] in
                 guard let self else { return }
                 self.queue.async {
                     if writer.status == .completed {
-                        self.deliver(chunk)
+                        self.settle(index, chunk)
                     } else {
                         self.onEvent?("writer_finish_failed", ["error": writer.error?.localizedDescription ?? "?", "seq": chunk.index])
+                        self.settle(index, nil)
                     }
                     done()
+                    self.finishing -= 1
+                    if self.finishing == 0 {
+                        let waiters = self.stopWaiters
+                        self.stopWaiters = []
+                        for w in waiters { w() }
+                    }
                 }
             }
         } else if fallback != nil {
             fallback = nil // closes the file
-            deliver(chunk)
+            settle(index, chunk)
             done()
         } else {
+            settle(index, nil) // neither writer opened: nothing to hand over, keep the order moving
             done()
+        }
+    }
+
+    /// Records a finished chunk and hands over every chunk now next in order.
+    private func settle(_ index: Int, _ chunk: Chunk?) {
+        settled[index] = .some(chunk)
+        while let next = settled.removeValue(forKey: nextToHandOver) {
+            if let next { deliver(next) }
+            nextToHandOver += 1
         }
     }
 

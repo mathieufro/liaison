@@ -86,6 +86,22 @@ final class ChunkWriterTests: XCTestCase {
         XCTAssertEqual(try AVAudioFile(forReading: chunks[0].url).fileFormat.sampleRate, 48_000)
     }
 
+    /// Each chunk's file finishes writing on its own, so a short last chunk can finish
+    /// before a longer one before it. `stop` must still hand every chunk over, in order,
+    /// before it reports done: a call's last minutes are uploaded from that hand-over.
+    func testStopHandsOverEveryChunkInOrder() throws {
+        for round in 0..<5 {
+            let w = ChunkWriter(prefix: "order\(round)", chunkSeconds: 0.25, overlapSeconds: 0, directory: dir)
+            let chunks = collect(w) {
+                // 2.1 s at 16 kHz: eight full 0.25 s chunks and a short ninth one.
+                for i in 0..<210 { w.append(tone(frames: 160, sampleRate: 16_000, offset: i * 160), wallMs: Int64(i * 10)) }
+                w.flush()
+            }
+            XCTAssertEqual(chunks.map(\.index), Array(1...chunks.count), "round \(round): delivered in order")
+            XCTAssertEqual(chunks.count, 9, "round \(round): every chunk handed over before stop's done")
+        }
+    }
+
     func testSilenceIsDroppedAndTakesNoFile() {
         let w = ChunkWriter(prefix: "mute", chunkSeconds: 2, overlapSeconds: 0, directory: dir)
         let events = Collected<String>()
