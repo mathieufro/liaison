@@ -2473,6 +2473,25 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "The section title and description from the manifest (localized by titleKey/descriptionKey) with the \"Just you\" badge",
+          "The connections block: one row per account with whose it is (\"connected by {name}\"), its health (\"Connected\", \"Needs reconnect\", \"Not connected\"), Reconnect and Connect / Add account opening the provider's sign-in in the system browser, a credential form inline for a credentials connection, Disconnect behind a confirm saying what is deleted, \"No account connected yet.\" when empty (Google Calendar: personal or org-wide, status active / syncing / reauthorization required / error)",
+          "\"Calendars to sync\": one switch per calendar of each connected account, rolled back with \"Google refused this change: {message}\" when Google refuses; Retry for a failed import (\"Import restarted. Check back in a minute.\")",
+          "Disconnect says \"The calendars and events imported from this account are deleted from Liaison...\"",
+          "Each field's state beside its label: \"Saved\", \"Waiting for approval\" (a gated change), or \"Not saved\" with the server's message and Retry"
+        ],
+        "mustNever": [
+          "OAuth sign-in in an embedded web view (system browser only, D15)",
+          "\"Connect org-wide account\" offered without the calendar admin scope",
+          "A control guessed for a block or field type the build cannot draw (it shows \"This setting needs a newer version of Liaison. Update Liaison to change it.\")",
+          "App install, remove or marketplace controls inside the section"
+        ],
+        "findings": [
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -2485,6 +2504,21 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "The section title and description from the manifest (localized by titleKey/descriptionKey) with the \"Just you\" badge",
+          "\"Read my away days from my calendar\" switch with its full help (what marks the user away and where approvals go meanwhile); off by default",
+          "Each field's state beside its label: \"Saved\", \"Waiting for approval\" (a gated change), or \"Not saved\" with the server's message and Retry"
+        ],
+        "mustNever": [
+          "A control guessed for a block or field type the build cannot draw (it shows \"This setting needs a newer version of Liaison. Update Liaison to change it.\")",
+          "App install, remove or marketplace controls inside the section"
+        ],
+        "findings": [
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -2509,6 +2543,28 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "The section title and description from the manifest (localized by titleKey/descriptionKey) with the \"Just you\" badge",
+          "One row per mailbox: address, chips, encryption mode, health and sync lines (\"Last synced\", \"Not synced yet\", \"Syncing…\", \"The last sync did not finish. Liaison tries again on its own.\", \"Next try at {time}.\") and what is kept in step with the server",
+          "Per row: Sync Now / Retry, Re-authorize (system browser), Set up, Mailbox security, Make private / Make transparent behind the emailed-code step-up, Reset the mailbox, Disconnect behind a confirm saying what is deleted",
+          "\"Connect Gmail\" (system browser) and \"Connect IMAP/SMTP\" (email, IMAP host and port, SMTP host, port and security, username, password in a secure field); the lines for Gmail turned off or Google credentials not set up",
+          "\"Organization-owned accounts\" only with mail:accounts:admin: Connect shared Gmail / IMAP, Manage access, edit, disconnect",
+          "Each field's state beside its label: \"Saved\", \"Waiting for approval\" (a gated change), or \"Not saved\" with the server's message and Retry"
+        ],
+        "mustNever": [
+          "OAuth sign-in in an embedded web view (system browser only, D15)",
+          "A stored secret, password or token shown back",
+          "Shared-account controls without mail:accounts:admin",
+          "The web's legacy line naming a missing connection id; a legacy row that cannot be disconnected says why in words",
+          "A control guessed for a block or field type the build cannot draw (it shows \"This setting needs a newer version of Liaison. Update Liaison to change it.\")",
+          "App install, remove or marketplace controls inside the section"
+        ],
+        "findings": [
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -2521,6 +2577,26 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "The section title and description from the manifest (localized by titleKey/descriptionKey) with the \"Organization\" badge",
+          "Read on the phone: \"Google credentials\" with the source line (\"Configured for this workspace\", \"Using deployment default\", \"Setup required\"), \"Current client ID:\" and the count of accounts still on a previous client",
+          "Changing it goes to the server's own settings page through \"Open in browser\" (judged not worth a phone form: an org admin pastes a client secret from the Google console once, at a desk); Remove behind a confirm stays native",
+          "Each field's state beside its label: \"Saved\", \"Waiting for approval\" (a gated change), or \"Not saved\" with the server's message and Retry"
+        ],
+        "mustNever": [
+          "The section, or any of its controls, shown to a person without its adminScope",
+          "A stored secret, password or token shown back (the client secret is write-only)",
+          "Shown to anyone without kernel:org:admin",
+          "A control guessed for a block or field type the build cannot draw (it shows \"This setting needs a newer version of Liaison. Update Liaison to change it.\")",
+          "App install, remove or marketplace controls inside the section"
+        ],
+        "findings": [
+          "Native keeps this section read-only with the fallback link (settings fallback part, S30 shape) unless the owner wants the full form",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -2533,6 +2609,22 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "The section title and description from the manifest (localized by titleKey/descriptionKey) with the \"Organization\" badge",
+          "\"Gmail mailboxes\" switch with \"Personal and shared Gmail mailboxes, through the Google client below.\", read and written through its tool",
+          "Each field's state beside its label: \"Saved\", \"Waiting for approval\" (a gated change), or \"Not saved\" with the server's message and Retry"
+        ],
+        "mustNever": [
+          "The section, or any of its controls, shown to a person without its adminScope",
+          "A control guessed for a block or field type the build cannot draw (it shows \"This setting needs a newer version of Liaison. Update Liaison to change it.\")",
+          "App install, remove or marketplace controls inside the section"
+        ],
+        "findings": [
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -2545,6 +2637,23 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "The section title and description from the manifest (localized by titleKey/descriptionKey) with the \"Organization\" badge",
+          "The connections block: one row per account with whose it is (\"connected by {name}\"), its health (\"Connected\", \"Needs reconnect\", \"Not connected\"), Reconnect and Connect / Add account opening the provider's sign-in in the system browser, a credential form inline for a credentials connection, Disconnect behind a confirm saying what is deleted, \"No account connected yet.\" when empty (CI source: the webhook address to paste with Copy, the signing secret in a write-only field)",
+          "Each field's state beside its label: \"Saved\", \"Waiting for approval\" (a gated change), or \"Not saved\" with the server's message and Retry"
+        ],
+        "mustNever": [
+          "The section, or any of its controls, shown to a person without its adminScope",
+          "A stored secret, password or token shown back",
+          "A control guessed for a block or field type the build cannot draw (it shows \"This setting needs a newer version of Liaison. Update Liaison to change it.\")",
+          "App install, remove or marketplace controls inside the section"
+        ],
+        "findings": [
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -2557,6 +2666,23 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "The section title and description from the manifest (localized by titleKey/descriptionKey) with the \"Organization\" badge",
+          "Label groups and their values: the tree block (two levels at most): collapse, a row menu (Rename, Add inside, Move up / Move down, Move to…, Archive behind a confirm) as the phone path, drag to reorder and re-parent on tablets, add at each allowed level; edits staged behind ONE Save / Discard bar (\"{count} unsaved changes\"), leaving with staged edits asks \"Discard changes?\"; a 409 says someone else saved first and reloads",
+          "A value cannot move to another group (Move to… lists only its own group)",
+          "Each field's state beside its label: \"Saved\", \"Waiting for approval\" (a gated change), or \"Not saved\" with the server's message and Retry"
+        ],
+        "mustNever": [
+          "The section, or any of its controls, shown to a person without its adminScope",
+          "A control guessed for a block or field type the build cannot draw (it shows \"This setting needs a newer version of Liaison. Update Liaison to change it.\")",
+          "App install, remove or marketplace controls inside the section"
+        ],
+        "findings": [
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -2569,6 +2695,24 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "The section title and description from the manifest (localized by titleKey/descriptionKey) with the \"Organization\" badge",
+          "Only with the time and budgets feature on",
+          "\"Hours in a day\" (1 to 24), \"Read a shared calendar\" (None by default, options from its tool) with its help",
+          "\"Company days off\": From, To, Label, Read from (\"The shared calendar\" or by hand); Add (From and To dates required, Label, Every year), Remove; staged behind one Save / Discard bar",
+          "Each field's state beside its label: \"Saved\", \"Waiting for approval\" (a gated change), or \"Not saved\" with the server's message and Retry"
+        ],
+        "mustNever": [
+          "The section, or any of its controls, shown to a person without its adminScope",
+          "A control guessed for a block or field type the build cannot draw (it shows \"This setting needs a newer version of Liaison. Update Liaison to change it.\")",
+          "App install, remove or marketplace controls inside the section"
+        ],
+        "findings": [
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -2581,6 +2725,26 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "The section title and description from the manifest (localized by titleKey/descriptionKey) with the \"Organization\" badge",
+          "The keys in columns Label, Key (its prefix only), Allowed origins, Last used (relative time)",
+          "Add (Label required; Allowed origins, \"One https origin per line. Empty: any origin.\"); after Save the new key is revealed once (\"Copy it now: you won't see it again.\") with Copy; a create waiting for approval says so instead",
+          "Revoke confirmed in place; edits staged behind one Save / Discard bar",
+          "Each field's state beside its label: \"Saved\", \"Waiting for approval\" (a gated change), or \"Not saved\" with the server's message and Retry"
+        ],
+        "mustNever": [
+          "The section, or any of its controls, shown to a person without its adminScope",
+          "The full key shown again after the reveal, kept on the device, or visible in the app switcher snapshot",
+          "The copied key left on the clipboard without expiry (local-only, expiring pasteboard item)",
+          "A control guessed for a block or field type the build cannot draw (it shows \"This setting needs a newer version of Liaison. Update Liaison to change it.\")",
+          "App install, remove or marketplace controls inside the section"
+        ],
+        "findings": [
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -2593,6 +2757,22 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "The section title and description from the manifest (localized by titleKey/descriptionKey) with the \"Organization\" badge",
+          "The tree block (two levels at most): collapse, a row menu (Rename, Add inside, Move up / Move down, Move to…, Archive behind a confirm) as the phone path, drag to reorder and re-parent on tablets, add at each allowed level; edits staged behind ONE Save / Discard bar (\"{count} unsaved changes\"), leaving with staged edits asks \"Discard changes?\"; a 409 says someone else saved first and reloads",
+          "Each field's state beside its label: \"Saved\", \"Waiting for approval\" (a gated change), or \"Not saved\" with the server's message and Retry"
+        ],
+        "mustNever": [
+          "The section, or any of its controls, shown to a person without its adminScope",
+          "A control guessed for a block or field type the build cannot draw (it shows \"This setting needs a newer version of Liaison. Update Liaison to change it.\")",
+          "App install, remove or marketplace controls inside the section"
+        ],
+        "findings": [
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -2605,6 +2785,25 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "The section title and description from the manifest (localized by titleKey/descriptionKey) with the \"Organization\" badge",
+          "\"Segment ids by\": Nothing (ticket-123), Audience, Team, Category, Inbox, with the hint on how prefixes work",
+          "One code field per value (1 to 8 letters or digits, all different: \"Codes are 1 to 8 letters or digits, each one different.\"), audience values localized",
+          "\"Preview:\" with an example id; \"No values for this field yet.\"; Save (\"Saving…\", \"Saved\", \"Waiting for approval\")",
+          "Each field's state beside its label: \"Saved\", \"Waiting for approval\" (a gated change), or \"Not saved\" with the server's message and Retry"
+        ],
+        "mustNever": [
+          "The section, or any of its controls, shown to a person without its adminScope",
+          "A control guessed for a block or field type the build cannot draw (it shows \"This setting needs a newer version of Liaison. Update Liaison to change it.\")",
+          "App install, remove or marketplace controls inside the section"
+        ],
+        "findings": [
+          "The web shows the audience values B2B / B2C as hardcoded labels (TicketsIdSegments.tsx)",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -2617,6 +2816,31 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "The section title and description from the manifest (localized by titleKey/descriptionKey) with the \"Organization\" badge",
+          "The connections block: one row per account with whose it is (\"connected by {name}\"), its health (\"Connected\", \"Needs reconnect\", \"Not connected\"), Reconnect and Connect / Add account opening the provider's sign-in in the system browser, a credential form inline for a credentials connection, Disconnect behind a confirm saying what is deleted, \"No account connected yet.\" when empty (Gmail and IMAP)",
+          "Each inbox row: name, kind (\"API\" / \"Mailbox\"), health (\"Needs reconnection\" / \"Re-authorization required\" with its hint) and Re-authorize or Reconnect; an IMAP reconnect opens the credential form",
+          "\"Configure\" as a pushed screen: name, team, sensitivity, from display name, reply-to address, API reply-via / reply-from, signature, acknowledgement email with its texts, default for new tickets, monitoring inbox, notify on new ticket, No SLA, close-when-silent (nudge after N days, close after N days, nudge text)",
+          "\"Create API inbox\" (name required, reply-via, reply-from, team, sensitivity); an API inbox's ingest URL with Copy, and \"Generate API key\" revealed once (\"This is the only time this key will be shown.\", \"Copy key\", \"I copied it\")",
+          "Disconnect behind \"Disconnect {name}?\" with what stops and that stored credentials are deleted; \"You are not allowed to change this inbox's settings...\" on 403; \"This change waits for a second approver...\" when gated",
+          "\"Connect an email account from the Mail Setup page to add a tickets inbox.\" when there is none",
+          "Each field's state beside its label: \"Saved\", \"Waiting for approval\" (a gated change), or \"Not saved\" with the server's message and Retry"
+        ],
+        "mustNever": [
+          "The section, or any of its controls, shown to a person without its adminScope",
+          "OAuth sign-in in an embedded web view (system browser only, D15)",
+          "A generated API key shown again after the reveal, or visible in the app switcher snapshot",
+          "A stored secret, password or token shown back",
+          "A control guessed for a block or field type the build cannot draw (it shows \"This setting needs a newer version of Liaison. Update Liaison to change it.\")",
+          "App install, remove or marketplace controls inside the section"
+        ],
+        "findings": [
+          "The web IMAP Reconnect only shows a toast (TicketsInboxRouting.tsx); native opens the credential form",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -2629,6 +2853,25 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "The section title and description from the manifest (localized by titleKey/descriptionKey) with the \"Organization\" badge",
+          "First-response targets as durations: Urgent, High, Normal, Low",
+          "Time zone (select), Business hours as a weekly schedule (ranges per day), Holidays as dates (\"Days the response clock does not run.\")",
+          "Email header name, Email footer, Accent color (\"A hex color such as #2563eb.\", validated)",
+          "\"Approve ticket replies from Home\" with its help (read and written through its tool)",
+          "Each field's state beside its label: \"Saved\", \"Waiting for approval\" (a gated change), or \"Not saved\" with the server's message and Retry"
+        ],
+        "mustNever": [
+          "The section, or any of its controls, shown to a person without its adminScope",
+          "A control guessed for a block or field type the build cannot draw (it shows \"This setting needs a newer version of Liaison. Update Liaison to change it.\")",
+          "App install, remove or marketplace controls inside the section"
+        ],
+        "findings": [
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -2641,6 +2884,21 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "The section title and description from the manifest (localized by titleKey/descriptionKey) with the \"Just you\" badge",
+          "\"Signature\" as a multi-line field saved when editing ends, added under the replies the user sends from a ticket",
+          "Each field's state beside its label: \"Saved\", \"Waiting for approval\" (a gated change), or \"Not saved\" with the server's message and Retry"
+        ],
+        "mustNever": [
+          "A control guessed for a block or field type the build cannot draw (it shows \"This setting needs a newer version of Liaison. Update Liaison to change it.\")",
+          "App install, remove or marketplace controls inside the section"
+        ],
+        "findings": [
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -2653,6 +2911,32 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "The event: title, date and time range (or \"All day\"), \"Times are in your zone ({yours}). This event's zone: {zone}.\" when they differ, calendar, recurrence, location, description, \"Join with Google Meet\" or the Liaison call link, attendees with Accepted / Declined / Maybe / Awaiting reply and \"Organizer\"",
+          "RSVP \"Going?\" Yes / Maybe / No for a guest; on a recurring event it asks \"Answer for\" This event / All events",
+          "\"Edit event\" as a pushed screen: Add title, All day, Start, End, calendar, recurrence (Does not repeat, Daily, Weekly, Monthly, Yearly; Every N; Ends Never / On / After times), \"Add a Google Meet video call\", \"Add a Liaison call\", Location, Description, attendees from contacts search or emails, \"Send invitations: Google emails the guests\"; validation \"Title is required\", \"End must be after start\"",
+          "New event uses the same screen in create mode, from + or a tapped slot",
+          "\"Find a time\": \"Looking for free times…\", the \"Free times\", \"No time in the next week when everyone is free during working hours.\", the consent line with \"Allow\", and who Google does not show as busy",
+          "Delete behind \"Delete this event?\" with \"Email the guests that it is cancelled\"; on a recurring event the scope choice; then \"Event deleted\" with Undo",
+          "Saving a recurring event asks \"Save the recurring event\" with the three scopes; \"This event repeats by a rule this editor cannot show: it is kept as it is.\" for a rule it cannot edit",
+          "\"Google refused this change: {message}\" on refusal; \"This event is not in the loaded calendar any more...\" when it is gone; a push or link to an event opens it with the calendar underneath"
+        ],
+        "mustNever": [
+          "The guest list editable by anyone but the organizer (\"Only the organizer can change the guest list of this event.\")",
+          "A recurring event saved, moved or deleted without the scope choice",
+          "A recurrence rule the editor cannot show rewritten on save",
+          "Times shown in UTC or in the server's zone",
+          "A modal popup for creating or editing (pushed screens or full-height sheets only)",
+          "A write made offline queued silently (it is refused with a message; the cached read stays)",
+          "A raw id (UUID, GID, connection id) shown as text"
+        ],
+        "findings": [
+          "A double tap on Save creates two events (client idempotency key on create)",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -2665,6 +2949,28 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "On a phone this tab is the web's phone AgendaView: a day strip across the top (tap a day to jump to it), then one header per day that holds something and one row per occurrence with its time (or \"All day\"), title (\"Untitled event\" when empty) and its calendar's colour dot, in start order; a month with nothing reads \"Nothing scheduled.\"",
+          "A header with the month and year, Today, previous and next month, and New event (+) opening the event screen in create mode",
+          "On iPad and Android tablets: the month grid with \"+{count} more\" and the Month / Week / Day switcher",
+          "Occurrences from the same recurrence expansion as the web; all-day events on the local day; times in the device's zone, correct across DST",
+          "The calendar's own states: \"Connect a Google account to see your calendar here.\" with \"Connect Google Calendar\"; \"Your calendar accounts could not be loaded: {message}\"; a failed import per account with Retry or reconnect; \"Importing your calendars from Google. This can take a minute.\"; \"No calendar is selected for sync. Choose your calendars in settings.\" with \"Open calendar settings\"; \"Could not load the events. What you see may be out of date.\" with Retry",
+          "Tapping an occurrence opens the event as a pushed screen, back returns to the same day; the cached month renders offline"
+        ],
+        "mustNever": [
+          "A seven-column month grid squeezed onto a phone (cells with colour smears and no titles)",
+          "Empty days listed as agenda rows",
+          "An all-day event shifted to another day by UTC",
+          "A failed load shown as the empty state (\"Nothing scheduled.\")",
+          "A raw id (UUID, GID, connection id) shown as text"
+        ],
+        "findings": [
+          "An event created, moved or deleted elsewhere is missing until a manual refresh",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -2677,6 +2983,26 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "On a phone the week tab opens the same agenda as the month tab, focused on that week (the web's phone tier has no time grid)",
+          "On iPad and Android tablets: the week / day time grid with all-day lane, now line, a second time zone when set, tap on an empty slot to create, drag to move and resize (\"Event moved\" / \"Event changed\"), and \"The event could not be moved: {message}\" on refusal",
+          "Moving a recurring event asks \"Move the recurring event\": This event, This and following events, All events",
+          "The calendar's own states: \"Connect a Google account to see your calendar here.\" with \"Connect Google Calendar\"; \"Your calendar accounts could not be loaded: {message}\"; a failed import per account with Retry or reconnect; \"Importing your calendars from Google. This can take a minute.\"; \"No calendar is selected for sync. Choose your calendars in settings.\" with \"Open calendar settings\"; \"Could not load the events. What you see may be out of date.\" with Retry"
+        ],
+        "mustNever": [
+          "Drag to move on a phone (editing goes through the event screen)",
+          "A recurring event moved without asking which occurrences",
+          "An event the user cannot edit (not the organizer of a guest list, a read-only calendar) offered as draggable",
+          "A failed load shown as the empty state"
+        ],
+        "findings": [
+          "A dragged event jumps back with no message when Google refuses the move",
+          "Grid times wrong on the DST change days",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -2689,6 +3015,27 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "On a phone three sections under \"Company sections\": Overview, Timeline, Discussion; opening from a mention or discussion link lands on Discussion",
+          "Overview: account manager (a gated change reads \"Sent for approval. The account manager changes once it is approved.\"), visibility (\"Visible to the whole team\" / \"Only you see this company\" / \"Shared with some people\"), People (Main contact, \"Show all {count}\", \"Add person\", \"Relationship ended\", \"{name} now works at {company}.\"), Deals (\"No open deal.\", \"Open the board\"), and the agent prompts (\"Ask the agent to find people here\", \"Link past mail from this domain\")",
+          "A duplicate suggestion \"Looks like the same company as {name}\" with why (same web domain, name typed two ways), \"Merge into {name}\" and \"Keep them separate\"; a merge reads \"{source} merges into {target} in a few seconds.\" with Undo",
+          "Timeline with the activity of the company's people; Discussion as the P3 thread (\"Ask the agent about {name}, or @ a person\")",
+          "The client portal admin panel with kernel:portal:admin: People with portal access, \"Invite someone\", status, \"End access\" with its explanation; Access log only with kernel:portal:logs; shares only with kernel:portal:share",
+          "More: Share, Merge with..., Delete (confirm); \"No access\" / \"This company is not shared with you, or it no longer exists.\""
+        ],
+        "mustNever": [
+          "The customer portal itself (D15: excluded); only its member-side admin panel",
+          "Portal admin, log or share controls without their scopes",
+          "A merge without the undo window",
+          "An agent-authored row attributed to the human: a personal agent reads \"{User}'s agent\" (localized), a role agent its own name, a routine \"Routine: {name}\"",
+          "A raw id (UUID, GID, connection id) shown as text"
+        ],
+        "findings": [
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -2701,6 +3048,23 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "\"Companies\" with \"{count} companies, latest activity first\", search \"Search companies...\", and \"New company\" (name, \"Website domain\") for people who may write companies",
+          "Each row: name, people (\"1 person\" / \"{count} people\"), deal, and \"Possible duplicate\" when flagged",
+          "\"No companies yet\" with \"A company groups the people you work with there.\" and \"Your contacts already name {count} companies. Ask the agent to create them.\"; \"No company matches “{query}”.\"",
+          "\"Could not load companies.\" with Retry; paging to the end; shown only when the companies feature is on"
+        ],
+        "mustNever": [
+          "\"New company\" offered without kernel:companies:write",
+          "A failed load shown as the empty state",
+          "A raw id (UUID, GID, connection id) shown as text"
+        ],
+        "findings": [
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -2713,6 +3077,28 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "Avatar and name with \"Added {when}\" / \"edited {when}\"; Identity fields Name, Email, Phone, Company, each tap-to-edit (\"Add a name\", \"Add a phone\", \"Add a company\")",
+          "Addresses: verified line \"Verified {date} by {who} from {source}\", Not verified / Stale, Edit, Verify (checked against, file, note, \"Mark verified\"), Mark stale, Archive; \"You can see these addresses but not change them.\" without edit rights",
+          "The commercial basis line: \"Sales follow-ups allowed: {basis}.\", \"No recorded basis. Commercial follow-ups skip this person.\", \"Opted out of commercial mail.\", or \"Opt-out status could not be read. Commercial follow-ups wait for it.\"",
+          "Follow-ups; the Activity timeline (Today, Earlier this month, filter, \"Show older activity\", \"{source} did not answer, so its activity is missing here. The rest is up to date.\"), and \"Only what involves {name}. Everything at the company is on {company}.\"",
+          "The Discussion as the P3 thread (\"Write about {name}, or @ an agent\"), agent messages named \"{User}'s agent\" or the role agent's name",
+          "More actions: Add to group, Share (\"Share {name}\"), Merge with... (pushed: pick the duplicate, compare fields, \"{target} will absorb {source}.\", \"Confirm Merge\"), trusted sender (Trust this sender / Trust every address at {domain} / Remove trust), Delete contact behind \"Delete this contact permanently?\"",
+          "\"Contact not found\" when gone; realtime contact events update the page"
+        ],
+        "mustNever": [
+          "A merge done without the field comparison and the confirm",
+          "Edit controls on addresses the user may only read",
+          "An agent-authored row attributed to the human: a personal agent reads \"{User}'s agent\" (localized), a role agent its own name, a routine \"Routine: {name}\"",
+          "A raw id (UUID, GID, connection id) shown as text",
+          "A modal popup for creating or editing (pushed screens or full-height sheets only)"
+        ],
+        "findings": [
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -2725,6 +3111,28 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "\"Contacts\" with \"{shown} of {total}\", search \"Search people…\" and the escape \"Search all senders…\" / \"Search all senders instead\"",
+          "The filter: People, Hide notification senders, All, Include automated senders; a group filter \"Group: {name}\" with clear",
+          "Each row: avatar, name, email, company, and \"Detected as a notification or no-reply sender\" when so; swipe actions Email and Call built only from the contact's own fields (mailto / tel)",
+          "Select mode with \"{count} selected\", \"Add to group\" (groups, \"New group\") and \"Clear selection\"",
+          "A Companies entry when the companies feature is on and the user may read companies",
+          "Paging to the end, pull to refresh, realtime contact events; cached rows offline",
+          "\"No contacts yet.\" with \"Contacts appear automatically as you exchange mail or are mentioned by the agent.\", \"No people in your workspace yet.\", \"No contacts match “{query}”.\"; a load failure with Retry"
+        ],
+        "mustNever": [
+          "Email or Call offered for a field the contact does not have",
+          "The device's address book read or written",
+          "A failed load shown as the empty state",
+          "A raw id (UUID, GID, connection id) shown as text"
+        ],
+        "findings": [
+          "The list jumps or loses the scroll position when a realtime update arrives",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -2809,6 +3217,27 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "\"New Email\" as a pushed screen or full-height sheet: From (only with more than one account), To, a Cc/Bcc expander, Subject, the body, attachments (camera, photos, files) as chips with their errors",
+          "A draft created on the first keystroke and saved as it changes; reopening the draft restores it; Discard behind a trivial confirm",
+          "The recipient check (compose-check, debounced, stale answers dropped): for commercial mail the footer note \"These lines are added when it is sent, in their language. They cannot be removed.\", the basis (Consent, Existing customer, Generic company address, Professional interest), the refusal \"No recorded basis for writing to {name} commercially\" with \"Record a basis\", the opted-out line, and \"Could not check whether this mail is commercial. It is checked again when you send.\"",
+          "Send disabled without a To recipient, while sending, or while files upload (\"Queued\"); send errors in localized words; the screen stays open with the text on failure and closes on success",
+          "Reply, Reply all and Forward prefill recipients, subject and the quoted message",
+          "A gated send shows the pending approval, never \"sent\""
+        ],
+        "mustNever": [
+          "An attachment the user removed sent anyway, or a retried send sending twice",
+          "Typed text lost when the app goes to the background, the send fails or the network drops",
+          "The commercial footer hidden or removable",
+          "A write made offline queued silently (it is refused with a message; the cached read stays)"
+        ],
+        "findings": [
+          "The web Discard deletes the draft with no confirm; native asks (trivial confirm)",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -2821,6 +3250,35 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "A nav bar with back to \"Mail\", the subject (\"(No subject)\"), status pill, labels, Claim / assignee on organization mailboxes, \"Conversation actions\" (Archive, Convert to ticket, Discuss, Add note, labels) and the thread map on long threads",
+          "Each message: avatar, sender (opening the contact when linked), outbound attribution \"{name} replied via {address}\" or \"Sent\" or \"to customer\", a localized date, To and Cc, the body, attachments with preview, share, print and download",
+          "The HTML body in a non-scripted web view with quoted text collapsed; remote images hidden until \"Load images\" or \"Always for this sender\", then fetched only through /api/mail/image-proxy; inline images through /api/files/:id/inline",
+          "A pinned reply bar \"Reply…\" with Reply / Reply all / Forward, \"Send\" / \"Sending…\", \"Queued\" while files upload; after an unknown send outcome the next Send asks and sends with confirmResend",
+          "A gated send shows its pending approval card; \"Discuss\" opens a thread with the user's personal agent",
+          "When any message is locked, the body is replaced by \"Unlock your mail\" with Unlock",
+          "\"You cannot open this conversation. It belongs to a mailbox you do not have access to...\" for 403/404 (no retry), else \"This conversation could not be loaded.\" with Retry",
+          "Opening marks it read; new messages arrive in place in realtime"
+        ],
+        "mustNever": [
+          "Scripts run in the body, or remote content fetched directly (tracking pixels) instead of through the image proxy",
+          "The bearer token sent to any origin but the server's own",
+          "A sealed message's plaintext shown or kept after lock, sign-out or a server switch",
+          "An attachment download error swallowed silently",
+          "A retried send posting twice",
+          "An agent's reply shown as the human's, or the bare fallback \"Agent\": a personal agent reads \"{User}'s agent\", a role agent its own name",
+          "A modal popup for creating or editing (pushed screens or full-height sheets only)",
+          "A raw id (UUID, GID, connection id) shown as text"
+        ],
+        "findings": [
+          "The web swallows attachment download errors (MailConversation.tsx, \"swallowed: user can retry\"); native shows them",
+          "The web falls back to \"Agent\" for an outbound message with no name; native names the agent",
+          "The web formats dates with toLocaleString; native uses the locale's date and time styles",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -2833,6 +3291,35 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "The current folder as the title with the account line (\"{count} accounts\" or the single address); a folder navigator with Inbox, Assigned to me, Personal, Starred, Sent, Drafts, Trash per account; the Gmail category switch on Gmail views only",
+          "Search \"Search conversations...\" over the loaded rows plus the server search, \"Searching conversations...\" while it runs, \"No matching conversations\" when nothing matches",
+          "Each row: unread dot, sender (else \"Unknown sender\"), subject (else \"(No subject)\"), snippet and relative time; a sealed row reads \"Locked\" with a lock icon and nothing of its content; drafts read their subject or \"Draft\" and \"(No recipients)\" when empty",
+          "Claim / Release and the assignee on rows of organization mailboxes, outside \"Assigned to me\"",
+          "Swipe and long-press actions: Archive, Read / Unread, Star, Claim / Release, Convert to ticket",
+          "\"Write an email\" opens compose as a pushed screen or full-height sheet; a draft opens compose with its contents",
+          "Cursor paging followed to the end as the list scrolls, pull to refresh, the cached list offline; realtime conversation, message and account events update rows in place",
+          "The locked mailbox panel \"Unlock your mail\" above the readable rows; the sync progress line \"Importing {email}...\"; the search index line when search is partial",
+          "\"No conversations\" / \"No drafts\" when empty; with no account \"Connect an email account to get started\" and \"Connect an Account\" opening the mail accounts settings",
+          "A list load failure says so with Retry"
+        ],
+        "mustNever": [
+          "A sealed (encrypted) row's subject or snippet shown while the mailbox is locked",
+          "A failed load shown as the empty state (\"No conversations\")",
+          "Claim or assignment controls on a personal mailbox",
+          "A draft an agent wrote shown as the user's own: it reads \"{User}'s agent\" (localized)",
+          "A raw id (UUID, GID, connection id) shown as text",
+          "A purchase, plan, credit top-up or add-on install surface"
+        ],
+        "findings": [
+          "The web mail list has no load-failure string (store errors are not shown); native shows one",
+          "The web labels no agent-written draft; the native label depends on the draft's author field (T4.0b contract)",
+          "The list jumps or loses the scroll position when a realtime update arrives",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -2845,6 +3332,24 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "\"Automations\" with the project name and the explainer \"An automation runs steps by itself when a task of this project changes...\"",
+          "One row per automation: its name, an on/off switch (\"On\"), \"Last run {when}: {status}\" or \"Has not run yet\"; tapping opens the routine on its owner agent's page (P5), read only until then",
+          "\"New automation\": pick a template, then Name, Description, the missing-status note, \"Create the automation\"; creation follows routine approval rules and shows a pending approval when gated",
+          "\"No automation yet.\"; \"The automations could not be loaded.\" with Retry"
+        ],
+        "mustNever": [
+          "A switch that stays on after the server refused (it reverts with a message)",
+          "The routine id or template key shown",
+          "An automation's owner shown as the human when an agent owns it",
+          "A failed load shown as the empty state"
+        ],
+        "findings": [
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -2857,6 +3362,25 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "Read and move only (phone variant): \"This week\" / \"Next week\", \"{planned} planned, of {available} available.\", one row per person \"{planned} of {available}\" that expands to the tasks making up the planned time",
+          "Per task \"Who can take this?\" listing people with enough free planned time (\"Nobody has that much free planned time that week.\"), each with \"Move to {name}\"",
+          "A move is immediate: \"{task} is now with {name}.\" and who was told, with Undo",
+          "\"Assigned to people who have left:\", the footnote on where planned time comes from, \"Days off reduce what fits.\"",
+          "\"No planned time on assigned work yet\" with its explanation; \"Could not load capacity...\" with Retry; \"Could not move {task}. Nothing was moved.\"",
+          "Shown only with time and budgets on and projects:capacity:read"
+        ],
+        "mustNever": [
+          "Drag and drop, percentages, a sort control or colour by load",
+          "A move without Undo, or a move offered to someone whose scopes refuse it",
+          "A failed load shown as the empty state"
+        ],
+        "findings": [
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -2869,6 +3393,26 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "\"Projects.\" with the counts ACTIVE, TASKS and ARCHIVED (when any), and \"New project\" (pushed: \"Project name\" required, description, columns, icon, colour, the \"Time and budgets\" switch)",
+          "\"ACTIVE PROJECTS\" as cards: icon in the project colour, name, \"{count} tasks · updated {date}\", the attention count, the owner; newest edit first; paging followed to the end",
+          "Involvement and release filters turning the directory into the cross-project task list: \"Showing {n} of {m}\", each row with key, title, involvement, \"Planned {time}\", due date and status; \"No tasks match the current filters.\" with \"Clear filters\"",
+          "Entries for Archived projects and, with time and budgets on and projects:capacity:read, Capacity",
+          "\"No active projects yet.\" when empty; a load failure with Retry"
+        ],
+        "mustNever": [
+          "A failed load shown as the empty state (the web swallows directory and cross-project errors)",
+          "The English fallback \"Project owner\" in a localized UI",
+          "A raw id (UUID, GID, connection id) shown as text",
+          "A purchase, plan, credit top-up or add-on install surface"
+        ],
+        "findings": [
+          "The web cross-project list and involvement fetch fail silently (fewer rows, no message); native says so",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -2881,6 +3425,33 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "The project header: name, key, description; for a pipeline the deal line (\"{count} open deals, {amount}. Quiet deals come first in each column.\")",
+          "A List / Board switch. On a phone the board is horizontal status lanes: one full-width lane per status with its label and count, swiped sideways, cards stacked in the lane; on tablets the columns side by side",
+          "Cards: key, title, \"Release {release}\", labels, the checklist counter when the project shows it, due date; the list view a tree with subtasks, blocked dot, key, title, due date and the status pill",
+          "Moving a task on a phone through the card's or row's status menu (\"Move to…\" a status), not by drag; on tablets drag between columns too; \"Could not move the task.\" on refusal",
+          "\"Project actions\": Statuses, Fields, Automations, Filter by release, Filter by label, Trash (\"Put back\"), Copy link, Edit project (pushed form), Archive project behind \"Archive this project?\" or Restore project",
+          "\"New task\" (or \"New deal\" on a pipeline) when not archived; \"This project is archived. Restore it to add tasks or change its statuses.\" with Restore",
+          "The pipeline deal board: amount (or \"Needs deal access\" / \"No amount\"), owner, \"Next: {step}\", quiet time (\"Active today\", \"Quiet for {count} days\"), Won / Lost on {date}; a move reads \"{key} moved to {stage}.\" with Undo, a move to lost asks \"Why was it lost? (optional)\"",
+          "\"This project can't be opened\" with Retry; \"Could not read the deals of this pipeline.\" with Retry; realtime task, status, checklist and label events update lanes in place"
+        ],
+        "mustNever": [
+          "Drag as the only way to move a task on a phone",
+          "A failed move left silent (the web list view drops it)",
+          "A deal amount shown to a reader without deal access",
+          "Colour or alarm styling for quiet deals (the order says it)",
+          "Edits offered on an archived project",
+          "A raw id (UUID, GID, connection id) shown as text",
+          "A modal popup for creating or editing (pushed screens or full-height sheets only)"
+        ],
+        "findings": [
+          "The web list view swallows a failed drag move (empty catch in ProjectWorkspace.tsx); native shows the refusal",
+          "The list jumps or loses the scroll position when a realtime update arrives",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -2893,6 +3464,23 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "\"Planned vs done\": the card the server returns (reconcile_get with its card) drawn by the shared native tool card renderer of P3, its actions running on the user's own scopes and approvals",
+          "\"This card cannot be opened: it no longer exists, or its project is not open to you.\"",
+          "Opened from a link outside any conversation, with back to where it came from"
+        ],
+        "mustNever": [
+          "A card action that skips its approval",
+          "A layout invented here instead of the shared tool card",
+          "A raw id (UUID, GID, connection id) shown as text"
+        ],
+        "findings": [
+          "The web shows the not-found text for any failure, including a network error; native says when the server did not answer, with Retry",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -2905,6 +3493,29 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "Breadcrumb back to the project (and Projects); the key with Copy (\"Copied {key}\"), the title, \"Created by {name} · {date}\"",
+          "Meta: status, assignee (\"Unassigned\", Assign to me, Unassign), due date (\"Add due date\"), priority (Low, Normal, High, Urgent), release (\"Add release\"), the timebox when time is on and the user may write tasks, labels, Blocked / Not blocked",
+          "The deal panel on a pipeline task (deals on; writes only with projects:deals:write); status history (\"Created in {status}\", \"{from} → {to}\", actor an agent by its name, \"a routine\", \"Liaison\")",
+          "Fields (\"Not set\", typed validation), the description in Markdown with edit, linked documents and attachments (preview, share), subtasks",
+          "The checklist: \"{n}/{m} complete\", \"{count} failing\", add item, states Not done / Success / Fail / N/A per validation level, Fail asks for a note posted to the task discussion, \"Set by {name}, {when}\" or \"Set by an agent for {name}, {when}\", Remove behind a confirm",
+          "The discussion below the content on a phone, as the P3 thread (\"Add a comment…\")",
+          "Copy link; Delete task behind \"Delete this task?\" (\"...and its subtasks?\"), then \"Task deleted\" (it goes to Trash)",
+          "\"Task not found\"; realtime task, checklist and comment events update the page; a push or link opens the task with its project underneath"
+        ],
+        "mustNever": [
+          "An agent-authored row attributed to the human: a personal agent reads \"{User}'s agent\" (localized), a role agent its own name, a routine \"Routine: {name}\"",
+          "Edits offered on a task of an archived project",
+          "A raw id (UUID, GID, connection id) shown as text",
+          "A modal popup for creating or editing (pushed screens or full-height sheets only)",
+          "A write made offline queued silently (it is refused with a message; the cached read stays)"
+        ],
+        "findings": [
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -2917,6 +3528,24 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "\"Dated hours\" for one project and month, read only: previous / next month, lines Date, Person, Task, Hours, \"Total\", and the coverage line",
+          "\"Export PDF\" and \"Export CSV\": the file is downloaded through the files route and offered to preview and share (no browser tab); a partial month first asks \"This month's sheet is partial. Export it with its coverage line?\" with \"Export as it is\"",
+          "\"Attach to invoice\" listing the project's draft invoices, with its success and failure lines and \"This project has no draft invoice yet...\"",
+          "The reasons in words: dated hours off, the project does not use time and budgets, \"Only the project's lead and finance see this sheet...\"",
+          "The aside: who sees it, and \"Not a legal working-time record, and it reminds nobody of anything.\""
+        ],
+        "mustNever": [
+          "Hours entered or edited here",
+          "The exported file sent to any origin but the server's own, or kept after sign-out",
+          "A failed load shown as the empty state"
+        ],
+        "findings": [
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -2929,6 +3558,36 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "A large title \"Tickets\" that opens the view navigator (\"Choose a view\": All and each inbox with its unread count, categories, saved views), and \"Select\" / \"Done\" for bulk selection",
+          "Smart-view chips in one horizontal row: Needs attention, Awaiting customer, Follow ups, Closed, All open; each chip shows its count once counted (no number before), the selected chip lit; the web desktop filter bar and sidebar are replaced by the chips and the navigator",
+          "Search \"Search tickets…\" (debounced) across all tickets, with \"Search looks across all tickets, including closed ones. Clear it to return to the current view.\"; \"Search is temporarily unavailable. Filters and views still work, try again shortly.\" when the search index is down",
+          "Each row: subject (bold with an unread dot when unread), \"#handle · contact (else \"No contact\") · inbox · relative time\", then pills in this order: SLA risk or SLA breached, Waiting on us, Draft ready, Replied, then the status; the assignee when assigned",
+          "Swipe actions Assign (sheet: Assign to me, Unassign, members) and Close (reason Resolved / Duplicate / Spam / No response, optional final reply), each shown only when the user's scopes allow it; a gated close reads \"Submitted for approval.\"",
+          "Bulk selection toolbar: Close tickets…, Assign…, Change priority…, Set B2B / B2C…, Move to inbox…, Merge",
+          "\"New ticket\" as a pushed screen or full-height sheet",
+          "Cursor paging followed to the end (next page loads at the end of the list), pull to refresh, cached rows shown at once offline under the offline banner",
+          "Realtime ticket, message, inbox, category, team and SLA events patch the visible rows and the chip counts in place; a row that leaves the view slides out",
+          "\"No tickets match this view.\" for an empty view; a load failure says so with Retry"
+        ],
+        "mustNever": [
+          "A failed load shown as the empty state (\"No tickets match this view.\")",
+          "Assign, Close or a bulk action offered to a person whose scopes refuse it (the web shows them and relies on the server's refusal)",
+          "Alarm colour, flashing or sound for SLA risk or breach (urgency is a calm pill and an order, never an alarm)",
+          "\"Draft ready\" read as a sent reply",
+          "A raw id (UUID, GID, connection id) shown as text; the ticket handle (with the organization's ID prefix) is the only id shown",
+          "A purchase, plan, credit top-up or add-on install surface"
+        ],
+        "findings": [
+          "The web inbox fires a search per keystroke with no debounce (ticket-list-store.ts); native debounces",
+          "Web swipe Assign / Close are not scope-gated client-side; native hides them by scope",
+          "Chip counts disagree with the list after a realtime change, or paging stops before the last ticket",
+          "The list jumps or loses the scroll position when a realtime update arrives",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -2941,6 +3600,40 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "A nav bar with back to \"Tickets\" (the list it came from, also after a push or link), the handle, \"Open thread map\" on long threads, and \"Ticket actions\"",
+          "A meta strip: subject, SLA pill, status, category and assignee (\"Unassigned\" when none)",
+          "The conversation stream, oldest first with \"Load more\" for older messages: each message with its kind (\"From customer\", \"Sent to customer\", \"Sending\" / \"Not delivered yet\", \"Internal note\"), author, time, To and Cc, body with quoted text collapsed, attachments (preview in Quick Look / an Android viewer, share, print), \"Sender failed verification (may be forged)\" or \"Sender not verified\" on inbound mail, and \"(approved by {name})\" when the approver differs from the author",
+          "Agent replies and notes labelled with the agent's name: a personal agent \"{User}'s agent\", a role agent its own name, a routine \"Routine: {name}\", all localized; a pending agent draft shown as the shared approval card in the stream (Approve, Edit, Deny) and scrolled to on open",
+          "A pinned action bar: Note (only with tickets:tickets:write), Reply (only with tickets:tickets:reply), More; the composer is a full-height sheet with Cc (\"Add Cc\"), \"Insert saved reply\", attachments (camera, photos, files through upload sessions with progress), follow-up, dictation, and \"Send reply\" / \"Add note\"; the typed text survives a failed send",
+          "A two-approver reply reads \"Waiting for a second approver: your organization requires two approvals for this reply. It is sent once another person approves it.\"; outcomes \"Your reply was rejected and not sent.\" / \"Your reply was not approved in time and was not sent.\"; any gated action shows its pending approval, never \"sent\"",
+          "The More sheet: Customer (the customer card), Assign (Assign to me, Unassign), Status, Priority, Category (tree, \"No category\"), Follow-up (Tomorrow, In 3 days, Next week, Clear follow-up), Share, Send nudge (editable prefilled message), Convert to Mail, Merge, Move to inbox, Close ticket… or Reopen ticket; each shown only when the user's scopes allow it",
+          "The summary card \"Summary\" with Generate / Regenerate (localized), \"Summary not yet generated.\", and \"Failed to generate summary.\" with Retry",
+          "Read receipts: \"Read by {n}\" with who and when, or \"Not yet read by another agent\"",
+          "Edit and Delete on the user's own notes, Delete behind a confirm; a staged change reads \"Note edit staged for approval\" / \"Note deletion staged for approval\"",
+          "\"This ticket can't be opened\" with the ask-an-admin hint when it is gone or not readable, else \"Couldn't load this ticket\" with Retry; \"Failed to load the conversation.\" with Retry for the stream",
+          "Opening marks the ticket read; realtime messages, notes, status, assignee and SLA changes appear in place"
+        ],
+        "mustNever": [
+          "\"Top up credits\" or any credit or purchase upsell in the summary card",
+          "An agent-sent reply attributed to the human who approved it, or a human reply labelled as an agent",
+          "A reply or note shown as sent while it waits for approval",
+          "An attachment the user removed sent anyway, or a retried send posting twice (client idempotency key)",
+          "Note or Reply offered without its scope; Edit or Delete on another person's note",
+          "A modal popup for creating or editing (pushed screens or full-height sheets only)",
+          "A write made offline queued silently (it is refused with a message; the cached read stays)",
+          "A raw id (UUID, GID, connection id) shown as text"
+        ],
+        "findings": [
+          "The web summary card's Regenerate / Generate labels are hardcoded English (TicketSummaryCard.tsx); native localizes them",
+          "The web shows a \"Top up credits\" button with no handler outside the iOS shell; native never shows it",
+          "Web status, priority, assign, close and nudge controls are not scope-gated client-side; native hides them by scope",
+          "Scrolling a 500-message stream drops frames (S21 budget)",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -4243,6 +4936,29 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "Read and sign for the signed-in staff signer, opened from Home: the screen asks the server for its own link (my-link) and shows the same steps an outside signer gets: Read (or Review), Who you are, then Sign / Accept / Approve, with Decline from each",
+          "\"{org}: your turn to sign this document.\", the reference, \"Open for you until {date}\", and the signature level line",
+          "The document as pages, or \"Read as text\" (\"What you sign is the pages.\"); \"Download the PDF\"; Continue stays off with \"Scroll to the end of the document to continue.\" until the end was shown",
+          "Who you are: the emailed 6-digit code (\"Code from the email\", \"Send a new code\", wrong-code tries left), full name, role or capacity",
+          "Sign: the requested words if any, the typed name, \"Only you can sign this. Nobody, and no software, signs in your place.\", and what is recorded; then \"You have signed\" and where the copy goes, or the declined state",
+          "The refusals in words: \"This document waits for the signer before you. You can sign it after them.\", \"Sign in on this device to sign.\", \"You have already answered this request...\", \"There is nothing for you to sign here...\"; the link frames (expired, used, revoked, replaced, attempts, locked, down) with their one action",
+          "Verify and decide carry the member's session as well as the link token"
+        ],
+        "mustNever": [
+          "Continue or Sign enabled before the end of the document was shown",
+          "The link token in a URL, a log, the clipboard, a share sheet, a screenshot of the app switcher, or anywhere outside this screen",
+          "Name, words or code filled by autofill, dictation assist, the magic wand or an agent",
+          "A decision sent offline or queued, or sent twice on retry",
+          "The outside signer's token page (`/a`) or the customer portal offered here (D15)"
+        ],
+        "findings": [
+          "A decision taken while the document changed (\"The document changed since you opened this page. Nothing was signed.\") is not surfaced",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -4291,6 +5007,26 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "One router destination for `/detail/<app>/<entity>/<id>`: the id segment percent-decoded (GIDs keep their `:` and `/`), a composite `<orderId>:<id>` split back",
+          "In-tree entities open their own native screens (ticket, mail conversation, contact, company, project, task, event) with the right back stack",
+          "Bundled-app entities (addon-detail:* entries) open in the P6 container; until P6 lands, a calm row \"Open in browser\" to the server's own page",
+          "An unknown or malformed target reads, in the user's language, that this version cannot show it, with Update and Open in browser"
+        ],
+        "mustNever": [
+          "The web's raw fallbacks \"invalid entityId: …\" or \"Detail panel not found: {app} / {entity}\"",
+          "A bundled app's UI run outside the P6 container",
+          "A crash or a blank screen on a malformed link",
+          "A raw id (UUID, GID, connection id) shown as text"
+        ],
+        "findings": [
+          "The web DetailTab prints the raw entity id and untranslated English when a panel is missing (DetailTab.tsx); native never does",
+          "In-tree apps register no detail panel today, so every web detail target is a bundled-app panel (P6)",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -4321,7 +5057,8 @@
       "charter": {
         "mustShow": [
           "Home is the root screen and the attention feed: the greeting as a large title (\"Good morning\" / \"Good afternoon\" / \"Good evening\", the user's first name, else \"there\"), then the live status line (\"Nothing needs you now\", or \"N needs you now\" / \"N need you now\" plus \"in your other work\") with \"updated\" time",
-          "Section chips under the greeting, one tap each: Needs you, Mentions, Queues, Agents (each only when that slice has rows); tapping the lit chip goes back to the overview. Mentions is the web's Alerts & messages slice; Today joins when the calendar has a native contract (P5)",
+          "Section chips under the greeting, one tap each: Needs you, Mentions, Queues, Agents (each only when that slice has rows); tapping the lit chip goes back to the overview. Mentions is the web's Alerts & messages slice; Today joins once the calendar is native (P4)",
+          "Today (P4, with the native calendar): a chip lit only when the user's calendars hold something left today; its section lists the next events of the day (time or \"All day\", title), each opening the event with the calendar underneath, then \"Open calendar\"; it reads list_events like the web Home and adds no alert, badge or count to the status line",
           "\"Today's brief\" with Open when a brief exists, else \"No brief set up. Ask your agent for one each morning, and say what you want in it.\" with \"Set up a morning brief\"",
           "\"Needs you\": the decision queue, each approval as the shared approval card with its actions in the order Approve, Edit, Deny (Edit a pushed screen, Deny with a trivial confirm, the web's undo window and calm decision toasts); grouped runs read \"N approvals from {name}\" with Show all / Hide",
           "Mentions, assignments, queue items and notifications from the attention feed (GET /api/attention-items), each row with its own inline action (Open, Open ticket, Read and sign, Details, Mark as read) and its source app's label",
@@ -4944,6 +5681,36 @@
       },
       "android": {
         "status": "planned"
+      },
+      "charter": {
+        "mustShow": [
+          "Enrollment: \"Choose a password for your mail\" with \"It opens your mail on a new device, it is not your Liaison login password, and Liaison never sees it.\", the password twice (\"Type it again\"), the strength check, \"The two passwords do not match...\", then the passkey offer (\"Add a passkey\" / \"Continue without a passkey\") and \"Your mailbox is ready.\"",
+          "Unlock: \"Unlock your mailbox\" / \"Only you can read your mail. Unlock it to read and to send.\", the passkey first where it works on this device, else \"Your mailbox password\"; \"Still working, this can take a few seconds\" during the key derivation",
+          "A legacy (Argon2id) password row reads \"Unlock this mailbox once on the desktop or web app\" (D9), and the mailbox opens natively once the web has re-wrapped it",
+          "Forgot password: \"Reset the mailbox\" with the emailed 6-digit code, what reset does (mail downloads again from Gmail, drafts written in Liaison are deleted), and its outcomes including the rate limit",
+          "The locked panel \"Unlock your mail\" in the mail list and in a conversation; the agent variant \"The assistant needs your mail to answer. Unlock it, then ask again.\"",
+          "Verification: \"Check that you can read everything\", \"Check this mailbox\", progress \"Checked {verified} of {total} messages\", the signed receipt, a refusal naming the messages by subject and date",
+          "Pending client jobs: the count and state; until the owner rules otherwise the phone says these finish on the desktop or web app instead of running them (P4 open question)",
+          "The downgrade alarm \"This mailbox failed its encryption check\" with each finding kind in words; it stays until a local, audited clear confirmed with the mailbox password or passkey (\"Clear this warning\" / \"Keep the warning\")",
+          "Mailbox security: personal vs shared wording, the unlock methods with \"added {date}\" and Remove passkey, Change mailbox password (current, new, saved), \"Let the assistant read this mailbox\", what admins and Liaison can still see, the backups note, Reset mailbox",
+          "Every passphrase field is a secure field; the step-up and reset codes come by email"
+        ],
+        "mustNever": [
+          "The mailbox password echoed, logged, autofilled into the Liaison login field or offered by the keyboard's suggestions",
+          "Decrypted key material or a sealed message's plaintext written to disk; keys live in memory only and are wiped on lock, sign-out and server switch",
+          "The downgrade alarm cleared by anything the server sends",
+          "A recovery phrase offered",
+          "A legacy row failing as \"wrong password\" when the device simply lacks the legacy key derivation",
+          "Raw message ids, key ids or fingerprints shown as text",
+          "Any new algorithm, parameter or format beyond the shared scheme (D9)"
+        ],
+        "findings": [
+          "The web verification refusal lists raw message ids and falls back to \"see the console\"; native names messages by subject and date",
+          "The web logs several mailbox failures only to the console; native shows each failure in words",
+          "A passkey offered on a device where it cannot unlock (PRF unsupported)",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       },
       "note": "enroll, unlock, locked panel, verification, pending jobs, downgrade alarm, security settings (D9)"
     },
