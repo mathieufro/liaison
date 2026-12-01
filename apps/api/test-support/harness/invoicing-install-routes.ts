@@ -46,15 +46,24 @@ const COUNTRY_DEFAULTS: Record<
     iban: string | null
     default_currency: string
     default_language: "en" | "fr" | "de"
+    /** The seller mentions every French invoice prints (seller.ts issuerMentionGaps). */
+    mentions?: { siren: string; legal_form: string; share_capital: string; rcs_city: string }
   }
 > = {
   FR: {
     legal_name: "Test FR SAS",
-    vat_id: "FR12345678901",
+    // A valid SIREN (Luhn) and the VAT number it gives (key = (12 + 3 * (SIREN mod 97)) mod 97).
+    vat_id: "FR11123456782",
     address: "1 Rue de la Test, 75001 Paris",
     iban: "FR7612345678901234567890185",
     default_currency: "EUR",
     default_language: "fr",
+    mentions: {
+      siren: "123456782",
+      legal_form: "SAS",
+      share_capital: "10 000",
+      rcs_city: "Paris",
+    },
   },
   DE: {
     legal_name: "Test DE GmbH",
@@ -431,6 +440,8 @@ async function insertIssuer(args: InsertIssuerArgs): Promise<string> {
   const twoEyes = args.overrides.require_two_eyes ? "true" : "false"
   const autoEmail = args.overrides.auto_email_enabled ? "true" : "false"
   const timezone = args.overrides.timezone ?? "UTC"
+  const m = defaults.mentions
+  const q = (v: string) => `'${v.replace(/'/g, "''")}'`
   return await withSystemDb("invoicing-test-install:insert-issuer", async (db) => {
     await db.execute(
       sql.raw(
@@ -438,7 +449,8 @@ async function insertIssuer(args: InsertIssuerArgs): Promise<string> {
             (id, org_id, legal_name, country, vat_id, address, iban,
              default_currency, default_language,
              invoice_approval_threshold_minor, po_approval_threshold_minor,
-             require_two_eyes, auto_email_enabled, mail_account_id, timezone)
+             require_two_eyes, auto_email_enabled, mail_account_id, timezone,
+             siren, legal_form, share_capital, rcs_city)
            VALUES ('${id}', '${args.orgId}',
                    '${legalName.replace(/'/g, "''")}',
                    '${args.country}',
@@ -450,7 +462,9 @@ async function insertIssuer(args: InsertIssuerArgs): Promise<string> {
                    ${inv}, ${po},
                    ${twoEyes}, ${autoEmail},
                    '${args.mailAccountId}',
-                   '${timezone.replace(/'/g, "''")}')`,
+                   '${timezone.replace(/'/g, "''")}',
+                   ${m ? q(m.siren) : "NULL"}, ${m ? q(m.legal_form) : "NULL"},
+                   ${m ? q(m.share_capital) : "NULL"}, ${m ? q(m.rcs_city) : "NULL"})`,
       ),
     )
     return id
