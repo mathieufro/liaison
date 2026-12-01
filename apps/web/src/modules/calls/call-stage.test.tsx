@@ -143,11 +143,16 @@ describe("call stage layouts", () => {
     await waitFor(() => expect(tiles("stage")[0]?.dataset.identity).toBe("ana:dev"))
     added[1].pubs.set("screen_share", { track: b })
     live.emit("trackSubscribed", b, {}, added[1])
-    await waitFor(() => expect(tiles("stage")[0]?.dataset.identity).toBe("ben:dev"))
+    // A fake track presents no frame: the hand-over waits for the no-frame fallback.
+    await waitFor(() => expect(tiles("stage")[0]?.dataset.identity).toBe("ben:dev"), {
+      timeout: 2500,
+    })
     const other = tiles("film").find((t) => t.dataset.kind === "screen")
     expect(other?.dataset.identity).toBe("ana:dev")
     fireEvent.click(other as HTMLElement)
-    await waitFor(() => expect(tiles("stage")[0]?.dataset.identity).toBe("ana:dev"))
+    await waitFor(() => expect(tiles("stage")[0]?.dataset.identity).toBe("ana:dev"), {
+      timeout: 2500,
+    })
     expect(callView.pinned).toBe(screenKey("ana:dev"))
   })
 
@@ -194,6 +199,75 @@ describe("video elements", () => {
     expect(cam.attach).toHaveBeenCalledTimes(1)
     expect(cam.detach).not.toHaveBeenCalled()
   })
+})
+
+describe("stage hand-over", () => {
+  /** requestVideoFrameCallback, driven by the test: the frame is presented when it says so. */
+  function stubFrames() {
+    const pending = new Map<HTMLVideoElement, () => void>()
+    const proto = HTMLVideoElement.prototype as unknown as Record<string, unknown>
+    proto.requestVideoFrameCallback = function (this: HTMLVideoElement, cb: () => void) {
+      pending.set(this, cb)
+      return 1
+    }
+    proto.cancelVideoFrameCallback = function (this: HTMLVideoElement) {
+      pending.delete(this)
+    }
+    return {
+      present(el: Element | null | undefined) {
+        const v = el?.querySelector("video") as HTMLVideoElement | null
+        const cb = v ? pending.get(v) : undefined
+        if (v) pending.delete(v)
+        cb?.()
+      },
+      restore() {
+        delete proto.requestVideoFrameCallback
+        delete proto.cancelVideoFrameCallback
+      },
+    }
+  }
+
+  it("a new speaker's picture replaces the old one only once its first frame is on screen", async () => {
+    const frames = stubFrames()
+    try {
+      const { live, added } = await stage(4)
+      for (const p of added) {
+        const cam = fakeVideoTrack()
+        p.pubs.set("camera", { track: cam })
+        live.emit("trackSubscribed", cam, {}, p)
+      }
+      added[2].isSpeaking = true
+      added[2].audioLevel = 0.5
+      await waitFor(() => expect(tiles("stage")[0]?.dataset.identity).toBe("cy:dev"), {
+        timeout: 2000,
+      })
+      added[2].isSpeaking = false
+      added[2].audioLevel = 0
+      added[3].isSpeaking = true
+      added[3].audioLevel = 0.5
+      // The new speaker is mounted underneath; the old picture stays on screen.
+      await waitFor(() => expect(tiles("stage-incoming")[0]?.dataset.identity).toBe("dee:dev"), {
+        timeout: 4000,
+      })
+      expect(tiles("stage")).toHaveLength(1)
+      expect(tiles("stage")[0].dataset.identity).toBe("cy:dev")
+      const layers = screen.getAllByTestId("call-stage-layer")
+      expect(layers.map((l) => l.dataset.layer)).toEqual(["incoming", "shown"])
+      // Its first frame is presented: it takes the stage, the old one fades out above it.
+      frames.present(tiles("stage-incoming")[0])
+      await waitFor(() => expect(tiles("stage")[0]?.dataset.identity).toBe("dee:dev"))
+      expect(tiles("stage-leaving")[0]?.dataset.identity).toBe("cy:dev")
+      const leaving = screen
+        .getAllByTestId("call-stage-layer")
+        .find((l) => l.dataset.layer === "leaving") as HTMLElement
+      expect(leaving.style.opacity).toBe("0")
+      expect(leaving.getAttribute("aria-hidden")).toBe("true")
+      await waitFor(() => expect(tiles("stage-leaving")).toHaveLength(0))
+      expect(screen.getAllByTestId("call-stage-layer")).toHaveLength(1)
+    } finally {
+      frames.restore()
+    }
+  }, 10000)
 })
 
 describe("speaking highlight", () => {

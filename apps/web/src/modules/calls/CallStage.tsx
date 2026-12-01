@@ -116,8 +116,20 @@ import {
   stepSpeaking,
   stepStageSpeaker,
 } from "./stage-layout"
+import {
+  EMPTY_STAGE_SWAP,
+  layerOf,
+  STAGE_FADE_MS,
+  STAGE_HOLD_MAX_MS,
+  type StageLayer,
+  type StageSwapEvent,
+  type StageSwapState,
+  stageLayers,
+  stageSwapReducer,
+} from "./stage-swap"
 import { activeCall, callRoom, callsStore } from "./store"
 import { isGroupThread, otherHumans } from "./thread-calls"
+import { rememberFrame, stillFor } from "./video-snapshot"
 
 interface CallStageProps {
   threadId: string
@@ -158,14 +170,49 @@ interface VideoState {
   aspect: number | null
 }
 
+/**
+ * Calls `done` once the element has put its first frame on screen:
+ * requestVideoFrameCallback where the browser has it (a frame handed to the
+ * compositor), else the first "playing" or "loadeddata" with a decoded size.
+ */
+function watchFirstFrame(video: HTMLVideoElement, done: () => void): () => void {
+  let fired = false
+  const fire = () => {
+    if (fired) return
+    fired = true
+    done()
+  }
+  if (typeof video.requestVideoFrameCallback === "function") {
+    const handle = video.requestVideoFrameCallback(() => fire())
+    return () => video.cancelVideoFrameCallback?.(handle)
+  }
+  const onData = () => {
+    if (video.videoWidth > 0 && video.videoHeight > 0) fire()
+  }
+  video.addEventListener("loadeddata", onData)
+  video.addEventListener("playing", onData)
+  return () => {
+    video.removeEventListener("loadeddata", onData)
+    video.removeEventListener("playing", onData)
+  }
+}
+
 const AttachedVideo: Component<{
   track: AttachableTrack
   label: string
   mirror?: boolean
   cover?: boolean
   onState?: (s: VideoState) => void
+  /** The first frame of this track is on screen in this element (stage hand-over). */
+  onFirstFrame?: () => void
 }> = (props) => {
   let el: HTMLVideoElement | undefined
+  const [still, setStill] = createSignal<string | null>(null)
+  const fitClasses = () => ({
+    "object-cover": props.cover,
+    "object-contain": !props.cover,
+    "-scale-x-100": props.mirror,
+  })
   const report = () => {
     if (!el) return
     const w = el.videoWidth
@@ -176,12 +223,20 @@ const AttachedVideo: Component<{
     const track = props.track
     if (!el) return
     const video = el
+    // The track's last picture under this element until its own first frame.
+    setStill(stillFor(track, video))
     track.attach(video)
     report()
     video.addEventListener("loadeddata", report)
     video.addEventListener("resize", report)
     video.addEventListener("playing", report)
+    const stopFirstFrame = watchFirstFrame(video, () => {
+      setStill(null)
+      props.onFirstFrame?.()
+    })
     onCleanup(() => {
+      stopFirstFrame()
+      rememberFrame(track, video)
       video.removeEventListener("loadeddata", report)
       video.removeEventListener("resize", report)
       video.removeEventListener("playing", report)
@@ -190,20 +245,30 @@ const AttachedVideo: Component<{
     })
   })
   return (
-    <video
-      ref={el}
-      data-testid="call-stage-video"
-      autoplay
-      playsinline
-      muted
-      aria-label={props.label}
-      class="absolute inset-0 h-full w-full"
-      classList={{
-        "object-cover": props.cover,
-        "object-contain": !props.cover,
-        "-scale-x-100": props.mirror,
-      }}
-    />
+    <>
+      <Show when={still()}>
+        {(url) => (
+          <img
+            data-testid="call-stage-still"
+            src={url()}
+            alt=""
+            aria-hidden="true"
+            class="absolute inset-0 h-full w-full"
+            classList={fitClasses()}
+          />
+        )}
+      </Show>
+      <video
+        ref={el}
+        data-testid="call-stage-video"
+        autoplay
+        playsinline
+        muted
+        aria-label={props.label}
+        class="absolute inset-0 h-full w-full"
+        classList={fitClasses()}
+      />
+    </>
   )
 }
 
@@ -347,6 +412,37 @@ export const CallStage: Component<CallStageProps> = (props) => {
   }
   const [box, areaRef] = measured()
   const [mainBox, mainRef] = measured()
+
+  // ── The stage hand-over (stage-swap.ts): the outgoing picture stays until
+  // the incoming one has a frame on screen, then fades out above it. ──
+  const [swap, setSwap] = createSignal<StageSwapState>(EMPTY_STAGE_SWAP)
+  const dispatchSwap = (e: StageSwapEvent) => setSwap((s) => stageSwapReducer(s, e))
+  createEffect(
+    on(
+      () => (layout().mode === "stage" ? (layout().stage?.key ?? null) : null),
+      (key) => dispatchSwap({ type: "target", key }),
+    ),
+  )
+  createEffect(
+    on(
+      () => swap().incoming,
+      (key) => {
+        if (key === null) return
+        const timer = setTimeout(() => dispatchSwap({ type: "expire", key }), STAGE_HOLD_MAX_MS)
+        onCleanup(() => clearTimeout(timer))
+      },
+    ),
+  )
+  createEffect(
+    on(
+      () => swap().leaving,
+      (key) => {
+        if (key === null) return
+        const timer = setTimeout(() => dispatchSwap({ type: "faded", key }), STAGE_FADE_MS)
+        onCleanup(() => clearTimeout(timer))
+      },
+    ),
+  )
 
   const alone = () => tiles().filter((t) => !t.isLocal).length === 0
   const grid = createMemo(() => gridDims(layout().grid.length, box().w, box().h, { gap: GAP }))
@@ -516,6 +612,10 @@ export const CallStage: Component<CallStageProps> = (props) => {
     style?: JSX.CSSProperties
     /** The stage: the box the tile is sized into (stageTileSize). */
     fit?: { w: number; h: number }
+    /** The stage hand-over layer this tile is on (stage-swap.ts). */
+    layer?: StageLayer
+    /** The tile has a picture to show: a presented frame, its avatar, or the no-frame fallback. */
+    onReady?: () => void
   }> = (tp) => {
     const tile = () => tileOf(tp.item.identity)
     const isScreen = () => tp.item.kind === "screen"
@@ -527,15 +627,23 @@ export const CallStage: Component<CallStageProps> = (props) => {
     const [video, setVideo] = createSignal<VideoState>({ frame: false, aspect: null })
     // No decoded frame a second after attaching: the avatar, never a black tile (S2).
     const [late, setLate] = createSignal(false)
+    const [presented, setPresented] = createSignal(false)
     createEffect(
       on(track, (t) => {
         setLate(false)
+        setPresented(false)
         if (!t) return
         const timer = setTimeout(() => setLate(true), NO_FRAME_MS)
         onCleanup(() => clearTimeout(timer))
       }),
     )
     const noPicture = () => !track() || (!video().frame && (late() || isScreen()))
+    // Ready for the stage hand-over: no video to wait for, its first frame is
+    // on screen, or it gave up waiting and shows the avatar.
+    const ready = () => !track() || presented() || late()
+    createEffect(() => {
+      if (ready()) tp.onReady?.()
+    })
     const pinned = () => callView.pinned === tp.item.key
     const level = () => (isScreen() ? 0 : levelOf(tp.item.identity))
     const speakingNow = () => !isScreen() && isSpeaking(tp.item.identity)
@@ -576,7 +684,11 @@ export const CallStage: Component<CallStageProps> = (props) => {
           // biome-ignore lint/a11y/noStaticElementInteractions: a click on a filmstrip tile is a shortcut; its Pin button is the keyboard path
           // biome-ignore lint/a11y/useKeyWithClickEvents: as above, the Pin button carries the keyboard action
           <div
-            data-testid={`call-stage-tile-${tp.size}`}
+            data-testid={
+              tp.layer && tp.layer !== "shown"
+                ? `call-stage-tile-${tp.size}-${tp.layer}`
+                : `call-stage-tile-${tp.size}`
+            }
             data-identity={tp.item.identity}
             data-kind={tp.item.kind}
             data-speaking={speakingNow() ? "true" : "false"}
@@ -601,6 +713,7 @@ export const CallStage: Component<CallStageProps> = (props) => {
                   mirror={t().isLocal && !isScreen()}
                   cover={cover()}
                   onState={setVideo}
+                  onFirstFrame={() => setPresented(true)}
                 />
               )}
             </Show>
@@ -946,9 +1059,34 @@ export const CallStage: Component<CallStageProps> = (props) => {
                         data-testid="call-stage-main"
                         class="relative flex min-h-0 min-w-0 flex-1 items-center justify-center"
                       >
-                        <Show when={layout().stage?.key} keyed>
-                          {(key) => <Tile item={itemOfKey(key)} size="stage" fit={mainBox()} />}
-                        </Show>
+                        <For each={stageLayers(swap()).map((l) => l.key)}>
+                          {(key) => {
+                            const layer = () => layerOf(swap(), key) ?? "shown"
+                            return (
+                              <div
+                                data-testid="call-stage-layer"
+                                data-layer={layer()}
+                                aria-hidden={layer() === "shown" ? undefined : "true"}
+                                class="absolute inset-0 flex items-center justify-center transition-opacity ease-out motion-reduce:transition-none"
+                                classList={{ "pointer-events-none": layer() !== "shown" }}
+                                style={{
+                                  "z-index":
+                                    layer() === "leaving" ? 2 : layer() === "shown" ? 1 : 0,
+                                  opacity: layer() === "leaving" ? 0 : 1,
+                                  "transition-duration": `${STAGE_FADE_MS}ms`,
+                                }}
+                              >
+                                <Tile
+                                  item={itemOfKey(key)}
+                                  size="stage"
+                                  fit={mainBox()}
+                                  layer={layer()}
+                                  onReady={() => dispatchSwap({ type: "ready", key })}
+                                />
+                              </div>
+                            )
+                          }}
+                        </For>
                       </div>
                       <Show when={layout().filmstrip.length > 0 && !filmFolded()}>
                         <section

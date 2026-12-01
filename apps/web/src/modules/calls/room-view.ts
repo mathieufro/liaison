@@ -18,6 +18,8 @@ export type TileQuality = "excellent" | "good" | "poor" | "lost" | "unknown"
 export interface AttachableTrack {
   attach: (element: HTMLMediaElement) => HTMLMediaElement
   detach: (element: HTMLMediaElement) => HTMLMediaElement
+  /** The elements it is attached to (LiveKit keeps this list). */
+  attachedElements?: HTMLMediaElement[]
 }
 
 interface PublicationLike {
