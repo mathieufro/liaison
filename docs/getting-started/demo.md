@@ -73,7 +73,7 @@ In the iPhone app the window keeps only **Continue now with your key**: it shows
 
 When you finish your last scenario, the same window opens in place of the scenario's end card: **Keep exploring** shows what is left of your budget, with a request to try, above the same three options.
 
-To run on your own key instead, add it in the **Add your own model key** prompt: pick a **Provider** (Anthropic, OpenAI, Google, Mistral or OpenRouter), paste the **API key** and click **Save key**. The key is stored encrypted on the demo instance and used only for your workspace.
+To run on your own key instead, add it in the **Add your own model key** prompt: pick a **Provider** (Anthropic, OpenAI, Google, Mistral or OpenRouter), paste the **API key** and click **Save key**. The key is stored encrypted on the demo instance and used only for your workspace. Without a key of your own the workspace's model settings are fixed; with one you can change them (which models are on, Auto, the reasoning level and the conversation history), while adding a model from OpenRouter or a model server of your own stays off on the demo.
 
 ## Follow a guided tour
 

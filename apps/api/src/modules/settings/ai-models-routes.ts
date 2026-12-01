@@ -107,17 +107,21 @@ const serverIdParam = z.object({ id: z.string().regex(/^[0-9a-f]{8}$/) })
 
 export const aiModelsRoutes = new Hono<AppEnv>()
   // ── A demo visitor's models are fixed ─────────────────────────────────────
-  // A visitor is the admin of their demo org, and its model settings are not
-  // what their agents run on (the pin comes from code and env), so every write
-  // here is refused (`demo_models_locked`), the OpenRouter add-model and its
-  // test call on the box key included. Choosing a transcription model stays
-  // open: every candidate is priced by the budget. Reads are unchanged.
+  // A visitor is the admin of their demo org, and without a key of its own its
+  // model settings are not what its agents run on (the pin comes from code and
+  // env), so every write here is refused (`demo_models_locked`). With its own
+  // chat model key the settings writes open (demoModelsLocked); the OpenRouter
+  // add-model (its test call) and own servers call out from the box and stay
+  // refused for every visitor. Choosing a transcription model stays open:
+  // every candidate is priced by the budget. Reads are unchanged.
   .use("*", async (c, next) => {
     const method = c.req.method
-    if (method === "GET" || method === "HEAD" || c.req.path.endsWith("/transcription")) {
+    const path = c.req.path
+    if (method === "GET" || method === "HEAD" || path.endsWith("/transcription")) {
       return next()
     }
-    const locked = await demoModelsLocked(c.get("orgId"))
+    const outbound = path.includes("/openrouter/") || path.includes("/servers")
+    const locked = await demoModelsLocked(c.get("orgId"), { outbound })
     if (!locked) return next()
     return c.json(errorBody(locked.message, locked.code), locked.status)
   })

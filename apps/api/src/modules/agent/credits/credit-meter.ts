@@ -696,8 +696,8 @@ export function visitorStepBase(): number {
   return visitorStepOutputMicroEur(env.LIAISON_DEMO_STEP_OUTPUT_TOKENS)
 }
 
-/** The providers a visitor org holds its OWN key for (chat providers only). */
-function visitorByokProviders(settings: OrgKernelSettings): string[] {
+/** The chat providers an org holds its OWN key for (a visitor org's unpinned models run there). */
+export function visitorByokProviders(settings: OrgKernelSettings): string[] {
   return Object.keys(settings.providerKeys ?? {}).filter(
     (p) => isChatModelProvider(p) && isProviderConfigured(p, settings),
   )

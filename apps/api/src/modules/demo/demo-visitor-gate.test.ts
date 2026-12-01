@@ -81,6 +81,7 @@ import {
 } from "~/modules/demo/demo-spend-ceiling"
 import { ensureOrg } from "~/modules/provisioning/ensure-org"
 import { invalidateOrgEmbedder, resolveOrgEmbedder } from "~/modules/search/message-indexer"
+import { demoModelsLocked } from "~/modules/settings/ai-models-admin"
 import { aiModelsRoutes } from "~/modules/settings/ai-models-routes"
 import { markDemoOrgForTest } from "~/tests/helpers/demo-org"
 import { acquireTestLock, clearRedisPatterns, releaseTestLock } from "~/tests/route-test-setup"
@@ -1053,6 +1054,48 @@ describe("the box key is a capability for demo visitor orgs", () => {
       body: JSON.stringify({ bogus: true }),
     })
     expect(normal.status).not.toBe(403)
+  })
+
+  it("lifts the model-settings lock for a visitor org that holds its own model key", async () => {
+    DemoModeTestAccess.set(true)
+    verify(visitorOrg)
+    const app = new Hono<AppEnv>()
+      .use("*", async (c, next) => {
+        c.set("orgId", visitorOrg)
+        await next()
+      })
+      .route("/", aiModelsRoutes)
+    const send = (method: "PATCH" | "POST", path: string, body: unknown) =>
+      app.request(path, {
+        method,
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      })
+
+    // No key of its own: the history budget is locked like every other write.
+    const before = await send("PATCH", "/history", { warmCompaction: true })
+    expect(before.status).toBe(403)
+
+    // Its own chat key: its models and history run on its key, so it may set them.
+    await setByok(visitorOrg, "anthropic", "visitor-anthropic-key")
+    const history = await send("PATCH", "/history", { warmCompaction: true })
+    expect(history.status).toBe(200)
+    const models = await send("PATCH", "/models", { bogus: true })
+    expect(models.status).not.toBe(403)
+    expect(await demoModelsLocked(visitorOrg)).toBeNull()
+
+    // Adding an OpenRouter model (its test call) and own servers call out from
+    // the box: still refused for a visitor, own key or not.
+    for (const [path, body] of [
+      ["/openrouter/models", { upstreamId: "acme/some-model" }],
+      ["/servers", { name: "x", baseURL: "https://example.com" }],
+    ] as const) {
+      const res = await send("POST", path, body)
+      expect(res.status).toBe(403)
+      const refused = (await res.json()) as { error?: { code?: string } }
+      expect(refused.error?.code).toBe("demo_models_locked")
+    }
+    expect(await demoModelsLocked(visitorOrg, { outbound: true })).not.toBeNull()
   })
 
   // ── WEB SEARCH ON THE BOX KEY ─────────────────────────────────────────────

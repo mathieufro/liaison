@@ -36,6 +36,7 @@ import {
   providerLabelOf,
   resolveKey,
   selectAutoModelForOrg,
+  visitorByokProviders,
 } from "~/modules/agent/credits/credit-meter"
 import { checkBalance } from "~/modules/agent/credits/credit-service"
 import { withMultiplier } from "~/modules/agent/credits/managed-money"
@@ -90,11 +91,20 @@ export type AiModelsPatch = z.infer<typeof aiModelsPatchSchema>
 
 /**
  * A demo visitor's models are fixed: a visitor is the admin of their demo org,
- * and its model settings are not what their agents run on (the pin comes from
- * code and env). The refusal for a write, or null when the org may write.
+ * and without a key of its own its model settings are not what its agents run
+ * on (the pin comes from code and env). Once the org holds its own chat model
+ * key, its unpinned models and their history run on that key (credit-meter.ts,
+ * `visitorModelFor`), so the settings writes open, as the refusal's own text
+ * promises. A write that calls out from the box (`outbound`: an OpenRouter
+ * add-model's test call, an own server) stays refused for every visitor. The
+ * refusal for a write, or null when the org may write.
  */
-export async function demoModelsLocked(orgId: string): Promise<AiModelsRefusal | null> {
+export async function demoModelsLocked(
+  orgId: string,
+  opts: { outbound?: boolean } = {},
+): Promise<AiModelsRefusal | null> {
   if (!(await isVisitorDemoOrg(orgId))) return null
+  if (!opts.outbound && visitorByokProviders(await loadSettings(orgId)).length > 0) return null
   const { locale } = await loadDemoOrg(orgId)
   return refusal(403, demoSpendMessage("demo_models_locked", locale), "demo_models_locked")
 }

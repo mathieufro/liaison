@@ -184,3 +184,5 @@ A routine paused on its own request: the step names it, Do it for me approves it
 The request a paused routine run waits on (oldest pending) -> apps/api/src/modules/tours/beat-status.ts:308
 iPhone app: next-steps window keeps only the key, banner entries hidden -> apps/web/src/modules/demo/DemoNextSteps.tsx:199
 Start over clears the retry keys -> apps/api/src/modules/demo/demo-reset.ts:300
+Model settings fixed without an own key, open with one; OpenRouter add-model and own servers stay off -> apps/api/src/modules/settings/ai-models-admin.ts:107
+The settings routes apply the lock, outbound writes for every visitor -> apps/api/src/modules/settings/ai-models-routes.ts:123
