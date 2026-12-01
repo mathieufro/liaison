@@ -776,6 +776,12 @@
     "emptyLane": "Aucune tâche ici.",
     "attachOnWeb": "Joindre la feuille à un brouillon de facture se fait sur le web pour l’instant.",
     "viaAgent": "{{line}}, via votre agent",
-    "levelValue": "{{level}} : {{value}}"
+    "levelValue": "{{level}} : {{value}}",
+    "automationsOnWeb": "L'activation et la création des automatisations se font pour l'instant sur le web ou dans l'application de bureau.",
+    "filter": "Filtrer",
+    "layout": "Affichage",
+    "offlineRead": "Vous êtes hors ligne, et ceci n'est pas encore enregistré sur cet appareil.",
+    "taskActions": "Actions de la tâche",
+    "undoFailed": "Impossible d'annuler le déplacement. Rien n'a été modifié."
   }
 }

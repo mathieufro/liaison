@@ -1418,7 +1418,9 @@
       "source": "apps/native/contract/routes.json:921",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveProjectsClient.delete",
+        "testId": "task-delete"
       },
       "android": {
         "status": "implemented",
@@ -1432,7 +1434,9 @@
       "source": "apps/native/contract/routes.json:956",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveProjectsClient.removeChecklistItem",
+        "testId": "checklist-item.<title>"
       },
       "android": {
         "status": "implemented",
@@ -3494,7 +3498,9 @@
       "source": "apps/native/contract/routes.json:811",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveProjectsClient.projects",
+        "testId": "projects-home"
       },
       "android": {
         "status": "implemented",
@@ -3508,7 +3514,9 @@
       "source": "apps/native/contract/routes.json:831",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveProjectsClient.project",
+        "testId": "project-screen"
       },
       "android": {
         "status": "implemented",
@@ -3522,7 +3530,9 @@
       "source": "apps/native/contract/routes.json:856",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveProjectsClient.dealBoard",
+        "testId": "deal-board"
       },
       "android": {
         "status": "implemented",
@@ -3548,7 +3558,9 @@
       "source": "apps/native/contract/routes.json:901",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveProjectsClient.tasks",
+        "testId": "project-board"
       },
       "android": {
         "status": "implemented",
@@ -3562,7 +3574,9 @@
       "source": "apps/native/contract/routes.json:911",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveProjectsClient.task",
+        "testId": "task-screen"
       },
       "android": {
         "status": "implemented",
@@ -3576,7 +3590,9 @@
       "source": "apps/native/contract/routes.json:936",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveProjectsClient.checklist",
+        "testId": "checklist-summary"
       },
       "android": {
         "status": "implemented",
@@ -3602,7 +3618,9 @@
       "source": "apps/native/contract/routes.json:821",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveProjectsClient.filteredTasks",
+        "testId": "projects-filter-involved"
       },
       "android": {
         "status": "implemented",
@@ -3616,7 +3634,9 @@
       "source": "apps/native/contract/routes.json:816",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveProjectsClient.releases",
+        "testId": "projects-filter"
       },
       "android": {
         "status": "implemented",
@@ -4136,7 +4156,9 @@
       "source": "apps/native/contract/routes.json:836",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveProjectsClient.updateProject",
+        "testId": "edit-project-save"
       },
       "android": {
         "status": "planned"
@@ -4798,7 +4820,9 @@
       "source": "apps/native/contract/routes.json:1466",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveProjectsClient.capacity",
+        "testId": "capacity-screen"
       },
       "android": {
         "status": "implemented",
@@ -4812,7 +4836,9 @@
       "source": "apps/native/contract/routes.json:1471",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveProjectsClient.capacityMove",
+        "testId": "capacity-move.<name>"
       },
       "android": {
         "status": "implemented",
@@ -4934,7 +4960,9 @@
       "source": "apps/native/contract/routes.json:1506",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveProjectsClient.setLostReason",
+        "testId": "deal-lost-submit"
       },
       "android": {
         "status": "implemented",
@@ -4948,7 +4976,9 @@
       "source": "apps/native/contract/routes.json:1511",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveProjectsClient.projectOfTask",
+        "testId": "task-screen"
       },
       "android": {
         "status": "implemented",
@@ -4986,7 +5016,9 @@
       "source": "apps/native/contract/routes.json:1516",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveProjectsClient.labelGroups",
+        "testId": "project-actions"
       },
       "android": {
         "status": "implemented",
@@ -5036,7 +5068,9 @@
       "source": "apps/native/contract/routes.json:1521",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveProjectsClient.reconcile",
+        "testId": "reconcile-screen"
       },
       "android": {
         "status": "implemented",
@@ -5098,7 +5132,9 @@
       "source": "apps/native/contract/routes.json:1546",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveProjectsClient.exportTimesheet",
+        "testId": "timesheet-export-pdf"
       },
       "android": {
         "status": "implemented",
@@ -5112,7 +5148,9 @@
       "source": "apps/native/contract/routes.json:1551",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveProjectsClient.timesheet",
+        "testId": "timesheet-screen"
       },
       "android": {
         "status": "implemented",
@@ -5126,7 +5164,9 @@
       "source": "apps/native/contract/routes.json:1556",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveProjectsClient.update",
+        "testId": "task-priority"
       },
       "android": {
         "status": "implemented",
@@ -7263,7 +7303,9 @@
       "source": "apps/native/contract/routes.json:826",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveProjectsClient.createProject",
+        "testId": "new-project-create"
       },
       "android": {
         "status": "implemented",
@@ -7277,7 +7319,9 @@
       "source": "apps/native/contract/routes.json:841",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveProjectsClient.archive",
+        "testId": "project-archive-confirm"
       },
       "android": {
         "status": "implemented",
@@ -7291,7 +7335,9 @@
       "source": "apps/native/contract/routes.json:846",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveProjectsClient.restore",
+        "testId": "project-restore"
       },
       "android": {
         "status": "implemented",
@@ -7341,7 +7387,9 @@
       "source": "apps/native/contract/routes.json:906",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveProjectsClient.createTask",
+        "testId": "new-task-create"
       },
       "android": {
         "status": "implemented",
@@ -7355,7 +7403,9 @@
       "source": "apps/native/contract/routes.json:941",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveProjectsClient.addChecklistItem",
+        "testId": "checklist-add"
       },
       "android": {
         "status": "implemented",
@@ -7369,7 +7419,9 @@
       "source": "apps/native/contract/routes.json:946",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveProjectsClient.setValidation",
+        "testId": "checklist-state.<item>.<level>"
       },
       "android": {
         "status": "implemented",
@@ -7383,7 +7435,9 @@
       "source": "apps/native/contract/routes.json:931",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveProjectsClient.move",
+        "testId": "task-status"
       },
       "android": {
         "status": "implemented",
@@ -7397,7 +7451,9 @@
       "source": "apps/native/contract/routes.json:926",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveProjectsClient.restoreTask",
+        "testId": "trash-put-back.<key>"
       },
       "android": {
         "status": "implemented",
@@ -8873,7 +8929,9 @@
       "source": "apps/api/src/apps/projects/app.manifest.json:6833",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectAutomationsScreen",
+        "testId": "automations-screen"
       },
       "android": {
         "status": "planned"
@@ -8903,7 +8961,9 @@
       "source": "apps/api/src/apps/projects/app.manifest.json:6810",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "CapacityScreen",
+        "testId": "capacity-screen"
       },
       "android": {
         "status": "implemented",
@@ -8936,7 +8996,9 @@
       "source": "apps/api/src/apps/projects/app.manifest.json:6782",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectsHomeScreen",
+        "testId": "projects-home"
       },
       "android": {
         "status": "implemented",
@@ -8970,7 +9032,9 @@
       "source": "apps/api/src/apps/projects/app.manifest.json:6792",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectScreen",
+        "testId": "project-screen"
       },
       "android": {
         "status": "implemented",
@@ -9011,7 +9075,9 @@
       "source": "apps/api/src/apps/projects/app.manifest.json:6821",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ReconcileScreen",
+        "testId": "reconcile-screen"
       },
       "android": {
         "status": "implemented",
@@ -9042,7 +9108,9 @@
       "source": "apps/api/src/apps/projects/app.manifest.json:6801",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TaskScreen",
+        "testId": "task-screen"
       },
       "android": {
         "status": "implemented",
@@ -9079,7 +9147,9 @@
       "source": "apps/api/src/apps/projects/app.manifest.json:6822",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TimesheetScreen",
+        "testId": "timesheet-screen"
       },
       "android": {
         "status": "implemented",

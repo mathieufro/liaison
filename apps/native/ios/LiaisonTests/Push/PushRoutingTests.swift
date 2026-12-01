@@ -43,6 +43,9 @@ final class PushTapRoutingTests: XCTestCase {
             // An event opens over the calendar, under Work.
             Case(payload: ["deepLink": "liaison://attention/calendar/event/ev1", "server": acme], tab: .work,
                  path: [.calendar, .calendarEvent(id: "ev1")]),
+            // A task opens over the projects home, under Work.
+            Case(payload: ["deepLink": "liaison://attention/projects/task/t7", "server": acme], tab: .work,
+                 path: [.projects, .task(projectId: nil, taskId: "t7")]),
         ]
         for c in table {
             model.selectedTab = .you

@@ -23,6 +23,9 @@ class FakeServerClient: ServerClient {
     /// The stand-in calendar (StubCalendar.swift, Debug builds).
     lazy var fakeCalendar = StubCalendarClient()
     var calendar: CalendarClient { fakeCalendar }
+    /// The stand-in projects (StubProjects.swift, Debug builds).
+    lazy var fakeProjects = StubProjectsClient()
+    var projects: ProjectsClient { fakeProjects }
 
     var checkResult: CoreFailure?
     var codeResult: Result<SignInStep, CoreFailure> = .success(.session)

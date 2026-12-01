@@ -55,6 +55,21 @@ enum AppDestination: Hashable, Sendable {
     case calendarNewEvent(start: Double?, allDay: Bool)
     case calendarEditEvent(id: String)
     case calendarSettings
+    /// Projects (P4 T4.6): the home, a project, a task, and their pushed screens.
+    case projects
+    case projectsArchived
+    case projectsCapacity
+    case project(id: String)
+    case task(projectId: String?, taskId: String)
+    case newProject
+    case newTask(projectId: String, statusId: String?, parentTaskId: String?)
+    case editProject(projectId: String)
+    case projectStatuses(projectId: String)
+    case projectFields(projectId: String)
+    case projectTrash(projectId: String)
+    case projectTimesheet(projectId: String)
+    case projectReconcile(id: String)
+    case projectAutomations(projectId: String)
 
     /// A tab's own root screen: opening it selects the tab instead of pushing.
     var rootTab: AppTab? {
@@ -86,14 +101,6 @@ enum AppDestination: Hashable, Sendable {
         case .help: self = .help
         case .appView(let v): self = .appView(path: v.path)
         case .appSettings(let a): self = .appSettings(app: a.app, section: a.section)
-        // Projects have no iOS screens yet: say so, with Open in browser.
-        case .projectsHome: self = .elsewhere(webPath: "/projects")
-        case .project(let p): self = .elsewhere(webPath: "/projects/\(p.projectId)")
-        case .task(let t): self = .elsewhere(webPath: "/projects/tasks/\(t.taskId)")
-        case .projectsCapacity: self = .elsewhere(webPath: "/projects/capacity")
-        case .projectTimesheet(let p): self = .elsewhere(webPath: "/projects/timesheet/\(p.projectId)")
-        case .projectReconcile(let r): self = .elsewhere(webPath: "/projects/reconcile/\(r.reconciliationId)")
-        case .projectAutomations(let p): self = .elsewhere(webPath: "/projects/automations/\(p.projectId)")
         // An invitation (Android opens the server's join page); iOS gets https links once
         // its associated domains land, and shows the page's path like any other view.
         case .join(let j): self = .appView(path: "/register?token=\(j.token)")
@@ -107,8 +114,16 @@ enum AppDestination: Hashable, Sendable {
         case .detail(let d): self = .detail(app: d.app, entity: d.entity, entityId: d.entityId, orderId: d.orderId)
         case .calendar: self = .calendar
         case .calendarEvent(let e): self = .calendarEvent(id: e.eventId)
+        case .projectsHome: self = .projects
+        case .project(let p): self = .project(id: p.projectId)
+        case .task(let t): self = .task(projectId: nil, taskId: t.taskId)
+        case .projectsCapacity: self = .projectsCapacity
+        case .projectTimesheet(let t): self = .projectTimesheet(projectId: t.projectId)
+        case .projectReconcile(let r): self = .projectReconcile(id: r.reconciliationId)
+        case .projectAutomations(let a): self = .projectAutomations(projectId: a.projectId)
         }
     }
+
 }
 
 /// Where a link or a push takes the app (the core Router's answer).
@@ -140,7 +155,7 @@ enum CoreRouting {
         guard let root = stack.first else { return .init(tab: .home, path: []) }
         if let tab = root.rootTab { return .init(tab: tab, path: Array(stack.dropFirst())) }
         // A list that is not a tab root (sessions, approvals) lives under Work / Home.
-        let tab: AppTab = [.sessionsList, .ticketsInbox, .contactsList, .calendar].contains(root) ? .work : .home
+        let tab: AppTab = [.sessionsList, .ticketsInbox, .contactsList, .calendar, .projects].contains(root) ? .work : .home
         return .init(tab: tab, path: stack)
     }
 

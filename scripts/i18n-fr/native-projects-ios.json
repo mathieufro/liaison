@@ -1,0 +1,11 @@
+{
+  "text": {},
+  "key": {
+    "native.projects.automationsOnWeb": "L'activation et la création des automatisations se font pour l'instant sur le web ou dans l'application de bureau.",
+    "native.projects.filter": "Filtrer",
+    "native.projects.layout": "Affichage",
+    "native.projects.offlineRead": "Vous êtes hors ligne, et ceci n'est pas encore enregistré sur cet appareil.",
+    "native.projects.taskActions": "Actions de la tâche",
+    "native.projects.undoFailed": "Impossible d'annuler le déplacement. Rien n'a été modifié."
+  }
+}

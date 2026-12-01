@@ -163,6 +163,22 @@ struct DestinationScreen: View {
         case .calendarNewEvent(let start, let allDay): EventEditorDestination(app: model, linkId: nil, start: start, allDay: allDay)
         case .calendarEditEvent(let id): EventEditorDestination(app: model, linkId: id).id(id)
         case .calendarSettings: CalendarSettingsDestination(app: model)
+        case .projects: ProjectsHomeDestination(app: model)
+        case .projectsArchived: ArchivedProjectsScreen(app: model)
+        case .projectsCapacity: CapacityScreen(app: model)
+        case .project(let id): ProjectDestination(app: model, projectId: id).id(id)
+        case .task(let projectId, let taskId):
+            TaskDestination(app: model, projectId: projectId, taskId: taskId).id(taskId)
+        case .newProject: NewProjectScreen(app: model)
+        case .newTask(let projectId, let statusId, let parentTaskId):
+            NewTaskScreen(app: model, projectId: projectId, statusId: statusId, parentTaskId: parentTaskId)
+        case .editProject(let id): EditProjectScreen(app: model, projectId: id)
+        case .projectStatuses(let id): ProjectStatusesScreen(app: model, projectId: id)
+        case .projectFields(let id): ProjectFieldsScreen(app: model, projectId: id)
+        case .projectTrash(let id): ProjectTrashScreen(app: model, projectId: id)
+        case .projectTimesheet(let id): TimesheetScreen(app: model, projectId: id)
+        case .projectReconcile(let id): ReconcileScreen(app: model, reconciliationId: id)
+        case .projectAutomations(let id): ProjectAutomationsScreen(app: model, projectId: id)
         default:
             EmptyState(
                 title: "native.shell.destinationTitle", systemImage: "arrow.up.forward.app",

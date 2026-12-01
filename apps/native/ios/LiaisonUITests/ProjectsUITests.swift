@@ -1,0 +1,110 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+import XCTest
+
+/// Projects over the real UI on the stand-in core (`-LiaisonStub -LiaisonStubSignedIn`):
+/// Work -> Projects -> a project's board (iPhone: lists with a status picker; iPad: columns),
+/// a task moved through its status menu, the task screen and back, a link to a task cold and
+/// warm with the projects home underneath, offline writes refused.
+/// Runs on iPhone and iPad simulators with the `LiaisonUITests` scheme.
+final class ProjectsUITests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    private func launch(_ extra: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-LiaisonStub", "-LiaisonStubSignedIn", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + extra
+        app.launch()
+        return app
+    }
+
+    private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
+
+    /// A real-device screenshot for review, when LIAISON_KIT_SNAPSHOT_DIR is set.
+    private func save(_ name: String) {
+        guard let dir = ProcessInfo.processInfo.environment["LIAISON_KIT_SNAPSHOT_DIR"] else { return }
+        let png = XCUIScreen.main.screenshot().pngRepresentation
+        try? png.write(to: URL(fileURLWithPath: dir).appendingPathComponent("ui-\(name).png"))
+    }
+
+    private func openProject(_ app: XCUIApplication) {
+        let work = app.tabBars.buttons["Work"].exists ? app.tabBars.buttons["Work"].firstMatch : app.buttons["Work"].firstMatch
+        XCTAssertTrue(work.waitForExistence(timeout: 10))
+        work.tap()
+        XCTAssertTrue(element(app, "work-projects").waitForExistence(timeout: 5))
+        element(app, "work-projects").tap()
+        XCTAssertTrue(element(app, "project-row.APP").waitForExistence(timeout: 5))
+        element(app, "project-row.APP").tap()
+        XCTAssertTrue(element(app, "project-layout").waitForExistence(timeout: 5), "the project's board opens")
+    }
+
+    func testBoardThenATaskAndBack() {
+        let app = launch()
+        openProject(app)
+        if !isPad {
+            XCTAssertTrue(element(app, "lane-pick.Todo").exists, "iPhone: one lane at a time with a status picker")
+            element(app, "lane-pick.In progress").tap()
+        }
+        let card = element(app, "task-card.APP-1")
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        save("board-\(isPad ? "ipad" : "iphone")")
+        card.tap()
+        XCTAssertTrue(element(app, "task-screen").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, "task-title").exists)
+        XCTAssertTrue(element(app, "task-status").exists)
+        let checklist = element(app, "checklist-item.Lists render offline")
+        for _ in 0..<6 where !checklist.exists { app.swipeUp() }
+        XCTAssertTrue(checklist.exists, "the checklist with its validation levels")
+        save("task-\(isPad ? "ipad" : "iphone")")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(element(app, "project-layout").waitForExistence(timeout: 5))
+    }
+
+    func testBATaskMovesThroughItsStatusMenu() {
+        let app = launch()
+        openProject(app)
+        let card = element(app, "task-card.APP-2")
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        card.press(forDuration: 1.0)
+        let moveTo = app.buttons["Move to…"].firstMatch
+        XCTAssertTrue(moveTo.waitForExistence(timeout: 5), "the card's status menu")
+        moveTo.tap()
+        let done = app.buttons["Done"].firstMatch
+        XCTAssertTrue(done.waitForExistence(timeout: 5))
+        done.tap()
+        if !isPad { element(app, "lane-pick.Done").tap() }
+        XCTAssertTrue(element(app, "task-card.APP-2").waitForExistence(timeout: 5), "the card is in Done")
+    }
+
+    func testALinkOpensTheTaskWithTheProjectsHomeUnderneathColdAndWarm() {
+        let app = launch(["-LiaisonStubOpen", "liaison://attention/projects/task/t4"])
+        XCTAssertTrue(element(app, "task-screen").waitForExistence(timeout: 10))
+        XCTAssertTrue(element(app, "task-title").waitForExistence(timeout: 5))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(element(app, "projects-home").waitForExistence(timeout: 5), "back lands on the projects home")
+        app.open(URL(string: "liaison://attention/projects/task/t1")!)
+        XCTAssertTrue(element(app, "task-screen").waitForExistence(timeout: 10))
+    }
+
+    func testOfflineShowsTheCachedBoardAndRefusesWrites() {
+        let app = launch(["-LiaisonStubOffline"])
+        openProject(app)
+        XCTAssertTrue(element(app, "offline-banner").waitForExistence(timeout: 5))
+        if !isPad { element(app, "lane-pick.In progress").tap() }
+        element(app, "task-card.APP-1").tap()
+        XCTAssertTrue(element(app, "task-screen").waitForExistence(timeout: 5))
+        element(app, "task-actions").tap()
+        let delete = element(app, "task-delete")
+        XCTAssertTrue(delete.waitForExistence(timeout: 5))
+        delete.tap()
+        let confirm = element(app, "task-delete-confirm")
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
+        let refused = app.staticTexts.containing(NSPredicate(format: "label CONTAINS[c] %@", "Nothing was changed")).firstMatch
+        if !refused.waitForExistence(timeout: 5) { save("debug-offline") }
+        XCTAssertTrue(refused.exists, "refused with a message, not queued")
+        XCTAssertTrue(element(app, "task-title").exists, "the task stays (nothing deleted)")
+    }
+}

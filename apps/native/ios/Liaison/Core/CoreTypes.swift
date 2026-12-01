@@ -115,6 +115,8 @@ protocol ServerClient: AnyObject {
     var tickets: TicketsClient { get }
     /// Calendar: the agenda, the grids, an event and its changes (P4 T4.4).
     var calendar: CalendarClient { get }
+    /// Projects: the directory, boards, tasks, capacity and time (P4 T4.6).
+    var projects: ProjectsClient { get }
 
     /// Asks the server whether it is a Liaison this app can use (the public client policy).
     func checkServer() async throws(CoreFailure)

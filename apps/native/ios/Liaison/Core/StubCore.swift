@@ -72,6 +72,7 @@ final class StubServerClient: ServerClient, AgentClientProvider {
             stubContacts.offline = offline
             stubTickets.offline = offline
             stubCalendar.offline = offline
+            stubProjects.offline = offline
         }
     }
     private let stubChat = StubChatClient()
@@ -95,6 +96,13 @@ final class StubServerClient: ServerClient, AgentClientProvider {
         return made
     }()
     var calendar: CalendarClient { stubCalendar }
+    /// Projects (StubProjects.swift): `-LiaisonStubProjectsEmpty` for an empty directory.
+    let stubProjects: StubProjectsClient = {
+        let made = StubProjectsClient()
+        made.empty = ProcessInfo.processInfo.arguments.contains("-LiaisonStubProjectsEmpty")
+        return made
+    }()
+    var projects: ProjectsClient { stubProjects }
 
     init(address: ServerAddress) { self.address = address }
 

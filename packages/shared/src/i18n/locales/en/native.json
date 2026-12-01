@@ -776,6 +776,12 @@
     "emptyLane": "No task here.",
     "attachOnWeb": "Attaching the sheet to a draft invoice is done on the web for now.",
     "viaAgent": "{{line}}, through your agent",
-    "levelValue": "{{level}}: {{value}}"
+    "levelValue": "{{level}}: {{value}}",
+    "automationsOnWeb": "Turning automations on or off and creating them is done on the web or the desktop app for now.",
+    "filter": "Filter",
+    "layout": "Layout",
+    "offlineRead": "You are offline, and this is not saved on this device yet.",
+    "taskActions": "Task actions",
+    "undoFailed": "Could not undo the move. Nothing was changed."
   }
 }
