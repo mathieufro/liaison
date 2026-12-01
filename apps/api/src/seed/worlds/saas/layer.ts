@@ -816,10 +816,9 @@ async function seedSaasMoney(
         creditNote: "CN-{YYYY}-",
       },
       shopifyShopId: null,
-      // Card subscriptions issue by themselves when the processor finalizes them (mode A); a large one,
-      // a Group plan billed yearly, waits for a person. About 40 card invoices a month would
-      // otherwise each put a card on every finance decider's Home.
-      invoiceApprovalThresholdMinor: "500000",
+      // Card subscriptions issue by themselves when the processor finalizes them (mode A), at any
+      // amount: the threshold gates only the documents an agent issues.
+      invoiceApprovalThresholdMinor: "0",
       poApprovalThresholdMinor: "0",
       timezone: STORY_TIME_ZONE,
     },

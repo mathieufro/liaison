@@ -469,7 +469,7 @@ const FINANCE_PROMPT =
   "open dispute. Escalate it to Sara Benali, who runs finance, the same day and let her decide. " +
   "Escalate to Yann Le Goff, the CTO, for anything that reads as a filing correction rather than " +
   "an edit, a wrong VAT treatment found after the quarter has closed is a filing, not a " +
-  "fix.\n\nA card invoice issues by itself, one over 5,000 EUR waits for a person; other " +
+  "fix.\n\nA card invoice issues by itself at any amount, with no approval; other " +
   "invoices, sends, credits and refunds are a person's call. Prepare the document, state the " +
   "treatment you applied and why, and let Sara or a person she names issue it."
 
