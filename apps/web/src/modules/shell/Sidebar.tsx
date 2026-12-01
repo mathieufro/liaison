@@ -12,6 +12,7 @@ import {
   splitProps,
 } from "solid-js"
 import { Dynamic } from "solid-js/web"
+import { callStageHidesSidebar } from "~/modules/calls/call-view"
 import { useI18n } from "~/modules/i18n/i18n-context"
 import {
   activeSidebarComponent,
@@ -42,6 +43,12 @@ export const Sidebar: Component<SidebarProps> = (props) => {
 
   const tierClass = () => (drawerOpen() || local.tier === "phone" ? "h-full w-full" : "")
 
+  // Desktop: a conversation's call stage folds the list away while it is on
+  // screen (Shell collapses the column to match); kept mounted, so its
+  // scroll position is still there when the stage is minimised.
+  const foldedForCall = () =>
+    local.tier === "desktop" &&
+    callStageHidesSidebar(tabStore.tabs.find((t) => t.id === tabStore.activeTabId))
   const activeSidebar = activeSidebarComponent
 
   // The phone navigator is a SHEET, so it has to close itself on navigation:
@@ -162,7 +169,9 @@ export const Sidebar: Component<SidebarProps> = (props) => {
       {withDrawer(
         <aside
           data-testid="sidebar"
+          data-folded-for-call={foldedForCall() ? "" : undefined}
           class={`flex min-h-0 min-w-0 flex-col overflow-hidden border-r border-border bg-surface ${tierClass()}`}
+          classList={{ hidden: foldedForCall() }}
           style={forwarded.style}
         >
           <ErrorBoundary

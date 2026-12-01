@@ -2,9 +2,12 @@
 //
 // THE MEDIA ROOM (spec C4). One LiveKit Room per call, held by the calls
 // store (never by a view, D27). Options: adaptive stream (video sized to the
-// tile that shows it) and dynacast (layers nobody watches are paused),
-// simulcast on the camera, audio with RED and DTX, screen share published as
-// its own track. The store sees the room through `CallRoomHandle`: the mic
+// tile that shows it, at the screen's pixel density: the stage's big tile
+// takes the high layer, a filmstrip thumbnail the low one) and dynacast
+// (layers nobody watches are paused), the camera captured at 720p and
+// simulcast in three layers (180p, 360p, 720p), audio with RED and DTX, the
+// screen share captured at 1080p as text (sharp, never downscaled to keep
+// the frame rate) and published as its own track. The store sees the room through `CallRoomHandle`: the mic
 // track the transcript recorder follows (it changes on a device switch, a
 // track restart or a republish after a reconnect), the connection (LiveKit
 // recovering the signal or the media, S7) and the end of the room.
@@ -52,12 +55,29 @@ export interface CallRoomHandle {
 
 export type ConnectCallRoom = (grant: { url: string; token: string }) => Promise<CallRoomHandle>
 
+/** How a screen is captured and published (exported for its test, design review B4). */
+export function screenShareOptions() {
+  return {
+    capture: {
+      resolution: ScreenSharePresets.h1080fps15.resolution,
+      contentHint: "text" as const,
+      selfBrowserSurface: "exclude" as const,
+    },
+    publish: { degradationPreference: "maintain-resolution" as const },
+  }
+}
+
 /** The Room options every call uses (exported for its test). */
 export function callRoomOptions() {
   return {
-    adaptiveStream: true,
+    // Each remote video asks for the layer its element needs at the screen's
+    // real pixel density: the stage's big tile takes the high layer, the
+    // filmstrip the low one (S33, S5: a layer to drop to under throttling).
+    adaptiveStream: { pixelDensity: "screen" as const },
     dynacast: true,
     audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+    // 720p capture: with the two layers below, three simulcast layers (S5).
+    videoCaptureDefaults: { resolution: VideoPresets.h720.resolution },
     publishDefaults: {
       simulcast: true,
       videoSimulcastLayers: [VideoPresets.h180, VideoPresets.h360],
@@ -149,7 +169,8 @@ export const connectCallRoom: ConnectCallRoom = async ({ url, token }) => {
       await room.localParticipant.setCameraEnabled(enabled)
     },
     setScreenShareEnabled: async (enabled) => {
-      await room.localParticipant.setScreenShareEnabled(enabled)
+      const opts = screenShareOptions()
+      await room.localParticipant.setScreenShareEnabled(enabled, opts.capture, opts.publish)
     },
     disconnect: async () => {
       leaving = true

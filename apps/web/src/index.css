@@ -1068,3 +1068,159 @@ button.app-pill:hover {
   max-height: 96px;
   width: auto;
 }
+
+/* THE CALL STAGE (modules/calls/CallStage.tsx, S33-S36). Dark in both themes:
+   the stage re-declares the dark theme's own palette, so faces and shared
+   screens sit on the same charcoal everywhere and the controls keep their
+   contrast. Its side panel (people) and the conversation beside it keep the
+   app's theme. */
+.call-stage > [data-testid="call-stage"] {
+  color-scheme: dark;
+  --color-bg: #111113;
+  --color-surface: #1a1a1e;
+  --color-surface-hover: #232329;
+  --color-elevated: #1e1e22;
+  --color-border-subtle: #1e1e24;
+  --color-border: #262630;
+  --color-text: #cdcdd4;
+  --color-text-secondary: #888892;
+  --color-text-tertiary: #65656e;
+  --color-accent: #b0b8c8;
+  font-feature-settings: "tnum" 0;
+}
+.call-stage {
+  --stage-bg: #0d0d0f;
+  --stage-tile: #1a1a1e;
+  --stage-control: #26262c;
+  --stage-control-hover: #313139;
+  --stage-raised: #1e1e22;
+  --stage-line: #2c2c35;
+  --stage-text: #ececf1;
+  --stage-text-dim: #9a9aa4;
+  --stage-focus: #b0b8c8;
+  --stage-speaking: #3dbf70;
+  --stage-speaking-soft: rgba(61, 191, 112, 0.16);
+  --stage-danger: #e5484d;
+}
+.call-stage-bar {
+  transition:
+    opacity 200ms ease,
+    transform 200ms ease,
+    margin-bottom 200ms ease;
+}
+/* Fullscreen, idle: the bar fades and slides away and the stage takes its
+   height (design review B5). */
+.call-stage-bar-hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(12px);
+  margin-bottom: -5rem;
+}
+.call-stage-pill {
+  display: inline-flex;
+  height: 2rem;
+  align-items: center;
+  border-radius: 9999px;
+  padding: 0 0.875rem;
+  font-size: 13px;
+  font-weight: 500;
+  transition:
+    background-color 150ms ease,
+    opacity 150ms ease;
+}
+.call-tile {
+  transition:
+    left 220ms ease,
+    top 220ms ease,
+    width 220ms ease,
+    height 220ms ease,
+    box-shadow 160ms ease;
+}
+/* The speaking person (D62, design review S4): a 3px ring on the picture's
+   edge and a glow that breathes with the voice level (--lvl, 0..1, smoothed
+   in CallStage). Same treatment in the grid, on the stage and in the
+   filmstrip. */
+.call-tile[data-speaking="true"] {
+  box-shadow:
+    0 0 0 3px var(--stage-speaking),
+    0 0 calc(6px + 18px * var(--lvl, 0)) rgba(61, 191, 112, 0.5);
+}
+.call-self-view {
+  transition:
+    left 220ms ease,
+    top 220ms ease;
+}
+.call-self-view-dragging {
+  transition: none;
+  opacity: 0.9;
+}
+.call-avatar-ring {
+  background: radial-gradient(
+    closest-side,
+    rgba(61, 191, 112, 0.35),
+    rgba(61, 191, 112, 0.08) 70%,
+    transparent
+  );
+  box-shadow: 0 0 0 2px var(--stage-speaking);
+  transition:
+    transform 120ms linear,
+    opacity 200ms ease;
+}
+.call-level-bar {
+  transition: height 100ms linear;
+}
+.call-stage-menu,
+.call-stage-toast,
+.call-side-panel {
+  animation: call-stage-rise 180ms ease-out;
+}
+@keyframes call-stage-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.call-side-panel {
+  animation-name: call-side-in;
+}
+@keyframes call-side-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+[data-call-immersive][data-fullscreen="pseudo"] {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: var(--color-bg);
+}
+[data-call-immersive]:fullscreen {
+  background: var(--color-bg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .call-tile,
+  .call-self-view,
+  .call-level-bar,
+  .call-avatar-ring {
+    transition: none;
+  }
+  /* A fade only: no slide, the height given back at once. */
+  .call-stage-bar {
+    transition: opacity 200ms ease;
+  }
+  .call-stage-bar-hidden {
+    transform: none;
+  }
+  .call-tile[data-speaking="true"] {
+    box-shadow: 0 0 0 3px var(--stage-speaking);
+  }
+  .call-avatar-ring {
+    transform: none;
+  }
+  .call-stage-menu,
+  .call-stage-toast,
+  .call-side-panel {
+    animation: none;
+  }
+}

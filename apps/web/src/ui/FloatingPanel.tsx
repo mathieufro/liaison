@@ -11,6 +11,13 @@ import {
 } from "solid-js"
 import { cn } from "~/lib/cn"
 
+/**
+ * Where FloatingPanel contents mount (default: document.body). A surface in
+ * element fullscreen provides its fullscreen element: only that element's
+ * subtree is painted, so a panel portalled to the body would be invisible.
+ */
+export const FloatingPanelMount = createContext<() => Node | undefined>(() => undefined)
+
 interface FloatingPanelContextValue {
   hoverIn(): void
   hoverOut(): void
@@ -216,9 +223,10 @@ const Content: ParentComponent<ContentProps> = (props) => {
     ["onPointerEnter", "onPointerLeave"],
   )
   const ctx = useFloatingPanelContext()
+  const mount = useContext(FloatingPanelMount)
 
   return (
-    <Popover.Portal>
+    <Popover.Portal mount={mount()}>
       <Popover.Content
         // The resolved inset, restated in the markup: the padding itself is
         // consumed by the positioning engine, which does not run under jsdom,

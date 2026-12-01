@@ -20,7 +20,9 @@ import { openTab } from "~/modules/shell/tab-store"
 import { conversationDisplayName } from "~/modules/threads/conversation-display"
 import { getThread } from "~/modules/threads/thread-store"
 import { avatarColors } from "~/ui/avatar-palette"
+import { noteCallShares } from "./call-view"
 import { audioUnlocked, installAudioUnlock, startTone } from "./ring-sound"
+import { createRoomView, type RoomLike } from "./room-view"
 import { activeCall, callRoom, callsStore, type IncomingRing, incomingRings } from "./store"
 
 /** Open the call's thread as a tab (Answer, Back to call). */
@@ -177,6 +179,11 @@ const RingToast: Component<{ ring: IncomingRing; currentUserId: string }> = (pro
 
 export const CallShellLayer: Component<{ currentUserId: string }> = (props) => {
   onCleanup(installAudioUnlock())
+
+  // Screen shares, wherever the person is: one that starts takes the stage
+  // and brings a minimised call back to it (S33, S36).
+  const room = createRoomView(() => (callRoom()?.room as RoomLike | null | undefined) ?? null)
+  createEffect(() => noteCallShares(room.tiles()))
 
   // The ring tone: while any ring shows, once audio is unlocked.
   createEffect(() => {

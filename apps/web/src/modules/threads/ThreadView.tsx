@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { parseThreadAnchor, type ReasoningLevel, soleAgentCounterpart } from "@liaison/shared"
+import { X } from "lucide-solid"
 import {
   batch,
   type Component,
@@ -24,7 +25,15 @@ import {
 import { hasScope, userFromToken } from "~/modules/auth/auth-store"
 import { CallJoinBar } from "~/modules/calls/CallJoinBar"
 import { CallPanel } from "~/modules/calls/CallPanel"
+import { CallStage } from "~/modules/calls/CallStage"
 import { visibleCallSurface } from "~/modules/calls/call-surface"
+import {
+  callView,
+  closeCallSide,
+  markCallStageShown,
+  setCallMinimised,
+} from "~/modules/calls/call-view"
+import { isInCallOnThread } from "~/modules/calls/store"
 import { useI18n } from "~/modules/i18n/i18n-context"
 import { ThreadNodePermissions } from "~/modules/nodes/ThreadNodePermissions"
 import { useApi } from "~/modules/shell/ApiContext"
@@ -251,6 +260,24 @@ const ThreadView: Component<ThreadViewProps> = (props) => {
   // full screen Chats sheet, which needs this exactly as a tab does.
   const viewport = createVisualViewport()
   const phoneLayout = () => shellTier() === "phone"
+  // The live call's immersive stage (S33): on this conversation's tab, while
+  // this device is in its call and the call is not minimised to the strip.
+  const callSurfaceHere = () =>
+    (surface() === "dock") === (visibleCallSurface(threadId()) === "dock")
+  const callStage = () =>
+    surface() === "tab" &&
+    !phoneLayout() &&
+    callSurfaceHere() &&
+    isInCallOnThread(threadId()) &&
+    !callView.minimised
+  const callChat = () => callStage() && callView.side === "chat"
+  // The stage on screen (this tab active) folds the conversation list away.
+  createEffect(() => {
+    const id = threadId()
+    const shown = callStage() && isActiveTab()
+    markCallStageShown(id, shown)
+    onCleanup(() => markCallStageShown(id, false))
+  })
   let rootRef: HTMLDivElement | undefined
   // A reader parked at the bottom must still be at the bottom once the
   // keyboard has taken a third of the screen; a reader who had scrolled up is
@@ -837,7 +864,7 @@ const ThreadView: Component<ThreadViewProps> = (props) => {
                 participants and actions in a space that can't fit them.
                 Phone: the top bar IS this conversation's nav bar (F4), for the
                 same reason and with the same actions. */}
-            <Show when={surface() === "tab" && !phoneLayout()}>
+            <Show when={surface() === "tab" && !phoneLayout() && !callStage()}>
               <ThreadHeader
                 threadId={threadId()}
                 title={t().title}
@@ -873,13 +900,20 @@ const ThreadView: Component<ThreadViewProps> = (props) => {
                 thread. On the tab surface; in the dock window only while the
                 conversation is not the active tab, so the two copies of one
                 conversation never both show it (call-surface.ts). */}
-            <Show when={(surface() === "dock") === (visibleCallSurface(threadId()) === "dock")}>
-              <CallPanel
-                threadId={threadId()}
-                threadType={t().type}
-                participants={t().participants}
-                currentUserId={currentUser().id}
-              />
+            <Show when={callSurfaceHere()}>
+              <Show when={!callStage()}>
+                <CallPanel
+                  threadId={threadId()}
+                  threadType={t().type}
+                  participants={t().participants}
+                  currentUserId={currentUser().id}
+                  onExpand={
+                    surface() === "tab" && !phoneLayout()
+                      ? () => setCallMinimised(false)
+                      : undefined
+                  }
+                />
+              </Show>
               <CallJoinBar
                 threadId={threadId()}
                 threadType={t().type}
@@ -888,65 +922,116 @@ const ThreadView: Component<ThreadViewProps> = (props) => {
                 currentUserId={currentUser().id}
               />
             </Show>
-            <Show when={anchor()}>{(a) => <ThreadAnchorHeader anchor={a()} />}</Show>
-            <div class="relative flex min-h-0 flex-1">
-              <div class="flex min-w-0 flex-1 flex-col">
-                {/* Approvals render inline in the message stream (MessageList) at each
+            <Show when={!callStage()}>
+              <Show when={anchor()}>{(a) => <ThreadAnchorHeader anchor={a()} />}</Show>
+            </Show>
+            {/* With the call on stage, the stage fills the panel and this
+                conversation becomes its chat side panel (toggled from the
+                stage): the same message list and composer, kept mounted. The
+                fullscreen element is this wrapper, so the chat stays usable
+                in fullscreen. */}
+            <div
+              data-call-immersive={callStage() ? "" : undefined}
+              data-fullscreen={callStage() ? callView.fullscreen : undefined}
+              class="relative flex min-h-0 flex-1"
+            >
+              <Show when={callStage()}>
+                <CallStage
+                  threadId={threadId()}
+                  title={conversationDisplayName(t(), currentUser().id)}
+                  threadType={t().type}
+                  participants={t().participants}
+                  currentUserId={currentUser().id}
+                />
+              </Show>
+              <div
+                data-testid={callChat() ? "call-stage-chat-panel" : undefined}
+                class="relative flex min-h-0 flex-col"
+                classList={{
+                  "flex-1": !callStage(),
+                  hidden: callStage() && !callChat(),
+                  "call-side-panel w-[380px] shrink-0 border-l border-border-subtle bg-bg":
+                    callChat(),
+                }}
+                style={
+                  callChat() ? { "padding-bottom": "var(--shell-dock-strip, 0px)" } : undefined
+                }
+              >
+                <Show when={callChat()}>
+                  <div class="flex h-14 shrink-0 items-center justify-between px-4">
+                    <h3 class="text-[14px] font-medium text-text">{i18n.t("calls.ui.chat")}</h3>
+                    <button
+                      type="button"
+                      data-testid="call-stage-chat-close"
+                      aria-label={i18n.t("calls.ui.closePanel")}
+                      title={i18n.t("calls.ui.closePanel")}
+                      class="flex h-8 w-8 items-center justify-center rounded-md text-text-secondary hover:bg-surface-hover"
+                      onClick={closeCallSide}
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+                </Show>
+                <div class="relative flex min-h-0 flex-1">
+                  <div class="flex min-w-0 flex-1 flex-col">
+                    {/* Approvals render inline in the message stream (MessageList) at each
                 "approval-created" post, chronologically — the same inline
                 treatment agent chats give a gated tool call. No separate top
                 card section: it duplicated the request and split the interactive
                 card from the thread's non-clickable status posts. */}
-                <MessageList
-                  threadId={threadId()}
-                  currentUserId={currentUser().id}
-                  isApprovalThread={t().type === "approval"}
-                  agentModelId={agentModelId()}
-                  agentReasoningLevels={agentReasoningLevels()}
-                  hasPurchasedCredits={hasPurchasedCredits()}
-                  availableModelIds={availableModelIds() ?? null}
-                  agentContextFrom={agentContextFrom()}
-                  agentContextAgentName={boundaryAgentName()}
-                  onSelectAgentModel={handleSelectAgentModel}
-                  onSelectReasoning={handleSelectReasoning}
-                />
-                <TypingIndicator threadId={threadId()} currentUserId={currentUser().id} />
-                <ThreadNodePermissions threadId={threadId()} />
-                {/* Dock surface: composer pinned to the bottom of the fixed
+                    <MessageList
+                      threadId={threadId()}
+                      currentUserId={currentUser().id}
+                      isApprovalThread={t().type === "approval"}
+                      agentModelId={agentModelId()}
+                      agentReasoningLevels={agentReasoningLevels()}
+                      hasPurchasedCredits={hasPurchasedCredits()}
+                      availableModelIds={availableModelIds() ?? null}
+                      agentContextFrom={agentContextFrom()}
+                      agentContextAgentName={boundaryAgentName()}
+                      onSelectAgentModel={handleSelectAgentModel}
+                      onSelectReasoning={handleSelectReasoning}
+                    />
+                    <TypingIndicator threadId={threadId()} currentUserId={currentUser().id} />
+                    <ThreadNodePermissions threadId={threadId()} />
+                    {/* Dock surface: composer pinned to the bottom of the fixed
                 460px box — flex-col + mt-auto on the last child keeps it
                 there whether the message list is short or overflowing. */}
-                <div classList={{ "mt-auto": surface() === "dock" }}>
-                  <ComposeBar
-                    onSend={handleChannelSend}
-                    onTyping={handleTyping}
-                    threadId={threadId()}
-                    compact={surface() === "dock"}
-                    quote={getQuoteDraft(quoteSurfaceKey(threadId()))}
-                    onClearQuote={() => clearQuoteDraft(quoteSurfaceKey(threadId()))}
-                    modelControl={
-                      hasAgentSeat() && !personToPerson()
-                        ? () => <ThreadModelChip {...modelControlProps()} />
-                        : undefined
-                    }
-                  />
+                    <div classList={{ "mt-auto": surface() === "dock" }}>
+                      <ComposeBar
+                        onSend={handleChannelSend}
+                        onTyping={handleTyping}
+                        threadId={threadId()}
+                        compact={surface() === "dock"}
+                        quote={getQuoteDraft(quoteSurfaceKey(threadId()))}
+                        onClearQuote={() => clearQuoteDraft(quoteSurfaceKey(threadId()))}
+                        modelControl={
+                          hasAgentSeat() && !personToPerson()
+                            ? () => <ThreadModelChip {...modelControlProps()} />
+                            : undefined
+                        }
+                      />
+                    </div>
+                  </div>
+                  <Show when={replyPanel()}>
+                    {(panel) => (
+                      <ReplyThreadPanel
+                        threadId={threadId()}
+                        rootId={panel().rootId}
+                        focusMessageId={panel().focusMessageId}
+                        focusNonce={panel().nonce}
+                        currentUserId={currentUser().id}
+                        variant={panelVariant()}
+                        compact={surface() === "dock"}
+                        channelName={conversationDisplayName(t(), currentUser().id)}
+                        showClose={!phoneLayout()}
+                        onClose={() => closeReplyPanel(threadId())}
+                        onSend={(content, opts) => handleSend(content, opts)}
+                      />
+                    )}
+                  </Show>
                 </div>
               </div>
-              <Show when={replyPanel()}>
-                {(panel) => (
-                  <ReplyThreadPanel
-                    threadId={threadId()}
-                    rootId={panel().rootId}
-                    focusMessageId={panel().focusMessageId}
-                    focusNonce={panel().nonce}
-                    currentUserId={currentUser().id}
-                    variant={panelVariant()}
-                    compact={surface() === "dock"}
-                    channelName={conversationDisplayName(t(), currentUser().id)}
-                    showClose={!phoneLayout()}
-                    onClose={() => closeReplyPanel(threadId())}
-                    onSend={(content, opts) => handleSend(content, opts)}
-                  />
-                )}
-              </Show>
             </div>
           </>
         )}

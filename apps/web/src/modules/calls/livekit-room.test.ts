@@ -69,8 +69,10 @@ vi.mock("livekit-client", () => ({
   },
   TrackEvent: { Restarted: "restarted" },
   Track: { Source: { Microphone: "microphone", ScreenShare: "screen_share" } },
-  VideoPresets: { h180: "h180", h360: "h360" },
-  ScreenSharePresets: { h1080fps15: { encoding: "screen-1080-15" } },
+  VideoPresets: { h180: "h180", h360: "h360", h720: { resolution: "res-720" } },
+  ScreenSharePresets: {
+    h1080fps15: { encoding: "screen-1080-15", resolution: "screen-res-1080" },
+  },
 }))
 
 import { callRoomOptions, connectCallRoom } from "./livekit-room"
@@ -85,8 +87,10 @@ describe("connectCallRoom", () => {
     const room = fake.state.rooms[0]
     expect(room?.options).toEqual(callRoomOptions())
     expect(room?.options).toMatchObject({
-      adaptiveStream: true,
+      adaptiveStream: { pixelDensity: "screen" },
       dynacast: true,
+      // 720p capture + two lower layers: three simulcast layers (S5).
+      videoCaptureDefaults: { resolution: "res-720" },
       publishDefaults: {
         simulcast: true,
         videoSimulcastLayers: ["h180", "h360"],
@@ -118,7 +122,12 @@ describe("connectCallRoom", () => {
   it("screen share is its own track: the participant's screen share call", async () => {
     const handle = await connectCallRoom({ url: "wss://x", token: "t" })
     await handle.setScreenShareEnabled(true)
-    expect(fake.state.rooms[0]?.localParticipant.setScreenShareEnabled).toHaveBeenCalledWith(true)
+    // Captured at 1080p as text and kept at full resolution (design review B4).
+    expect(fake.state.rooms[0]?.localParticipant.setScreenShareEnabled).toHaveBeenCalledWith(
+      true,
+      { resolution: "screen-res-1080", contentHint: "text", selfBrowserSurface: "exclude" },
+      { degradationPreference: "maintain-resolution" },
+    )
   })
 
   it("reports the signal or the media reconnecting, and connected again (S7)", async () => {

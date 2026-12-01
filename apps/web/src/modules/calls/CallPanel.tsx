@@ -10,6 +10,7 @@
 // call bar takes over), and it is gone the moment the call is.
 
 import {
+  Maximize2,
   Mic,
   MicOff,
   MonitorUp,
@@ -20,7 +21,15 @@ import {
   Video,
   VideoOff,
 } from "lucide-solid"
-import { type Component, createEffect, Index, onCleanup, Show } from "solid-js"
+import {
+  type Component,
+  createEffect,
+  createSignal,
+  Index,
+  type JSX,
+  onCleanup,
+  Show,
+} from "solid-js"
 import { Dynamic } from "solid-js/web"
 import { useI18n } from "~/modules/i18n/i18n-context"
 import { avatarColors } from "~/ui/avatar-palette"
@@ -55,6 +64,8 @@ interface CallPanelProps {
     participantType?: "user" | "agent"
   }>
   currentUserId: string
+  /** Opens the call's stage view (S33); absent where no stage can show (dock window, phone). */
+  onExpand?: () => void
 }
 
 const QUALITY_KEY: Record<CallTile["quality"], string> = {
@@ -65,29 +76,57 @@ const QUALITY_KEY: Record<CallTile["quality"], string> = {
   unknown: "calls.ui.qualityUnknown",
 }
 
-const AttachedVideo: Component<{ track: AttachableTrack; label: string; contain?: boolean }> = (
-  props,
-) => {
+/** A video with no decoded frame this long after attaching shows the avatar, never black. */
+const NO_FRAME_MS = 1000
+
+const AttachedVideo: Component<{
+  track: AttachableTrack
+  label: string
+  contain?: boolean
+  /** Shown over the element while it has no picture (design review S2). */
+  fallback?: JSX.Element
+}> = (props) => {
   let el: HTMLVideoElement | undefined
+  const [frame, setFrame] = createSignal(false)
+  const [late, setLate] = createSignal(false)
   createEffect(() => {
     const track = props.track
     if (!el) return
-    track.attach(el)
+    const video = el
+    const read = () => setFrame(video.videoWidth > 0 && video.videoHeight > 0)
+    setFrame(false)
+    setLate(false)
+    track.attach(video)
+    read()
+    video.addEventListener("loadeddata", read)
+    video.addEventListener("resize", read)
+    const timer = setTimeout(() => setLate(true), NO_FRAME_MS)
     onCleanup(() => {
-      if (el) track.detach(el)
+      clearTimeout(timer)
+      video.removeEventListener("loadeddata", read)
+      video.removeEventListener("resize", read)
+      track.detach(video)
     })
   })
   return (
-    <video
-      ref={el}
-      data-testid="call-tile-video"
-      autoplay
-      playsinline
-      muted
-      aria-label={props.label}
-      class="h-full w-full rounded-md bg-black"
-      classList={{ "object-contain": props.contain, "object-cover": !props.contain }}
-    />
+    <>
+      <video
+        ref={el}
+        data-testid="call-tile-video"
+        data-picture={!frame() && late() ? "none" : "video"}
+        autoplay
+        playsinline
+        muted
+        aria-label={props.label}
+        class="h-full w-full rounded-md bg-black"
+        classList={{ "object-contain": props.contain, "object-cover": !props.contain }}
+      />
+      <Show when={!frame() && late() && props.fallback}>
+        <span class="absolute inset-0 flex items-center justify-center bg-bg">
+          {props.fallback}
+        </span>
+      </Show>
+    </>
   )
 }
 
@@ -128,6 +167,21 @@ export const CallPanel: Component<CallPanelProps> = (props) => {
       : tile.guest
         ? guestTileName(tile.name, (name) => i18n.t("calls.ui.guestTileName", { name }))
         : nameOf(tile.userId) || tile.name
+  const avatarOf = (tile: CallTile) => (
+    <span
+      data-testid="call-tile-avatar"
+      class="flex h-10 w-10 items-center justify-center rounded-full text-[14px] font-medium"
+      style={{
+        "background-color": avatarColors(tile.userId).bg,
+        color: avatarColors(tile.userId).text,
+      }}
+    >
+      {(tile.guest
+        ? guestTileName(tile.name, (n) => n)
+        : nameOf(tile.userId) || tile.name || "?"
+      ).charAt(0)}
+    </span>
+  )
 
   const group = () =>
     isGroupThread({ type: props.threadType, participants: props.participants }, props.currentUserId)
@@ -245,28 +299,12 @@ export const CallPanel: Component<CallPanelProps> = (props) => {
                     "border-transparent": !tile().speaking,
                   }}
                 >
-                  <Show
-                    when={tile().screen ?? tile().camera}
-                    fallback={
-                      <span
-                        data-testid="call-tile-avatar"
-                        class="flex h-10 w-10 items-center justify-center rounded-full text-[14px] font-medium"
-                        style={{
-                          "background-color": avatarColors(tile().userId).bg,
-                          color: avatarColors(tile().userId).text,
-                        }}
-                      >
-                        {(tile().guest
-                          ? guestTileName(tile().name, (n) => n)
-                          : nameOf(tile().userId) || tile().name || "?"
-                        ).charAt(0)}
-                      </span>
-                    }
-                  >
+                  <Show when={tile().screen ?? tile().camera} fallback={avatarOf(tile())}>
                     {(track) => (
                       <AttachedVideo
                         track={track()}
                         contain={tile().screen !== null}
+                        fallback={avatarOf(tile())}
                         label={
                           tile().screen
                             ? i18n.t("calls.ui.screenOf", { name: tileName(tile()) })
@@ -387,6 +425,21 @@ export const CallPanel: Component<CallPanelProps> = (props) => {
               />
             </Show>
             <GuestInvite callId={c().callId} />
+            <Show when={props.onExpand}>
+              {(expand) => (
+                <button
+                  type="button"
+                  data-testid="call-expand"
+                  aria-label={i18n.t("calls.ui.expand")}
+                  title={i18n.t("calls.ui.expand")}
+                  class="flex h-7 items-center gap-1 rounded-md px-2 text-[12px] text-text-secondary transition-colors hover:bg-surface-hover"
+                  onClick={() => expand()()}
+                >
+                  <Maximize2 size={13} />
+                  {i18n.t("calls.ui.expand")}
+                </button>
+              )}
+            </Show>
             <button
               type="button"
               data-testid="call-leave"

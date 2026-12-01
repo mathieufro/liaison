@@ -41,6 +41,7 @@ import { accessToken, userFromToken } from "~/modules/auth/auth-store"
 import { authManager } from "~/modules/auth/createAuthManager"
 import { createSessionApiClient } from "~/modules/auth/session-api-client"
 import { CallShellLayer, openCallThread } from "~/modules/calls/CallShellLayer"
+import { callStageHidesSidebar } from "~/modules/calls/call-view"
 import {
   handleNotifyActionFrame,
   installDesktopRingActions,
@@ -962,6 +963,9 @@ export const Shell: Component = () => {
     if (!activeTab) return true
     const reg = getTabType(activeTab.type)
     if (isAppUnavailable(reg?.appId)) return false
+    // A conversation's call stage on screen takes the list's width (calls,
+    // design review B4); minimising or leaving the call brings the list back.
+    if (callStageHidesSidebar(activeTab)) return false
     return Boolean(reg?.sidebar)
   }
 

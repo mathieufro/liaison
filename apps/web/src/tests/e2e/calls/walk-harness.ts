@@ -75,6 +75,14 @@ export interface LaunchOptions {
   wav?: string
   /** Extra Chromium flags (S6a: `--force-webrtc-ip-handling-policy=...`). */
   args?: string[]
+  /** A fake camera clip (`--use-file-for-fake-video-capture`, a .y4m path). */
+  video?: string
+  /** Share the tab with this title instead of the entire screen (tab capture). */
+  shareTabTitle?: string
+  /** Viewport (default 1360x860). */
+  viewport?: { width: number; height: number }
+  /** Record the session as a webm into this folder. */
+  recordVideoDir?: string
   /** State file persona name when it differs (a second device: `tobias-2`). */
   stateName?: string
   /** Screen pixel density (S5: a phone or HiDPI screen asks the larger simulcast layer). */
@@ -195,7 +203,10 @@ export async function launchUser(persona: string, opts: LaunchOptions = {}): Pro
       "--use-fake-device-for-media-stream",
       `--use-file-for-fake-audio-capture=${wav}`,
       "--autoplay-policy=no-user-gesture-required",
-      "--auto-select-desktop-capture-source=Entire screen",
+      opts.shareTabTitle
+        ? `--auto-select-tab-capture-source-by-title=${opts.shareTabTitle}`
+        : "--auto-select-desktop-capture-source=Entire screen",
+      ...(opts.video ? [`--use-file-for-fake-video-capture=${opts.video}`] : []),
       ...(opts.args ?? []),
     ],
   })
@@ -204,7 +215,15 @@ export async function launchUser(persona: string, opts: LaunchOptions = {}): Pro
     storageState: statePath,
     baseURL: walk.base,
     permissions: ["microphone", "camera"],
-    viewport: { width: 1360, height: 860 },
+    viewport: opts.viewport ?? { width: 1360, height: 860 },
+    ...(opts.recordVideoDir
+      ? {
+          recordVideo: {
+            dir: opts.recordVideoDir,
+            size: opts.viewport ?? { width: 1360, height: 860 },
+          },
+        }
+      : {}),
     ...(opts.deviceScaleFactor ? { deviceScaleFactor: opts.deviceScaleFactor } : {}),
   })
   await context.addInitScript(PC_COLLECTOR)
@@ -317,9 +336,13 @@ export async function waitFrame(
   return null
 }
 
+/** The call's surface on this page: the stage (the default, S33) or the compact panel. */
+export const callSurface = (page: Page) =>
+  page.getByTestId("call-stage").or(page.getByTestId("call-panel"))
+
 export async function waitConnected(page: Page, timeout = 30_000): Promise<void> {
-  await expect(page.getByTestId("call-panel")).toBeVisible({ timeout })
-  await expect(page.getByTestId("call-panel")).toHaveAttribute("data-call-phase", "connected", {
+  await expect(callSurface(page)).toBeVisible({ timeout })
+  await expect(callSurface(page)).toHaveAttribute("data-call-phase", "connected", {
     timeout,
   })
 }
@@ -497,15 +520,15 @@ export function percentile(values: number[], p: number): number {
 
 /** Leave a call from the panel (waits for the panel first) and wait until it is gone. */
 export async function leaveCall(page: Page): Promise<void> {
-  const leave = page.getByTestId("call-leave")
+  const leave = page.getByTestId("call-stage-leave").or(page.getByTestId("call-leave"))
   await expect(leave).toBeVisible({ timeout: 15_000 })
   await leave.click()
-  await expect(page.getByTestId("call-panel")).toBeHidden({ timeout: 15_000 })
+  await expect(callSurface(page)).toBeHidden({ timeout: 15_000 })
 }
 
 /** Leave from wherever this page shows the call: the panel, or the mini bar. */
 export async function leaveAnywhere(page: Page): Promise<void> {
-  const panelLeave = page.getByTestId("call-leave")
+  const panelLeave = page.getByTestId("call-stage-leave").or(page.getByTestId("call-leave"))
   const barLeave = page.getByTestId("call-mini-bar-leave")
   await expect(panelLeave.or(barLeave)).toBeVisible({ timeout: 15_000 })
   if (await panelLeave.isVisible()) await panelLeave.click()

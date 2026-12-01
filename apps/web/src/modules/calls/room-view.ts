@@ -31,6 +31,8 @@ export interface ParticipantLike {
   isSpeaking: boolean
   connectionQuality: string
   isMicrophoneEnabled: boolean
+  /** 0..1, the server's latest reading of this participant's voice. */
+  audioLevel?: number
   getTrackPublication: (source: Track.Source) => PublicationLike | undefined
 }
 

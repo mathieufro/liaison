@@ -25,3 +25,28 @@ export async function startMicCheck(onLevel: (level: number) => void): Promise<(
     releaseStream(stream)
   }
 }
+
+/**
+ * A level meter on a muted call microphone (the "You are muted" hint, S33):
+ * reads a clone of the published track, enabled, so the muted track itself
+ * keeps sending silence. Null when the browser has no audio graph. `stop`
+ * closes the meter and the clone.
+ */
+export function mutedMicMeter(
+  track: MediaStreamTrack,
+): { rms: () => number; stop: () => void } | null {
+  const clone = track.clone()
+  clone.enabled = true
+  const meter = levelMeter(new MediaStream([clone]))
+  if (!meter) {
+    clone.stop()
+    return null
+  }
+  return {
+    rms: () => meter.rms() ?? 0,
+    stop: () => {
+      meter.stop()
+      clone.stop()
+    },
+  }
+}
