@@ -101,7 +101,9 @@ export const CalendarEventTab: Component<{ entityId?: string }> = (props) => {
   const [form, setForm] = createSignal<EventFormValues>(
     formFromEvent(shown(), takeDraft(entityId()) ?? {}, calendarStore.calendars),
   )
-  const initialRepeat = parseRepeat(event()?.recurrence ?? null)
+  /** The zone the series' days are counted in (its "Ends on" date): its own, else the form's. */
+  const seriesZone = () => event()?.start?.timeZone || browserTimeZone()
+  const initialRepeat = parseRepeat(event()?.recurrence ?? null, seriesZone())
   const [repeat, setRepeat] = createSignal<RepeatRule>(initialRepeat ?? NO_REPEAT)
   const [repeatChanged, setRepeatChanged] = createSignal(false)
   const [attendees, setAttendees] = createSignal<CalendarAttendee[]>(event()?.attendees ?? [])
@@ -271,7 +273,9 @@ export const CalendarEventTab: Component<{ entityId?: string }> = (props) => {
               : {}
             : times
         const rule =
-          repeatChanged() && scope !== "occurrence" ? buildRepeat(repeat(), form().allDay) : null
+          repeatChanged() && scope !== "occurrence"
+            ? buildRepeat(repeat(), form().allDay, seriesZone())
+            : null
         await updateCalendarEvent(api, {
           eventId: scoped?.eventId ?? current.eventId,
           title: form().title.trim(),
@@ -290,7 +294,7 @@ export const CalendarEventTab: Component<{ entityId?: string }> = (props) => {
       } else {
         await createCalendarEvent(api, {
           ...createPayload(form(), {
-            recurrence: buildRepeat(repeat(), form().allDay),
+            recurrence: buildRepeat(repeat(), form().allDay, seriesZone()),
             attendees: attendees().map((a) => a.email),
           }),
           ...sendUpdates(),

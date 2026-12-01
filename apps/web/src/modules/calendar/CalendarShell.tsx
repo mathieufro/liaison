@@ -59,10 +59,12 @@ import { MonthView } from "./MonthView"
 import { QuickCreate, type QuickCreateRequest } from "./QuickCreate"
 import { expandEvents } from "./rrule-expand"
 import {
+  movedSeriesTimes,
+  moveScopes,
   occurrenceView,
   scopeTarget,
   seriesContextOf,
-  seriesTimes,
+  seriesMasterOf,
   type TimesPayload,
 } from "./series-edit"
 import { SHORTCUT_LIST, type ShortcutAction, shortcutFor } from "./shortcuts"
@@ -401,6 +403,14 @@ export const CalendarShell: Component<CalendarShellProps> = (props) => {
     })
   }
 
+  /** The scopes the drop dialog offers for the pending drag. */
+  const pendingMoveScopes = (): SeriesScope[] => {
+    const move = pendingMove()
+    const ctx = move ? seriesContextOf(move.event, move.occurrence) : null
+    if (!move || !ctx) return []
+    return moveScopes(move.event, ctx, move.times, seriesMasterOf(move.event, calendarStore.events))
+  }
+
   /** The drop on a recurring meeting, for the occurrences chosen. */
   async function moveSeries(scope: SeriesScope): Promise<void> {
     const move = pendingMove()
@@ -409,12 +419,15 @@ export const CalendarShell: Component<CalendarShellProps> = (props) => {
     const ctx = seriesContextOf(move.event, move.occurrence)
     if (!ctx) return
     const target = scopeTarget(move.event, ctx, scope)
-    const timeFields =
-      scope === "series"
-        ? ctx.kind === "master"
-          ? seriesTimes(move.event, ctx.occurrence, move.times)
-          : move.times
-        : move.times
+    const timeFields = movedSeriesTimes(
+      move.event,
+      ctx,
+      scope,
+      move.times,
+      seriesMasterOf(move.event, calendarStore.events),
+    )
+    // The series is not loaded to shift it by the drag: the dialog does not offer that scope.
+    if (!timeFields) return
     try {
       await updateCalendarEvent(api, {
         eventId: target.eventId,
@@ -843,7 +856,7 @@ export const CalendarShell: Component<CalendarShellProps> = (props) => {
         <Dialog.Content>
           <Dialog.Title>{i18n.t("calendar.scopeMoveTitle")}</Dialog.Title>
           <div class="mt-2 flex flex-col gap-1" data-testid="move-scope-dialog">
-            <For each={["occurrence", "following", "series"] as SeriesScope[]}>
+            <For each={pendingMoveScopes()}>
               {(scope) => (
                 <Button
                   variant="outline"

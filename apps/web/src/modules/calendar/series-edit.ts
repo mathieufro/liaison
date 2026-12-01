@@ -3,6 +3,7 @@
 // series: which occurrence a tab edits, how it shows, and what each choice sends. Kept out of the
 // event tab so the time arithmetic is unit-tested in one place.
 import type { CalendarEventDto, CalendarPoint, SeriesScope } from "./calendar-api"
+import { seriesKeys } from "./rrule-expand"
 
 /** How an event belongs to a recurring meeting, from the tab that opened it. */
 export type SeriesContext =
@@ -133,4 +134,72 @@ export function scopeTarget(
     scope,
     occurrenceStart: occurrenceStartParam(context.occurrence),
   }
+}
+
+/** The series an edited occurrence belongs to, among the loaded events (null when not loaded). */
+export function seriesMasterOf(
+  exception: CalendarEventDto,
+  events: readonly CalendarEventDto[],
+): CalendarEventDto | null {
+  const id = exception.recurringEventId
+  if (!id) return null
+  return events.find((e) => isRecurringMaster(e) && seriesKeys(e).includes(id)) ?? null
+}
+
+/**
+ * The times a drag sends for the scope chosen. One occurrence or the following ones: where it was
+ * dropped. The whole series, dragged at one of its occurrences: `seriesTimes`. The whole series,
+ * dragged at an edited occurrence: the series' first occurrence moves by the drag's delta (from
+ * the occurrence's own start), with the dragged length, never to the occurrence's own times,
+ * which would re-base the series there and drop every earlier occurrence. Null when that cannot
+ * be computed (the series is not loaded, or the drag changed all-day): the scope is not offered.
+ */
+export function movedSeriesTimes(
+  event: CalendarEventDto,
+  context: Exclude<SeriesContext, null>,
+  scope: SeriesScope,
+  move: TimesPayload,
+  master: CalendarEventDto | null,
+): Partial<TimesPayload> | null {
+  if (scope !== "series") return move
+  if (context.kind === "master") return seriesTimes(event, context.occurrence, move)
+  if (!master || move.allDay !== master.allDay || event.allDay !== master.allDay) return null
+  if (move.allDay) {
+    const from = event.start?.date
+    const first = master.start?.date
+    if (!from || !first) return null
+    if (move.start === from && move.end === event.end?.date) return {}
+    const days = (a: string, b: string) =>
+      Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / DAY_MS)
+    const start = shiftDate(first, days(from, move.start))
+    return { start, end: shiftDate(start, days(move.start, move.end)), allDay: true }
+  }
+  const fromMs = pointMs(event.start)
+  const firstMs = pointMs(master.start)
+  const nextStart = Date.parse(move.start)
+  const nextEnd = Date.parse(move.end)
+  if (fromMs === null || firstMs === null || Number.isNaN(nextStart) || Number.isNaN(nextEnd)) {
+    return null
+  }
+  if (nextStart === fromMs && nextEnd === pointMs(event.end)) return {}
+  const start = firstMs + (nextStart - fromMs)
+  return {
+    start: new Date(start).toISOString(),
+    end: new Date(start + (nextEnd - nextStart)).toISOString(),
+    allDay: false,
+  }
+}
+
+const ALL_SCOPES: readonly SeriesScope[] = ["occurrence", "following", "series"]
+
+/** The scopes the drag dialog offers: "All events" only when `movedSeriesTimes` can place it. */
+export function moveScopes(
+  event: CalendarEventDto,
+  context: Exclude<SeriesContext, null>,
+  move: TimesPayload,
+  master: CalendarEventDto | null,
+): SeriesScope[] {
+  return ALL_SCOPES.filter(
+    (scope) => scope !== "series" || movedSeriesTimes(event, context, scope, move, master) !== null,
+  )
 }

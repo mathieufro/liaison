@@ -68,7 +68,7 @@ function ownOccurrence(e: CalendarEventLike, recurrenceComplex: boolean): Expand
 /** The id a series' exception rows name in `recurringEventId`: Google's id of the master, or for
  * a series not on Google yet the id its create gives it (its uuid without dashes), which its
  * occurrences edited meanwhile already carry. */
-function seriesKeys(master: CalendarEventLike): string[] {
+export function seriesKeys(master: CalendarEventLike): string[] {
   if (master.googleEventId) return [master.googleEventId]
   const local = master.eventId.replace(/-/g, "").toLowerCase()
   return local === master.eventId ? [local] : [master.eventId, local]

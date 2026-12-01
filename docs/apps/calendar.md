@@ -74,7 +74,7 @@ When someone invited you, **Going?** shows **Yes**, **Maybe** and **No**, also o
 
 ### Recurring events
 
-Clicking an occurrence of a recurring event opens it at that occurrence. **Save** and **Delete** then ask which occurrences they apply to: **This event**, **This and following events** or **All events**. **This and following events** ends the series before that occurrence and starts a new one with your change, as in Google Calendar. A change to the repeat rule applies to **This and following events** or **All events** only. A repeat rule this editor cannot show (for example "the last Friday of the month") is kept as it is.
+Clicking an occurrence of a recurring event opens it at that occurrence. **Save** and **Delete** then ask which occurrences they apply to: **This event**, **This and following events** or **All events**. **This and following events** ends the series before that occurrence and starts a new one with your change, as in Google Calendar. A change to the repeat rule applies to **This and following events** or **All events** only. A repeat rule this editor cannot show (for example "the last Friday of the month") is kept as it is. An **Ends** **On** date includes that whole day in the event's own time zone.
 
 To make a one-off event repeat, open it and choose a **Recurrence**: it becomes a recurring event (**Weekly** starts on its own weekday). One occurrence can be moved or changed even before the series has reached Google, or on a calendar with no Google account: Liaison keeps the change and sends it to Google after the series.
 
@@ -97,7 +97,7 @@ Times are sent with the calendar's time zone, so a weekly meeting at 09:00 stays
 - **Resize:** drag the bottom edge of an event.
 - Press Esc while dragging to cancel. After a move, **Undo** in the note puts the event back.
 
-Drags snap to a quarter hour. An all-day event moves to another day in **Month** (drag its band) and keeps its length in days. Dropping an occurrence of a recurring event asks which occurrences move: **This event**, **This and following events** or **All events**.
+Drags snap to a quarter hour. An all-day event moves to another day in **Month** (drag its band) and keeps its length in days. Dropping an occurrence of a recurring event asks which occurrences move: **This event**, **This and following events** or **All events**. With **All events**, the whole series moves by as much as you moved that occurrence, also when it was already edited on its own. For an edited occurrence whose series is not loaded in the view, **All events** is not offered.
 
 ## Away days from your calendar
 
