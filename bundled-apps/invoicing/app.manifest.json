@@ -332,7 +332,7 @@
       }
     ]
   },
-  "version": "0.48.6",
+  "version": "0.48.8",
   "iconName": "receipt",
   "description": "Liaison Invoicing app: invoices, quotes, proformas, purchase orders, credit notes.",
   "listing": {
@@ -6332,7 +6332,7 @@
           "swift_bic": { "type": ["string", "null"], "description": "Payout BIC printed on every invoice. Changing it is a gated action and needs invoicing:issuer:admin." },
           "bank_name": { "type": ["string", "null"], "description": "Payout bank name printed on every invoice. Changing it is a gated action and needs invoicing:issuer:admin." },
           "logo_file_id": { "type": ["string", "null"] },
-          "default_currency": { "type": "string" },
+          "default_currency": { "type": "string", "description": "Required. ISO 4217 code, e.g. EUR." },
           "default_language": { "type": "string", "enum": ["en", "fr", "de"] },
           "default_payment_terms_days": { "type": ["integer", "string"] },
           "prefix_invoice": { "type": "string" },
@@ -6364,7 +6364,7 @@
           "country_code": { "type": ["string", "null"], "description": "ISO 3166 alpha-2 code of the company's address, e.g. FR." },
           "prices_include_tax": {
             "type": "boolean",
-            "description": "Typed unit prices INCLUDE tax (gross). Must match the Shopify shop's 'include tax in prices' setting when the profile is mapped to a shop: prices you type on a quote line are then tax inclusive, and the document shows the net amount plus the VAT it contains. Off: typed prices are net and tax is added on top."
+            "description": "Typed unit prices INCLUDE tax (gross). Must match the Shopify shop's 'include tax in prices' setting when the profile is mapped to a shop; the document then shows the net amount plus the VAT it contains. Off: typed prices are net and tax is added on top."
           }
         },
         "additionalProperties": false

@@ -44,6 +44,8 @@ A parked order that must never be invoiced, such as a staff test purchase or a v
 
 You can also create issuer profiles from a config file with [`liaison config apply`](../reference/config.md), including the Shopify shop mapping, approval threshold and auto-email that the form does not show.
 
+An agent or a tool call creating an issuer profile must give its legal name, country and default currency (`default_currency`, for example EUR); without the currency the call is refused with `invalid_params` naming it.
+
 An agent can propose an issuer profile too. Its approval card lists every legal identity field the profile sets: legal form, address, SIREN, SIRET, VAT number, IBAN. The agent takes these from you. A SIREN, SIRET, VAT number, IBAN, BIC or tax id that is in no message you wrote and no file you attached in the conversation is refused, whichever tool the agent uses, and so is a SIREN or SIRET whose checksum fails: the agent then asks you to type the right one. A VAT number computed from a SIREN you gave counts as given. Spaces, dots and dashes in a SIREN or SIRET are ignored. The address and legal form are not checked: read them on the card. An invoice import into a workspace with no issuer profile is refused until one exists.
 
 ## Invoice paid Shopify orders automatically

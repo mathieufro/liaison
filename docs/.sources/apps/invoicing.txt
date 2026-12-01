@@ -340,3 +340,4 @@ DOM with VAT counts as French for e-invoicing -> bundled-apps/invoicing/src/einv
 consumer overseas or in Monaco is e-reporting, no territory decision -> bundled-apps/invoicing/src/einvoicing/classify.ts:122
 The Stripe Home shows the invoice behind a payment, by charge or PaymentIntent, to readers of invoices -> bundled-apps/invoicing/src/reads-stripe-payments.ts (documentsForCardPayments) ; bundled-apps/invoicing/app.manifest.json (tools.documents_for_card_payments requiredScopes)
 Imported line VAT: stated taxMinor, else rate on net; lines must sum to document (lines_mismatch) -> bundled-apps/invoicing/src/import-kind.ts (lines_mismatch)
+Issuer profile create needs legal_name, country and default_currency (invalid_params names it) -> bundled-apps/invoicing/src/mutations/issuer-profiles.ts (settingsIssuerProfileCreate)

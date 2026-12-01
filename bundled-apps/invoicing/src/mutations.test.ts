@@ -9650,6 +9650,7 @@ describe("issuer profile changes, full refund bound, send recipient", () => {
     const plain = {
       legal_name: "New Co",
       country: "FR",
+      default_currency: "EUR",
       require_two_eyes: false,
       auto_email_enabled: false,
       iban: "",
@@ -9675,6 +9676,27 @@ describe("issuer profile changes, full refund bound, send recipient", () => {
       ).status,
     ).toBe("completed")
     expect((await settingsIssuerProfileDelete(admin.ctx, { id: "iss-1" })).status).toBe("completed")
+  })
+
+  test("a create without the profile's currency is refused naming the field, before the database refuses it", async () => {
+    const admin = makeCtx({ scopes: ["invoicing:issuer:admin"] })
+    const before = admin.db.__all("issuer_profiles").length
+    for (const default_currency of [undefined, "", "  "]) {
+      const r = await settingsIssuerProfileCreate(admin.ctx, {
+        legal_name: "Second Co",
+        country: "FR",
+        default_currency,
+      })
+      expect(r.status === "error" && r.error.code).toBe("invalid_params")
+      expect(r.status === "error" && r.error.message).toContain("default_currency")
+    }
+    expect(admin.db.__all("issuer_profiles").length).toBe(before)
+    const made = await settingsIssuerProfileCreate(admin.ctx, {
+      legal_name: "Second Co",
+      country: "FR",
+      default_currency: "EUR",
+    })
+    expect(made.status).toBe("completed")
   })
 
   test("a profile that issued documents is refused, typed, before the database would refuse it", async () => {

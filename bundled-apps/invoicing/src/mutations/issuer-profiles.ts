@@ -305,6 +305,17 @@ export async function settingsIssuerProfileCreate(
       error: { code: "invalid_params", message: "legal_name and country are required" },
     }
   }
+  // Stored NOT NULL with no default: without it the insert failed as an unnamed "required value".
+  if (typeof data.default_currency !== "string" || data.default_currency.trim() === "") {
+    return {
+      status: "error",
+      error: {
+        code: "invalid_params",
+        message:
+          "default_currency is required: the ISO 4217 code this issuer's documents are in by default (for example EUR).",
+      },
+    }
+  }
   const refused =
     (await checkIssuerWriteAuthority(ctx, "create", input)) ??
     (await checkWrittenFields(ctx, input))
