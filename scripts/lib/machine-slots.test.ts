@@ -23,6 +23,7 @@ import {
   memorySampler,
   minFreeMb,
   minIdlePct,
+  nativeKindOf,
   type ProcessProbe,
   parseDarwinSysctl,
   parseMeminfo,
@@ -901,7 +902,7 @@ describe("native build lock", () => {
     })
     let got = false
     const second = acquireNativeLock({
-      cmd: "./gradlew test",
+      cmd: "xcodebuild build",
       env,
       pid: 2,
       probe: procs.probe,
@@ -928,7 +929,7 @@ describe("native build lock", () => {
     const a = await acquireNativeLock({ cmd: "a", env, pid: 1, probe: procs.probe, ...quiet })
     await expect(
       acquireNativeLock({ cmd: "b", env, pid: 2, probe: procs.probe, ...quiet }),
-    ).rejects.toThrow(/native build lock held/)
+    ).rejects.toThrow(/iOS build lock held/)
     a.release()
   })
 
@@ -967,7 +968,7 @@ describe("native build lock", () => {
   it("the non-native path is unchanged: a native holder neither covers nor blocks a slot acquire", async () => {
     const env = freshEnv({ TEST_LOCK_WAIT_SEC: "0", LIAISON_TEST_SLOTS: "1" })
     const parent = fakeProcs({ 77: "s77" })
-    await acquireNativeLock({ cmd: "gradle", env, pid: 77, probe: parent.probe, ...quiet })
+    await acquireNativeLock({ cmd: "xcodebuild", env, pid: 77, probe: parent.probe, ...quiet })
     const child = fakeProcs({ 77: "s77" }, [77])
     const lock = await acquireSlot({ cmd: "child", env, probe: child.probe, ...quiet })
     expect(lock.inherited).toBe(false)
@@ -1019,21 +1020,20 @@ describe("native build lock", () => {
       memory: null,
       platform: "darwin",
     })
-    expect(out).toContain(
-      "native build lock (xcodebuild, Gradle, simulator, emulator; one at a time): held",
-    )
+    expect(out).toContain("iOS build lock (xcodebuild, simulator; one at a time): held")
     expect(out).toContain(`native: pid 1, 10m, cwd ${process.cwd()}, xcodebuild test`)
-    expect(out).toMatch(/native build lock[\s\S]*1\. pid 9, 6m, cwd \/w, \.\/gradlew test/)
+    expect(out).toMatch(/iOS build lock[\s\S]*1\. pid 9, 6m, cwd \/w, \.\/gradlew test/)
+    expect(out).toContain(
+      "JVM build lock (Gradle, emulator; one at a time, beside iOS with enough free memory): free",
+    )
     // The heavy lane's own lines are unchanged.
     expect(out).toContain("machine slots: 0/2 held")
     expect(describeSlots(env, procs.probe)).toContain(
-      `native build lock: pid 1 (xcodebuild test) since ${new Date(t0).toISOString()}`,
+      `iOS build lock: pid 1 (xcodebuild test) since ${new Date(t0).toISOString()}`,
     )
     a.release()
     const free = formatStatus({ env, probe: procs.probe, now: t0, load: 1, memory: null })
-    expect(free).toContain(
-      "native build lock (xcodebuild, Gradle, simulator, emulator; one at a time): free",
-    )
+    expect(free).toContain("iOS build lock (xcodebuild, simulator; one at a time): free")
   })
 })
 
@@ -1044,3 +1044,56 @@ function readOwner(env: NodeJS.ProcessEnv): number | undefined {
     return undefined
   }
 }
+
+describe("native build locks: iOS and JVM", () => {
+  it("routes each command to its lock", () => {
+    expect(nativeKindOf("timeout 1800 ./gradlew --no-daemon core:jvmTest")).toBe("jvm")
+    expect(nativeKindOf("apps/native/gradlew -p apps/native android:testDebugUnitTest")).toBe("jvm")
+    expect(nativeKindOf("$ANDROID_HOME/emulator/emulator -avd Pixel")).toBe("jvm")
+    expect(nativeKindOf("bun ../../scripts/lib/ios-simulator.ts --exec xcodebuild test")).toBe(
+      "ios",
+    )
+    expect(nativeKindOf("xcrun simctl boot x")).toBe("ios")
+    expect(nativeKindOf("swift test --package-path p")).toBe("ios")
+    expect(nativeKindOf("something else")).toBe("ios")
+  })
+
+  it("a Gradle build does not wait for a running iOS build when memory allows", async () => {
+    const env = freshEnv({ TEST_LOCK_WAIT_SEC: "0", LIAISON_NATIVE_JVM_MIN_FREE_MB: "6144" })
+    const procs = fakeProcs({ 1: "s1", 2: "s2" })
+    const ios = await acquireNativeLock({
+      cmd: "xcodebuild test",
+      env,
+      pid: 1,
+      probe: procs.probe,
+      ...quiet,
+    })
+    const jvm = await acquireNativeLock({
+      cmd: "./gradlew test",
+      env,
+      pid: 2,
+      probe: procs.probe,
+      memory: () => ({ availableMb: 9000, swapUsedMb: 0, pressureLevel: 1 }),
+      ...quiet,
+    })
+    expect(path.basename(ios.path as string)).toBe("native-0.lock")
+    expect(path.basename(jvm.path as string)).toBe("native-jvm-0.lock")
+    jvm.release()
+    ios.release()
+  })
+
+  it("a Gradle build waits when free memory is under its gate", async () => {
+    const env = freshEnv({ TEST_LOCK_WAIT_SEC: "0", LIAISON_NATIVE_JVM_MIN_FREE_MB: "6144" })
+    const procs = fakeProcs({ 2: "s2" })
+    await expect(
+      acquireNativeLock({
+        cmd: "./gradlew test",
+        env,
+        pid: 2,
+        probe: procs.probe,
+        memory: () => ({ availableMb: 3000, swapUsedMb: 0, pressureLevel: 1 }),
+        ...quiet,
+      }),
+    ).rejects.toThrow(/6144/)
+  })
+})

@@ -36,7 +36,8 @@
 //     system reused after the holder died (or after a reboot) reads as free;
 //   - a slot leased to an ANCESTOR process covers its descendants: a CI job
 //     whose runner leased a slot for the whole job runs its steps inside it;
-//   - a named exclusive lock, "native", for native builds (xcodebuild, Gradle,
+//   - two named exclusive locks for native builds: "native" (iOS: xcodebuild, a simulator) and
+//     "native-jvm" (Gradle, an emulator; see Lane), previously one lock for (xcodebuild, Gradle,
 //     an iOS simulator, an Android emulator): one at a time machine-wide, since
 //     two of them exhaust a 16 GB machine's memory on their own. It is taken IN
 //     ADDITION to a slot (`with-test-lock.ts --slot-only --native`), native lock
@@ -138,7 +139,18 @@ export const DEFAULT_STARVE_SEC = 600
  * light: tsgo, Biome and other jobs of about a minute that need no database.
  * native: the exclusive native build lock (one holder), taken beside a slot.
  */
-export type Lane = "heavy" | "light" | "native"
+/**
+ * "native": the iOS build lock (xcodebuild, simulators); "native-jvm": the Android/JVM build lock (Gradle,
+ * emulators). They share no build output, so one of each may run at once; a JVM build starts beside a
+ * running iOS one only with NATIVE_JVM_MIN_FREE_MB free (two native builds alone can fill 16 GB).
+ */
+export type Lane = "heavy" | "light" | "native" | "native-jvm"
+const isNativeLane = (lane: Lane): boolean => lane === "native" || lane === "native-jvm"
+/** Free memory a JVM native build needs to start (LIAISON_NATIVE_JVM_MIN_FREE_MB, default 6144). */
+export function nativeJvmMinFreeMb(env: NodeJS.ProcessEnv = process.env): number {
+  const n = Number(env.LIAISON_NATIVE_JVM_MIN_FREE_MB)
+  return Number.isFinite(n) && n >= 0 ? n : 6144
+}
 /** The slot lanes: a job holds a slot in one of them. The native lock is not one. */
 export const LANES: readonly Lane[] = ["heavy", "light"]
 
@@ -146,12 +158,14 @@ export const LANES: readonly Lane[] = ["heavy", "light"]
 export function laneFiles(lane: Lane): { slot: string; ticket: string } {
   if (lane === "light") return { slot: "light-", ticket: "light-ticket-" }
   if (lane === "native") return { slot: "native-", ticket: "native-ticket-" }
+  if (lane === "native-jvm") return { slot: "native-jvm-", ticket: "native-jvm-ticket-" }
   return { slot: "slot-", ticket: "ticket-" }
 }
 
 /** How a lane's held capacity reads in waiting and timeout messages. */
 function laneHeldText(lane: Lane, free: number, slots: number): string {
-  if (lane === "native") return free === 0 ? "native build lock held" : "native build lock free"
+  if (lane === "native") return free === 0 ? "iOS build lock held" : "iOS build lock free"
+  if (lane === "native-jvm") return free === 0 ? "JVM build lock held" : "JVM build lock free"
   const kind = lane === "light" ? "light slots" : "slots"
   return free === 0 ? `all ${slots} ${kind} held` : `${free} of ${slots} ${kind} free`
 }
@@ -179,7 +193,7 @@ export function lightSlotCount(env: NodeJS.ProcessEnv = process.env): number {
 }
 
 export function laneSlotCount(lane: Lane, env: NodeJS.ProcessEnv = process.env): number {
-  if (lane === "native") return 1
+  if (isNativeLane(lane)) return 1
   return lane === "light" ? lightSlotCount(env) : slotCount(env)
 }
 
@@ -849,7 +863,9 @@ export function describeSlots(
     ),
   )
   for (const h of liveHolders(env, probe, "native"))
-    lines.push(`native build lock: ${describeHolder(h.record)}`)
+    lines.push(`iOS build lock: ${describeHolder(h.record)}`)
+  for (const h of liveHolders(env, probe, "native-jvm"))
+    lines.push(`JVM build lock: ${describeHolder(h.record)}`)
   const legacy = readRecord(legacyLockPath(env))
   if (legacy && holderAlive(legacy, probe))
     lines.push(`legacy exclusive lock: ${describeHolder(legacy)}`)
@@ -926,16 +942,22 @@ export function formatStatus(
   lightWaiters.forEach((w, i) => {
     out.push(`    ${i + 1}. ${line(w.record, now)}`)
   })
-  const native = liveHolders(env, probe, "native")[0]
-  out.push(
-    `native build lock (xcodebuild, Gradle, simulator, emulator; one at a time): ${native ? "held" : "free"}`,
-  )
-  if (native) out.push(`  native: ${line(native.record, now)}`)
-  const nativeWaiters = liveWaiters(env, probe, undefined, "native")
-  out.push(nativeWaiters.length === 0 ? "  waiting: none" : `  waiting (served in this order):`)
-  nativeWaiters.forEach((w, i) => {
-    out.push(`    ${i + 1}. ${line(w.record, now)}`)
-  })
+  for (const [l, title] of [
+    ["native", "iOS build lock (xcodebuild, simulator; one at a time)"],
+    [
+      "native-jvm",
+      "JVM build lock (Gradle, emulator; one at a time, beside iOS with enough free memory)",
+    ],
+  ] as const) {
+    const holder = liveHolders(env, probe, l)[0]
+    out.push(`${title}: ${holder ? "held" : "free"}`)
+    if (holder) out.push(`  ${l}: ${line(holder.record, now)}`)
+    const waiters = liveWaiters(env, probe, undefined, l)
+    out.push(waiters.length === 0 ? "  waiting: none" : `  waiting (served in this order):`)
+    waiters.forEach((w, i) => {
+      out.push(`    ${i + 1}. ${line(w.record, now)}`)
+    })
+  }
   return out.join("\n")
 }
 
@@ -976,9 +998,13 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
   const starve = starveMs(env)
   const gate = maxLoad(env, opts.platform)
   const minIdle = minIdlePct(env)
-  const minFree = minFreeMb(env, opts.platform)
   const maxSwap = maxSwapMb(env, opts.platform)
-  // The native lock has no memory gate of its own: the slot taken after it does.
+  // The iOS lock has no memory gate of its own: the slot taken after it does. The JVM lock has a high one,
+  // since it may run beside an iOS build.
+  const minFree =
+    lane === "native-jvm"
+      ? Math.max(minFreeMb(env, opts.platform), nativeJvmMinFreeMb(env))
+      : minFreeMb(env, opts.platform)
   const memGated = lane !== "native" && (minFree > 0 || maxSwap > 0)
   const memory = opts.memory ?? memorySampler(() => readMemory(opts.platform))
   let memUnreadableLogged = false
@@ -1000,7 +1026,7 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
     if (above.size > 0) {
       // Either slot lane: a tsgo step inside a suite's tree is inside that suite's slot.
       // The native lock covers only a nested native acquire, never a slot.
-      const covering = (lane === "native" ? [lane] : LANES)
+      const covering = (isNativeLane(lane) ? [lane] : LANES)
         .flatMap((l) => liveHolders(env, probe, l))
         .find((h) => above.has(h.record.pid))
       if (covering) {
@@ -1135,8 +1161,14 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
  * a simulator or an emulator), FIFO, with the slots' stale-holder recovery. It
  * holds no slot: take one after it (with-test-lock.ts --slot-only --native does).
  */
-export function acquireNativeLock(opts: Omit<AcquireOptions, "lane">): Promise<TestLock> {
-  return acquireSlot({ ...opts, lane: "native" })
+export function acquireNativeLock(
+  opts: Omit<AcquireOptions, "lane"> & { kind?: "ios" | "jvm" },
+): Promise<TestLock> {
+  const { kind, ...rest } = opts
+  return acquireSlot({
+    ...rest,
+    lane: (kind ?? nativeKindOf(opts.cmd)) === "jvm" ? "native-jvm" : "native",
+  })
 }
 
 /**
@@ -1186,4 +1218,16 @@ export function releaseHeldBy(pid: number, env: NodeJS.ProcessEnv = process.env)
     }
   }
   return n
+}
+
+/**
+ * Which native lock a command needs: Gradle and emulators take the JVM lock; xcodebuild, simulators, swift
+ * and anything unrecognised take the iOS lock (an xcodebuild run builds the Kotlin core through Gradle
+ * inside the iOS lock, in its own tree).
+ */
+export function nativeKindOf(cmd: string | undefined): "ios" | "jvm" {
+  const c = ` ${cmd ?? ""} `
+  if (/xcodebuild|simctl|ios-simulator|swift (build|test)/.test(c)) return "ios"
+  if (/(^|[\s/])(gradlew?|emulator|adb)(\s|$)/.test(c)) return "jvm"
+  return "ios"
 }
