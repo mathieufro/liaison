@@ -84,6 +84,41 @@ describe("onShopifyOrderCancelled auto credit-note issuance", () => {
     expect(creditNotes(db)).toHaveLength(1)
   })
 
+  test("cancelling an order whose invoice line is discounted credits what was charged", async () => {
+    // One line, list 6583, line discount 1975: net 4608, tax 922 at 20%, total 5530.
+    const id = "00000000-0000-4000-8000-000000000930"
+    const db = createMockDb({
+      seed: {
+        issuer_profiles: [ISSUER_ROW],
+        fx_rates: [usdRateToday()],
+        documents: [invoiceRow({ id, grand_total_minor: "5530" })],
+        document_lines: [
+          lineRow({
+            id: "l-disc",
+            document_id: id,
+            unit_price_minor: "6583",
+            discount_minor: "1975",
+            tax_rate_bp: 2000,
+            subtotal_minor: "4608",
+            tax_minor: "922",
+            total_minor: "5530",
+          }),
+        ],
+      },
+    })
+    const res = await onShopifyOrderCancelled(
+      { data: { orderId: "ORD-1", cancel_reason: "customer request" } },
+      makeFullCtx(db),
+    )
+    expect(res.status).toBe("ok")
+    expect(db.__all("deferred_events")).toHaveLength(0)
+    const cns = creditNotes(db)
+    expect(cns).toHaveLength(1)
+    expect(Number(cns[0]!.grand_total_minor)).toBe(-5530)
+    const cnLines = db.__all("document_lines").filter((l) => l.document_id === cns[0]!.id)
+    expect(Number(cnLines[0]!.discount_minor)).toBe(-1975)
+  })
+
   test("a draft invoice is skipped: no credit note, lifecycle event still recorded", async () => {
     const db = createMockDb({
       seed: {

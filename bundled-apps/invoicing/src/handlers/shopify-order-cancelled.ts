@@ -16,10 +16,13 @@ import {
   autoCreditNoteCounterparty,
   issueOrParkAutoCreditNote,
 } from "../einvoicing/parked-credit-note"
-import type { LineKind } from "../issue"
 import { creditedTotalMinor, ISSUED_INVOICE_STATUSES, type MutationsCtx } from "../mutations"
 import { toBigInt } from "../mutations/shared"
-import { buildAdjustmentReversalItems } from "./shopify-refund-created"
+import {
+  buildAdjustmentReversalItems,
+  mirrorReversalItems,
+  reversalSourceLines,
+} from "./shopify-refund-created"
 
 export interface OrderCancelledPayload {
   id: string
@@ -195,28 +198,10 @@ async function issueOneCancelCreditNote(
   // -- issuing a full mirror on top would over-reverse the invoice past its own total.
   let items: Array<Record<string, unknown>>
   if (remaining >= invoiceTotal) {
-    items = lineRows.map((l) => ({
-      description: String(l.description ?? "Item"),
-      quantity: String(l.quantity ?? "1"),
-      unit_price_minor: -toBigInt(l.unit_price_minor),
-      // Mirror each line's own tax rate so an export (0) reverses at 0 and a
-      // domestic-VAT line reverses its VAT exactly.
-      tax_rate_bp_override: Number(l.tax_rate_bp ?? 0),
-      line_kind: ((l.line_kind as LineKind | undefined) ?? "goods") as LineKind,
-      hs_code: (l.hs_code as string | null) ?? null,
-      customs_description: (l.customs_description as string | null) ?? null,
-      country_of_origin: (l.country_of_origin as string | null) ?? null,
-      product_source: (l.product_source as string | null) ?? null,
-      external_id: (l.external_id as string | null) ?? null,
-    }))
+    items = mirrorReversalItems(lineRows)
   } else {
     items = buildAdjustmentReversalItems(
-      lineRows.map((l) => ({
-        unit_price_minor: toBigInt(l.unit_price_minor),
-        quantity: (l.quantity as string | number | undefined) ?? "1",
-        tax_rate_bp: Number(l.tax_rate_bp ?? 0),
-        line_kind: (l.line_kind as LineKind | undefined) ?? "goods",
-      })),
+      reversalSourceLines(lineRows, "goods"),
       remaining,
       (fresh.scope as string | null) ?? null,
     )

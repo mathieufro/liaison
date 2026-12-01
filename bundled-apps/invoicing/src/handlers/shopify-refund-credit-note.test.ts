@@ -536,6 +536,102 @@ describe("onShopifyRefundCreated auto credit-note issuance", () => {
     expect(creditNotes(db)).toHaveLength(0)
   })
 
+  test("FULL refund of a discounted line credits what was charged, not the list price", async () => {
+    // One line, list 6583, line discount 1975: net 4608, tax 922 at 20%, total 5530.
+    const id = "00000000-0000-4000-8000-000000000930"
+    const db = createMockDb({
+      seed: {
+        issuer_profiles: [ISSUER_ROW],
+        fx_rates: [usdRateToday()],
+        documents: [invoiceRow({ id, grand_total_minor: "5530" })],
+        document_lines: [
+          lineRow({
+            id: "l-disc",
+            document_id: id,
+            unit_price_minor: "6583",
+            discount_minor: "1975",
+            tax_rate_bp: 2000,
+            subtotal_minor: "4608",
+            tax_minor: "922",
+            total_minor: "5530",
+          }),
+        ],
+      },
+    })
+    const res = await onShopifyRefundCreated(
+      { data: { id: "refund-disc", order_id: "ORD-1", refund_amount_minor: 5530n } },
+      makeFullCtx(db),
+    )
+    expect(okPaymentStatus(res)).toBe("refunded")
+
+    // Issued, never parked as an over-credit.
+    expect(db.__all("deferred_events")).toHaveLength(0)
+    const cns = creditNotes(db)
+    expect(cns).toHaveLength(1)
+    expect(Number(cns[0]!.grand_total_minor)).toBe(-5530)
+    expect(Number(cns[0]!.subtotal_minor)).toBe(-4608)
+    expect(Number(cns[0]!.tax_total_minor)).toBe(-922)
+    const cnLines = db.__all("document_lines").filter((l) => l.document_id === cns[0]!.id)
+    expect(cnLines).toHaveLength(1)
+    expect(Number(cnLines[0]!.unit_price_minor)).toBe(-6583)
+    expect(Number(cnLines[0]!.discount_minor)).toBe(-1975)
+  })
+
+  test("a partial reversal weighs each rate by what it charged after its line discounts", async () => {
+    // Line A at 20%: list 10000, discount 5000 -> net 5000, tax 1000, gross 6000.
+    // Line B at 10%: net 10000, tax 1000, gross 11000. Invoice total gross: 17000.
+    const id = "00000000-0000-4000-8000-000000000931"
+    const db = createMockDb({
+      seed: {
+        issuer_profiles: [ISSUER_ROW],
+        fx_rates: [usdRateToday()],
+        documents: [invoiceRow({ id, grand_total_minor: "17000" })],
+        document_lines: [
+          lineRow({
+            id: "l-a-disc",
+            document_id: id,
+            unit_price_minor: "10000",
+            discount_minor: "5000",
+            tax_rate_bp: 2000,
+            subtotal_minor: "5000",
+            tax_minor: "1000",
+            total_minor: "6000",
+          }),
+          lineRow({
+            id: "l-b-plain",
+            document_id: id,
+            position: 2,
+            unit_price_minor: "10000",
+            tax_rate_bp: 1000,
+            subtotal_minor: "10000",
+            tax_minor: "1000",
+            total_minor: "11000",
+          }),
+        ],
+      },
+    })
+    // Half the invoice: 8500 = 3000 at 20% + 5500 at 10%, exact by construction.
+    const res = await onShopifyRefundCreated(
+      { data: { id: "refund-disc-half", order_id: "ORD-1", refund_amount_minor: 8500n } },
+      makeFullCtx(db),
+    )
+    expect(okPaymentStatus(res)).toBe("partial")
+    const cns = creditNotes(db)
+    expect(cns).toHaveLength(1)
+    expect(Number(cns[0]!.grand_total_minor)).toBe(-8500)
+    const cnLines = db
+      .__all("document_lines")
+      .filter((l) => l.document_id === cns[0]!.id)
+      .sort((a, b) => Number(a.tax_rate_bp) - Number(b.tax_rate_bp))
+    expect(cnLines).toHaveLength(2)
+    expect(Number(cnLines[0]!.tax_rate_bp)).toBe(1000)
+    expect(Number(cnLines[0]!.subtotal_minor)).toBe(-5000)
+    expect(Number(cnLines[0]!.tax_minor)).toBe(-500)
+    expect(Number(cnLines[1]!.tax_rate_bp)).toBe(2000)
+    expect(Number(cnLines[1]!.subtotal_minor)).toBe(-2500)
+    expect(Number(cnLines[1]!.tax_minor)).toBe(-500)
+  })
+
   test("a partial reversal carries the VAT it reverses", async () => {
     // One line at 20% VAT: net 10000, tax 2000, gross 12000.
     const db = createMockDb({

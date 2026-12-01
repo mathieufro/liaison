@@ -27,12 +27,11 @@ import {
 import { reportCollection } from "../einvoicing/collection"
 import { autoCreditNoteCounterparty } from "../einvoicing/parked-credit-note"
 import type { EinvCtx } from "../einvoicing/transmit"
-import type { LineKind } from "../issue"
 import { creditedTotalMinor, creditNoteCreateAndIssue } from "../mutations"
 import { toBigInt } from "../mutations/shared"
 import { cardStreamIssuer, isoOf, stripeDocumentRef } from "../streams"
 import type { DispatchOutcome } from "./deferred-retry"
-import { buildAdjustmentReversalItems } from "./shopify-refund-created"
+import { buildAdjustmentReversalItems, reversalSourceLines } from "./shopify-refund-created"
 import {
   cardStreamFor,
   documentByRef,
@@ -364,12 +363,7 @@ async function issueFor(
     where: { document_id: String(fresh.id) },
   })) as Row[]
   const items = buildAdjustmentReversalItems(
-    lines.map((l) => ({
-      unit_price_minor: toBigInt(l.unit_price_minor),
-      quantity: (l.quantity as string | number | undefined) ?? "1",
-      tax_rate_bp: Number(l.tax_rate_bp ?? 0),
-      line_kind: ((l.line_kind as LineKind | undefined) ?? "service") as LineKind,
-    })),
+    reversalSourceLines(lines, "service"),
     amount,
     (fresh.scope as string | null) ?? null,
   )

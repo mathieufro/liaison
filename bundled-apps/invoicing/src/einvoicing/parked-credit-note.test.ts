@@ -341,6 +341,73 @@ describe("refund credit note parked on the buyer's identity", () => {
   })
 })
 
+describe("a full reversal park rebuilds its lines from the original on retry", () => {
+  test("a park holding a stale mirror without the line discount issues the exact reversal", async () => {
+    // Original: list 6583, line discount 1975, net 4608, VAT 922, total 5530.
+    const db = createMockDb({
+      seed: {
+        issuer_profiles: [ISSUER_ROW],
+        einvoicing_settings: [{ id: "set-1", gate_mode: "enforce", gate_mode_source: "config" }],
+        documents: [
+          legacyFrInvoice({
+            subtotal_minor: "4608",
+            tax_total_minor: "922",
+            grand_total_minor: "5530",
+          }),
+        ],
+        document_lines: [
+          {
+            ...LINE,
+            unit_price_minor: "6583",
+            discount_minor: "1975",
+            subtotal_minor: "4608",
+            tax_minor: "922",
+            total_minor: "5530",
+          },
+        ],
+      },
+    })
+    const { ctx } = makeCtx(db)
+    await fixIdentity(db, new Date("2026-10-14T10:01:00Z"))
+    // The payload an older mirror parked as over_credit: the list price, no discount.
+    const { id: _id, document_id: _doc, position: _pos, ...rest } = LINE
+    const row = {
+      event_payload_json: {
+        kind: "parked_credit_note",
+        source: "refund",
+        original_document_id: ORIGINAL_ID,
+        amount_minor: "5530",
+        full_reversal: true,
+        refund_id: "refund-stale",
+        issuer_profile_id: "iss-1",
+        counterparty: { legal_name: "Atelier Exemple SARL", country: "FR" },
+        currency: "EUR",
+        items: [
+          {
+            description: rest.description,
+            quantity: rest.quantity,
+            unit_price_minor: "-6583",
+            tax_rate_bp_override: 2000,
+            line_kind: "goods",
+            hs_code: null,
+            customs_description: null,
+            country_of_origin: "FR",
+            product_source: "shopify",
+            external_id: rest.external_id,
+          },
+        ],
+        reason: "Auto-generated on Shopify refund refund-stale",
+      },
+    } as unknown as DeferredRow
+    expect(await retryParkedCreditNote(ctx as unknown as MutationsCtx, row)).toEqual({
+      status: "ok",
+    })
+    const cns = creditNotes(db)
+    expect(cns).toHaveLength(1)
+    expect(String(cns[0]!.grand_total_minor)).toBe("-5530")
+  })
+})
+
 describe("cancellation credit note parked on the buyer's identity", () => {
   test("park, identity fixed, sweep: one credit note, no duplicate cancellation record or attention", async () => {
     const db = seededDb()

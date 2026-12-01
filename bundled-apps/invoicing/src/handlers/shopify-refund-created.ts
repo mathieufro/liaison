@@ -24,7 +24,7 @@ import {
   issueOrParkAutoCreditNote,
 } from "../einvoicing/parked-credit-note"
 import { type LineKind, storedTaxCountry } from "../issue"
-import { lineSubtotal, lineTax, majorDecimalToMinor } from "../money"
+import { lineAmounts, lineTax, majorDecimalToMinor } from "../money"
 import { creditNoteCreateAndIssue, type MutationsCtx } from "../mutations"
 import { toBigInt } from "../mutations/shared"
 import { findBillingDocumentsForOrder } from "./billing-documents"
@@ -123,9 +123,53 @@ export interface ReversalSourceLine {
   unit_price_minor: bigint
   quantity: string | number
   tax_rate_bp: number
+  /** The line's TOTAL discount, as stored: the line's weight is its amount net of it. */
+  discount_minor?: bigint
   /** The source line's kind. When EVERY source line is shipping, the reversal is a shipping
    *  refund and its lines are labelled shipping (not software). Absent reads as unknown. */
   line_kind?: LineKind
+}
+
+/** Stored `document_lines` rows as the sources `buildAdjustmentReversalItems` allocates over. */
+export function reversalSourceLines(
+  rows: Array<Record<string, unknown>>,
+  defaultKind: LineKind,
+): ReversalSourceLine[] {
+  return rows.map((l) => ({
+    unit_price_minor: toBigInt(l.unit_price_minor),
+    quantity: (l.quantity as string | number | undefined) ?? "1",
+    tax_rate_bp: Number(l.tax_rate_bp ?? 0),
+    ...(l.discount_minor != null ? { discount_minor: toBigInt(l.discount_minor) } : {}),
+    line_kind: ((l.line_kind as LineKind | undefined) ?? defaultKind) as LineKind,
+  }))
+}
+
+/**
+ * The whole-invoice reversal: every stored line of the original mirrored, negated. The unit price
+ * AND the line's discount are negated (the reissue convention), so each credit line's amount is
+ * exactly minus the original line's net amount: a discounted line reverses what was charged, never
+ * its list price. Each line keeps its own tax rate, so an export (0) reverses at 0 and a
+ * domestic-VAT line reverses its VAT exactly.
+ */
+export function mirrorReversalItems(
+  rows: Array<Record<string, unknown>>,
+): Array<Record<string, unknown>> {
+  return rows.map((l) => {
+    const discount = l.discount_minor != null ? toBigInt(l.discount_minor) : 0n
+    return {
+      description: String(l.description ?? "Item"),
+      quantity: String(l.quantity ?? "1"),
+      unit_price_minor: -toBigInt(l.unit_price_minor),
+      ...(discount !== 0n ? { discount_minor: -discount } : {}),
+      tax_rate_bp_override: Number(l.tax_rate_bp ?? 0),
+      line_kind: ((l.line_kind as LineKind | undefined) ?? "goods") as LineKind,
+      hs_code: (l.hs_code as string | null) ?? null,
+      customs_description: (l.customs_description as string | null) ?? null,
+      country_of_origin: (l.country_of_origin as string | null) ?? null,
+      product_source: (l.product_source as string | null) ?? null,
+      external_id: (l.external_id as string | null) ?? null,
+    }
+  })
 }
 
 /**
@@ -200,13 +244,18 @@ export function buildAdjustmentReversalItems(
 
   const remAbs = remainingGrossMinor < 0n ? -remainingGrossMinor : remainingGrossMinor
 
-  // Group the ORIGINAL lines' own gross contribution (net subtotal + tax, at the line's own rate)
-  // by rate.
+  // Group the ORIGINAL lines' own gross contribution (subtotal net of the line's discount, plus
+  // tax, at the line's own rate) by rate: what each rate actually charged.
   const grossByRate = new Map<number, bigint>()
   for (const l of originalLines) {
-    const subtotal = lineSubtotal({ quantity: l.quantity, unit_price_minor: l.unit_price_minor })
-    const tax = lineTax({ subtotal_minor: subtotal, tax_rate_bp: l.tax_rate_bp })
-    const gross = subtotal + tax
+    const { total_minor: gross } = lineAmounts(
+      {
+        quantity: l.quantity,
+        unit_price_minor: l.unit_price_minor,
+        discount_minor: l.discount_minor,
+      },
+      l.tax_rate_bp,
+    )
     grossByRate.set(l.tax_rate_bp, (grossByRate.get(l.tax_rate_bp) ?? 0n) + gross)
   }
 
@@ -341,27 +390,9 @@ async function issueOneRefundCreditNote(
 
   let items: Array<Record<string, unknown>>
   if (args.fullReversal) {
-    items = lineRows.map((l) => ({
-      description: String(l.description ?? "Item"),
-      quantity: String(l.quantity ?? "1"),
-      unit_price_minor: -toBigInt(l.unit_price_minor),
-      // Mirror each line's own tax rate so an export (0) reverses at 0 and a
-      // domestic-VAT line reverses its VAT exactly.
-      tax_rate_bp_override: Number(l.tax_rate_bp ?? 0),
-      line_kind: ((l.line_kind as LineKind | undefined) ?? "goods") as LineKind,
-      hs_code: (l.hs_code as string | null) ?? null,
-      customs_description: (l.customs_description as string | null) ?? null,
-      country_of_origin: (l.country_of_origin as string | null) ?? null,
-      product_source: (l.product_source as string | null) ?? null,
-      external_id: (l.external_id as string | null) ?? null,
-    }))
+    items = mirrorReversalItems(lineRows)
   } else {
-    const sources = lineRows.map((l) => ({
-      unit_price_minor: toBigInt(l.unit_price_minor),
-      quantity: (l.quantity as string | number | undefined) ?? "1",
-      tax_rate_bp: Number(l.tax_rate_bp ?? 0),
-      line_kind: ((l.line_kind as LineKind | undefined) ?? "goods") as LineKind,
-    }))
+    const sources = reversalSourceLines(lineRows, "goods")
     const shippingSources = sources.filter((l) => l.line_kind === "shipping")
     const requestedShipping = args.shippingAmount ?? 0n
     const shipping =

@@ -7,8 +7,12 @@
 
 import type { DeferredRow } from "../deferred"
 import { AUTO_CREDIT_NOTE_PARK_KIND, park } from "../deferred"
-import { buildAdjustmentReversalItems } from "../handlers/shopify-refund-created"
-import { type Counterparty, type LineKind, storedTaxCountry } from "../issue"
+import {
+  buildAdjustmentReversalItems,
+  mirrorReversalItems,
+  reversalSourceLines,
+} from "../handlers/shopify-refund-created"
+import { type Counterparty, storedTaxCountry } from "../issue"
 import { creditedTotalMinor, creditNoteCreateAndIssue, type MutationsCtx } from "../mutations"
 import { toBigInt } from "../mutations/shared"
 import {
@@ -348,18 +352,22 @@ export async function retryParkedCreditNote(
   const remaining = (total < 0n ? -total : total) - credited
   if (remaining <= 0n) return { status: "ok" }
 
+  // Items are rebuilt from the original's lines as they stand now, never replayed from the park:
+  // a full reversal mirrors every line again (so a park made by an older, wrong mirror issues
+  // right), and a reversal larger than what remains credits only the remainder.
   let items = p.items
-  if (toBigInt(p.amount_minor) > remaining) {
+  const fullTotal = total < 0n ? -total : total
+  if (p.full_reversal && credited === 0n && toBigInt(p.amount_minor) === fullTotal) {
+    const lines = (await ctx.db.findMany("document_lines", {
+      where: { document_id: p.original_document_id },
+    })) as Array<Record<string, unknown>>
+    items = mirrorReversalItems(lines)
+  } else if (toBigInt(p.amount_minor) > remaining) {
     const lines = (await ctx.db.findMany("document_lines", {
       where: { document_id: p.original_document_id },
     })) as Array<Record<string, unknown>>
     items = buildAdjustmentReversalItems(
-      lines.map((l) => ({
-        unit_price_minor: toBigInt(l.unit_price_minor),
-        quantity: (l.quantity as string | number | undefined) ?? "1",
-        tax_rate_bp: Number(l.tax_rate_bp ?? 0),
-        line_kind: ((l.line_kind as LineKind | undefined) ?? "goods") as LineKind,
-      })),
+      reversalSourceLines(lines, "goods"),
       remaining,
       (original.scope as string | null) ?? null,
     )

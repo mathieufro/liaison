@@ -8,8 +8,10 @@
 
 import type { SaleRefund } from "@liaison/app-sdk/contracts"
 import { autoCreditNoteCounterparty } from "../einvoicing/parked-credit-note"
-import { buildAdjustmentReversalItems } from "../handlers/shopify-refund-created"
-import type { LineKind } from "../issue"
+import {
+  buildAdjustmentReversalItems,
+  reversalSourceLines,
+} from "../handlers/shopify-refund-created"
 import { creditedTotalMinor, creditNoteCreateAndIssue } from "../mutations"
 import { type MutationsCtx, toBigInt } from "../mutations/shared"
 import { readSale, type SaleCtx, streamSource } from "./issue-sale"
@@ -63,12 +65,7 @@ export async function creditSaleRefund(
     where: { document_id: String(fresh.id) },
   })) as Row[]
   const items = buildAdjustmentReversalItems(
-    lines.map((l) => ({
-      unit_price_minor: toBigInt(l.unit_price_minor),
-      quantity: (l.quantity as string | number | undefined) ?? "1",
-      tax_rate_bp: Number(l.tax_rate_bp ?? 0),
-      line_kind: ((l.line_kind as LineKind | undefined) ?? "service") as LineKind,
-    })),
+    reversalSourceLines(lines, "service"),
     amount,
     (fresh.scope as string | null) ?? null,
   )
