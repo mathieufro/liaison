@@ -9,7 +9,7 @@ Agents can answer sales questions from the data you already have: customer spend
 
 Deals live in Liaison, on a pipeline in [Projects](../apps/projects.md), with an amount, a company and a contact (see [Track deals on a pipeline](deals.md)). Ask the agent about them with `deals_search`, and sum them with `deals_rollup` (see [Forecast your pipeline](forecast.md)).
 
-If your deals live in your own CRM or ERP, connect it with the API connector. An adapter that fills the `deal.list` role shows a customer's **Deals** on the customer card and lets agents read them. See [Connect your own CRM or ERP](connect-your-crm.md). A call transcript can be linked to a deal task (see below).
+If your deals live in your own CRM or ERP, connect it with the API connector. An adapter that fills the `deal.list` role shows a customer's **Deals** on the customer card and lets agents read them. See [Connect your own CRM or ERP](connect-your-crm.md). Your agent can log a call's follow-ups on a deal (see below).
 
 ## Ask about Shopify customers
 
@@ -70,7 +70,7 @@ To write a catalog of curated reads for your schema, see [Adapt the database con
 
 ## Read your calls
 
-Calls held in a Liaison conversation keep a transcript and a summary. Your personal agent finds the calls you were in with `calls_list` and reads the transcript and summary documents it returns with the Knowledge tools, for example: "What did Inês say about the Northwind deal on our call today?" It never reads a call you did not join. See [Call from a conversation](../apps/chat-calls.md).
+Calls held in a Liaison conversation keep a transcript and a summary. Your personal agent finds the calls you were in with `calls_list` and reads the transcript and summary documents it returns with the Knowledge tools, for example: "What did Inês say about the Northwind deal on our call today?" It never reads a call you did not join. To log it on a deal, ask it to add a task or a comment on the deal from the call's follow-ups: it reads the call and writes with the usual tools. See [Call from a conversation](../apps/chat-calls.md#ask-your-agent-about-a-call).
 
 ## Related pages
 
