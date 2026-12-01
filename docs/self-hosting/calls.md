@@ -95,3 +95,5 @@ A call holds up to 25 people. A restart of the media server ends the calls in pr
 ## Turn on transcripts
 
 Transcripts need a transcription model ([Models](../agents/models.md)) and the Knowledge app. Each person's browser or app uploads their own microphone in short pieces; Liaison transcribes them, deletes the audio, and writes the transcript after the call. Admins switch **Transcribe new calls by default** on or off in **Settings › Calls**.
+
+The summary and suggested follow-ups appear on the call card about half a minute after the call ends. After the call, a piece of audio whose transcription has not come back within 15 seconds is sent once more (to the backup transcription model when the organization uses the default one, else to the same model), so one slow answer does not hold the summary. Set `CALLS_CHUNK_BACKUP_AFTER_MS` to change the wait, or to `0` to turn this off. During a call nothing is sent twice.

@@ -97,8 +97,13 @@ async function recomputeDocumentAcl(
 
 /** The finaliser waits this long after the end for participants' final chunks (D17). */
 export const FINALISE_CAP_MS = 2 * 60_000
-/** While it waits, it looks again this often. */
+/**
+ * While it waits, it looks again this often: the backstop, since a chunk of an
+ * ended call that settles runs it at once (kickFinalise).
+ */
 export const FINALISE_RETRY_MS = 10_000
+/** One finaliser holds a call this long at most (summary included); then the sweep may take over. */
+export const FINALISE_LEASE_MS = 3 * 60_000
 /** Everything left under the call's prefix is deleted this long after the end (S10). */
 export const ORPHAN_SWEEP_DELAY_MS = 5 * 60_000
 /** The minute sweep looks back this far for calls a lost job never finalised. */
@@ -109,6 +114,12 @@ export const CALL_DOCUMENT_RESOURCE = "knowledge.document"
 export interface FinaliseJob {
   orgId: string
   callId: string
+  /**
+   * A kick (kickFinalise): it finalises when the call is ready and otherwise
+   * stops; the waiting look already re-arms itself, so a kick never starts a
+   * second re-arm chain.
+   */
+  kick?: boolean
 }
 
 export interface FinaliseDeps {
@@ -116,7 +127,14 @@ export interface FinaliseDeps {
   purge: (orgId: string, callId: string) => Promise<number>
   knowledgeOn: (orgId: string) => Promise<boolean>
   complete: SummaryComplete
-  enqueueFinalise: (job: FinaliseJob, delayMs: number) => Promise<void>
+  /** `key` names a kick (kickFinalise); without it, one job per call and second. */
+  enqueueFinalise: (job: FinaliseJob, delayMs: number, key?: string) => Promise<void>
+  /**
+   * Hold the call's finalisation (one finaliser writes the summary at a time:
+   * a kick, the waiting look and the minute sweep may meet); a release
+   * function, or null when another holds it.
+   */
+  claim: (callId: string) => Promise<(() => Promise<void>) | null>
   enqueueOrphanSweep: (job: FinaliseJob, delayMs: number) => Promise<void>
   now: () => number
 }
@@ -128,11 +146,14 @@ export const defaultFinaliseDeps: FinaliseDeps = {
   },
   knowledgeOn: (orgId) => isAppActiveForOrgAsync(orgId, "knowledge"),
   complete: defaultSummaryComplete,
-  enqueueFinalise: async (job, delayMs) => {
+  enqueueFinalise: async (job, delayMs, key) => {
     const { enqueueAppJob } = await import("~/infra/jobs/jobs")
     await enqueueAppJob("kernel", "call-finalise", job, {
-      // One waiting job per call and moment: a re-arm is a new job.
-      jobId: `call-finalise:${job.callId}:${Math.floor(Date.now() / 1000)}`,
+      // One waiting job per call and moment: a re-arm is a new job. A kick has
+      // its own id, so it never folds into a delayed re-arm of the same second.
+      jobId: key
+        ? `call-finalise:${job.callId}:kick:${key}`
+        : `call-finalise:${job.callId}:${Math.floor(Date.now() / 1000)}`,
       delay: delayMs,
       attempts: 3,
       backoff: { type: "exponential", delay: 5_000 },
@@ -146,6 +167,21 @@ export const defaultFinaliseDeps: FinaliseDeps = {
       attempts: 3,
       backoff: { type: "exponential", delay: 30_000 },
     })
+  },
+  claim: async (callId) => {
+    const { redis } = await import("~/lib/redis")
+    const key = `calls:finalising:${callId}`
+    const token = randomUUID()
+    const got = await redis.set(key, token, "PX", FINALISE_LEASE_MS, "NX")
+    if (got !== "OK") return null
+    return async () => {
+      await redis.eval(
+        'if redis.call("get", KEYS[1]) == ARGV[1] then return redis.call("del", KEYS[1]) end return 0',
+        1,
+        key,
+        token,
+      )
+    }
   },
   now: () => Date.now(),
 }
@@ -170,6 +206,18 @@ export async function scheduleFinalise(
 ): Promise<void> {
   await deps.enqueueFinalise({ orgId, callId }, 0)
   await deps.enqueueOrphanSweep({ orgId, callId }, ORPHAN_SWEEP_DELAY_MS)
+}
+
+/**
+ * A chunk of the ended call settled: look now, not at the next re-arm (S11).
+ * `key` (the chunk) makes each kick its own job.
+ */
+export async function kickFinalise(
+  job: FinaliseJob,
+  key: string,
+  deps: FinaliseDeps = finaliseDeps(),
+): Promise<void> {
+  await deps.enqueueFinalise({ orgId: job.orgId, callId: job.callId, kick: true }, 0, key)
 }
 
 // ---------------------------------------------------------------------------
@@ -223,7 +271,14 @@ export function chunksSettled(participants: Participant[], chunks: TranscriptChu
 // The finaliser.
 // ---------------------------------------------------------------------------
 
-export type FinaliseOutcome = "finalised" | "waiting" | "not_ended" | "already" | "missing"
+export type FinaliseOutcome =
+  | "finalised"
+  | "waiting"
+  | "not_ended"
+  | "already"
+  | "missing"
+  /** Another finaliser holds this call (its lease); it writes the summary. */
+  | "busy"
 
 const ENDED = new Set<Call["status"]>(["ended", "failed", "missed", "declined"])
 
@@ -472,12 +527,27 @@ export async function finaliseCall(
     return "waiting"
   }
 
-  // 1. Nothing but text remains (S10).
+  const release = await deps.claim(job.callId)
+  if (!release) return "busy"
   try {
-    await deps.purge(job.orgId, job.callId)
-  } catch (err) {
-    log.warn({ err, callId: job.callId }, "call objects not purged; the orphan sweep retries")
+    return await writeFinal(job, state, deps)
+  } finally {
+    await release().catch((err: unknown) =>
+      log.warn({ err, callId: job.callId }, "finalise lease not released; it expires"),
+    )
   }
+}
+
+async function writeFinal(
+  job: FinaliseJob,
+  state: NonNullable<Awaited<ReturnType<typeof readCallState>>>,
+  deps: FinaliseDeps,
+): Promise<FinaliseOutcome> {
+  const { call, participants, chunks } = state
+  // 1. Nothing but text remains (S10), deleted while the summary is written.
+  const purged = deps.purge(job.orgId, job.callId).catch((err: unknown) => {
+    log.warn({ err, callId: job.callId }, "call objects not purged; the orphan sweep retries")
+  })
 
   // 2-3. The transcript and its summary, outside any transaction (the model is slow).
   const knowledge = call.transcription
@@ -506,6 +576,7 @@ export async function finaliseCall(
       deps.complete,
     )
   }
+  await purged
 
   // 4-6. Once, under the call's lock.
   const outcome = await withPrivilegedDb(job.orgId, "calls:finalise-write", async (tx) => {

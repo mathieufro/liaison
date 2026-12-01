@@ -22,6 +22,7 @@ import {
   type ChunkJob,
   chunkObjectKey,
   ingestChunk,
+  LEAVE_SLACK_MS,
   sweepPendingChunks,
   transcribeCallChunk,
 } from "~/modules/calls/chunks"
@@ -77,6 +78,8 @@ const chunkDeps: Partial<ChunkDeps> = {
   enqueue: async (job) => {
     jobs.push(job)
   },
+  // A settled chunk of an ended call runs the finaliser (chunk-settled.test.ts).
+  kickFinalise: async () => {},
 }
 
 const liveKit: LiveKitApi = {
@@ -382,7 +385,7 @@ describe("call chunks", () => {
     expect(
       await codeOf(await post(call.id, gus, { device: "g1", seq: 2, capturedAt: spoke })),
     ).toBe("409:outside_window")
-    // Captured after the participant left.
+    // Captured after the participant left (past the second-precision slack).
     const [left] = await sql<Array<{ ms: string }>>`
       SELECT (extract(epoch FROM left_at) * 1000)::bigint::text AS ms FROM kernel.call_participants
       WHERE call_id = ${call.id} AND identity = ${identity(gus, "g1")}`
@@ -391,7 +394,7 @@ describe("call chunks", () => {
         await post(call.id, gus, {
           device: "g1",
           seq: 0,
-          capturedAt: Number(left?.ms) + 500,
+          capturedAt: Number(left?.ms) + LEAVE_SLACK_MS + 500,
         }),
       ),
     ).toBe("409:outside_window")

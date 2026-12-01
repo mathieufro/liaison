@@ -21,6 +21,10 @@ const log = rootLogger.child({ module: "calls-summary" })
 
 /** The most follow-ups a call suggests. */
 export const MAX_FOLLOWUPS = 5
+/** The summary model is asked at most this often (one retry after a failure). */
+export const SUMMARY_ATTEMPTS = 2
+/** The pause before that retry. */
+const SUMMARY_RETRY_DELAY_MS = 2_000
 /** The most transcript characters the summary model reads. */
 export const SUMMARY_INPUT_MAX_CHARS = 120_000
 
@@ -167,23 +171,32 @@ export const defaultSummaryComplete: SummaryComplete = async ({
 export async function summariseTranscript(
   input: { orgId: string; userId: string; threadId: string; transcript: string },
   complete: SummaryComplete = defaultSummaryComplete,
+  opts: { retryDelayMs?: number } = {},
 ): Promise<CallSummaryResult | null> {
   const { prompt, capped } = summaryInput(input.transcript)
-  try {
-    const raw = await complete({
-      orgId: input.orgId,
-      userId: input.userId,
-      threadId: input.threadId,
-      system: SUMMARY_SYSTEM_PROMPT,
-      prompt,
-    })
-    return parseSummaryAnswer(raw, capped)
-  } catch (err) {
-    // The transcript itself never reaches the log.
-    log.warn(
-      { err: err instanceof Error ? err.message : String(err), orgId: input.orgId },
-      "call summary not written",
-    )
-    return null
+  // A failed model call is asked once more (S11): a passing failure, such as
+  // a rate limit when several calls end together, would otherwise leave the
+  // call with no summary at all, since the finaliser runs once per call.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const raw = await complete({
+        orgId: input.orgId,
+        userId: input.userId,
+        threadId: input.threadId,
+        system: SUMMARY_SYSTEM_PROMPT,
+        prompt,
+      })
+      return parseSummaryAnswer(raw, capped)
+    } catch (err) {
+      // The transcript itself never reaches the log.
+      const message = err instanceof Error ? err.message : String(err)
+      if (attempt < SUMMARY_ATTEMPTS) {
+        log.warn({ err: message, orgId: input.orgId, attempt }, "call summary failed; retrying")
+        await new Promise((r) => setTimeout(r, opts.retryDelayMs ?? SUMMARY_RETRY_DELAY_MS))
+        continue
+      }
+      log.warn({ err: message, orgId: input.orgId }, "call summary not written")
+      return null
+    }
   }
 }

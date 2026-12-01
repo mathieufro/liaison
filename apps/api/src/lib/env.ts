@@ -1121,6 +1121,14 @@ export const envSchema = z
     LIVEKIT_PUBLIC_URL: z.preprocess(unsetIfEmpty, z.string().url().optional()),
     LIVEKIT_API_KEY: z.preprocess(unsetIfEmpty, z.string().min(1).optional()),
     LIVEKIT_API_SECRET: z.preprocess(unsetIfEmpty, z.string().min(1).optional()),
+    // Once a call has ended, a chunk whose transcription has not answered
+    // after this many milliseconds (or failed) gets one backup request, so one
+    // slow answer does not hold the call's summary. 0 turns the backup off.
+    // Chunks of a live call never get one.
+    CALLS_CHUNK_BACKUP_AFTER_MS: z.preprocess(
+      unsetIfEmpty,
+      z.coerce.number().int().min(0).max(120_000).default(15_000),
+    ),
     // How a new personal mailbox is encrypted at rest when its owner has not
     // chosen. `managed`: encrypted with a per-mailbox key the server holds, so
     // the owner and the owner's agent read it with no mailbox password.

@@ -768,6 +768,8 @@ services:
       LIVEKIT_PUBLIC_URL: ${LIVEKIT_PUBLIC_URL:-}
       LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-}
       LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-}
+      # After a call, a chunk still untranscribed after this long gets one backup request (0: off).
+      CALLS_CHUNK_BACKUP_AFTER_MS: ${CALLS_CHUNK_BACKUP_AFTER_MS:-}
       CONTROL_PLANE_URL: ${CONTROL_PLANE_URL:-}
       CONTROL_PLANE_API_KEY: ${CONTROL_PLANE_API_KEY:-}
       # Managed edition and one host per org (docs/reference/env.md). Unset: a

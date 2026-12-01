@@ -57,7 +57,11 @@ export async function registerCallJobs(): Promise<boolean> {
   // After the end: transcript, document, summary, card (finalise.ts); it
   // re-arms itself while participants' final chunks may still come.
   registerJobWorker<FinaliseJob>("kernel", "call-finalise", async (payload) => {
-    await finaliseCall({ orgId: payload.orgId, callId: payload.callId })
+    await finaliseCall({
+      orgId: payload.orgId,
+      callId: payload.callId,
+      ...(payload.kick ? { rearm: false } : {}),
+    })
   })
   // End + 5 min: whatever is left under the call's prefix goes (S10).
   registerJobWorker<FinaliseJob>("kernel", "call-orphan-sweep", async (payload) => {

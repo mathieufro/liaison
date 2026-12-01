@@ -63,3 +63,19 @@ describe("chunksSettled", () => {
     expect(chunksSettled(parts, [chunk("u1:a", 0)])).toBe(true)
   })
 })
+
+describe("kickFinalise", () => {
+  it("a kick is its own job, run at once, and never starts a re-arm chain of its own", async () => {
+    const { kickFinalise, defaultFinaliseDeps } = await import("~/modules/calls/finalise")
+    const queued: Array<{ job: unknown; delayMs: number; key?: string }> = []
+    await kickFinalise({ orgId: "o", callId: "c" }, "u1:a:3", {
+      ...defaultFinaliseDeps,
+      enqueueFinalise: async (job, delayMs, key) => {
+        queued.push({ job, delayMs, ...(key ? { key } : {}) })
+      },
+    })
+    expect(queued).toEqual([
+      { job: { orgId: "o", callId: "c", kick: true }, delayMs: 0, key: "u1:a:3" },
+    ])
+  })
+})

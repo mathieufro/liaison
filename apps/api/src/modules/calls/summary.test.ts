@@ -71,13 +71,32 @@ describe("summariseTranscript", () => {
     expect(out?.summary.capped).toBe(true)
   })
 
-  it("no model answer: no summary, no throw", async () => {
+  it("no model answer after the retry: no summary, no throw", async () => {
+    let asked = 0
     const out = await summariseTranscript(
       { orgId: "o", userId: "u", threadId: "t", transcript: "hi" },
       async () => {
+        asked++
         throw new Error("provider down")
       },
+      { retryDelayMs: 1 },
     )
     expect(out).toBeNull()
+    expect(asked).toBe(2)
+  })
+
+  it("S11: one failed model call (a 429 when two calls end together) is retried once, not a missing summary", async () => {
+    let asked = 0
+    const out = await summariseTranscript(
+      { orgId: "o", userId: "u", threadId: "t", transcript: "hi" },
+      async () => {
+        asked++
+        if (asked === 1) throw new Error("HTTP 429: rate limited")
+        return JSON.stringify({ summary: "We agreed." })
+      },
+      { retryDelayMs: 1 },
+    )
+    expect(asked).toBe(2)
+    expect(out?.summary.text).toBe("We agreed.")
   })
 })

@@ -459,6 +459,26 @@ describe("after a call", () => {
     })
   })
 
+  it("S11: while another finaliser holds the call, a second one writes nothing (one summary)", async () => {
+    const id = await runCall(orgId, group, ana, [[ben, "b1"]])
+    const started = ms((await callRow(id))?.started_at)
+    await addChunk(orgId, id, `${ana.userId}:a1`, 0, started, "first words")
+    await addChunk(orgId, id, `${ben.userId}:b1`, 0, started + 1_000, "more words")
+    await leaveAll(orgId, id, [
+      [ben, "b1", 0],
+      [ana, "a1", 0],
+    ])
+    CallFinaliseTestAccess.set({ ...finaliseFakes, claim: async () => null })
+    expect(await finaliseCall({ orgId, callId: id })).toBe("busy")
+    expect(modelCalls).toBe(0)
+    expect((await callRow(id))?.finalised_at).toBeNull()
+    // The holder (here the real lease) finalises once; it releases the lease.
+    CallFinaliseTestAccess.set(finaliseFakes)
+    expect(await finaliseCall({ orgId, callId: id })).toBe("finalised")
+    expect(modelCalls).toBe(1)
+    expect(await finaliseCall({ orgId, callId: id })).toBe("already")
+  })
+
   it("S11: transcription off, or no Knowledge app: participants and duration only, no document, no summary", async () => {
     const off = await runCall(orgId, group, ana, [[ben, "b1"]])
     await sql`UPDATE kernel.calls SET transcription = false WHERE id = ${off}`

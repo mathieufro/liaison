@@ -24,3 +24,5 @@ Bandwidth 50 / 5 Mbit/s, under 15 % CPU -> apps/api/src/modules/calls/config.ts:
 Restart ends calls in progress (rooms in memory) -> deploy/docker-compose.yml:1035 ; deploy/docker-compose.yml:1036
 Transcripts need a model and Knowledge; audio deleted; transcript after the call -> apps/api/src/modules/calls/capability.ts:106 ; apps/api/src/modules/calls/finalise.ts:17 ; apps/api/src/modules/calls/chunks.ts:1
 Settings > Calls: Transcribe new calls by default switch -> apps/web/src/modules/settings/CallsSettings.tsx:132 ; packages/shared/src/i18n/locales/en/calls.json (settings.transcriptionDefault)
+After the call, a chunk unanswered after 15 s gets one backup request (hedge model, else same); CALLS_CHUNK_BACKUP_AFTER_MS, 0 off; none during the call -> apps/api/src/lib/env.ts:1128 ; apps/api/src/modules/voice/transcribe-service.ts:589 ; apps/api/src/modules/calls/chunks.ts:608
+Summary about half a minute after the call: a settled chunk of an ended call runs the finaliser at once -> apps/api/src/modules/calls/chunks.ts:598 ; apps/api/src/modules/calls/finalise.ts:209

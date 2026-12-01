@@ -29,8 +29,9 @@
 //
 // WORKER (`transcribeCallChunk`, kernel job `call-chunk-transcribe`, the media
 // class). The voice layer's `transcribeChunk` (purpose `call`: one model, no
-// hedge). Up to CHUNK_MAX_ATTEMPTS attempts, counted on the row: a passing
-// failure (provider down, rate limited) is retried, then the chunk is
+// hedge; once the call has ended, a slow chunk gets one backup request and a
+// settled chunk runs the finaliser at once, S11). Up to CHUNK_MAX_ATTEMPTS
+// attempts, counted on the row: a passing failure (provider down, rate limited) is retried, then the chunk is
 // `failed` (the transcript shows "[inaudible]" there). A demo visitor whose
 // transcription reservation is spent switches transcription off for the call
 // (spec C2). The object is deleted once the chunk is `done` or `failed`: after
@@ -52,6 +53,7 @@ import {
   threadParticipants,
   users,
 } from "~/db/schema/kernel"
+import { env } from "~/lib/env"
 import { rootLogger } from "~/lib/logger"
 import { redis } from "~/lib/redis"
 import { checkRateLimit } from "~/middleware/rate-limiter"
@@ -64,6 +66,7 @@ import {
   CALL_CHUNK_AUDIO_TYPES,
   CALL_CHUNK_MAX_SECONDS,
   type CallChunkAudioType,
+  type ChunkBackup,
   type ChunkTranscript,
   TranscribeError,
   transcribeChunk,
@@ -111,6 +114,12 @@ export interface ChunkDeps {
   enqueue: (job: ChunkJob) => Promise<void>
   /** Transcription off for the whole call (a visitor's reservation is spent). */
   stopTranscription: (orgId: string, callId: string) => Promise<void>
+  /** Has the call ended (the finaliser now waits on its chunks)? */
+  callEnded: (orgId: string, callId: string) => Promise<boolean>
+  /** Run the finaliser now (finalise.ts `kickFinalise`); `key` names this kick. */
+  kickFinalise: (orgId: string, callId: string, key: string) => Promise<void>
+  /** An ended call's slow chunk gets a backup request after this long; 0: never (ChunkBackup). */
+  backupAfterMs: number
   now: () => number
 }
 
@@ -163,6 +172,23 @@ export const defaultChunkDeps: ChunkDeps = {
     })
   },
   stopTranscription: stopTranscriptionForCall,
+  callEnded: async (orgId, callId) => {
+    const [row] = await withPrivilegedDb(orgId, "calls:chunk-call-ended", (tx) =>
+      tx
+        .select({ endedAt: calls.endedAt })
+        .from(calls)
+        .where(and(eq(calls.id, callId), eq(calls.orgId, orgId)))
+        .limit(1),
+    )
+    return !!row?.endedAt
+  },
+  kickFinalise: async (orgId, callId, key) => {
+    const { kickFinalise } = await import("~/modules/calls/finalise")
+    await kickFinalise({ orgId, callId }, key)
+  },
+  get backupAfterMs() {
+    return env.CALLS_CHUNK_BACKUP_AFTER_MS
+  },
   now: () => Date.now(),
 }
 
@@ -372,6 +398,18 @@ async function authorizeCaller(
   return row
 }
 
+/**
+ * A leave reported by the media server is in whole seconds (webhook.ts), so
+ * `left_at` can sit up to a second before the real leave: a chunk the device
+ * started in that second (its final one) is still part of the call (S11).
+ */
+export const LEAVE_SLACK_MS = 2_000
+
+/** The chunk was started after its participant left (beyond LEAVE_SLACK_MS). */
+export function capturedAfterLeaving(capturedAtMs: number, leftAt: Date): boolean {
+  return capturedAtMs >= leftAt.getTime() + LEAVE_SLACK_MS
+}
+
 /** D17 and the clock bounds: the chunk belongs to this participant's part of the call. */
 function assertInWindow(call: Call, p: ParticipantRow, h: ChunkHeaders, now: number): void {
   if (!call.transcription) {
@@ -395,7 +433,7 @@ function assertInWindow(call: Call, p: ParticipantRow, h: ChunkHeaders, now: num
     throw outside("This chunk comes after the last one the device announced")
   }
   if (p.leftAt) {
-    if (h.capturedAtMs >= p.leftAt.getTime()) {
+    if (capturedAfterLeaving(h.capturedAtMs, p.leftAt)) {
       throw outside("This chunk was captured after leaving the call")
     }
     if (now > p.leftAt.getTime() + CHUNK_LATE_WINDOW_MS) {
@@ -561,6 +599,29 @@ async function settle(
     // The finaliser's purge and the orphan sweep delete what is left (S10).
     log.warn({ err, callId: job.callId }, "call chunk object not deleted")
   }
+  await afterChunkSettled(job, deps)
+}
+
+/**
+ * A chunk of an ended call settled: the finaliser may be waiting on it alone,
+ * so it runs now instead of at its next 10 s look (S11). Its look stays the
+ * backstop: a failure here only logs.
+ */
+export async function afterChunkSettled(job: ChunkJob, deps: ChunkDeps): Promise<void> {
+  try {
+    if (!(await deps.callEnded(job.orgId, job.callId))) return
+    await deps.kickFinalise(job.orgId, job.callId, `${job.participantKey}:${job.seq}`)
+  } catch (err) {
+    log.warn({ err, callId: job.callId, seq: job.seq }, "finaliser not run after a chunk settled")
+  }
+}
+
+/** The backup of a chunk whose call has ended (ChunkBackup); asked while the chunk's request runs. */
+export function chunkBackup(job: ChunkJob, deps: ChunkDeps): ChunkBackup {
+  return {
+    afterMs: deps.backupAfterMs,
+    eligible: () => deps.callEnded(job.orgId, job.callId),
+  }
 }
 
 /**
@@ -625,6 +686,7 @@ export async function transcribeCallChunk(
       audio,
       contentType,
       purpose: "call",
+      ...(deps.backupAfterMs > 0 ? { backup: chunkBackup(job, deps) } : {}),
     })
   } catch (err) {
     if (isPassing(err) && claimed.attempts < CHUNK_MAX_ATTEMPTS) throw err
