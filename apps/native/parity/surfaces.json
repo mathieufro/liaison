@@ -6189,18 +6189,6 @@
       }
     },
     {
-      "id": "api:POST /api/calls/:id/followups/:n/apply",
-      "kind": "api-route",
-      "source": "apps/native/contract/routes.json:261",
-      "phase": "P3",
-      "ios": {
-        "status": "planned"
-      },
-      "android": {
-        "status": "planned"
-      }
-    },
-    {
       "id": "api:POST /api/calls/:id/guests",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:271",
@@ -10531,42 +10519,6 @@
       }
     },
     {
-      "id": "tab:kernel:call-transcript",
-      "kind": "tab-type",
-      "source": "apps/web/src/framework/bootstrap.ts:432",
-      "phase": "P3",
-      "ios": {
-        "status": "planned"
-      },
-      "android": {
-        "status": "implemented",
-        "symbol": "CallTranscriptScreen",
-        "testId": "callTranscript"
-      },
-      "charter": {
-        "mustShow": [
-          "\"Call transcript\" as a pushed screen, opened from the call card's \"Transcript\" (or a link to /call-transcript/:id), with back to the conversation it came from",
-          "The lines from GET /api/calls/:id/transcript in time order across speakers: speaker name, a \"Guest\" tag on a guest's lines, the time (hh:mm in the reader's locale), then the text with its line breaks",
-          "\"Loading the transcript…\" while loading; \"The transcript could not be loaded\" on failure with a way to try again",
-          "\"The transcript is visible to the people in the call\" when the server answers 403 (the reader was not in the call); \"This call has no transcript\" on 404 or no lines",
-          "Text is selectable and copyable like a message; the screen scrolls a long call (4 h) smoothly"
-        ],
-        "mustNever": [
-          "Transcript text for a reader the server refused (no cached copy from another account or server shown, no text kept after sign-out)",
-          "Audio playback or an audio file: Liaison keeps no call audio",
-          "An edit, delete or re-transcribe control (the web has none)",
-          "Transcript text in a notification, widget, Spotlight / app search index or share extension",
-          "A guest's line shown without the Guest tag, or a member's line marked as a guest"
-        ],
-        "findings": [
-          "Lines out of time order, or a speaker name missing on a line",
-          "The members-only message shown to someone who was in the call, or the transcript shown to someone who was not",
-          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
-          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
-        ]
-      }
-    },
-    {
       "id": "tab:kernel:chats",
       "kind": "tab-type",
       "source": "apps/web/src/framework/bootstrap.ts:505",
@@ -11281,15 +11233,12 @@
         "mustShow": [
           "The call card message in the conversation (metadata.type \"call\"): icon and status (\"Calling…\", \"Call in progress\", \"Call · {duration}\", \"Missed call\", \"Declined call\", \"Call ended: connection lost\") and participant avatars, for every thread member",
           "\"Transcribed until {time}\" when transcription was switched off during the call",
-          "For call members only (people who joined): the summary (collapsed, \"Show more\" / \"Show less\" with its points) from GET /api/calls/:id/summary, \"Suggested follow-ups\" (at most 5), \"Share summary in thread\" and \"Transcript\" (opens tab:kernel:call-transcript)",
-          "For thread members who were not in the call: \"Summary visible to the people in the call\"",
-          "\"Loading the summary…\" and \"The summary could not be loaded\" states",
-          "A task follow-up (\"Create task: {title}\") asks for its project first (last used first, \"Project\", \"Create task\", Cancel; \"No project to put the task in\" when none), then reads \"Task created: {title}\" and opens the task; an email follow-up (\"Draft email: {subject}\") creates a draft in the user's mailbox and opens it, or \"Connect a mailbox to draft this email\""
+          "For call members only (people who joined), once the call is over: \"Transcript\" and \"Summary\", each opening its Knowledge document (tab:knowledge:document) in the normal document viewer; a link is absent while its document does not exist",
+          "For thread members who were not in the call: \"Summary visible to the people in the call\""
         ],
         "mustNever": [
-          "A summary, follow-up or Transcript link shown to someone who was not in the call",
-          "Transcript text inline beyond the summary",
-          "A follow-up created, a task made or an email drafted or sent without the member's tap",
+          "A Transcript or Summary link shown to someone who was not in the call, or during a live call",
+          "Summary or transcript text inline on the card, suggested follow-ups or a share button",
           "A summary on a call with transcription off",
           "Alarm colour for Missed, Declined or a failed call: the missed-call icon and calm text carry it"
         ],

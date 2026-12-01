@@ -8,8 +8,9 @@
 // failed call. The transcript the model reads is capped (a 4 h call) and the
 // summary then says so.
 //
-// Follow-ups are SUGGESTIONS: nothing is created until a call member clicks
-// one (POST /api/calls/:id/followups/:n/apply).
+// Follow-ups are SUGGESTIONS, written as plain text in the call's summary
+// document (call-documents.ts, D64): the participants and their agents act on
+// them with the usual tools; nothing is created from them automatically.
 import { generateText } from "ai"
 import { z } from "zod"
 import { rootLogger } from "~/lib/logger"
@@ -45,24 +46,24 @@ export const followupSchema = z.discriminatedUnion("kind", [
 ])
 export type CallFollowup = z.infer<typeof followupSchema>
 
-/**
- * A follow-up as stored: the suggestion, plus the task a click made (once),
- * and while a click creates it, that click's claim (content.ts).
- */
-export type StoredFollowup = CallFollowup & {
-  appliedTaskId?: string
-  applyingToken?: string
-  applyingAt?: number
-}
-
-/** A follow-up as a reader gets it: no claim bookkeeping. */
-export type FollowupView = CallFollowup & { appliedTaskId?: string; n: number }
-
 export interface CallSummary {
   text: string
   points: string[]
   /** The transcript was longer than the model reads: the summary covers its start. */
   capped: boolean
+}
+
+/** A stored summary, defensively (`call_summaries.summary`). */
+export function asCallSummary(value: unknown): CallSummary | null {
+  const v = value as Partial<CallSummary> | null
+  if (!v || typeof v.text !== "string") return null
+  return {
+    text: v.text,
+    points: Array.isArray(v.points)
+      ? v.points.filter((p): p is string => typeof p === "string")
+      : [],
+    capped: v.capped === true,
+  }
 }
 
 export interface CallSummaryResult {

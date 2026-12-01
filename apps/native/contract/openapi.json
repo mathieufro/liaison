@@ -30433,212 +30433,6 @@
         "summary": "End the call for everyone (only the person who started it)."
       }
     },
-    "/api/calls/{id}/followups/{n}/apply": {
-      "post": {
-        "operationId": "applyCallFollowup",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "n",
-            "required": true,
-            "schema": {
-              "maximum": 19,
-              "minimum": 0,
-              "type": "integer"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "additionalProperties": false,
-                "properties": {
-                  "projectId": {
-                    "format": "uuid",
-                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                    "type": "string"
-                  }
-                },
-                "type": "object"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "oneOf": [
-                        {
-                          "properties": {
-                            "created": {
-                              "type": "boolean"
-                            },
-                            "kind": {
-                              "const": "task",
-                              "type": "string"
-                            },
-                            "taskId": {
-                              "minLength": 1,
-                              "type": "string"
-                            }
-                          },
-                          "required": [
-                            "kind",
-                            "taskId",
-                            "created"
-                          ],
-                          "type": "object"
-                        },
-                        {
-                          "properties": {
-                            "draft": {
-                              "properties": {
-                                "body": {
-                                  "type": "string"
-                                },
-                                "subject": {
-                                  "type": "string"
-                                },
-                                "to": {
-                                  "items": {
-                                    "type": "string"
-                                  },
-                                  "type": "array"
-                                }
-                              },
-                              "required": [
-                                "to",
-                                "subject",
-                                "body"
-                              ],
-                              "type": "object"
-                            },
-                            "kind": {
-                              "const": "email",
-                              "type": "string"
-                            }
-                          },
-                          "required": [
-                            "kind",
-                            "draft"
-                          ],
-                          "type": "object"
-                        }
-                      ]
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ],
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Success"
-          },
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "data": {
-                      "oneOf": [
-                        {
-                          "properties": {
-                            "created": {
-                              "type": "boolean"
-                            },
-                            "kind": {
-                              "const": "task",
-                              "type": "string"
-                            },
-                            "taskId": {
-                              "minLength": 1,
-                              "type": "string"
-                            }
-                          },
-                          "required": [
-                            "kind",
-                            "taskId",
-                            "created"
-                          ],
-                          "type": "object"
-                        },
-                        {
-                          "properties": {
-                            "draft": {
-                              "properties": {
-                                "body": {
-                                  "type": "string"
-                                },
-                                "subject": {
-                                  "type": "string"
-                                },
-                                "to": {
-                                  "items": {
-                                    "type": "string"
-                                  },
-                                  "type": "array"
-                                }
-                              },
-                              "required": [
-                                "to",
-                                "subject",
-                                "body"
-                              ],
-                              "type": "object"
-                            },
-                            "kind": {
-                              "const": "email",
-                              "type": "string"
-                            }
-                          },
-                          "required": [
-                            "kind",
-                            "draft"
-                          ],
-                          "type": "object"
-                        }
-                      ]
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ],
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Success"
-          },
-          "default": {
-            "$ref": "#/components/responses/Error"
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Make the n-th follow-up real: a task is created as the caller (201; a second click answers the first task, 200), an email answers its draft."
-      }
-    },
     "/api/calls/{id}/guests": {
       "get": {
         "operationId": "listCallGuests",
@@ -31384,76 +31178,6 @@
                             }
                           ]
                         },
-                        "followups": {
-                          "items": {
-                            "oneOf": [
-                              {
-                                "properties": {
-                                  "appliedTaskId": {
-                                    "type": "string"
-                                  },
-                                  "description": {
-                                    "type": "string"
-                                  },
-                                  "kind": {
-                                    "const": "task",
-                                    "type": "string"
-                                  },
-                                  "n": {
-                                    "maximum": 9007199254740991,
-                                    "minimum": 0,
-                                    "type": "integer"
-                                  },
-                                  "title": {
-                                    "type": "string"
-                                  }
-                                },
-                                "required": [
-                                  "kind",
-                                  "n",
-                                  "title"
-                                ],
-                                "type": "object"
-                              },
-                              {
-                                "properties": {
-                                  "appliedTaskId": {
-                                    "type": "string"
-                                  },
-                                  "body": {
-                                    "type": "string"
-                                  },
-                                  "kind": {
-                                    "const": "email",
-                                    "type": "string"
-                                  },
-                                  "n": {
-                                    "maximum": 9007199254740991,
-                                    "minimum": 0,
-                                    "type": "integer"
-                                  },
-                                  "subject": {
-                                    "type": "string"
-                                  },
-                                  "to": {
-                                    "items": {
-                                      "type": "string"
-                                    },
-                                    "type": "array"
-                                  }
-                                },
-                                "required": [
-                                  "kind",
-                                  "n",
-                                  "subject",
-                                  "body"
-                                ],
-                                "type": "object"
-                              }
-                            ]
-                          },
-                          "type": "array"
-                        },
                         "summary": {
                           "properties": {
                             "capped": {
@@ -31476,6 +31200,18 @@
                           ],
                           "type": "object"
                         },
+                        "summaryDocumentId": {
+                          "anyOf": [
+                            {
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "threadId": {
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
@@ -31486,8 +31222,8 @@
                         "callId",
                         "threadId",
                         "summary",
-                        "followups",
-                        "documentId"
+                        "documentId",
+                        "summaryDocumentId"
                       ],
                       "type": "object"
                     }
@@ -31510,7 +31246,7 @@
             "bearer": []
           }
         ],
-        "summary": "The call's summary and suggested follow-ups, for the people who were in it."
+        "summary": "The call's summary, for the people who were in it."
       }
     },
     "/api/calls/{id}/summary/share": {

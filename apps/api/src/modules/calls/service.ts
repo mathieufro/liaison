@@ -450,12 +450,12 @@ async function findCard(tx: PrivilegedDb, call: Call): Promise<string | null> {
 
 /**
  * What the card says about the transcript once the call is over: `pending`
- * until the finaliser ran, then `available` (the call document exists; only
- * call members can open it) or `off` with its reason.
+ * until the finaliser ran, then `available` (the transcript document exists;
+ * only call members can open it, through the card's ids) or `off` with its reason.
  */
 export type CardTranscript =
   | { transcript: "pending" }
-  | { transcript: "available"; documentId: string }
+  | { transcript: "available" }
   | {
       transcript: "off"
       transcriptOffReason: "transcription_off" | "knowledge_app_off" | "nothing_transcribed"
@@ -492,9 +492,12 @@ export async function cardMetadata(
     participantIds: ids(joined),
     inCallIds,
     transcriptionOffAt: call.transcriptionOffAt?.toISOString() ?? null,
-    // The finaliser sets these; the card fetches /summary for call members and
-    // never carries summary or transcript text itself (D16).
+    // The finaliser sets these. The card links the call's documents (D64) and
+    // never carries summary or transcript text itself (D16): an id opens
+    // nothing for someone who was not in the call.
     hasSummary: false,
+    transcriptDocumentId: call.documentId ?? null,
+    summaryDocumentId: call.summaryDocumentId ?? null,
     transcript: call.transcription ? "pending" : "off",
     ...(call.transcription ? {} : { transcriptOffReason: "transcription_off" }),
     ...extra,

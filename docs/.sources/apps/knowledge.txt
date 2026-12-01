@@ -110,3 +110,4 @@ Reads go through the person's own connection -> apps/api/src/modules/apps/knowle
 get reads a remote hit's text -> apps/api/src/modules/apps/sandbox/bridge/knowledge.ts (knowledge_get remote branch)
 The same app, kind, owner and ref find their source again (reactivated), whatever else its config holds -> apps/api/src/apps/knowledge/synced-sources.ts (findAppSource, doCreateSyncedSource)
 Merge edits of different blocks -> apps/web/src/modules/knowledge/autosave.ts:466
+Call transcripts folder, automatic, transcript and summary shared only with the call's members -> apps/api/src/modules/calls/call-documents.ts (ensureCallFolder, grantCallDocument) ; packages/shared/src/i18n/locales/en/calls.json (folderName)

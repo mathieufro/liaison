@@ -116,7 +116,6 @@ object CallTags {
     const val CARD_SUMMARY_TOGGLE = "call.card.summaryToggle"
     const val CARD_SHARE = "call.card.share"
     const val CARD_TRANSCRIPT = "call.card.transcript"
-    fun followup(n: Long) = "call.card.followup.$n"
 
     const val TRANSCRIPT = "callTranscript"
     const val TRANSCRIPT_LIST = "callTranscript.lines"

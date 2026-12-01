@@ -70,7 +70,7 @@ To write a catalog of curated reads for your schema, see [Adapt the database con
 
 ## Read your calls
 
-Calls held in a Liaison conversation keep a transcript and a summary. Your personal agent finds the calls you were in with `calls_list` and reads one with `call_get`, for example: "What did Inês say about the Northwind deal on our call today?" It never reads a call you did not join. See [Call from a conversation](../apps/chat-calls.md).
+Calls held in a Liaison conversation keep a transcript and a summary. Your personal agent finds the calls you were in with `calls_list` and reads the transcript and summary documents it returns with the Knowledge tools, for example: "What did Inês say about the Northwind deal on our call today?" It never reads a call you did not join. See [Call from a conversation](../apps/chat-calls.md).
 
 ## Related pages
 

@@ -4,7 +4,6 @@
 
 import {
   BookOpen,
-  FileText,
   Hammer,
   Home,
   LayoutDashboard,
@@ -424,18 +423,6 @@ export function bootstrapKernelApps(): void {
         defaultLabel: "Session",
         defaultLabelKey: "kernel.nodeSessions.view.title",
         preserveSubRoutes: true,
-        referenceable: false,
-      },
-      // A call's transcript (D38): the call card's "Transcript", for the
-      // people who were in the call; the route answers everyone else 403. Its
-      // own top-level segment: `/calls` is the bundled calls app's namespace.
-      "call-transcript": {
-        component: lazy(() => import("~/modules/calls/CallTranscriptView")),
-        sidebar: HomeSidebar,
-        icon: FileText,
-        urlPattern: "/call-transcript/:entityId",
-        defaultLabel: "Transcript",
-        defaultLabelKey: "calls.ui.transcriptTitle",
         referenceable: false,
       },
       // The Sessions app with no session picked (`/sessions`).

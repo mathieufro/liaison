@@ -92,43 +92,10 @@ export interface CallCardMeta {
   hasSummary: boolean
   transcript?: "pending" | "available" | "off"
   transcriptOffReason?: "transcription_off" | "knowledge_app_off" | "nothing_transcribed"
-}
-
-/** A suggested follow-up as `GET /api/calls/:id/summary` gives it. */
-export type CallFollowup =
-  | { kind: "task"; n: number; title: string; description?: string; appliedTaskId?: string }
-  | { kind: "email"; n: number; to?: string[]; subject: string; body: string }
-
-/** `GET /api/calls/:id/summary` (call members only, D16). */
-export interface CallSummaryView {
-  callId: string
-  threadId: string
-  summary: { text: string; points: string[]; capped: boolean }
-  followups: CallFollowup[]
-  documentId: string | null
-}
-
-/** `POST /api/calls/:id/followups/:n/apply` (D25). */
-export type CallFollowupResult =
-  | { kind: "task"; taskId: string; created: boolean }
-  | { kind: "email"; draft: { to: string[]; subject: string; body: string } }
-
-/** One line of `GET /api/calls/:id/transcript` (call members only, D38). */
-export interface CallTranscriptLine {
-  speaker: string
-  /** When it was said, ISO. */
-  at: string
-  text: string
-  /** A guest's words: outside text. */
-  guest: boolean
-  userId?: string | null
-}
-
-export interface CallTranscriptView {
-  callId?: string
-  threadId?: string
-  startedAt?: string | null
-  lines: CallTranscriptLine[]
+  /** The transcript's Knowledge document, shared with the call members only. */
+  transcriptDocumentId: string | null
+  /** The summary's Knowledge document, shared with the call members only. */
+  summaryDocumentId: string | null
 }
 
 /** `GET /api/settings/calls` (api capability.ts `CallsCapability`). */

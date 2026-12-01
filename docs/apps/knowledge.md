@@ -39,6 +39,8 @@ The open document is marked in the tree, its folders open, and a breadcrumb abov
 
 Documents in no folder you can see are under **Unfiled**. Click **Unfiled** at the bottom of the sidebar to list them, and click it again, or **Knowledge** above the list, to go back. A document someone shared with you (and not with the whole organization) is under **Shared with me**, in your **Personal** tree, instead. Search results show the line of each document that matches, the words you typed marked. Press Enter in the sidebar's search box to see every result.
 
+A folder called **Call transcripts** fills by itself: each call held in a conversation adds its transcript and its summary there, shared only with the people who joined the call. See [Call from a conversation](chat-calls.md#find-the-transcript-and-summary).
+
 If you open a link to a document you cannot read (it was deleted, or it is not shared with you), the tab says **You can't open this page**: ask the person who sent you the link to share it. **Close** closes the tab.
 
 A personal folder is yours alone: nobody else sees it, admins included. It does not change who can read a document: one you share from a personal folder is under **Unfiled** for the others, or under **Shared with me** for the people you shared it with alone. A subfolder is seen by whoever sees the folder it is in. A shared folder that holds something of another person stays shared.

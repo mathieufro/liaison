@@ -9,34 +9,40 @@
 //            "[inaudible]" for failed spans; a chunk still pending holds the
 //            finaliser past the 2-minute cap (its words land), and is
 //            "[inaudible]" only past the pending ceiling (D63);
-//   S12      a follow-up becomes a task once, as the clicking member, linked
-//            to the call document; a thread member who was not in the call
-//            gets 403; an email follow-up is a draft;
 //   S13      the content reads for exactly the call members, through REST,
 //            the Knowledge read policy (an agent's read path), the search
 //            projection, and nothing of it is on the thread's messages;
-//   D23      a member removed from the thread loses the document grant;
+//   D64      the transcript and the summary are two documents in the org's
+//            "Call transcripts" folder, named for when and with whom, linked
+//            to each other and to the thread; a participant (one who left
+//            early included) reads both through REST, the agent's Knowledge
+//            read and search; a member who was not in the call, and an admin
+//            who was not in it, get nothing from any of them; writing again
+//            updates the same two documents;
+//   D23      a member removed from the thread loses the document grants;
 //   D32      a rejoin on the first device makes it the transcribed one again.
 // The object store, the summary model and the job queue are fakes at their
 // boundary; the media server is a fake Twirp client.
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "bun:test"
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, spyOn } from "bun:test"
 import { sql as drizzleSql } from "drizzle-orm"
 import { app } from "~/app"
+import knowledgeManifest from "~/apps/knowledge/app.manifest.json"
 import { extractRows, sql } from "~/db"
 import { withPrivilegedDb } from "~/db/privileged"
 import { type UserContext, withRlsContext } from "~/db/rls"
-import { executeTool } from "~/modules/apps/execute-tool"
 import { ensureAppsForOrg } from "~/modules/apps/init"
+import { createRpcBridge } from "~/modules/apps/sandbox/rpc-bridge"
+import { callDocumentCreatorId, callFolderId } from "~/modules/calls/call-documents"
 import type { CallsCapability } from "~/modules/calls/capability"
 import { CallChunksTestAccess, callObjectPrefix, ingestChunk } from "~/modules/calls/chunks"
 import {
   CallFinaliseTestAccess,
-  callDocumentCreatorId,
   FINALISE_CAP_MS,
   FINALISE_PENDING_CAP_MS,
   type FinaliseDeps,
   finaliseCall,
   finaliseDeps,
+  rewriteCallDocuments,
   sweepCallObjects,
 } from "~/modules/calls/finalise"
 import type { LiveKitApi } from "~/modules/calls/livekit"
@@ -52,6 +58,7 @@ import {
 } from "~/modules/calls/service"
 import { handleLiveKitEvent } from "~/modules/calls/webhook"
 import { loadEffectivePermissions } from "~/modules/permissions/permissions"
+import * as searchService from "~/modules/search/service"
 import { seedCallChunkRow } from "~/seed/factories/calls/rows"
 import { seedThreadParticipantRow } from "~/seed/factories/threads/rows"
 import * as minimal from "~/seed/tiers/minimal"
@@ -184,11 +191,14 @@ const callRow = async (callId: string) =>
       Array<{
         status: string
         document_id: string | null
+        summary_document_id: string | null
+        documents_at: Date | string | null
         finalised_at: Date | string | null
         started_at: Date | string | null
         ended_at: Date | string | null
       }>
-    >`SELECT status, document_id, finalised_at, started_at, ended_at FROM kernel.calls WHERE id = ${callId}`
+    >`SELECT status, document_id, summary_document_id, documents_at, finalised_at, started_at, ended_at
+        FROM kernel.calls WHERE id = ${callId}`
   )[0]
 
 /** A timestamp column as epoch ms (the driver may hand back a string). */
@@ -272,10 +282,12 @@ describe("after a call", () => {
   let cleo: minimal.Session // thread member: fetched a token for the main call, never connected
   let dan: minimal.Session // joins the thread after the call
   let outsider: minimal.Session // same org, not in the thread
+  let admin2: minimal.Session // an org admin in the thread who was not in the call
   let stranger: { orgId: string; userId: string; session: minimal.Session } // another org
   let group = ""
   let callId = "" // the main call, finalised in the first test
-  let documentId = ""
+  let documentId = "" // the transcript document
+  let summaryDocumentId = ""
 
   beforeAll(async () => {
     await acquireTestLock()
@@ -286,6 +298,7 @@ describe("after a call", () => {
     cleo = await minimal.session(orgId)
     dan = await minimal.session(orgId)
     outsider = await minimal.session(orgId)
+    admin2 = await minimal.session(orgId, { role: "admin" })
     const other = await minimal.secondOrg({ name: "Calls Elsewhere" })
     stranger = {
       orgId: other.orgId,
@@ -303,7 +316,7 @@ describe("after a call", () => {
     dan = await again(dan)
     outsider = await again(outsider)
     group = await minimal.thread(orgId, ana.userId, {
-      participantIds: [ben.userId, cleo.userId],
+      participantIds: [ben.userId, cleo.userId, admin2.userId],
     })
   })
 
@@ -357,7 +370,10 @@ describe("after a call", () => {
     const row = await callRow(callId)
     expect(row?.finalised_at).not.toBeNull()
     documentId = row?.document_id ?? ""
+    summaryDocumentId = row?.summary_document_id ?? ""
     expect(documentId).not.toBe("")
+    expect(summaryDocumentId).not.toBe("")
+    expect(row?.documents_at).not.toBeNull()
 
     // S10: the call's prefix is empty, another call's object is untouched.
     expect(
@@ -401,7 +417,14 @@ describe("after a call", () => {
     expect(order.every((i) => i >= 0)).toBe(true)
     expect([...order].sort((x, y) => x - y)).toEqual(order)
     expect(body).not.toContain("on friday at noon")
-    expect(body).toContain(SUMMARY_MARK)
+    // The transcript document holds the words, the summary document the summary.
+    expect(body).not.toContain(SUMMARY_MARK)
+    const [summaryDoc] = await sql<Array<{ body: string; org_access: string; created_by: string }>>`
+      SELECT body, org_access, created_by FROM app_knowledge.documents WHERE id = ${summaryDocumentId}`
+    expect(summaryDoc?.org_access).toBe("none")
+    expect(summaryDoc?.created_by).toBe(callDocumentCreatorId(orgId))
+    expect(summaryDoc?.body).toContain(SUMMARY_MARK)
+    expect(summaryDoc?.body).not.toContain(TRANSCRIPT_MARK)
 
     // Chunk text is gone once the document holds the words.
     const texts = await sql<Array<{ n: number }>>`
@@ -412,7 +435,9 @@ describe("after a call", () => {
     const refs = await sql<Array<{ entity_id: string }>>`
       SELECT entity_id FROM kernel.thread_references
        WHERE thread_id = ${group} AND app = 'knowledge' AND entity_type = 'document'`
-    expect(refs.map((r) => r.entity_id)).toContain(documentId)
+    expect(refs.map((r) => r.entity_id)).toEqual(
+      expect.arrayContaining([documentId, summaryDocumentId]),
+    )
 
     // The card: who and how long, a summary exists, the transcript is there; no text of either.
     const card = await cardOf(callId)
@@ -421,7 +446,8 @@ describe("after a call", () => {
       status: "ended",
       hasSummary: true,
       transcript: "available",
-      documentId,
+      transcriptDocumentId: documentId,
+      summaryDocumentId,
     })
     expect(card?.metadata.participantIds).toEqual(expect.arrayContaining([ana.userId, ben.userId]))
     expect(JSON.stringify(card)).not.toContain(SUMMARY_MARK)
@@ -599,7 +625,7 @@ describe("after a call", () => {
 
     // REST: the summary.
     const summaryCodes = await Promise.all(
-      [ana, ben, cleo, dan, outsider, stranger.session].map(async (s) =>
+      [ana, ben, cleo, dan, admin2, outsider, stranger.session].map(async (s) =>
         codeOf(await get(`/api/calls/${callId}/summary`, s)),
       ),
     )
@@ -610,35 +636,34 @@ describe("after a call", () => {
       "200",
       "403:not_call_member",
       "403:not_call_member",
+      "403:not_call_member",
       "404:call_not_found",
       "404:call_not_found",
     ])
     const mine = (await (await get(`/api/calls/${callId}/summary`, ben)).json()) as {
-      data: {
-        summary: { text: string }
-        followups: Array<{ kind: string; n: number }>
-        documentId: string
-      }
+      data: { summary: { text: string }; documentId: string; summaryDocumentId: string }
     }
     expect(mine.data.summary.text).toContain(SUMMARY_MARK)
-    expect(mine.data.followups.map((f) => [f.n, f.kind])).toEqual([
-      [0, "task"],
-      [1, "email"],
-    ])
+    expect(mine.data).not.toHaveProperty("followups")
     expect(mine.data.documentId).toBe(documentId)
+    expect(mine.data.summaryDocumentId).toBe(summaryDocumentId)
 
-    // REST: the Knowledge document.
+    // REST: the Knowledge documents (an admin who was not in the call included).
     const docCodes = await Promise.all(
-      [ana, ben, cleo, dan, outsider, stranger.session].map(
-        async (s) => (await get(`/api/knowledge/documents/${documentId}`, s)).status,
+      [ana, ben, cleo, dan, admin2, outsider, stranger.session].flatMap((s) =>
+        [documentId, summaryDocumentId].map(
+          async (id) => (await get(`/api/knowledge/documents/${id}`, s)).status,
+        ),
       ),
     )
 
     // Search: the projection the search filter reads names exactly the call members.
-    const [acl] = await sql<Array<{ acl_user_ids: string[]; org_wide: boolean }>>`
-      SELECT acl_user_ids, org_wide FROM app_knowledge.documents WHERE id = ${documentId}`
-    expect(acl?.org_wide).toBe(false)
-    expect([...(acl?.acl_user_ids ?? [])].sort()).toEqual([ana.userId, ben.userId].sort())
+    for (const id of [documentId, summaryDocumentId]) {
+      const [acl] = await sql<Array<{ acl_user_ids: string[]; org_wide: boolean }>>`
+        SELECT acl_user_ids, org_wide FROM app_knowledge.documents WHERE id = ${id}`
+      expect(acl?.org_wide).toBe(false)
+      expect([...(acl?.acl_user_ids ?? [])].sort()).toEqual([ana.userId, ben.userId].sort())
+    }
 
     // The Knowledge read policy, as a person's (or their agent's) read path runs it,
     // and the content tables' own policies.
@@ -647,7 +672,8 @@ describe("after a call", () => {
       return withRlsContext(ctx, async (tx) => {
         const d = extractRows(
           await tx.execute(
-            drizzleSql`SELECT id FROM app_knowledge.documents WHERE id = ${documentId}::uuid`,
+            drizzleSql`SELECT id FROM app_knowledge.documents
+                        WHERE id IN (${documentId}::uuid, ${summaryDocumentId}::uuid)`,
           ),
         )
         const s = extractRows(
@@ -663,16 +689,15 @@ describe("after a call", () => {
         return [d.length, s.length, c.length > 0 ? 1 : 0]
       })
     }
-    expect(await reads(orgId, ana.userId)).toEqual([1, 1, 1])
-    expect(await reads(orgId, ben.userId)).toEqual([1, 1, 1])
-    for (const who of [cleo, dan, outsider])
+    expect(await reads(orgId, ana.userId)).toEqual([2, 1, 1])
+    expect(await reads(orgId, ben.userId)).toEqual([2, 1, 1])
+    for (const who of [cleo, dan, admin2, outsider])
       expect(await reads(orgId, who.userId)).toEqual([0, 0, 0])
     expect(await reads(stranger.orgId, stranger.userId)).toEqual([0, 0, 0])
 
     expect((await ctxOf(orgId, ben.userId)).scopes).toContain("knowledge:documents:read")
-    expect(docCodes[0]).toBe(200)
-    expect(docCodes[1]).toBe(200)
-    for (const code of docCodes.slice(2)) expect([403, 404]).toContain(code)
+    expect(docCodes.slice(0, 4)).toEqual([200, 200, 200, 200])
+    for (const code of docCodes.slice(4)) expect([403, 404]).toContain(code)
 
     // The thread (its message index, the memory built from it): no summary or transcript text.
     const leaks = await sql<Array<{ n: number }>>`
@@ -717,46 +742,157 @@ describe("after a call", () => {
     expect((await get(`/api/knowledge/documents/${documentId}`, ana)).status).toBe(200)
   })
 
-  it("S12: a follow-up becomes a task once, as the clicking member, linked to the call document", async () => {
-    const admin = await ctxOf(orgId, ana.userId)
-    const project = await executeTool({
-      toolName: "projects:createProject",
-      orgId,
-      actor: admin,
-      params: { name: `Calls follow-ups ${Date.now()}` },
+  it("D64: the transcript and summary documents: folder, names, links, every read surface, rewritten in place", async () => {
+    // A 3-person meeting: Ana and Ben stay to the end, Dan leaves early (still a participant).
+    for (const [s, name] of [
+      [ana, "Ana Lindqvist"],
+      [ben, "Ben Okafor"],
+      [dan, "Dan Moreau"],
+    ] as const) {
+      await sql`UPDATE kernel.users SET name = ${name} WHERE id = ${s.userId}`
+    }
+    const meeting = await minimal.thread(orgId, ana.userId, {
+      participantIds: [ben.userId, dan.userId, admin2.userId, cleo.userId],
     })
-    const projectId = (project as { data?: { id?: string; project?: { id?: string } } }).data
-    const pid = projectId?.id ?? projectId?.project?.id ?? ""
-    expect(pid).not.toBe("")
+    const id = await runCall(orgId, meeting, ana, [
+      [ben, "b9"],
+      [dan, "d9"],
+    ])
+    const started = ms((await callRow(id))?.started_at)
+    await addChunk(orgId, id, `${ana.userId}:a1`, 0, started, "we pick the Lyon dealer")
+    await addChunk(orgId, id, `${ben.userId}:b9`, 0, started + 1_000, "agreed, Lyon it is")
+    await addChunk(orgId, id, `${dan.userId}:d9`, 0, started + 2_000, "I have to drop off")
+    await leaveAll(orgId, id, [[dan, "d9", 0]])
+    await leaveAll(orgId, id, [
+      [ben, "b9", 0],
+      [ana, "a1", 0],
+    ])
+    expect(await finaliseCall({ orgId, callId: id })).toBe("finalised")
+    const row = await callRow(id)
+    const transcriptId = row?.document_id ?? ""
+    const summaryId = row?.summary_document_id ?? ""
+    expect(transcriptId).not.toBe("")
+    expect(summaryId).not.toBe("")
 
-    expect(
-      await codeOf(await post(`/api/calls/${callId}/followups/0/apply`, cleo, { projectId: pid })),
-    ).toBe("403:not_call_member")
-    expect(await codeOf(await post(`/api/calls/${callId}/followups/0/apply`, ana, {}))).toBe(
-      "422:project_required",
+    // The org's "Call transcripts" folder holds both, and nothing else of this call.
+    const [folder] = await sql<Array<{ name: string; owner_user_id: string | null }>>`
+      SELECT name, owner_user_id FROM app_knowledge.collections WHERE id = ${callFolderId(orgId)}`
+    expect(folder).toEqual({ name: "Call transcripts", owner_user_id: null })
+    const filed = await sql<Array<{ target_id: string }>>`
+      SELECT target_id FROM app_knowledge.collection_memberships
+       WHERE collection_id = ${callFolderId(orgId)} AND target_id IN (${transcriptId}, ${summaryId})`
+    expect(filed.map((f) => f.target_id).sort()).toEqual([transcriptId, summaryId].sort())
+
+    // Names: when and with whom, the three participants by name.
+    const docs = await sql<Array<{ id: string; title: string; body: string }>>`
+      SELECT id, title, body FROM app_knowledge.documents WHERE id IN (${transcriptId}, ${summaryId})`
+    const transcript = docs.find((d) => d.id === transcriptId)
+    const summary = docs.find((d) => d.id === summaryId)
+    const names = await sql<Array<{ name: string }>>`
+      SELECT name FROM kernel.users WHERE id IN (${ana.userId}, ${ben.userId}, ${dan.userId})`
+    expect(names.length).toBe(3)
+    expect(transcript?.title).toMatch(
+      /^Call with Ana Lindqvist, Ben Okafor and Dan Moreau, \d{1,2} [A-Z][a-z]{2} \d{4}, \d{2}:\d{2} - Transcript$/,
     )
-    const first = await post(`/api/calls/${callId}/followups/0/apply`, ana, { projectId: pid })
-    expect(first.status).toBe(201)
-    const created = ((await first.json()) as { data: { taskId: string; created: boolean } }).data
-    expect(created.created).toBe(true)
-    const again = await post(`/api/calls/${callId}/followups/0/apply`, ben, { projectId: pid })
-    expect(again.status).toBe(200)
-    expect(((await again.json()) as { data: { taskId: string } }).data.taskId).toBe(created.taskId)
+    expect(summary?.title).toBe(transcript?.title.replace(/ - Transcript$/, " - Summary"))
+    // Linked to each other and to the conversation; the follow-ups are plain text.
+    expect(transcript?.body).toContain(`knowledge:document:${summaryId}`)
+    expect(transcript?.body).toContain(`thread:${meeting}`)
+    expect(transcript?.body).toContain("I have to drop off")
+    expect(summary?.body).toContain(`knowledge:document:${transcriptId}`)
+    expect(summary?.body).toContain(`thread:${meeting}`)
+    expect(summary?.body).toContain("## Follow-ups")
+    expect(summary?.body).toContain("- Prepare the release notes: For Friday")
+    const links = await sql<Array<{ source_document_id: string; target_document_id: string }>>`
+      SELECT source_document_id, target_document_id FROM app_knowledge.document_links
+       WHERE source_document_id IN (${transcriptId}, ${summaryId})`
+    expect(links.length).toBe(2)
 
-    const tasks = await sql<Array<{ description: string | null; created_by: string | null }>>`
-      SELECT description, created_by FROM app_projects.tasks WHERE id = ${created.taskId}`
-    expect(tasks.length).toBe(1)
-    expect(tasks[0]?.description ?? "").toContain(`knowledge:document:${documentId}`)
+    // Every read surface: the three participants read both, Cleo (in the thread, never in
+    // the call) and an admin who was not in the call read neither.
+    for (const s of [ana, ben, dan])
+      for (const doc of [transcriptId, summaryId])
+        expect((await get(`/api/knowledge/documents/${doc}`, s)).status).toBe(200)
+    for (const s of [cleo, admin2, outsider])
+      for (const doc of [transcriptId, summaryId])
+        expect([403, 404]).toContain((await get(`/api/knowledge/documents/${doc}`, s)).status)
 
-    const email = await post(`/api/calls/${callId}/followups/1/apply`, ben)
-    expect(email.status).toBe(200)
-    expect(((await email.json()) as { data: unknown }).data).toEqual({
-      kind: "email",
-      draft: { to: ["sam@example.com"], subject: "Friday release", body: "We ship Friday." },
-    })
-    expect(await codeOf(await post(`/api/calls/${callId}/followups/9/apply`, ben))).toBe(
-      "404:followup_not_found",
+    type Bridge = Record<string, (paramsJson: string) => Promise<string>>
+    const asAgentOf = async <T>(s: minimal.Session, call: (b: Bridge) => Promise<string>) => {
+      const ctx = await ctxOf(orgId, s.userId)
+      return withRlsContext(ctx, async (tx) => {
+        const bridge = createRpcBridge(
+          "knowledge",
+          s.userId,
+          orgId,
+          tx as never,
+          knowledgeManifest as never,
+          ctx.scopes,
+          "user",
+          undefined,
+          { actor: ctx },
+        ) as Bridge
+        return JSON.parse(await call(bridge)) as T
+      })
+    }
+    // The agent's read by id.
+    for (const s of [ana, ben, dan]) {
+      const got = await asAgentOf<{ status: string; document?: { body?: string } }>(s, (b) =>
+        b.knowledge_get!(JSON.stringify({ id: summaryId })),
+      )
+      expect(got.status).toBe("available")
+      expect(JSON.stringify(got)).toContain(SUMMARY_MARK)
+    }
+    for (const s of [cleo, admin2]) {
+      const got = await asAgentOf<{ status: string }>(s, (b) =>
+        b.knowledge_get!(JSON.stringify({ id: summaryId })),
+      )
+      expect(got.status).toBe("not_found")
+      expect(JSON.stringify(got)).not.toContain(SUMMARY_MARK)
+    }
+    // The agent's search: the index answers both documents; only participants get them.
+    const spy = spyOn(searchService, "scopedEntitySearch").mockResolvedValue(
+      [
+        { id: transcriptId, title: transcript?.title ?? "" },
+        { id: summaryId, title: summary?.title ?? "" },
+      ].map((d) => ({ ...d, app: "knowledge", entityType: "document", label: d.title })),
     )
+    try {
+      const search = (s: minimal.Session) =>
+        asAgentOf<{ hits: Array<{ sourceEntityId: string }> }>(s, (b) =>
+          b.knowledge_search!(JSON.stringify({ query: "Lyon dealer", filters: { sources: [] } })),
+        )
+      const dans = (await search(dan)).hits.map((h) => h.sourceEntityId)
+      expect(dans).toEqual(expect.arrayContaining([transcriptId, summaryId]))
+      for (const s of [cleo, admin2]) {
+        const ids = (await search(s)).hits.map((h) => h.sourceEntityId)
+        expect(ids).not.toContain(transcriptId)
+        expect(ids).not.toContain(summaryId)
+      }
+    } finally {
+      spy.mockRestore()
+    }
+
+    // A scheduled meeting is named after its title; writing again updates the same two rows.
+    await sql`UPDATE kernel.threads SET title = 'Dealer shipment, week 49' WHERE id = ${meeting}`
+    await sql`UPDATE kernel.calls SET scheduled_at = started_at, documents_at = NULL WHERE id = ${id}`
+    const before = await sql<Array<{ n: number }>>`
+      SELECT count(*)::int AS n FROM app_knowledge.documents WHERE org_id = ${orgId}`
+    expect(await rewriteCallDocuments(orgId, id)).toBe(true)
+    expect(await rewriteCallDocuments(orgId, id)).toBe(false)
+    const after = await sql<Array<{ n: number }>>`
+      SELECT count(*)::int AS n FROM app_knowledge.documents WHERE org_id = ${orgId}`
+    expect(after[0]?.n).toBe(before[0]?.n)
+    const again = await callRow(id)
+    expect([again?.document_id, again?.summary_document_id]).toEqual([transcriptId, summaryId])
+    const [renamed] = await sql<Array<{ title: string; revision: number }>>`
+      SELECT title, revision FROM app_knowledge.documents WHERE id = ${transcriptId}`
+    expect(renamed?.title).toMatch(/^Dealer shipment, week 49, .+ - Transcript$/)
+    expect(renamed?.revision).toBe(2)
+    const memberships = await sql<Array<{ n: number }>>`
+      SELECT count(*)::int AS n FROM app_knowledge.collection_memberships
+       WHERE target_id IN (${transcriptId}, ${summaryId})`
+    expect(memberships[0]?.n).toBe(2)
   })
 
   it("Share summary in thread: a call member posts it as their own message; others cannot", async () => {
@@ -792,10 +928,12 @@ describe("after a call", () => {
       },
       { ...defaultCallsDeps, ...callsFakes },
     )
-    const grants = await sql<Array<{ grantee: string }>>`
-      SELECT grantee FROM kernel.resource_grants
-       WHERE resource_type = 'knowledge.document' AND resource_id = ${documentId}`
-    expect(grants.map((g) => g.grantee)).toEqual([ana.userId])
+    for (const id of [documentId, summaryDocumentId]) {
+      const grants = await sql<Array<{ grantee: string }>>`
+        SELECT grantee FROM kernel.resource_grants
+         WHERE resource_type = 'knowledge.document' AND resource_id = ${id}`
+      expect(grants.map((g) => g.grantee)).toEqual([ana.userId])
+    }
     const [acl] = await sql<Array<{ acl_user_ids: string[] }>>`
       SELECT acl_user_ids FROM app_knowledge.documents WHERE id = ${documentId}`
     expect(acl?.acl_user_ids).toEqual([ana.userId])

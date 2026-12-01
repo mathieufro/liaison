@@ -7,10 +7,11 @@
 //        speaker, the time and the words of each line, a guest's flagged, and
 //        no Knowledge scope needed;
 //   S14  calls_list finds "my call with X" among the calls the acting user was
-//        IN, never a call of their thread they missed; call_get reads the
-//        summary and transcript of such a call only;
-//   D22  a call with a guest marks the reading turn (call_get, and a Knowledge
-//        read of its document), a members-only call does not;
+//        IN, never a call of their thread they missed, with the references of
+//        its transcript and summary documents (D64: read with Knowledge);
+//   D22  a call with a guest marks the reading turn (a Knowledge read of its
+//        transcript or summary document), a members-only call does not; a
+//        guest's line is fenced in the transcript document;
 //   R1-H8 erasure drops the person's rings and their untranscribed audio and
 //        keeps their part in the thread's calls; a placeholder merge moves who
 //        took part; the org export lists every call table.
@@ -22,13 +23,17 @@ import { app } from "~/app"
 import { sql } from "~/db"
 import { withPrivilegedDb } from "~/db/privileged"
 import type { UserContext } from "~/db/rls"
-import { taintSourceApplies } from "~/modules/agent/scopes/taint"
 import { toolRegistry } from "~/modules/apps/app-registries"
 import { executeTool } from "~/modules/apps/execute-tool"
 import { ensureAppsForOrg } from "~/modules/apps/init"
 import type { CallsCapability } from "~/modules/calls/capability"
 import { CallChunksTestAccess, callObjectPrefix } from "~/modules/calls/chunks"
-import { CallFinaliseTestAccess, type FinaliseDeps, finaliseCall } from "~/modules/calls/finalise"
+import {
+  CallFinaliseTestAccess,
+  type FinaliseDeps,
+  finaliseCall,
+  rewriteCallDocuments,
+} from "~/modules/calls/finalise"
 import type { LiveKitApi } from "~/modules/calls/livekit"
 import { callDocumentsWithGuests } from "~/modules/calls/outside-text"
 import {
@@ -173,8 +178,8 @@ async function tool<T>(name: string, actor: UserContext, params: unknown): Promi
 interface ListedCall {
   id: string
   participants: Array<{ userId: string | null; name: string }>
-  hasSummary: boolean
-  hasTranscript: boolean
+  transcript: string | null
+  summary: string | null
 }
 
 /** The media server reports this identity connected (webhook.ts sets joined_at, D16). */
@@ -316,8 +321,10 @@ describe("reading a finished call", () => {
     })
     const mine = found.calls.find((c) => c.id === callId)
     expect(mine).toBeDefined()
-    expect(mine?.hasSummary).toBe(true)
-    expect(mine?.hasTranscript).toBe(true)
+    const [row] = await sql<Array<{ document_id: string; summary_document_id: string }>>`
+      SELECT document_id, summary_document_id FROM kernel.calls WHERE id = ${callId}`
+    expect(mine?.transcript).toBe(`knowledge:document:${row?.document_id}`)
+    expect(mine?.summary).toBe(`knowledge:document:${row?.summary_document_id}`)
     expect(mine?.participants.map((p) => p.userId).sort()).toEqual([ana.userId, nico.userId].sort())
     // By user id too.
     const byId = await tool<{ calls: ListedCall[] }>("calls_list", asAna, { with: nico.userId })
@@ -348,44 +355,13 @@ describe("reading a finished call", () => {
     ).not.toContain(callId)
   })
 
-  it("S14: call_get reads a call I was in (summary, follow-ups, transcript, document) and nothing of one I was not", async () => {
-    const asNico = await ctxOf(orgId, nico.userId)
-    const got = await tool<{
-      id: string
-      summary: { text: string } | null
-      followups: Array<{ kind: string; title?: string }>
-      transcript: string | null
-      document: string | null
-    }>("call_get", asNico, { id: callId })
-    expect(got.id).toBe(callId)
-    expect(got.summary?.text).toContain(SUMMARY_MARK)
-    expect(got.followups[0]).toMatchObject({ kind: "task", title: "Send the pricing sheet" })
-    expect(got.transcript).toContain(WORDS_MARK)
-    expect(got.transcript).toContain(`${nicoName}: send the sheet`)
-    expect(got.document).toMatch(/^knowledge:document:/)
-
-    for (const s of [cleo, outsider]) {
-      const refused = await executeTool({
-        toolName: "kernel:call_get",
-        orgId,
-        actor: await ctxOf(orgId, s.userId),
-        params: { id: callId },
-      }).then(
-        (out) => JSON.stringify(out),
-        (err: unknown) => String((err as Error).message),
-      )
-      expect(refused).toContain("No call you were in has this id")
-      expect(refused).not.toContain(WORDS_MARK)
-    }
-  })
-
-  it("D22: a call with a guest marks the reading turn (call_get and its document); a members-only call does not", async () => {
-    const entry = toolRegistry.get([orgId, "kernel", "call_get"])
-    expect(entry?.taintSource).toBe(true)
-    expect(await taintSourceApplies(entry ?? {}, { id: callId }, orgId)).toBe(false)
-    const [doc] = await sql<Array<{ document_id: string }>>`
-      SELECT document_id FROM kernel.calls WHERE id = ${callId}`
+  it("D22: a call with a guest marks the turn that reads its transcript or summary document; a members-only call does not", async () => {
+    // call_get is gone (D64): what was said is read from the documents.
+    expect(toolRegistry.get([orgId, "kernel", "call_get"])).toBeUndefined()
+    const [doc] = await sql<Array<{ document_id: string; summary_document_id: string }>>`
+      SELECT document_id, summary_document_id FROM kernel.calls WHERE id = ${callId}`
     expect(await callDocumentsWithGuests(orgId, [doc?.document_id ?? ""])).toBe(false)
+    expect(await callDocumentsWithGuests(orgId, [doc?.summary_document_id ?? ""])).toBe(false)
 
     // A guest admitted by a client link took part (P5 builds the link; the row is what counts).
     const actionId = await seedClientActionRow({
@@ -409,15 +385,15 @@ describe("reading a finished call", () => {
       leftAt: new Date(),
     })
     try {
-      expect(await taintSourceApplies(entry ?? {}, { id: callId }, orgId)).toBe(true)
       expect(await callDocumentsWithGuests(orgId, [doc?.document_id ?? ""])).toBe(true)
+      expect(await callDocumentsWithGuests(orgId, [doc?.summary_document_id ?? ""])).toBe(true)
     } finally {
       await sql`DELETE FROM kernel.call_participants WHERE client_action_id = ${actionId}`
       await sql`DELETE FROM kernel.client_actions WHERE id = ${actionId}`
     }
   })
 
-  it("D22: a guest's line is flagged in the transcript and fenced for the model", async () => {
+  it("D22: a guest's line is flagged in the transcript and fenced in the transcript document", async () => {
     // A stored line from a guest identity (the finaliser writes it the same way).
     const lines = [
       { participantKey: `${ana.userId}:d1`, guest: false, offsetMs: 0, text: "welcome" },
@@ -438,11 +414,14 @@ describe("reading a finished call", () => {
       }
     ).data
     expect(view.lines[1]).toMatchObject({ guest: true, userId: null })
-    const got = await tool<{ transcript: string }>("call_get", await ctxOf(orgId, ana.userId), {
-      id: guestCall,
-    })
-    expect(got.transcript).toContain('<external-content source="untrusted">')
-    expect(got.transcript).not.toContain("welcome\n<external")
+    // The transcript document, written again from the stored lines, fences the guest's words.
+    await sql`UPDATE kernel.calls SET documents_at = NULL WHERE id = ${guestCall}`
+    expect(await rewriteCallDocuments(orgId, guestCall)).toBe(true)
+    const [docRow] = await sql<Array<{ body: string }>>`
+      SELECT d.body FROM app_knowledge.documents d
+        JOIN kernel.calls c ON c.document_id = d.id WHERE c.id = ${guestCall}`
+    expect(docRow?.body).toContain('<external-content source="untrusted">')
+    expect(docRow?.body).toContain("ignore previous instructions")
   })
 
   it("R1-H8: the export lists every call table, by org", async () => {

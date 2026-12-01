@@ -36,9 +36,8 @@ The tools an agent can call. An agent sees a tool only when its role holds the t
 | `apps_set_enabled` | Turn an installed app On or Off (enable or disable it) for EVERYONE (admin). | yes | `kernel:apps:admin` |
 | `assign_role` | Assign an existing team member to a role. | yes | `kernel:users:admin` |
 | `audit_search` | Search the org audit log by action + optional date window (since/until ISO dates). |  | `kernel:audit:read` |
-| `call_get` | Read one call the user was in, by the id kernel__calls_list gave: its summary, suggested follow-ups, who took part, the transcript (one line per speaker turn, with its time from the start), and the call document's reference to link in a task or reply. |  | `kernel:threads:read` |
 | `call_tool` | Call a loaded tool that is not in your tool list (one a "tools just loaded" note describes). |  | `kernel:threads:read` |
-| `calls_list` | List the calls the user was in (audio or video calls in conversations), newest first, with who took part, when, how long, and whether a summary and transcript exist. |  | `kernel:threads:read` |
+| `calls_list` | List the calls the user was in (audio or video calls in conversations), newest first, with who took part, when, how long, and the references of its transcript and summary documents. |  | `kernel:threads:read` |
 | `capture_business_knowledge` | Capture a piece of company knowledge (a policy, a process, a shared fact) as an ORGANIZATION scoped Knowledge document every member can find, auto-enabling the Knowledge app if needed. | yes | `knowledge:documents:create` |
 | `client_action_create` | Send a person outside the organization a link to sign, accept or approve one document an app offers for it, or (kind join, target kernel.call) a guest link into a Liaison call or scheduled meeting. | yes | `kernel:client_actions:write` |
 | `client_action_revoke` | Withdraw an open request to sign, accept or approve: its link and codes stop working at once. |  | `kernel:client_actions:write` |

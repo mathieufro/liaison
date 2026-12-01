@@ -218,16 +218,12 @@ class CallUiTest {
     @Test
     fun aMemberReadsTheSummaryAndOpensTheTranscript() {
         var transcript: String? = null
-        var followup: String? = null
         val meta = CallLogic.card(CallFx.meta(CallFx.cardJson()))!!
-        content { CallCard(meta, CallSamples.host(onTranscript = { transcript = it }, onFollowup = { followup = it })) }
+        content { CallCard(meta, CallSamples.host(onTranscript = { transcript = it })) }
         compose.onNodeWithTag(CallTags.CARD_STATUS).assertTextContains("Call · 4:07")
         compose.onNodeWithText("Replacement ships Thursday").assertDoesNotExist()
         compose.onNodeWithTag(CallTags.CARD_SUMMARY_TOGGLE).performClick()
         compose.onNodeWithText("Replacement ships Thursday").assertIsDisplayed()
-        compose.onNodeWithText("Task created: Open the carrier claim").assertIsDisplayed()
-        compose.onNodeWithTag(CallTags.followup(0)).performClick()
-        assertEquals(CallFx.CALL, followup)
         compose.onNodeWithTag(CallTags.CARD_TRANSCRIPT).performClick()
         assertEquals(CallFx.CALL, transcript)
     }

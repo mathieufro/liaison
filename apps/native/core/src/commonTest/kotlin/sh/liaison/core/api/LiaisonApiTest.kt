@@ -498,7 +498,6 @@ class LiaisonApiTest {
             "getCallTranscript" to { api.getCallTranscript("c1") },
             "getCallSummary" to { api.getCallSummary("c1") },
             "shareCallSummary" to { api.shareCallSummary("c1") },
-            "applyCallFollowup" to { api.applyCallFollowup("c1", 0, j.decodeFromString(request("ApplyCallFollowupRequest"))) },
             "getCallSettings" to { api.getCallSettings() },
             "updateCallSettings" to { api.updateCallSettings(j.decodeFromString(request("UpdateCallSettingsRequest"))) },
             "createThread" to { api.createThread(j.decodeFromString<CreateThreadRequest>(request("CreateThreadRequest"))) },

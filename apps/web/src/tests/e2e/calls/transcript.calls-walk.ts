@@ -9,8 +9,9 @@
 //   S9  each speaker's transcript lines vs the script: WER per language
 //   S27 lucas hangs up right after his last sentence: it is in the transcript
 //   S28 tobias on two devices: neither is kicked, his words appear once
-//   S11 the card with summary within 60 s of the last hangup
+//   S11 the card links its summary document within 60 s of the last hangup
 //   S13 margot (in the thread, not in the call) sees no summary or transcript
+//       link, and cannot read the documents
 //   S8  a second call: switch off on one side, the other sees it within 2 s;
 //       recorders stop; transcription_off_at set
 
@@ -151,7 +152,7 @@ test("S3 group call: rings nobody, Join bar, Ring… rings one; S28 second devic
   expect(devicesOk).toBe(true)
 })
 
-test("S11 card with summary within 60 s; S13 non-member sees none", async () => {
+test("S11 card links the summary within 60 s; S13 non-member sees none", async () => {
   const card = tobias.page.getByTestId("call-card").last()
   let cardMs: number | null = null
   let summaryMs: number | null = null
@@ -161,7 +162,7 @@ test("S11 card with summary within 60 s; S13 non-member sees none", async () => 
       cardMs = Date.now() - lastHangup
     if (
       await tobias.page
-        .getByTestId("call-card-summary-text")
+        .getByTestId("call-card-summary")
         .last()
         .isVisible()
         .catch(() => false)
@@ -172,17 +173,32 @@ test("S11 card with summary within 60 s; S13 non-member sees none", async () => 
     await sleep(500)
   }
   await shot(tobias.page, "call-card-member")
-  const summary = await api<{
-    summary: { text: string; points: string[] }
-    followups: unknown[]
-    documentId: string | null
-  }>(tobias, "GET", `/api/calls/${callId}/summary`)
+  // The Summary link opens the summary document in the Knowledge viewer; its
+  // id is the last segment of the document tab's URL.
+  let summaryDocId: string | null = null
+  if (summaryMs !== null) {
+    await tobias.page.getByTestId("call-card-summary").last().click()
+    await expect(tobias.page.getByTestId("knowledge-document-view").last()).toBeVisible({
+      timeout: 15_000,
+    })
+    summaryDocId = /\/knowledge\/documents\/([^/?#]+)/.exec(tobias.page.url())?.[1] ?? null
+    await shot(tobias.page, "call-summary-document")
+    await tobias.page.goBack().catch(() => {})
+  }
+  const summary = await api<{ summary: { text: string; points: string[] } }>(
+    tobias,
+    "GET",
+    `/api/calls/${callId}/summary`,
+  )
   const sum = summary.body.data
   record({
     criterion: "S11",
-    result: summaryMs !== null && summaryMs <= 60_000 && sum?.summary.text ? "PASS" : "FAIL",
-    number: `card ${cardMs ?? "none"} ms, summary ${summaryMs ?? "none"} ms after last hangup; ${sum?.followups?.length ?? 0} follow-ups`,
-    evidence: "results/S11.json, screens/call-card-member.png",
+    result:
+      summaryMs !== null && summaryMs <= 60_000 && sum?.summary.text && summaryDocId
+        ? "PASS"
+        : "FAIL",
+    number: `card ${cardMs ?? "none"} ms, summary link ${summaryMs ?? "none"} ms after last hangup; summary document ${summaryDocId ?? "(not opened)"}`,
+    evidence: "results/S11.json, screens/call-card-member.png, screens/call-summary-document.png",
     details: { summary: sum },
   })
 
@@ -192,16 +208,17 @@ test("S11 card with summary within 60 s; S13 non-member sees none", async () => 
   await expect(margot.page.getByTestId("call-card-members-only").last()).toBeVisible({
     timeout: 10_000,
   })
-  if ((await margot.page.getByTestId("call-card-summary-text").count()) > 0)
-    problems.push("summary text shown to margot")
+  for (const link of ["call-card-summary", "call-card-transcript"]) {
+    if ((await margot.page.getByTestId(link).count()) > 0) problems.push(`${link} shown to margot`)
+  }
   await shot(margot.page, "call-card-non-member")
   const ms = await api(margot, "GET", `/api/calls/${callId}/summary`)
   const mt = await api(margot, "GET", `/api/calls/${callId}/transcript`)
   if (ms.status !== 403 && ms.status !== 404) problems.push(`summary ${ms.status}`)
   if (mt.status !== 403 && mt.status !== 404) problems.push(`transcript ${mt.status}`)
   let docStatus: number | null = null
-  if (sum?.documentId) {
-    const doc = await api(margot, "GET", `/api/knowledge/documents/${sum.documentId}`)
+  if (summaryDocId) {
+    const doc = await api(margot, "GET", `/api/knowledge/documents/${summaryDocId}`)
     docStatus = doc.status
     if (doc.status < 400) problems.push(`knowledge document ${doc.status}`)
     const search = await api<unknown[]>(
@@ -209,7 +226,7 @@ test("S11 card with summary within 60 s; S13 non-member sees none", async () => 
       "GET",
       `/api/search?q=${encodeURIComponent("amplifier Berlin")}`,
     )
-    if (JSON.stringify(search.body).includes(sum.documentId))
+    if (JSON.stringify(search.body).includes(summaryDocId))
       problems.push("document in margot's search")
   }
   record({
@@ -243,7 +260,7 @@ test("S9 transcript vs script; S27 last words; S28 words once", async () => {
     result:
       scores.en.wer <= bound && scores.fr.wer <= bound && scores.en2.wer <= bound ? "PASS" : "FAIL",
     number: `WER en ${scores.en.wer.toFixed(3)}, fr ${scores.fr.wer.toFixed(3)}, en (lucas) ${scores.en2.wer.toFixed(3)} (bound ${bound}); ${lines.length} lines, speakers ${[...new Set(lines.map((l) => l.speaker))].join(", ")}`,
-    evidence: "results/S9.json, screens/call-transcript.png",
+    evidence: "results/S9.json, screens/call-transcript-document.png",
     details: { scores, lines },
   })
   const lucasWords = normalizeWords(of("lucas"))
@@ -267,12 +284,17 @@ test("S9 transcript vs script; S27 last words; S28 words once", async () => {
     number: `tobias on two devices: "good morning everyone" ${openers}x, ${tobiasWords.length} words for a ${normalizeWords(script("en")).length}-word script`,
     evidence: "results/S9.json, results/S28-devices.json",
   })
-  // the transcript view
+  // the transcript document, opened from the card in the Knowledge viewer
   const link = tobias.page.getByTestId("call-card-transcript").last()
   if (await link.isVisible().catch(() => false)) {
     await link.click()
-    await expect(tobias.page.getByTestId("call-transcript")).toBeVisible({ timeout: 15_000 })
-    await shot(tobias.page, "call-transcript")
+    await expect(tobias.page.getByTestId("knowledge-document-view").last()).toBeVisible({
+      timeout: 15_000,
+    })
+    await expect(tobias.page.getByTestId("knowledge-doc-header").last()).toBeVisible({
+      timeout: 15_000,
+    })
+    await shot(tobias.page, "call-transcript-document")
     await tobias.page.goBack().catch(() => {})
   }
   expect(scores.en.wer).toBeLessThanOrEqual(bound)

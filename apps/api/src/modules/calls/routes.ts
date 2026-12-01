@@ -13,9 +13,8 @@
 //   POST  /api/calls/:id/ring            {userIds}          "Ring…" (people in the call)
 //   GET   /api/calls/:id/ring                               the caller's own ring (phone poll, D18)
 //   PATCH /api/calls/:id                 {transcription: false}
-//   GET   /api/calls/:id/summary                            summary + follow-ups (call members, D16)
+//   GET   /api/calls/:id/summary                            the summary (call members, D16)
 //   GET   /api/calls/:id/transcript                         the transcript's lines (call members, D38)
-//   POST  /api/calls/:id/followups/:n/apply {projectId?}    make a follow-up real (call members, D25)
 //   POST  /api/calls/:id/summary/share                      post the summary as my message
 //   POST  /api/calls/:id/guests          {query, name?}     invite a guest by email or contact name (D22)
 //   GET   /api/calls/:id/guests                             the call's guest links and where each stands
@@ -31,14 +30,8 @@ import { withRequestRls } from "~/lib/request-rls"
 import { success } from "~/lib/response"
 import { zValidator } from "~/lib/validate"
 import { requireScope } from "~/middleware/require-scope"
-import { restToolCall } from "~/modules/apps/rest-tool-call"
 import { callsCapability } from "~/modules/calls/capability"
-import {
-  applyFollowup,
-  readCallSummary,
-  readCallTranscript,
-  sharedSummaryText,
-} from "~/modules/calls/content"
+import { readCallSummary, readCallTranscript, sharedSummaryText } from "~/modules/calls/content"
 import { inviteGuest, listGuests, withdrawGuest } from "~/modules/calls/guest"
 import {
   callBeaconSchema,
@@ -48,7 +41,6 @@ import {
   callRingSchema,
   callSettingsSchema,
   callStartSchema,
-  followupApplySchema,
   guestInviteSchema,
 } from "~/modules/calls/native-contract"
 import {
@@ -68,7 +60,6 @@ import { memberIdentity, verifyLeaveToken } from "~/modules/calls/tokens"
 import { sendMessage } from "~/modules/threads/message"
 
 const uuid = z.string().uuid()
-const followupIndex = z.coerce.number().int().min(0).max(19)
 
 const actor = (c: { get: (k: "orgId" | "userId") => string }, callId: string) => ({
   orgId: c.get("orgId"),
@@ -187,25 +178,6 @@ export const callRoutes = new Hono<AppEnv>()
         withRequestRls(c, fn),
       ),
     ),
-  )
-  .post(
-    "/:id/followups/:n/apply",
-    requireScope("kernel:threads:write"),
-    zValidator("json", followupApplySchema),
-    async (c) => {
-      const n = followupIndex.safeParse(c.req.param("n"))
-      if (!n.success) throw new CallError(404, "followup_not_found", "No such follow-up")
-      const result = await applyFollowup(
-        {
-          ...actor(c, callIdOf(c.req.param("id"))),
-          n: n.data,
-          projectId: c.req.valid("json").projectId,
-          call: await restToolCall(c),
-        },
-        (fn) => withRequestRls(c, fn),
-      )
-      return success(c, result, undefined, result.kind === "task" && result.created ? 201 : 200)
-    },
   )
   .post(
     "/:id/guests",

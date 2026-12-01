@@ -260,11 +260,6 @@
     },
     {
       "method": "POST",
-      "path": "/api/calls/:id/followups/:n/apply",
-      "source": "apps/api/src/modules/calls/native-contract.ts"
-    },
-    {
-      "method": "POST",
       "path": "/api/calls/:id/summary/share",
       "source": "apps/api/src/modules/calls/native-contract.ts"
     },

@@ -7,22 +7,13 @@ Answering on one device stops the ring on the others; decline -> apps/api/src/mo
 Missed and declined lines -> packages/shared/src/i18n/locales/en/calls.json:4 ; packages/shared/src/i18n/locales/en/calls.json:5
 Room holds 25 people -> apps/api/src/modules/calls/livekit.ts:33
 Last one out ends the call; the starter ends it for everyone -> apps/api/src/modules/calls/service.ts:1098 ; apps/api/src/modules/calls/routes.ts:147
-Transcript lines: speaker, time, words; guest flagged -> apps/api/src/modules/calls/content.ts:188 ; apps/api/src/modules/calls/routes.ts:177
 [inaudible] for a span that never became text -> apps/api/src/modules/calls/transcript.ts:25
-Only call members read transcript, summary and follow-ups; others get not_call_member -> apps/api/src/modules/calls/content.ts:206 ; apps/api/src/db/migrations/0365_calls.sql
-Leaving the conversation loses access -> apps/api/src/modules/calls/finalise.ts:560
 Transcription off for the rest of the call -> apps/api/src/modules/calls/routes.ts:168 ; apps/api/src/modules/calls/service.ts:1008
-Up to 5 follow-ups -> apps/api/src/modules/calls/summary.ts:23
-Task follow-up created as the clicking member, linked, idempotent -> apps/api/src/modules/calls/routes.ts:186 ; apps/api/src/modules/calls/content.ts:1
-Email follow-up is a draft -> apps/api/src/modules/calls/content.ts:1
-Share summary as your own message -> apps/api/src/modules/calls/routes.ts:203
-Agent finds and reads calls you were in only -> apps/api/src/modules/agent/tools/call-tools.ts:275 ; apps/api/src/modules/agent/tools/call-tools.ts:297 ; apps/api/src/modules/agent/prompts/kernel/calls.md:1
 Guest words mark the turn -> apps/api/src/modules/agent/tools/call-tools.ts:310 ; apps/api/src/modules/calls/outside-text.ts:1
 Call button: label Call, Join when a call is live; arrow beside it (More call options) rings as you start (Call and ring) -> apps/web/src/modules/calls/CallButton.tsx:49 ; apps/web/src/modules/calls/CallButton.tsx:74 ; apps/web/src/modules/calls/CallButton.tsx:82 ; packages/shared/src/i18n/locales/en/calls.json (ui.moreCallOptions, ui.ringStartAndRing)
 Ring… in the call; Find a person; Ring; Answer; Decline -> apps/web/src/modules/calls/RingPicker.tsx:75 ; apps/web/src/modules/calls/CallPanel.tsx:343 ; packages/shared/src/i18n/locales/en/calls.json (ui.ringMenu, ui.ringPickerFilter, ui.ringSend, ui.answer, ui.decline)
 Call in progress, Join, Leave call; no End control in the web UI -> apps/web/src/modules/calls/CallJoinBar.tsx:56 ; apps/web/src/modules/calls/CallPanel.tsx:350
-Transcription switch; Transcribed until; Summary visible to the people in the call -> apps/web/src/modules/calls/CallPanel.tsx:202 ; apps/web/src/modules/calls/CallCard.tsx:200 ; apps/web/src/modules/calls/CallCard.tsx:210
-Project picker, Create task, Share summary in thread, Transcript -> apps/web/src/modules/calls/CallCard.tsx:453 ; apps/web/src/modules/calls/CallCard.tsx:294 ; apps/web/src/modules/calls/CallCard.tsx:310 ; packages/shared/src/i18n/locales/en/calls.json (ui.followupProject, ui.followupCreateTask)
+Transcription switch; Transcribed until; Summary visible to the people in the call -> apps/web/src/modules/calls/CallPanel.tsx:202 ; apps/web/src/modules/calls/CallCard.tsx (summaryMembersOnly, transcribedUntil)
 Invite a guest by email or contact name; members are rung instead -> apps/api/src/modules/calls/routes.ts:214 ; apps/api/src/modules/calls/guest.ts:124 ; apps/api/src/modules/client-actions/mint.ts:563 ; packages/shared/src/i18n/locales/en/calls.json:145
 Guest flow: name, microphone test, code, Join; no account -> apps/web/src/modules/client-action/CallGuestPage.tsx:1 ; apps/api/src/modules/client-actions/public-routes.ts:469 ; apps/api/src/modules/client-actions/public-routes.ts:577
 A guest sees the call only; microphone and camera, no screen share -> apps/api/src/modules/calls/guest-target.ts:1 ; apps/api/src/modules/calls/tokens.ts:57
@@ -41,3 +32,12 @@ An event gone another way (calendar removed, event never saved) cancels its call
 An invitation lasts at most 30 days -> apps/api/src/modules/calls/guest-target.ts:50
 The call room's transcription state in its metadata, version 1 -> apps/api/src/modules/calls/livekit.ts:45 ; apps/api/src/modules/calls/service.ts:1234 ; apps/web/src/modules/calls/room-metadata.ts:1 ; apps/api/src/modules/calls/chunks.ts:387
 Removing someone from the conversation takes them out of the call on every device; the call goes on for the others, even one person -> apps/api/src/modules/calls/removal.ts:115 ; apps/api/src/modules/calls/one-to-one.ts:88
+Card shows duration, who was there, Transcript and Summary links that open the documents -> apps/web/src/modules/calls/CallCard.tsx (transcriptDoc, summaryDoc, call-card-transcript, call-card-summary) ; packages/shared/src/i18n/locales/en/calls.json (ui.cardDuration, ui.transcript, ui.summary)
+Two Knowledge documents in an automatic Call transcripts folder -> apps/api/src/modules/calls/call-documents.ts (ensureCallFolder, writeCallDocuments) ; packages/shared/src/i18n/locales/en/calls.json (folderName)
+Names: Call with <names>, date, time - Transcript/Summary, org language and time zone, meeting title for a scheduled call -> apps/api/src/modules/calls/call-documents.ts (callDocumentTitle, callWith, callWhen) ; packages/shared/src/i18n/locales/en/calls.json (documentWith, documentName)
+Transcript document: speakers, times, [inaudible], guest marked, line where transcription was turned off -> apps/api/src/modules/calls/call-documents.ts (transcriptBody) ; apps/api/src/modules/calls/transcript.ts:25 ; packages/shared/src/i18n/locales/en/calls.json (documentTranscriptionOff, guestSpeaker)
+Summary document: summary, key points, plain Follow-ups list; documents link to each other and the conversation -> apps/api/src/modules/calls/call-documents.ts (summaryBody, followupLine, header) ; packages/shared/src/i18n/locales/en/calls.json (documentFollowups, documentOpenConversation)
+Shared as viewer with the members who joined only, org access none, nobody can widen or edit, admin not in the call cannot read, guests get none -> apps/api/src/modules/calls/call-documents.ts (header comment, grantCallDocument, upsertCallDocument)
+Member removed from the conversation loses access -> apps/api/src/modules/calls/finalise.ts (revokeCallDocumentGrants) ; apps/api/src/modules/calls/removal.ts:190
+Older calls get their documents by a background job, a few at a time -> apps/api/src/modules/calls/finalise.ts (backfillCallDocuments) ; apps/api/src/modules/calls/jobs.ts (calls-finalise-sweep)
+Agent lists calls it was in with calls_list, with transcript and summary document references, reads them with Knowledge tools; only calls the person joined -> apps/api/src/modules/agent/tools/call-tools.ts (calls_list) ; apps/api/src/modules/agent/prompts/kernel/calls.md

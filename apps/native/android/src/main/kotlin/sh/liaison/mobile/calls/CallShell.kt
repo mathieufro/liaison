@@ -164,7 +164,6 @@ fun rememberConversationCalls(workspace: WorkspaceModel, threadId: String, heade
             people = { id -> people.firstOrNull { it.id == id } },
             summary = { id -> summaries.getOrPut(id) { CallSummaryModel(calls.api, id, scope) } },
             onTranscript = nav.onTranscript,
-            onFollowup = { nav.onWebPath("/threads/$threadId") },
         )
     }
     if (header == null) return null to cardHost

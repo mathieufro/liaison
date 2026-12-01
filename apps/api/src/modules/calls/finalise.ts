@@ -23,19 +23,20 @@
 //   1. every object under the call's prefix is deleted (S10), whatever its row;
 //   2. the transcript: lines in capture order across speakers, each speaker's
 //      seam repeat dropped (transcript.ts), guest lines fenced as outside text;
-//   3. the summary and up to 5 suggested follow-ups from the side-call model
+//   3. the summary and up to 5 follow-ups from the side-call model
 //      (summary.ts) into `call_summaries` with the transcript's lines, read by
-//      call members only (D16; GET /transcript and the agent's call_get, D38);
-//   4. the call document (D23): an organization Knowledge document with
-//      `org_access none` and `author_reads false`, so exactly its grants read
-//      it: one viewer grant per call member still in the thread, the search
-//      projection recomputed from them. The caller is its author and owner,
-//      and reads it only as a call member, like everyone else; a member
-//      removed from the thread later loses the grant (removal.ts);
-//   5. `call_chunks.text` is nulled: after the call only the document holds
-//      the words;
-//   6. the document is linked to the thread (`thread_references`) and the
-//      call card says what there is (no summary text on it, ever).
+//      call members only (D16; GET /summary and /transcript, the phone apps);
+//   4. the call's documents (D23, D64; call-documents.ts): its transcript and
+//      its summary, two Knowledge documents in the org's "Call transcripts"
+//      folder, each with `org_access none` and `author_reads false`, so
+//      exactly their grants read them: one viewer grant per call member still
+//      in the thread. A member removed from the thread later loses the grants
+//      (removal.ts);
+//   5. `call_chunks.text` is nulled: after the call only the documents and the
+//      members' copy hold the words;
+//   6. the documents are linked to the thread (`thread_references`) and the
+//      call card carries their ids (never their text): its Transcript and
+//      Summary links open them in the document viewer.
 // Without the Knowledge app (or with transcription off) there is no document
 // and no summary: the card says transcripts are off and why.
 //
@@ -43,9 +44,8 @@
 // read what afterwards is decided by RLS alone (call_summaries policy, the
 // Knowledge read policy over the grants).
 
-import { createHash, randomUUID } from "node:crypto"
+import { randomUUID } from "node:crypto"
 import { and, sql as drizzleSql, eq, inArray, isNotNull, isNull, lt } from "drizzle-orm"
-import { knowledgeRel } from "~/apps/knowledge/schema-refs"
 import type { PrivilegedDb } from "~/db"
 import { withPrivilegedDb, withSystemDb } from "~/db/privileged"
 import {
@@ -55,51 +55,44 @@ import {
   callSummaries,
   calls,
   clientActions,
-  resourceGrants,
   threadParticipants,
-  threadReferences,
   users,
 } from "~/db/schema/kernel"
-import { schemaRef } from "~/db/schema-ref"
 import { rootLogger } from "~/lib/logger"
 import { isAppActiveForOrgAsync } from "~/modules/apps/org-apps"
+import {
+  type CallDocumentNaming,
+  callDocumentCreatorId,
+  callDocumentIds,
+  loadCallNaming,
+  revokeDocumentGrants,
+  writeCallDocuments,
+} from "~/modules/calls/call-documents"
 import { callObjectPrefix } from "~/modules/calls/chunks"
 import { guestSpeakerName } from "~/modules/calls/guest-target"
 import { type CardTranscript, lockCall, refreshCallCard } from "~/modules/calls/service"
 import {
+  asCallSummary,
+  type CallFollowup,
   type CallSummaryResult,
   defaultSummaryComplete,
   type SummaryComplete,
   summariseTranscript,
 } from "~/modules/calls/summary"
 import {
+  asStoredLines,
   plainTranscript,
-  renderTranscript,
   type Speaker,
   storedLines,
   type TranscriptChunk,
+  type TranscriptLine,
   transcriptLines,
 } from "~/modules/calls/transcript"
-import { serverT } from "~/modules/i18n/server-i18n"
+import { dashboardTimezone } from "~/modules/dashboards/org-timezone"
+import { orgLocale } from "~/modules/org/caps"
 import { sweepSkippingMoving } from "~/modules/org/transfer-state/skip-moving"
-import { SYSTEM_USER_TYPE } from "~/modules/users/system-user"
 
 const log = rootLogger.child({ module: "calls-finalise" })
-
-/**
- * The document's search projection from its grants (sharing/service.ts
- * `recomputeSearchAcl`), with the org named: the finaliser's transaction is
- * the privileged one.
- */
-async function recomputeDocumentAcl(
-  tx: PrivilegedDb,
-  orgId: string,
-  documentId: string,
-): Promise<void> {
-  await tx.execute(
-    drizzleSql`SELECT ${drizzleSql.raw(schemaRef("kernel"))}.recompute_search_acl(${CALL_DOCUMENT_RESOURCE}, ${documentId}::uuid, ${orgId}::uuid)`,
-  )
-}
 
 /** The finaliser waits this long after the end for participants' final chunks (D17). */
 export const FINALISE_CAP_MS = 2 * 60_000
@@ -125,8 +118,6 @@ export const ORPHAN_SWEEP_DELAY_MS = 5 * 60_000
 const ORPHAN_SWEEP_SLACK_MS = 30_000
 /** The minute sweep looks back this far for calls a lost job never finalised. */
 const SWEEP_LOOKBACK_MS = 24 * 60 * 60_000
-
-export const CALL_DOCUMENT_RESOURCE = "knowledge.document"
 
 export interface FinaliseJob {
   orgId: string
@@ -374,161 +365,6 @@ async function currentCallMembers(tx: PrivilegedDb, call: Call): Promise<string[
   return rows.map((r) => r.userId).filter((id): id is string => !!id)
 }
 
-function documentBody(input: { summary: CallSummaryResult | null; transcript: string }): string {
-  const parts: string[] = []
-  if (input.summary) {
-    parts.push(`## ${serverT("en", "calls.documentSummary")}`, input.summary.summary.text)
-    if (input.summary.summary.points.length > 0) {
-      parts.push(input.summary.summary.points.map((p) => `- ${p}`).join("\n"))
-    }
-    if (input.summary.followups.length > 0) {
-      parts.push(
-        `## ${serverT("en", "calls.documentFollowups")}`,
-        input.summary.followups
-          .map((f) => `- ${f.kind === "task" ? f.title : `${f.subject} (email)`}`)
-          .join("\n"),
-      )
-    }
-  }
-  parts.push(`## ${serverT("en", "calls.documentTranscript")}`, input.transcript)
-  return parts.join("\n\n")
-}
-
-function documentTitle(call: Call): string {
-  const at = call.startedAt ?? call.createdAt
-  const when = `${at.toISOString().slice(0, 16).replace("T", " ")} UTC`
-  return serverT("en", "calls.documentTitle", { when })
-}
-
-/**
- * The call document's creator: the org's calls system identity, never a
- * person (SK5). No person owns or created the document, so no person may edit
- * the transcript or widen who reads it: Knowledge lets only the owner, the
- * creator, an editor share, an org-wide editor audience or an edit scope
- * write or reshare a document (apps/knowledge/service.ts
- * `assertCanWriteDocumentRow`), and a call document has none of those. Every
- * call member, the starter included, holds a viewer grant and nothing more.
- *
- * `documents.created_by` references a user row, so the identity is one: a
- * deactivated, deterministic per-org system user named "Liaison" that cannot
- * sign in, the same shape as the erasure's "deleted user" sentinel
- * (modules/erasure/erase-user.ts). As a system user (modules/users/system-user.ts)
- * no list, count or picker of people shows it, and it can never be reactivated.
- */
-const CALL_DOCUMENT_CREATOR_NAMESPACE = "c4115000-0000-4000-8000-00000000ca11"
-
-export function callDocumentCreatorId(orgId: string): string {
-  const h = createHash("sha1").update(`${CALL_DOCUMENT_CREATOR_NAMESPACE}:${orgId}`).digest("hex")
-  return [
-    h.slice(0, 8),
-    h.slice(8, 12),
-    `5${h.slice(13, 16)}`,
-    ((Number.parseInt(h.slice(16, 17), 16) & 0x3) | 0x8).toString(16) + h.slice(17, 20),
-    h.slice(20, 32),
-  ].join("-")
-}
-
-export async function ensureCallDocumentCreator(tx: PrivilegedDb, orgId: string): Promise<string> {
-  const id = callDocumentCreatorId(orgId)
-  await tx.execute(drizzleSql`
-    INSERT INTO ${drizzleSql.raw(schemaRef("kernel"))}.users (id, org_id, email, name, status, user_type)
-    VALUES (${id}::uuid, ${orgId}::uuid, ${`calls-system-${id}`}, 'Liaison', 'deactivated', ${SYSTEM_USER_TYPE})
-    ON CONFLICT (id) DO NOTHING`)
-  return id
-}
-
-/** Write the call document, readable through its grants alone, and link it to the thread. */
-async function writeCallDocument(
-  tx: PrivilegedDb,
-  call: Call,
-  input: { authorId: string; members: string[]; body: string },
-): Promise<string> {
-  const id = randomUUID()
-  const creator = await ensureCallDocumentCreator(tx, call.orgId)
-  await tx.execute(drizzleSql`
-    INSERT INTO ${knowledgeRel("documents")}
-      (id, org_id, title, summary, body, document_scope, owner_user_id, participant_ids,
-       team, sensitivity, review_status, revision, created_by, org_access, edit_scope,
-       required_scopes, author_reads, links_indexed_at)
-    VALUES (
-      ${id}::uuid, ${call.orgId}::uuid, ${documentTitle(call)}, NULL, ${input.body},
-      'organization', NULL, NULL, '[]'::jsonb, 'confidential', 'unverified',
-      1, ${creator}::uuid, 'none', NULL, ARRAY[]::text[], false, now()
-    )`)
-  await grantCallDocument(tx, call.orgId, id, input.members, null)
-  await tx
-    .insert(threadReferences)
-    .values({
-      threadId: call.threadId,
-      orgId: call.orgId,
-      app: "knowledge",
-      entityType: "document",
-      entityId: id,
-      addedBy: input.authorId,
-    })
-    .onConflictDoNothing()
-  await tx.queueEvent({
-    app: "knowledge",
-    entity: "document",
-    action: "create",
-    entityId: id,
-    data: { id, documentScope: "organization", callId: call.id },
-    actorType: "system",
-    orgId: call.orgId,
-  })
-  return id
-}
-
-/**
- * The document's user grants are exactly `members` (viewer), then the search
- * projection is recomputed from them (sharing/service.ts `recomputeSearchAcl`).
- * The same shape as `replaceGrants` for the user kind, on the finaliser's
- * privileged transaction (it has no request actor whose sharing rights the
- * grants table's policy could check).
- */
-export async function grantCallDocument(
-  tx: PrivilegedDb,
-  orgId: string,
-  documentId: string,
-  members: string[],
-  grantedBy: string | null,
-): Promise<void> {
-  const keep = [...new Set(members.map((m) => m.toLowerCase()))]
-  await tx.delete(resourceGrants).where(
-    and(
-      eq(resourceGrants.orgId, orgId),
-      eq(resourceGrants.resourceType, CALL_DOCUMENT_RESOURCE),
-      eq(resourceGrants.resourceId, documentId),
-      eq(resourceGrants.granteeKind, "user"),
-      ...(keep.length > 0
-        ? [
-            drizzleSql`${resourceGrants.grantee} NOT IN (${drizzleSql.join(
-              keep.map((k) => drizzleSql`${k}`),
-              drizzleSql`, `,
-            )})`,
-          ]
-        : []),
-    ),
-  )
-  if (keep.length > 0) {
-    await tx
-      .insert(resourceGrants)
-      .values(
-        keep.map((grantee) => ({
-          orgId,
-          resourceType: CALL_DOCUMENT_RESOURCE,
-          resourceId: documentId,
-          granteeKind: "user" as const,
-          grantee,
-          role: "viewer" as const,
-          createdBy: grantedBy,
-        })),
-      )
-      .onConflictDoNothing()
-  }
-  await recomputeDocumentAcl(tx, orgId, documentId)
-}
-
 /**
  * Finalise one ended call (idempotent). `waiting` re-arms itself while the
  * participants' finals may still come (unless `rearm` is false: the sweep).
@@ -612,6 +448,7 @@ async function writeFinal(
     )
   }
   await purged
+  const { locale, timeZone } = await namingContext(job.orgId)
 
   // 4-6. Once, under the call's lock.
   const outcome = await withPrivilegedDb(job.orgId, "calls:finalise-write", async (tx) => {
@@ -621,7 +458,7 @@ async function writeFinal(
     const members = await currentCallMembers(tx, locked)
     const authorId = author && members.includes(author) ? author : (members[0] ?? null)
 
-    let documentId: string | null = null
+    let docs: { transcriptDocumentId: string; summaryDocumentId: string | null } | null = null
     let card: CardTranscript
     if (!locked.transcription) {
       card = { transcript: "off", transcriptOffReason: "transcription_off" }
@@ -630,18 +467,20 @@ async function writeFinal(
     } else if (lines.length === 0 || !authorId) {
       card = { transcript: "off", transcriptOffReason: "nothing_transcribed" }
     } else {
-      documentId = await writeCallDocument(tx, locked, {
-        authorId,
+      docs = await writeCallDocuments(tx, locked, {
         members,
-        body: documentBody({ summary, transcript: renderTranscript(lines) }),
+        addedBy: authorId,
+        lines,
+        summary,
+        naming: await loadCallNaming(tx, locked, locale, timeZone),
       })
-      card = { transcript: "available", documentId }
+      card = { transcript: "available" }
     }
 
-    const hasSummary = documentId !== null && summary !== null
-    if (documentId !== null) {
+    const hasSummary = docs?.summaryDocumentId != null
+    if (docs !== null) {
       // The call members' copy (D16, D38): the summary when the model gave one, and the
-      // transcript's lines, which GET /transcript and the agent's call_get read.
+      // transcript's lines, which GET /summary and /transcript read.
       await tx
         .insert(callSummaries)
         .values({
@@ -659,7 +498,16 @@ async function writeFinal(
       .where(and(eq(callChunks.callId, locked.id), isNotNull(callChunks.text)))
     const [done] = await tx
       .update(calls)
-      .set({ finalisedAt: new Date(), ...(documentId ? { documentId } : {}) })
+      .set({
+        finalisedAt: new Date(),
+        ...(docs
+          ? {
+              documentId: docs.transcriptDocumentId,
+              summaryDocumentId: docs.summaryDocumentId,
+              documentsAt: new Date(),
+            }
+          : {}),
+      })
       .where(and(eq(calls.id, locked.id), isNull(calls.finalisedAt)))
       .returning()
     await refreshCallCard(tx, done ?? locked, { ...card, hasSummary })
@@ -756,8 +604,8 @@ export async function revokeCallDocumentGrants(input: {
   userId: string
 }): Promise<number> {
   return withPrivilegedDb(input.orgId, "calls:revoke-document-grants", async (tx) => {
-    const docs = await tx
-      .select({ documentId: calls.documentId })
+    const rows = await tx
+      .select({ documentId: calls.documentId, summaryDocumentId: calls.summaryDocumentId })
       .from(calls)
       .where(
         and(
@@ -766,26 +614,129 @@ export async function revokeCallDocumentGrants(input: {
           isNotNull(calls.documentId),
         ),
       )
-    let revoked = 0
-    for (const { documentId } of docs) {
-      if (!documentId) continue
-      const gone = await tx
-        .delete(resourceGrants)
+    return revokeDocumentGrants(tx, input.orgId, rows.flatMap(callDocumentIds), input.userId)
+  })
+}
+
+// ---------------------------------------------------------------------------
+// The documents of calls finalised before D64 (migration 0377).
+// ---------------------------------------------------------------------------
+
+/** Calls rewritten per sweep at most: the backlog drains a few a minute. */
+const DOCUMENTS_BACKFILL_BATCH = 20
+
+/** The org's language and zone the document names are written in. */
+async function namingContext(
+  orgId: string,
+): Promise<Pick<CallDocumentNaming, "locale" | "timeZone">> {
+  const [locale, timeZone] = await Promise.all([orgLocale(orgId), dashboardTimezone(orgId)])
+  return { locale, timeZone }
+}
+
+/**
+ * Write a finalised call's documents from the members' copy (`call_summaries`),
+ * so nothing is asked of the model again, then stamp `documents_at`. For a call
+ * finalised before the transcript and summary were two documents, its single
+ * document becomes the transcript document (same id, new name and body) and a
+ * summary document is added when it has a summary. False when there is nothing
+ * to write (no members' copy) or it is already done.
+ */
+export async function rewriteCallDocuments(orgId: string, callId: string): Promise<boolean> {
+  const { locale, timeZone } = await namingContext(orgId)
+  return withPrivilegedDb(orgId, "calls:documents-backfill", async (tx) => {
+    const call = await lockCall(tx, orgId, callId)
+    if (!call?.finalisedAt || call.documentsAt) return false
+    const [stored] = await tx
+      .select()
+      .from(callSummaries)
+      .where(eq(callSummaries.callId, callId))
+      .limit(1)
+    if (!stored) return false
+    const members = await currentCallMembers(tx, call)
+    const speakers = await tx
+      .select({
+        identity: callParticipants.identity,
+        userId: callParticipants.userId,
+        name: users.name,
+        guestName: drizzleSql<
+          string | null
+        >`coalesce(${clientActions.typedName}, ${clientActions.invitedName})`,
+      })
+      .from(callParticipants)
+      .leftJoin(users, eq(users.id, callParticipants.userId))
+      .leftJoin(clientActions, eq(clientActions.id, callParticipants.clientActionId))
+      .where(eq(callParticipants.callId, callId))
+    const names = new Map(
+      speakers.map((p) => [
+        p.identity,
+        p.userId ? p.name || "Member" : guestSpeakerName(p.guestName),
+      ]),
+    )
+    const lines: TranscriptLine[] = asStoredLines(stored.transcript).map((l) => ({
+      ...l,
+      speaker: names.get(l.participantKey) ?? "Unknown speaker",
+    }))
+    const summary = asCallSummary(stored.summary)
+    const docs = await writeCallDocuments(tx, call, {
+      members,
+      addedBy:
+        call.startedBy && members.includes(call.startedBy)
+          ? call.startedBy
+          : (members[0] ?? callDocumentCreatorId(orgId)),
+      lines,
+      summary: summary
+        ? {
+            summary,
+            followups: Array.isArray(stored.followups) ? (stored.followups as CallFollowup[]) : [],
+          }
+        : null,
+      naming: await loadCallNaming(tx, call, locale, timeZone),
+    })
+    const [done] = await tx
+      .update(calls)
+      .set({
+        documentId: docs.transcriptDocumentId,
+        summaryDocumentId: docs.summaryDocumentId,
+        documentsAt: new Date(),
+      })
+      .where(eq(calls.id, callId))
+      .returning()
+    if (done) {
+      await refreshCallCard(tx, done, {
+        transcript: "available",
+        hasSummary: docs.summaryDocumentId !== null,
+      })
+    }
+    return true
+  })
+}
+
+/** A few calls finalised before D64 a minute (the calls sweep), until none is left. */
+export async function backfillCallDocuments(): Promise<{ rewritten: number }> {
+  const pending = await sweepSkippingMoving((notMoving) =>
+    withSystemDb("calls:documents-backfill-scan", (db) =>
+      db
+        .select({ orgId: calls.orgId, callId: calls.id })
+        .from(calls)
         .where(
           and(
-            eq(resourceGrants.orgId, input.orgId),
-            eq(resourceGrants.resourceType, CALL_DOCUMENT_RESOURCE),
-            eq(resourceGrants.resourceId, documentId),
-            eq(resourceGrants.granteeKind, "user"),
-            eq(resourceGrants.grantee, input.userId.toLowerCase()),
+            isNotNull(calls.finalisedAt),
+            isNotNull(calls.documentId),
+            isNull(calls.documentsAt),
+            notMoving(calls.orgId),
           ),
         )
-        .returning({ id: resourceGrants.id })
-      if (gone.length > 0) {
-        revoked += gone.length
-        await recomputeDocumentAcl(tx, input.orgId, documentId)
-      }
+        .orderBy(calls.finalisedAt)
+        .limit(DOCUMENTS_BACKFILL_BATCH),
+    ),
+  )
+  let rewritten = 0
+  for (const row of pending) {
+    try {
+      if (await rewriteCallDocuments(row.orgId, row.callId)) rewritten++
+    } catch (err) {
+      log.error({ err, callId: row.callId }, "call documents not rewritten; the next sweep retries")
     }
-    return revoked
-  })
+  }
+  return { rewritten }
 }

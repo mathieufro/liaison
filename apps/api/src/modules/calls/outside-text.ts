@@ -3,7 +3,7 @@
 // A guest's words are outside text (D22, R1-S7): whoever reads a call's
 // content for a model asks here whether a guest took part, and marks the turn
 // when one did (taint.ts). Members' words are the organisation's own.
-import { and, eq, inArray, isNotNull } from "drizzle-orm"
+import { and, eq, inArray, isNotNull, or } from "drizzle-orm"
 import { withPrivilegedDb } from "~/db/privileged"
 import { callParticipants, calls } from "~/db/schema/kernel"
 
@@ -29,7 +29,11 @@ export async function callHadGuest(params: unknown, ctx: { orgId: string }): Pro
   })
 }
 
-/** Is this Knowledge document a call document whose call had a guest (knowledge bridge reads)? */
+/**
+ * Is one of these Knowledge documents a call's transcript or summary document
+ * whose call had a guest (knowledge bridge reads)? The summary is the model's
+ * reading of the guest's words, so it is outside text too.
+ */
 export async function callDocumentsWithGuests(
   orgId: string,
   documentIds: readonly string[],
@@ -44,7 +48,7 @@ export async function callDocumentsWithGuests(
       .where(
         and(
           eq(calls.orgId, orgId),
-          inArray(calls.documentId, ids),
+          or(inArray(calls.documentId, ids), inArray(calls.summaryDocumentId, ids)),
           isNotNull(callParticipants.clientActionId),
         ),
       )

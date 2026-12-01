@@ -1,6 +1,6 @@
 ---
 title: Call from a conversation
-description: "Start an audio or video call in a direct message or a group conversation, ring people, and read the transcript, summary and follow-ups afterwards."
+description: "Start an audio or video call in a direct message or a group conversation, ring people, and read its transcript and summary in Knowledge afterwards."
 ---
 
 You can call the people of a conversation without leaving Liaison. A call belongs to its conversation: the conversation shows when it started, who took part and for how long. Calls show only when your organization's server runs a media server and an admin has not turned calls off ([**Settings › Calls**](../admin/settings.md#set-up-calls)).
@@ -41,25 +41,25 @@ A calendar event can carry a Liaison call: tick **Add a Liaison call** when you 
 
 You can also ask your agent, for example "create a meeting at 3 pm on Thursday with Sam and eli@example.com and send them invites". The agent creates the event with its Liaison call. Each invitation to someone outside your organization waits for your approval before it is emailed ([Approvals](../agents/approvals.md)).
 
-## Read the transcript
+## Find the transcript and summary
 
-When the **Transcription** switch is on, Liaison writes down what each person says from their own microphone. After the call, the people who were in the call click **Transcript** on the call's card to read it in a tab: each line shows who spoke, when, and what they said. A part nobody could understand reads `[inaudible]`. Words from a guest are marked as coming from a guest.
+When the **Transcription** switch is on, Liaison writes down what each person says from their own microphone. After the call, the call's card in the conversation shows how long it lasted, who was there, and two links: **Transcript** and **Summary**. Each link opens a Knowledge document.
 
-Only the people who joined the call read its transcript, summary and follow-ups. Someone in the conversation who did not join sees who was in the call and for how long, and reads **Summary visible to the people in the call** instead of the summary. Someone who leaves the conversation loses access.
+The two documents sit in a folder called **Call transcripts** in Knowledge, which Liaison makes by itself. Their names say who and when, in your organization's language and time zone: "Call with Ana and Sam, 1 Dec 2026, 14:30 - Transcript" and "... - Summary". A call from a scheduled meeting uses the meeting's title instead of the names.
+
+- The transcript lists who spoke, when, and what they said. A part nobody could understand reads `[inaudible]`. Words from a guest are marked as coming from a guest. If transcription was turned off during the call, a line says when.
+- The summary holds a short summary, the key points and a plain **Follow-ups** list. Liaison does not make tasks or drafts from it: copy what you need.
+- Each document links to the other and to the conversation.
+
+Only the people who joined the call can read its two documents. Liaison shares each one with them as a viewer and with nobody else. Nobody can widen who reads them or edit them, and an admin who was not in the call cannot read them either. Guests get no access. Someone in the conversation who did not join sees who was in the call and for how long, and reads **Summary visible to the people in the call** instead of the links. Someone removed from the conversation loses access.
 
 Anyone in the call can turn the **Transcription** switch off. This stops the transcript for everyone, for the rest of the call. It cannot be turned back on in that call. The call's card then reads **Transcribed until** and the time.
 
-## Read the summary and follow-ups
-
-After a transcribed call, Liaison writes a short summary, its key points, and up to 5 suggested follow-ups: a task to do or an email to send.
-
-- Nothing is created until you click a follow-up. A task follow-up asks for a **Project**, then **Create task** makes a real task in that project, created in your name. Its description links to the call transcript. Applying it again gives the same task.
-- An email follow-up opens as a draft in your mailbox. Sending it follows the normal mail path.
-- Click **Share summary in thread** to post the summary in the conversation. It is posted as your own message, so everyone in the conversation reads it.
+Calls that ended before this change get their two documents written in the background, a few at a time, so older calls gain their links within a short while.
 
 ## Ask your agent about a call
 
-Your personal agent can find the calls you were in and read what was said. For example: "add a task for the follow-up from my call with Sam". It finds your latest call with that person, reads its summary and transcript, and creates the task with the usual tools. It never reads a call you did not join.
+Your personal agent can find the calls you were in and read what was said. For example: "add a task for the follow-up from my call with Sam". It lists your calls with `calls_list` (you can narrow by person or date). Each call comes with its transcript and summary documents, and the agent reads them with the Knowledge tools. It creates the task with the usual tools. It never reads a call you did not join.
 
 Words a guest said are outside text for the agent: after reading them, actions that reach people may wait for your approval ([Approvals](../agents/approvals.md)).
 

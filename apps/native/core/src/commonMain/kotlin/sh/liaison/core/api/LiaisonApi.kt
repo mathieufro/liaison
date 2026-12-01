@@ -61,8 +61,6 @@ import sh.liaison.core.contract.AllowMailSenderImagesData
 import sh.liaison.core.contract.AllowMailSenderImagesRequest
 import sh.liaison.core.contract.AnswerMailboxPlaintextRequestRequest
 import sh.liaison.core.contract.AnswerMailboxSearchRequestRequest
-import sh.liaison.core.contract.ApplyCallFollowupData
-import sh.liaison.core.contract.ApplyCallFollowupRequest
 import sh.liaison.core.contract.ArchiveAgentData
 import sh.liaison.core.contract.ArmMailboxesResponse
 import sh.liaison.core.contract.AssignRoleData
@@ -1327,16 +1325,6 @@ class LiaisonApi(
     @Throws(ApiError::class, CancellationException::class)
     suspend fun shareCallSummary(id: String, traceId: String = TraceId.next()): ShareCallSummaryData =
         data(send(Routes.shareCallSummary, path = mapOf("id" to id), traceId = traceId))
-
-    /** Applies the summary's follow-up [n] (0-based): a task, or an email draft. */
-    @Throws(ApiError::class, CancellationException::class)
-    suspend fun applyCallFollowup(
-        id: String,
-        n: Int,
-        body: ApplyCallFollowupRequest,
-        traceId: String = TraceId.next(),
-    ): ApplyCallFollowupData =
-        data(send(Routes.applyCallFollowup, path = mapOf("id" to id, "n" to n.toString()), body = encode(body), traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun getCallSettings(traceId: String = TraceId.next()): GetCallSettingsData =

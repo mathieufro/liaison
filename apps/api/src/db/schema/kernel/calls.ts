@@ -65,8 +65,12 @@ export const calls = kernel.table(
     status: text("status", { enum: CALL_STATUSES }).notNull().default("ringing"),
     transcription: boolean("transcription").notNull().default(false),
     transcriptionOffAt: timestamp("transcription_off_at", { withTimezone: true }),
-    /** The call document (app_knowledge.documents), once the finaliser wrote it. */
+    /** The transcript document (app_knowledge.documents), once the finaliser wrote it. */
     documentId: uuid("document_id"),
+    /** The summary document, when the call has a summary (migration 0377). */
+    summaryDocumentId: uuid("summary_document_id"),
+    /** When the transcript and summary documents were written in their current shape (0377). */
+    documentsAt: timestamp("documents_at", { withTimezone: true }),
     /** When the finaliser was done with the call (transcript, summary, card), once. */
     finalisedAt: timestamp("finalised_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

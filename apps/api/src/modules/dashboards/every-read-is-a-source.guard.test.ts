@@ -238,11 +238,6 @@ const EXCLUDED: ReadonlyArray<{ tool: string; reason: Reason; why: string }> = [
     why: "the calls one person was in, readable only by the people who joined them",
   },
   {
-    tool: "kernel:call_get",
-    reason: "DM only",
-    why: "what was said in one call, readable only by the people who joined it",
-  },
-  {
     tool: "kernel:mail_attachment_read",
     reason: "trust boundary",
     why: "the content of a received mail's attachment: outside text, fenced for the agent",

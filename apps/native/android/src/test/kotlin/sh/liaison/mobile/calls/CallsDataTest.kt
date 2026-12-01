@@ -165,11 +165,10 @@ class CallsDataTest {
         eventually(message = "not member") { model.state.value == SummaryState.NotMember }
         w.server.ok(
             "/api/calls/${CallFx.CALL}/summary",
-            """{"data":{"callId":"${CallFx.CALL}","threadId":"t1","documentId":null,"summary":{"text":"We agreed.","points":["Ship"],"capped":false},
-              "followups":[{"kind":"task","n":0,"title":"Send the quote"},{"kind":"email","n":1,"subject":"Quote","body":"Hi","to":["a@b.c"]}]}}""",
+            """{"data":{"callId":"${CallFx.CALL}","threadId":"t1","documentId":null,"summary":{"text":"We agreed.","points":["Ship"],"capped":false}}}""",
         )
         model.load(force = true)
-        eventually(message = "ready") { (model.state.value as? SummaryState.Ready)?.summary?.followups?.size == 2 }
+        eventually(message = "ready") { (model.state.value as? SummaryState.Ready)?.summary?.summary?.text == "We agreed." }
     }
 
     @Test

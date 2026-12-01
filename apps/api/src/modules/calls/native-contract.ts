@@ -54,7 +54,6 @@ export const guestInviteSchema = z.object({
   query: z.string().trim().min(1).max(320),
   name: z.string().trim().min(1).max(200).optional(),
 })
-export const followupApplySchema = z.object({ projectId: uuid.optional() }).strict()
 export const callBeaconSchema = z.object({
   leaveToken: z.string().min(10).max(2048),
   finalSeq: z.number().int().min(-1).optional(),
@@ -112,25 +111,6 @@ const capabilityView = z.object({
   ringing: z.object({ apns: z.boolean(), fcm: z.boolean() }),
   settings: z.object({ enabled: z.boolean(), transcriptionDefault: z.boolean() }),
 })
-
-const followupView = z.discriminatedUnion("kind", [
-  z.object({
-    kind: z.literal("task"),
-    n: z.number().int().min(0),
-    title: z.string(),
-    description: z.string().optional(),
-    /** The task a click made from it, once. */
-    appliedTaskId: z.string().optional(),
-  }),
-  z.object({
-    kind: z.literal("email"),
-    n: z.number().int().min(0),
-    to: z.array(z.string()).optional(),
-    subject: z.string(),
-    body: z.string(),
-    appliedTaskId: z.string().optional(),
-  }),
-])
 
 // ---------------------------------------------------------------------------
 // Routes.
@@ -277,16 +257,17 @@ registerNativeRoute({
   method: "GET",
   path: "/api/calls/:id/summary",
   operationId: "getCallSummary",
-  summary: "The call's summary and suggested follow-ups, for the people who were in it.",
+  summary: "The call's summary, for the people who were in it.",
   auth: "bearer",
   pathParams: callIdParam,
   response: z.object({
     callId: z.guid(),
     threadId: z.guid(),
     summary: z.object({ text: z.string(), points: z.array(z.string()), capped: z.boolean() }),
-    followups: z.array(followupView),
-    /** The call document; a member without Knowledge read cannot open it. */
+    /** The transcript document; a member without Knowledge read cannot open it. */
     documentId: z.guid().nullable(),
+    /** The summary document. */
+    summaryDocumentId: z.guid().nullable(),
   }),
 })
 
@@ -313,25 +294,6 @@ registerNativeRoute({
       }),
     ),
   }),
-})
-
-registerNativeRoute({
-  method: "POST",
-  path: "/api/calls/:id/followups/:n/apply",
-  operationId: "applyCallFollowup",
-  summary:
-    "Make the n-th follow-up real: a task is created as the caller (201; a second click answers the first task, 200), an email answers its draft.",
-  auth: "bearer",
-  pathParams: callIdParam.extend({ n: z.number().int().min(0).max(19) }),
-  requestBody: followupApplySchema,
-  status: [201, 200],
-  response: z.discriminatedUnion("kind", [
-    z.object({ kind: z.literal("task"), taskId: z.string().min(1), created: z.boolean() }),
-    z.object({
-      kind: z.literal("email"),
-      draft: z.object({ to: z.array(z.string()), subject: z.string(), body: z.string() }),
-    }),
-  ]),
 })
 
 registerNativeRoute({

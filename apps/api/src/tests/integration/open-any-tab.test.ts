@@ -13,7 +13,7 @@ import { createKnowledgeDocument } from "~/apps/knowledge/service"
 import { extractRows } from "~/db"
 import { withPrivilegedDb } from "~/db/privileged"
 import { type UserContext, withRlsContext } from "~/db/rls"
-import { calls, clientActions, nodeSessions, threads } from "~/db/schema/kernel"
+import { clientActions, nodeSessions, threads } from "~/db/schema/kernel"
 import * as eventBus from "~/infra/events/event-bus"
 import { handleOpenApp } from "~/modules/agent/tools/navigation-tool"
 import { openViewsOf } from "~/modules/agent/tools/open-targets"
@@ -122,20 +122,6 @@ async function seed(): Promise<void> {
       })
       .returning({ id: clientActions.id })
     put("kernel:client_action", action!.id, "Nora Vidal")
-    // A call has no name of its own: its transcript's tab is named by its conversation.
-    const [call] = await tx
-      .insert(calls)
-      .values({
-        orgId,
-        threadId: dmId,
-        room: `room-${tag()}`,
-        startedBy: viewer,
-        startedAt: new Date("2026-12-02T10:00:00Z"),
-        endedAt: new Date("2026-12-02T10:30:00Z"),
-        status: "ended",
-      })
-      .returning({ id: calls.id })
-    put("kernel:call-transcript", call!.id, "Just us")
   })
 
   const dashboard = await createDashboard(everything(viewer), {
@@ -349,7 +335,6 @@ describe("open_app under real row security", () => {
     "kernel:dashboard",
     "kernel:dashboard-table",
     "kernel:app-builder",
-    "kernel:call-transcript",
     "kernel:client_action",
     "contacts:contact-detail",
     "contacts:company-detail",

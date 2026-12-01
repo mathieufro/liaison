@@ -66,8 +66,7 @@ object CallSamples {
     val SUMMARY: GetCallSummaryData = ContractJson.decodeFromString(
         GetCallSummaryData.serializer(),
         """{"callId":"${CallFx.CALL}","threadId":"t1","documentId":null,
-           "summary":{"text":"The damaged box from order 1042 gets a replacement this week; Claire checks the carrier claim.","points":["Replacement ships Thursday","Carrier claim opened by Claire"],"capped":false},
-           "followups":[{"kind":"task","n":0,"title":"Ship the replacement for order 1042"},{"kind":"task","n":1,"title":"Open the carrier claim","appliedTaskId":"tk1"},{"kind":"email","n":2,"subject":"Your replacement is on its way","body":"Hello","to":["paul@example.com"]}]}""",
+           "summary":{"text":"The damaged box from order 1042 gets a replacement this week; Claire checks the carrier claim.","points":["Replacement ships Thursday","Carrier claim opened by Claire"],"capped":false}}""",
     )
 
     val TRANSCRIPT: GetCallTranscriptData = ContractJson.decodeFromString(
@@ -103,8 +102,8 @@ object CallSamples {
         }
     }
 
-    fun host(summary: SummaryState = SummaryState.Ready(SUMMARY), onTranscript: (String) -> Unit = {}, onFollowup: (String) -> Unit = {}): CallCardHost {
+    fun host(summary: SummaryState = SummaryState.Ready(SUMMARY), onTranscript: (String) -> Unit = {}): CallCardHost {
         val fixed = FixedSummary(summary)
-        return CallCardHost(me = "me", people = { id -> PEOPLE.firstOrNull { it.id == id } }, summary = { fixed }, onTranscript = onTranscript, onFollowup = onFollowup)
+        return CallCardHost(me = "me", people = { id -> PEOPLE.firstOrNull { it.id == id } }, summary = { fixed }, onTranscript = onTranscript)
     }
 }

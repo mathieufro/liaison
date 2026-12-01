@@ -34,24 +34,19 @@ import androidx.compose.ui.unit.dp
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import sh.liaison.core.contract.GetCallSummaryDataFollowupsItem
-import sh.liaison.core.contract.GetCallSummaryDataFollowupsItemEmail
-import sh.liaison.core.contract.GetCallSummaryDataFollowupsItemTask
 import sh.liaison.mobile.R
 import sh.liaison.mobile.designsystem.Avatar
 import sh.liaison.mobile.threads.LocalChatZone
 
 /**
  * What a conversation gives its call cards: who is in the thread, the signed-in user, the
- * summary of a call (members only), and where Transcript and a follow-up go.
+ * summary of a call (members only), and where Transcript goes.
  */
 class CallCardHost(
     val me: String,
     val people: (String) -> CallPerson?,
     val summary: (callId: String) -> CallSummarySource,
     val onTranscript: (callId: String) -> Unit,
-    /** A follow-up is applied where its project or mailbox can be picked (Liaison on the web). */
-    val onFollowup: (callId: String) -> Unit,
     val onShareFailed: () -> Unit = {},
 )
 
@@ -154,12 +149,6 @@ private fun SummaryBlock(meta: CallCardMeta, host: CallCardHost) {
                     Text(stringResource(if (expanded) R.string.calls_ui_showLess else R.string.calls_ui_showMore), modifier = Modifier.padding(start = 4.dp))
                 }
             }
-            val followups = s.summary.followups.take(5)
-            if (followups.isNotEmpty()) {
-                Text(stringResource(R.string.calls_ui_followupsTitle), style = MaterialTheme.typography.labelLarge, color = quiet)
-                Text(stringResource(R.string.native_calls_followupsOnWeb), style = MaterialTheme.typography.labelMedium, color = quiet)
-                for (f in followups) Followup(meta.callId, f, host)
-            }
             TextButton(
                 onClick = { model.share { ok -> if (!ok) host.onShareFailed() } },
                 enabled = !sharing,
@@ -169,18 +158,3 @@ private fun SummaryBlock(meta: CallCardMeta, host: CallCardHost) {
     }
 }
 
-@Composable
-private fun Followup(callId: String, f: GetCallSummaryDataFollowupsItem, host: CallCardHost) {
-    when (f) {
-        is GetCallSummaryDataFollowupsItemTask -> if (f.appliedTaskId != null) {
-            Text(stringResource(R.string.calls_ui_taskCreatedOpen, f.title), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag(CallTags.followup(f.n)))
-        } else {
-            TextButton(onClick = { host.onFollowup(callId) }, modifier = Modifier.heightIn(min = 48.dp).testTag(CallTags.followup(f.n))) {
-                Text(stringResource(R.string.calls_ui_followupTask, f.title))
-            }
-        }
-        is GetCallSummaryDataFollowupsItemEmail -> TextButton(onClick = { host.onFollowup(callId) }, modifier = Modifier.heightIn(min = 48.dp).testTag(CallTags.followup(f.n))) {
-            Text(stringResource(R.string.calls_ui_followupEmail, f.subject))
-        }
-    }
-}

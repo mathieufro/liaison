@@ -14,6 +14,7 @@ import { rootLogger } from "~/lib/logger"
 import { type ChunkJob, sweepPendingChunks, transcribeCallChunk } from "~/modules/calls/chunks"
 import { liveKitConfig } from "~/modules/calls/config"
 import {
+  backfillCallDocuments,
   type FinaliseJob,
   finaliseCall,
   sweepCallObjects,
@@ -84,6 +85,9 @@ export async function registerCallJobs(): Promise<boolean> {
   })
   await registerScheduledJob("kernel", "calls-finalise-sweep", "* * * * *", async () => {
     await sweepUnfinalisedCalls()
+    // Calls finalised before their transcript and summary were two documents
+    // (D64, migration 0377), a few a minute until none is left.
+    await backfillCallDocuments()
   })
   registerCallsHealthProbe()
   // A member removed from a thread leaves its live call (D19).

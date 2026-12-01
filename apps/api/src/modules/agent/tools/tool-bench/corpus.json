@@ -4182,7 +4182,7 @@
       "compte rendu de l'appel",
       "résumé appel"
     ],
-    "any": ["kernel__call_get", "kernel__calls_list"]
+    "any": ["kernel__calls_list"]
   },
   {
     "id": "C197",

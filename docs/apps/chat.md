@@ -112,12 +112,12 @@ You can open other conversations and apps during a call. A bar under the tabs ke
 
 The conversation keeps a card for the call: how long it lasted and who was in it. While the call runs, it shows who is in it now. If someone turned transcription off, it says **Transcribed until** and the time.
 
-What was said is for the people who were in the call only. Everyone else in the conversation reads **Summary visible to the people in the call**. If you were in it, the card shows:
+What was said is for the people who were in the call only. Everyone else in the conversation reads **Summary visible to the people in the call**. If you were in it, the card shows two links:
 
-- the summary, with **Show more** for the whole of it;
-- suggested follow-ups. Nothing is created until you click one. A task asks for its **Project**, the last one you used first, then **Create task**. An email opens a draft in your mailbox, ready to edit and send. A follow-up made once opens its task from then on;
-- **Share summary in thread**, which posts the summary as your own message, for everyone in the conversation;
-- **Transcript**, which opens the whole transcript in a tab, with each person's words and when they were said. A guest's words are marked **Guest**.
+- **Transcript** opens the call's transcript document: each person's words and when they were said, a guest's words marked as a guest's.
+- **Summary** opens the call's summary document: the summary, its key points and the follow-ups as a plain list.
+
+Both are ordinary Knowledge documents in the **Call transcripts** folder, readable only by the people who were in the call ([find the transcript and summary](chat-calls.md)).
 
 A call with transcription off from the start has no summary and no transcript.
 

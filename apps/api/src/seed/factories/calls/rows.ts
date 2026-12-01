@@ -112,7 +112,8 @@ export interface FinishedCallSeed {
 /**
  * A call that ended and was finalised: the call row (ended, transcribed), one
  * participant row per member (joined at the start, left at the end, final seq
- * 0) and the members' summary row. Its id.
+ * 0), the members' summary row, and its transcript and summary documents
+ * written as the finaliser writes them. Its id.
  */
 export async function seedFinishedCall(input: FinishedCallSeed): Promise<string> {
   const callId = crypto.randomUUID()
@@ -147,5 +148,7 @@ export async function seedFinishedCall(input: FinishedCallSeed): Promise<string>
     followups: input.followups,
     transcript: input.transcript,
   })
+  const { rewriteCallDocuments } = await import("~/modules/calls/finalise")
+  await rewriteCallDocuments(input.orgId, callId)
   return callId
 }

@@ -15,38 +15,6 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonClassDiscriminator
 import kotlinx.serialization.json.JsonElement
 
-@OptIn(ExperimentalSerializationApi::class)
-@JsonClassDiscriminator("kind")
-@Serializable
-sealed interface ApplyCallFollowupData
-
-@Serializable
-@SerialName("task")
-data class ApplyCallFollowupDataTask(
-    val created: Boolean,
-    val taskId: String,
-) : ApplyCallFollowupData
-
-@Serializable
-@SerialName("email")
-data class ApplyCallFollowupDataEmail(
-    val draft: ApplyCallFollowupDataEmailDraft,
-) : ApplyCallFollowupData
-
-@Serializable
-data class ApplyCallFollowupDataEmailDraft(
-    val body: String,
-    val subject: String,
-    val to: List<String>,
-)
-
-@Serializable
-data class ApplyCallFollowupRequest(
-    val projectId: String? = null,
-)
-
-typealias ApplyCallFollowupResponse = Envelope<ApplyCallFollowupData>
-
 @Serializable
 data class DeclineCallData(
     val callEnded: Boolean,
@@ -125,34 +93,10 @@ typealias GetCallsCapabilityResponse = Envelope<GetCallsCapabilityData>
 data class GetCallSummaryData(
     val callId: String,
     val documentId: String? = null,
-    val followups: List<GetCallSummaryDataFollowupsItem>,
     val summary: GetCallSummaryDataSummary,
+    val summaryDocumentId: String? = null,
     val threadId: String,
 )
-
-@OptIn(ExperimentalSerializationApi::class)
-@JsonClassDiscriminator("kind")
-@Serializable
-sealed interface GetCallSummaryDataFollowupsItem
-
-@Serializable
-@SerialName("task")
-data class GetCallSummaryDataFollowupsItemTask(
-    val appliedTaskId: String? = null,
-    val description: String? = null,
-    val n: Long,
-    val title: String,
-) : GetCallSummaryDataFollowupsItem
-
-@Serializable
-@SerialName("email")
-data class GetCallSummaryDataFollowupsItemEmail(
-    val appliedTaskId: String? = null,
-    val body: String,
-    val n: Long,
-    val subject: String,
-    val to: List<String>? = null,
-) : GetCallSummaryDataFollowupsItem
 
 @Serializable
 data class GetCallSummaryDataSummary(

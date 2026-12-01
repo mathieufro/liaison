@@ -30,4 +30,4 @@ Report access section of the Database settings, tiers Internal / Confidential / 
 Admins and members who can run raw queries see every report -> bundled-apps/database/src/access.ts:88-97
 Hidden reports are not listed; asked by name, the read is refused as restricted -> bundled-apps/database/src/tools.ts:122-125 ; bundled-apps/database/src/tools.ts:160-166
 Raw SQL queries (admins only) are not limited by these tiers -> packages/shared/src/i18n/locales/en/database.json:8
-Agent finds and reads the calls you were in, calls_list and call_get -> apps/api/src/modules/agent/tools/call-tools.ts:275 ; apps/api/src/modules/agent/tools/call-tools.ts:297
+Agent finds and reads the calls you were in, calls_list returns transcript and summary document references; read with Knowledge tools -> apps/api/src/modules/agent/tools/call-tools.ts (calls_list)

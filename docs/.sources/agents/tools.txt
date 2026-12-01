@@ -372,3 +372,4 @@ A write back into the app the conversation read (calendar after its own reads) d
 files_read gives the in-app agent a file reference, never a link; MCP gets the link -> apps/api/src/modules/agent/tools/file-tools.ts:197 ; apps/web/src/modules/threads/message-file-refs.ts:79
 An answer that announces an action without doing it is asked once to do it -> apps/api/src/modules/agent/runtime/false-approval-guard.ts:272 ; apps/api/src/modules/agent/runtime/announced-action-claim.ts:1
 remove_user_from_role answers noRoleLeft when the member is left with nothing -> apps/api/src/modules/agent/tools/admin-tools.ts (handleRemoveRole)
+calls_list tool: the calls you were in, transcript and summary document references, scope and approval flag -> apps/api/src/modules/agent/tools/call-tools.ts:164 ; apps/api/src/modules/agent/tools/call-tools.ts:148 ; apps/api/src/modules/agent/tools/call-tools.ts:172

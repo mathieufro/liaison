@@ -221,7 +221,6 @@ object Routes {
     val uploadCallChunk = RouteSpec("uploadCallChunk", "POST", "/api/calls/{id}/chunks", RouteAuth.BEARER, listOf(200, 201))
     val declineCall = RouteSpec("declineCall", "POST", "/api/calls/{id}/decline", RouteAuth.BEARER, listOf(200))
     val endCall = RouteSpec("endCall", "POST", "/api/calls/{id}/end", RouteAuth.BEARER, listOf(200))
-    val applyCallFollowup = RouteSpec("applyCallFollowup", "POST", "/api/calls/{id}/followups/{n}/apply", RouteAuth.BEARER, listOf(200, 201))
     val listCallGuests = RouteSpec("listCallGuests", "GET", "/api/calls/{id}/guests", RouteAuth.BEARER, listOf(200))
     val inviteCallGuest = RouteSpec("inviteCallGuest", "POST", "/api/calls/{id}/guests", RouteAuth.BEARER, listOf(200, 201))
     val withdrawCallGuest = RouteSpec("withdrawCallGuest", "DELETE", "/api/calls/{id}/guests/{linkId}", RouteAuth.BEARER, listOf(200))
@@ -738,7 +737,6 @@ object Routes {
         uploadCallChunk,
         declineCall,
         endCall,
-        applyCallFollowup,
         listCallGuests,
         inviteCallGuest,
         withdrawCallGuest,

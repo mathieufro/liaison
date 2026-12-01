@@ -11,7 +11,6 @@
     "native.calls.micOff": "Le micro est désactivé pour Liaison : les autres ne vous entendent pas. Autorisez-le dans les réglages du système.",
     "native.calls.transcriptionOffFailed": "La transcription n'a pas pu être désactivée. Réessayez.",
     "native.calls.muted": "Micro coupé",
-    "native.calls.speaking": "Parle",
-    "native.calls.followupsOnWeb": "Choisissez le projet ou la boîte mail dans Liaison sur le web : la suite s'ouvre là."
+    "native.calls.speaking": "Parle"
   }
 }

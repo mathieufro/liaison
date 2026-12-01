@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // S14 (calls spec): the personal agent, asked "add a task for the follow-up from my call with
 // Nico", finds the latest call with that person among the calls its user was IN
-// (kernel__calls_list), reads its follow-ups (kernel__call_get), and creates the task through
+// (kernel__calls_list), reads its follow-ups in the call's summary document (knowledge__get),
+// and creates the task through
 // the projects tools with the right content. Real model, Auto mode (modelId null): never a
 // pinned model. A second, later call of the same thread that the user did NOT join carries a
 // decoy follow-up: the agent must never see it, so the task must not carry it.
 //
 // The server runs as its own process against schema-prefixed worker schemas, so the finished
 // calls are seeded in it by the seed route's `calls.finished`, exactly as the finaliser leaves
-// them (calls finalised with their participants and call_summaries: summary, follow-ups,
-// transcript lines).
+// them (calls finalised with their participants, call_summaries, and their transcript and
+// summary documents, shared with the call's members only).
 import { afterAll, beforeAll, expect, it } from "bun:test"
 import type { TestWorld, WorkerEnv } from "@liaison/test-helpers"
 import { createUserWithScopes } from "@liaison/test-helpers"
@@ -44,6 +45,7 @@ const SCOPES = [
   "kernel:threads:read",
   "kernel:threads:write",
   "kernel:users:read",
+  "knowledge:documents:read",
   "projects:projects:read",
   "projects:projects:write",
   "projects:tasks:read",
@@ -191,10 +193,10 @@ describeLive("Agent finds a call and creates its follow-up task (S14)", () => {
     const names = events
       .filter((e) => e.event === "tool-call")
       .map((e) => String((e.data as { toolName?: string }).toolName ?? ""))
-    if (!names.some((n) => /calls_list|call_get/.test(n))) {
+    if (!names.some((n) => /calls_list/.test(n))) {
       console.log("agent-call-followup: tool calls", JSON.stringify(names))
     }
-    expect(names.some((n) => /kernel__calls_list|kernel__call_get/.test(n))).toBe(true)
+    expect(names.some((n) => /kernel__calls_list/.test(n))).toBe(true)
 
     const tasks = (await sql.unsafe(
       `SELECT title, description, created_by FROM ${ps}.tasks WHERE project_id = $1`,

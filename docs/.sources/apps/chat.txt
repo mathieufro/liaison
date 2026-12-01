@@ -111,14 +111,11 @@ No Call in a hidden anchor thread (task, approval discussion) -> apps/web/src/mo
 Call shows in the open chat window instead of the bar -> apps/web/src/modules/calls/call-surface.ts:15 ; apps/web/src/modules/calls/CallMiniBar.tsx:35 ; apps/web/src/modules/threads/ThreadView.tsx:876
 Call card: duration and who was in it; who is in it now while live -> apps/web/src/modules/calls/CallCard.tsx:123 ; apps/web/src/modules/calls/CallCard.tsx:91 ; apps/api/src/modules/calls/service.ts:395
 Transcribed until -> apps/web/src/modules/calls/CallCard.tsx:196 ; packages/shared/src/i18n/locales/en/calls.json:66
-Summary for call members only; Summary visible to the people in the call -> apps/web/src/modules/calls/CallCard.tsx:105 ; apps/web/src/modules/calls/CallCard.tsx:210 ; packages/shared/src/i18n/locales/en/calls.json:67
-Summary, Show more -> apps/web/src/modules/calls/CallCard.tsx:233
-Follow-ups created only on a click; task asks for the project, last used first; Create task; email opens a draft -> apps/web/src/modules/calls/CallCard.tsx:258 ; apps/web/src/modules/calls/CallCard.tsx:340 ; apps/web/src/modules/calls/CallCard.tsx:372 ; apps/web/src/modules/calls/CallCard.tsx:400 ; packages/shared/src/i18n/locales/en/calls.json:76
-A follow-up made once opens its task -> apps/api/src/modules/calls/content.ts:204
-Share summary in thread posts it as your message -> apps/web/src/modules/calls/CallCard.tsx:289 ; apps/api/src/modules/calls/routes.ts:189
-Transcript opens in a tab, each person's words and time, Guest marked -> apps/web/src/modules/calls/CallCard.tsx:305 ; apps/web/src/modules/calls/CallTranscriptView.tsx:76 ; apps/web/src/framework/bootstrap.ts:431
+Summary for call members only; Summary visible to the people in the call -> apps/web/src/modules/calls/CallCard.tsx:192 ; packages/shared/src/i18n/locales/en/calls.json:82
+Transcript and Summary links open the call's documents -> apps/web/src/modules/calls/CallCard.tsx:202 ; apps/web/src/modules/calls/CallCard.tsx:215 ; packages/shared/src/i18n/locales/en/calls.json:89 ; packages/shared/src/i18n/locales/en/calls.json:90
+Documents in the Call transcripts folder, readable by the call's members only -> apps/api/src/modules/calls/call-documents.ts (ensureCallFolder, grantCallDocument, upsertCallDocument)
 No summary when transcription was off -> apps/web/src/modules/calls/CallCard.tsx:105 ; apps/api/src/modules/calls/service.ts:414
-More call options (arrow beside Call), Call and ring; Project picker -> apps/web/src/modules/calls/CallButton.tsx:82 ; apps/web/src/modules/calls/RingPicker.tsx:68 ; apps/web/src/modules/calls/CallCard.tsx:453
+More call options (arrow beside Call), Call and ring -> apps/web/src/modules/calls/CallButton.tsx:82 ; apps/web/src/modules/calls/RingPicker.tsx:68
 Desktop ring is a system notification with Answer and Decline, withdrawn when the ring stops -> apps/web/src/modules/calls/desktop-ring.ts:42 ; apps/web/src/modules/calls/desktop-ring.ts:69 ; apps/web/src/modules/calls/desktop-ring.ts:77 ; apps/web/src/modules/shell/Shell.tsx:185 ; apps/desktop/src-tauri/src/desktop_notifications.rs:1124
 macOS asks for microphone, camera, Screen Recording -> apps/desktop/src-tauri/Info.plist:9 ; apps/desktop/src-tauri/Info.plist:11 ; apps/desktop/src-tauri/src/media_permissions.rs:40
 Share screen greyed out with Share your screen from the web app -> apps/web/src/modules/calls/CallPanel.tsx:320 ; apps/web/src/modules/calls/screen-share-support.ts:19
