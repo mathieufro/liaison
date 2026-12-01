@@ -27,6 +27,7 @@ import { handleLiveKitEvent } from "~/modules/calls/webhook"
 import { ClientActionError, mintClientAction } from "~/modules/client-actions/mint"
 import { viewTarget } from "~/modules/client-actions/targets"
 import { seedContext } from "~/seed/context"
+import { seedTeamCalendar } from "~/seed/factories/calendar/events"
 import { seedCallRow, seedCallSummaryRow } from "~/seed/factories/calls/rows"
 import { resolveContacts } from "~/seed/factories/people/contacts"
 import * as minimal from "~/seed/tiers/minimal"
@@ -712,6 +713,49 @@ describe("call guests", () => {
     await schedule.discardScheduledCall(admin.orgId, made)
     expect(await sql`SELECT 1 FROM kernel.calls WHERE id = ${made.callId}`).toHaveLength(0)
     expect(await sql`SELECT 1 FROM kernel.threads WHERE id = ${made.threadId}`).toHaveLength(0)
+  })
+
+  it("D54: a scheduled call whose calendar event is not there ends after the grace, links withdrawn", async () => {
+    const { eventIds } = await seedTeamCalendar(
+      seedContext({ orgId: admin.orgId, now: new Date() }),
+      {
+        actorType: "user",
+        userId: admin.userId,
+        orgId: admin.orgId,
+        scopes: ["*"],
+        dimensionGrants: { "*": ["*"] },
+      },
+      {
+        accountEmail: `orphan-${crypto.randomUUID().slice(0, 8)}@calendar.test`,
+        calendarExternalId: `orphan-${crypto.randomUUID()}`,
+        calendarName: "Orphan sweep",
+        timezone: "UTC",
+        people: {},
+        events: [{ key: "kept", title: "Kept meeting", day: 1, startHour: 9, attendees: [] }],
+      },
+    )
+    const evt = eventIds[0] ?? ""
+    expect(evt).not.toBe("")
+    const missing = await scheduled() // its ref names an event that was never committed
+    const g = await admitted(missing, "orphan.guest@outside.example")
+    const kept = await scheduled()
+    await sql`UPDATE kernel.calls SET calendar_event_ref = ${`calendar:${evt}`} WHERE id = ${kept}`
+    const noRef = await scheduled()
+    await sql`UPDATE kernel.calls SET calendar_event_ref = NULL WHERE id = ${noRef}`
+    const fresh = await scheduled() // missing too, but inside the grace
+    await sql`UPDATE kernel.calls SET created_at = now() - interval '31 minutes'
+                 WHERE id IN (${missing}, ${kept}, ${noRef})`
+    expect(await schedule.sweepOrphanScheduledCalls()).toBeGreaterThanOrEqual(2)
+    const rows = await sql<{ id: string; status: string }[]>`
+        SELECT id, status FROM kernel.calls WHERE id IN (${missing}, ${kept}, ${noRef}, ${fresh})`
+    const status = Object.fromEntries(rows.map((r) => [r.id, r.status]))
+    expect(status[missing]).toBe("ended")
+    expect(status[noRef]).toBe("ended")
+    expect(status[kept]).toBe("scheduled")
+    expect(status[fresh]).toBe("scheduled")
+    const [dead] = await sql<{ revoked_at: Date | null }[]>`
+        SELECT revoked_at FROM kernel.client_actions WHERE id = ${g.linkId}`
+    expect(dead?.revoked_at).not.toBeNull()
   })
 
   it("S16: Call in a meeting's thread joins its scheduled call when due (first join starts it); a later meeting is left alone", async () => {

@@ -22,6 +22,7 @@ import {
 import { registerCallsHealthProbe } from "~/modules/calls/health"
 import { sweepStaleCalls } from "~/modules/calls/reconcile"
 import { registerCallRemovalConsumer } from "~/modules/calls/removal"
+import { sweepOrphanScheduledCalls } from "~/modules/calls/schedule"
 import { expireRing } from "~/modules/calls/service"
 
 interface RingExpiryPayload {
@@ -45,6 +46,7 @@ export async function registerCallJobs(): Promise<boolean> {
   })
   await registerScheduledJob("kernel", "calls-stale-sweep", "* * * * *", async () => {
     await sweepStaleCalls()
+    await sweepOrphanScheduledCalls()
   })
   // One call chunk to text, on the calls lane (queue-classes.ts); a passing
   // failure throws for BullMQ's retry, the attempts are counted on the row

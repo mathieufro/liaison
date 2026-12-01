@@ -15,11 +15,13 @@
 // so an agent's invite waits for a person's approval like any outside mail.
 import { randomUUID } from "node:crypto"
 import { instantOfWallClock } from "@liaison/shared"
-import { and, sql as drizzleSql, eq, inArray, isNull } from "drizzle-orm"
-import { withPrivilegedDb } from "~/db/privileged"
+import { and, sql as drizzleSql, eq, inArray, isNull, type SQL } from "drizzle-orm"
+import { extractRows } from "~/db"
+import { withPrivilegedDb, withSystemDb } from "~/db/privileged"
 import { withRlsContext } from "~/db/rls"
 import { calls, clientActions, threads, users } from "~/db/schema/kernel"
 import { schemaRef } from "~/db/schema-ref"
+import { rootLogger } from "~/lib/logger"
 import { orgAppBaseUrl } from "~/lib/org-public-url"
 import {
   assertAvailable,
@@ -35,6 +37,8 @@ import { serverT } from "~/modules/i18n/server-i18n"
 import { loadEffectivePermissions } from "~/modules/permissions/permissions"
 import { postThreadSystemMessage } from "~/modules/threads/message"
 import { createThread } from "~/modules/threads/thread"
+
+const log = rootLogger.child({ module: "calls-schedule" })
 
 export interface ScheduleCallInput {
   orgId: string
@@ -214,17 +218,20 @@ export async function cancelEventCalls(
   calendarEventRef: string,
   byUserId: string | null = null,
 ): Promise<string[]> {
+  return endScheduledCalls(orgId, eq(calls.calendarEventRef, calendarEventRef), byUserId)
+}
+
+/** Ends the still-scheduled calls of `orgId` that `which` selects and withdraws their links. */
+async function endScheduledCalls(
+  orgId: string,
+  which: SQL,
+  byUserId: string | null,
+): Promise<string[]> {
   const ended = await withPrivilegedDb(orgId, "calls:event-cancel", async (tx) => {
     const rows = await tx
       .update(calls)
       .set({ status: "ended", endedAt: drizzleSql`now()` })
-      .where(
-        and(
-          eq(calls.orgId, orgId),
-          eq(calls.calendarEventRef, calendarEventRef),
-          eq(calls.status, "scheduled"),
-        ),
-      )
+      .where(and(eq(calls.orgId, orgId), which, eq(calls.status, "scheduled")))
       .returning()
     for (const call of rows) await refreshCard(tx, call, byUserId)
     return rows.map((r) => r.id)
@@ -248,6 +255,48 @@ export async function cancelEventCalls(
   const { revokeClientAction } = await import("~/modules/client-actions/mint")
   for (const l of links)
     await revokeClientAction({ orgId, id: l.id, reason: "withdrawn", byUserId })
+  return ended
+}
+
+/** How long a scheduled call may wait for its calendar event to be there (D54). */
+export const ORPHAN_SCHEDULED_GRACE_MS = 30 * 60_000
+
+/**
+ * Scheduled calls whose calendar event is not there (D54 residual): the event was never
+ * committed (the agent run's transaction rolled back after the tool returned) or went
+ * without passing through `cancelEventCalls` (a calendar or account removed with its
+ * events). Past the grace each ends like a deleted event's call, links withdrawn.
+ * Runs with the minute stale sweep.
+ */
+export async function sweepOrphanScheduledCalls(now = Date.now()): Promise<number> {
+  const k = drizzleSql.raw(schemaRef("kernel"))
+  const cutoff = new Date(now - ORPHAN_SCHEDULED_GRACE_MS).toISOString()
+  const orphans = await withSystemDb("calls:orphan-scheduled", async (db) => {
+    const [reg] = extractRows<{ t: string | null }>(
+      await db.execute(
+        drizzleSql`SELECT to_regclass(${`${schemaRef("app_calendar")}.events`})::text AS t`,
+      ),
+    )
+    const eventMissing = reg?.t
+      ? drizzleSql`NOT EXISTS (SELECT 1 FROM ${drizzleSql.raw(schemaRef("app_calendar"))}.events e
+           WHERE e.org_id = c.org_id AND e.id::text = substr(c.calendar_event_ref, 10))`
+      : drizzleSql`true`
+    return extractRows<{ id: string; org_id: string }>(
+      await db.execute(drizzleSql`
+        SELECT c.id, c.org_id FROM ${k}.calls c
+         WHERE c.status = 'scheduled' AND c.created_at < ${cutoff}::timestamptz
+           AND (c.calendar_event_ref IS NULL
+                OR (c.calendar_event_ref LIKE 'calendar:%' AND ${eventMissing}))`),
+    )
+  })
+  let ended = 0
+  for (const o of orphans) {
+    try {
+      ended += (await endScheduledCalls(o.org_id, eq(calls.id, o.id), null)).length
+    } catch (err) {
+      log.error({ err, callId: o.id }, "orphan scheduled call not ended")
+    }
+  }
   return ended
 }
 
