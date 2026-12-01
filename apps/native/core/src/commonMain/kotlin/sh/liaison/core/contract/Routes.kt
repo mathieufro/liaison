@@ -30,6 +30,8 @@ data class RouteSpec(
 object Routes {
     val getDimensionCatalog = RouteSpec("getDimensionCatalog", "GET", "/api/admin/dimension-catalog", RouteAuth.BEARER, listOf(200))
     val createInvite = RouteSpec("createInvite", "POST", "/api/admin/invites", RouteAuth.BEARER, listOf(201))
+    val getLiaisonTeamSettings = RouteSpec("getLiaisonTeamSettings", "GET", "/api/admin/liaison-team", RouteAuth.BEARER, listOf(200))
+    val setLiaisonTeamSettings = RouteSpec("setLiaisonTeamSettings", "PUT", "/api/admin/liaison-team", RouteAuth.BEARER, listOf(200))
     val listRoles = RouteSpec("listRoles", "GET", "/api/admin/roles", RouteAuth.BEARER, listOf(200))
     val createRole = RouteSpec("createRole", "POST", "/api/admin/roles", RouteAuth.BEARER, listOf(201))
     val getUserDimensionGrants = RouteSpec("getUserDimensionGrants", "GET", "/api/admin/roles/users/{userId}/dimensions", RouteAuth.BEARER, listOf(200))
@@ -46,11 +48,14 @@ object Routes {
     val assignRole = RouteSpec("assignRole", "POST", "/api/admin/roles/{roleId}/users", RouteAuth.BEARER, listOf(201))
     val removeRoleMember = RouteSpec("removeRoleMember", "DELETE", "/api/admin/roles/{roleId}/users/{userId}", RouteAuth.BEARER, listOf(200))
     val getScopeCatalog = RouteSpec("getScopeCatalog", "GET", "/api/admin/scope-catalog", RouteAuth.BEARER, listOf(200))
+    val getSystemHealth = RouteSpec("getSystemHealth", "GET", "/api/admin/system-health", RouteAuth.BEARER, listOf(200))
     val listAdminUsers = RouteSpec("listAdminUsers", "GET", "/api/admin/users", RouteAuth.BEARER, listOf(200))
     val getAdminUser = RouteSpec("getAdminUser", "GET", "/api/admin/users/{id}", RouteAuth.BEARER, listOf(200))
+    val renameAdminUser = RouteSpec("renameAdminUser", "PATCH", "/api/admin/users/{id}", RouteAuth.BEARER, listOf(200))
     val deactivateUser = RouteSpec("deactivateUser", "POST", "/api/admin/users/{id}/deactivate", RouteAuth.BEARER, listOf(200))
     val getUserHiddenApps = RouteSpec("getUserHiddenApps", "GET", "/api/admin/users/{id}/hidden-apps", RouteAuth.BEARER, listOf(200))
     val setUserHiddenApps = RouteSpec("setUserHiddenApps", "PUT", "/api/admin/users/{id}/hidden-apps", RouteAuth.BEARER, listOf(200))
+    val mergeImportedUser = RouteSpec("mergeImportedUser", "POST", "/api/admin/users/{id}/merge", RouteAuth.BEARER, listOf(200))
     val reactivateUser = RouteSpec("reactivateUser", "POST", "/api/admin/users/{id}/reactivate", RouteAuth.BEARER, listOf(200))
     val getVersionCheck = RouteSpec("getVersionCheck", "GET", "/api/admin/version-check", RouteAuth.BEARER, listOf(200))
     val listAppSkills = RouteSpec("listAppSkills", "GET", "/api/agent/app-skills", RouteAuth.BEARER, listOf(200))
@@ -67,8 +72,12 @@ object Routes {
     val listRoutineEvents = RouteSpec("listRoutineEvents", "GET", "/api/agent/routines/events", RouteAuth.BEARER, listOf(200))
     val listRoutineScopeOptions = RouteSpec("listRoutineScopeOptions", "GET", "/api/agent/routines/scope-options", RouteAuth.BEARER, listOf(200))
     val listRoutineTemplates = RouteSpec("listRoutineTemplates", "GET", "/api/agent/routines/templates", RouteAuth.BEARER, listOf(200))
+    val enableRoutineTemplate = RouteSpec("enableRoutineTemplate", "POST", "/api/agent/routines/templates/{app}/{key}/enable", RouteAuth.BEARER, listOf(201))
     val deleteRoutine = RouteSpec("deleteRoutine", "DELETE", "/api/agent/routines/{id}", RouteAuth.BEARER, listOf(204))
     val updateRoutine = RouteSpec("updateRoutine", "PUT", "/api/agent/routines/{id}", RouteAuth.BEARER, listOf(200))
+    val runRoutineNow = RouteSpec("runRoutineNow", "POST", "/api/agent/routines/{id}/run-now", RouteAuth.BEARER, listOf(202))
+    val listRoutineRuns = RouteSpec("listRoutineRuns", "GET", "/api/agent/routines/{id}/runs", RouteAuth.BEARER, listOf(200))
+    val getRoutineRunTranscript = RouteSpec("getRoutineRunTranscript", "GET", "/api/agent/routines/{id}/runs/{runId}/messages", RouteAuth.BEARER, listOf(200))
     val listSkills = RouteSpec("listSkills", "GET", "/api/agent/skills", RouteAuth.BEARER, listOf(200))
     val createSkill = RouteSpec("createSkill", "POST", "/api/agent/skills", RouteAuth.BEARER, listOf(201))
     val deleteSkill = RouteSpec("deleteSkill", "DELETE", "/api/agent/skills/{id}", RouteAuth.BEARER, listOf(204))
@@ -83,14 +92,27 @@ object Routes {
     val updateAgent = RouteSpec("updateAgent", "PATCH", "/api/agents/{agentId}", RouteAuth.BEARER, listOf(200))
     val getAgentActivity = RouteSpec("getAgentActivity", "GET", "/api/agents/{agentId}/activity", RouteAuth.BEARER, listOf(200))
     val archiveAgent = RouteSpec("archiveAgent", "POST", "/api/agents/{agentId}/archive", RouteAuth.BEARER, listOf(200))
+    val removeAgentAvatar = RouteSpec("removeAgentAvatar", "DELETE", "/api/agents/{agentId}/avatar", RouteAuth.BEARER, listOf(200))
+    val setAgentAvatar = RouteSpec("setAgentAvatar", "POST", "/api/agents/{agentId}/avatar", RouteAuth.BEARER, listOf(200))
     val getAgentDefinition = RouteSpec("getAgentDefinition", "GET", "/api/agents/{agentId}/definition", RouteAuth.BEARER, listOf(200))
     val getAgentKnowledge = RouteSpec("getAgentKnowledge", "GET", "/api/agents/{agentId}/knowledge", RouteAuth.BEARER, listOf(200))
+    val getAgentMemoryFile = RouteSpec("getAgentMemoryFile", "GET", "/api/agents/{agentId}/memory/file", RouteAuth.BEARER, listOf(200))
+    val updateAgentMemoryFile = RouteSpec("updateAgentMemoryFile", "PATCH", "/api/agents/{agentId}/memory/file", RouteAuth.BEARER, listOf(200))
+    val forgetAgentConversation = RouteSpec("forgetAgentConversation", "POST", "/api/agents/{agentId}/memory/forget", RouteAuth.BEARER, listOf(200))
+    val searchAgentMemory = RouteSpec("searchAgentMemory", "GET", "/api/agents/{agentId}/memory/search", RouteAuth.BEARER, listOf(200))
     val getAgentMemoryTree = RouteSpec("getAgentMemoryTree", "GET", "/api/agents/{agentId}/memory/tree", RouteAuth.BEARER, listOf(200))
     val getAgentSettings = RouteSpec("getAgentSettings", "GET", "/api/agents/{agentId}/settings", RouteAuth.BEARER, listOf(200))
+    val listAppCatalog = RouteSpec("listAppCatalog", "GET", "/api/app-catalog", RouteAuth.BEARER, listOf(200))
     val listAppStoreCatalog = RouteSpec("listAppStoreCatalog", "GET", "/api/app-catalog/catalog", RouteAuth.BEARER, listOf(200))
     val installAppStoreApp = RouteSpec("installAppStoreApp", "POST", "/api/app-catalog/catalog/{name}/install", RouteAuth.BEARER, listOf(200))
+    val listAppCatalogConnections = RouteSpec("listAppCatalogConnections", "GET", "/api/app-catalog/connections", RouteAuth.BEARER, listOf(200))
+    val listAppDimensions = RouteSpec("listAppDimensions", "GET", "/api/app-catalog/dimensions", RouteAuth.BEARER, listOf(200))
+    val listAppDimensionValues = RouteSpec("listAppDimensionValues", "GET", "/api/app-catalog/dimensions/{dimensionKey}/values", RouteAuth.BEARER, listOf(200))
+    val listEnabledAppFeatures = RouteSpec("listEnabledAppFeatures", "GET", "/api/app-catalog/features", RouteAuth.BEARER, listOf(200))
     val getAppStoreInstallPermission = RouteSpec("getAppStoreInstallPermission", "GET", "/api/app-catalog/install-permission", RouteAuth.BEARER, listOf(200))
     val listAddonManifests = RouteSpec("listAddonManifests", "GET", "/api/app-catalog/manifests", RouteAuth.BEARER, listOf(200))
+    val listAppConnectionViews = RouteSpec("listAppConnectionViews", "GET", "/api/app-catalog/{appName}/connections", RouteAuth.BEARER, listOf(200))
+    val listAppAdminFeatures = RouteSpec("listAppAdminFeatures", "GET", "/api/app-catalog/{appName}/features", RouteAuth.BEARER, listOf(200))
     val getAppStoreOutbound = RouteSpec("getAppStoreOutbound", "GET", "/api/app-catalog/{name}/outbound", RouteAuth.BEARER, listOf(200))
     val setAppStoreOutbound = RouteSpec("setAppStoreOutbound", "POST", "/api/app-catalog/{name}/outbound", RouteAuth.BEARER, listOf(200))
     val rollbackAppStoreApp = RouteSpec("rollbackAppStoreApp", "POST", "/api/app-catalog/{name}/rollback", RouteAuth.BEARER, listOf(200))
@@ -245,8 +267,13 @@ object Routes {
     val getClientActionSigning = RouteSpec("getClientActionSigning", "GET", "/api/client-actions/signing", RouteAuth.BEARER, listOf(200))
     val getMyClientActionLink = RouteSpec("getMyClientActionLink", "POST", "/api/client-actions/{id}/my-link", RouteAuth.BEARER, listOf(200))
     val getClientPolicy = RouteSpec("getClientPolicy", "GET", "/api/client-policy", RouteAuth.NONE, listOf(200))
+    val redeemConnectionHandoff = RouteSpec("redeemConnectionHandoff", "POST", "/api/connections/oauth-handoff", RouteAuth.BEARER, listOf(200))
     val listConnectionAccounts = RouteSpec("listConnectionAccounts", "GET", "/api/connections/{appName}/{connectionName}/accounts", RouteAuth.BEARER, listOf(200))
+    val authorizeConnection = RouteSpec("authorizeConnection", "POST", "/api/connections/{appName}/{connectionName}/authorize", RouteAuth.BEARER, listOf(200))
     val saveConnectionCredentials = RouteSpec("saveConnectionCredentials", "POST", "/api/connections/{appName}/{connectionName}/credentials", RouteAuth.BEARER, listOf(201))
+    val getConnectionOAuthClient = RouteSpec("getConnectionOAuthClient", "GET", "/api/connections/{appName}/{connectionName}/oauth-client", RouteAuth.BEARER, listOf(200))
+    val setConnectionOAuthClient = RouteSpec("setConnectionOAuthClient", "PUT", "/api/connections/{appName}/{connectionName}/oauth-client", RouteAuth.BEARER, listOf(200))
+    val reconcileConnection = RouteSpec("reconcileConnection", "POST", "/api/connections/{appName}/{connectionName}/reconcile", RouteAuth.BEARER, listOf(200))
     val disconnectConnectionAccount = RouteSpec("disconnectConnectionAccount", "DELETE", "/api/connections/{id}", RouteAuth.BEARER, listOf(200))
     val listContacts = RouteSpec("listContacts", "GET", "/api/contacts", RouteAuth.BEARER, listOf(200))
     val listCompanies = RouteSpec("listCompanies", "GET", "/api/contacts/companies", RouteAuth.BEARER, listOf(200))
@@ -346,7 +373,11 @@ object Routes {
     val archiveDocumentTemplate = RouteSpec("archiveDocumentTemplate", "POST", "/api/document-templates/{id}/archive", RouteAuth.BEARER, listOf(200))
     val previewDocumentTemplate = RouteSpec("previewDocumentTemplate", "POST", "/api/document-templates/{id}/preview", RouteAuth.BEARER, listOf(200))
     val listDocumentRecordTypes = RouteSpec("listDocumentRecordTypes", "GET", "/api/documents/record-types", RouteAuth.BEARER, listOf(200))
+    val listExportableApps = RouteSpec("listExportableApps", "GET", "/api/export/apps", RouteAuth.BEARER, listOf(200))
+    val listFiles = RouteSpec("listFiles", "GET", "/api/files", RouteAuth.BEARER, listOf(200))
     val confirmFileUpload = RouteSpec("confirmFileUpload", "POST", "/api/files/confirm", RouteAuth.BEARER, listOf(200))
+    val getFileDelivery = RouteSpec("getFileDelivery", "GET", "/api/files/delivery", RouteAuth.BEARER, listOf(200))
+    val moveFilesToParent = RouteSpec("moveFilesToParent", "POST", "/api/files/move-to-parent", RouteAuth.BEARER, listOf(200))
     val createUploadSession = RouteSpec("createUploadSession", "POST", "/api/files/upload-sessions", RouteAuth.BEARER, listOf(200))
     val requestFileUpload = RouteSpec("requestFileUpload", "POST", "/api/files/upload-url", RouteAuth.BEARER, listOf(200))
     val deleteFile = RouteSpec("deleteFile", "DELETE", "/api/files/{id}", RouteAuth.BEARER, listOf(204))
@@ -401,13 +432,16 @@ object Routes {
     val listKnowledgeShareMembers = RouteSpec("listKnowledgeShareMembers", "GET", "/api/knowledge/members", RouteAuth.BEARER, listOf(200))
     val listKnowledgeShareRoles = RouteSpec("listKnowledgeShareRoles", "GET", "/api/knowledge/roles", RouteAuth.BEARER, listOf(200))
     val searchKnowledge = RouteSpec("searchKnowledge", "POST", "/api/knowledge/search", RouteAuth.BEARER, listOf(200))
+    val createKnowledgeSourceLink = RouteSpec("createKnowledgeSourceLink", "POST", "/api/knowledge/source-links", RouteAuth.BEARER, listOf(201))
     val getKnowledgeSourceLink = RouteSpec("getKnowledgeSourceLink", "GET", "/api/knowledge/source-links/{id}", RouteAuth.BEARER, listOf(200))
     val archiveKnowledgeSourceLink = RouteSpec("archiveKnowledgeSourceLink", "POST", "/api/knowledge/source-links/{id}/archive", RouteAuth.BEARER, listOf(200))
     val getKnowledgeSourcePolicy = RouteSpec("getKnowledgeSourcePolicy", "GET", "/api/knowledge/sources/{source}", RouteAuth.BEARER, listOf(200))
     val listKnowledgeSyncedSources = RouteSpec("listKnowledgeSyncedSources", "GET", "/api/knowledge/synced-sources", RouteAuth.BEARER, listOf(200))
+    val createKnowledgeSyncedSource = RouteSpec("createKnowledgeSyncedSource", "POST", "/api/knowledge/synced-sources", RouteAuth.BEARER, listOf(201))
     val listKnowledgeSourceKinds = RouteSpec("listKnowledgeSourceKinds", "GET", "/api/knowledge/synced-sources/kinds", RouteAuth.BEARER, listOf(200))
     val deleteKnowledgeSyncedSource = RouteSpec("deleteKnowledgeSyncedSource", "DELETE", "/api/knowledge/synced-sources/{id}", RouteAuth.BEARER, listOf(200))
     val updateKnowledgeSyncedSource = RouteSpec("updateKnowledgeSyncedSource", "PATCH", "/api/knowledge/synced-sources/{id}", RouteAuth.BEARER, listOf(200))
+    val runKnowledgeSyncedSourceNow = RouteSpec("runKnowledgeSyncedSourceNow", "POST", "/api/knowledge/synced-sources/{id}/run-now", RouteAuth.BEARER, listOf(200))
     val listKnowledgeTags = RouteSpec("listKnowledgeTags", "GET", "/api/knowledge/tags", RouteAuth.BEARER, listOf(200))
     val createKnowledgeTag = RouteSpec("createKnowledgeTag", "POST", "/api/knowledge/tags", RouteAuth.BEARER, listOf(201))
     val listKnowledgeTrash = RouteSpec("listKnowledgeTrash", "GET", "/api/knowledge/trash", RouteAuth.BEARER, listOf(200))
@@ -448,6 +482,25 @@ object Routes {
     val setMailboxEncryptionPreference = RouteSpec("setMailboxEncryptionPreference", "PUT", "/api/mailbox/encryption/preference", RouteAuth.BEARER, listOf(200))
     val getMailboxMigrationState = RouteSpec("getMailboxMigrationState", "GET", "/api/mailbox/migration-state", RouteAuth.BEARER, listOf(200))
     val issueMailboxVerifyNonce = RouteSpec("issueMailboxVerifyNonce", "POST", "/api/mailbox/verify-nonce", RouteAuth.BEARER, listOf(200))
+    val listMcpManagerConnections = RouteSpec("listMcpManagerConnections", "GET", "/api/mcp-manager/connections", RouteAuth.BEARER, listOf(200))
+    val createMcpManagerConnection = RouteSpec("createMcpManagerConnection", "POST", "/api/mcp-manager/connections", RouteAuth.BEARER, listOf(200))
+    val deleteMcpManagerConnection = RouteSpec("deleteMcpManagerConnection", "DELETE", "/api/mcp-manager/connections/{id}", RouteAuth.BEARER, listOf(200))
+    val getMcpManagerConnection = RouteSpec("getMcpManagerConnection", "GET", "/api/mcp-manager/connections/{id}", RouteAuth.BEARER, listOf(200))
+    val updateMcpManagerConnection = RouteSpec("updateMcpManagerConnection", "PATCH", "/api/mcp-manager/connections/{id}", RouteAuth.BEARER, listOf(200))
+    val getMcpManagerConnectionAccess = RouteSpec("getMcpManagerConnectionAccess", "GET", "/api/mcp-manager/connections/{id}/access", RouteAuth.BEARER, listOf(200))
+    val setMcpManagerConnectionAccess = RouteSpec("setMcpManagerConnectionAccess", "PUT", "/api/mcp-manager/connections/{id}/access", RouteAuth.BEARER, listOf(200))
+    val listMcpManagerConnectionAudit = RouteSpec("listMcpManagerConnectionAudit", "GET", "/api/mcp-manager/connections/{id}/audit", RouteAuth.BEARER, listOf(200))
+    val disableMcpManagerConnection = RouteSpec("disableMcpManagerConnection", "POST", "/api/mcp-manager/connections/{id}/disable", RouteAuth.BEARER, listOf(200))
+    val enableMcpManagerConnection = RouteSpec("enableMcpManagerConnection", "POST", "/api/mcp-manager/connections/{id}/enable", RouteAuth.BEARER, listOf(200))
+    val startMcpManagerOAuth = RouteSpec("startMcpManagerOAuth", "POST", "/api/mcp-manager/connections/{id}/oauth/start", RouteAuth.BEARER, listOf(200))
+    val listMcpManagerToolPolicies = RouteSpec("listMcpManagerToolPolicies", "GET", "/api/mcp-manager/connections/{id}/policy", RouteAuth.BEARER, listOf(200))
+    val setMcpManagerToolPolicy = RouteSpec("setMcpManagerToolPolicy", "PUT", "/api/mcp-manager/connections/{id}/policy", RouteAuth.BEARER, listOf(200))
+    val setMcpManagerToolPolicies = RouteSpec("setMcpManagerToolPolicies", "PUT", "/api/mcp-manager/connections/{id}/policy/bulk", RouteAuth.BEARER, listOf(200))
+    val testMcpManagerConnection = RouteSpec("testMcpManagerConnection", "POST", "/api/mcp-manager/connections/{id}/test", RouteAuth.BEARER, listOf(200))
+    val listMcpManagerConnectionTools = RouteSpec("listMcpManagerConnectionTools", "GET", "/api/mcp-manager/connections/{id}/tools", RouteAuth.BEARER, listOf(200))
+    val getMcpManagerConnectionUsage = RouteSpec("getMcpManagerConnectionUsage", "GET", "/api/mcp-manager/connections/{id}/usage", RouteAuth.BEARER, listOf(200))
+    val redeemMcpManagerOAuthHandoff = RouteSpec("redeemMcpManagerOAuthHandoff", "POST", "/api/mcp-manager/oauth/handoff", RouteAuth.BEARER, listOf(200))
+    val probeMcpServer = RouteSpec("probeMcpServer", "POST", "/api/mcp-manager/probe", RouteAuth.BEARER, listOf(200))
     val getMcpConnectInfo = RouteSpec("getMcpConnectInfo", "GET", "/api/mcp/connect-info", RouteAuth.BEARER, listOf(200))
     val listMcpClientConnections = RouteSpec("listMcpClientConnections", "GET", "/api/mcp/connections", RouteAuth.BEARER, listOf(200))
     val revokeMcpClientConnection = RouteSpec("revokeMcpClientConnection", "DELETE", "/api/mcp/connections/{id}", RouteAuth.BEARER, listOf(200))
@@ -464,6 +517,12 @@ object Routes {
     val syncBadge = RouteSpec("syncBadge", "POST", "/api/notifications/badge", RouteAuth.BEARER, listOf(200))
     val postNotificationReceipt = RouteSpec("postNotificationReceipt", "POST", "/api/notifications/receipts", RouteAuth.RECEIPT, listOf(200))
     val getOrg = RouteSpec("getOrg", "GET", "/api/org", RouteAuth.BEARER, listOf(200))
+    val updateOrg = RouteSpec("updateOrg", "PATCH", "/api/org", RouteAuth.BEARER, listOf(200))
+    val listOrgApps = RouteSpec("listOrgApps", "GET", "/api/org/apps", RouteAuth.BEARER, listOf(200))
+    val setOrgAppAccess = RouteSpec("setOrgAppAccess", "PUT", "/api/org/apps/{app}/access", RouteAuth.BEARER, listOf(200))
+    val disableOrgApp = RouteSpec("disableOrgApp", "POST", "/api/org/apps/{app}/disable", RouteAuth.BEARER, listOf(200))
+    val enableOrgApp = RouteSpec("enableOrgApp", "POST", "/api/org/apps/{app}/enable", RouteAuth.BEARER, listOf(200))
+    val removeOrgApp = RouteSpec("removeOrgApp", "POST", "/api/org/apps/{app}/remove", RouteAuth.BEARER, listOf(200))
     val listOrgExports = RouteSpec("listOrgExports", "GET", "/api/org/export", RouteAuth.BEARER, listOf(200))
     val startOrgExport = RouteSpec("startOrgExport", "POST", "/api/org/export", RouteAuth.BEARER, listOf(202))
     val getOrgExportDownload = RouteSpec("getOrgExportDownload", "GET", "/api/org/export/{id}/download", RouteAuth.BEARER, listOf(200))
@@ -523,8 +582,16 @@ object Routes {
     val getHistorySettings = RouteSpec("getHistorySettings", "GET", "/api/settings/ai/history", RouteAuth.BEARER, listOf(200))
     val setHistorySettings = RouteSpec("setHistorySettings", "PATCH", "/api/settings/ai/history", RouteAuth.BEARER, listOf(200))
     val listAiKeys = RouteSpec("listAiKeys", "GET", "/api/settings/ai/keys", RouteAuth.BEARER, listOf(200))
+    val saveAiKey = RouteSpec("saveAiKey", "POST", "/api/settings/ai/keys", RouteAuth.BEARER, listOf(200))
+    val deleteAiKey = RouteSpec("deleteAiKey", "DELETE", "/api/settings/ai/keys/{provider}", RouteAuth.BEARER, listOf(204))
+    val revalidateAiKey = RouteSpec("revalidateAiKey", "POST", "/api/settings/ai/keys/{provider}/validate", RouteAuth.BEARER, listOf(200))
     val getAiModels = RouteSpec("getAiModels", "GET", "/api/settings/ai/models", RouteAuth.BEARER, listOf(200))
     val updateAiModels = RouteSpec("updateAiModels", "PATCH", "/api/settings/ai/models", RouteAuth.BEARER, listOf(200))
+    val removeAiModel = RouteSpec("removeAiModel", "DELETE", "/api/settings/ai/models/{key}", RouteAuth.BEARER, listOf(204))
+    val listOpenRouterCatalogue = RouteSpec("listOpenRouterCatalogue", "GET", "/api/settings/ai/openrouter/catalogue", RouteAuth.BEARER, listOf(200))
+    val addOpenRouterModel = RouteSpec("addOpenRouterModel", "POST", "/api/settings/ai/openrouter/models", RouteAuth.BEARER, listOf(201))
+    val addAiServer = RouteSpec("addAiServer", "POST", "/api/settings/ai/servers", RouteAuth.BEARER, listOf(201))
+    val removeAiServer = RouteSpec("removeAiServer", "DELETE", "/api/settings/ai/servers/{id}", RouteAuth.BEARER, listOf(204))
     val getTranscriptionSettings = RouteSpec("getTranscriptionSettings", "GET", "/api/settings/ai/transcription", RouteAuth.BEARER, listOf(200))
     val setTranscriptionModel = RouteSpec("setTranscriptionModel", "PATCH", "/api/settings/ai/transcription", RouteAuth.BEARER, listOf(200))
     val getCallSettings = RouteSpec("getCallSettings", "GET", "/api/settings/calls", RouteAuth.BEARER, listOf(200))
@@ -557,6 +624,8 @@ object Routes {
     val all: List<RouteSpec> = listOf(
         getDimensionCatalog,
         createInvite,
+        getLiaisonTeamSettings,
+        setLiaisonTeamSettings,
         listRoles,
         createRole,
         getUserDimensionGrants,
@@ -573,11 +642,14 @@ object Routes {
         assignRole,
         removeRoleMember,
         getScopeCatalog,
+        getSystemHealth,
         listAdminUsers,
         getAdminUser,
+        renameAdminUser,
         deactivateUser,
         getUserHiddenApps,
         setUserHiddenApps,
+        mergeImportedUser,
         reactivateUser,
         getVersionCheck,
         listAppSkills,
@@ -594,8 +666,12 @@ object Routes {
         listRoutineEvents,
         listRoutineScopeOptions,
         listRoutineTemplates,
+        enableRoutineTemplate,
         deleteRoutine,
         updateRoutine,
+        runRoutineNow,
+        listRoutineRuns,
+        getRoutineRunTranscript,
         listSkills,
         createSkill,
         deleteSkill,
@@ -610,14 +686,27 @@ object Routes {
         updateAgent,
         getAgentActivity,
         archiveAgent,
+        removeAgentAvatar,
+        setAgentAvatar,
         getAgentDefinition,
         getAgentKnowledge,
+        getAgentMemoryFile,
+        updateAgentMemoryFile,
+        forgetAgentConversation,
+        searchAgentMemory,
         getAgentMemoryTree,
         getAgentSettings,
+        listAppCatalog,
         listAppStoreCatalog,
         installAppStoreApp,
+        listAppCatalogConnections,
+        listAppDimensions,
+        listAppDimensionValues,
+        listEnabledAppFeatures,
         getAppStoreInstallPermission,
         listAddonManifests,
+        listAppConnectionViews,
+        listAppAdminFeatures,
         getAppStoreOutbound,
         setAppStoreOutbound,
         rollbackAppStoreApp,
@@ -772,8 +861,13 @@ object Routes {
         getClientActionSigning,
         getMyClientActionLink,
         getClientPolicy,
+        redeemConnectionHandoff,
         listConnectionAccounts,
+        authorizeConnection,
         saveConnectionCredentials,
+        getConnectionOAuthClient,
+        setConnectionOAuthClient,
+        reconcileConnection,
         disconnectConnectionAccount,
         listContacts,
         listCompanies,
@@ -873,7 +967,11 @@ object Routes {
         archiveDocumentTemplate,
         previewDocumentTemplate,
         listDocumentRecordTypes,
+        listExportableApps,
+        listFiles,
         confirmFileUpload,
+        getFileDelivery,
+        moveFilesToParent,
         createUploadSession,
         requestFileUpload,
         deleteFile,
@@ -928,13 +1026,16 @@ object Routes {
         listKnowledgeShareMembers,
         listKnowledgeShareRoles,
         searchKnowledge,
+        createKnowledgeSourceLink,
         getKnowledgeSourceLink,
         archiveKnowledgeSourceLink,
         getKnowledgeSourcePolicy,
         listKnowledgeSyncedSources,
+        createKnowledgeSyncedSource,
         listKnowledgeSourceKinds,
         deleteKnowledgeSyncedSource,
         updateKnowledgeSyncedSource,
+        runKnowledgeSyncedSourceNow,
         listKnowledgeTags,
         createKnowledgeTag,
         listKnowledgeTrash,
@@ -975,6 +1076,25 @@ object Routes {
         setMailboxEncryptionPreference,
         getMailboxMigrationState,
         issueMailboxVerifyNonce,
+        listMcpManagerConnections,
+        createMcpManagerConnection,
+        deleteMcpManagerConnection,
+        getMcpManagerConnection,
+        updateMcpManagerConnection,
+        getMcpManagerConnectionAccess,
+        setMcpManagerConnectionAccess,
+        listMcpManagerConnectionAudit,
+        disableMcpManagerConnection,
+        enableMcpManagerConnection,
+        startMcpManagerOAuth,
+        listMcpManagerToolPolicies,
+        setMcpManagerToolPolicy,
+        setMcpManagerToolPolicies,
+        testMcpManagerConnection,
+        listMcpManagerConnectionTools,
+        getMcpManagerConnectionUsage,
+        redeemMcpManagerOAuthHandoff,
+        probeMcpServer,
         getMcpConnectInfo,
         listMcpClientConnections,
         revokeMcpClientConnection,
@@ -991,6 +1111,12 @@ object Routes {
         syncBadge,
         postNotificationReceipt,
         getOrg,
+        updateOrg,
+        listOrgApps,
+        setOrgAppAccess,
+        disableOrgApp,
+        enableOrgApp,
+        removeOrgApp,
         listOrgExports,
         startOrgExport,
         getOrgExportDownload,
@@ -1050,8 +1176,16 @@ object Routes {
         getHistorySettings,
         setHistorySettings,
         listAiKeys,
+        saveAiKey,
+        deleteAiKey,
+        revalidateAiKey,
         getAiModels,
         updateAiModels,
+        removeAiModel,
+        listOpenRouterCatalogue,
+        addOpenRouterModel,
+        addAiServer,
+        removeAiServer,
         getTranscriptionSettings,
         setTranscriptionModel,
         getCallSettings,

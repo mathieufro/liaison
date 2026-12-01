@@ -119,16 +119,15 @@ const AdminUserDetail: Component = () => {
   }
   function dirty(): boolean {
     const d = nameDraft()
-    return d !== null && d !== originalName()
+    // A name cannot be blank (the server refuses it).
+    return d !== null && d.trim() !== "" && d.trim() !== originalName()
   }
 
   async function handleSave() {
     if (!dirty()) return
     setSaving(true)
     try {
-      // Send null to clear the name, or the new non-empty string
-      const name = nameDraft()
-      await api.patch(`/admin/users/${userId()}`, { name: name || null })
+      await api.patch(`/admin/users/${userId()}`, { name: (nameDraft() ?? "").trim() })
       setNameDraft(null)
       await refetch()
       addToast({ message: i18n.t("kernel.settingsUi.identityUpdated"), type: "success" })

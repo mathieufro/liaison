@@ -78,8 +78,8 @@ function jsonSchema(schema: z.ZodType): Record<string, unknown> {
   return rest
 }
 
-/** Hono `:param` to OpenAPI `{param}`. */
-const openApiPath = (path: string) => path.replace(/:([A-Za-z0-9_]+)/g, "{$1}")
+/** Hono `:param` (or `:param{regex}`) to OpenAPI `{param}`. */
+const openApiPath = (path: string) => path.replace(/:([A-Za-z0-9_]+)(?:\{[^}]*\})?/g, "{$1}")
 
 /**
  * The path's `:params`, the declared query parameters and headers, as OpenAPI parameters. Path

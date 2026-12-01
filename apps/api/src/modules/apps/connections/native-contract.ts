@@ -103,3 +103,87 @@ route({
   pathParams: z.object({ id: z.string() }),
   response: z.object({ revoked: z.literal(true) }),
 })
+
+route({
+  method: "POST",
+  path: "/api/connections/:appName/:connectionName/authorize",
+  operationId: "authorizeConnection",
+  summary:
+    "Starts connecting an OAuth account: the provider address to open in the system browser. A native app binds the flow to itself (`client`, PKCE `code_challenge` S256, `state`) and redeems it with oauth-handoff.",
+  pathParams: connectionPath,
+  requestBody: z.object({
+    /** `personal` (the default) or `org` (the connection's admins). */
+    mode: z.enum(["personal", "org"]).optional(),
+    /** Per-store providers: the shop domain. */
+    shop: z.string().optional(),
+    /** The address being reconnected. */
+    accountHint: z.string().optional(),
+    /** Optional scopes a feature asks for the first time it needs them. */
+    scopes: z.array(z.string()).optional(),
+    client: z.string().optional(),
+    code_challenge: z.string().optional(),
+    code_challenge_method: z.string().optional(),
+    state: z.string().optional(),
+  }),
+  response: z.object({ redirectUrl: z.string() }),
+})
+
+route({
+  method: "POST",
+  path: "/api/connections/oauth-handoff",
+  operationId: "redeemConnectionHandoff",
+  summary:
+    "A native app redeems the connect flow it started: the one-time code from its `liaison://oauth-complete` link with its PKCE verifier (the same session).",
+  requestBody: z.object({ code: z.string(), code_verifier: z.string() }),
+  response: z.object({
+    appName: z.string(),
+    connectionName: z.string(),
+    settingsPath: z.string(),
+  }),
+})
+
+route({
+  method: "POST",
+  path: "/api/connections/:appName/:connectionName/reconcile",
+  operationId: "reconcileConnection",
+  summary:
+    "Re-runs an org connection's setup after connecting (webhooks, first sync). Safe to repeat; the connection's admins.",
+  pathParams: connectionPath,
+  response: z.object({
+    success: z.literal(true),
+    reconciled: z.array(z.object({ id: z.string(), identifier: z.string() })),
+  }),
+})
+
+route({
+  method: "GET",
+  path: "/api/connections/:appName/:connectionName/oauth-client",
+  operationId: "getConnectionOAuthClient",
+  summary:
+    "Whether an OAuth connection has a client to sign in with, and where it comes from (never the secret). Apps admins.",
+  pathParams: connectionPath,
+  response: z.object({
+    configured: z.boolean(),
+    source: z.enum(["org", "deployment", "app"]).optional(),
+    clientId: z.string().optional(),
+    clientIdHint: z.string().optional(),
+    reason: z.string().optional(),
+    appManaged: z.boolean(),
+  }),
+})
+
+route({
+  method: "PUT",
+  path: "/api/connections/:appName/:connectionName/oauth-client",
+  operationId: "setConnectionOAuthClient",
+  summary:
+    "Sets the workspace's own OAuth client for a connection (the secret is write-only). Apps admins.",
+  pathParams: connectionPath,
+  requestBody: z.object({ clientId: z.string(), clientSecret: z.string() }),
+  response: z.object({
+    configured: z.literal(true),
+    created: z.boolean(),
+    clientId: z.string(),
+    reconnectToMove: z.number().int(),
+  }),
+})

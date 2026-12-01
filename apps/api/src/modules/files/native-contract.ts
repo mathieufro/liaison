@@ -35,6 +35,24 @@ export const uploadSessionSchema = z.object({
   targetEntityId: z.string().nullable().optional(),
 })
 
+export const moveToParentSchema = z.object({
+  sourceSessionId: z.string().min(1),
+  target: z.object({
+    app: z.string().min(1),
+    entityType: z.string().min(1),
+    entityId: z.string().min(1),
+  }),
+  fileIds: z.array(z.string().min(1)).min(1).max(1000),
+})
+
+export const listFilesQuerySchema = z.object({
+  app: z.string().min(1),
+  entityType: z.string().min(1),
+  entityId: z.string().min(1),
+  limit: z.coerce.number().int().positive().max(100).optional(),
+  offset: z.coerce.number().int().nonnegative().optional(),
+})
+
 const deliverySchema = z.enum(["direct", "relay"])
 
 /** A file row as confirm and download-url answer it. */
@@ -175,4 +193,50 @@ registerNativeRoute({
   status: [200, 206],
   response: null,
   binaryResponse: { contentType: ["*/*"] },
+})
+
+registerNativeRoute({
+  method: "GET",
+  path: "/api/files",
+  operationId: "listFiles",
+  summary:
+    "The files on a parent (an app's entity) the caller can read, in order. A relayed file's thumbnail is the inline route; a download is minted per file (download-url).",
+  auth: "bearer",
+  query: z.object({
+    app: z.string(),
+    entityType: z.string(),
+    entityId: z.string(),
+    limit: z.string().optional(),
+    offset: z.string().optional(),
+  }),
+  response: z.array(
+    z.object({
+      ...fileRowFields,
+      uploadedBy: z.string().nullable(),
+      downloadUrl: z.string().optional(),
+      thumbnailUrl: z.string().optional(),
+    }),
+  ),
+  meta: z.object({ total: z.number().int(), limit: z.number().int(), offset: z.number().int() }),
+})
+
+registerNativeRoute({
+  method: "GET",
+  path: "/api/files/delivery",
+  operationId: "getFileDelivery",
+  summary:
+    'How this server delivers file bytes: "direct" (presigned object-store URLs) or "relay" (through the API).',
+  auth: "bearer",
+  response: z.object({ delivery: deliverySchema }),
+})
+
+registerNativeRoute({
+  method: "POST",
+  path: "/api/files/move-to-parent",
+  operationId: "moveFilesToParent",
+  summary:
+    "Moves files staged on an upload session onto the entity they were for (after it was created).",
+  auth: "bearer",
+  requestBody: moveToParentSchema,
+  response: z.object({ moved: z.number().int() }),
 })

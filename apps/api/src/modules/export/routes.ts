@@ -7,6 +7,7 @@ import { zValidator } from "~/lib/validate"
 import { exportRegistry } from "~/modules/apps/app-registries"
 import { ensureAppsForOrg } from "~/modules/apps/init"
 import { exportApps, exportAppsWithManifest } from "~/modules/export/orchestrator"
+import "~/modules/permissions/native-contract"
 
 export const exportRoutes = new Hono<AppEnv>()
 

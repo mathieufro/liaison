@@ -129,6 +129,32 @@ object CreateKnowledgeDocumentRequestSensitivitySerializer : EnumFallbackSeriali
 typealias CreateKnowledgeDocumentResponse = Envelope<CreateKnowledgeDocumentData>
 
 @Serializable
+data class CreateKnowledgeSourceLinkRequest(
+    val collectionId: String? = null,
+    val externalId: String,
+    val source: String,
+    val summary: String? = null,
+    val title: String,
+    val url: String? = null,
+)
+
+typealias CreateKnowledgeSourceLinkResponse = Envelope<RevokeUserDimensionData>
+
+@Serializable
+data class CreateKnowledgeSyncedSourceRequest(
+    val appName: String,
+    val defaultSensitivity: CreateKnowledgeDocumentRequestSensitivity? = null,
+    val displayName: String,
+    val folderRef: String? = null,
+    val scope: GetKnowledgeFolderPageDataPageDocumentScope,
+    val sourceConfig: Map<String, JsonElement>? = null,
+    val sourceKind: String? = null,
+    val syncIntervalSeconds: Long,
+)
+
+typealias CreateKnowledgeSyncedSourceResponse = Envelope<ListKnowledgeSyncedSourcesDataItem>
+
+@Serializable
 data class CreateKnowledgeTagRequest(
     val description: String? = null,
     val name: String,
@@ -716,6 +742,8 @@ data class RestoreKnowledgeVersionRequest(
 
 typealias RestoreKnowledgeVersionResponse = Envelope<CreateKnowledgeDocumentData>
 
+typealias RunKnowledgeSyncedSourceNowResponse = Envelope<SyncMailAccountData>
+
 @Serializable
 data class SaveUnappliedKnowledgeVersionRequest(
     val baseRevision: Long,
@@ -882,6 +910,11 @@ data class StartKnowledgeFolderPageRequest(
 )
 
 typealias StartKnowledgeFolderPageResponse = Envelope<StartKnowledgeFolderPageData>
+
+@Serializable
+data class SyncMailAccountData(
+    val enqueued: Boolean,
+)
 
 typealias TrashKnowledgeDocumentResponse = Envelope<ListKnowledgeDocumentsDataItem>
 

@@ -20,6 +20,7 @@ import {
   knowledgeCreateDocumentSchema,
   knowledgeDocumentSharingSchema,
   knowledgeFederatedSearchSchema,
+  knowledgeLinkRemoteSchema,
   knowledgeMoveDocumentSchema,
   knowledgeSourceStateSchema,
   knowledgeTagSchema,
@@ -51,6 +52,32 @@ export const unappliedVersionSchema = z.object({
   baseRevision: z.number().int().nonnegative(),
   session: z.uuid().nullable().optional(),
 })
+const FOLDER_REF_RE = /^[A-Za-z0-9_:./-]{8,512}$/
+export const syncedSourceCreateSchema = z
+  .object({
+    appName: z.string().min(1).max(64),
+    folderRef: z
+      .string()
+      .regex(FOLDER_REF_RE, "folderRef must be 8–512 chars [A-Za-z0-9_:./-]")
+      .optional(),
+    /** An app-declared knowledge source kind (app-sources.ts) instead of a folder. */
+    sourceKind: z
+      .string()
+      .regex(/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/)
+      .max(64)
+      .optional(),
+    sourceConfig: z.record(z.string(), z.unknown()).optional(),
+    displayName: z.string().min(1).max(200),
+    syncIntervalSeconds: z.number().int().min(60),
+    scope: z.enum(["personal", "organization"]),
+    defaultSensitivity: z
+      .enum(["public", "internal", "confidential", "restricted"])
+      .nullable()
+      .optional(),
+  })
+  .refine((v) => Boolean(v.sourceKind) !== Boolean(v.folderRef), {
+    message: "give either folderRef (a folder source) or sourceKind (an app source)",
+  })
 export const syncedSourcePatchSchema = z.object({
   displayName: z.string().min(1).optional(),
   syncIntervalSeconds: z.number().int().min(60).optional(),
@@ -470,6 +497,18 @@ route({
 })
 
 route({
+  method: "POST",
+  path: "/source-links",
+  operationId: "createKnowledgeSourceLink",
+  summary:
+    "Links a document of another app (a source the workspace enabled) into knowledge. Takes an Idempotency-Key.",
+  requestBody: knowledgeLinkRemoteSchema,
+  status: 201,
+  response: z.object({ id: z.string() }),
+  errors: { 422: ["SOURCE_NOT_ENABLED", "idempotency_conflict"], 503: ["SOURCE_UNAVAILABLE"] },
+})
+
+route({
   method: "GET",
   path: "/source-links/:id",
   operationId: "getKnowledgeSourceLink",
@@ -636,6 +675,29 @@ route({
       configSchema: z.record(z.string(), z.unknown()).optional(),
     }),
   ),
+})
+
+route({
+  method: "POST",
+  path: "/synced-sources",
+  operationId: "createKnowledgeSyncedSource",
+  summary:
+    "Starts syncing a folder of a connected app (or an app's source kind) into a new folder. Takes an Idempotency-Key.",
+  requestBody: syncedSourceCreateSchema,
+  status: 201,
+  response: syncedSourceSchema,
+  errors: { 503: ["SOURCE_UNAVAILABLE"] },
+})
+
+route({
+  method: "POST",
+  path: "/synced-sources/:id/run-now",
+  operationId: "runKnowledgeSyncedSourceNow",
+  summary:
+    "Syncs a source now (its owner, or knowledge:sources:manage for a shared one). Takes an Idempotency-Key.",
+  pathParams: id,
+  response: z.object({ enqueued: z.literal(true) }),
+  errors: notFound,
 })
 
 route({

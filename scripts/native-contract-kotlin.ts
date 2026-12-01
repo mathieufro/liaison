@@ -22,7 +22,7 @@
  * own type; a refusal outside the error envelope (`x-liaison-error-body`) ->
  * `<Op>Error<status>`.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 
 const ROOT = join(import.meta.dir, "..")
@@ -174,11 +174,22 @@ class Generator {
   ops: Operation[] = []
   private names = new Set<string>()
   private byHash = new Map<string, string>()
+  /** Every name each shape was reached under, in the order reached (the first is its own). */
+  readonly candidates = new Map<string, string[]>()
   closeCodes: { name: string; value: number }[] = []
 
   constructor(
     private doc: { paths: Record<string, Record<string, Schema>>; components?: Schema },
+    /** A shape's name when it is not the first route's: the one the apps already use. */
+    private prefer: ReadonlyMap<string, string> = new Map(),
   ) {}
+
+  private reached(hash: string, hint: string): void {
+    const own = pascal(hint)
+    const list = this.candidates.get(hash)
+    if (!list) this.candidates.set(hash, [own])
+    else if (!list.includes(own)) list.push(own)
+  }
 
   private claim(name: string): string {
     let n = name
@@ -394,9 +405,10 @@ class Generator {
 
   private enumClass(values: string[], hint: string, module: string): string {
     const hash = JSON.stringify({ enum: values })
+    this.reached(hash, hint)
     const known = this.byHash.get(hash)
     if (known) return known
-    const name = this.claim(pascal(hint))
+    const name = this.claim(this.prefer.get(hash) ?? pascal(hint))
     this.byHash.set(hash, name)
     const taken = new Set<string>()
     const lines = values.map(
@@ -420,10 +432,11 @@ object ${name}Serializer : EnumFallbackSerializer<${name}>(
 
   private objectClass(s: Schema, hint: string, module: string): string {
     const hash = JSON.stringify(s)
+    this.reached(hash, hint)
     const known = this.byHash.get(hash)
     if (known) return known
     const isMeta = canon(s) === PAGE_META_HASH
-    const name = this.claim(isMeta ? "PageMeta" : pascal(hint))
+    const name = this.claim(isMeta ? "PageMeta" : (this.prefer.get(hash) ?? pascal(hint)))
     this.byHash.set(hash, name)
     this.addDecl(
       isMeta ? "Common" : module,
@@ -692,13 +705,29 @@ export interface Generated {
   counts: { schemas: number; roots: number; samples: number }
 }
 
-export function generate(doc: {
-  paths: Record<string, Record<string, Schema>>
-  components?: Schema
-}): Generated {
-  const g = new Generator(doc)
+export function generate(
+  doc: {
+    paths: Record<string, Record<string, Schema>>
+    components?: Schema
+  },
+  /** The committed contract sources, read for the type names already in use. */
+  existing: string = join(CORE_SRC, "commonMain/kotlin/sh/liaison/core/contract"),
+): Generated {
+  // A shape several routes share is named after the first route in path order,
+  // unless another of its names is already a type the apps use (in the committed
+  // sources): a route added later never renames a type out from under them.
+  const first = new Generator(doc)
+  first.run()
+  const inUse = committedTypeNames(existing)
+  const prefer = new Map<string, string>()
+  for (const [hash, names] of first.candidates) {
+    if (names.length < 2 || inUse.has(names[0]!)) continue
+    const kept = names.find((n) => inUse.has(n))
+    if (kept) prefer.set(hash, kept)
+  }
+  const g = prefer.size === 0 ? first : new Generator(doc, prefer)
   // Pre-claim the shared names so a response's own hint never takes them.
-  g.run()
+  if (g !== first) g.run()
   const files = new Map<string, string>()
 
   // PageMeta: the {cursor, hasMore} shape every list shares, named once.
@@ -801,6 +830,20 @@ ${chunks.join("\n\n")}
 `,
   )
   return { files, counts: { schemas: g.decls.length, roots: g.roots.length, samples } }
+}
+
+/** The class and enum names declared in the committed contract sources. */
+function committedTypeNames(dir: string): Set<string> {
+  const out = new Set<string>()
+  if (!existsSync(dir)) return out
+  for (const f of readdirSync(dir)) {
+    if (!f.endsWith(".kt")) continue
+    for (const m of readFileSync(join(dir, f), "utf8").matchAll(
+      /^(?:data class|enum class|class) (\w+)/gm,
+    ))
+      out.add(m[1]!)
+  }
+  return out
 }
 
 export function drift(files: Map<string, string>, base = CORE_SRC): string[] {

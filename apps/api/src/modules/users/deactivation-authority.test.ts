@@ -2,12 +2,17 @@
 import { afterAll, beforeAll, describe, expect, it } from "bun:test"
 import { sql } from "~/db"
 import { withPrivilegedDb } from "~/db/privileged"
-import { deactivateUser, reactivateUser, UserAuthorityError } from "~/modules/users/service"
+import {
+  deactivateUser,
+  reactivateUser,
+  renameUserByAdmin,
+  UserAuthorityError,
+} from "~/modules/users/service"
 import * as minimal from "~/seed/tiers/minimal"
 import { createTestOrg } from "~/tests/helpers/org"
 import { acquireTestLock, releaseTestLock } from "~/tests/route-test-setup"
 
-describe("deactivation respects authority", () => {
+describe("deactivation (and an admin's rename) respects authority", () => {
   let orgId: string
   let admin1: minimal.Session
   let admin2: minimal.Session
@@ -47,6 +52,22 @@ describe("deactivation respects authority", () => {
     ).rejects.toBeInstanceOf(UserAuthorityError)
     const [row] = await sql`SELECT status FROM kernel.users WHERE id = ${admin1.userId}`
     expect(row.status).toBe("active")
+  })
+
+  it("a delegated user manager cannot rename a wildcard admin; an admin renames a member", async () => {
+    const rename = (target: string, actor: string, actorScopes: string[], name: string) =>
+      withPrivilegedDb(orgId, "test-rename", (tx) =>
+        renameUserByAdmin(tx, { targetId: target, actorId: actor, orgId, actorScopes, name }),
+      )
+    await expect(
+      rename(admin1.userId, member.userId, MANAGER, "Taken over"),
+    ).rejects.toBeInstanceOf(UserAuthorityError)
+    const [kept] = await sql`SELECT name FROM kernel.users WHERE id = ${admin1.userId}`
+    expect(kept.name).not.toBe("Taken over")
+    expect(await rename(member.userId, admin1.userId, ["*"], "Ana Corrected")).toBe(true)
+    const [renamed] = await sql`SELECT name FROM kernel.users WHERE id = ${member.userId}`
+    expect(renamed.name).toBe("Ana Corrected")
+    expect(await rename(crypto.randomUUID(), admin1.userId, ["*"], "Nobody")).toBe(false)
   })
 
   it("the last active admin cannot be deactivated, even by a wildcard caller", async () => {

@@ -3,7 +3,6 @@ import { hiddenSidebarAppsSchema, updateProfileSchema } from "@liaison/shared"
 import { and, eq } from "drizzle-orm"
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
-import { z } from "zod"
 import type { AppEnv } from "~/app"
 import type { PrivilegedDb } from "~/db"
 import { withPrivilegedDb, withSystemDb } from "~/db/privileged"
@@ -41,12 +40,14 @@ import {
   ImportPlaceholderError,
   listUsers,
   reactivateUser,
+  renameUserByAdmin,
   UserAuthorityError,
   updateProfile,
 } from "~/modules/users/service"
 import { SystemUserError } from "~/modules/users/system-user"
 // Registers GET /me's native contract (lib/native-contract.ts).
 import "~/modules/users/native-contract"
+import { adminMergeUserBody, adminRenameUserBody } from "~/modules/permissions/native-contract"
 
 export const userRoutes = new Hono<AppEnv>()
 
@@ -209,6 +210,47 @@ adminUserRoutes.get("/:id", zValidator("param", idParam), async (c) => {
   return success(c, detail)
 })
 
+// An administrator corrects a person's display name (Settings > Users > a person).
+// The same write as the person's own profile change, under the status rule: a
+// delegated user manager cannot rename an account with more authority than theirs.
+adminUserRoutes.patch(
+  "/:id",
+  zValidator("param", idParam),
+  zValidator("json", adminRenameUserBody),
+  async (c) => {
+    const orgId = c.get("orgId")
+    const targetId = c.req.param("id")
+    try {
+      const renamed = await withPrivilegedDb(orgId, "admin-rename-user", (tx) =>
+        renameUserByAdmin(tx, {
+          targetId,
+          actorId: c.get("userId"),
+          orgId,
+          actorScopes: (c.get("scopes") as string[] | undefined) ?? [],
+          name: c.req.valid("json").name,
+        }),
+      )
+      if (!renamed) throw new HTTPException(404, { message: "User not found" })
+    } catch (err) {
+      if (err instanceof UserAuthorityError) {
+        return c.json(
+          {
+            error: {
+              message: "This account holds more authority than you do, so you cannot rename it",
+              code: err.code,
+            },
+          },
+          403,
+        )
+      }
+      throw err
+    }
+    const detail = await withRequestRls(c, (tx) => getUserDetail(tx, { orgId, userId: targetId }))
+    if (!detail) throw new HTTPException(404, { message: "User not found" })
+    return success(c, detail)
+  },
+)
+
 adminUserRoutes.post("/:id/deactivate", zValidator("param", idParam), async (c) => {
   const targetId = c.req.param("id")
   const actorId = c.get("userId")
@@ -282,10 +324,6 @@ const MERGE_ERROR_STATUS: Record<MergeErrorCode, 400 | 404 | 409> = {
   BLOCKED_BY_REFERENCE: 409,
 }
 
-const mergeBody = z
-  .object({ targetUserId: z.string().uuid(), dryRun: z.boolean().optional() })
-  .strict()
-
 // Link an import placeholder (`:id`) to the real person it stands for: their
 // history, reactions, files, participations and mentions move to
 // `targetUserId`, and the placeholder is removed (merge-placeholder.ts has the
@@ -296,7 +334,7 @@ adminUserRoutes.post(
   "/:id/merge",
   requireScope("kernel:users:admin"),
   zValidator("param", idParam),
-  zValidator("json", mergeBody),
+  zValidator("json", adminMergeUserBody),
   async (c) => {
     const { targetUserId, dryRun } = c.req.valid("json")
     try {

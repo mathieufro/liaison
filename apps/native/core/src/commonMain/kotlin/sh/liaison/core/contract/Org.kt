@@ -15,6 +15,10 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonClassDiscriminator
 import kotlinx.serialization.json.JsonElement
 
+typealias DisableOrgAppResponse = Envelope<SetOrgAppAccessData>
+
+typealias EnableOrgAppResponse = Envelope<SetOrgAppAccessData>
+
 @Serializable
 data class GetMediaAnalysisSettingsData(
     val mail: GetMediaAnalysisSettingsDataMail,
@@ -85,6 +89,47 @@ data class GetOrgUsageDataStorageEstimate(
 typealias GetOrgUsageResponse = Envelope<GetOrgUsageData>
 
 @Serializable
+data class ListOrgAppsDataItem(
+    val accessMode: String,
+    val canDisable: Boolean,
+    val dependents: List<String>,
+    val displayName: String? = null,
+    val hasOwnScopes: Boolean,
+    val installSource: ListAppCatalogDataItemSource,
+    val kind: String,
+    val license: String? = null,
+    val listing: JsonElement,
+    val name: String,
+    val principals: ListOrgAppsDataItemPrincipals,
+    val problem: GetAppSettingsOrgDataErrorsValue? = null,
+    val retired: Boolean,
+    val settings: ListOrgAppsDataItemSettings? = null,
+    val status: String,
+    val upgradeFailed: ListOrgAppsDataItemUpgradeFailed? = null,
+    val version: String? = null,
+)
+
+@Serializable
+data class ListOrgAppsDataItemPrincipals(
+    val roleIds: List<String>,
+    val userIds: List<String>,
+)
+
+@Serializable
+data class ListOrgAppsDataItemSettings(
+    val sections: List<JsonElement>,
+)
+
+@Serializable
+data class ListOrgAppsDataItemUpgradeFailed(
+    val reasonCode: String? = null,
+    val reasonMessage: String? = null,
+    val version: String,
+)
+
+typealias ListOrgAppsResponse = Envelope<List<ListOrgAppsDataItem>>
+
+@Serializable
 data class ListOrgExportsDataItem(
     val bytes: Long? = null,
     val completedAt: String? = null,
@@ -114,6 +159,8 @@ object ListOrgExportsDataItemRequestedViaSerializer : EnumFallbackSerializer<Lis
 
 typealias ListOrgExportsResponse = Envelope<List<ListOrgExportsDataItem>>
 
+typealias RemoveOrgAppResponse = Envelope<SetOrgAppAccessData>
+
 @Serializable
 data class SetMediaAnalysisSettingsRequest(
     val mail: SetMediaAnalysisSettingsRequestMail,
@@ -129,9 +176,76 @@ data class SetMediaAnalysisSettingsRequestMail(
 typealias SetMediaAnalysisSettingsResponse = Envelope<GetMediaAnalysisSettingsData>
 
 @Serializable
+data class SetOrgAppAccessData(
+    val accessMode: String,
+    val name: String,
+    val principals: ListOrgAppsDataItemPrincipals,
+    val status: String,
+)
+
+@Serializable
+data class SetOrgAppAccessRequest(
+    val mode: ListMcpManagerConnectionsDataItemAccessMode,
+    val roleIds: List<String>? = null,
+    val userIds: List<String>? = null,
+)
+
+typealias SetOrgAppAccessResponse = Envelope<SetOrgAppAccessData>
+
+@Serializable
 data class StartOrgExportData(
     val id: String,
     val status: String,
 )
 
 typealias StartOrgExportResponse = Envelope<StartOrgExportData>
+
+@Serializable
+data class UpdateOrgRequest(
+    val businessHours: UpdateOrgRequestBusinessHours? = null,
+    val caps: JsonElement? = null,
+    val defaultLocale: String? = null,
+    val name: String? = null,
+    val settings: UpdateOrgRequestSettings? = null,
+    val timezone: String? = null,
+    val updateChecksEnabled: Boolean? = null,
+)
+
+@Serializable
+data class UpdateOrgRequestBusinessHours(
+    val days: List<Double>,
+    val end: String,
+    val start: String,
+)
+
+@Serializable
+data class UpdateOrgRequestSettings(
+    val allowedMailDomains: List<String>? = null,
+    val auditRetentionDays: Long? = null,
+    val enterpriseAllowance: String? = null,
+    val fileSizeLimitMb: Long? = null,
+    val importFileSizeLimitMb: Long? = null,
+    val rateLimitPerMinute: Long? = null,
+    val requireAdminSecondFactor: Boolean? = null,
+    val resetDate: String? = null,
+    val webContentProtection: UpdateOrgRequestSettingsWebContentProtection? = null,
+    val webFetchAllowlist: List<String>? = null,
+    val webFetchBlocklist: List<String>? = null,
+)
+
+@Serializable(with = UpdateOrgRequestSettingsWebContentProtectionSerializer::class)
+enum class UpdateOrgRequestSettingsWebContentProtection(val wire: String) {
+    @SerialName("off") OFF("off"),
+    @SerialName("standard") STANDARD("standard"),
+    @SerialName("hardened") HARDENED("hardened"),
+    UNKNOWN(""),
+}
+
+object UpdateOrgRequestSettingsWebContentProtectionSerializer : EnumFallbackSerializer<UpdateOrgRequestSettingsWebContentProtection>(
+    "sh.liaison.core.contract.UpdateOrgRequestSettingsWebContentProtection",
+    UpdateOrgRequestSettingsWebContentProtection.entries.toTypedArray(),
+    { it.wire },
+    UpdateOrgRequestSettingsWebContentProtection.UNKNOWN,
+)
+
+typealias UpdateOrgResponse = Envelope<GetOrgData>

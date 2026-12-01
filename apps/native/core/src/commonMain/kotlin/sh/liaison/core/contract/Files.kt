@@ -75,6 +75,13 @@ data class CreateUploadSessionRequest(
 typealias CreateUploadSessionResponse = Envelope<CreateUploadSessionData>
 
 @Serializable
+data class GetFileDeliveryData(
+    val delivery: RequestFileUploadDataUploadMode,
+)
+
+typealias GetFileDeliveryResponse = Envelope<GetFileDeliveryData>
+
+@Serializable
 data class GetFileDownloadUrlData(
     val app: String,
     val contentId: String? = null,
@@ -125,6 +132,50 @@ data class GetFileMetadataDataEncryption(
 )
 
 typealias GetFileMetadataResponse = Envelope<GetFileMetadataData>
+
+@Serializable
+data class ListFilesDataItem(
+    val app: String,
+    val contentId: String? = null,
+    val createdAt: String,
+    val disposition: String,
+    val downloadUrl: String? = null,
+    val entityId: String,
+    val entityType: String,
+    val filename: String,
+    val id: String,
+    val mimeType: String,
+    val ordinal: Long,
+    val originalContentId: String? = null,
+    val sizeBytes: Double,
+    val storageKey: String,
+    val thumbnailKey: String? = null,
+    val thumbnailUrl: String? = null,
+    val uploadedBy: String? = null,
+)
+
+@Serializable
+data class ListFilesMeta(
+    val limit: Long,
+    val offset: Long,
+    val total: Long,
+)
+
+typealias ListFilesResponse = PagedEnvelope<List<ListFilesDataItem>, ListFilesMeta>
+
+@Serializable
+data class MoveFilesToParentData(
+    val moved: Long,
+)
+
+@Serializable
+data class MoveFilesToParentRequest(
+    val fileIds: List<String>,
+    val sourceSessionId: String,
+    val target: MarkAttentionReadRequest,
+)
+
+typealias MoveFilesToParentResponse = Envelope<MoveFilesToParentData>
 
 @Serializable
 data class RequestFileUploadData(

@@ -24,7 +24,7 @@ Sign-in codes, invitations, password resets, security codes, connect links and t
 ## Change what a user can do
 
 1. In the users list, click the person.
-2. Under **Identity**, edit their **Name** if needed.
+2. Under **Identity**, edit their **Name** if needed and click **Save**. A name cannot be blank. Someone who manages users without full admin rights cannot rename an account that holds more access than they do (the same rule as for deactivating it).
 3. Under **What can this user do?**, click a role to grant it or revoke it. A user can hold several roles.
 4. Under **Which teams and sensitivity levels**, set what data the user can see on top of their roles' grants. See [Control data visibility with dimensions](dimensions.md).
 

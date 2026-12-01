@@ -18,22 +18,13 @@
 // but not change them, and never sees the server id or the outbox.
 
 import { Hono } from "hono"
-import { z } from "zod"
 import type { AppEnv } from "~/app"
 import { success } from "~/lib/response"
 import { zValidator } from "~/lib/validate"
 import { canManageInstanceApps, requireInstanceOperator } from "~/modules/apps/operator-org"
+import { liaisonTeamUpdateSchema } from "~/modules/liaison-team/native-contract"
 import { performanceData } from "./performance"
 import { type LiaisonTeamStatus, readStatus, setSharing } from "./settings"
-
-const updateSchema = z
-  .object({
-    register: z.boolean().optional(),
-    forwardBugReports: z.boolean().optional(),
-    bugReportsTeamOnly: z.boolean().optional(),
-    sharePerformance: z.boolean().optional(),
-  })
-  .strict()
 
 function view(status: LiaisonTeamStatus, canManage: boolean) {
   return {
@@ -57,7 +48,7 @@ export const liaisonTeamRoutes = new Hono<AppEnv>()
     const canManage = await canManageInstanceApps(c.get("orgId"))
     return success(c, view(await readStatus(), canManage))
   })
-  .put("/", requireInstanceOperator, zValidator("json", updateSchema), async (c) => {
+  .put("/", requireInstanceOperator, zValidator("json", liaisonTeamUpdateSchema), async (c) => {
     const change = c.req.valid("json")
     await setSharing(change, { userId: c.get("userId"), orgId: c.get("orgId") })
     return success(c, view(await readStatus(), true))

@@ -195,12 +195,13 @@ describe("native:contract output", () => {
 
   test("declares path parameters, request headers and a raw upload body", () => {
     const doc = JSON.parse(rendered)
-    const apply = doc.paths["/api/calls/{id}/followups/{n}/apply"].post
-    expect(apply.parameters.map((p: { name: string; in: string }) => `${p.in}:${p.name}`)).toEqual([
-      "path:id",
-      "path:n",
-    ])
-    expect(apply.parameters[1].schema.type).toBe("integer")
+    const transcript = doc.paths["/api/agent/routines/{id}/runs/{runId}/messages"].get
+    expect(
+      transcript.parameters.map((p: { name: string; in: string }) => `${p.in}:${p.name}`),
+    ).toEqual(["path:id", "path:runId"])
+    expect(transcript.parameters[1].schema.format).toBe("uuid")
+    // A Hono `:param{regex}` path renders as a plain OpenAPI parameter.
+    expect(doc.paths["/api/settings/ai/models/{key}"].delete).toBeDefined()
     const chunk = doc.paths["/api/calls/{id}/chunks"].post
     const headers = chunk.parameters.filter((p: { in: string }) => p.in === "header")
     expect(headers.map((p: { name: string }) => p.name)).toContain("x-call-seq")

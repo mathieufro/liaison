@@ -160,6 +160,37 @@ data class GetDimensionCatalogDataItem(
 typealias GetDimensionCatalogResponse = Envelope<List<GetDimensionCatalogDataItem>>
 
 @Serializable
+data class GetLiaisonTeamSettingsData(
+    val available: Boolean,
+    val bugReportsTeamOnly: SetMailProviderEnabledRequest,
+    val canManage: Boolean,
+    val forwardBugReports: SetMailProviderEnabledRequest,
+    val outbox: GetLiaisonTeamSettingsDataOutbox? = null,
+    val register: GetLiaisonTeamSettingsDataRegister,
+    val sharePerformance: SetMailProviderEnabledRequest,
+)
+
+@Serializable
+data class GetLiaisonTeamSettingsDataOutbox(
+    val expired: Long,
+    val failed: Long,
+    val lastDeliveredAt: String? = null,
+    val lastError: String? = null,
+    val pending: Long,
+)
+
+@Serializable
+data class GetLiaisonTeamSettingsDataRegister(
+    val enabled: Boolean,
+    val instanceId: String? = null,
+    val lastError: String? = null,
+    val registeredAt: String? = null,
+    val state: String,
+)
+
+typealias GetLiaisonTeamSettingsResponse = Envelope<GetLiaisonTeamSettingsData>
+
+@Serializable
 data class GetRoleData(
     val createdAt: String,
     val description: String? = null,
@@ -216,6 +247,59 @@ data class GetScopeCatalogDataItem(
 )
 
 typealias GetScopeCatalogResponse = Envelope<List<GetScopeCatalogDataItem>>
+
+@Serializable
+data class GetSystemHealthResponse(
+    val appsWithoutWorkerModule: Long? = null,
+    val dependencies: GetSystemHealthResponseDependencies,
+    val migrationHead: String,
+    val schemaBaseline: String,
+    val status: String,
+    val version: String,
+)
+
+@Serializable
+data class GetSystemHealthResponseDependencies(
+    val db: GetSystemHealthResponseDependenciesDb,
+    val meilisearch: GetSystemHealthResponseDependenciesDb,
+    val objectStorage: GetSystemHealthResponseDependenciesDb,
+    val redis: GetSystemHealthResponseDependenciesDb,
+    val sandbox: GetSystemHealthResponseDependenciesSandbox? = null,
+)
+
+@Serializable(with = GetSystemHealthResponseDependenciesDbSerializer::class)
+enum class GetSystemHealthResponseDependenciesDb(val wire: String) {
+    @SerialName("ok") OK("ok"),
+    @SerialName("error") ERROR("error"),
+    @SerialName("timeout") TIMEOUT("timeout"),
+    @SerialName("slow") SLOW("slow"),
+    UNKNOWN(""),
+}
+
+object GetSystemHealthResponseDependenciesDbSerializer : EnumFallbackSerializer<GetSystemHealthResponseDependenciesDb>(
+    "sh.liaison.core.contract.GetSystemHealthResponseDependenciesDb",
+    GetSystemHealthResponseDependenciesDb.entries.toTypedArray(),
+    { it.wire },
+    GetSystemHealthResponseDependenciesDb.UNKNOWN,
+)
+
+@Serializable(with = GetSystemHealthResponseDependenciesSandboxSerializer::class)
+enum class GetSystemHealthResponseDependenciesSandbox(val wire: String) {
+    @SerialName("ok") OK("ok"),
+    @SerialName("release_mismatch") RELEASE_MISMATCH("release_mismatch"),
+    @SerialName("bridge_unreachable") BRIDGE_UNREACHABLE("bridge_unreachable"),
+    @SerialName("network_open") NETWORK_OPEN("network_open"),
+    @SerialName("error") ERROR("error"),
+    @SerialName("timeout") TIMEOUT("timeout"),
+    UNKNOWN(""),
+}
+
+object GetSystemHealthResponseDependenciesSandboxSerializer : EnumFallbackSerializer<GetSystemHealthResponseDependenciesSandbox>(
+    "sh.liaison.core.contract.GetSystemHealthResponseDependenciesSandbox",
+    GetSystemHealthResponseDependenciesSandbox.entries.toTypedArray(),
+    { it.wire },
+    GetSystemHealthResponseDependenciesSandbox.UNKNOWN,
+)
 
 @Serializable
 data class GetUserDimensionGrantsData(
@@ -350,6 +434,56 @@ data class ListRolesDataItem(
 typealias ListRolesResponse = Envelope<List<ListRolesDataItem>>
 
 @Serializable
+data class MergeImportedUserData(
+    val alreadyMerged: Boolean,
+    val counts: MergeImportedUserDataCounts,
+    val dryRun: Boolean,
+    val placeholder: MergeImportedUserDataPlaceholder,
+    val target: MergeImportedUserDataPlaceholder,
+)
+
+@Serializable
+data class MergeImportedUserDataCounts(
+    val attentionActorMoved: Long,
+    val attentionDropped: Long,
+    val contactsMerged: Long,
+    val filesMoved: Long,
+    val followsDropped: Long,
+    val followsMoved: Long,
+    val messagesAuthored: Long,
+    val messagesMentioning: Long,
+    val participationsDropped: Long,
+    val participationsMoved: Long,
+    val reactionsDropped: Long,
+    val reactionsMoved: Long,
+    val references: Map<String, MergeImportedUserDataCountsReferencesValue>,
+    val threadStatesDropped: Long,
+    val threadStatesMoved: Long,
+    val threadsCreated: Long,
+)
+
+@Serializable
+data class MergeImportedUserDataCountsReferencesValue(
+    val dropped: Long,
+    val moved: Long,
+)
+
+@Serializable
+data class MergeImportedUserDataPlaceholder(
+    val email: String,
+    val id: String,
+    val name: String,
+)
+
+@Serializable
+data class MergeImportedUserRequest(
+    val dryRun: Boolean? = null,
+    val targetUserId: String,
+)
+
+typealias MergeImportedUserResponse = Envelope<MergeImportedUserData>
+
+@Serializable
 data class ReactivateUserData(
     val id: String,
     val status: GetRoleDataMembersItemStatus,
@@ -358,6 +492,13 @@ data class ReactivateUserData(
 typealias ReactivateUserResponse = Envelope<ReactivateUserData>
 
 typealias RemoveRoleMemberResponse = Envelope<DeleteRoleData>
+
+@Serializable
+data class RenameAdminUserRequest(
+    val name: String,
+)
+
+typealias RenameAdminUserResponse = Envelope<GetAdminUserData>
 
 typealias RevokeRoleDimensionResponse = Envelope<RevokeUserDimensionData>
 
@@ -371,6 +512,21 @@ data class RevokeUserDimensionData(
 typealias RevokeUserDimensionResponse = Envelope<RevokeUserDimensionData>
 
 typealias RevokeUserScopeResponse = Envelope<RevokeUserDimensionData>
+
+@Serializable
+data class SetLiaisonTeamSettingsRequest(
+    val bugReportsTeamOnly: Boolean? = null,
+    val forwardBugReports: Boolean? = null,
+    val register: Boolean? = null,
+    val sharePerformance: Boolean? = null,
+)
+
+typealias SetLiaisonTeamSettingsResponse = Envelope<GetLiaisonTeamSettingsData>
+
+@Serializable
+data class SetMailProviderEnabledRequest(
+    val enabled: Boolean,
+)
 
 @Serializable
 data class SetUserHiddenAppsRequest(

@@ -16,11 +16,6 @@ import kotlinx.serialization.json.JsonClassDiscriminator
 import kotlinx.serialization.json.JsonElement
 
 @Serializable
-data class AuthorizeSecretRequestData(
-    val redirectUrl: String,
-)
-
-@Serializable
 data class AuthorizeSecretRequestRequest(
     val client: String? = null,
     val code_challenge: String? = null,

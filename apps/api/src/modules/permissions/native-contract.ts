@@ -13,7 +13,7 @@
 //
 // Timestamps are strings on the wire; the organization's `settings` and
 // `businessHours` (jsonb) are open.
-import { createInviteSchema, hiddenSidebarAppsSchema } from "@liaison/shared"
+import { createInviteSchema, hiddenSidebarAppsSchema, updateOrgSchema } from "@liaison/shared"
 import { z } from "zod"
 import { type NativeRouteContract, registerNativeRoute } from "~/lib/native-contract"
 
@@ -62,6 +62,14 @@ export const adminUserListItemSchema = z.object({
   createdAt: timestamp,
   roles: z.array(z.object({ id: z.string(), name: z.string() })),
 })
+
+/** PATCH /api/admin/users/:id: an administrator corrects a person's display name. */
+export const adminRenameUserBody = z.strictObject({ name: z.string().trim().min(1).max(200) })
+
+/** POST /api/admin/users/:id/merge: link an import placeholder to a person (`dryRun`: the counts only). */
+export const adminMergeUserBody = z
+  .object({ targetUserId: z.string().uuid(), dryRun: z.boolean().optional() })
+  .strict()
 
 export const adminUserDetailSchema = z.object({
   id: z.string(),
@@ -175,6 +183,62 @@ route({
   summary: "A person: roles, effective scopes and where each comes from, dimension grants.",
   pathParams: userId,
   response: adminUserDetailSchema,
+})
+
+route({
+  method: "PATCH",
+  path: "/api/admin/users/:id",
+  operationId: "renameAdminUser",
+  summary:
+    "Corrects a person's display name (not an account with more authority than the caller's: 403 OUTRANKED).",
+  pathParams: userId,
+  requestBody: adminRenameUserBody,
+  response: adminUserDetailSchema,
+  errors: { 403: ["OUTRANKED"] },
+})
+
+const mergeUserRef = z.object({ id: z.string(), name: z.string(), email: z.string() })
+
+route({
+  method: "POST",
+  path: "/api/admin/users/:id/merge",
+  operationId: "mergeImportedUser",
+  summary:
+    "Links an import placeholder (`:id`) to the person it stands for: their history moves, the placeholder goes. `dryRun: true` answers the same counts without writing (the preview).",
+  pathParams: userId,
+  requestBody: adminMergeUserBody,
+  response: z.object({
+    dryRun: z.boolean(),
+    alreadyMerged: z.boolean(),
+    placeholder: mergeUserRef,
+    target: mergeUserRef,
+    counts: z.object({
+      messagesAuthored: z.number().int(),
+      messagesMentioning: z.number().int(),
+      reactionsMoved: z.number().int(),
+      reactionsDropped: z.number().int(),
+      filesMoved: z.number().int(),
+      threadsCreated: z.number().int(),
+      participationsMoved: z.number().int(),
+      participationsDropped: z.number().int(),
+      threadStatesMoved: z.number().int(),
+      threadStatesDropped: z.number().int(),
+      followsMoved: z.number().int(),
+      followsDropped: z.number().int(),
+      attentionDropped: z.number().int(),
+      attentionActorMoved: z.number().int(),
+      contactsMerged: z.number().int(),
+      references: z.record(
+        z.string(),
+        z.object({ moved: z.number().int(), dropped: z.number().int() }),
+      ),
+    }),
+  }),
+  errors: {
+    400: ["SAME_USER", "NOT_A_PLACEHOLDER", "TARGET_IS_PLACEHOLDER", "TARGET_NOT_ACTIVE"],
+    404: ["PLACEHOLDER_NOT_FOUND", "TARGET_NOT_FOUND"],
+    409: ["BLOCKED_BY_REFERENCE"],
+  },
 })
 
 route({
@@ -444,6 +508,24 @@ route({
   summary:
     "The organization: name, time zone, business hours, locale, settings (sensitive ones only for org admins).",
   response: orgSchema,
+})
+
+route({
+  method: "PATCH",
+  path: "/api/org",
+  operationId: "updateOrg",
+  summary:
+    "Changes the organization (name, time zone, locale, business hours, update checks, settings such as web content protection); answers it as GET does. Org admins.",
+  requestBody: updateOrgSchema,
+  response: orgSchema,
+})
+
+route({
+  method: "GET",
+  path: "/api/export/apps",
+  operationId: "listExportableApps",
+  summary: "The apps whose data an admin can export (each has an export handler).",
+  response: z.object({ apps: z.array(z.string()) }),
 })
 
 route({

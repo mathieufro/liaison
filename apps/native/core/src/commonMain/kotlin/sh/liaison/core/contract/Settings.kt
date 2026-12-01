@@ -16,6 +16,31 @@ import kotlinx.serialization.json.JsonClassDiscriminator
 import kotlinx.serialization.json.JsonElement
 
 @Serializable
+data class AddAiServerData(
+    val addedAt: String,
+    val baseURL: String,
+    val id: String,
+    val keySet: Boolean,
+    val name: String,
+)
+
+@Serializable
+data class AddAiServerRequest(
+    val apiKey: String? = null,
+    val baseURL: String,
+    val name: String,
+)
+
+typealias AddAiServerResponse = Envelope<AddAiServerData>
+
+@Serializable
+data class AddOpenRouterModelRequest(
+    val upstreamId: String,
+)
+
+typealias AddOpenRouterModelResponse = Envelope<GetAiModelsDataModelsItem>
+
+@Serializable
 data class GetAiModelsData(
     val auto: GetAiModelsDataAuto,
     val blockedHosts: GetAiModelsDataBlockedHosts,
@@ -162,6 +187,60 @@ data class ListAiKeysDataItem(
 )
 
 typealias ListAiKeysResponse = Envelope<List<ListAiKeysDataItem>>
+
+@Serializable
+data class ListOpenRouterCatalogueData(
+    val models: List<ListOpenRouterCatalogueDataModelsItem>,
+)
+
+@Serializable
+data class ListOpenRouterCatalogueDataModelsItem(
+    val addable: Boolean,
+    val added: Boolean,
+    val canDisableReasoning: Boolean,
+    val contextWindow: Long,
+    val displayName: String,
+    val inputCostPerM: String? = null,
+    val multiplier: Double? = null,
+    val notAddableReason: String? = null,
+    val outputCostPerM: String? = null,
+    val reasoningEfforts: List<ListOpenRouterCatalogueDataModelsItemReasoningEffortsItem>,
+    val tools: Boolean,
+    val upstreamId: String,
+)
+
+@Serializable(with = ListOpenRouterCatalogueDataModelsItemReasoningEffortsItemSerializer::class)
+enum class ListOpenRouterCatalogueDataModelsItemReasoningEffortsItem(val wire: String) {
+    @SerialName("low") LOW("low"),
+    @SerialName("medium") MEDIUM("medium"),
+    @SerialName("high") HIGH("high"),
+    UNKNOWN(""),
+}
+
+object ListOpenRouterCatalogueDataModelsItemReasoningEffortsItemSerializer : EnumFallbackSerializer<ListOpenRouterCatalogueDataModelsItemReasoningEffortsItem>(
+    "sh.liaison.core.contract.ListOpenRouterCatalogueDataModelsItemReasoningEffortsItem",
+    ListOpenRouterCatalogueDataModelsItemReasoningEffortsItem.entries.toTypedArray(),
+    { it.wire },
+    ListOpenRouterCatalogueDataModelsItemReasoningEffortsItem.UNKNOWN,
+)
+
+typealias ListOpenRouterCatalogueResponse = Envelope<ListOpenRouterCatalogueData>
+
+@Serializable
+data class RevalidateAiKeyData(
+    val provider: String,
+    val validatedAt: String,
+)
+
+typealias RevalidateAiKeyResponse = Envelope<RevalidateAiKeyData>
+
+@Serializable
+data class SaveAiKeyRequest(
+    val apiKey: String,
+    val provider: String,
+)
+
+typealias SaveAiKeyResponse = Envelope<ListAiKeysDataItem>
 
 @Serializable
 data class SetHistorySettingsRequest(

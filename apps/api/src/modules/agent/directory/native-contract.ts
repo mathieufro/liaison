@@ -22,6 +22,7 @@ import {
 } from "@liaison/shared"
 import { z } from "zod"
 import { type NativeRouteContract, registerNativeRoute } from "~/lib/native-contract"
+import { threadMessageSchema } from "~/modules/threads/native-contract"
 
 const timestamp = z.string()
 const open = z.record(z.string(), z.unknown())
@@ -392,6 +393,91 @@ route({
 
 route({
   method: "GET",
+  path: "/api/agents/:agentId/memory/file",
+  operationId: "getAgentMemoryFile",
+  summary:
+    "One memory file of the agent (`?path=` from the tree); absent and unreadable are both 404.",
+  pathParams: agentId,
+  query: z.object({ path: z.string() }),
+  response: z.object({ path: z.string(), content: z.string() }),
+})
+
+route({
+  method: "PATCH",
+  path: "/api/agents/:agentId/memory/file",
+  operationId: "updateAgentMemoryFile",
+  summary:
+    "Rewrites one memory file by hand (not an episode or checkpoint: 409; a full index: 409 memory_index_full).",
+  pathParams: agentId,
+  requestBody: z.object({ path: z.string(), content: z.string() }),
+  response: z.object({ path: z.string() }),
+})
+
+route({
+  method: "GET",
+  path: "/api/agents/:agentId/memory/search",
+  operationId: "searchAgentMemory",
+  summary:
+    "Searches what the agent remembers, as its own memory search does, with the caller's access (`?q=`, `?limit=`).",
+  pathParams: agentId,
+  query: z.object({ q: z.string().optional(), limit: z.string().optional() }),
+  response: z.object({
+    hits: z.array(
+      z.object({
+        key: z.string(),
+        requiredScopes: z.array(z.string()),
+        kind: z.enum(["file", "episode", "transcript", "brief"]),
+        path: z.string().optional(),
+        description: z.string().optional(),
+        snippet: z.string(),
+        threadHandle: z.string().optional(),
+        messageId: z.string().optional(),
+        author: z.string().optional(),
+        date: z.string().optional(),
+        rowId: z.string().optional(),
+        fusedScore: z.number(),
+        clusterMessageIds: z.array(z.string()).optional(),
+      }),
+    ),
+  }),
+})
+
+route({
+  method: "POST",
+  path: "/api/agents/:agentId/memory/forget",
+  operationId: "forgetAgentConversation",
+  summary:
+    "Forgets one conversation: the agent's episodes and checkpoints of that thread go (the messages stay).",
+  pathParams: agentId,
+  requestBody: z.object({ threadHandle: z.string() }),
+  response: z.object({ episodesDeleted: z.number().int(), checkpointsDeleted: z.number().int() }),
+})
+
+route({
+  method: "POST",
+  path: "/api/agents/:agentId/avatar",
+  operationId: "setAgentAvatar",
+  summary:
+    "Sets the agent's picture: the image itself as the body (PNG, JPEG, WEBP or GIF, at most 5 MB), stored re-encoded.",
+  pathParams: agentId,
+  requestBody: {
+    contentType: ["image/png", "image/jpeg", "image/webp", "image/gif"],
+    maxBytes: 5 * 1024 * 1024,
+  },
+  response: agentSettingsSchema,
+})
+
+route({
+  method: "DELETE",
+  path: "/api/agents/:agentId/avatar",
+  operationId: "removeAgentAvatar",
+  summary: "Removes the agent's picture (its colour shows again).",
+  pathParams: agentId,
+  response: agentSettingsSchema,
+})
+
+route({
+  method: "GET",
   path: "/api/agent/skills",
   operationId: "listSkills",
   summary:
@@ -603,6 +689,84 @@ route({
   response: z.array(
     z.object({ event: z.string(), app: z.string(), entity: z.string(), action: z.string() }),
   ),
+})
+
+const routineRunSchema = z.object({
+  id: z.string(),
+  orgId: z.string(),
+  routineId: z.string(),
+  ranAt: timestamp,
+  status: z.string(),
+  durationMs: z.number().int().nullable(),
+  error: z.string().nullable(),
+  turnsAdded: z.number().int().nullable(),
+  trigger: z.string().nullable(),
+  triggerLabel: z.string().nullable(),
+  startedAt: timestamp.nullable(),
+  eventId: z.string().nullable(),
+  eventEntityId: z.string().nullable(),
+  attempt: z.number().int(),
+  mailboxWait: open.nullable(),
+  steps: z.array(open).nullable(),
+  flowContext: open.nullable(),
+})
+
+route({
+  method: "GET",
+  path: "/api/agent/routines/:id/runs",
+  operationId: "listRoutineRuns",
+  summary:
+    "A routine's runs, newest first (`?before=<run id>` pages, `?limit` at most 100), each with its summary and whether it has a transcript.",
+  pathParams: id,
+  query: z.object({ before: z.string().optional(), limit: z.string().optional() }),
+  response: z.array(
+    routineRunSchema.extend({
+      outputThreadId: z.string().nullable(),
+      summary: z.string().nullable(),
+      messageCount: z.number().int(),
+      hasTranscript: z.boolean(),
+    }),
+  ),
+})
+
+route({
+  method: "GET",
+  path: "/api/agent/routines/:id/runs/:runId/messages",
+  operationId: "getRoutineRunTranscript",
+  summary: "One run's transcript: its output thread's messages inside the run, oldest first.",
+  pathParams: z.object({ id: z.uuid(), runId: z.uuid() }),
+  response: z.object({
+    run: routineRunSchema,
+    outputThreadId: z.string().nullable(),
+    messages: z.array(threadMessageSchema),
+  }),
+})
+
+route({
+  method: "POST",
+  path: "/api/agent/routines/:id/run-now",
+  operationId: "runRoutineNow",
+  summary:
+    "Runs a routine now (an event routine: optionally on a chosen entity, `event_data` + `event_entity_id`). Takes an Idempotency-Key.",
+  pathParams: id,
+  requestBody: z.object({
+    event_data: open.optional(),
+    event_entity_id: z.string().optional(),
+  }),
+  status: 202,
+  response: z.object({ queued: z.literal(true), requestUuid: z.string() }),
+})
+
+route({
+  method: "POST",
+  path: "/api/agent/routines/templates/:app/:key/enable",
+  operationId: "enableRoutineTemplate",
+  summary:
+    "Switches on a routine an app offers (a kernel template may take its time of day and time zone).",
+  pathParams: z.object({ app: z.string(), key: z.string() }),
+  requestBody: z.object({ time: z.string().optional(), timezone: z.string().optional() }),
+  status: 201,
+  response: routineRowSchema,
 })
 
 route({

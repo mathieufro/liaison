@@ -77,23 +77,30 @@ function withoutCloudSenderKey(settings: unknown): unknown {
   return { ...all, cloudSender: rest }
 }
 
+/**
+ * The organization as GET answers it; PATCH answers the row it wrote with the same
+ * fields (never the raw row: its caps, plan and transfer bookkeeping are not the
+ * settings page's, and the native apps read one shape for both).
+ */
+const ORG_VIEW_COLUMNS = {
+  id: organizations.id,
+  name: organizations.name,
+  slug: organizations.slug,
+  timezone: organizations.timezone,
+  businessHours: organizations.businessHours,
+  defaultLocale: organizations.defaultLocale,
+  settings: organizations.settings,
+  updateChecksEnabled: organizations.updateChecksEnabled,
+  createdAt: organizations.createdAt,
+  updatedAt: organizations.updatedAt,
+}
+
 org.get("/", async (c) => {
   const orgId = c.get("orgId")
   const scopes = c.get("scopes") ?? []
   const orgRow = await withPrivilegedDb(orgId, "org-get", async (tx) => {
     const [row] = await tx
-      .select({
-        id: organizations.id,
-        name: organizations.name,
-        slug: organizations.slug,
-        timezone: organizations.timezone,
-        businessHours: organizations.businessHours,
-        defaultLocale: organizations.defaultLocale,
-        settings: organizations.settings,
-        updateChecksEnabled: organizations.updateChecksEnabled,
-        createdAt: organizations.createdAt,
-        updatedAt: organizations.updatedAt,
-      })
+      .select(ORG_VIEW_COLUMNS)
       .from(organizations)
       .where(eq(organizations.id, orgId))
     return row
@@ -220,7 +227,20 @@ org.patch("/", zValidator("json", updateOrgSchema), async (c) => {
     await redis.del(`ratelimit:config:limit:${orgId}`)
   }
 
-  return success(c, { ...updated, settings: withoutCloudSenderKey(updated.settings) })
+  const { id, name, slug, timezone, businessHours, defaultLocale, updateChecksEnabled } = updated
+  return success(c, {
+    id,
+    name,
+    slug,
+    timezone,
+    businessHours,
+    defaultLocale,
+    updateChecksEnabled,
+    createdAt: updated.createdAt,
+    updatedAt: updated.updatedAt,
+    settings: withoutCloudSenderKey(updated.settings),
+    demo: await isDemoOrgId(orgId),
+  })
 })
 
 // ---------------------------------------------------------------------------

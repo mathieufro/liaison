@@ -2,7 +2,6 @@
 
 import { sql } from "drizzle-orm"
 import { Hono } from "hono"
-import { z } from "zod"
 import type { AppEnv } from "~/app"
 import { withPrivilegedDb } from "~/db/privileged"
 import { schemaRef } from "~/db/schema-ref"
@@ -23,6 +22,8 @@ import {
 } from "~/modules/files/encryption-metadata"
 import {
   confirmSchema,
+  listFilesQuerySchema,
+  moveToParentSchema,
   uploadSessionSchema,
   uploadUrlSchema,
 } from "~/modules/files/native-contract"
@@ -62,16 +63,6 @@ function fileError(err: FileServiceError): Response {
   const status = FILE_CODE_TO_STATUS[err.code] ?? 500
   return Response.json({ error: { message: err.message, code: err.code } }, { status })
 }
-
-const moveToParentSchema = z.object({
-  sourceSessionId: z.string().min(1),
-  target: z.object({
-    app: z.string().min(1),
-    entityType: z.string().min(1),
-    entityId: z.string().min(1),
-  }),
-  fileIds: z.array(z.string().min(1)).min(1).max(1000),
-})
 
 export const files = new Hono<AppEnv>()
 
@@ -188,15 +179,7 @@ files.post("/move-to-parent", zValidator("json", moveToParentSchema), async (c) 
  */
 files.get("/delivery", (c) => success(c, { delivery: storageDelivery() }))
 
-const listQuerySchema = z.object({
-  app: z.string().min(1),
-  entityType: z.string().min(1),
-  entityId: z.string().min(1),
-  limit: z.coerce.number().int().positive().max(100).optional(),
-  offset: z.coerce.number().int().nonnegative().optional(),
-})
-
-files.get("/", zValidator("query", listQuerySchema), async (c) => {
+files.get("/", zValidator("query", listFilesQuerySchema), async (c) => {
   const q = c.req.valid("query")
   const orgId = c.get("orgId")
   const scopes = c.get("scopes") as unknown as string[]

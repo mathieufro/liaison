@@ -10,9 +10,17 @@
 // routes' own (install-routes.ts), declared as JSON objects here: only the Android
 // store reads them and it reads them field by field.
 //
+// Also the kernel catalogue reads at the same address (the same handlers and scopes as
+// their `/api/apps` address): the app registry (apps admins), every app's declared
+// connections and their account counts, the features switched on and an app's
+// switchable ones, the dimension catalogue and a dimension's values (users admins),
+// read off install-routes.ts (AppRegistryEntry + orgStatus), connection-overview.ts
+// (AppConnectionView), org-features.ts (AdminFeature) and routes.ts.
+//
 // PURE: zod only.
+import { appRegistryEntrySchema } from "@liaison/app-sdk"
 import { z } from "zod"
-import { registerNativeRoute } from "~/lib/native-contract"
+import { type NativeRouteContract, registerNativeRoute } from "~/lib/native-contract"
 
 const json = z.unknown()
 const jsonObject = z.record(z.string(), z.unknown())
@@ -208,4 +216,136 @@ registerNativeRoute({
       "The tool's own answer (its data), or { blocked } when the call parked for approval and nothing ran yet.",
     ),
   errors: { 410: ["app_disabled"] },
+})
+
+/* The kernel catalogue reads */
+
+function route(c: Omit<NativeRouteContract, "auth" | "path"> & { path: string }) {
+  registerNativeRoute({ ...c, auth: "bearer", path: `/api/app-catalog${c.path}` })
+}
+
+const connectionView = z.object({
+  name: z.string(),
+  type: z.enum(["oauth2", "credentials"]),
+  description: z.string().optional(),
+  credentialFields: z
+    .array(
+      z.object({
+        name: z.string(),
+        label: z.string(),
+        type: z.string(),
+        required: z.boolean().optional(),
+        /** The stored value may be read back to prefill an edit form (it holds no secret). */
+        readable: z.boolean().optional(),
+        /** A value the field refuses before anything is stored (never echoed). */
+        refusePattern: z
+          .object({
+            pattern: z.string(),
+            code: z.string(),
+            message: z.string(),
+            messageKey: z.string().optional(),
+          })
+          .optional(),
+      }),
+    )
+    .optional(),
+  setupGuide: z
+    .object({
+      summary: z.string().optional(),
+      steps: z.array(z.string()).optional(),
+      docsUrl: z.string().optional(),
+    })
+    .optional(),
+  templateVars: z.array(z.string()).optional(),
+  identifierVar: z.string().optional(),
+  optional: z.boolean(),
+  purpose: z.string().optional(),
+  multiInstance: z.literal(true).optional(),
+  adminScope: z.string(),
+  accounts: z.object({ active: z.number().int(), error: z.number().int() }),
+})
+
+const appName = z.object({ appName: z.string() })
+
+route({
+  method: "GET",
+  path: "",
+  operationId: "listAppCatalog",
+  summary:
+    "The apps on this server (built in and installed) with their version, state and this workspace's state of each. Apps admins.",
+  response: z.array(appRegistryEntrySchema.extend({ orgStatus: z.string() })),
+})
+
+route({
+  method: "GET",
+  path: "/connections",
+  operationId: "listAppCatalogConnections",
+  summary:
+    "Every app's declared connections (what a connect form needs, never a secret) and how many accounts each has, by app.",
+  response: z.record(z.string(), z.array(connectionView)),
+})
+
+route({
+  method: "GET",
+  path: "/features",
+  operationId: "listEnabledAppFeatures",
+  summary: "The app features switched on in this workspace (what is not listed is off).",
+  response: z.array(z.object({ app: z.string(), feature: z.string() })),
+})
+
+route({
+  method: "GET",
+  path: "/dimensions",
+  operationId: "listAppDimensions",
+  summary: "The dimensions access can be granted on (an app's, e.g. a mail inbox). Users admins.",
+  response: z.array(
+    z.object({
+      app: z.string(),
+      key: z.string(),
+      localKey: z.string(),
+      label: z.string(),
+      type: z.string(),
+      order: z.array(z.string()).optional(),
+      values: z.array(z.string()).optional(),
+      valueSource: z.object({ kind: z.string() }).optional(),
+    }),
+  ),
+})
+
+route({
+  method: "GET",
+  path: "/dimensions/:dimensionKey/values",
+  operationId: "listAppDimensionValues",
+  summary: "The values of a dimension with a value source (e.g. the org's inboxes). Users admins.",
+  pathParams: z.object({ dimensionKey: z.string() }),
+  response: z.array(
+    z.object({ value: z.string(), label: z.string(), sublabel: z.string().optional() }),
+  ),
+})
+
+route({
+  method: "GET",
+  path: "/:appName/connections",
+  operationId: "listAppConnectionViews",
+  summary: "One app's declared connections and their account counts.",
+  pathParams: appName,
+  response: z.array(connectionView),
+})
+
+route({
+  method: "GET",
+  path: "/:appName/features",
+  operationId: "listAppAdminFeatures",
+  summary: "One app's features an admin switches, whether each is on, and whether the caller may.",
+  pathParams: appName,
+  response: z.array(
+    z.object({
+      feature: z.string(),
+      labelKey: z.string(),
+      descriptionKey: z.string().optional(),
+      adminScope: z.string(),
+      enabled: z.boolean(),
+      canChange: z.boolean(),
+    }),
+  ),
 })

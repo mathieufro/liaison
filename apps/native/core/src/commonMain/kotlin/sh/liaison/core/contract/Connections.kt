@@ -16,11 +16,57 @@ import kotlinx.serialization.json.JsonClassDiscriminator
 import kotlinx.serialization.json.JsonElement
 
 @Serializable
+data class AuthorizeConnectionRequest(
+    val accountHint: String? = null,
+    val client: String? = null,
+    val code_challenge: String? = null,
+    val code_challenge_method: String? = null,
+    val mode: CreateSkillRequestVisibility? = null,
+    val scopes: List<String>? = null,
+    val shop: String? = null,
+    val state: String? = null,
+)
+
+typealias AuthorizeConnectionResponse = Envelope<AuthorizeSecretRequestData>
+
+@Serializable
+data class AuthorizeSecretRequestData(
+    val redirectUrl: String,
+)
+
+@Serializable
 data class DisconnectConnectionAccountData(
     val success: Boolean,
 )
 
 typealias DisconnectConnectionAccountResponse = Envelope<DisconnectConnectionAccountData>
+
+@Serializable
+data class GetConnectionOAuthClientData(
+    val appManaged: Boolean,
+    val clientId: String? = null,
+    val clientIdHint: String? = null,
+    val configured: Boolean,
+    val reason: String? = null,
+    val source: GetConnectionOAuthClientDataSource? = null,
+)
+
+@Serializable(with = GetConnectionOAuthClientDataSourceSerializer::class)
+enum class GetConnectionOAuthClientDataSource(val wire: String) {
+    @SerialName("org") ORG("org"),
+    @SerialName("deployment") DEPLOYMENT("deployment"),
+    @SerialName("app") APP("app"),
+    UNKNOWN(""),
+}
+
+object GetConnectionOAuthClientDataSourceSerializer : EnumFallbackSerializer<GetConnectionOAuthClientDataSource>(
+    "sh.liaison.core.contract.GetConnectionOAuthClientDataSource",
+    GetConnectionOAuthClientDataSource.entries.toTypedArray(),
+    { it.wire },
+    GetConnectionOAuthClientDataSource.UNKNOWN,
+)
+
+typealias GetConnectionOAuthClientResponse = Envelope<GetConnectionOAuthClientData>
 
 @Serializable
 data class ListConnectionAccountsDataItem(
@@ -40,6 +86,35 @@ data class ListConnectionAccountsDataItem(
 )
 
 typealias ListConnectionAccountsResponse = Envelope<List<ListConnectionAccountsDataItem>>
+
+@Serializable
+data class ReconcileConnectionData(
+    val reconciled: List<ReconcileConnectionDataReconciledItem>,
+    val success: Boolean,
+)
+
+@Serializable
+data class ReconcileConnectionDataReconciledItem(
+    val id: String,
+    val identifier: String,
+)
+
+typealias ReconcileConnectionResponse = Envelope<ReconcileConnectionData>
+
+@Serializable
+data class RedeemConnectionHandoffData(
+    val appName: String,
+    val connectionName: String,
+    val settingsPath: String,
+)
+
+@Serializable
+data class RedeemConnectionHandoffRequest(
+    val code: String,
+    val code_verifier: String,
+)
+
+typealias RedeemConnectionHandoffResponse = Envelope<RedeemConnectionHandoffData>
 
 @Serializable
 data class SaveConnectionCredentialsData(
@@ -63,3 +138,19 @@ data class SaveConnectionCredentialsData(
 typealias SaveConnectionCredentialsRequest = Map<String, JsonElement>
 
 typealias SaveConnectionCredentialsResponse = Envelope<SaveConnectionCredentialsData>
+
+@Serializable
+data class SetConnectionOAuthClientData(
+    val clientId: String,
+    val configured: Boolean,
+    val created: Boolean,
+    val reconnectToMove: Long,
+)
+
+@Serializable
+data class SetConnectionOAuthClientRequest(
+    val clientId: String,
+    val clientSecret: String,
+)
+
+typealias SetConnectionOAuthClientResponse = Envelope<SetConnectionOAuthClientData>

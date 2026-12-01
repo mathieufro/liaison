@@ -530,17 +530,7 @@ data class SetMailAccountVisibilityRequest(
 
 typealias SetMailAccountVisibilityResponse = Envelope<SetMailAccountVisibilityData>
 
-@Serializable
-data class SetMailProviderEnabledRequest(
-    val enabled: Boolean,
-)
-
 typealias SetMailProviderEnabledResponse = Envelope<ListMailProvidersDataItem>
-
-@Serializable
-data class SyncMailAccountData(
-    val enqueued: Boolean,
-)
 
 typealias SyncMailAccountResponse = Envelope<SyncMailAccountData>
 

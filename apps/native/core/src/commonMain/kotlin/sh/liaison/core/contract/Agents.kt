@@ -54,6 +54,19 @@ data class CreateAgentRequest(
 typealias CreateAgentResponse = Envelope<CreateAgentData>
 
 @Serializable
+data class ForgetAgentConversationData(
+    val checkpointsDeleted: Long,
+    val episodesDeleted: Long,
+)
+
+@Serializable
+data class ForgetAgentConversationRequest(
+    val threadHandle: String,
+)
+
+typealias ForgetAgentConversationResponse = Envelope<ForgetAgentConversationData>
+
+@Serializable
 data class GetAgentActivityDataItem(
     val at: String,
     val kind: GetAgentActivityDataItemKind,
@@ -184,6 +197,14 @@ data class GetAgentKnowledgeDataItem(
 typealias GetAgentKnowledgeResponse = Envelope<List<GetAgentKnowledgeDataItem>>
 
 @Serializable
+data class GetAgentMemoryFileData(
+    val content: String,
+    val path: String,
+)
+
+typealias GetAgentMemoryFileResponse = Envelope<GetAgentMemoryFileData>
+
+@Serializable
 data class GetAgentMemoryTreeData(
     val files: List<GetAgentMemoryTreeDataFilesItem>,
     val index: GetAgentMemoryTreeDataIndex,
@@ -244,6 +265,48 @@ object ListAgentsDataItemStateSerializer : EnumFallbackSerializer<ListAgentsData
 
 typealias ListAgentsResponse = Envelope<List<ListAgentsDataItem>>
 
+typealias RemoveAgentAvatarResponse = Envelope<CreateAgentData>
+
+@Serializable
+data class SearchAgentMemoryData(
+    val hits: List<SearchAgentMemoryDataHitsItem>,
+)
+
+@Serializable
+data class SearchAgentMemoryDataHitsItem(
+    val author: String? = null,
+    val clusterMessageIds: List<String>? = null,
+    val date: String? = null,
+    val description: String? = null,
+    val fusedScore: Double,
+    val key: String,
+    val kind: SearchAgentMemoryDataHitsItemKind,
+    val messageId: String? = null,
+    val path: String? = null,
+    val requiredScopes: List<String>,
+    val rowId: String? = null,
+    val snippet: String,
+    val threadHandle: String? = null,
+)
+
+@Serializable(with = SearchAgentMemoryDataHitsItemKindSerializer::class)
+enum class SearchAgentMemoryDataHitsItemKind(val wire: String) {
+    @SerialName("file") FILE("file"),
+    @SerialName("episode") EPISODE("episode"),
+    @SerialName("transcript") TRANSCRIPT("transcript"),
+    @SerialName("brief") BRIEF("brief"),
+    UNKNOWN(""),
+}
+
+object SearchAgentMemoryDataHitsItemKindSerializer : EnumFallbackSerializer<SearchAgentMemoryDataHitsItemKind>(
+    "sh.liaison.core.contract.SearchAgentMemoryDataHitsItemKind",
+    SearchAgentMemoryDataHitsItemKind.entries.toTypedArray(),
+    { it.wire },
+    SearchAgentMemoryDataHitsItemKind.UNKNOWN,
+)
+
+typealias SearchAgentMemoryResponse = Envelope<SearchAgentMemoryData>
+
 @Serializable
 data class SearchAgentsData(
     val agents: List<SearchAgentsDataAgentsItem>,
@@ -280,6 +343,17 @@ data class SearchAgentsDataRoutinesItem(
 )
 
 typealias SearchAgentsResponse = Envelope<SearchAgentsData>
+
+typealias SetAgentAvatarResponse = Envelope<CreateAgentData>
+
+@Serializable
+data class UpdateAgentMemoryFileData(
+    val path: String,
+)
+
+typealias UpdateAgentMemoryFileRequest = GetAgentMemoryFileData
+
+typealias UpdateAgentMemoryFileResponse = Envelope<UpdateAgentMemoryFileData>
 
 typealias UpdateAgentRequest = CreateAgentRequest
 

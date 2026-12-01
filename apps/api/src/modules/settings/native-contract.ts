@@ -161,6 +161,126 @@ route({
 })
 
 route({
+  method: "POST",
+  path: "/api/settings/ai/keys",
+  operationId: "saveAiKey",
+  summary:
+    "Checks a provider key with the provider, then stores it encrypted (write-only: the answer names its last characters). Takes an Idempotency-Key.",
+  requestBody: z.object({
+    /** anthropic, openai, google, mistral or openrouter. */
+    provider: z.string(),
+    apiKey: z.string().min(1),
+  }),
+  response: z.object({ provider: z.string(), maskedHint: z.string(), validatedAt: timestamp }),
+})
+
+route({
+  method: "POST",
+  path: "/api/settings/ai/keys/:provider/validate",
+  operationId: "revalidateAiKey",
+  summary: "Checks the stored key of a provider with the provider again.",
+  pathParams: z.object({ provider: z.string() }),
+  response: z.object({ provider: z.string(), validatedAt: timestamp }),
+})
+
+route({
+  method: "DELETE",
+  path: "/api/settings/ai/keys/:provider",
+  operationId: "deleteAiKey",
+  summary:
+    "Removes a provider's key (refused while Auto runs a model on it, unless it is the last key: 409 auto_model).",
+  pathParams: z.object({ provider: z.string() }),
+  status: 204,
+  response: null,
+  errors: { 409: ["auto_model"] },
+})
+
+route({
+  method: "DELETE",
+  path: "/api/settings/ai/models/:key{.+}",
+  operationId: "removeAiModel",
+  summary:
+    "Removes an added model (OpenRouter or a server's); a built-in one is switched off instead (400), Auto's is refused (409 auto_model).",
+  pathParams: z.object({ key: z.string() }),
+  status: 204,
+  response: null,
+  errors: { 409: ["auto_model"] },
+})
+
+route({
+  method: "GET",
+  path: "/api/settings/ai/openrouter/catalogue",
+  operationId: "listOpenRouterCatalogue",
+  summary:
+    "OpenRouter's models (`?q`, `?toolsOnly`), whether each is added and can be (412 openrouter_key_required without a key).",
+  query: z.object({ q: z.string().optional(), toolsOnly: z.enum(["true", "false"]).optional() }),
+  response: z.object({
+    models: z.array(
+      z.object({
+        upstreamId: z.string(),
+        displayName: z.string(),
+        contextWindow: z.number().int(),
+        /** Self-hosted: list prices per million tokens. */
+        inputCostPerM: money.nullable().optional(),
+        outputCostPerM: money.nullable().optional(),
+        /** Managed: the cost against Auto's model instead of prices. */
+        multiplier: z.number().nullable().optional(),
+        tools: z.boolean(),
+        reasoningEfforts: z.array(z.enum(["low", "medium", "high"])),
+        canDisableReasoning: z.boolean(),
+        added: z.boolean(),
+        addable: z.boolean(),
+        notAddableReason: z.string().optional(),
+      }),
+    ),
+  }),
+  errors: { 412: ["openrouter_key_required"], 502: ["openrouter_unavailable"] },
+})
+
+route({
+  method: "POST",
+  path: "/api/settings/ai/openrouter/models",
+  operationId: "addOpenRouterModel",
+  summary:
+    "Adds an OpenRouter model after a test call; answers its row as the models page lists it.",
+  requestBody: z.strictObject({ upstreamId: z.string().min(1).max(180) }),
+  status: 201,
+  response: adminModel,
+})
+
+route({
+  method: "POST",
+  path: "/api/settings/ai/servers",
+  operationId: "addAiServer",
+  summary:
+    "Adds the workspace's own model server (an OpenAI-compatible address, its key write-only). Takes an Idempotency-Key.",
+  requestBody: z.strictObject({
+    name: z.string().trim().min(1).max(80),
+    baseURL: z.string().trim().min(1).max(500),
+    apiKey: z.string().min(1).max(4000).optional(),
+  }),
+  status: 201,
+  response: z.object({
+    id: z.string(),
+    name: z.string(),
+    baseURL: z.string(),
+    addedAt: timestamp,
+    keySet: z.boolean(),
+  }),
+})
+
+route({
+  method: "DELETE",
+  path: "/api/settings/ai/servers/:id",
+  operationId: "removeAiServer",
+  summary: "Removes a model server and its models (refused while one runs Auto: 409 auto_model).",
+  pathParams: z.object({ id: z.string() }),
+  status: 204,
+  response: null,
+  errors: { 409: ["auto_model"] },
+})
+
+route({
   method: "GET",
   path: "/api/settings/ai/transcription",
   operationId: "getTranscriptionSettings",

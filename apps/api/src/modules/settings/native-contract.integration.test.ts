@@ -18,7 +18,16 @@ setDefaultTimeout(120_000)
 let admin: minimal.Session
 const MODEL = `native-contract-${crypto.randomUUID().slice(0, 8)}`
 
-async function ok(method: string, path: string, json?: unknown): Promise<any> {
+async function ask(method: string, path: string, json?: unknown) {
+  const res = await nativeRequest(app, `/api${path}`, {
+    method,
+    token: admin.bearer,
+    ...(json !== undefined ? { json } : {}),
+  })
+  return { status: res.status, body: await res.text() }
+}
+
+async function ok(method: string, path: string, json?: unknown, status = 200): Promise<any> {
   const res = await nativeRequest(app, `/api${path}`, {
     method,
     token: admin.bearer,
@@ -27,7 +36,7 @@ async function ok(method: string, path: string, json?: unknown): Promise<any> {
   const body = (await res.json()) as { data?: unknown; error?: unknown }
   expect({ route: `${method} ${path}`, status: res.status, error: body.error }).toEqual({
     route: `${method} ${path}`,
-    status: 200,
+    status,
     error: undefined,
   })
   return body.data
@@ -70,5 +79,35 @@ describe("AI settings and credit routes answer their native contract", () => {
     await ok("GET", "/credits/balance")
     await ok("GET", "/credits/transactions?limit=5")
     await ok("GET", "/credits/usage?period=daily&from=2026-11-01&to=2026-11-30")
+  })
+
+  it("keys, added models, own servers, OpenRouter's catalogue", async () => {
+    // No key stored: removing one is done, re-checking one is not found.
+    expect((await ask("DELETE", "/settings/ai/keys/openai")).status).toBe(204)
+    expect((await ask("POST", "/settings/ai/keys/openai/validate")).status).not.toBe(200)
+    // A model that is not in the list (its key carries a slash).
+    expect((await ask("DELETE", "/settings/ai/models/openrouter/acme/none")).status).toBe(404)
+    // The catalogue: OpenRouter's models, or (no key on this server) a call to add one.
+    expect([200, 412]).toContain(
+      (await ask("GET", "/settings/ai/openrouter/catalogue?q=claude&toolsOnly=true")).status,
+    )
+    expect(
+      (await ask("POST", "/settings/ai/openrouter/models", { upstreamId: "acme/none" })).status,
+    ).not.toBe(201)
+
+    process.env.LIAISON_ALLOW_PRIVATE_MODEL_SERVERS = "true"
+    try {
+      const server = await ok(
+        "POST",
+        "/settings/ai/servers",
+        { name: "Lab box", baseURL: "http://127.0.0.1:9/v1", apiKey: "sk-lab-secret" },
+        201,
+      )
+      expect(server?.keySet).toBe(true)
+      expect(JSON.stringify(server)).not.toContain("sk-lab-secret")
+      expect((await ask("DELETE", `/settings/ai/servers/${server.id}`)).status).toBe(204)
+    } finally {
+      delete process.env.LIAISON_ALLOW_PRIVATE_MODEL_SERVERS
+    }
   })
 })

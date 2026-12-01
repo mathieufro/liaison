@@ -285,8 +285,14 @@ interface UpdateProfileParams {
 }
 
 export async function updateProfile(
-  db: RlsClient,
-  params: { userId: string; orgId: string; updates: UpdateProfileParams },
+  db: RlsClient | PrivilegedDb,
+  params: {
+    userId: string
+    orgId: string
+    updates: UpdateProfileParams
+    /** Who wrote it, when not the person themselves (an administrator's correction). */
+    actorId?: string
+  },
 ) {
   const { userId, orgId, updates } = params
   const [updated] = await db
@@ -304,11 +310,39 @@ export async function updateProfile(
     action: "updated",
     entityId: userId,
     orgId,
-    actorId: userId,
+    actorId: params.actorId ?? userId,
     data: profile,
   })
 
   return profile
+}
+
+/**
+ * An administrator corrects a person's display name: the same row write and event as
+ * the person's own profile change (updateProfile), under the rule that guards their
+ * status (the actor's authority covers the target's). Not the product's own system
+ * account. False when the person is not in the org.
+ */
+export async function renameUserByAdmin(
+  db: PrivilegedDb,
+  params: {
+    targetId: string
+    actorId: string
+    orgId: string
+    actorScopes: readonly string[]
+    name: string
+  },
+): Promise<boolean> {
+  const { targetId, actorId, orgId, actorScopes, name } = params
+  const [target] = await db
+    .select({ id: users.id, userType: users.userType })
+    .from(users)
+    .where(and(eq(users.id, targetId), eq(users.orgId, orgId)))
+    .limit(1)
+  if (!target || target.userType === SYSTEM_USER_TYPE) return false
+  if (targetId !== actorId) await assertActorOutranksTarget(db, { targetId, orgId, actorScopes })
+  const updated = await updateProfile(db, { userId: targetId, orgId, updates: { name }, actorId })
+  return updated !== null
 }
 
 /** The actor may not act on this account: it carries more authority than theirs, or it is the last admin. */

@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
 // The admin routes the native apps call (people, invitations, roles, scope and
-// dimension grants, the catalogues; native-contract.ts), asked as a native app
+// dimension grants, the catalogues, org fields, renaming and merging people, export, system;
+// native-contract.ts), asked as a native app
 // asks them: under test every answer of a registered route is checked against
 // its declared contract (lib/native-contract.ts).
 import { afterAll, beforeAll, describe, expect, it, setDefaultTimeout } from "bun:test"
 import { app } from "~/app"
+import { withSystemDb } from "~/db/privileged"
+import { users } from "~/db/schema/kernel"
 import * as minimal from "~/seed/tiers/minimal"
 import { nativeRequest } from "~/tests/helpers/native-request"
 import { createTestOrg } from "~/tests/helpers/org"
@@ -115,5 +118,52 @@ describe("admin routes answer their native contract", () => {
     await ok("GET", "/org")
     await ok("GET", "/org/settings/media-analysis")
     await ok("GET", "/admin/version-check")
+  })
+
+  it("org fields, a person's name, linking an import placeholder, export, system", async () => {
+    // PATCH answers the organization as GET does (never the raw row).
+    const org = await ok("PATCH", "/org", { name: "Contract Org", timezone: "Europe/Paris" })
+    expect(org?.name).toBe("Contract Org")
+    expect(org).not.toHaveProperty("caps")
+    await ok("PATCH", "/org", { settings: { webContentProtection: "hardened" } })
+    await ok("PATCH", "/org", { updateChecksEnabled: false })
+
+    const renamed = await ok("PATCH", `/admin/users/${memberId}`, { name: "Ana Renamed" })
+    expect(renamed?.name).toBe("Ana Renamed")
+    const blank = await ask("PATCH", `/admin/users/${memberId}`, { name: "  " })
+    expect(blank.status).toBe(400)
+
+    const [placeholder] = await withSystemDb("native-contract-placeholder", (db) =>
+      db
+        .insert(users)
+        .values({
+          orgId: admin.orgId,
+          email: `slack-import+ana-${crypto.randomUUID().slice(0, 6)}@import.invalid`,
+          name: "Ana (Slack)",
+          status: "deactivated",
+        })
+        .returning({ id: users.id }),
+    )
+    const preview = await ok("POST", `/admin/users/${placeholder!.id}/merge`, {
+      targetUserId: memberId,
+      dryRun: true,
+    })
+    expect(preview?.dryRun).toBe(true)
+    const notPlaceholder = await ask("POST", `/admin/users/${memberId}/merge`, {
+      targetUserId: admin.userId,
+      dryRun: true,
+    })
+    expect(notPlaceholder.status).toBe(400)
+    const merged = await ok("POST", `/admin/users/${placeholder!.id}/merge`, {
+      targetUserId: memberId,
+    })
+    expect(merged?.dryRun).toBe(false)
+
+    const exportable = await ok("GET", "/export/apps")
+    expect(Array.isArray(exportable?.apps)).toBe(true)
+    const health = await ask("GET", "/admin/system-health")
+    expect(health.status).toBe(200)
+    expect((health.body as unknown as { status?: string })?.status).toBe("ok")
+    await ok("GET", "/admin/liaison-team")
   })
 })

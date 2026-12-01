@@ -32,6 +32,7 @@ import {
   setOrgAppAccessChecked,
 } from "~/modules/apps/org-app-admin"
 import type { OrgAppState } from "~/modules/apps/org-apps"
+import "~/modules/org/native-contract"
 
 export const orgAppRoutes = new Hono<AppEnv>()
 

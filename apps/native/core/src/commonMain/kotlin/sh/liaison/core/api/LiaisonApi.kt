@@ -44,12 +44,16 @@ import sh.liaison.core.auth.AuthStore
 import sh.liaison.core.auth.RefreshOutcome
 import sh.liaison.core.auth.Refresher
 import sh.liaison.core.contract.AbortImportUploadData
+import sh.liaison.core.contract.AddAiServerRequest
+import sh.liaison.core.contract.AddAiServerResponse
 import sh.liaison.core.contract.AddContactAddressRequest
 import sh.liaison.core.contract.AddContactGroupMembersData
 import sh.liaison.core.contract.AddContactGroupMembersRequest
 import sh.liaison.core.contract.AddMailboxWrapRequest
 import sh.liaison.core.contract.AddMessageReactionRequest
 import sh.liaison.core.contract.AddMessageReactionResponse
+import sh.liaison.core.contract.AddOpenRouterModelRequest
+import sh.liaison.core.contract.AddOpenRouterModelResponse
 import sh.liaison.core.contract.AddProjectStatusRequest
 import sh.liaison.core.contract.AddTaskChecklistItemsData
 import sh.liaison.core.contract.AddTaskChecklistItemsRequest
@@ -65,6 +69,8 @@ import sh.liaison.core.contract.ArchiveAgentData
 import sh.liaison.core.contract.ArmMailboxesResponse
 import sh.liaison.core.contract.AssignRoleData
 import sh.liaison.core.contract.AssignRoleRequest
+import sh.liaison.core.contract.AuthorizeConnectionRequest
+import sh.liaison.core.contract.AuthorizeConnectionResponse
 import sh.liaison.core.contract.AuthorizeSecretRequestRequest
 import sh.liaison.core.contract.AuthorizeSecretRequestResponse
 import sh.liaison.core.contract.CancelSecretRequestResponse
@@ -95,8 +101,14 @@ import sh.liaison.core.contract.CreateInviteRequest
 import sh.liaison.core.contract.CreateKnowledgeCollectionRequest
 import sh.liaison.core.contract.CreateKnowledgeDocumentData
 import sh.liaison.core.contract.CreateKnowledgeDocumentRequest
+import sh.liaison.core.contract.CreateKnowledgeSourceLinkRequest
+import sh.liaison.core.contract.CreateKnowledgeSourceLinkResponse
+import sh.liaison.core.contract.CreateKnowledgeSyncedSourceRequest
+import sh.liaison.core.contract.CreateKnowledgeSyncedSourceResponse
 import sh.liaison.core.contract.CreateKnowledgeTagRequest
 import sh.liaison.core.contract.CreateMailDraftRequest
+import sh.liaison.core.contract.CreateMcpManagerConnectionRequest
+import sh.liaison.core.contract.CreateMcpManagerConnectionResponse
 import sh.liaison.core.contract.CreateMemoryRequest
 import sh.liaison.core.contract.CreateNodeSessionRequest
 import sh.liaison.core.contract.CreateNodeSessionResponse
@@ -129,10 +141,13 @@ import sh.liaison.core.contract.DeleteAccountRequest
 import sh.liaison.core.contract.DeleteCompanyData
 import sh.liaison.core.contract.DeleteKnowledgeDocumentData
 import sh.liaison.core.contract.DeleteKnowledgeSyncedSourceData
+import sh.liaison.core.contract.DeleteMcpManagerConnectionResponse
 import sh.liaison.core.contract.DeletePushTokenRequest
 import sh.liaison.core.contract.DeleteRoleData
 import sh.liaison.core.contract.DeleteThreadMessageResponse
 import sh.liaison.core.contract.DeleteWorkspaceAndAccountData
+import sh.liaison.core.contract.DisableMcpManagerConnectionResponse
+import sh.liaison.core.contract.DisableOrgAppResponse
 import sh.liaison.core.contract.DiscardBugReportDraftResponse
 import sh.liaison.core.contract.DiscardUntouchedKnowledgeDocumentData
 import sh.liaison.core.contract.DisconnectConnectionAccountData
@@ -141,6 +156,10 @@ import sh.liaison.core.contract.EditApprovalPayloadData
 import sh.liaison.core.contract.EditApprovalPayloadRequest
 import sh.liaison.core.contract.EditThreadMessageRequest
 import sh.liaison.core.contract.EditThreadMessageResponse
+import sh.liaison.core.contract.EnableMcpManagerConnectionResponse
+import sh.liaison.core.contract.EnableOrgAppResponse
+import sh.liaison.core.contract.EnableRoutineTemplateRequest
+import sh.liaison.core.contract.EnableRoutineTemplateResponse
 import sh.liaison.core.contract.EndCallData
 import sh.liaison.core.contract.EndPortalAccessData
 import sh.liaison.core.contract.EndPortalAccessRequest
@@ -154,12 +173,15 @@ import sh.liaison.core.contract.ErrorEnvelopeErrorWorkspaceDeletionDeferred
 import sh.liaison.core.contract.ErrorEnvelopeErrorWorkspaceDeletionImmediate
 import sh.liaison.core.contract.FileBugReportRequest
 import sh.liaison.core.contract.FileBugReportResponse
+import sh.liaison.core.contract.ForgetAgentConversationRequest
+import sh.liaison.core.contract.ForgetAgentConversationResponse
 import sh.liaison.core.contract.ForkSkillRequest
 import sh.liaison.core.contract.GetAdminUserData
 import sh.liaison.core.contract.GetAgentActivityDataItem
 import sh.liaison.core.contract.GetAgentData
 import sh.liaison.core.contract.GetAgentDefinitionData
 import sh.liaison.core.contract.GetAgentKnowledgeDataItem
+import sh.liaison.core.contract.GetAgentMemoryFileResponse
 import sh.liaison.core.contract.GetAgentMemoryTreeData
 import sh.liaison.core.contract.GetAiModelsData
 import sh.liaison.core.contract.GetAppSettingsOrgData
@@ -188,6 +210,7 @@ import sh.liaison.core.contract.GetClientActionDocumentResponse
 import sh.liaison.core.contract.GetClientPolicyData
 import sh.liaison.core.contract.GetCompanyActivityData
 import sh.liaison.core.contract.GetCompanySharingData
+import sh.liaison.core.contract.GetConnectionOAuthClientResponse
 import sh.liaison.core.contract.GetContactSharingData
 import sh.liaison.core.contract.GetCreditBalanceData
 import sh.liaison.core.contract.GetCreditUsageData
@@ -201,6 +224,7 @@ import sh.liaison.core.contract.GetDashboardViewerStateData
 import sh.liaison.core.contract.GetDealBoardData
 import sh.liaison.core.contract.GetDimensionCatalogDataItem
 import sh.liaison.core.contract.GetDocumentTemplateData
+import sh.liaison.core.contract.GetFileDeliveryResponse
 import sh.liaison.core.contract.GetFileDownloadUrlData
 import sh.liaison.core.contract.GetFileMetadataData
 import sh.liaison.core.contract.GetHistorySettingsData
@@ -217,6 +241,7 @@ import sh.liaison.core.contract.GetKnowledgeSourceLinkData
 import sh.liaison.core.contract.GetKnowledgeSourcePolicyData
 import sh.liaison.core.contract.GetKnowledgeTreeDataItem
 import sh.liaison.core.contract.GetKnowledgeVersionData
+import sh.liaison.core.contract.GetLiaisonTeamSettingsResponse
 import sh.liaison.core.contract.GetMailAccountSyncStatusData
 import sh.liaison.core.contract.GetMailConversationData
 import sh.liaison.core.contract.GetMailboxEncryptionSettingsData
@@ -225,6 +250,9 @@ import sh.liaison.core.contract.GetMailboxMigrationStateData
 import sh.liaison.core.contract.GetMailboxTransparentProgressData
 import sh.liaison.core.contract.GetMailboxWrapBlobData
 import sh.liaison.core.contract.GetMcpConnectInfoData
+import sh.liaison.core.contract.GetMcpManagerConnectionAccessResponse
+import sh.liaison.core.contract.GetMcpManagerConnectionResponse
+import sh.liaison.core.contract.GetMcpManagerConnectionUsageResponse
 import sh.liaison.core.contract.GetMediaAnalysisSettingsData
 import sh.liaison.core.contract.GetMyCallRingData
 import sh.liaison.core.contract.GetMyClientActionLinkData
@@ -238,9 +266,11 @@ import sh.liaison.core.contract.GetPortalSignInData
 import sh.liaison.core.contract.GetProjectFieldsData
 import sh.liaison.core.contract.GetProjectTimePlanData
 import sh.liaison.core.contract.GetRoleData
+import sh.liaison.core.contract.GetRoutineRunTranscriptResponse
 import sh.liaison.core.contract.GetScopeCatalogDataItem
 import sh.liaison.core.contract.GetScopeRequestResponse
 import sh.liaison.core.contract.GetSecretRequestResponse
+import sh.liaison.core.contract.GetSystemHealthResponse
 import sh.liaison.core.contract.GetTaskChecklistData
 import sh.liaison.core.contract.GetTaskChecklistDataItemsItem
 import sh.liaison.core.contract.GetTaskData
@@ -274,6 +304,12 @@ import sh.liaison.core.contract.ListAdminUsersDataItemRolesItem
 import sh.liaison.core.contract.ListAdminUsersResponse
 import sh.liaison.core.contract.ListAgentsDataItem
 import sh.liaison.core.contract.ListAiKeysDataItem
+import sh.liaison.core.contract.ListAppAdminFeaturesResponse
+import sh.liaison.core.contract.ListAppCatalogConnectionsResponse
+import sh.liaison.core.contract.ListAppCatalogResponse
+import sh.liaison.core.contract.ListAppConnectionViewsResponse
+import sh.liaison.core.contract.ListAppDimensionValuesResponse
+import sh.liaison.core.contract.ListAppDimensionsResponse
 import sh.liaison.core.contract.ListAppSkillsDataItem
 import sh.liaison.core.contract.ListApprovalsDataItem
 import sh.liaison.core.contract.ListAttentionItemsData
@@ -300,6 +336,9 @@ import sh.liaison.core.contract.ListDashboardsDataItem
 import sh.liaison.core.contract.ListDocumentRecordTypesDataItem
 import sh.liaison.core.contract.ListDocumentTemplateRulesDataItem
 import sh.liaison.core.contract.ListDocumentTemplatesDataItem
+import sh.liaison.core.contract.ListEnabledAppFeaturesResponse
+import sh.liaison.core.contract.ListExportableAppsResponse
+import sh.liaison.core.contract.ListFilesResponse
 import sh.liaison.core.contract.ListImportKindsDataItem
 import sh.liaison.core.contract.ListImportTransformsDataItem
 import sh.liaison.core.contract.ListImportsDataItem
@@ -320,12 +359,18 @@ import sh.liaison.core.contract.ListMailConversationsResponse
 import sh.liaison.core.contract.ListMailDraftsDataItem
 import sh.liaison.core.contract.ListMailProvidersDataItem
 import sh.liaison.core.contract.ListMcpClientConnectionsDataItem
+import sh.liaison.core.contract.ListMcpManagerConnectionAuditResponse
+import sh.liaison.core.contract.ListMcpManagerConnectionToolsResponse
+import sh.liaison.core.contract.ListMcpManagerConnectionsResponse
+import sh.liaison.core.contract.ListMcpManagerToolPoliciesResponse
 import sh.liaison.core.contract.ListMembersResponse
 import sh.liaison.core.contract.ListMemoriesDataItem
 import sh.liaison.core.contract.ListMessageRepliesResponse
 import sh.liaison.core.contract.ListMyNodesResponse
 import sh.liaison.core.contract.ListNodeSessionEventsResponse
 import sh.liaison.core.contract.ListNodeSessionsResponse
+import sh.liaison.core.contract.ListOpenRouterCatalogueResponse
+import sh.liaison.core.contract.ListOrgAppsResponse
 import sh.liaison.core.contract.ListOrgExportsDataItem
 import sh.liaison.core.contract.ListPortalAccessLogDataItem
 import sh.liaison.core.contract.ListPortalLogReadersData
@@ -337,6 +382,7 @@ import sh.liaison.core.contract.ListProjectTasksDataItemsItem
 import sh.liaison.core.contract.ListProjectsData
 import sh.liaison.core.contract.ListRolesDataItem
 import sh.liaison.core.contract.ListRoutineEventsDataItem
+import sh.liaison.core.contract.ListRoutineRunsResponse
 import sh.liaison.core.contract.ListRoutineTemplatesDataItem
 import sh.liaison.core.contract.ListRoutinesDataItem
 import sh.liaison.core.contract.ListScopeRequestsResponse
@@ -361,8 +407,12 @@ import sh.liaison.core.contract.MarkThreadReadRequest
 import sh.liaison.core.contract.MarkThreadReadResponse
 import sh.liaison.core.contract.MergeContactsData
 import sh.liaison.core.contract.MergeContactsRequest
+import sh.liaison.core.contract.MergeImportedUserRequest
+import sh.liaison.core.contract.MergeImportedUserResponse
 import sh.liaison.core.contract.MigrateProjectStatusTasksData
 import sh.liaison.core.contract.MigrateProjectStatusTasksRequest
+import sh.liaison.core.contract.MoveFilesToParentRequest
+import sh.liaison.core.contract.MoveFilesToParentResponse
 import sh.liaison.core.contract.MoveKnowledgeDocumentRequest
 import sh.liaison.core.contract.MoveTaskRequest
 import sh.liaison.core.contract.OpenClientActionResponse
@@ -378,21 +428,32 @@ import sh.liaison.core.contract.PreviewDocumentTemplateRequest
 import sh.liaison.core.contract.PreviewImportData
 import sh.liaison.core.contract.PreviewImportRequest
 import sh.liaison.core.contract.PreviewPortalPersonData
+import sh.liaison.core.contract.ProbeMcpServerRequest
+import sh.liaison.core.contract.ProbeMcpServerResponse
 import sh.liaison.core.contract.ProofreadTextRequest
 import sh.liaison.core.contract.ProofreadTextResponse
 import sh.liaison.core.contract.ReactivateUserData
+import sh.liaison.core.contract.ReconcileConnectionResponse
 import sh.liaison.core.contract.RecordMailboxIntegrityAlarmClearedData
 import sh.liaison.core.contract.RecordMailboxIntegrityAlarmClearedRequest
+import sh.liaison.core.contract.RedeemConnectionHandoffRequest
+import sh.liaison.core.contract.RedeemConnectionHandoffResponse
+import sh.liaison.core.contract.RedeemMcpManagerOAuthHandoffRequest
+import sh.liaison.core.contract.RedeemMcpManagerOAuthHandoffResponse
 import sh.liaison.core.contract.RefreshSessionData
 import sh.liaison.core.contract.RefreshSessionRequest
 import sh.liaison.core.contract.RegisterPushTokenData
 import sh.liaison.core.contract.RegisterPushTokenRequest
+import sh.liaison.core.contract.RemoveAgentAvatarResponse
 import sh.liaison.core.contract.RemoveFromKnowledgeCollectionData
 import sh.liaison.core.contract.RemoveFromKnowledgeCollectionRequest
 import sh.liaison.core.contract.RemoveMessageReactionResponse
+import sh.liaison.core.contract.RemoveOrgAppResponse
 import sh.liaison.core.contract.RemovePortalPersonData
 import sh.liaison.core.contract.RemoveTaskChecklistItemData
 import sh.liaison.core.contract.RemoveThreadParticipantResponse
+import sh.liaison.core.contract.RenameAdminUserRequest
+import sh.liaison.core.contract.RenameAdminUserResponse
 import sh.liaison.core.contract.RenameContactGroupRequest
 import sh.liaison.core.contract.ReorderProjectStatusesRequest
 import sh.liaison.core.contract.RequestClientActionHelpRequest
@@ -410,6 +471,7 @@ import sh.liaison.core.contract.ResolveContactRequest
 import sh.liaison.core.contract.ResolveKnowledgePagesRequest
 import sh.liaison.core.contract.RestoreKnowledgeVersionRequest
 import sh.liaison.core.contract.RestorePortalAccessData
+import sh.liaison.core.contract.RevalidateAiKeyResponse
 import sh.liaison.core.contract.RevokeComputerData
 import sh.liaison.core.contract.RevokeMcpClientConnectionData
 import sh.liaison.core.contract.RevokeUserDimensionData
@@ -418,9 +480,15 @@ import sh.liaison.core.contract.RingCallMembersRequest
 import sh.liaison.core.contract.RouteAuth
 import sh.liaison.core.contract.RouteSpec
 import sh.liaison.core.contract.Routes
+import sh.liaison.core.contract.RunKnowledgeSyncedSourceNowResponse
+import sh.liaison.core.contract.RunRoutineNowRequest
+import sh.liaison.core.contract.RunRoutineNowResponse
+import sh.liaison.core.contract.SaveAiKeyRequest
+import sh.liaison.core.contract.SaveAiKeyResponse
 import sh.liaison.core.contract.SaveConnectionCredentialsData
 import sh.liaison.core.contract.SaveConnectionCredentialsRequest
 import sh.liaison.core.contract.SaveUnappliedKnowledgeVersionRequest
+import sh.liaison.core.contract.SearchAgentMemoryResponse
 import sh.liaison.core.contract.SearchAgentsData
 import sh.liaison.core.contract.SearchAllResponse
 import sh.liaison.core.contract.SearchDashboardTableLinksData
@@ -437,20 +505,33 @@ import sh.liaison.core.contract.SendMailDraftData
 import sh.liaison.core.contract.SendMailDraftRequest
 import sh.liaison.core.contract.SendNodeSessionCommandRequest
 import sh.liaison.core.contract.SendNodeSessionCommandResponse
+import sh.liaison.core.contract.SetAgentAvatarResponse
 import sh.liaison.core.contract.SetCompanySharingRequest
+import sh.liaison.core.contract.SetConnectionOAuthClientRequest
+import sh.liaison.core.contract.SetConnectionOAuthClientResponse
 import sh.liaison.core.contract.SetContactSharingRequest
 import sh.liaison.core.contract.SetDashboardSharingRequest
 import sh.liaison.core.contract.SetDashboardTableSharingRequest
 import sh.liaison.core.contract.SetDashboardViewerStateRequest
 import sh.liaison.core.contract.SetHistorySettingsRequest
 import sh.liaison.core.contract.SetKnowledgeDocumentSharingRequest
+import sh.liaison.core.contract.SetLiaisonTeamSettingsRequest
+import sh.liaison.core.contract.SetLiaisonTeamSettingsResponse
 import sh.liaison.core.contract.SetMailAccountVisibilityData
 import sh.liaison.core.contract.SetMailAccountVisibilityRequest
 import sh.liaison.core.contract.SetMailProviderEnabledRequest
 import sh.liaison.core.contract.SetMailboxEncryptionPolicyData
 import sh.liaison.core.contract.SetMailboxEncryptionPolicyRequest
 import sh.liaison.core.contract.SetMailboxEncryptionPreferenceRequest
+import sh.liaison.core.contract.SetMcpManagerConnectionAccessRequest
+import sh.liaison.core.contract.SetMcpManagerConnectionAccessResponse
+import sh.liaison.core.contract.SetMcpManagerToolPoliciesRequest
+import sh.liaison.core.contract.SetMcpManagerToolPoliciesResponse
+import sh.liaison.core.contract.SetMcpManagerToolPolicyRequest
+import sh.liaison.core.contract.SetMcpManagerToolPolicyResponse
 import sh.liaison.core.contract.SetMediaAnalysisSettingsRequest
+import sh.liaison.core.contract.SetOrgAppAccessRequest
+import sh.liaison.core.contract.SetOrgAppAccessResponse
 import sh.liaison.core.contract.SetPortalSettingsRequest
 import sh.liaison.core.contract.SetPortalShareData
 import sh.liaison.core.contract.SetPortalShareRequest
@@ -472,6 +553,8 @@ import sh.liaison.core.contract.StartImportRequest
 import sh.liaison.core.contract.StartKnowledgeFolderPageData
 import sh.liaison.core.contract.StartKnowledgeFolderPageRequest
 import sh.liaison.core.contract.StartMailboxTransparentRequest
+import sh.liaison.core.contract.StartMcpManagerOAuthRequest
+import sh.liaison.core.contract.StartMcpManagerOAuthResponse
 import sh.liaison.core.contract.StartOrgExportData
 import sh.liaison.core.contract.StopCallTranscriptionRequest
 import sh.liaison.core.contract.SubmitSecretRequestRequest
@@ -479,12 +562,15 @@ import sh.liaison.core.contract.SubmitSecretRequestResponse
 import sh.liaison.core.contract.SyncBadgeData
 import sh.liaison.core.contract.SyncBadgeRequest
 import sh.liaison.core.contract.SyncMailAccountData
+import sh.liaison.core.contract.TestMcpManagerConnectionResponse
 import sh.liaison.core.contract.ToggleAppSkillData
 import sh.liaison.core.contract.ToggleAppSkillRequest
 import sh.liaison.core.contract.TranscribeAudioResponse
 import sh.liaison.core.contract.UndoDashboardTableChangeData
 import sh.liaison.core.contract.UndoImportData
 import sh.liaison.core.contract.UnlinkCompanyContactsData
+import sh.liaison.core.contract.UpdateAgentMemoryFileRequest
+import sh.liaison.core.contract.UpdateAgentMemoryFileResponse
 import sh.liaison.core.contract.UpdateAgentRequest
 import sh.liaison.core.contract.UpdateAiModelsData
 import sh.liaison.core.contract.UpdateAiModelsRequest
@@ -502,7 +588,11 @@ import sh.liaison.core.contract.UpdateKnowledgeSyncedSourceRequest
 import sh.liaison.core.contract.UpdateMailConversationData
 import sh.liaison.core.contract.UpdateMailConversationRequest
 import sh.liaison.core.contract.UpdateMailDraftRequest
+import sh.liaison.core.contract.UpdateMcpManagerConnectionRequest
+import sh.liaison.core.contract.UpdateMcpManagerConnectionResponse
 import sh.liaison.core.contract.UpdateMemoryRequest
+import sh.liaison.core.contract.UpdateOrgRequest
+import sh.liaison.core.contract.UpdateOrgResponse
 import sh.liaison.core.contract.UpdateProjectRequest
 import sh.liaison.core.contract.UpdateProjectStatusRequest
 import sh.liaison.core.contract.UpdateRoutineRequest
@@ -3700,6 +3790,519 @@ class LiaisonApi(
         traceId: String = TraceId.next(),
     ): GetMediaAnalysisSettingsData =
         data(send(Routes.setMediaAnalysisSettings, body = encode(body), traceId = traceId))
+
+    // ---- P5 contract, part two: knowledge links and synced sources, files, agents,
+    // ---- admin, workspace apps, connections, app catalogue, MCP servers, AI settings
+
+    /** Takes an [idempotencyKey]: one per user intent, reused on retry. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun createKnowledgeSourceLink(
+        body: CreateKnowledgeSourceLinkRequest,
+        idempotencyKey: String? = null,
+        traceId: String = TraceId.next(),
+    ): CreateKnowledgeSourceLinkResponse =
+        decode(send(Routes.createKnowledgeSourceLink, body = encode(body), headers = idempotencyHeaders(idempotencyKey), traceId = traceId))
+
+    /** Takes an [idempotencyKey]: one per user intent, reused on retry. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun createKnowledgeSyncedSource(
+        body: CreateKnowledgeSyncedSourceRequest,
+        idempotencyKey: String? = null,
+        traceId: String = TraceId.next(),
+    ): CreateKnowledgeSyncedSourceResponse =
+        decode(send(Routes.createKnowledgeSyncedSource, body = encode(body), headers = idempotencyHeaders(idempotencyKey), traceId = traceId))
+
+    /** Takes an [idempotencyKey]: one per user intent, reused on retry. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun runKnowledgeSyncedSourceNow(
+        id: String,
+        idempotencyKey: String? = null,
+        traceId: String = TraceId.next(),
+    ): RunKnowledgeSyncedSourceNowResponse =
+        decode(send(Routes.runKnowledgeSyncedSourceNow, path = mapOf("id" to id), headers = idempotencyHeaders(idempotencyKey), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listFiles(
+        app: String? = null,
+        entityType: String? = null,
+        entityId: String? = null,
+        limit: String? = null,
+        offset: String? = null,
+        traceId: String = TraceId.next(),
+    ): ListFilesResponse =
+        decode(send(Routes.listFiles, query = query("app" to app, "entityType" to entityType, "entityId" to entityId, "limit" to limit, "offset" to offset), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getFileDelivery(
+        traceId: String = TraceId.next(),
+    ): GetFileDeliveryResponse =
+        decode(send(Routes.getFileDelivery, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun moveFilesToParent(
+        body: MoveFilesToParentRequest,
+        traceId: String = TraceId.next(),
+    ): MoveFilesToParentResponse =
+        decode(send(Routes.moveFilesToParent, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun enableRoutineTemplate(
+        app: String,
+        key: String,
+        body: EnableRoutineTemplateRequest,
+        traceId: String = TraceId.next(),
+    ): EnableRoutineTemplateResponse =
+        decode(send(Routes.enableRoutineTemplate, path = mapOf("app" to app, "key" to key), body = encode(body), traceId = traceId))
+
+    /** Takes an [idempotencyKey]: one per user intent, reused on retry. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun runRoutineNow(
+        id: String,
+        body: RunRoutineNowRequest,
+        idempotencyKey: String? = null,
+        traceId: String = TraceId.next(),
+    ): RunRoutineNowResponse =
+        decode(send(Routes.runRoutineNow, path = mapOf("id" to id), body = encode(body), headers = idempotencyHeaders(idempotencyKey), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listRoutineRuns(
+        id: String,
+        before: String? = null,
+        limit: String? = null,
+        traceId: String = TraceId.next(),
+    ): ListRoutineRunsResponse =
+        decode(send(Routes.listRoutineRuns, path = mapOf("id" to id), query = query("before" to before, "limit" to limit), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getRoutineRunTranscript(
+        id: String,
+        runId: String,
+        traceId: String = TraceId.next(),
+    ): GetRoutineRunTranscriptResponse =
+        decode(send(Routes.getRoutineRunTranscript, path = mapOf("id" to id, "runId" to runId), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun removeAgentAvatar(
+        agentId: String,
+        traceId: String = TraceId.next(),
+    ): RemoveAgentAvatarResponse =
+        decode(send(Routes.removeAgentAvatar, path = mapOf("agentId" to agentId), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun setAgentAvatar(
+        agentId: String,
+        bytes: ByteArray,
+        contentType: String,
+        traceId: String = TraceId.next(),
+    ): SetAgentAvatarResponse =
+        decode(send(Routes.setAgentAvatar, path = mapOf("agentId" to agentId), bytes = bytes to contentType, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getAgentMemoryFile(
+        agentId: String,
+        path: String? = null,
+        traceId: String = TraceId.next(),
+    ): GetAgentMemoryFileResponse =
+        decode(send(Routes.getAgentMemoryFile, path = mapOf("agentId" to agentId), query = query("path" to path), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun updateAgentMemoryFile(
+        agentId: String,
+        body: UpdateAgentMemoryFileRequest,
+        traceId: String = TraceId.next(),
+    ): UpdateAgentMemoryFileResponse =
+        decode(send(Routes.updateAgentMemoryFile, path = mapOf("agentId" to agentId), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun forgetAgentConversation(
+        agentId: String,
+        body: ForgetAgentConversationRequest,
+        traceId: String = TraceId.next(),
+    ): ForgetAgentConversationResponse =
+        decode(send(Routes.forgetAgentConversation, path = mapOf("agentId" to agentId), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun searchAgentMemory(
+        agentId: String,
+        q: String? = null,
+        limit: String? = null,
+        traceId: String = TraceId.next(),
+    ): SearchAgentMemoryResponse =
+        decode(send(Routes.searchAgentMemory, path = mapOf("agentId" to agentId), query = query("q" to q, "limit" to limit), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getLiaisonTeamSettings(
+        traceId: String = TraceId.next(),
+    ): GetLiaisonTeamSettingsResponse =
+        decode(send(Routes.getLiaisonTeamSettings, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun setLiaisonTeamSettings(
+        body: SetLiaisonTeamSettingsRequest,
+        traceId: String = TraceId.next(),
+    ): SetLiaisonTeamSettingsResponse =
+        decode(send(Routes.setLiaisonTeamSettings, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getSystemHealth(
+        traceId: String = TraceId.next(),
+    ): GetSystemHealthResponse =
+        decode(send(Routes.getSystemHealth, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun renameAdminUser(
+        id: String,
+        body: RenameAdminUserRequest,
+        traceId: String = TraceId.next(),
+    ): RenameAdminUserResponse =
+        decode(send(Routes.renameAdminUser, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun mergeImportedUser(
+        id: String,
+        body: MergeImportedUserRequest,
+        traceId: String = TraceId.next(),
+    ): MergeImportedUserResponse =
+        decode(send(Routes.mergeImportedUser, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listExportableApps(
+        traceId: String = TraceId.next(),
+    ): ListExportableAppsResponse =
+        decode(send(Routes.listExportableApps, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun updateOrg(
+        body: UpdateOrgRequest,
+        traceId: String = TraceId.next(),
+    ): UpdateOrgResponse =
+        decode(send(Routes.updateOrg, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listOrgApps(
+        traceId: String = TraceId.next(),
+    ): ListOrgAppsResponse =
+        decode(send(Routes.listOrgApps, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun setOrgAppAccess(
+        app: String,
+        body: SetOrgAppAccessRequest,
+        traceId: String = TraceId.next(),
+    ): SetOrgAppAccessResponse =
+        decode(send(Routes.setOrgAppAccess, path = mapOf("app" to app), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun disableOrgApp(
+        app: String,
+        traceId: String = TraceId.next(),
+    ): DisableOrgAppResponse =
+        decode(send(Routes.disableOrgApp, path = mapOf("app" to app), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun enableOrgApp(
+        app: String,
+        traceId: String = TraceId.next(),
+    ): EnableOrgAppResponse =
+        decode(send(Routes.enableOrgApp, path = mapOf("app" to app), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun removeOrgApp(
+        app: String,
+        traceId: String = TraceId.next(),
+    ): RemoveOrgAppResponse =
+        decode(send(Routes.removeOrgApp, path = mapOf("app" to app), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun redeemConnectionHandoff(
+        body: RedeemConnectionHandoffRequest,
+        traceId: String = TraceId.next(),
+    ): RedeemConnectionHandoffResponse =
+        decode(send(Routes.redeemConnectionHandoff, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun authorizeConnection(
+        appName: String,
+        connectionName: String,
+        body: AuthorizeConnectionRequest,
+        traceId: String = TraceId.next(),
+    ): AuthorizeConnectionResponse =
+        decode(send(Routes.authorizeConnection, path = mapOf("appName" to appName, "connectionName" to connectionName), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getConnectionOAuthClient(
+        appName: String,
+        connectionName: String,
+        traceId: String = TraceId.next(),
+    ): GetConnectionOAuthClientResponse =
+        decode(send(Routes.getConnectionOAuthClient, path = mapOf("appName" to appName, "connectionName" to connectionName), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun setConnectionOAuthClient(
+        appName: String,
+        connectionName: String,
+        body: SetConnectionOAuthClientRequest,
+        traceId: String = TraceId.next(),
+    ): SetConnectionOAuthClientResponse =
+        decode(send(Routes.setConnectionOAuthClient, path = mapOf("appName" to appName, "connectionName" to connectionName), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun reconcileConnection(
+        appName: String,
+        connectionName: String,
+        traceId: String = TraceId.next(),
+    ): ReconcileConnectionResponse =
+        decode(send(Routes.reconcileConnection, path = mapOf("appName" to appName, "connectionName" to connectionName), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listAppCatalog(
+        traceId: String = TraceId.next(),
+    ): ListAppCatalogResponse =
+        decode(send(Routes.listAppCatalog, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listAppCatalogConnections(
+        traceId: String = TraceId.next(),
+    ): ListAppCatalogConnectionsResponse =
+        decode(send(Routes.listAppCatalogConnections, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listAppDimensions(
+        traceId: String = TraceId.next(),
+    ): ListAppDimensionsResponse =
+        decode(send(Routes.listAppDimensions, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listAppDimensionValues(
+        dimensionKey: String,
+        traceId: String = TraceId.next(),
+    ): ListAppDimensionValuesResponse =
+        decode(send(Routes.listAppDimensionValues, path = mapOf("dimensionKey" to dimensionKey), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listEnabledAppFeatures(
+        traceId: String = TraceId.next(),
+    ): ListEnabledAppFeaturesResponse =
+        decode(send(Routes.listEnabledAppFeatures, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listAppConnectionViews(
+        appName: String,
+        traceId: String = TraceId.next(),
+    ): ListAppConnectionViewsResponse =
+        decode(send(Routes.listAppConnectionViews, path = mapOf("appName" to appName), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listAppAdminFeatures(
+        appName: String,
+        traceId: String = TraceId.next(),
+    ): ListAppAdminFeaturesResponse =
+        decode(send(Routes.listAppAdminFeatures, path = mapOf("appName" to appName), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listMcpManagerConnections(
+        traceId: String = TraceId.next(),
+    ): ListMcpManagerConnectionsResponse =
+        decode(send(Routes.listMcpManagerConnections, traceId = traceId))
+
+    /** Takes an [idempotencyKey]: one per user intent, reused on retry. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun createMcpManagerConnection(
+        body: CreateMcpManagerConnectionRequest,
+        idempotencyKey: String? = null,
+        traceId: String = TraceId.next(),
+    ): CreateMcpManagerConnectionResponse =
+        decode(send(Routes.createMcpManagerConnection, body = encode(body), headers = idempotencyHeaders(idempotencyKey), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun deleteMcpManagerConnection(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): DeleteMcpManagerConnectionResponse =
+        decode(send(Routes.deleteMcpManagerConnection, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getMcpManagerConnection(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): GetMcpManagerConnectionResponse =
+        decode(send(Routes.getMcpManagerConnection, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun updateMcpManagerConnection(
+        id: String,
+        body: UpdateMcpManagerConnectionRequest,
+        traceId: String = TraceId.next(),
+    ): UpdateMcpManagerConnectionResponse =
+        decode(send(Routes.updateMcpManagerConnection, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getMcpManagerConnectionAccess(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): GetMcpManagerConnectionAccessResponse =
+        decode(send(Routes.getMcpManagerConnectionAccess, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun setMcpManagerConnectionAccess(
+        id: String,
+        body: SetMcpManagerConnectionAccessRequest,
+        traceId: String = TraceId.next(),
+    ): SetMcpManagerConnectionAccessResponse =
+        decode(send(Routes.setMcpManagerConnectionAccess, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listMcpManagerConnectionAudit(
+        id: String,
+        from: String? = null,
+        to: String? = null,
+        decision: String? = null,
+        limit: String? = null,
+        traceId: String = TraceId.next(),
+    ): ListMcpManagerConnectionAuditResponse =
+        decode(send(Routes.listMcpManagerConnectionAudit, path = mapOf("id" to id), query = query("from" to from, "to" to to, "decision" to decision, "limit" to limit), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun disableMcpManagerConnection(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): DisableMcpManagerConnectionResponse =
+        decode(send(Routes.disableMcpManagerConnection, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun enableMcpManagerConnection(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): EnableMcpManagerConnectionResponse =
+        decode(send(Routes.enableMcpManagerConnection, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun startMcpManagerOAuth(
+        id: String,
+        body: StartMcpManagerOAuthRequest,
+        traceId: String = TraceId.next(),
+    ): StartMcpManagerOAuthResponse =
+        decode(send(Routes.startMcpManagerOAuth, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listMcpManagerToolPolicies(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): ListMcpManagerToolPoliciesResponse =
+        decode(send(Routes.listMcpManagerToolPolicies, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun setMcpManagerToolPolicy(
+        id: String,
+        body: SetMcpManagerToolPolicyRequest,
+        traceId: String = TraceId.next(),
+    ): SetMcpManagerToolPolicyResponse =
+        decode(send(Routes.setMcpManagerToolPolicy, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun setMcpManagerToolPolicies(
+        id: String,
+        body: SetMcpManagerToolPoliciesRequest,
+        traceId: String = TraceId.next(),
+    ): SetMcpManagerToolPoliciesResponse =
+        decode(send(Routes.setMcpManagerToolPolicies, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun testMcpManagerConnection(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): TestMcpManagerConnectionResponse =
+        decode(send(Routes.testMcpManagerConnection, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listMcpManagerConnectionTools(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): ListMcpManagerConnectionToolsResponse =
+        decode(send(Routes.listMcpManagerConnectionTools, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getMcpManagerConnectionUsage(
+        id: String,
+        window: String? = null,
+        traceId: String = TraceId.next(),
+    ): GetMcpManagerConnectionUsageResponse =
+        decode(send(Routes.getMcpManagerConnectionUsage, path = mapOf("id" to id), query = query("window" to window), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun redeemMcpManagerOAuthHandoff(
+        body: RedeemMcpManagerOAuthHandoffRequest,
+        traceId: String = TraceId.next(),
+    ): RedeemMcpManagerOAuthHandoffResponse =
+        decode(send(Routes.redeemMcpManagerOAuthHandoff, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun probeMcpServer(
+        body: ProbeMcpServerRequest,
+        traceId: String = TraceId.next(),
+    ): ProbeMcpServerResponse =
+        decode(send(Routes.probeMcpServer, body = encode(body), traceId = traceId))
+
+    /** Takes an [idempotencyKey]: one per user intent, reused on retry. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun saveAiKey(
+        body: SaveAiKeyRequest,
+        idempotencyKey: String? = null,
+        traceId: String = TraceId.next(),
+    ): SaveAiKeyResponse =
+        decode(send(Routes.saveAiKey, body = encode(body), headers = idempotencyHeaders(idempotencyKey), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun deleteAiKey(
+        provider: String,
+        traceId: String = TraceId.next(),
+    ): Unit =
+        send(Routes.deleteAiKey, path = mapOf("provider" to provider), traceId = traceId).let { }
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun revalidateAiKey(
+        provider: String,
+        traceId: String = TraceId.next(),
+    ): RevalidateAiKeyResponse =
+        decode(send(Routes.revalidateAiKey, path = mapOf("provider" to provider), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun removeAiModel(
+        key: String,
+        traceId: String = TraceId.next(),
+    ): Unit =
+        send(Routes.removeAiModel, path = mapOf("key" to key), traceId = traceId).let { }
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listOpenRouterCatalogue(
+        q: String? = null,
+        toolsOnly: String? = null,
+        traceId: String = TraceId.next(),
+    ): ListOpenRouterCatalogueResponse =
+        decode(send(Routes.listOpenRouterCatalogue, query = query("q" to q, "toolsOnly" to toolsOnly), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun addOpenRouterModel(
+        body: AddOpenRouterModelRequest,
+        traceId: String = TraceId.next(),
+    ): AddOpenRouterModelResponse =
+        decode(send(Routes.addOpenRouterModel, body = encode(body), traceId = traceId))
+
+    /** Takes an [idempotencyKey]: one per user intent, reused on retry. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun addAiServer(
+        body: AddAiServerRequest,
+        idempotencyKey: String? = null,
+        traceId: String = TraceId.next(),
+    ): AddAiServerResponse =
+        decode(send(Routes.addAiServer, body = encode(body), headers = idempotencyHeaders(idempotencyKey), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun removeAiServer(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): Unit =
+        send(Routes.removeAiServer, path = mapOf("id" to id), traceId = traceId).let { }
 
     /** One logical call: bearer (refresh on 401, once), 426, 429 (once), typed errors. */
     private suspend fun send(

@@ -17,6 +17,7 @@ import { knowledgeActorFromContext } from "~/apps/knowledge/service"
 import { linkRemoteDocument } from "~/apps/knowledge/source-links"
 import { createSyncedSource } from "~/apps/knowledge/synced-sources"
 import { withRlsContext } from "~/db/rls"
+import { isJobWorkerRegistered, registerJobWorker } from "~/infra/jobs/jobs"
 import * as minimal from "~/seed/tiers/minimal"
 import { nativeRequest } from "~/tests/helpers/native-request"
 import { createTestOrg } from "~/tests/helpers/org"
@@ -75,6 +76,9 @@ function stubRegistry(): KnowledgeSourceRegistry {
 
 beforeAll(async () => {
   await acquireTestLock()
+  // Run now enqueues; this process hosts no worker, so the job only needs a handler.
+  if (!isJobWorkerRegistered("knowledge", "sync-source"))
+    registerJobWorker("knowledge", "sync-source", async () => {})
   admin = await minimal.adminSession((await createTestOrg()).id)
 })
 afterAll(releaseTestLock)
@@ -225,6 +229,26 @@ describe("knowledge routes answer their native contract", () => {
     )
     await ok("GET", "/synced-sources")
     await ok("PATCH", `/synced-sources/${synced.id}`, { displayName: "Team drive" })
+    const now = await ok("POST", `/synced-sources/${synced.id}/run-now`)
+    expect(now?.enqueued).toBe(true)
     await ok("DELETE", `/synced-sources/${synced.id}`)
+    expect((await ask("POST", `/synced-sources/${randomUUID()}/run-now`)).status).toBe(404)
+
+    // Linking a remote document, and syncing a folder, of an app this workspace has
+    // not connected: the declared refusals.
+    const link2 = await ask("POST", "/source-links", {
+      source: "google-drive",
+      externalId: "y",
+      title: "Remote brief",
+    })
+    expect([422, 503]).toContain(link2.status)
+    const folder = await ask("POST", "/synced-sources", {
+      appName: "google-drive",
+      folderRef: `ref-${randomUUID()}`,
+      displayName: "Drive",
+      scope: "organization",
+      syncIntervalSeconds: 3600,
+    })
+    expect([422, 503]).toContain(folder.status)
   })
 })

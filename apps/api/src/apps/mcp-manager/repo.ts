@@ -11,6 +11,7 @@ import {
 } from "~/db/schema/app_mcp_manager"
 import { userRoles } from "~/db/schema/kernel"
 import { connectionDefaultDecision } from "./default-policy"
+import { CONNECTION_WIDE_TOOL_NAME } from "./native-contract"
 import type {
   ConnectionRow,
   HealthRow,
@@ -21,16 +22,6 @@ import type {
   PolicyActor,
   SubscriptionRow,
 } from "./types"
-
-/**
- * Sentinel toolName used to store connection-wide role overrides on
- * `mcp_tool_policy`. Editing this row from the Policy tab's "Role overrides"
- * subsection grants a role auto/gate/deny treatment across every tool exposed
- * by the connection (review I15). The same column carries per-tool role
- * overrides under the tool's real name, and `getPolicyForCall` consults the
- * per-tool row first, falling back to the connection-wide row.
- */
-export const CONNECTION_WIDE_TOOL_NAME = "*"
 
 // In-memory annotation cache keyed by `${connectionId}\n${toolName}` ->
 // annotations, filled by every dial's `tools/list` and by the boot projection.

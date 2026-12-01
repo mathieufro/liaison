@@ -96,12 +96,196 @@ object ListAddonManifestsResponseDataItemPageUnavailableSerializer : EnumFallbac
 )
 
 @Serializable
+data class ListAppAdminFeaturesDataItem(
+    val adminScope: String,
+    val canChange: Boolean,
+    val descriptionKey: String? = null,
+    val enabled: Boolean,
+    val feature: String,
+    val labelKey: String,
+)
+
+typealias ListAppAdminFeaturesResponse = Envelope<List<ListAppAdminFeaturesDataItem>>
+
+@Serializable
+data class ListAppCatalogConnectionsDataValueItem(
+    val accounts: ListAppCatalogConnectionsDataValueItemAccounts,
+    val adminScope: String,
+    val credentialFields: List<ListAppCatalogConnectionsDataValueItemCredentialFieldsItem>? = null,
+    val description: String? = null,
+    val identifierVar: String? = null,
+    val multiInstance: Boolean? = null,
+    val name: String,
+    val optional: Boolean,
+    val purpose: String? = null,
+    val setupGuide: ListAppCatalogConnectionsDataValueItemSetupGuide? = null,
+    val templateVars: List<String>? = null,
+    val type: ListAppCatalogConnectionsDataValueItemType,
+)
+
+@Serializable
+data class ListAppCatalogConnectionsDataValueItemAccounts(
+    val active: Long,
+    val error: Long,
+)
+
+@Serializable
+data class ListAppCatalogConnectionsDataValueItemCredentialFieldsItem(
+    val label: String,
+    val name: String,
+    val readable: Boolean? = null,
+    val refusePattern: ListAppCatalogConnectionsDataValueItemCredentialFieldsItemRefusePattern? = null,
+    val required: Boolean? = null,
+    val type: String,
+)
+
+@Serializable
+data class ListAppCatalogConnectionsDataValueItemCredentialFieldsItemRefusePattern(
+    val code: String,
+    val message: String,
+    val messageKey: String? = null,
+    val pattern: String,
+)
+
+@Serializable
+data class ListAppCatalogConnectionsDataValueItemSetupGuide(
+    val docsUrl: String? = null,
+    val steps: List<String>? = null,
+    val summary: String? = null,
+)
+
+@Serializable(with = ListAppCatalogConnectionsDataValueItemTypeSerializer::class)
+enum class ListAppCatalogConnectionsDataValueItemType(val wire: String) {
+    @SerialName("oauth2") OAUTH2("oauth2"),
+    @SerialName("credentials") CREDENTIALS("credentials"),
+    UNKNOWN(""),
+}
+
+object ListAppCatalogConnectionsDataValueItemTypeSerializer : EnumFallbackSerializer<ListAppCatalogConnectionsDataValueItemType>(
+    "sh.liaison.core.contract.ListAppCatalogConnectionsDataValueItemType",
+    ListAppCatalogConnectionsDataValueItemType.entries.toTypedArray(),
+    { it.wire },
+    ListAppCatalogConnectionsDataValueItemType.UNKNOWN,
+)
+
+typealias ListAppCatalogConnectionsResponse = Envelope<Map<String, List<ListAppCatalogConnectionsDataValueItem>>>
+
+@Serializable
+data class ListAppCatalogDataItem(
+    val author: String? = null,
+    val core: Boolean,
+    val displayName: String? = null,
+    val grantedCapabilities: List<String>? = null,
+    val grantedCrossAppCalls: List<String>? = null,
+    val grantedScopes: List<String>? = null,
+    val hasUiBundle: Boolean? = null,
+    val installedAt: String? = null,
+    val name: String,
+    val noRollback: Boolean? = null,
+    val orgStatus: String,
+    val previousVersion: String? = null,
+    val source: ListAppCatalogDataItemSource,
+    val status: ListAppCatalogDataItemStatus,
+    val statusMessage: String? = null,
+    val uiFullAccessApproved: Boolean? = null,
+    val uiFullAccessApprovedAt: String? = null,
+    val uiTrust: ListAppCatalogDataItemUiTrust? = null,
+    val updateUrl: String? = null,
+    val upgradedAt: String? = null,
+    val version: String,
+)
+
+@Serializable(with = ListAppCatalogDataItemSourceSerializer::class)
+enum class ListAppCatalogDataItemSource(val wire: String) {
+    @SerialName("in-tree") IN_TREE("in-tree"),
+    @SerialName("installed") INSTALLED("installed"),
+    UNKNOWN(""),
+}
+
+object ListAppCatalogDataItemSourceSerializer : EnumFallbackSerializer<ListAppCatalogDataItemSource>(
+    "sh.liaison.core.contract.ListAppCatalogDataItemSource",
+    ListAppCatalogDataItemSource.entries.toTypedArray(),
+    { it.wire },
+    ListAppCatalogDataItemSource.UNKNOWN,
+)
+
+@Serializable(with = ListAppCatalogDataItemStatusSerializer::class)
+enum class ListAppCatalogDataItemStatus(val wire: String) {
+    @SerialName("active") ACTIVE("active"),
+    @SerialName("shadowed-by-bundled") SHADOWED_BY_BUNDLED("shadowed-by-bundled"),
+    @SerialName("error") ERROR("error"),
+    UNKNOWN(""),
+}
+
+object ListAppCatalogDataItemStatusSerializer : EnumFallbackSerializer<ListAppCatalogDataItemStatus>(
+    "sh.liaison.core.contract.ListAppCatalogDataItemStatus",
+    ListAppCatalogDataItemStatus.entries.toTypedArray(),
+    { it.wire },
+    ListAppCatalogDataItemStatus.UNKNOWN,
+)
+
+@Serializable(with = ListAppCatalogDataItemUiTrustSerializer::class)
+enum class ListAppCatalogDataItemUiTrust(val wire: String) {
+    @SerialName("first-party") FIRST_PARTY("first-party"),
+    @SerialName("publisher-signed") PUBLISHER_SIGNED("publisher-signed"),
+    @SerialName("admin-approved") ADMIN_APPROVED("admin-approved"),
+    UNKNOWN(""),
+}
+
+object ListAppCatalogDataItemUiTrustSerializer : EnumFallbackSerializer<ListAppCatalogDataItemUiTrust>(
+    "sh.liaison.core.contract.ListAppCatalogDataItemUiTrust",
+    ListAppCatalogDataItemUiTrust.entries.toTypedArray(),
+    { it.wire },
+    ListAppCatalogDataItemUiTrust.UNKNOWN,
+)
+
+typealias ListAppCatalogResponse = Envelope<List<ListAppCatalogDataItem>>
+
+typealias ListAppConnectionViewsResponse = Envelope<List<ListAppCatalogConnectionsDataValueItem>>
+
+@Serializable
+data class ListAppDimensionsDataItem(
+    val app: String,
+    val key: String,
+    val label: String,
+    val localKey: String,
+    val order: List<String>? = null,
+    val type: String,
+    val valueSource: ListAppDimensionsDataItemValueSource? = null,
+    val values: List<String>? = null,
+)
+
+@Serializable
+data class ListAppDimensionsDataItemValueSource(
+    val kind: String,
+)
+
+typealias ListAppDimensionsResponse = Envelope<List<ListAppDimensionsDataItem>>
+
+@Serializable
+data class ListAppDimensionValuesDataItem(
+    val label: String,
+    val sublabel: String? = null,
+    val value: String,
+)
+
+typealias ListAppDimensionValuesResponse = Envelope<List<ListAppDimensionValuesDataItem>>
+
+@Serializable
 data class ListAppStoreCatalogData(
     val apps: List<Map<String, JsonElement>>,
     val notice: String? = null,
 )
 
 typealias ListAppStoreCatalogResponse = Envelope<ListAppStoreCatalogData>
+
+@Serializable
+data class ListEnabledAppFeaturesDataItem(
+    val app: String,
+    val feature: String,
+)
+
+typealias ListEnabledAppFeaturesResponse = Envelope<List<ListEnabledAppFeaturesDataItem>>
 
 typealias PreviewAppStoreUpgradeResponse = Envelope<Map<String, JsonElement>>
 

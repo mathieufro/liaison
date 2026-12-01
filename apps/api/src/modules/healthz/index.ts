@@ -11,6 +11,7 @@ import { env } from "~/lib/env"
 import { monitorLogger } from "~/lib/logger"
 import { redis } from "~/lib/redis"
 import { probeSandbox, type SandboxProbe } from "~/modules/apps/workers/sandbox-release"
+import "~/modules/healthz/native-contract"
 
 export const BASELINE_TAG = "v0.1.0"
 // Probe budget per dependency. The SAME 200ms that was raised to 2s for /diag in

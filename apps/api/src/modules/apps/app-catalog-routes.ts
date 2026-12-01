@@ -38,6 +38,7 @@ import {
   listDimensionValuesHandler,
   listEnabledFeaturesHandler,
 } from "~/modules/apps/routes"
+import "~/apps/mcp-manager/native-contract"
 
 /** `/api/app-catalog/*`: the catalogue reads of `/api/apps`, same handlers and scopes. */
 export const appCatalogRoutes = new Hono<AppEnv>()

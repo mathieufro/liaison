@@ -125,7 +125,7 @@ describe("mcp-manager audit + usage routes", () => {
     const body = (await res.json()) as any
     expect(body.data).toHaveLength(2)
     expect(body.data[0].changes.tool_name).toBe("linear:write") // newer first
-    expect(body.truncated).toBe(false)
+    expect(body.meta.truncated).toBe(false)
   })
 
   it("GET /:id/audit?decision=deny filters by decision", async () => {

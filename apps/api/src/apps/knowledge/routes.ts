@@ -35,7 +35,7 @@ import {
 } from "~/apps/knowledge/federated-search"
 import { requestForceOnOpenSync } from "~/apps/knowledge/force-on-open"
 import { searchLocalKnowledge } from "~/apps/knowledge/local-search"
-import { syncedSourcePatchSchema } from "~/apps/knowledge/native-contract"
+import { syncedSourceCreateSchema, syncedSourcePatchSchema } from "~/apps/knowledge/native-contract"
 import { autosaveOptions, mountPageRoutes } from "~/apps/knowledge/page-routes"
 import { knowledgeRel } from "~/apps/knowledge/schema-refs"
 import { SNIPPET_SOURCE_CHARS, snippetOf } from "~/apps/knowledge/search-snippet"
@@ -888,32 +888,7 @@ knowledgeRoutes.get("/home", async (c) => {
 // its own file-id charset in the adapter (defense-in-depth), and GitLab parses the
 // triple then URL-encodes each segment via `encodeURIComponent`. The added chars
 // ('.', '/', ':') do not open a query-injection hole for either consumer.
-const FOLDER_REF_RE = /^[A-Za-z0-9_:./-]{8,512}$/
-const syncedSourceCreateSchema = z
-  .object({
-    appName: z.string().min(1).max(64),
-    folderRef: z
-      .string()
-      .regex(FOLDER_REF_RE, "folderRef must be 8–512 chars [A-Za-z0-9_:./-]")
-      .optional(),
-    /** An app-declared knowledge source kind (app-sources.ts) instead of a folder. */
-    sourceKind: z
-      .string()
-      .regex(/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/)
-      .max(64)
-      .optional(),
-    sourceConfig: z.record(z.string(), z.unknown()).optional(),
-    displayName: z.string().min(1).max(200),
-    syncIntervalSeconds: z.number().int().min(60),
-    scope: z.enum(["personal", "organization"]),
-    defaultSensitivity: z
-      .enum(["public", "internal", "confidential", "restricted"])
-      .nullable()
-      .optional(),
-  })
-  .refine((v) => Boolean(v.sourceKind) !== Boolean(v.folderRef), {
-    message: "give either folderRef (a folder source) or sourceKind (an app source)",
-  })
+// (syncedSourceCreateSchema lives in native-contract.ts, the contract's own definition.)
 
 knowledgeRoutes.get("/synced-sources", async (c) => {
   try {

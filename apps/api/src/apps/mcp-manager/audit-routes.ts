@@ -85,7 +85,7 @@ export const mcpManagerAuditRoutes = new Hono<AppEnv>()
     )
     const truncated = rows.length > limit
     const out = truncated ? rows.slice(0, limit) : rows
-    return c.json({ data: out, truncated })
+    return c.json({ data: out, meta: { truncated } })
   })
   .get("/connections/:id/usage", requireScope("mcp_manager:usage:read"), async (c) => {
     const connectionId = c.req.param("id")

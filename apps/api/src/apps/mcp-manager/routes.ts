@@ -10,13 +10,11 @@
 // `orgId` is ALWAYS derived from the actor's session — body fields named
 // `orgId` are stripped before insert.
 
-import { zValidator } from "@hono/zod-validator"
 import { and, eq, inArray, max, sql } from "drizzle-orm"
 import type { Context } from "hono"
 import { Hono } from "hono"
 import { createMiddleware } from "hono/factory"
 import { HTTPException } from "hono/http-exception"
-import { z } from "zod"
 import type { AppEnv } from "~/app"
 import { advisoryXactLock } from "~/db/advisory-lock"
 import { withSystemDb } from "~/db/privileged"
@@ -31,6 +29,7 @@ import { auditLog } from "~/db/schema/kernel/audit-log"
 import { clientRequestKeyMiddleware } from "~/lib/client-request-key"
 import { UnsafeOutboundUrlError, validateOutboundUrlNoDns } from "~/lib/outbound-fetch"
 import { describeDbError } from "~/lib/transient-db-error"
+import { zValidator } from "~/lib/validate"
 import { requireScope } from "~/middleware/require-scope"
 import { toolRegistry } from "~/modules/apps/app-registries"
 import { getHealthGate } from "~/modules/mcp-client/health-gate"
@@ -60,7 +59,13 @@ import { mcpAllowsPrivateTargets } from "~/modules/mcp-client/transports/safe-fe
 import { PermissionDeniedError } from "~/modules/permissions/errors"
 import { hasScope } from "~/modules/permissions/permissions"
 import { defaultDecisionsFor, effectiveToolDecision, isAnnotatedReadOnly } from "./default-policy"
-import { CONNECTION_WIDE_TOOL_NAME } from "./repo"
+import {
+  connectionAccessSchema,
+  connectionCreateSchema,
+  connectionPatchSchema,
+  toolPolicyBulkSchema,
+  toolPolicyUpsertSchema,
+} from "./native-contract"
 import { getConnectionAccess, McpAccessError, setConnectionAccess } from "./service/access"
 import {
   canWriteConnection,
@@ -72,91 +77,6 @@ import {
 import type { McpToolAnnotations } from "./types"
 
 // ───────────────────────────── Validation schemas ─────────────────────────────
-
-const connectionCreateSchema = z.object({
-  // Spec §3.6: slug is the user-facing connection handle; matches the DB
-  // CHECK constraint exactly so a 400 surfaces here (not a 500 from PG).
-  slug: z
-    .string()
-    .min(1)
-    .max(32)
-    .regex(/^[a-z0-9-]+$/, "slug must be lowercase alphanumeric + hyphens, 1-32 chars"),
-  displayName: z.string().min(1).max(200),
-  // Remote servers only: Liaison never runs an MCP server as a local command.
-  transport: z.enum(["http", "sse"]),
-  ownershipScope: z.enum(["org", "personal"]).default("org"),
-  httpUrl: z.string().url().optional(),
-  authFlavor: z.enum(["none", "bearer", "oauth_dcr", "oauth_static"]).default("none"),
-  bearerToken: z.string().optional(),
-  oauthClientId: z.string().optional(),
-  oauthClientSecret: z.string().optional(),
-  // S28: name → value, sent on every request (bearer / no-auth connections).
-  // Values are stored encrypted and never returned.
-  customHeaders: z.record(z.string(), z.string()).optional(),
-  // `oauth_static` issuers have no discovery — admin supplies endpoints upfront.
-  // Persisted into `oauth_metadata.authorizationEndpoint`/`.tokenEndpoint` so
-  // `/oauth/start` can construct the auth URL without a discovery hop
-  // (review I13).
-  oauthAuthorizationEndpoint: z.string().url().optional(),
-  oauthTokenEndpoint: z.string().url().optional(),
-  oauthScopes: z.array(z.string()).max(100).optional(),
-  agentVisibility: z.enum(["discoverable", "hidden"]).default("discoverable"),
-  exposeViaGateway: z.boolean().default(true),
-  connectionDefaultPolicy: z.enum(["auto", "gate_writes", "gate_all"]).default("gate_writes"),
-  rateCapPerMinute: z.number().int().positive().nullable().optional(),
-})
-
-const connectionPatchSchema = z
-  .object({
-    displayName: z.string().min(1).max(200).optional(),
-    httpUrl: z.string().url().optional(),
-    bearerToken: z.string().optional(),
-    oauthClientId: z.string().optional(),
-    oauthClientSecret: z.string().optional(),
-    // A value sets the header, null removes it; headers left out are kept.
-    customHeaders: z.record(z.string(), z.string().nullable()).optional(),
-    agentVisibility: z.enum(["discoverable", "hidden"]).optional(),
-    exposeViaGateway: z.boolean().optional(),
-    connectionDefaultPolicy: z.enum(["auto", "gate_writes", "gate_all"]).optional(),
-    // Accept `null` to explicitly UNSET the cap (return to unlimited). Positive-int
-    // validation still applies to any non-null value.
-    rateCapPerMinute: z.number().int().positive().nullable().optional(),
-    // The add flow's tools review was completed: stamps `toolsReviewedAt`.
-    toolsReviewed: z.literal(true).optional(),
-  })
-  .strict()
-
-/** Several per-tool decisions at once (the tools review's bulk choices). */
-const toolPolicyBulkSchema = z
-  .object({
-    decisions: z
-      .array(
-        z.object({
-          toolName: z
-            .string()
-            .min(1)
-            .refine((n) => n !== CONNECTION_WIDE_TOOL_NAME),
-          overrideDecision: z.enum(["auto", "gate", "deny"]).nullable(),
-        }),
-      )
-      .min(1)
-      .max(500),
-  })
-  .strict()
-
-const toolPolicyUpsertSchema = z.object({
-  toolName: z.string().min(1),
-  overrideDecision: z.enum(["auto", "gate", "deny"]).nullable().optional(),
-  roleOverrides: z
-    .array(
-      z.object({
-        roleId: z.string().uuid(),
-        decision: z.enum(["auto", "gate", "deny"]),
-      }),
-    )
-    .max(1000)
-    .optional(),
-})
 
 // ───────────────────────────── Helpers ─────────────────────────────
 
@@ -392,14 +312,6 @@ function stripSecretsForResponse<T extends { secretsEncrypted?: string | null }>
 
 /** Who may set an org server's access: the MCP manager admin (org admins hold `*`). */
 const CONNECTION_ADMIN_SCOPE = "mcp_manager:connection:admin"
-
-const connectionAccessSchema = z
-  .object({
-    mode: z.enum(["everyone", "restricted"]),
-    roleIds: z.array(z.string().uuid()).max(500).optional(),
-    userIds: z.array(z.string().uuid()).max(5000).optional(),
-  })
-  .strict()
 
 function accessHttpError(err: unknown): unknown {
   if (err instanceof McpAccessError) {

@@ -208,7 +208,7 @@
     {
       "id": "addon-settings-custom:invoicing:EinvoicingRegistration",
       "kind": "addon-settings-custom",
-      "source": "bundled-apps/invoicing/app.manifest.json:8871",
+      "source": "bundled-apps/invoicing/app.manifest.json:8872",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -220,7 +220,7 @@
     {
       "id": "addon-settings-custom:invoicing:InvoicingIssuerProfiles",
       "kind": "addon-settings-custom",
-      "source": "bundled-apps/invoicing/app.manifest.json:8635",
+      "source": "bundled-apps/invoicing/app.manifest.json:8636",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -232,7 +232,7 @@
     {
       "id": "addon-settings-custom:invoicing:InvoicingIssuerStreams",
       "kind": "addon-settings-custom",
-      "source": "bundled-apps/invoicing/app.manifest.json:8640",
+      "source": "bundled-apps/invoicing/app.manifest.json:8641",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -244,7 +244,7 @@
     {
       "id": "addon-settings-custom:invoicing:InvoicingWebsiteAccess",
       "kind": "addon-settings-custom",
-      "source": "bundled-apps/invoicing/app.manifest.json:8645",
+      "source": "bundled-apps/invoicing/app.manifest.json:8646",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -460,7 +460,7 @@
     {
       "id": "addon-settings:invoicing:einvoicing",
       "kind": "addon-settings-section",
-      "source": "bundled-apps/invoicing/app.manifest.json:8807",
+      "source": "bundled-apps/invoicing/app.manifest.json:8808",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -472,7 +472,7 @@
     {
       "id": "addon-settings:invoicing:hs-codes",
       "kind": "addon-settings-section",
-      "source": "bundled-apps/invoicing/app.manifest.json:8774",
+      "source": "bundled-apps/invoicing/app.manifest.json:8775",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -484,7 +484,7 @@
     {
       "id": "addon-settings:invoicing:issuers",
       "kind": "addon-settings-section",
-      "source": "bundled-apps/invoicing/app.manifest.json:8626",
+      "source": "bundled-apps/invoicing/app.manifest.json:8627",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -496,7 +496,7 @@
     {
       "id": "addon-settings:invoicing:shop-mappings",
       "kind": "addon-settings-section",
-      "source": "bundled-apps/invoicing/app.manifest.json:8652",
+      "source": "bundled-apps/invoicing/app.manifest.json:8653",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -508,7 +508,7 @@
     {
       "id": "addon-settings:invoicing:tax-regimes",
       "kind": "addon-settings-section",
-      "source": "bundled-apps/invoicing/app.manifest.json:8681",
+      "source": "bundled-apps/invoicing/app.manifest.json:8682",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -736,7 +736,7 @@
     {
       "id": "addon-slot:invoicing:approval:detail:panel:MonthEndRunPanel",
       "kind": "addon-slot",
-      "source": "bundled-apps/invoicing/app.manifest.json:8606",
+      "source": "bundled-apps/invoicing/app.manifest.json:8607",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -748,7 +748,7 @@
     {
       "id": "addon-slot:invoicing:company_detail:invoicing-money",
       "kind": "addon-slot",
-      "source": "bundled-apps/invoicing/app.manifest.json:8578",
+      "source": "bundled-apps/invoicing/app.manifest.json:8579",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -760,7 +760,7 @@
     {
       "id": "addon-slot:invoicing:contact_detail:invoicing-documents",
       "kind": "addon-slot",
-      "source": "bundled-apps/invoicing/app.manifest.json:8590",
+      "source": "bundled-apps/invoicing/app.manifest.json:8591",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -1012,7 +1012,7 @@
     {
       "id": "addon-tab:invoicing:billing_plan",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:8959",
+      "source": "bundled-apps/invoicing/app.manifest.json:8960",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -1024,7 +1024,7 @@
     {
       "id": "addon-tab:invoicing:dashboard",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:8901",
+      "source": "bundled-apps/invoicing/app.manifest.json:8902",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -1036,7 +1036,7 @@
     {
       "id": "addon-tab:invoicing:deferred",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:8940",
+      "source": "bundled-apps/invoicing/app.manifest.json:8941",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -1048,7 +1048,7 @@
     {
       "id": "addon-tab:invoicing:detail",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:8929",
+      "source": "bundled-apps/invoicing/app.manifest.json:8930",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -1060,7 +1060,7 @@
     {
       "id": "addon-tab:invoicing:documents",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:8910",
+      "source": "bundled-apps/invoicing/app.manifest.json:8911",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -1072,7 +1072,7 @@
     {
       "id": "addon-tab:invoicing:editor",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:8919",
+      "source": "bundled-apps/invoicing/app.manifest.json:8920",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -1084,7 +1084,7 @@
     {
       "id": "addon-tab:invoicing:home",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:8892",
+      "source": "bundled-apps/invoicing/app.manifest.json:8893",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -1096,7 +1096,7 @@
     {
       "id": "addon-tab:invoicing:identity",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:8949",
+      "source": "bundled-apps/invoicing/app.manifest.json:8950",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -1108,7 +1108,7 @@
     {
       "id": "addon-tab:invoicing:pending",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:8970",
+      "source": "bundled-apps/invoicing/app.manifest.json:8971",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -1120,7 +1120,7 @@
     {
       "id": "addon-tab:invoicing:readiness",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:8998",
+      "source": "bundled-apps/invoicing/app.manifest.json:8999",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -1132,7 +1132,7 @@
     {
       "id": "addon-tab:invoicing:received",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:8979",
+      "source": "bundled-apps/invoicing/app.manifest.json:8980",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -1144,7 +1144,7 @@
     {
       "id": "addon-tab:invoicing:received_detail",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:8988",
+      "source": "bundled-apps/invoicing/app.manifest.json:8989",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -1156,7 +1156,7 @@
     {
       "id": "addon-tab:invoicing:recurring",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:9007",
+      "source": "bundled-apps/invoicing/app.manifest.json:9008",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -1168,7 +1168,7 @@
     {
       "id": "addon-tab:invoicing:recurring_run",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:9028",
+      "source": "bundled-apps/invoicing/app.manifest.json:9029",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -1180,7 +1180,7 @@
     {
       "id": "addon-tab:invoicing:schedule",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:9017",
+      "source": "bundled-apps/invoicing/app.manifest.json:9018",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -1478,6 +1478,18 @@
       }
     },
     {
+      "id": "api:DELETE /api/agents/:agentId/avatar",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2686",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "api:DELETE /api/bug-reports/drafts/:draftId",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:441",
@@ -1689,6 +1701,18 @@
       }
     },
     {
+      "id": "api:DELETE /api/mcp-manager/connections/:id",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2851",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "api:DELETE /api/mcp/connections/:id",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:2591",
@@ -1770,6 +1794,42 @@
       "note": "core: LiaisonApi.deletePushToken (T1.4), PushRegistrar replaced-token delete (T1.7); UI pending"
     },
     {
+      "id": "api:DELETE /api/settings/ai/keys/:provider",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2936",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:DELETE /api/settings/ai/models/:key{.+}",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2941",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:DELETE /api/settings/ai/servers/:id",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2961",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "api:DELETE /api/threads/:threadId/messages/:messageId",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:311",
@@ -1846,6 +1906,18 @@
       }
     },
     {
+      "id": "api:GET /api/admin/liaison-team",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2731",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "api:GET /api/admin/roles",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:2131",
@@ -1885,6 +1957,18 @@
       "id": "api:GET /api/admin/scope-catalog",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:2121",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/admin/system-health",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2741",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1981,6 +2065,30 @@
       "id": "api:GET /api/agent/routines",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:2371",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/agent/routines/:id/runs",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2691",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/agent/routines/:id/runs/:runId/messages",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2696",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2128,6 +2236,30 @@
       }
     },
     {
+      "id": "api:GET /api/agents/:agentId/memory/file",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2661",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/agents/:agentId/memory/search",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2671",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "api:GET /api/agents/:agentId/memory/tree",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:2326",
@@ -2164,6 +2296,42 @@
       }
     },
     {
+      "id": "api:GET /api/app-catalog",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2796",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/app-catalog/:appName/connections",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2821",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/app-catalog/:appName/features",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2826",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "api:GET /api/app-catalog/:name/outbound",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:1696",
@@ -2190,6 +2358,54 @@
           "reason": "The App store (install, upgrade, rollback, outbound hosts, interface approval) is Android only; the iOS app never calls these routes.",
           "decision": "D2"
         }
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/app-catalog/connections",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2801",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/app-catalog/dimensions",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2811",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/app-catalog/dimensions/:dimensionKey/values",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2816",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/app-catalog/features",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2806",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
       },
       "android": {
         "status": "planned"
@@ -2504,6 +2720,18 @@
       "id": "api:GET /api/connections/:appName/:connectionName/accounts",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:2571",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/connections/:appName/:connectionName/oauth-client",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2786",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3137,6 +3365,30 @@
       }
     },
     {
+      "id": "api:GET /api/export/apps",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2726",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/files",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2646",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "api:GET /api/files/:id/download-url",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:156",
@@ -3177,6 +3429,18 @@
         "status": "planned"
       },
       "note": "core: LiaisonApi.getFileMetadata (T1.4); UI pending"
+    },
+    {
+      "id": "api:GET /api/files/delivery",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2651",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
     },
     {
       "id": "api:GET /api/home/brief",
@@ -3675,6 +3939,90 @@
       }
     },
     {
+      "id": "api:GET /api/mcp-manager/connections",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2831",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/mcp-manager/connections/:id",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2841",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/mcp-manager/connections/:id/access",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2876",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/mcp-manager/connections/:id/audit",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2901",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/mcp-manager/connections/:id/policy",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2886",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/mcp-manager/connections/:id/tools",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2856",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/mcp-manager/connections/:id/usage",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2906",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "api:GET /api/mcp/connect-info",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:2566",
@@ -3808,6 +4156,18 @@
       "id": "api:GET /api/org",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:2206",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/org/apps",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2746",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -4125,6 +4485,18 @@
       }
     },
     {
+      "id": "api:GET /api/settings/ai/openrouter/catalogue",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2946",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "api:GET /api/settings/ai/transcription",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:2236",
@@ -4283,6 +4655,18 @@
       "note": "core: LiaisonApi.getOwnProfile (T1.4); UI pending"
     },
     {
+      "id": "api:PATCH /api/admin/users/:id",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2711",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "api:PATCH /api/agent/memories/:type/:name",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:2416",
@@ -4298,6 +4682,18 @@
       "id": "api:PATCH /api/agents/:agentId",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:2316",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:PATCH /api/agents/:agentId/memory/file",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2666",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -4515,6 +4911,30 @@
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:971",
       "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:PATCH /api/mcp-manager/connections/:id",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2846",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:PATCH /api/org",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2721",
+      "phase": "P5",
       "ios": {
         "status": "planned"
       },
@@ -4767,6 +5187,18 @@
       }
     },
     {
+      "id": "api:POST /api/admin/users/:id/merge",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2716",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "api:POST /api/admin/users/:id/reactivate",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:2101",
@@ -4839,6 +5271,30 @@
       }
     },
     {
+      "id": "api:POST /api/agent/routines/:id/run-now",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2701",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/agent/routines/templates/:app/:key/enable",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2706",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "api:POST /api/agent/skills",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:2336",
@@ -4878,6 +5334,30 @@
       "id": "api:POST /api/agents/:agentId/archive",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:2321",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/agents/:agentId/avatar",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2681",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/agents/:agentId/memory/forget",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2676",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -6763,9 +7243,45 @@
       }
     },
     {
+      "id": "api:POST /api/connections/:appName/:connectionName/authorize",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2771",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "api:POST /api/connections/:appName/:connectionName/credentials",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:2576",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/connections/:appName/:connectionName/reconcile",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2781",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/connections/oauth-handoff",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2776",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -7196,6 +7712,18 @@
       "note": "core: LiaisonApi.confirmFileUpload (T1.4); UI pending"
     },
     {
+      "id": "api:POST /api/files/move-to-parent",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2656",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "api:POST /api/files/upload-sessions",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:146",
@@ -7506,9 +8034,45 @@
       }
     },
     {
+      "id": "api:POST /api/knowledge/source-links",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2631",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "api:POST /api/knowledge/source-links/:id/archive",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:1771",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/knowledge/synced-sources",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2636",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/knowledge/synced-sources/:id/run-now",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2641",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -7698,6 +8262,90 @@
       }
     },
     {
+      "id": "api:POST /api/mcp-manager/connections",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2836",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/mcp-manager/connections/:id/disable",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2866",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/mcp-manager/connections/:id/enable",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2871",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/mcp-manager/connections/:id/oauth/start",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2911",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/mcp-manager/connections/:id/test",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2861",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/mcp-manager/oauth/handoff",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2921",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/mcp-manager/probe",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2916",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "api:POST /api/me/node-sessions",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:406",
@@ -7746,6 +8394,42 @@
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:181",
       "phase": "P2",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/org/apps/:app/disable",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2756",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/org/apps/:app/enable",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2751",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/org/apps/:app/remove",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2761",
+      "phase": "P5",
       "ios": {
         "status": "planned"
       },
@@ -8142,6 +8826,54 @@
       }
     },
     {
+      "id": "api:POST /api/settings/ai/keys",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2926",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/settings/ai/keys/:provider/validate",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2931",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/settings/ai/openrouter/models",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2951",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/settings/ai/servers",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2956",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "api:POST /api/threads",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:296",
@@ -8268,6 +9000,18 @@
       }
     },
     {
+      "id": "api:PUT /api/admin/liaison-team",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2736",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "api:PUT /api/admin/users/:id/hidden-apps",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:2111",
@@ -8295,6 +9039,18 @@
       "id": "api:PUT /api/agent/skills/:id",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:2341",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:PUT /api/connections/:appName/:connectionName/oauth-client",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2791",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -8406,6 +9162,54 @@
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:1121",
       "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:PUT /api/mcp-manager/connections/:id/access",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2881",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:PUT /api/mcp-manager/connections/:id/policy",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2891",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:PUT /api/mcp-manager/connections/:id/policy/bulk",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2896",
+      "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:PUT /api/org/apps/:app/access",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2766",
+      "phase": "P5",
       "ios": {
         "status": "planned"
       },
