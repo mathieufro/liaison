@@ -55,7 +55,7 @@ export const ApiProvider: ParentComponent = (props) => {
             onClick: () => {
               apiRef
                 .post("/scope-requests", {
-                  scopes: [missingScope],
+                  scopes: missingScopesOf(details, missingScope),
                   reason: "Requested from a denied action",
                 })
                 .then(() =>
@@ -77,6 +77,13 @@ export const ApiProvider: ParentComponent = (props) => {
   apiRef = api
 
   return <ApiContext.Provider value={api}>{props.children}</ApiContext.Provider>
+}
+
+/** Every scope a refusal names (missing-access.ts `details.missingScopes`), else the one. */
+function missingScopesOf(details: Record<string, unknown> | undefined, first: string): string[] {
+  const all = details?.missingScopes
+  const named = Array.isArray(all) ? all.filter((s): s is string => typeof s === "string") : []
+  return named.length > 0 ? named : [first]
 }
 
 export function useApi(): ApiClient {

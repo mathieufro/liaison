@@ -88,3 +88,6 @@ A restricted dashboard stays invisible to everyone else, admins included -> apps
 A record closed to the organization is read only by the people named on it -> apps/api/src/modules/permissions/rls-generator.ts (sharedRowsSql) ; bundled-apps/agreements/app.manifest.json (sharedRows)
 Only the owner and their personal agent read a person's own mailbox -> apps/api/src/modules/permissions/rls-generator.ts:568 ; apps/api/src/db/rls.ts:362
 A shared agent's mail scope request is refused, nothing filed -> apps/api/src/modules/scope-requests/service.ts:157 ; apps/api/src/modules/agent/tools/scope-request-tools.ts:114
+Request access asks for every scope the refusal names -> apps/web/src/modules/shell/ApiContext.tsx (missingScopesOf)
+A refusal not about a scope shows the server's own reason -> apps/web/src/lib/api-client.ts (forbiddenMessage)
+Every refusal for a missing scope names the scopes and the request route -> apps/api/src/modules/permissions/missing-access.ts (withAccessRoute) ; apps/api/src/modules/apps/execute-tool.ts (executeTool) ; apps/api/src/middleware/error-handler.ts

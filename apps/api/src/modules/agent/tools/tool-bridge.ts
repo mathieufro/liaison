@@ -50,6 +50,7 @@ import { executeTool } from "~/modules/apps/execute-tool"
 import { isAppOffForOrg, isAppUnavailableFor, isFeatureOffForTool } from "~/modules/apps/org-apps"
 import { getHealthGate } from "~/modules/mcp-client/health-gate"
 import { slugIndex } from "~/modules/mcp-client/slug-index"
+import { withAccessRoute } from "~/modules/permissions/missing-access"
 import { hasScope } from "~/modules/permissions/permissions"
 
 const log = rootLogger.child({ module: "tool-bridge" })
@@ -626,22 +627,28 @@ async function executeWrapper(
     })
   } catch (err) {
     if (wasRefusedBeforeRun(err, toolName)) onRefusedBeforeRun?.()
-    // Tool scope denials surface as a thrown plain Error with status:403 +
-    // code:"forbidden" + message:"missing scope: <scope>" (executeTool wraps the
-    // `{ error: { code:"forbidden", message:"missing scope: ..." } }` core result).
-    // Turn that into an actionable, request-aware message so the agent doesn't
-    // just see "Tool execution failed" and silently give up.
-    const scopeMatch = err instanceof Error ? /missing scope: (.+)/.exec(err.message) : null
-    if (scopeMatch) {
-      const scope = scopeMatch[1].trim()
-      // A scope denial is a caller/agent error (the agent is told to use
-      // request_scope), not a server fault — warn, don't page the watchdog.
+    // A refusal for missing access leaves executeTool already naming the scopes and the way to
+    // ask for them (permissions/missing-access.ts); a handler's own thrown refusal is shaped the
+    // same here. A caller/agent matter, not a server fault: warn, don't page the watchdog.
+    const refusal =
+      err instanceof Error
+        ? withAccessRoute({
+            message: err.message,
+            status: (err as { status?: unknown }).status === 403 ? 403 : undefined,
+            code:
+              typeof (err as { code?: unknown }).code === "string"
+                ? ((err as { code?: string }).code as string)
+                : undefined,
+            details: (err as { details?: Record<string, unknown> }).details,
+          })
+        : null
+    if (refusal?.details?.requestable === true) {
       log.warn(
-        { err, toolName, status: 403, code: "forbidden", scope },
+        { err, toolName, status: 403, code: "forbidden", scopes: refusal.details.missingScopes },
         "Agent tool denied — missing scope",
       )
       return {
-        error: `${repeatedFailurePrefix(toolName, args, stepKey)}Denied: this action needs the "${scope}" scope, which this agent does not have. Use the kernel__request_scope tool to ask an admin to grant it.`,
+        error: `${repeatedFailurePrefix(toolName, args, stepKey)}Denied: ${refusal.message}`,
       }
     }
     // Expected caller-context errors (e.g. spawn_agent's `invalid_context` when

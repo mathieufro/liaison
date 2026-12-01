@@ -591,7 +591,15 @@ describe("executeTool", () => {
         origin: "mcp",
       })
       expect("error" in partial ? partial.error.code : undefined).toBe("forbidden")
-      expect("error" in partial ? partial.error.message : "").toBe("missing scope: a:c:write")
+      expect("error" in partial ? partial.error.message : "").toStartWith(
+        "missing scope: a:c:write",
+      )
+      // Names the route to ask for it, with details the agent and the web read (missing-access.ts).
+      expect("error" in partial ? partial.error.message : "").toContain("kernel__request_scope")
+      expect("error" in partial ? partial.error.details : undefined).toMatchObject({
+        missingScopes: ["a:c:write"],
+        requestable: true,
+      })
       expect(handlerCalls).toBe(0)
 
       const granted = await executeToolCore({

@@ -310,6 +310,11 @@ import {
   eligibleApprovers,
   eligibleApproversWithDimension,
 } from "~/modules/permissions/eligible-approvers"
+import {
+  type MissingAccessDetails,
+  missingAccessError,
+  withAccessRoute,
+} from "~/modules/permissions/missing-access"
 import { hasScope, loadEffectivePermissions } from "~/modules/permissions/permissions"
 import { filterResponse, returnsDimensionDefs } from "~/modules/permissions/response-filter"
 import {
@@ -910,7 +915,7 @@ export function personRefusalError(
   message: string
   retryable: boolean
   status: number
-  details?: { missingScope: string; requestable: boolean }
+  details?: MissingAccessDetails
 } {
   if (refusal === "policy_unavailable") {
     // Fail closed: whether the org demands a second approver is unknown, so
@@ -923,16 +928,18 @@ export function personRefusalError(
     }
   }
   if (refusal === "missing_scope") {
-    const named = missingScopes.length > 0 ? missingScopes.join(", ") : "a permission"
-    return {
-      code: "forbidden",
-      message: `You cannot run ${toolName}: it needs the ${named} permission, which you do not hold.`,
-      retryable: false,
-      status: 403,
-      ...(missingScopes[0]
-        ? { details: { missingScope: missingScopes[0], requestable: true } }
-        : {}),
+    if (missingScopes.length === 0) {
+      return {
+        code: "forbidden",
+        message: `You cannot run ${toolName}: it declares no permission anyone can hold.`,
+        retryable: false,
+        status: 403,
+      }
     }
+    return missingAccessError({
+      scopes: missingScopes,
+      lead: `You cannot run ${toolName}: it needs the ${missingScopes.join(", ")} permission, which you do not hold.`,
+    })
   }
   return {
     code: "forbidden",
@@ -3101,6 +3108,7 @@ export async function createHandlerApprovalRequest(args: {
       throw Object.assign(new Error(`forbidden: ${refusal.message}`), {
         code: refusal.code,
         status: refusal.status,
+        ...(refusal.details ? { details: refusal.details } : {}),
       })
     }
     const personScopes = args.personScopes
@@ -5224,13 +5232,15 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
           `then run it again.`
         : ""
     noteMissingScopes(scopeCheck.missing)
+    // A declared-no-scope tool is a defect of the tool, not access anyone can ask for.
     return {
       error: markRefusedBeforeRun(
-        {
-          code: "forbidden",
-          message: `missing scope: ${missing}${routineHint}`,
-          retryable: false,
-        },
+        scopeCheck.missing.length > 0
+          ? missingAccessError({
+              scopes: scopeCheck.missing,
+              lead: `missing scope: ${missing}${routineHint}`,
+            })
+          : { code: "forbidden", message: `missing scope: ${missing}`, retryable: false },
         opts.toolName,
       ),
     }
@@ -7436,6 +7446,9 @@ export async function executeTool<TData = unknown>(
     ...(agentId !== undefined ? { actingAgentId: agentId } : {}),
   })
   if ("error" in envelope) {
+    // Every refusal for missing access names it and the way to ask for it (missing-access.ts):
+    // the one exit every agent, MCP and REST call leaves through.
+    envelope.error = withAccessRoute(envelope.error)
     // Not connected is a read's answer, not a failure: see isNotConnectedToolErrorCode. A write
     // or a gated act (a send) that found its connection gone did nothing, so it stays a refusal.
     if (isNotConnectedToolErrorCode(envelope.error.code) && !actsOnSomething(params)) {

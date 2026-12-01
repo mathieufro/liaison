@@ -97,4 +97,50 @@ describe("permission-denied actionable toast", () => {
     await waitFor(() => expect(screen.getByTestId("toast-error")).toBeInTheDocument())
     expect(screen.queryByRole("button", { name: /request access/i })).toBeNull()
   })
+
+  it("a 403 naming no scope says the server's own words, never an unnamed refusal", async () => {
+    const said =
+      "Only the person, or someone with a capacity lead role, can set their days per week."
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => jsonResp({ error: { code: "not_allowed", message: said } }, 403)),
+    )
+
+    renderTrigger()
+
+    await screen.findByText(said)
+    expect(screen.queryByRole("button", { name: /request access/i })).toBeNull()
+  })
+
+  it("Request access asks for every scope the refusal names", async () => {
+    const bodies: unknown[] = []
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input.toString()
+      if (url.includes("/scope-requests") && init?.method === "POST") {
+        bodies.push(JSON.parse(String(init.body)))
+        return jsonResp({ data: { id: "req-2", status: "pending" } }, 201)
+      }
+      return jsonResp(
+        {
+          error: {
+            code: "forbidden",
+            message: "This action needs a:b:read and a:c:write.",
+            details: {
+              missingScope: "a:b:read",
+              missingScopes: ["a:b:read", "a:c:write"],
+              requestable: true,
+            },
+          },
+        },
+        403,
+      )
+    })
+    vi.stubGlobal("fetch", fetchMock)
+
+    renderTrigger()
+
+    fireEvent.click(await screen.findByRole("button", { name: /request access/i }))
+    await waitFor(() => expect(bodies).toHaveLength(1))
+    expect(bodies[0]).toMatchObject({ scopes: ["a:b:read", "a:c:write"] })
+  })
 })

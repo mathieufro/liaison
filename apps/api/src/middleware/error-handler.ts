@@ -7,6 +7,7 @@ import { env } from "~/lib/env"
 import { trackError } from "~/lib/error-tracker"
 import { rootLogger } from "~/lib/logger"
 import { pgErrorFacts } from "~/lib/transient-db-error"
+import { withAccessRoute } from "~/modules/permissions/missing-access"
 
 const STATUS_CODES: Record<number, string> = {
   400: "BAD_REQUEST",
@@ -87,12 +88,35 @@ export function errorHandler(err: Error, c: Context) {
       "errorFields" in err && typeof err.errorFields === "object" && err.errorFields !== null
         ? (err.errorFields as Record<string, unknown>)
         : {}
-    return c.json({ error: { ...(code && { code }), ...fields, message: err.message } }, err.status)
+    // A 403 naming the scopes it lacks says how to ask for them (missing-access.ts).
+    const routed =
+      err.status === 403 ? withAccessRoute({ message: err.message, status: 403 }) : null
+    return c.json(
+      {
+        error: {
+          ...(code && { code }),
+          ...fields,
+          message: routed?.message ?? err.message,
+          ...(routed?.details ? { details: routed.details } : {}),
+        },
+      },
+      err.status,
+    )
   }
 
   const typedErr = err as Error & { status?: number; code?: string; details?: unknown }
   if (typeof typedErr.status === "number" && typeof typedErr.code === "string") {
     rootLogger.warn({ err, path: c.req.path, method: c.req.method }, err.message)
+    // A 403 naming the scopes it lacks says how to ask for them, and carries them for the web's
+    // Request access action (missing-access.ts).
+    const routed = withAccessRoute({
+      message: err.message,
+      status: typedErr.status,
+      code: typedErr.code,
+      ...(typedErr.details && typeof typedErr.details === "object"
+        ? { details: typedErr.details as Record<string, unknown> }
+        : {}),
+    })
     // A provider refusing ITS credentials (Gmail, a model API: 401) is not this
     // session expiring: passed through, the web client read it as one and
     // signed the person out. Our own auth answers through HTTPException above.
@@ -100,9 +124,9 @@ export function errorHandler(err: Error, c: Context) {
     return c.json(
       {
         error: {
-          message: redactSecretShapes(err.message),
+          message: redactSecretShapes(routed.message),
           code: typedErr.code,
-          ...(typedErr.details !== undefined ? { details: typedErr.details } : {}),
+          ...(routed.details !== undefined ? { details: routed.details } : {}),
         },
       },
       status as any,

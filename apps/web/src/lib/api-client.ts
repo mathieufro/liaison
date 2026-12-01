@@ -370,10 +370,17 @@ async function parseSuccessResponse<T>(response: Response): Promise<T> {
 const APP_RESTRICTED_CODE = "app_restricted"
 
 /** What a 403 says: "You no longer have access" when an admin restricted the app. */
-function forbiddenMessage(code: string | undefined): string {
-  return code === APP_RESTRICTED_CODE
-    ? tNow("kernel.appManagement.noLongerAccess")
-    : tNow("kernel.apiErrors.forbidden")
+/** Server words that say nothing about what was refused: the generic line stands for them. */
+const BARE_FORBIDDEN = new Set(["", "request failed", "forbidden", "permission denied"])
+
+/** What a 403 toast says: the server's own words when they name what was refused (which
+ *  access is missing, whose record it is), never an unnamed "no permission". */
+function forbiddenMessage(code: string | undefined, serverMessage: string): string {
+  if (code === APP_RESTRICTED_CODE) return tNow("kernel.appManagement.noLongerAccess")
+  const said = serverMessage.trim()
+  return BARE_FORBIDDEN.has(said.toLowerCase().replace(/[.!]+$/, ""))
+    ? tNow("kernel.apiErrors.forbidden")
+    : said
 }
 
 function errorDetails(error: {
@@ -742,7 +749,7 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
         } else if (response.status === 403) {
           // Pass `details` so the UI can name the missing scope and offer a
           // "Request access" action (see ApiContext); falls back to generic copy.
-          config.onError?.(403, forbiddenMessage(code), details)
+          config.onError?.(403, forbiddenMessage(code, message), details)
         }
       }
       throw error
@@ -800,7 +807,13 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
         if (response.status >= 500) {
           config.onError?.(response.status, serverFaultMessage(error.ref))
         } else if (response.status === 403) {
-          config.onError?.(403, forbiddenMessage(code))
+          config.onError?.(
+            403,
+            forbiddenMessage(code, message),
+            rawError && typeof rawError === "object"
+              ? errorDetails(rawError as { details?: unknown })
+              : undefined,
+          )
         }
       }
       throw error
@@ -858,7 +871,7 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
           // (lib/server-pause.ts), not a fault toast.
           config.onError?.(response.status, serverFaultMessage(error.ref))
         } else if (response.status === 403) {
-          config.onError?.(403, forbiddenMessage(code), details)
+          config.onError?.(403, forbiddenMessage(code, message), details)
         }
       }
       throw error

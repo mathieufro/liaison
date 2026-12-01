@@ -8,7 +8,7 @@ type ErrorBody = {
   error: {
     code?: string
     message?: string
-    details?: { missingScope?: string; requestable?: boolean }
+    details?: Record<string, unknown>
   }
 }
 
@@ -82,7 +82,9 @@ describe("requireScope middleware", () => {
     expect(body.error.code).toBe("PERMISSION_DENIED")
     expect(body.error.details).toEqual({
       missingScope: "kernel:contacts:write",
+      missingScopes: ["kernel:contacts:write"],
       requestable: true,
+      requestWith: "kernel__request_scope",
     })
     expect(body.error.message).toMatch(/kernel:contacts:write/)
   })
