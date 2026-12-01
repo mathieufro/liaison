@@ -1,0 +1,5 @@
+{
+  "privileged": {
+    "seed/factories/mail/volume.ts": "A mailbox of real size for tests whose reads grow with it (tens of thousands of messages and delivery reports, set-wise), written privileged as the mail sync handlers write them (app_mail has no host-callable write service), bound to the org and mailbox the test names; then the table owner's ANALYZE so the planner sees production-like statistics."
+  }
+}

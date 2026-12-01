@@ -111,6 +111,8 @@ export const REVIEWED_OUTSIDE_ROUTES: Record<string, string> = {
     "app knowledge source sync store: called through AppSourceStore by runAppSourceSync for the synced_sources row the knowledge sync job loaded (runSyncWorker), so source.orgId is that row's own org; every write is also bound to source.id AND org_id",
   "apps/api/src/apps/knowledge/app-sources.ts#failAppSourceSync":
     "app knowledge source sync store: called through AppSourceStore by runAppSourceSync for the synced_sources row the knowledge sync job loaded (runSyncWorker), so source.orgId is that row's own org; every write is also bound to source.id AND org_id",
+  "apps/api/src/seed/factories/mail/volume.ts#insertMailVolume":
+    "test-only seed factory (no product caller): ctx.orgId is the org a test seeded itself, and every row it writes is pinned to that org_id and the test's own mailbox account",
   "apps/api/src/seed/factories/support/inboxes.ts#ensureTicketMailboxInbox":
     "the /api/_test/seed route's factories (test-support/seed/factories.ts, mounted only in test builds; no product caller): the org a browser test names in its request, the one its lane seeded",
   "apps/api/src/seed/factories/support/inboxes.ts#ensureTicketMailboxAccount":

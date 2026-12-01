@@ -434,6 +434,19 @@ const IS_REPORT = drizzleSql`(split_part(lower(m.from_address->>'email'), '@', 1
                                IN ('mailer-daemon', 'postmaster')
                              OR m.raw_headers->>'content-type' ILIKE 'multipart/report%')`
 
+/**
+ * The Message-IDs a delivery report answers, its In-Reply-To and its References, as a list our
+ * sent mail is looked up by (`messages_org_outbound_external_message_id_idx`). Written as
+ * `o.external_message_id = m.in_reply_to OR m.message_references ? o.external_message_id`,
+ * the second arm cannot use an index: every report scanned all the org's sent mail, once per
+ * draft, and Home's approval feed of a person with a few mail drafts ran past its bound.
+ */
+const REPORT_ANSWERS = drizzleSql`(SELECT m.in_reply_to WHERE m.in_reply_to IS NOT NULL
+                                   UNION ALL
+                                   SELECT jsonb_array_elements_text(
+                                     CASE WHEN jsonb_typeof(m.message_references) = 'array'
+                                          THEN m.message_references ELSE '[]'::jsonb END))`
+
 /** A bounce about another address, such as another recipient of a group mail, is nothing here. */
 function reportAbout(kind: InboundKind, facts: Parameters<typeof reportConcerns>[0]): InboundKind {
   return kind === "bounce" && !reportConcerns(facts) ? "ignored" : kind
@@ -464,7 +477,24 @@ async function readMailInbound(
       async (open) =>
         extractRows<Row>(
           await tx.execute(drizzleSql`
-            WITH d AS (${openDrafts(queries, open)})
+            WITH d AS (${openDrafts(queries, open)}),
+            -- The delivery reports any open draft may be about, read once for all of them,
+            -- with their text in lower case and everyone the mail they answer went to.
+            reports AS MATERIALIZED (
+              SELECT m.id, lower(COALESCE(m.text_body, '')) AS lt,
+                     lower(COALESCE(m.html_body, '')) AS lh,
+                     ARRAY(SELECT DISTINCT lower(t->>'email')
+                             FROM ${table("app_mail", "messages")} o,
+                                  jsonb_array_elements(o.to_addresses || o.cc_addresses
+                                                       || o.bcc_addresses) AS t
+                            WHERE o.org_id = m.org_id AND o.direction = 'outbound'
+                              AND o.external_message_id IN ${REPORT_ANSWERS}
+                              AND t->>'email' IS NOT NULL) AS answered_to
+                FROM ${table("app_mail", "messages")} m
+               WHERE m.org_id = ${orgId}::uuid AND m.direction = 'inbound' AND ${IS_REPORT}
+                 AND (COALESCE(m.sent_at, m.synced_at) > (SELECT min(since) FROM d)
+                      OR m.synced_at > (SELECT min(since) FROM d))
+            )
             SELECT d.k, r.id, r.ord, r.conversation_id, r.sender, r.at,
                    r.raw_headers, r.text_body, r.html_body, r.answered, r.subject
               FROM d CROSS JOIN LATERAL (
@@ -480,8 +510,7 @@ async function readMailInbound(
                            FROM (SELECT o.to_addresses || o.cc_addresses || o.bcc_addresses AS rcpts
                                    FROM ${table("app_mail", "messages")} o
                                   WHERE o.org_id = m.org_id AND o.direction = 'outbound'
-                                    AND (o.external_message_id = m.in_reply_to
-                                         OR m.message_references ? o.external_message_id)
+                                    AND o.external_message_id IN ${REPORT_ANSWERS}
                                   ORDER BY (o.external_message_id = m.in_reply_to) DESC NULLS LAST
                                   LIMIT 1) ans,
                                 jsonb_array_elements(ans.rcpts) AS t
@@ -490,24 +519,28 @@ async function readMailInbound(
                   JOIN ${table("app_mail", "conversations")} c ON c.id = m.conversation_id
                   JOIN ${table("app_mail", "accounts")} a ON a.id = m.account_id
                  WHERE m.org_id = ${orgId}::uuid AND m.direction = 'inbound'
-                   AND (c.contact_id = ANY(d.contacts)
-                        OR c.id = d.conv
-                        OR lower(m.from_address->>'email') = ANY(d.addrs)
-                        OR lower(m.from_address->>'email') = ANY(d.senders)
-                        -- A delivery report comes from the server, in a thread of its own:
-                        -- it may be about an address its text names, or the mail it answers.
-                        -- Which address failed is read in code (reportConcerns).
-                        OR (${IS_REPORT}
-                            AND (EXISTS (SELECT 1 FROM unnest(d.addr_res) AS re
-                                          WHERE lower(COALESCE(m.text_body, '')) ~ re
-                                             OR lower(COALESCE(m.html_body, '')) ~ re)
-                                 OR EXISTS (SELECT 1 FROM ${table("app_mail", "messages")} o
-                                             WHERE o.org_id = m.org_id AND o.direction = 'outbound'
-                                               AND (o.external_message_id = m.in_reply_to
-                                                    OR m.message_references ? o.external_message_id)
-                                               AND EXISTS (SELECT 1 FROM jsonb_array_elements(o.to_addresses
-                                                                || o.cc_addresses || o.bcc_addresses) AS t
-                                                            WHERE lower(t->>'email') = ANY(d.addrs))))))
+                   -- Mail from the other side: by its sender, by its conversation, or a delivery
+                   -- report about the draft's addresses. Each branch reads by an index (the
+                   -- reports are read once per page, above), never one scan of the org's
+                   -- inbound mail per draft: a single OR over all of them could not.
+                   AND m.id IN (
+                     SELECT s.id FROM ${table("app_mail", "messages")} s
+                      WHERE s.org_id = ${orgId}::uuid AND s.direction = 'inbound'
+                        AND lower(s.from_address->>'email') = ANY(d.addrs || d.senders)
+                     UNION ALL
+                     SELECT s.id FROM ${table("app_mail", "conversations")} cv
+                       JOIN ${table("app_mail", "messages")} s ON s.conversation_id = cv.id
+                      WHERE cv.org_id = ${orgId}::uuid
+                        AND (cv.contact_id = ANY(d.contacts) OR cv.id = d.conv)
+                        AND s.org_id = ${orgId}::uuid AND s.direction = 'inbound'
+                     UNION ALL
+                     -- A delivery report comes from the server, in a thread of its own: it may
+                     -- be about an address its text names, or the mail it answers. Which
+                     -- address failed is read in code (reportConcerns).
+                     SELECT rp.id FROM reports rp
+                      WHERE rp.answered_to && d.addrs
+                         OR EXISTS (SELECT 1 FROM unnest(d.addr_res) AS re
+                                     WHERE rp.lt ~ re OR rp.lh ~ re))
                    AND lower(m.from_address->>'email') <> ALL(${textSet(own)})
                    AND (COALESCE(m.sent_at, m.synced_at) > d.since
                         OR (m.synced_at > d.since
@@ -946,6 +979,12 @@ export interface CardSendGuardCheck {
 }
 
 /**
+ * The longest one statement of the card-time inbound read may run. Home's attention pass gives a
+ * whole person's feed 2 s (`PROVIDER_TIMEOUT_MS` in attention/state-materializer.ts).
+ */
+export const CARD_INBOUND_STATEMENT_MS = 1_000
+
+/**
  * What `evaluateSendGuard` answers at `card`, for many drafts at once (a list, Home's feed, the
  * badge every push counts). The number of queries does not grow with the drafts: the opt-out list
  * is read once for all their recipients, and the inbound reads are shared pages. The answers are
@@ -1060,14 +1099,34 @@ export async function evaluateSendGuardsAtCard(
 
   // 4 to 6.
   const rest = checks.flatMap((c, i) => (out[i] ? [] : [{ i, check: { ...c, now } }]))
-  try {
-    const verdicts = await inboundVerdicts(
-      orgId,
-      rest.map((r) => r.check),
+  if (rest.length === 0) {
+    return out.map((v, i) =>
+      withClass(v ?? unavailable("the mail and tickets could not be read"), i),
     )
+  }
+  try {
+    // One privileged transaction under a statement time limit: a card is read inside Home's
+    // attention pass, which has a bound of its own. A read past the limit is cancelled in the
+    // database and the drafts read unavailable (shown, counted, logged), never a blank Home.
+    const verdicts = await withPrivilegedDb(orgId, "send-guard-card-inbound", async (tx) => {
+      // JIT off, as on every RLS transaction (db/rls.ts): this read's estimated cost is high
+      // enough to trigger it, and compiling took longer than the read itself (over a second).
+      await tx.execute(
+        drizzleSql`SELECT set_config('statement_timeout', ${String(CARD_INBOUND_STATEMENT_MS)}, true),
+                          set_config('jit', 'off', true)`,
+      )
+      return inboundVerdicts(
+        orgId,
+        rest.map((r) => r.check),
+        tx,
+      )
+    })
     for (const [j, r] of rest.entries()) out[r.i] = verdicts[j]
   } catch (err) {
-    rootLogger.error({ err, orgId }, "send guard: a read failed, not sending")
+    rootLogger.error(
+      { err, orgId, drafts: rest.length },
+      "send guard: the inbound read for the cards failed or ran past its limit; the cards read unavailable",
+    )
     for (const r of rest) out[r.i] = unavailable("the mail and tickets could not be read")
   }
   return out.map((v, i) => withClass(v ?? unavailable("the mail and tickets could not be read"), i))
