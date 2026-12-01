@@ -5,6 +5,7 @@
 // offers copyable example prompts per workflow. No tool calls, no settings
 // surfaces: pure content composed from the shared kit. Copy uses
 // navigator.clipboard with a brief "Copied" state per prompt block.
+import { app } from "@liaison/host"
 import { type Component, createSignal, For, Show } from "solid-js"
 import { Card, PageHeader, SectionLabel } from "./kit"
 
@@ -111,15 +112,12 @@ const PromptBlock: Component<{ text: string }> = (props) => {
   let resetTimer: number | undefined
 
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(props.text)
-      setCopied(true)
-      if (resetTimer !== undefined) window.clearTimeout(resetTimer)
-      resetTimer = window.setTimeout(() => setCopied(false), 1500)
-    } catch {
-      // Clipboard unavailable (permissions, insecure context): leave the
-      // button label as Copy, the user can still select the text manually.
-    }
+    // Through the host (a sandboxed frame has no clipboard). Refused (no
+    // permission, an older host): the label stays Copy, the text stays selectable.
+    if (!(await app.copyText(props.text))) return
+    setCopied(true)
+    if (resetTimer !== undefined) window.clearTimeout(resetTimer)
+    resetTimer = window.setTimeout(() => setCopied(false), 1500)
   }
 
   return (

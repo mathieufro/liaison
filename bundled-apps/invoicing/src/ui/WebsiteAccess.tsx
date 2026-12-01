@@ -86,9 +86,10 @@ const IssuerKeys: Component<{ issuer: IssuerOption }> = (p) => {
 
   const revoke = async (row: WebsiteKeyRow) => {
     if (
-      !window.confirm(
+      !(await app.confirm(
         tr("The website stops reading invoices with this key, and its open links stop working."),
-      )
+        { destructive: true },
+      ))
     )
       return
     setError(null)

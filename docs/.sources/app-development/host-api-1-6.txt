@@ -1,0 +1,8 @@
+app.confirm, app.openBlob, app.openPage, app.storage, app.copyText, app.notify, app.closeTab -> packages/host-sdk/src/index.ts (app)
+storage string values, 256 KB per app, wiped at sign-out -> apps/web/src/framework/app-storage.ts (APP_STORAGE_MAX_BYTES, clearAppStorage)
+fetchBlob of a file the frame was shown or of the app's own records -> apps/web/src/framework/isolated-app.tsx (frameFileRoute, frameMayRead)
+props are structured-clone data, functions and class instances dropped -> apps/web/src/app-frame/protocol.ts (frameProps)
+resolveLabel names the tab in a frame -> apps/web/src/app-frame/runtime.ts (labelExport)
+mountSlot and mountEntityDiscussion drawn by the host over the element, height reserved -> apps/web/src/app-frame/runtime.ts (mountAnchor) ; apps/web/src/framework/isolated-app.tsx (AnchorOverlay)
+createResource refetches on tab return and resync in a frame -> apps/web/src/app-frame/runtime.ts (createResource)
+the SDK falls back to the browser's own way on an older host -> packages/host-sdk/src/index.ts (isUnsupported, openBlobInBrowser)

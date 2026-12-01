@@ -27,6 +27,19 @@
 // - `openRecord(app, entity, id)`: another app's record in its own tab (the
 //   person's session decides whether it shows); `openApprovals()`: the queue.
 //
+// Host API 1.6, what a sandbox takes away, done by the host:
+// - `confirm(message, {destructive?, confirmLabel?})`: a yes/no dialog the host
+//   draws (modules/shell/app-confirm.tsx), naming the app; true only on confirm;
+// - `openBlob(blob, filename, {disposition})`: bytes the app holds, shown (a PDF,
+//   an image or plain text, re-typed so nothing else renders on this origin) or
+//   saved; the desktop shell opens them in its viewer;
+// - `openPage(handle)`: one of the app's own pages (`pages/open`), in a window
+//   the host opens (the Drive picker);
+// - `storage.{get,set,remove,keys}`: the app's own small store on this device
+//   (framework/app-storage.ts);
+// - `copyText(text)`: the clipboard, written by the page;
+// - `notify(message)`: a host notice (a toast).
+//
 // In-page (first-party) apps get the same calls with the app bound by the SDK;
 // the frame adds its own checks on top.
 
@@ -37,12 +50,15 @@ import type {
   HostPrintResult,
 } from "@liaison/host"
 import { getTabType, urlToTabInfo } from "~/framework/app-registry"
+import { appStorage } from "~/framework/app-storage"
 import { userFromToken } from "~/modules/auth/auth-store"
 import { canOpenDownloadedFile, openDownloadedFile } from "~/modules/desktop/desktop-store"
 import { currentLocale } from "~/modules/i18n/i18n-context"
 import { confirmAppApproval } from "~/modules/shell/app-approval-confirm"
+import { confirmForApp } from "~/modules/shell/app-confirm"
 import { orgName } from "~/modules/shell/branding-store"
 import { openTab } from "~/modules/shell/tab-store"
+import { addToast } from "~/modules/shell/toast-store"
 
 /** An id as the kernel mints them (uuid-like), nothing a path could be built from. */
 export const KERNEL_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/
@@ -149,6 +165,84 @@ async function showFile(blob: Blob, filename: string, preOpened: Window | null):
   document.body.appendChild(link)
   link.click()
   link.remove()
+}
+
+/** The largest blob `openBlob` hands on. */
+export const OPEN_BLOB_MAX_BYTES = 100 * 1024 * 1024
+
+/**
+ * Types a blob may open as in a tab of this page's origin: none can run script.
+ * Anything else (HTML, SVG, XML...) is only ever saved, typed as opaque bytes.
+ */
+const VIEWABLE_TYPES = new Set([
+  "application/pdf",
+  "image/png",
+  "image/jpeg",
+  "image/gif",
+  "image/webp",
+  "text/plain",
+])
+
+/** A filename with no path, no control characters, at most 200 characters. */
+export function safeFilename(name: unknown, fallback = "document"): string {
+  const base =
+    typeof name === "string"
+      ? (name.split(/[\\/]/).pop() ?? "")
+          .split("")
+          .filter((ch) => ch.charCodeAt(0) > 0x1f && ch.charCodeAt(0) !== 0x7f)
+          .join("")
+          .trim()
+      : ""
+  return (base || fallback).slice(0, 200)
+}
+
+/** How a blob is handed on: shown in a tab, or saved. */
+export function blobDisposition(
+  blob: Blob,
+  asked: "open" | "download",
+): { disposition: "open" | "download"; type: string } {
+  const type = blob.type.split(";")[0]?.trim().toLowerCase() ?? ""
+  if (asked === "open" && VIEWABLE_TYPES.has(type)) return { disposition: "open", type }
+  return { disposition: "download", type: "application/octet-stream" }
+}
+
+function saveBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob)
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  const link = document.createElement("a")
+  link.href = url
+  link.download = filename
+  link.rel = "noopener"
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+}
+
+/** Write text to the clipboard from the page; false when the browser refuses. */
+async function writeClipboard(text: string): Promise<boolean> {
+  try {
+    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text)
+      return true
+    }
+  } catch {
+    // Refused (no focus, no permission): the older path below.
+  }
+  if (typeof document === "undefined") return false
+  const area = document.createElement("textarea")
+  area.value = text
+  area.setAttribute("readonly", "")
+  area.style.position = "fixed"
+  area.style.opacity = "0"
+  document.body.appendChild(area)
+  area.select()
+  try {
+    return document.execCommand("copy")
+  } catch {
+    return false
+  } finally {
+    area.remove()
+  }
 }
 
 export function buildAppHostCalls(deps: AppHostCallDeps) {
@@ -340,5 +434,98 @@ export function buildAppHostCalls(deps: AppHostCallDeps) {
     },
 
     openApprovals: (): void => deps.navigate("/approvals"),
+
+    // Host API 1.6.
+    confirm: (
+      app: string,
+      message: string,
+      opts?: { destructive?: boolean; confirmLabel?: string },
+    ): Promise<boolean> => {
+      if (typeof message !== "string" || !message.trim()) {
+        return Promise.reject(new Error("confirm: a message is required"))
+      }
+      return confirmForApp({
+        app,
+        message,
+        ...(opts?.destructive === true ? { destructive: true } : {}),
+        ...(typeof opts?.confirmLabel === "string" ? { confirmLabel: opts.confirmLabel } : {}),
+      })
+    },
+
+    openBlob: async (
+      _app: string,
+      blob: Blob,
+      filename: string,
+      opts?: { disposition?: "open" | "download" },
+    ): Promise<void> => {
+      if (!(blob instanceof Blob)) throw new Error("openBlob: a Blob is required")
+      if (blob.size > OPEN_BLOB_MAX_BYTES) throw new Error("openBlob: the file is too large")
+      const name = safeFilename(filename)
+      const { disposition, type } = blobDisposition(
+        blob,
+        opts?.disposition === "download" ? "download" : "open",
+      )
+      const typed = blob.type === type ? blob : new Blob([blob], { type })
+      // The desktop webview opens no tab and saves no blob download: its viewer does both.
+      if (canOpenDownloadedFile()) {
+        const bytes = new Uint8Array(await typed.arrayBuffer())
+        if (await openDownloadedFile(bytes, name)) return
+        throw new Error(`openBlob: the desktop app could not open ${name}`)
+      }
+      if (typeof window === "undefined") return
+      if (disposition === "open") {
+        const url = URL.createObjectURL(typed)
+        setTimeout(() => URL.revokeObjectURL(url), 60_000)
+        const tab = window.open(url, "_blank")
+        if (tab) {
+          tab.opener = null
+          return
+        }
+      }
+      // A download, or a tab the browser would not open.
+      saveBlob(typed, name)
+    },
+
+    openPage: async (app: string, handle: string): Promise<void> => {
+      if (typeof handle !== "string" || !handle || handle.length > 500) {
+        throw new Error("openPage: a page handle is required")
+      }
+      if (typeof window === "undefined") return
+      // Opened now, inside what is left of the click, before the request below.
+      const popup = window.open("about:blank", `liaison-page-${app}`, "popup,width=1050,height=720")
+      if (!popup) throw new Error("openPage: the browser blocked the window")
+      popup.opener = null
+      try {
+        const link = await deps.fetch<{ url?: unknown }>(
+          `/api/apps/${encodeURIComponent(app)}/pages/open`,
+          { method: "POST", body: JSON.stringify({ handle }) },
+        )
+        const url = typeof link?.url === "string" ? new URL(link.url, window.location.href) : null
+        if (!url || !/^https?:$/.test(url.protocol)) throw new Error("openPage: no page link")
+        popup.location.href = url.href
+      } catch (err) {
+        popup.close()
+        throw err
+      }
+    },
+
+    storage: {
+      get: async (app: string, key: string) => appStorage(app).get(key),
+      set: async (app: string, key: string, value: string) => appStorage(app).set(key, value),
+      remove: async (app: string, key: string) => appStorage(app).remove(key),
+      keys: async (app: string) => appStorage(app).keys(),
+    },
+
+    copyText: async (_app: string, text: string): Promise<boolean> => {
+      if (typeof text !== "string" || text.length > 100_000) {
+        throw new Error("copyText: a text of at most 100,000 characters is required")
+      }
+      return writeClipboard(text)
+    },
+
+    notify: (_app: string, message: string): void => {
+      if (typeof message !== "string" || !message.trim()) return
+      addToast({ type: "info", message: message.slice(0, 500) })
+    },
   }
 }

@@ -8,12 +8,14 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { registerTabType, unregisterTabTypes } from "~/framework/app-registry"
 import { registerAppFromManifest, unregisterApp } from "~/framework/define-app"
 import { setPagePath } from "~/framework/spa-navigate"
-import { parseFrameMessage } from "../app-frame/protocol"
+import { closeTab, openTab, tabStore } from "~/modules/shell/tab-store"
+import { frameProps, parseAppUiBridgeMessage, parseFrameMessage } from "../app-frame/protocol"
 import {
   answerFrameCall,
   browserAppFrameUrl,
   fetchBundleSource,
   frameCallState,
+  frameErrorCount,
   ISOLATED_APP_SANDBOX,
   type IsolatedHost,
   isOptionalExportProbe,
@@ -975,5 +977,287 @@ describe("the bundle's text is fetched once per app version", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2)
     await fetchBundleSource("https://box.example.com/api/apps/acme/1.0.1/ui.js?t=a")
     expect(fetchMock).toHaveBeenCalledTimes(3)
+  })
+})
+
+// Host API 1.6 (S4): what the sandbox takes away, done by the host. Each case
+// failed on the tree before 1.6 (an unsupported method, a refused path, a
+// dropped prop, an unresolved mount).
+describe("host API 1.6: what a sandboxed frame cannot do itself", () => {
+  function host16() {
+    const store = new Map<string, string>()
+    return {
+      ...fakeHost(),
+      confirm: vi.fn(async () => true),
+      openBlob: vi.fn(async () => {}),
+      openPage: vi.fn(async () => {}),
+      storage: {
+        get: vi.fn(async (_app: string, key: string) => store.get(key) ?? null),
+        set: vi.fn(async (_app: string, key: string, value: string) => {
+          store.set(key, value)
+        }),
+        remove: vi.fn(async (_app: string, key: string) => {
+          store.delete(key)
+        }),
+        keys: vi.fn(async () => [...store.keys()]),
+      },
+      copyText: vi.fn(async () => true),
+      notify: vi.fn(),
+      mountSlot: vi.fn((_app: string, anchor: Element) => {
+        anchor.textContent = "contributed"
+        return { resolved: true, dispose: vi.fn() }
+      }),
+      mountEntityDiscussion: vi.fn(() => ({ resolved: true, dispose: vi.fn() })),
+    }
+  }
+
+  it("fetchBlob reads a file the frame was shown, or one of its app's, never another readable file", async () => {
+    const host = host16()
+    host.invokeTool = vi.fn(async () => ({
+      file_id: null,
+      url: "/api/files/shown-file-0001/inline",
+    }))
+    const state = frameCallState()
+    state.fileApp = vi.fn(async (id: string) => (id === "own-record-file1" ? "acme" : "other"))
+    await answerFrameCall(
+      "acme",
+      "invokeTool",
+      ["documents_download_pdf", {}],
+      host,
+      undefined,
+      state,
+    )
+    await answerFrameCall(
+      "acme",
+      "fetchBlob",
+      ["/api/files/shown-file-0001/inline"],
+      host,
+      undefined,
+      state,
+    )
+    expect(host.fetchBlob).toHaveBeenLastCalledWith("/api/files/shown-file-0001/inline")
+    await answerFrameCall(
+      "acme",
+      "fetchBlob",
+      ["/api/files/own-record-file1/inline"],
+      host,
+      undefined,
+      state,
+    )
+    expect(host.fetchBlob).toHaveBeenLastCalledWith("/api/files/own-record-file1/inline")
+    // Readable by the person (their session would answer), but never shown to this app.
+    for (const path of [
+      "/api/files/foreign-file-001/inline",
+      "/api/files/shown-file-0001/metadata",
+      "/api/files/shown-file-0001/../../auth/refresh",
+      "/api/files/shown-file-0001%2f..%2finline",
+    ]) {
+      await expect(
+        answerFrameCall("acme", "fetchBlob", [path], host, undefined, state),
+      ).rejects.toThrow(/files it was shown/)
+    }
+    expect(host.fetchBlob).toHaveBeenCalledTimes(2)
+  })
+
+  it("confirm asks through the host, bound to the frame's app, and answers its boolean", async () => {
+    const host = host16()
+    host.confirm = vi.fn(async () => false)
+    expect(
+      await answerFrameCall(
+        "acme",
+        "confirm",
+        ["Delete this draft?", { destructive: true, x: 1 }],
+        host,
+      ),
+    ).toBe(false)
+    expect(host.confirm).toHaveBeenCalledWith("acme", "Delete this draft?", { destructive: true })
+    await expect(answerFrameCall("acme", "confirm", [42], host)).rejects.toThrow(/message/)
+  })
+
+  it("openBlob hands the app's bytes to the host; anything but a Blob is refused", async () => {
+    const host = host16()
+    const pdf = new Blob(["%PDF"], { type: "application/pdf" })
+    await answerFrameCall("acme", "openBlob", [pdf, "a.pdf", { disposition: "download" }], host)
+    expect(host.openBlob).toHaveBeenCalledWith("acme", pdf, "a.pdf", { disposition: "download" })
+    await answerFrameCall("acme", "openBlob", [pdf, "a.pdf", { disposition: "elsewhere" }], host)
+    expect(host.openBlob).toHaveBeenLastCalledWith("acme", pdf, "a.pdf", { disposition: "open" })
+    await expect(answerFrameCall("acme", "openBlob", ["blob:x", "a.pdf"], host)).rejects.toThrow(
+      /Blob/,
+    )
+  })
+
+  it("openPage opens the frame's own app's page, by its handle", async () => {
+    const host = host16()
+    await answerFrameCall("acme", "openPage", ["page-handle-1"], host)
+    expect(host.openPage).toHaveBeenCalledWith("acme", "page-handle-1")
+    await expect(answerFrameCall("acme", "openPage", [""], host)).rejects.toThrow(/handle/)
+  })
+
+  it("storage is the frame's own app's, strings only", async () => {
+    const host = host16()
+    await answerFrameCall("acme", "storageSet", ["prep:filter", '{"a":1}'], host)
+    expect(host.storage.set).toHaveBeenCalledWith("acme", "prep:filter", '{"a":1}')
+    expect(await answerFrameCall("acme", "storageGet", ["prep:filter"], host)).toBe('{"a":1}')
+    expect(await answerFrameCall("acme", "storageKeys", [], host)).toEqual(["prep:filter"])
+    await answerFrameCall("acme", "storageRemove", ["prep:filter"], host)
+    expect(await answerFrameCall("acme", "storageGet", ["prep:filter"], host)).toBeNull()
+    await expect(
+      answerFrameCall("acme", "storageSet", ["k", { not: "a string" }], host),
+    ).rejects.toThrow(/string/)
+  })
+
+  it("copyText needs a click or key in the app the page saw; a frame's own timer is refused", async () => {
+    const host = host16()
+    const state = frameCallState()
+    await expect(
+      answerFrameCall("acme", "copyText", ["hi"], host, undefined, state),
+    ).rejects.toThrow(/click or key/)
+    state.gesture = () => true
+    expect(await answerFrameCall("acme", "copyText", ["hi"], host, undefined, state)).toBe(true)
+    expect(host.copyText).toHaveBeenCalledWith("acme", "hi")
+  })
+
+  it("notify is a host notice for the frame's app", async () => {
+    const host = host16()
+    await answerFrameCall("acme", "notify", ["Order shipped"], host)
+    expect(host.notify).toHaveBeenCalledWith("acme", "Order shipped")
+  })
+
+  it("tabLabel names the frame's own tab, and closeTab (a call or the app-ui bridge) closes it", async () => {
+    registerTabType("acme:thing", {
+      component: () => null,
+      sidebar: null,
+      icon: () => null,
+      urlPattern: "/acme/thing/:entityId",
+      defaultLabel: "Thing",
+      appId: "acme",
+    })
+    try {
+      openTab({ type: "acme:thing", entityId: "t-1", label: "Thing" })
+      const tab = tabStore.tabs.find((t) => t.type === "acme:thing")
+      expect(tab).toBeDefined()
+      const host = host16()
+      await answerFrameCall("acme", "tabLabel", ["  INV-2026-0042 "], host, tab?.id)
+      expect(tabStore.tabs.find((t) => t.id === tab?.id)?.label).toBe("INV-2026-0042")
+      expect(parseAppUiBridgeMessage(JSON.stringify({ type: "closeTab", payload: {} }))).toEqual({
+        method: "closeTab",
+        args: [],
+      })
+      await answerFrameCall("acme", "closeTab", [], host, tab?.id)
+      expect(tabStore.tabs.some((t) => t.id === tab?.id)).toBe(false)
+    } finally {
+      for (const t of tabStore.tabs.filter((x) => x.type === "acme:thing")) closeTab(t.id)
+      unregisterTabTypes(["acme:thing"])
+    }
+  })
+
+  it("object props cross as structured-clone data; functions and class instances are dropped", () => {
+    expect(
+      frameProps({
+        entityId: "e-1",
+        filter: { status: ["open", "paid"], range: { from: 1, to: null } },
+        onClose: () => {},
+        when: new Date(0),
+        nested: { fn: () => {}, keep: true },
+      }),
+    ).toEqual({
+      entityId: "e-1",
+      filter: { status: ["open", "paid"], range: { from: 1, to: null } },
+      nested: { keep: true },
+    })
+  })
+
+  it("init carries the slot contributions, the tab's label export, and activation state", async () => {
+    const host = host16()
+    const { frame } = mountView(host)
+    const posted = vi.spyOn(frame.contentWindow as Window, "postMessage")
+    fromFrame(frame, { kind: "ready" })
+    await vi.waitFor(() =>
+      expect(posted.mock.calls.some((c) => (c[0] as { kind: string }).kind === "init")).toBe(true),
+    )
+    const init = posted.mock.calls
+      .map((c) => c[0])
+      .find((m) => (m as { kind: string }).kind === "init")
+    expect(init).toMatchObject({ labelExport: "acmeLabel", slots: {}, active: true })
+    expect(typeof (init as { resync: unknown }).resync).toBe("number")
+  })
+
+  it("a frame's error is counted and logged by the page", () => {
+    const host = host16()
+    const { frame } = mountView(host)
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    const before = frameErrorCount("acme")
+    fromFrame(frame, { kind: "frameError", message: "boom" })
+    expect(frameErrorCount("acme")).toBe(before + 1)
+    expect(frame.getAttribute("data-frame-errors")).toBe(String(before + 1))
+    expect(warn).toHaveBeenCalled()
+  })
+
+  it("an anchor gets the host's drawing over it, and its height goes back to the frame", async () => {
+    const host = host16()
+    const { frame, result } = mountView(host)
+    const posted = vi.spyOn(frame.contentWindow as Window, "postMessage")
+    fromFrame(frame, {
+      kind: "anchor",
+      id: 9,
+      rect: { top: 120, left: 16, width: 300, height: 0 },
+      visible: true,
+      target: "slot",
+      slot: "acme.detail",
+      app: "boxtal",
+      contribution: "shipment",
+      entityId: "doc-1",
+    })
+    const overlay = await vi.waitFor(() => result.getByTestId("isolated-app-anchor"))
+    expect(overlay.style.top).toBe("120px")
+    expect(host.mountSlot).toHaveBeenCalledWith("acme", overlay, {
+      slot: "acme.detail",
+      app: "boxtal",
+      id: "shipment",
+      entityId: "doc-1",
+    })
+    expect(overlay.textContent).toBe("contributed")
+    await vi.waitFor(() =>
+      expect(posted).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: "anchorHeight", id: 9 }),
+        "*",
+      ),
+    )
+    // A discussion is always the frame's own app's record's.
+    fromFrame(frame, {
+      kind: "anchor",
+      id: 10,
+      rect: { top: 400, left: 0, width: 300, height: 0 },
+      visible: true,
+      target: "discussion",
+      entityType: "customer",
+      entityId: "row-1",
+    })
+    await vi.waitFor(() => expect(host.mountEntityDiscussion).toHaveBeenCalled())
+    expect((host.mountEntityDiscussion.mock.calls[0] as unknown[] | undefined)?.[2]).toMatchObject({
+      app: "acme",
+      entityType: "customer",
+      entityId: "row-1",
+    })
+    fromFrame(frame, { kind: "anchorRemove", id: 9 })
+    await vi.waitFor(() => expect(result.getAllByTestId("isolated-app-anchor")).toHaveLength(1))
+  })
+
+  it("an anchor on another app's slot draws nothing", async () => {
+    const host = host16()
+    const { frame, result } = mountView(host)
+    fromFrame(frame, {
+      kind: "anchor",
+      id: 3,
+      rect: { top: 0, left: 0, width: 10, height: 0 },
+      visible: true,
+      target: "slot",
+      slot: "invoicing.document_detail",
+      app: "boxtal",
+      contribution: "shipment",
+    })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(result.queryByTestId("isolated-app-anchor")).toBeNull()
+    expect(host.mountSlot).not.toHaveBeenCalled()
   })
 })

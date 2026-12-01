@@ -17,7 +17,14 @@
 // - the page's path (`currentPath`), and in-app links that move the page, not
 //   the frame: a plain click on `<a href="/...">` and an app's own
 //   `history.pushState("/...")` become the host's `navigate`, so the frame never
-//   leaves its document (the page stops a frame that does).
+//   leaves its document (the page stops a frame that does);
+// - host API 1.6: what the sandbox takes away (dialogs, downloads, popups,
+//   storage, the clipboard) as host calls, a blob URL the app opens with
+//   `window.open` or an `<a download>` turned into the host's `openBlob`, slots
+//   and discussions the host draws over an anchor (`anchor` / `anchorHeight`),
+//   the tab's label (`tabLabel`, and a view's `resolveLabel` export), and
+//   `app.createResource` revalidated when its tab comes back (`activate`);
+// - every uncaught error or rejection reported to the page (`frameError`).
 //
 // The frame has no token, no network of its own (`connect-src 'none'`) and no
 // shell bridge: everything goes through the page's answer.
@@ -28,7 +35,16 @@ import * as solidStore from "solid-js/store"
 import { createStore, reconcile } from "solid-js/store"
 import * as solidWeb from "solid-js/web"
 import { render } from "solid-js/web"
-import type { FrameContext, FrameMethod, FrameProp, FrameToHost, HostToFrame } from "./protocol"
+import type {
+  FrameAnchorTarget,
+  FrameContext,
+  FrameMethod,
+  FrameProp,
+  FrameRect,
+  FrameSlotContribution,
+  FrameToHost,
+  HostToFrame,
+} from "./protocol"
 
 type Pending = { resolve: (value: unknown) => void; reject: (error: Error) => void }
 
@@ -80,6 +96,47 @@ export function bakedParentOrigin(doc: Document): string | null {
   }
 }
 
+/** How long a resource stays fresh before its tab's return refetches it (the page's default). */
+const STALE_AFTER_MS = 60_000
+
+/** The name a blob opened with `window.open` is saved under: the type's usual extension. */
+function blobFilename(blob: Blob): string {
+  const type = blob.type.split(";")[0]?.trim().toLowerCase() ?? ""
+  const ext: Record<string, string> = {
+    "application/pdf": "pdf",
+    "text/csv": "csv",
+    "text/plain": "txt",
+    "application/json": "json",
+    "application/xml": "xml",
+    "text/xml": "xml",
+    "image/png": "png",
+    "image/jpeg": "jpg",
+  }
+  return ext[type] ? `document.${ext[type]}` : "document"
+}
+
+/** `<host>.<slot>.<kind>` -> the registry's `<host>.<slot>` (as the page keys slots). */
+function slotKey(slot: string): string {
+  const parts = slot.split(".")
+  return parts.length === 3 ? `${parts[0]}.${parts[1]}` : slot
+}
+
+function isElement(value: unknown): value is HTMLElement {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    typeof (value as { getBoundingClientRect?: unknown }).getBoundingClientRect === "function" &&
+    typeof (value as { style?: unknown }).style === "object"
+  )
+}
+
+/** One anchor the host draws over, as the frame keeps it. */
+interface Anchor {
+  el: HTMLElement
+  target: FrameAnchorTarget
+  last: string
+}
+
 export function startFrameRuntime(win: Window & typeof globalThis = window): void {
   const parent = win.parent
   // On its own origin the frame speaks to its org's page only: posts carry that
@@ -94,6 +151,11 @@ export function startFrameRuntime(win: Window & typeof globalThis = window): voi
   const [path, setPath] = createSignal("")
   const [props, setProps] = createStore<Record<string, FrameProp>>({})
   let context: FrameContext | null = null
+  // Whether this frame's tab is the active one, and the page's resync count (1.6).
+  const [active, setActive] = createSignal(true)
+  const [resync, setResync] = createSignal(0)
+  // The contributions to this app's own slots the page can draw, by slot key (1.6).
+  let slotContributions: Record<string, FrameSlotContribution[]> = {}
 
   const call = (method: FrameMethod, args: unknown[]): Promise<unknown> =>
     new Promise((resolve, reject) => {
@@ -101,6 +163,85 @@ export function startFrameRuntime(win: Window & typeof globalThis = window): voi
       pending.set(id, { resolve, reject })
       send({ kind: "call", id, method, args })
     })
+
+  const postTabLabel = (label: string | null | undefined) => {
+    const next = typeof label === "string" ? label.trim() : ""
+    if (next) void call("tabLabel", [next.slice(0, 200)]).catch(() => {})
+  }
+
+  // Anchors the host draws over (1.6). Each reports where it sits, at most once
+  // a frame, whenever the layout may have moved it; the host answers the height
+  // its drawing takes, which the anchor reserves.
+  const anchors = new Map<number, Anchor>()
+  let layoutQueued = false
+  const reportAnchors = () => {
+    layoutQueued = false
+    const scrollX = win.scrollX || 0
+    const scrollY = win.scrollY || 0
+    for (const [id, anchor] of anchors) {
+      const box = anchor.el.getBoundingClientRect()
+      const rect: FrameRect = {
+        top: Math.round(box.top + scrollY),
+        left: Math.round(box.left + scrollX),
+        width: Math.round(box.width),
+        height: Math.round(box.height),
+      }
+      // An anchor in a hidden part of the screen (`display: none`) has no box.
+      const visible = anchor.el.isConnected && box.width > 0
+      const key = JSON.stringify([rect, visible])
+      if (key === anchor.last) continue
+      anchor.last = key
+      send({ kind: "anchor", id, rect, visible, ...anchor.target })
+    }
+  }
+  const queueLayout = () => {
+    if (layoutQueued || anchors.size === 0) return
+    layoutQueued = true
+    const raf = win.requestAnimationFrame?.bind(win)
+    if (raf) raf(reportAnchors)
+    else setTimeout(reportAnchors, 16)
+  }
+  let layoutWatch: { disconnect: () => void } | null = null
+  const watchLayout = () => {
+    if (layoutWatch) return
+    const resize =
+      typeof win.ResizeObserver === "function" ? new win.ResizeObserver(queueLayout) : null
+    resize?.observe(win.document.documentElement)
+    const mutate =
+      typeof win.MutationObserver === "function" ? new win.MutationObserver(queueLayout) : null
+    mutate?.observe(win.document.documentElement, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      characterData: true,
+    })
+    win.addEventListener("resize", queueLayout)
+    layoutWatch = {
+      disconnect: () => {
+        resize?.disconnect()
+        mutate?.disconnect()
+        win.removeEventListener("resize", queueLayout)
+      },
+    }
+  }
+  const mountAnchor = (el: HTMLElement, target: FrameAnchorTarget) => {
+    const id = nextId++
+    anchors.set(id, { el, target, last: "" })
+    watchLayout()
+    queueLayout()
+    return {
+      resolved: true,
+      dispose: () => {
+        if (!anchors.delete(id)) return
+        el.style.minHeight = ""
+        send({ kind: "anchorRemove", id })
+        if (anchors.size === 0) {
+          layoutWatch?.disconnect()
+          layoutWatch = null
+        }
+      },
+    }
+  }
 
   const host = {
     fetch: (path: string, init?: { method?: string; body?: unknown }) =>
@@ -140,12 +281,142 @@ export function startFrameRuntime(win: Window & typeof globalThis = window): voi
         void call("setOpenRecord", [entityType, id() ?? null]).catch(() => {})
       })
     },
-    createResource: <T>(fetcher: () => T | Promise<T>) => createResource(fetcher),
-    mountSlot: () => ({ resolved: false, dispose: () => {} }),
-    // An isolated frame has no kernel tree to render the discussion in: the caller's fallback shows.
-    mountEntityDiscussion: () => ({ resolved: false, dispose: () => {} }),
-    // A browser path, not the shell's: an isolated app opens no file natively.
-    openFile: async () => false,
+    // The page's stale-on-activation and resync revalidation (1.6): refetched when the
+    // tab comes back after `staleAfterMs`, and after every resync, keeping the value meanwhile.
+    createResource: <T>(fetcher: () => T | Promise<T>, opts?: { staleAfterMs?: number }) => {
+      const staleAfterMs = opts?.staleAfterMs ?? STALE_AFTER_MS
+      let fetchedAt = 0
+      let resolvedOnce = false
+      let wasActive = active()
+      let seenResync = resync()
+      const made = createResource(async () => {
+        const value = await fetcher()
+        fetchedAt = Date.now()
+        resolvedOnce = true
+        return value
+      })
+      const refetch = made[1].refetch
+      createEffect(() => {
+        const isActive = active()
+        const version = resync()
+        if (!resolvedOnce) {
+          wasActive = isActive
+          seenResync = version
+          return
+        }
+        const activated = isActive && !wasActive
+        wasActive = isActive
+        if (version !== seenResync) {
+          seenResync = version
+          void refetch()
+          return
+        }
+        if (activated && Date.now() - fetchedAt > staleAfterMs) void refetch()
+      })
+      return made
+    },
+    // Another app's contribution to one of this app's own slots, drawn by the host
+    // over the anchor (1.6). Resolved when the page listed that contribution at init.
+    mountSlot: (
+      _app: string,
+      anchor: unknown,
+      descriptor: { slot: string; app: string; id: string; entityId?: string },
+    ) => {
+      const key = slotKey(descriptor.slot)
+      const known = (slotContributions[key] ?? []).some(
+        (c) => c.app === descriptor.app && c.id === descriptor.id,
+      )
+      if (!known || !isElement(anchor)) return { resolved: false, dispose: () => {} }
+      return mountAnchor(anchor, {
+        target: "slot",
+        slot: key,
+        app: descriptor.app,
+        contribution: descriptor.id,
+        ...(typeof descriptor.entityId === "string" ? { entityId: descriptor.entityId } : {}),
+      })
+    },
+    // The record's discussion, the kernel's panel drawn by the host over the anchor (1.6).
+    mountEntityDiscussion: (
+      _app: string,
+      anchor: unknown,
+      descriptor: {
+        entityType: string
+        entityId: string
+        testId?: string
+        emptyText?: string
+        placeholder?: string
+        sendLabel?: string
+        prefill?: string
+      },
+    ) => {
+      if (!isElement(anchor) || !descriptor?.entityType || !descriptor.entityId) {
+        return { resolved: false, dispose: () => {} }
+      }
+      const extra: Record<string, string> = {}
+      for (const key of ["testId", "emptyText", "placeholder", "sendLabel", "prefill"] as const) {
+        const value = descriptor[key]
+        if (typeof value === "string") extra[key] = value
+      }
+      return mountAnchor(anchor, {
+        target: "discussion",
+        entityType: descriptor.entityType,
+        entityId: descriptor.entityId,
+        ...extra,
+      })
+    },
+    // Bytes the app holds, opened or saved by the host (1.6); true once handed over.
+    openFile: async (file: Blob, filename: string) => {
+      await call("openBlob", [file, filename, { disposition: "open" }])
+      return true
+    },
+    openBlob: async (
+      _app: string,
+      file: Blob,
+      filename: string,
+      opts?: { disposition?: "open" | "download" },
+    ) => {
+      await call("openBlob", [
+        file,
+        filename,
+        { disposition: opts?.disposition === "download" ? "download" : "open" },
+      ])
+    },
+    // Host API 1.6, each one answered by the page for this app only.
+    confirm: async (
+      _app: string,
+      message: string,
+      opts?: { destructive?: boolean; confirmLabel?: string },
+    ) =>
+      (await call("confirm", [
+        message,
+        {
+          ...(opts?.destructive === true ? { destructive: true } : {}),
+          ...(typeof opts?.confirmLabel === "string" ? { confirmLabel: opts.confirmLabel } : {}),
+        },
+      ])) === true,
+    openPage: async (_app: string, handle: string) => {
+      await call("openPage", [handle])
+    },
+    storage: {
+      get: async (_app: string, key: string) => (await call("storageGet", [key])) as string | null,
+      set: async (_app: string, key: string, value: string) => {
+        await call("storageSet", [key, value])
+      },
+      remove: async (_app: string, key: string) => {
+        await call("storageRemove", [key])
+      },
+      keys: async (_app: string) => (await call("storageKeys", [])) as string[],
+    },
+    copyText: async (_app: string, text: string) => (await call("copyText", [text])) === true,
+    notify: (_app: string, message: string) => {
+      void call("notify", [message]).catch(() => {})
+    },
+    tabLabel: (_app: string, label: () => string | null | undefined) => {
+      createEffect(() => postTabLabel(label()))
+    },
+    closeTab: () => {
+      void call("closeTab", []).catch(() => {})
+    },
     // Host API 1.3: answered by the page for this app only (host-app-calls.ts).
     framed: true,
     context: () => context,
@@ -227,6 +498,83 @@ export function startFrameRuntime(win: Window & typeof globalThis = window): voi
     }
   }
 
+  // A blob URL the app made (`URL.createObjectURL`), so that opening it in a new
+  // window or saving it through `<a download>`, which the sandbox refuses, goes
+  // to the host's `openBlob` with the bytes instead (1.6).
+  const blobs = new Map<string, Blob>()
+  const urlApi = win.URL as typeof URL | undefined
+  if (urlApi && typeof urlApi.createObjectURL === "function") {
+    const create = urlApi.createObjectURL.bind(urlApi)
+    const revoke = urlApi.revokeObjectURL.bind(urlApi)
+    urlApi.createObjectURL = (object: Blob | MediaSource) => {
+      const url = create(object)
+      if (object instanceof win.Blob) {
+        blobs.set(url, object)
+        // Bounded: the oldest URL forgets its bytes first.
+        if (blobs.size > 50) blobs.delete(blobs.keys().next().value as string)
+      }
+      return url
+    }
+    urlApi.revokeObjectURL = (url: string) => {
+      blobs.delete(url)
+      revoke(url)
+    }
+  }
+  const openBlobUrl = (url: string, disposition: "open" | "download", filename?: string) => {
+    const blob = blobs.get(url)
+    if (!blob) return false
+    void call("openBlob", [blob, filename || blobFilename(blob), { disposition }]).catch(() => {})
+    return true
+  }
+  const nativeOpen = typeof win.open === "function" ? win.open.bind(win) : null
+  win.open = ((url?: string | URL, target?: string, features?: string) => {
+    if (url !== undefined && openBlobUrl(String(url), "open")) return null
+    return nativeOpen ? nativeOpen(url, target, features) : null
+  }) as typeof win.open
+  const blobDownloadOf = (el: Element | null): { url: string; filename: string } | null => {
+    if (!el || el.localName !== "a" || !el.hasAttribute("download")) return null
+    const href = el.getAttribute("href") ?? ""
+    if (!blobs.has(href)) return null
+    return { url: href, filename: el.getAttribute("download") || "" }
+  }
+  const anchorProto = (win as unknown as { HTMLAnchorElement?: { prototype: HTMLAnchorElement } })
+    .HTMLAnchorElement?.prototype
+  if (anchorProto) {
+    // `a.click()` on an anchor never put in the document dispatches no event the
+    // window hears: the download is caught at the call.
+    const nativeClick = anchorProto.click
+    anchorProto.click = function click(this: HTMLAnchorElement) {
+      const download = blobDownloadOf(this)
+      if (download && openBlobUrl(download.url, "download", download.filename)) return
+      nativeClick.call(this)
+    }
+  }
+  win.addEventListener(
+    "click",
+    (event: Event) => {
+      for (const node of (event as MouseEvent).composedPath()) {
+        const download = blobDownloadOf(node as Element)
+        if (!download) continue
+        event.preventDefault()
+        openBlobUrl(download.url, "download", download.filename)
+        return
+      }
+    },
+    true,
+  )
+
+  // Every uncaught error or rejection, for the page to count and log (1.6).
+  const reportError = (message: unknown) =>
+    send({ kind: "frameError", message: String(message ?? "").slice(0, 500) })
+  win.addEventListener("error", (event: Event) => {
+    const e = event as ErrorEvent
+    reportError(e.error instanceof Error ? e.error.message : e.message)
+  })
+  win.addEventListener("unhandledrejection", (event: Event) => {
+    const reason = (event as PromiseRejectionEvent).reason
+    reportError(reason instanceof Error ? reason.message : reason)
+  })
+
   const g = win as unknown as Record<string, unknown>
   g.__liaisonSolid = solid
   g.__liaisonSolidWeb = solidWeb
@@ -257,6 +605,9 @@ export function startFrameRuntime(win: Window & typeof globalThis = window): voi
     started = true
     g.__LIAISON_HOST_ORIGIN__ = message.hostOrigin
     context = message.context ?? null
+    slotContributions = message.slots ?? {}
+    if (typeof message.active === "boolean") setActive(message.active)
+    if (typeof message.resync === "number") setResync(message.resync)
     setLocale(message.locale)
     if (typeof message.path === "string") setPath(message.path)
     setProps(reconcile(message.props))
@@ -273,10 +624,22 @@ export function startFrameRuntime(win: Window & typeof globalThis = window): voi
       send({ kind: "missingExport" })
       return
     }
-    render(
-      () => createComponent(component as solid.Component<Record<string, FrameProp>>, props),
-      root,
-    )
+    render(() => {
+      // A tab type's `resolveLabel` export names its tab from inside the frame (1.6).
+      const resolveLabel = message.labelExport ? exports[message.labelExport] : undefined
+      if (typeof resolveLabel === "function") {
+        createEffect(() => {
+          const entityId = props.entityId
+          if (typeof entityId !== "string" || !entityId) return
+          try {
+            postTabLabel((resolveLabel as (id: string) => string | null | undefined)(entityId))
+          } catch {
+            // A resolver that throws keeps the view's label.
+          }
+        })
+      }
+      return createComponent(component as solid.Component<Record<string, FrameProp>>, props)
+    }, root)
     const report = () => send({ kind: "height", height: win.document.documentElement.scrollHeight })
     new win.ResizeObserver(report).observe(win.document.documentElement)
     report()
@@ -326,6 +689,18 @@ export function startFrameRuntime(win: Window & typeof globalThis = window): voi
       case "entityChange":
         changeListeners.get(message.subscription)?.(message.events)
         return
+      case "activate":
+        if (typeof message.active === "boolean") setActive(message.active)
+        if (typeof message.resync === "number") setResync(message.resync)
+        return
+      case "anchorHeight": {
+        const anchor = anchors.get(message.id)
+        if (!anchor || typeof message.height !== "number" || !Number.isFinite(message.height)) {
+          return
+        }
+        anchor.el.style.minHeight = `${Math.max(0, Math.min(message.height, 20_000))}px`
+        return
+      }
     }
   })
   send({ kind: "ready" })

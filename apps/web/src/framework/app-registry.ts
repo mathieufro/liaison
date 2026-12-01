@@ -842,6 +842,23 @@ export function getContributions(slotId: string): ContributionEntry[] {
   return contributionStore[slotId] ?? []
 }
 
+/**
+ * The contributions to one app's own slots (`<app>.<slot>`), by slot key: what a
+ * framed host app may ask the page to draw (host API 1.6).
+ */
+export function slotContributionsOf(
+  hostApp: string,
+): Record<string, { app: string; id: string }[]> {
+  const out: Record<string, { app: string; id: string }[]> = {}
+  for (const slotId of Object.keys(contributionStore)) {
+    if (!slotId.startsWith(`${hostApp}.`)) continue
+    out[slotId] = (contributionStore[slotId] ?? []).flatMap((e) =>
+      typeof e.id === "string" ? [{ app: e.appId, id: e.id }] : [],
+    )
+  }
+  return out
+}
+
 export function unregisterContributions(appId: string): void {
   setContributionStore(
     produce((s) => {

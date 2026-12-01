@@ -28,7 +28,7 @@
 // targets these to assert the approval-card → mail send loop.
 
 import { CardTable, type CardTableColumn } from "@liaison/app-ui/card-table"
-import { app, fetchBlob, fetch as hostFetch, navigate, openFile } from "@liaison/host"
+import { app, fetchBlob, fetch as hostFetch, navigate } from "@liaison/host"
 import {
   type Component,
   createEffect,
@@ -1415,20 +1415,10 @@ export const DocumentDetail: Component<DocumentDetailProps> = (props) => {
       // downloading (the inline route serves non-image mimes as attachment).
       const pdfBlob =
         blob.type === "application/pdf" ? blob : new Blob([blob], { type: "application/pdf" })
-      // The desktop webview opens no tab and saves no blob download: there the host opens the PDF
-      // in the system viewer, for preview and download alike.
-      if (await openFile(pdfBlob, `${data()?.document.number ?? props.documentId}.pdf`)) return
-      const url = URL.createObjectURL(pdfBlob)
-      if (mode === "preview") {
-        window.open(url, "_blank", "noopener")
-      } else {
-        const a = document.createElement("a")
-        a.href = url
-        a.download = `${data()?.document.number ?? props.documentId}.pdf`
-        a.click()
-      }
-      // Give the new tab/download a moment to grab the blob before revoking.
-      setTimeout(() => URL.revokeObjectURL(url), 60_000)
+      // Through the host (a frame has no popups or downloads; the desktop shell opens its viewer).
+      await app.openBlob(pdfBlob, `${data()?.document.number ?? props.documentId}.pdf`, {
+        disposition: mode === "preview" ? "open" : "download",
+      })
     } catch {
       // surfaced through the kernel sandbox-error channel / toast
     }
@@ -1441,7 +1431,13 @@ export const DocumentDetail: Component<DocumentDetailProps> = (props) => {
   // detail tab for the All-documents list rather than refetching a now-404
   // document (there is no Drafts route any more).
   const deleteDraft = async () => {
-    if (!window.confirm(tr("Delete this draft? This cannot be undone."))) return
+    if (
+      !(await app.confirm(tr("Delete this draft? This cannot be undone."), {
+        destructive: true,
+        confirmLabel: tr("Delete"),
+      }))
+    )
+      return
     try {
       await app.invokeTool(FOOTER_ACTIONS.delete_draft.tool, { draft_id: props.documentId })
       props.onMutate?.()

@@ -508,7 +508,7 @@ frame. Write it so that it works there too:
 
 - In a frame, `fetch` reaches only your own `/api/apps/<app>/...` routes, and the
   frame has no popups, no token and no network of its own. Use the host calls
-  instead (host API 1.5): `getContext()` for the org and the person (never the
+  instead (host API 1.6): `getContext()` for the org and the person (never the
   token), `app.openFile(fileId, filename)` to show a file your own tool returned,
   `app.listDocumentTemplates` and `app.printDocuments` for templates and prints,
   `app.listMyApprovals` and `app.decideApproval` for your tools' approvals (the
@@ -517,9 +517,22 @@ frame. Write it so that it works there too:
   page on a host your manifest declares (list outside pages you only link to in
   `network.linkHosts`, image hosts in `network.imageHosts`), and
   `app.openRecord(app, entity, id)` or `app.openApprovals()` for another app's
-  record or the approvals queue. Each one also works in the page. Ask in your own
-  dialog (the `ConfirmDialog` of `@liaison/app-ui`), never `window.confirm`. The
+  record or the approvals queue. Each one also works in the page. The
   limits are in [Sandboxing](app-sandbox.md#host-calls-a-framed-screen-makes).
+- What the sandbox takes away, the host does (host API 1.6): ask a yes/no
+  question with `await app.confirm(message, { destructive, confirmLabel })` (never
+  `window.confirm`, which a frame does not have); show or save bytes you hold with
+  `app.openBlob(blob, filename, { disposition: "open" | "download" })`; open one
+  of your own pages (`pages` in the manifest) by the handle a tool returned with
+  `app.openPage(handle)`; keep small per-person state on the device with
+  `app.storage.get/set/remove/keys` (string values, 256 KB per app, wiped at
+  sign-out); copy with `app.copyText(text)` from a click; show a short notice
+  with `app.notify(message)`; close your tab with `app.closeTab()`. Read a file
+  your tool returned (`/api/files/<id>/inline`) with `fetchBlob`: a frame may
+  read a file it was shown or one of your own records' files.
+- Props a frame receives are data: strings, numbers, booleans, null, and arrays
+  and plain objects of them. Functions and class instances (a `Date`) are
+  dropped, so pass ids and plain values.
 - Ask for one account's credentials with `app.openConnectDialog({ connectionName,
   identifier, fields })` from `@liaison/host`: the host's own dialog, for that
   account of a multiInstance credentials connection and only those declared
@@ -543,7 +556,15 @@ frame. Write it so that it works there too:
   (`"entity": "document"`, or `"entity": "kernel:contact"`, in `views.tabTypes.<tab>`).
 - A tab that shows one record can be named after it: `app.tabLabel(() => customerName())`
   in the component body. Until the label is known (null) the tab keeps the view's
-  `label`. A host without this call keeps the view's label too.
+  `label`. A host without this call keeps the view's label too. A tab type's
+  `resolveLabel` export names the tab in a frame as well (host API 1.6).
+- In a frame, `app.mountSlot` (another app's contribution to one of your own
+  slots) and `app.mountEntityDiscussion` (your record's discussion) are drawn by
+  the host over the element you pass, which reserves the height they take, and
+  `app.createResource` refetches when its tab comes back after `staleAfterMs`
+  and after the connection resyncs, as in the page (host API 1.6).
+- If your app cannot work without a host API addition, declare it as `host`
+  (`"^1.6"`); otherwise the SDK falls back to the browser's own way where it can.
 - Keep every tab `urlPattern` under a first segment your app owns
   (`/<app>/...`): a pattern under another app, a Liaison page or a leading
   parameter is refused at install (see "Tab routes" in `app-package-format.md`).

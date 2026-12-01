@@ -42,6 +42,20 @@ export const FRAME_METHODS = [
   "openExternal",
   "openRecord",
   "openApprovals",
+  // Host API 1.6: what the sandbox takes away from a frame (dialogs, downloads,
+  // popups, storage, the clipboard), each drawn or done by the host, and the
+  // tab the frame sits in (docs/app-sandbox.md, "Host API 1.6").
+  "confirm",
+  "openBlob",
+  "openPage",
+  "storageGet",
+  "storageSet",
+  "storageRemove",
+  "storageKeys",
+  "copyText",
+  "notify",
+  "tabLabel",
+  "closeTab",
 ] as const
 export type FrameMethod = (typeof FRAME_METHODS)[number]
 
@@ -89,6 +103,20 @@ export type HostToFrame =
       path?: string
       /** Org and person, never a token (host API 1.3, `getContext()`). */
       context?: FrameContext | null
+      /**
+       * The contributions to this app's own slots the page can draw (host API 1.6),
+       * by slot key (`<app>.<slot>`): `mountSlot` resolves at once against it.
+       */
+      slots?: Record<string, FrameSlotContribution[]>
+      /**
+       * The view's `resolveLabel` export when it is a tab type that names one (host
+       * API 1.6): the frame runs it with the tab's `entityId` and posts `tabLabel`.
+       */
+      labelExport?: string
+      /** Whether the tab holding the frame is the active one (host API 1.6). */
+      active?: boolean
+      /** The page's resync count, which later `activate` messages compare with (1.6). */
+      resync?: number
     }
   | { kind: "props"; props: Record<string, FrameProp> }
   /** The page moved to another route (host API 1.1). */
@@ -97,6 +125,13 @@ export type HostToFrame =
   | { kind: "result"; id: number; ok: true; value: unknown }
   | { kind: "result"; id: number; ok: false; error: string; method?: string }
   | { kind: "entityChange"; subscription: number; events: unknown[] }
+  /**
+   * The tab holding the frame became active or inactive, or the page resynced
+   * after a reconnect (`resync` grew): `app.createResource` revalidates (1.6).
+   */
+  | { kind: "activate"; active: boolean; resync: number }
+  /** The height the host's drawing over an anchor takes; the frame reserves it (1.6). */
+  | { kind: "anchorHeight"; id: number; height: number }
 
 /** Frame -> page. */
 export type FrameToHost =
@@ -109,6 +144,16 @@ export type FrameToHost =
   | { kind: "height"; height: number }
   /** The bundle has no such export: the page shows its own notice instead of the frame. */
   | { kind: "missingExport" }
+  /** An uncaught error or rejection in the frame (1.6): counted and logged by the page. */
+  | { kind: "frameError"; message: string }
+  /**
+   * A place in the frame where the host draws something the frame cannot (1.6):
+   * another app's slot contribution or the record's discussion. `rect` is in
+   * frame document coordinates (the frame never scrolls: it reports its height).
+   */
+  | ({ kind: "anchor"; id: number; rect: FrameRect; visible: boolean } & FrameAnchorTarget)
+  /** The anchor is gone (its component unmounted). */
+  | { kind: "anchorRemove"; id: number }
 
 /** Who and where the frame's app is (host API 1.3): ids, names, locale; never a token. */
 export interface FrameContext {
@@ -118,8 +163,46 @@ export interface FrameContext {
   user: { id: string; name: string; locale: string }
 }
 
-/** A prop that crosses the frame: plain data only, never a function. */
-export type FrameProp = string | number | boolean | null
+/** A contribution to one of the frame app's own slots (host API 1.6). */
+export interface FrameSlotContribution {
+  app: string
+  id: string
+}
+
+/** A rectangle in the frame's document, in CSS pixels. */
+export interface FrameRect {
+  top: number
+  left: number
+  width: number
+  height: number
+}
+
+/** What the host draws over an anchor. */
+export type FrameAnchorTarget =
+  | { target: "slot"; slot: string; app: string; contribution: string; entityId?: string }
+  | {
+      target: "discussion"
+      entityType: string
+      entityId: string
+      testId?: string
+      emptyText?: string
+      placeholder?: string
+      sendLabel?: string
+      prefill?: string
+    }
+
+/**
+ * A prop that crosses the frame (host API 1.6): structured-clone data, so
+ * strings, numbers, booleans, null, and arrays and plain objects of them.
+ * Functions (and anything a structured clone cannot carry) are dropped.
+ */
+export type FrameProp =
+  | string
+  | number
+  | boolean
+  | null
+  | FrameProp[]
+  | { [key: string]: FrameProp }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -169,9 +252,89 @@ export function parseFrameMessage(data: unknown): FrameToHost | null {
       return typeof data.height === "number" && Number.isFinite(data.height)
         ? { kind: "height", height: data.height }
         : null
+    case "frameError":
+      return {
+        kind: "frameError",
+        message: typeof data.message === "string" ? data.message.slice(0, 500) : "",
+      }
+    case "anchor":
+      return parseAnchor(data)
+    case "anchorRemove":
+      return typeof data.id === "number" && Number.isSafeInteger(data.id)
+        ? { kind: "anchorRemove", id: data.id }
+        : null
     default:
       return null
   }
+}
+
+function finite(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value)
+}
+
+function optionalText(value: unknown, max: number): string | undefined {
+  return typeof value === "string" ? value.slice(0, max) : undefined
+}
+
+const ANCHOR_NAME = /^[A-Za-z0-9][\w.:-]{0,199}$/
+
+function parseAnchor(data: Record<string, unknown>): FrameToHost | null {
+  const { id, rect, visible } = data
+  if (typeof id !== "number" || !Number.isSafeInteger(id) || !isRecord(rect)) return null
+  if (![rect.top, rect.left, rect.width, rect.height].every(finite)) return null
+  const base = {
+    kind: "anchor" as const,
+    id,
+    rect: {
+      top: rect.top as number,
+      left: rect.left as number,
+      width: Math.max(0, rect.width as number),
+      height: Math.max(0, rect.height as number),
+    },
+    visible: visible === true,
+  }
+  if (data.target === "slot") {
+    const { slot, app, contribution, entityId } = data
+    if (
+      typeof slot !== "string" ||
+      !ANCHOR_NAME.test(slot) ||
+      typeof app !== "string" ||
+      !ANCHOR_NAME.test(app) ||
+      typeof contribution !== "string" ||
+      !ANCHOR_NAME.test(contribution)
+    ) {
+      return null
+    }
+    return {
+      ...base,
+      target: "slot",
+      slot,
+      app,
+      contribution,
+      ...(typeof entityId === "string" ? { entityId: entityId.slice(0, 200) } : {}),
+    }
+  }
+  if (data.target === "discussion") {
+    const { entityType, entityId } = data
+    if (
+      typeof entityType !== "string" ||
+      !ANCHOR_NAME.test(entityType) ||
+      typeof entityId !== "string" ||
+      entityId.length === 0 ||
+      entityId.length > 200
+    ) {
+      return null
+    }
+    const extra: Record<string, string> = {}
+    for (const key of ["testId", "emptyText", "placeholder", "sendLabel"] as const) {
+      const text = optionalText(data[key], 200)
+      if (text !== undefined) extra[key] = text
+    }
+    const prefill = optionalText(data.prefill, 4_000)
+    if (prefill !== undefined) extra.prefill = prefill
+    return { ...base, target: "discussion", entityType, entityId, ...extra }
+  }
+  return null
 }
 
 /**
@@ -194,22 +357,56 @@ export function parseAppUiBridgeMessage(
   if (parsed.type === "openTab") {
     return { method: "openTab", args: [payload.tabType, payload.entityId, payload.label] }
   }
+  // Host API 1.6: the tab the frame sits in closes.
+  if (parsed.type === "closeTab") return { method: "closeTab", args: [] }
   return null
 }
 
-/** The plain-data props of a component, for the frame. */
+const MAX_PROP_DEPTH = 8
+const MAX_PROP_ENTRIES = 1_000
+
+/**
+ * One prop as structured-clone data, or undefined when it cannot cross: a
+ * function, a symbol, a class instance (a Date, a Map, a DOM node), a cycle or
+ * anything deeper than 8 levels. Arrays keep their crossable items, plain
+ * objects their crossable keys.
+ */
+function frameProp(value: unknown, depth: number, seen: Set<object>): FrameProp | undefined {
+  if (value === null || typeof value === "string" || typeof value === "boolean") return value
+  if (typeof value === "number") return Number.isFinite(value) ? value : null
+  if (typeof value !== "object" || depth >= MAX_PROP_DEPTH || seen.has(value)) return undefined
+  seen.add(value)
+  try {
+    if (Array.isArray(value)) {
+      const out: FrameProp[] = []
+      for (const item of value.slice(0, MAX_PROP_ENTRIES)) {
+        const crossed = frameProp(item, depth + 1, seen)
+        if (crossed !== undefined) out.push(crossed)
+      }
+      return out
+    }
+    const proto = Object.getPrototypeOf(value)
+    if (proto !== Object.prototype && proto !== null) return undefined
+    const out: { [key: string]: FrameProp } = {}
+    for (const key of Object.keys(value).slice(0, MAX_PROP_ENTRIES)) {
+      const crossed = frameProp((value as Record<string, unknown>)[key], depth + 1, seen)
+      if (crossed !== undefined) out[key] = crossed
+    }
+    return out
+  } finally {
+    seen.delete(value)
+  }
+}
+
+/**
+ * The props of a component, for the frame: structured-clone data (host API
+ * 1.6; before it, primitives only). Functions and class instances are dropped.
+ */
 export function frameProps(props: Record<string, unknown>): Record<string, FrameProp> {
   const out: Record<string, FrameProp> = {}
   for (const key of Object.keys(props)) {
-    const value = props[key]
-    if (
-      value === null ||
-      typeof value === "string" ||
-      typeof value === "number" ||
-      typeof value === "boolean"
-    ) {
-      out[key] = value
-    }
+    const crossed = frameProp(props[key], 0, new Set())
+    if (crossed !== undefined) out[key] = crossed
   }
   return out
 }

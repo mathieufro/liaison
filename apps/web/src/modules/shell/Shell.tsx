@@ -99,6 +99,7 @@ import { ActivityBar } from "~/modules/shell/ActivityBar"
 import { ApiProvider, useApi } from "~/modules/shell/ApiContext"
 import { agentReferenceStore } from "~/modules/shell/agent-reference-store"
 import { AppApprovalConfirmHost } from "~/modules/shell/app-approval-confirm"
+import { AppConfirmHost } from "~/modules/shell/app-confirm"
 import { attentionStore, getAttentionApi, setAttentionApi } from "~/modules/shell/attention-store"
 import { ChatDock } from "~/modules/shell/ChatDock"
 import { ChatsSheet } from "~/modules/shell/ChatsSheet"
@@ -1262,6 +1263,7 @@ export const Shell: Component = () => {
             */}
             <ConnectDialogHost />
             <AppApprovalConfirmHost />
+            <AppConfirmHost />
             {/*
               P6d-FX5 (W5): a device grant raised while the user is signed in.
               At the SHELL for the same reason the unlock modal is: the grant

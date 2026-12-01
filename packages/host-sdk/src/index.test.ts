@@ -127,8 +127,8 @@ describe("@liaison/host runtime", () => {
     }
   })
 
-  it("the host API is 1.5: tabLabel and the typed host calls are additions", () => {
-    expect(HOST_API_VERSION).toBe("1.5.0")
+  it("the host API is 1.6: the frame's host calls are additions", () => {
+    expect(HOST_API_VERSION).toBe("1.6.0")
   })
 
   it("navigate falls back to globalThis.location.assign when host.navigate is absent", () => {

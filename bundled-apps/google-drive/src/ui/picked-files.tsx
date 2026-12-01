@@ -5,7 +5,7 @@
 // into Knowledge, and Choose files, which opens Google's picker on the app's own
 // page (`drive_picker` answers its handle; the person's session opens it).
 
-import { app, fetch as hostFetch } from "@liaison/host"
+import { app } from "@liaison/host"
 import { type Component, createSignal, For, onCleanup, onMount, Show } from "solid-js"
 import { t } from "./strings"
 
@@ -75,25 +75,18 @@ export const DrivePickedFiles: Component = () => {
 
   async function choose(account: AccountView): Promise<void> {
     setMessage(null)
-    // Opened in the click itself, before any await, or the browser blocks it.
-    const popup = window.open("about:blank", "liaison-drive-picker", "popup,width=1050,height=720")
-    if (!popup) {
-      setMessage(t("popupBlocked"))
-      return
-    }
-    popup.opener = null
     try {
       const out = await call<{ page?: { handle: string } }>("drive_picker", { account: account.id })
       if (!out.page?.handle) throw new Error(t("openFailed"))
-      const link = await hostFetch<{ url: string }>("/api/apps/google-drive/pages/open", {
-        method: "POST",
-        body: JSON.stringify({ handle: out.page.handle }),
-      })
-      popup.location.href = link.url
+      // The host opens the picker's window (a sandboxed frame opens none itself).
+      await app.openPage(out.page.handle)
       follow()
     } catch (err) {
-      popup.close()
-      setMessage(errorMessage(err))
+      setMessage(
+        err instanceof Error && /blocked/i.test(err.message)
+          ? t("popupBlocked")
+          : errorMessage(err),
+      )
     }
   }
 

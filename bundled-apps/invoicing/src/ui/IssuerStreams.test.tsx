@@ -148,7 +148,9 @@ describe("turning the standing authorization on", () => {
   it("is offered only with a platform, says what it does, and never promises an approval it does not file", () => {
     const src = readFileSync(join(import.meta.dir, "IssuerStreams.tsx"), "utf8")
     expect(src).not.toContain("after a person approves")
-    expect(src).toContain("window.confirm(tr(STANDING_ON_CONFIRM))")
+    // Asked in the host's own dialog (host API 1.6): a framed app has no window.confirm.
+    expect(src).toContain("await app.confirm(tr(STANDING_ON_CONFIRM))")
+    expect(src).not.toContain("window.confirm(")
     expect(src).toContain("standing-needs-platform-")
     // The Undo window counts down instead of a fixed "8 seconds".
     expect(src).toContain('tr("Turning off in {{n}} seconds.", { n: left() })')

@@ -5,14 +5,7 @@
 // e-invoicing platform. "None missing" shows only when the numbers really follow each other. A
 // partial run lists the rows that could not issue, each with Fix (its draft in the editor).
 // Download all fetches each invoice's PDF through the same path as the invoice's own Download.
-import {
-  app,
-  fetchBlob,
-  fetch as hostFetch,
-  navigate,
-  onEntityChange,
-  openFile,
-} from "@liaison/host"
+import { app, fetchBlob, fetch as hostFetch, navigate, onEntityChange } from "@liaison/host"
 import { type Component, createResource, createSignal, For, onCleanup, Show } from "solid-js"
 import { loadViewerAccess } from "./access"
 import { tr } from "./i18n"
@@ -253,13 +246,7 @@ async function downloadPdf(documentId: string, number: string): Promise<boolean>
   if (!res?.url) return false
   const blob = await fetchBlob(res.url)
   const pdf = blob.type === "application/pdf" ? blob : new Blob([blob], { type: "application/pdf" })
-  if (await openFile(pdf, `${number}.pdf`)) return true
-  const url = URL.createObjectURL(pdf)
-  const a = document.createElement("a")
-  a.href = url
-  a.download = `${number}.pdf`
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  await app.openBlob(pdf, `${number}.pdf`, { disposition: "download" })
   return true
 }
 

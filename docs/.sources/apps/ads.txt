@@ -101,3 +101,4 @@ first call answers not ready and starts the report -> bundled-apps/ads/src/reads
 same question resumes the stored report run, rows once finished -> bundled-apps/ads/src/insights-report.ts:142
 report older than an hour dropped and started again -> bundled-apps/ads/src/insights-report.ts:30
 Tokens added host-side to Meta and Google requests, ids read as readable settings -> bundled-apps/ads/src/lib/get-client.ts (getMetaClient) ; bundled-apps/ads/src/lib/google-config.ts (getGoogleConfig, getGoogleAuth) ; bundled-apps/ads/src/lib/meta-client.ts (META_AUTH)
+Guide Copy puts the prompt on the clipboard through the host, also in a frame -> bundled-apps/ads/src/ui/Guide.tsx (PromptBlock) ; packages/host-sdk/src/index.ts (copyText)

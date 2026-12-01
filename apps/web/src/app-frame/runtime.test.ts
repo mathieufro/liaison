@@ -2,6 +2,7 @@
 //
 // The frame runtime: the host services an isolated app gets are messages to
 // the page, and none of them is the user's token.
+import { createRoot } from "solid-js"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { startFrameRuntime } from "./runtime"
 
@@ -84,7 +85,6 @@ describe("the isolated app's frame runtime", () => {
     const host = (win as unknown as { __liaisonHost: Record<string, (...a: unknown[]) => unknown> })
       .__liaisonHost
     expect(host.accessToken()).toBeNull()
-    expect(await host.openFile()).toBe(false)
     const answer = host.fetch("/api/me", { method: "GET" }) as Promise<unknown>
     const call = posted.at(-1) as { kind: string; id: number; method: string; args: unknown[] }
     expect(call).toMatchObject({
@@ -293,5 +293,212 @@ describe("the frame runtime on the app's own origin", () => {
       args: ["invoicing", "document", "d1"],
     })
     expect(host.accessToken()).toBeNull()
+  })
+})
+
+// Host API 1.6 (S4): each of these failed on the tree before it (a frame's
+// `openFile` answered false, `mountSlot` never resolved, a blob URL went
+// nowhere, `createResource` never revalidated, an error went unseen).
+describe("the frame runtime, host API 1.6", () => {
+  type Host = Record<string, (...a: unknown[]) => unknown> & {
+    storage: Record<string, (...a: unknown[]) => Promise<unknown>>
+  }
+  function start(extra: Record<string, unknown> = {}) {
+    if (!URL.createObjectURL) URL.createObjectURL = () => "blob:shim"
+    const frame = frameWindow()
+    Object.assign(frame.win, extra)
+    startFrameRuntime(frame.win)
+    const host = (frame.win as unknown as { __liaisonHost: Host }).__liaisonHost
+    const lastCall = () =>
+      frame.posted.at(-1) as { kind: string; id: number; method: string; args: unknown[] }
+    return { ...frame, host, lastCall }
+  }
+
+  it("openFile and openBlob hand the bytes to the page's openBlob", async () => {
+    const { host, lastCall, deliver } = start()
+    const pdf = new Blob(["%PDF"], { type: "application/pdf" })
+    const opened = host.openFile(pdf, "a.pdf") as Promise<boolean>
+    expect(lastCall()).toMatchObject({
+      method: "openBlob",
+      args: [pdf, "a.pdf", { disposition: "open" }],
+    })
+    deliver({ kind: "result", id: lastCall().id, ok: true, value: null })
+    await expect(opened).resolves.toBe(true)
+    void host.openBlob("x", pdf, "a.pdf", { disposition: "download" })
+    expect(lastCall()).toMatchObject({ args: [pdf, "a.pdf", { disposition: "download" }] })
+  })
+
+  it("a blob URL opened with window.open or saved through <a download> goes to openBlob", () => {
+    let n = 0
+    const fakeUrl = {
+      createObjectURL: () => `blob:frame/${++n}`,
+      revokeObjectURL: () => {},
+    }
+    const proto = { click: vi.fn() }
+    const { win, lastCall } = start({
+      URL: fakeUrl,
+      Blob,
+      open: vi.fn(() => null),
+      HTMLAnchorElement: { prototype: proto },
+    })
+    const csv = new Blob(["a,b"], { type: "text/csv" })
+    const url = (win.URL as unknown as typeof fakeUrl).createObjectURL()
+    expect(url).toBe("blob:frame/1")
+    // The patched createObjectURL saw no blob above (a fake one): make a real one.
+    const real = (win.URL as unknown as { createObjectURL: (b: Blob) => string }).createObjectURL(
+      csv,
+    )
+    win.open(real, "_blank", "noopener")
+    expect(lastCall()).toMatchObject({
+      method: "openBlob",
+      args: [csv, "document.csv", { disposition: "open" }],
+    })
+    const a = document.createElement("a")
+    a.href = real
+    a.setAttribute("href", real)
+    a.download = "export.csv"
+    ;(proto.click as unknown as (this: HTMLAnchorElement) => void).call(a)
+    expect(lastCall()).toMatchObject({
+      method: "openBlob",
+      args: [csv, "export.csv", { disposition: "download" }],
+    })
+    // Anything else keeps the browser's own path.
+    win.open("https://example.com/", "_blank")
+    expect((win as unknown as { open: unknown }).open).toBeTypeOf("function")
+  })
+
+  it("confirm, openPage, storage, copyText, notify, tabLabel and closeTab are calls the page answers", async () => {
+    const { host, lastCall, deliver } = start()
+    const asked = host.confirm("x", "Delete?", { destructive: true }) as Promise<boolean>
+    expect(lastCall()).toMatchObject({
+      method: "confirm",
+      args: ["Delete?", { destructive: true }],
+    })
+    deliver({ kind: "result", id: lastCall().id, ok: true, value: true })
+    await expect(asked).resolves.toBe(true)
+    void host.openPage("x", "h-1")
+    expect(lastCall()).toMatchObject({ method: "openPage", args: ["h-1"] })
+    void host.storage.set("x", "k", "v")
+    expect(lastCall()).toMatchObject({ method: "storageSet", args: ["k", "v"] })
+    void host.storage.get("x", "k")
+    expect(lastCall()).toMatchObject({ method: "storageGet", args: ["k"] })
+    void host.storage.keys("x")
+    expect(lastCall()).toMatchObject({ method: "storageKeys", args: [] })
+    void host.storage.remove("x", "k")
+    expect(lastCall()).toMatchObject({ method: "storageRemove", args: ["k"] })
+    void host.copyText("x", "hello")
+    expect(lastCall()).toMatchObject({ method: "copyText", args: ["hello"] })
+    host.notify("x", "Saved")
+    expect(lastCall()).toMatchObject({ method: "notify", args: ["Saved"] })
+    host.closeTab("x")
+    expect(lastCall()).toMatchObject({ method: "closeTab", args: [] })
+    const dispose = createRoot((d) => {
+      host.tabLabel("x", () => " INV-7 ")
+      return d
+    })
+    expect(lastCall()).toMatchObject({ method: "tabLabel", args: ["INV-7"] })
+    dispose()
+  })
+
+  it("mountSlot resolves a contribution the page listed and reports its anchor; anchorHeight reserves the drawing", async () => {
+    const { host, posted, deliver } = start({
+      requestAnimationFrame: (cb: () => void) => {
+        cb()
+        return 1
+      },
+      removeEventListener: () => {},
+      ResizeObserver: class {
+        observe() {}
+        disconnect() {}
+      },
+    })
+    deliver({
+      kind: "init",
+      app: "invoicing",
+      exportName: "Missing",
+      source: "",
+      props: {},
+      locale: "en",
+      theme: null,
+      css: "",
+      hostOrigin: "https://box.example.com",
+      slots: { "invoicing.document_detail": [{ app: "boxtal", id: "shipment" }] },
+    })
+    const anchor = document.createElement("div")
+    document.body.appendChild(anchor)
+    try {
+      const unknown = host.mountSlot("x", anchor, {
+        slot: "invoicing.document_detail.tabs",
+        app: "other",
+        id: "nope",
+      }) as { resolved: boolean }
+      expect(unknown.resolved).toBe(false)
+      const handle = host.mountSlot("x", anchor, {
+        slot: "invoicing.document_detail.tabs",
+        app: "boxtal",
+        id: "shipment",
+        entityId: "doc-1",
+      }) as { resolved: boolean; dispose: () => void }
+      expect(handle.resolved).toBe(true)
+      const report = posted.find((m) => (m as { kind: string }).kind === "anchor") as {
+        id: number
+      }
+      expect(report).toMatchObject({
+        kind: "anchor",
+        target: "slot",
+        slot: "invoicing.document_detail",
+        app: "boxtal",
+        contribution: "shipment",
+        entityId: "doc-1",
+      })
+      deliver({ kind: "anchorHeight", id: report.id, height: 240 })
+      expect(anchor.style.minHeight).toBe("240px")
+      handle.dispose()
+      expect(posted.at(-1)).toEqual({ kind: "anchorRemove", id: report.id })
+      expect(anchor.style.minHeight).toBe("")
+      const discussion = host.mountEntityDiscussion("x", anchor, {
+        entityType: "customer",
+        entityId: "row-1",
+        prefill: "@agent",
+      }) as { resolved: boolean }
+      expect(discussion.resolved).toBe(true)
+      expect(posted.at(-1)).toMatchObject({
+        kind: "anchor",
+        target: "discussion",
+        entityType: "customer",
+        entityId: "row-1",
+        prefill: "@agent",
+      })
+    } finally {
+      anchor.remove()
+    }
+  })
+
+  it("createResource refetches when its tab comes back stale, and after a resync", async () => {
+    const { host, deliver } = start()
+    const fetcher = vi.fn(async () => "rows")
+    await new Promise<void>((resolve) => {
+      createRoot(() => {
+        host.createResource(fetcher, { staleAfterMs: 0 })
+        resolve()
+      })
+    })
+    await vi.waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1))
+    await new Promise((r) => setTimeout(r, 5))
+    deliver({ kind: "activate", active: false, resync: 0 })
+    deliver({ kind: "activate", active: true, resync: 0 })
+    await vi.waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2))
+    deliver({ kind: "activate", active: true, resync: 1 })
+    await vi.waitFor(() => expect(fetcher).toHaveBeenCalledTimes(3))
+  })
+
+  it("an uncaught error or rejection in the frame is reported to the page", () => {
+    const { win, posted } = start()
+    win.dispatchEvent(
+      Object.assign(new Event("error"), { message: "boom", error: new Error("boom") }),
+    )
+    expect(posted.at(-1)).toEqual({ kind: "frameError", message: "boom" })
+    win.dispatchEvent(Object.assign(new Event("unhandledrejection"), { reason: "nope" }))
+    expect(posted.at(-1)).toEqual({ kind: "frameError", message: "nope" })
   })
 })

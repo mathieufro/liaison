@@ -254,8 +254,8 @@ const StandingControl: Component<{
                 <Button
                   class="min-h-11 md:min-h-8"
                   testid={`standing-on-${p.stream}`}
-                  onClick={() => {
-                    if (!window.confirm(tr(STANDING_ON_CONFIRM))) return
+                  onClick={async () => {
+                    if (!(await app.confirm(tr(STANDING_ON_CONFIRM)))) return
                     const c = standingOnCall(p.issuerProfileId, p.stream)
                     void p.run(c.tool, c.params)
                   }}
@@ -328,13 +328,13 @@ export const InvoicingIssuerStreams: Component = () => {
     }
   }
 
-  const choose = (issuerProfileId: string, issuer: "liaison" | "stripe") => {
+  const choose = async (issuerProfileId: string, issuer: "liaison" | "stripe") => {
     if (
-      !window.confirm(
+      !(await app.confirm(
         tr(
           "Starts with the next renewal, after you confirm. Invoices Liaison already issued stay as they are, with their numbers. Check the change with your accountant.",
         ),
-      )
+      ))
     )
       return
     void run("issuer_stream_set", { issuerProfileId, stream: "card", issuer })

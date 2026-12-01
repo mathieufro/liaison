@@ -372,6 +372,43 @@ export interface HostServices {
   openRecord?: (appName: string, app: string, entity: string, id: string) => void
   /** Open the approvals queue. */
   openApprovals?: () => void
+  // Host API 1.6: what a sandboxed frame cannot do itself, done by the host
+  // (`app.confirm`, `app.openBlob`, `app.openPage`, `app.storage`, `app.copyText`,
+  // `app.notify`, `app.closeTab`). Optional so older shims stay valid.
+  confirm?: (appName: string, message: string, opts?: HostConfirmOptions) => Promise<boolean>
+  openBlob?: (
+    appName: string,
+    file: Blob,
+    filename: string,
+    opts?: HostOpenBlobOptions,
+  ) => Promise<void>
+  openPage?: (appName: string, handle: string) => Promise<void>
+  storage?: HostStorage
+  copyText?: (appName: string, text: string) => Promise<boolean>
+  notify?: (appName: string, message: string) => void
+  closeTab?: (appName: string) => void
+}
+
+/** `app.confirm` options (host API 1.6). */
+export interface HostConfirmOptions {
+  /** The confirm button reads as a destructive action (a delete). */
+  destructive?: boolean
+  /** The confirm button's words ("Delete"), at most 40 characters; "Confirm" when absent. */
+  confirmLabel?: string
+}
+
+/** `app.openBlob` options (host API 1.6). */
+export interface HostOpenBlobOptions {
+  /** "open" shows a PDF, an image or plain text (anything else is saved); "download" saves. */
+  disposition?: "open" | "download"
+}
+
+/** The host's per-app store (host API 1.6), bound by the SDK to the calling app. */
+export interface HostStorage {
+  get: (appName: string, key: string) => Promise<string | null>
+  set: (appName: string, key: string, value: string) => Promise<void>
+  remove: (appName: string, key: string) => Promise<void>
+  keys: (appName: string) => Promise<string[]>
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -540,6 +577,36 @@ export function getContext(): HostContext | null {
   if (!orgId) return null
   const locale = hostLocale()
   return { orgId, orgName: "", locale, user: { id: "", name: "", locale } }
+}
+
+/** A frame's answer to a call its host does not offer (a frame on an older host). */
+function isUnsupported(err: unknown): boolean {
+  return err instanceof Error && err.message === "unsupported"
+}
+
+function withStorage<T>(run: (storage: HostStorage, app: string) => Promise<T>): Promise<T> {
+  const storage = optionalHost()?.storage
+  if (!storage) return Promise.reject(new Error("@liaison/host: host.storage is not available"))
+  return run(storage, getAppName())
+}
+
+/** The browser's own way to show or save a blob, for a host without `openBlob`. */
+function openBlobInBrowser(file: Blob, filename: string, disposition: "open" | "download"): void {
+  const g = globalThis as {
+    open?: (u: string, t: string, f?: string) => unknown
+    document?: { createElement(tag: "a"): { href: string; download: string; click(): void } }
+  }
+  const url = URL.createObjectURL(file)
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  if (disposition === "open" && g.open) {
+    g.open(url, "_blank", "noopener")
+    return
+  }
+  if (!g.document) return
+  const a = g.document.createElement("a")
+  a.href = url
+  a.download = filename
+  a.click()
 }
 
 export const app = {
@@ -729,6 +796,105 @@ export const app = {
     // A host without it (an older one, a test with no host) keeps the view's label.
     const host = optionalHost()
     if (host?.tabLabel) host.tabLabel(getAppName(), label)
+  },
+  /**
+   * Ask the person a yes/no question in a dialog the host draws (host API 1.6).
+   * Use it instead of `window.confirm`, which a sandboxed frame does not have.
+   * Resolves true only when they confirm. On a host without it, `window.confirm`.
+   */
+  confirm: async (message: string, opts?: HostConfirmOptions): Promise<boolean> => {
+    const host = optionalHost()
+    if (host?.confirm) {
+      try {
+        return await host.confirm(getAppName(), message, opts)
+      } catch (err) {
+        if (!isUnsupported(err)) throw err
+      }
+    }
+    const ask = (globalThis as { confirm?: (m: string) => boolean }).confirm
+    return typeof ask === "function" ? ask(message) : false
+  },
+  /**
+   * Show bytes the app holds (`disposition: "open"`, the default: a PDF, an
+   * image or plain text in a new tab, the desktop viewer) or save them
+   * (`"download"`), through the host (host API 1.6). Use it instead of
+   * `window.open(URL.createObjectURL(blob))` or `<a download>`, which a
+   * sandboxed frame cannot do. On a host without it, the browser path.
+   */
+  openBlob: async (file: Blob, filename: string, opts?: HostOpenBlobOptions): Promise<void> => {
+    const host = optionalHost()
+    if (host?.openBlob) {
+      try {
+        await host.openBlob(getAppName(), file, filename, opts)
+        return
+      } catch (err) {
+        if (!isUnsupported(err)) throw err
+      }
+    }
+    openBlobInBrowser(file, filename, opts?.disposition ?? "open")
+  },
+  /**
+   * Open one of this app's own pages (`pages` in the manifest) by the handle a
+   * tool returned, in a window the host opens (host API 1.6). Call it from a click.
+   */
+  openPage: async (handle: string): Promise<void> => {
+    const host = optionalHost()
+    if (host?.openPage) {
+      await host.openPage(getAppName(), handle)
+      return
+    }
+    const link = await getHost().fetch<{ url: string }>(
+      `/api/apps/${encodeURIComponent(getAppName())}/pages/open`,
+      { method: "POST", body: JSON.stringify({ handle }) },
+    )
+    const open = (globalThis as { open?: (u: string, t: string, f: string) => unknown }).open
+    open?.(link.url, "_blank", "noopener,noreferrer")
+  },
+  /**
+   * This app's small key-value store on this device, per person, workspace and
+   * server (host API 1.6): string values, 256 KB per app, wiped at sign-out.
+   * Rejects on a host without it.
+   */
+  storage: {
+    get: (key: string): Promise<string | null> => withStorage((s, app) => s.get(app, key)),
+    set: (key: string, value: string): Promise<void> =>
+      withStorage((s, app) => s.set(app, key, value)),
+    remove: (key: string): Promise<void> => withStorage((s, app) => s.remove(app, key)),
+    keys: (): Promise<string[]> => withStorage((s, app) => s.keys(app)),
+  },
+  /**
+   * Copy text to the clipboard (host API 1.6), from a click or key in the app:
+   * a framed app's host refuses it without one. Resolves false when refused.
+   */
+  copyText: async (text: string): Promise<boolean> => {
+    const host = optionalHost()
+    if (host?.copyText) {
+      try {
+        return await host.copyText(getAppName(), text)
+      } catch {
+        return false
+      }
+    }
+    try {
+      const clip = (
+        globalThis as {
+          navigator?: { clipboard?: { writeText(text: string): Promise<void> } }
+        }
+      ).navigator?.clipboard
+      if (!clip) return false
+      await clip.writeText(text)
+      return true
+    } catch {
+      return false
+    }
+  },
+  /** A short notice from the app, shown by the host as a toast (host API 1.6). */
+  notify: (message: string): void => {
+    optionalHost()?.notify?.(getAppName(), message)
+  },
+  /** Close the tab this screen sits in (host API 1.6). A no-op on a host without it. */
+  closeTab: (): void => {
+    optionalHost()?.closeTab?.(getAppName())
   },
   /**
    * Host-driven cross-app slot-body mount. Renders another app's contributed

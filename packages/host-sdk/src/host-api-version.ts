@@ -21,9 +21,16 @@
 // the host) and `prefill` on `mountEntityDiscussion` (text placed in the composer).
 // 1.5: `app.tabLabel()` (names a page's tab after the record it shows; a host
 // without it keeps the app's own tab label).
+// 1.6: what a sandboxed frame cannot do itself, done by the host: `app.confirm`,
+// `app.openBlob` (a frame's `window.open(blobUrl)` and `<a download>` too),
+// `app.openPage`, `app.storage`, `app.copyText`, `app.notify`, `app.closeTab`;
+// `app.tabLabel` and `resolveLabel` exports in a frame; `mountSlot` and
+// `mountEntityDiscussion` in a frame (drawn by the host over an anchor);
+// `app.createResource` revalidation in a frame; object props in a frame;
+// `fetchBlob('/api/files/<id>/inline')` for a file the frame was shown.
 
 /** The host API version this build of Liaison provides. */
-export const HOST_API_VERSION = "1.5.0"
+export const HOST_API_VERSION = "1.6.0"
 
 /** The host API majors this build of Liaison answers. */
 export const SUPPORTED_HOST_API_MAJORS: readonly number[] = [1]

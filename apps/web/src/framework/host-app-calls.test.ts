@@ -25,10 +25,24 @@ vi.mock("~/modules/desktop/desktop-store", () => ({
   }),
 }))
 
+const appConfirm = vi.hoisted(() => ({ answer: true, asked: [] as unknown[] }))
+vi.mock("~/modules/shell/app-confirm", () => ({
+  confirmForApp: vi.fn(async (request: unknown) => {
+    appConfirm.asked.push(request)
+    return appConfirm.answer
+  }),
+}))
+const toasts = vi.hoisted(() => [] as unknown[])
+vi.mock("~/modules/shell/toast-store", () => ({
+  addToast: (toast: unknown) => toasts.push(toast),
+}))
+
 import {
+  blobDisposition,
   buildAppHostCalls,
   externalTarget,
   hostDeclared,
+  safeFilename,
   setAppExternalHosts,
 } from "./host-app-calls"
 
@@ -294,5 +308,101 @@ describe("openFileById", () => {
     expect(tab.location.href).toBe("blob:x")
     expect(tab.opener).toBeNull()
     await expect(buildAppHostCalls(d).openFileById("boxtal", "../x", "a")).rejects.toThrow()
+  })
+})
+
+// Host API 1.6: the calls a sandbox takes away, done by the page.
+describe("host API 1.6 calls", () => {
+  it("confirm asks in the host's dialog, naming the app, and answers the person's choice", async () => {
+    const calls = buildAppHostCalls(deps())
+    appConfirm.answer = false
+    expect(await calls.confirm("acme", "Delete this draft?", { destructive: true })).toBe(false)
+    expect(appConfirm.asked.at(-1)).toEqual({
+      app: "acme",
+      message: "Delete this draft?",
+      destructive: true,
+    })
+    await expect(calls.confirm("acme", "  ")).rejects.toThrow(/message/)
+    appConfirm.answer = true
+  })
+
+  it("openBlob shows only types that cannot run script; anything else is saved as opaque bytes", () => {
+    expect(blobDisposition(new Blob([""], { type: "application/pdf" }), "open")).toEqual({
+      disposition: "open",
+      type: "application/pdf",
+    })
+    for (const type of ["text/html", "image/svg+xml", "application/xml", ""]) {
+      expect(blobDisposition(new Blob([""], { type }), "open")).toEqual({
+        disposition: "download",
+        type: "application/octet-stream",
+      })
+    }
+    expect(
+      blobDisposition(new Blob([""], { type: "application/pdf" }), "download").disposition,
+    ).toBe("download")
+    expect(safeFilename("../../etc/pass\u0007wd")).toBe("passwd")
+    expect(safeFilename("")).toBe("document")
+  })
+
+  it("openBlob opens a PDF in a new tab, and saves an HTML file instead of rendering it", async () => {
+    const calls = buildAppHostCalls(deps())
+    const tab = { opener: {} as unknown }
+    const open = vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window)
+    URL.createObjectURL ??= () => "blob:test"
+    URL.revokeObjectURL ??= () => {}
+    const created = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:test-1")
+    await calls.openBlob("acme", new Blob(["%PDF"], { type: "application/pdf" }), "a.pdf")
+    expect(open).toHaveBeenCalledWith("blob:test-1", "_blank")
+    expect(tab.opener).toBeNull()
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {})
+    await calls.openBlob("acme", new Blob(["<script>"], { type: "text/html" }), "x.html")
+    expect(open).toHaveBeenCalledTimes(1)
+    expect(click).toHaveBeenCalledTimes(1)
+    expect((created.mock.calls.at(-1) as [Blob])[0].type).toBe("application/octet-stream")
+    await expect(calls.openBlob("acme", "nope" as unknown as Blob, "a")).rejects.toThrow(/Blob/)
+  })
+
+  it("openBlob on the desktop shell opens the bytes in its viewer", async () => {
+    desktop.native = true
+    const calls = buildAppHostCalls(deps())
+    await calls.openBlob("acme", new Blob(["%PDF"], { type: "application/pdf" }), "INV-1.pdf")
+    expect(desktop.opened).toEqual(["INV-1.pdf"])
+  })
+
+  it("openPage opens the window in the click, then sends it to the app's own page link", async () => {
+    const d = deps({ "/api/apps/google-drive/pages/open": { url: "https://box.example.com/p/1" } })
+    const calls = buildAppHostCalls(d)
+    const popup = { opener: {} as unknown, location: { href: "" }, close: vi.fn() }
+    const open = vi.spyOn(window, "open").mockReturnValue(popup as unknown as Window)
+    await calls.openPage("google-drive", "handle-1")
+    expect(open).toHaveBeenCalledWith(
+      "about:blank",
+      "liaison-page-google-drive",
+      expect.any(String),
+    )
+    expect(d.calls).toHaveBeenCalledWith("/api/apps/google-drive/pages/open", {
+      method: "POST",
+      body: JSON.stringify({ handle: "handle-1" }),
+    })
+    expect(popup.location.href).toBe("https://box.example.com/p/1")
+    expect(popup.opener).toBeNull()
+    // A link that is not a web page closes the window.
+    const bad = buildAppHostCalls(
+      deps({ "/api/apps/google-drive/pages/open": { url: "javascript:x" } }),
+    )
+    await expect(bad.openPage("google-drive", "handle-1")).rejects.toThrow(/page link/)
+    expect(popup.close).toHaveBeenCalled()
+    open.mockReturnValue(null)
+    await expect(calls.openPage("google-drive", "handle-1")).rejects.toThrow(/blocked/)
+  })
+
+  it("copyText writes the clipboard from the page; notify is a toast", async () => {
+    const calls = buildAppHostCalls(deps())
+    const writeText = vi.fn(async () => {})
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true })
+    expect(await calls.copyText("ads", "a prompt")).toBe(true)
+    expect(writeText).toHaveBeenCalledWith("a prompt")
+    calls.notify("shopify", "Order synced")
+    expect(toasts.at(-1)).toEqual({ type: "info", message: "Order synced" })
   })
 })

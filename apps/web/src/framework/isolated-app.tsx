@@ -37,26 +37,36 @@
 //
 // What an isolated app cannot do that an in-page one could: draw into the
 // page itself (its icons are drawn by the host from its manifest's icon data,
-// else a tile with its initial; entity previews and app hooks are not registered), mount another app's slot, open a file through the shell,
-// or read the user's token.
+// else a tile with its initial; entity previews and app hooks are not
+// registered) or read the user's token. Since host API 1.6 the host does for it
+// what the sandbox takes away: a dialog (`confirm`), showing or saving bytes
+// (`openBlob`), its own pages in a window (`openPage`), a small store
+// (`storage*`), the clipboard (`copyText`), a notice (`notify`), its tab's label
+// and closing it; and it draws over an anchor in the frame what only the page
+// can draw: another app's contribution to one of this app's slots and the
+// record's discussion (`anchor` / `anchorHeight`).
 
 import { appIconSvgDataUrl, isAppIconName, isReservedWebRouteSegment } from "@liaison/shared"
 import {
   type Component,
   createEffect,
   createSignal,
+  For,
   getOwner,
   type JSX,
   onCleanup,
+  onMount,
   runWithOwner,
   Show,
 } from "solid-js"
-import { getTabType, urlToTabInfo } from "~/framework/app-registry"
+import { createStore, produce } from "solid-js/store"
+import { getTabType, slotContributionsOf, urlToTabInfo } from "~/framework/app-registry"
 import { MissingExportNotice } from "~/framework/MissingExportNotice"
 import {
   collectDeclaredComponentNames,
   collectSettingsBlockComponentNames,
 } from "~/framework/manifest-exports"
+import { resyncVersion } from "~/framework/resync"
 import { pagePath } from "~/framework/spa-navigate"
 import { APP_ICON_SET } from "~/lib/app-icon-set"
 import { isNativeShell } from "~/lib/native-bridge"
@@ -68,12 +78,14 @@ import {
   SETTINGS_CONNECTORS_PATH,
 } from "~/modules/settings/settings-aliases"
 import { setOpenRecord } from "~/modules/shell/open-record"
-import { useTabId } from "~/modules/shell/TabVisibilityContext"
-import { openTab } from "~/modules/shell/tab-store"
+import { useTabId, useTabIsActive } from "~/modules/shell/TabVisibilityContext"
+import { closeTab, openTab, tabStore, updateTabLabel } from "~/modules/shell/tab-store"
 import { addToast } from "~/modules/shell/toast-store"
 import {
   appFrameUrl,
+  type FrameAnchorTarget,
   type FrameContext,
+  type FrameRect,
   type FrameToHost,
   frameProps,
   type HostToFrame,
@@ -147,6 +159,46 @@ export interface IsolatedHost {
   openExternal?: (app: string, url: string) => Promise<void>
   openRecord?: (caller: string, app: string, entity: string, id: string) => void
   openApprovals?: () => void
+  // Host API 1.6 (framework/host-app-calls.ts).
+  confirm?: (
+    app: string,
+    message: string,
+    opts?: { destructive?: boolean; confirmLabel?: string },
+  ) => Promise<boolean>
+  openBlob?: (
+    app: string,
+    file: Blob,
+    filename: string,
+    opts?: { disposition?: "open" | "download" },
+  ) => Promise<void>
+  openPage?: (app: string, handle: string) => Promise<void>
+  storage?: {
+    get: (app: string, key: string) => Promise<string | null>
+    set: (app: string, key: string, value: string) => Promise<void>
+    remove: (app: string, key: string) => Promise<void>
+    keys: (app: string) => Promise<string[]>
+  }
+  copyText?: (app: string, text: string) => Promise<boolean>
+  notify?: (app: string, message: string) => void
+  mountSlot?: (
+    app: string,
+    anchor: Element,
+    descriptor: { slot: string; app: string; id: string; entityId?: string },
+  ) => { resolved: boolean; dispose: () => void }
+  mountEntityDiscussion?: (
+    app: string,
+    anchor: Element,
+    descriptor: {
+      app?: string
+      entityType: string
+      entityId: string
+      testId?: string
+      emptyText?: string
+      placeholder?: string
+      sendLabel?: string
+      prefill?: string
+    },
+  ) => { resolved: boolean; dispose: () => void }
 }
 
 /**
@@ -160,6 +212,11 @@ export interface FrameCallState {
   entities: ReadonlySet<string>
   /** Reads a file's metadata (`/api/files/<id>/metadata`): its owning app. Seam for tests. */
   fileApp?: (fileId: string) => Promise<string | null>
+  /**
+   * Whether the person just clicked or typed in the frame (the page saw it), which
+   * `copyText` needs. Absent, no gesture is ever seen and `copyText` is refused.
+   */
+  gesture?: () => boolean
 }
 
 /** A fresh state for one frame. */
@@ -169,12 +226,16 @@ export function frameCallState(entities: Iterable<string> = []): FrameCallState 
 
 const MAX_SEEN_FILES = 2_000
 const FILE_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{7,127}$/
+/** A file's own route a result may name (`/api/files/<id>/inline`): its id is shown too. */
+const FILE_ROUTE = /^\/api\/files\/([A-Za-z0-9][A-Za-z0-9_-]{7,127})\//
 
 /** Remember every id-shaped string of a result (bounded), as files this frame was shown. */
 export function noteSeenIds(state: FrameCallState, value: unknown, depth = 0): void {
   if (depth > 8 || state.seenFiles.size >= MAX_SEEN_FILES) return
   if (typeof value === "string") {
     if (FILE_ID.test(value)) state.seenFiles.add(value)
+    const routed = FILE_ROUTE.exec(value)?.[1]
+    if (routed) state.seenFiles.add(routed)
     return
   }
   if (Array.isArray(value)) {
@@ -250,6 +311,19 @@ function plainInAppPath(path: string): URL | null {
   const raw = path.split(/[?#]/, 1)[0] ?? ""
   if (raw.split("/").some((segment) => segment === "." || segment === "..")) return null
   return url
+}
+
+/**
+ * The file a frame's `fetchBlob` names by its own route (`/api/files/<id>/inline`),
+ * normalized, or null for any other path. Whether the frame may read it is
+ * `answerFrameCall`'s: a file it was shown, or one of its own app's (host API 1.6).
+ */
+export function frameFileRoute(path: string): { fileId: string; path: string } | null {
+  const url = plainInAppPath(path)
+  if (!url) return null
+  const match = /^\/api\/files\/([A-Za-z0-9][A-Za-z0-9_-]{7,127})\/inline$/.exec(url.pathname)
+  if (!match?.[1]) return null
+  return { fileId: match[1], path: `${url.pathname}${url.search}` }
 }
 
 function isAtOrUnder(pathname: string, base: string): boolean {
@@ -338,6 +412,17 @@ function fileAppFrom(host: IsolatedHost): (fileId: string) => Promise<string | n
   }
 }
 
+/** A file this frame was shown, or one attached to this app's own records. */
+async function frameMayRead(
+  app: string,
+  fileId: string,
+  host: IsolatedHost,
+  state: FrameCallState,
+): Promise<boolean> {
+  if (state.seenFiles.has(fileId)) return true
+  return (await (state.fileApp ?? fileAppFrom(host))(fileId)) === app
+}
+
 export async function answerFrameCall(
   app: string,
   method: string,
@@ -385,9 +470,8 @@ export async function answerFrameCall(
         throw new Error("openFile: a file id is required")
       }
       // Only a file this frame was shown, or one attached to this app's own records.
-      if (!state.seenFiles.has(fileId)) {
-        const owner = await (state.fileApp ?? fileAppFrom(host))(fileId)
-        if (owner !== app) throw new Error("openFile: not a file of this app")
+      if (!(await frameMayRead(app, fileId, host, state))) {
+        throw new Error("openFile: not a file of this app")
       }
       await host.openFileById(app, fileId, typeof filename === "string" ? filename : "document")
       return null
@@ -530,8 +614,89 @@ export async function answerFrameCall(
       const [path] = args
       if (typeof path !== "string" || !host.fetchBlob) throw new Error("fetchBlob unavailable")
       const own = appOwnRoute(app, path)
-      if (!own) throw new Error(`fetchBlob: only this app's own routes (/api/apps/${app}/...)`)
-      return host.fetchBlob(own)
+      if (own) return host.fetchBlob(own)
+      // A file's bytes (1.6): only a file this frame was shown or one of this app's own
+      // records' files, and then only as far as the person's own session may read it.
+      const file = frameFileRoute(path)
+      if (file && (await frameMayRead(app, file.fileId, host, state))) {
+        return host.fetchBlob(file.path)
+      }
+      throw new Error(
+        `fetchBlob: only this app's own routes (/api/apps/${app}/...) and the files it was shown`,
+      )
+    }
+    case "confirm": {
+      const [message, opts] = args
+      if (typeof message !== "string" || !message.trim() || !host.confirm) {
+        throw new Error("confirm: a message is required")
+      }
+      const options = asRecord(opts)
+      return host.confirm(app, message.slice(0, 1_000), {
+        ...(options.destructive === true ? { destructive: true } : {}),
+        ...(typeof options.confirmLabel === "string"
+          ? { confirmLabel: options.confirmLabel.slice(0, 40) }
+          : {}),
+      })
+    }
+    case "openBlob": {
+      const [file, filename, opts] = args
+      if (!(file instanceof Blob) || !host.openBlob) throw new Error("openBlob: a Blob is required")
+      const disposition = asRecord(opts).disposition === "download" ? "download" : "open"
+      await host.openBlob(app, file, typeof filename === "string" ? filename : "document", {
+        disposition,
+      })
+      return null
+    }
+    case "openPage": {
+      const [handle] = args
+      if (typeof handle !== "string" || !handle || !host.openPage) {
+        throw new Error("openPage: a page handle is required")
+      }
+      await host.openPage(app, handle)
+      return null
+    }
+    case "storageGet":
+    case "storageSet":
+    case "storageRemove":
+    case "storageKeys": {
+      const storage = host.storage
+      if (!storage) throw new Error("storage unavailable")
+      const [key, value] = args
+      if (method === "storageKeys") return storage.keys(app)
+      if (typeof key !== "string") throw new Error("storage: a key is required")
+      if (method === "storageGet") return storage.get(app, key)
+      if (method === "storageRemove") {
+        await storage.remove(app, key)
+        return null
+      }
+      if (typeof value !== "string") throw new Error("storage: the value must be a string")
+      await storage.set(app, key, value)
+      return null
+    }
+    case "copyText": {
+      const [text] = args
+      if (typeof text !== "string" || !host.copyText)
+        throw new Error("copyText: a text is required")
+      // Only right after the person clicked or typed in the app: never a frame's own timer.
+      if (!state.gesture?.()) throw new Error("copyText: only from a click or key in the app")
+      return host.copyText(app, text)
+    }
+    case "notify": {
+      const [message] = args
+      if (typeof message === "string") host.notify?.(app, message)
+      return null
+    }
+    case "tabLabel": {
+      const [label] = args
+      if (!tabId || typeof label !== "string") return null
+      const next = label.trim().slice(0, 200)
+      const tab = tabStore.tabs.find((t) => t.id === tabId)
+      if (next && tab && tab.label !== next) updateTabLabel(tabId, next)
+      return null
+    }
+    case "closeTab": {
+      if (tabId) closeTab(tabId)
+      return null
     }
     case "navigate": {
       const [path] = args
@@ -579,6 +744,8 @@ export interface IsolatedViewOptions {
   originBound?: boolean
   /** The app manifest's record types, for its typed calls' limits. */
   entities?: readonly string[]
+  /** The view's tab type's `resolveLabel` export, run in the frame (host API 1.6). */
+  labelExport?: string
   /**
    * Fresh bundle and frame URLs (new tokens, from a new app list), asked for at
    * mount when the bundle URL's token is about to expire: the URLs are fixed
@@ -660,10 +827,103 @@ export function fetchBundleSource(url: string): Promise<string> {
   return source
 }
 
+/** Uncaught errors each app's frames reported (`frameError`, host API 1.6), for gates. */
+const frameErrors = new Map<string, number>()
+
+/** How many uncaught errors an app's frames reported, or all apps' together. */
+export function frameErrorCount(app?: string): number {
+  if (app !== undefined) return frameErrors.get(app) ?? 0
+  let total = 0
+  for (const count of frameErrors.values()) total += count
+  return total
+}
+
+/** How long after a click or key in the frame `copyText` is still allowed. */
+const GESTURE_WINDOW_MS = 1_000
+
+/** The most anchors one frame may ask the host to draw over. */
+const MAX_ANCHORS = 20
+
+/** One anchor the host draws over, as the page keeps it. */
+interface AnchorState {
+  rect: FrameRect
+  visible: boolean
+  target: FrameAnchorTarget
+}
+
+/**
+ * What the host draws over one anchor of a frame: another app's contribution to
+ * one of this app's own slots, or the record's discussion (the kernel's panel).
+ * Positioned over the anchor's place in the frame (the frame never scrolls
+ * itself), it tells the frame the height it takes, which the anchor reserves.
+ */
+function AnchorOverlay(props: {
+  app: string
+  anchor: AnchorState
+  host: () => IsolatedHost | null
+  onHeight: (height: number) => void
+}): JSX.Element {
+  let node!: HTMLDivElement
+  onMount(() => {
+    const services = props.host()
+    const target = props.anchor.target
+    const handle =
+      target.target === "slot"
+        ? services?.mountSlot?.(props.app, node, {
+            slot: target.slot,
+            app: target.app,
+            id: target.contribution,
+            ...(target.entityId !== undefined ? { entityId: target.entityId } : {}),
+          })
+        : services?.mountEntityDiscussion?.(props.app, node, {
+            // Always this app's own record's discussion.
+            app: props.app,
+            entityType: target.entityType,
+            entityId: target.entityId,
+            ...(target.testId !== undefined ? { testId: target.testId } : {}),
+            ...(target.emptyText !== undefined ? { emptyText: target.emptyText } : {}),
+            ...(target.placeholder !== undefined ? { placeholder: target.placeholder } : {}),
+            ...(target.sendLabel !== undefined ? { sendLabel: target.sendLabel } : {}),
+            ...(target.prefill !== undefined ? { prefill: target.prefill } : {}),
+          })
+    let last = -1
+    const report = () => {
+      const next = Math.ceil(node.getBoundingClientRect().height)
+      if (next === last) return
+      last = next
+      props.onHeight(next)
+    }
+    const watch = typeof ResizeObserver === "function" ? new ResizeObserver(report) : null
+    watch?.observe(node)
+    report()
+    onCleanup(() => {
+      watch?.disconnect()
+      handle?.dispose()
+    })
+  })
+  return (
+    <div
+      ref={node}
+      data-testid="isolated-app-anchor"
+      data-anchor-target={props.anchor.target.target}
+      style={{
+        position: "absolute",
+        "z-index": "1",
+        top: `${props.anchor.rect.top}px`,
+        left: `${props.anchor.rect.left}px`,
+        width: `${props.anchor.rect.width}px`,
+        display: props.anchor.visible ? "block" : "none",
+      }}
+    />
+  )
+}
+
 /** The component the registry gets for one declared export of an isolated app. */
 export function isolatedView(options: IsolatedViewOptions) {
   return function IsolatedAppView(props: Record<string, unknown>): JSX.Element {
     const [height, setHeight] = createSignal<number | null>(null)
+    const [anchors, setAnchors] = createStore<Record<string, AnchorState>>({})
+    const tabActive = useTabIsActive()
     const [missing, setMissing] = createSignal(false)
     const [stopped, setStopped] = createSignal(false)
     const host = options.host ?? kernelHost
@@ -671,6 +931,19 @@ export function isolatedView(options: IsolatedViewOptions) {
     let frame: HTMLIFrameElement | undefined
     const subscriptions = new Map<number, () => void>()
     const callState = frameCallState(options.entities ?? [])
+    // A click or key in the frame moves the focus into it (the page's window blurs
+    // with the frame as its active element), and the browser's user activation
+    // reaches the page too: either, just now, is the gesture `copyText` needs.
+    let gestureAt = 0
+    const onBlur = () =>
+      setTimeout(() => {
+        if (frame && document.activeElement === frame) gestureAt = Date.now()
+      }, 0)
+    callState.gesture = () => {
+      if (Date.now() - gestureAt < GESTURE_WINDOW_MS) return true
+      const activation = (navigator as { userActivation?: { isActive?: boolean } }).userActivation
+      return activation?.isActive === true
+    }
     // A frame on the app's own origin: that exact origin, both ways.
     const boundOrigin = options.originBound
       ? originBoundFrameOrigin(options.frameUrl, window.location.origin)
@@ -714,8 +987,14 @@ export function isolatedView(options: IsolatedViewOptions) {
       if (loads < 2 || stopped()) return
       setStopped(true)
       window.removeEventListener("message", onMessage)
+      window.removeEventListener("blur", onBlur)
       for (const stop of subscriptions.values()) stop()
       subscriptions.clear()
+      setAnchors(
+        produce((all) => {
+          for (const id of Object.keys(all)) delete all[id]
+        }),
+      )
       console.error(
         `Isolated app "${options.app}": its frame navigated away from its document; the app was stopped`,
       )
@@ -759,6 +1038,10 @@ export function isolatedView(options: IsolatedViewOptions) {
                 hostOrigin: window.location.origin,
                 path: frameVisiblePath(options.app, pagePath()),
                 context: services?.context?.() ?? null,
+                slots: slotContributionsOf(options.app),
+                ...(options.labelExport ? { labelExport: options.labelExport } : {}),
+                active: tabActive(),
+                resync: resyncVersion(),
               }),
             (error: unknown) =>
               console.warn(`Isolated app "${options.app}": its UI bundle did not load`, error),
@@ -823,13 +1106,38 @@ export function isolatedView(options: IsolatedViewOptions) {
           )
           setMissing(true)
           return
+        case "frameError":
+          frameErrors.set(options.app, (frameErrors.get(options.app) ?? 0) + 1)
+          frame?.setAttribute("data-frame-errors", String(frameErrorCount(options.app)))
+          console.warn(`Isolated app "${options.app}": ${message.message || "an error"}`)
+          return
+        case "anchor": {
+          const key = String(message.id)
+          const known = anchors[key]
+          // Only another app's contribution to one of this app's own slots.
+          if (message.target === "slot" && !message.slot.startsWith(`${options.app}.`)) return
+          if (!known && Object.keys(anchors).length >= MAX_ANCHORS) return
+          const { kind: _kind, id: _id, rect, visible, ...target } = message
+          // An anchor keeps what it draws: a new target is a new anchor.
+          setAnchors(key, { rect, visible, target: known?.target ?? target })
+          return
+        }
+        case "anchorRemove":
+          setAnchors(
+            produce((all) => {
+              delete all[String(message.id)]
+            }),
+          )
+          return
       }
     }
 
     window.addEventListener("message", onMessage)
+    window.addEventListener("blur", onBlur)
     onCleanup(() => {
       if (tabId) setOpenRecord(tabId, null)
       window.removeEventListener("message", onMessage)
+      window.removeEventListener("blur", onBlur)
       for (const stop of subscriptions.values()) stop()
       subscriptions.clear()
     })
@@ -841,6 +1149,8 @@ export function isolatedView(options: IsolatedViewOptions) {
         // The frame's own location is its document's: it learns the page's from here, and
         // only while the page is on one of this app's own routes.
         createEffect(() => post({ kind: "path", path: frameVisiblePath(options.app, pagePath()) }))
+        // Its tab coming back, or a resync, revalidates `app.createResource` (1.6).
+        createEffect(() => post({ kind: "activate", active: tabActive(), resync: resyncVersion() }))
       })
     }
 
@@ -853,24 +1163,44 @@ export function isolatedView(options: IsolatedViewOptions) {
           }
         >
           {(current) => (
-            <iframe
-              ref={(el) => {
-                frame = el
-              }}
-              data-testid="isolated-app-frame"
-              data-app={options.app}
-              title={options.app}
-              src={current().frameUrl}
-              sandbox={boundOrigin !== null ? ORIGIN_BOUND_APP_SANDBOX : ISOLATED_APP_SANDBOX}
-              referrerpolicy="no-referrer"
-              onLoad={onLoad}
-              style={{
-                border: "0",
-                width: "100%",
-                height: "100%",
-                ...(height() !== null ? { "min-height": `${height()}px` } : {}),
-              }}
-            />
+            <div
+              data-testid="isolated-app-host"
+              style={{ position: "relative", width: "100%", height: "100%" }}
+            >
+              <iframe
+                ref={(el) => {
+                  frame = el
+                }}
+                data-testid="isolated-app-frame"
+                data-app={options.app}
+                title={options.app}
+                src={current().frameUrl}
+                sandbox={boundOrigin !== null ? ORIGIN_BOUND_APP_SANDBOX : ISOLATED_APP_SANDBOX}
+                referrerpolicy="no-referrer"
+                onLoad={onLoad}
+                style={{
+                  display: "block",
+                  border: "0",
+                  width: "100%",
+                  height: "100%",
+                  ...(height() !== null ? { "min-height": `${height()}px` } : {}),
+                }}
+              />
+              <For each={Object.keys(anchors)}>
+                {(id) => (
+                  <Show when={anchors[id]}>
+                    {(anchor) => (
+                      <AnchorOverlay
+                        app={options.app}
+                        anchor={anchor()}
+                        host={host}
+                        onHeight={(h) => post({ kind: "anchorHeight", id: Number(id), height: h })}
+                      />
+                    )}
+                  </Show>
+                )}
+              </For>
+            </div>
           )}
         </Show>
       </Show>
@@ -1021,6 +1351,17 @@ function labelResolverNames(manifest: any): Set<string> {
   return names
 }
 
+/** Each tab type's view and the `resolveLabel` export that names its tab (run in its frame). */
+export function labelExportsByView(manifest: any): Map<string, string> {
+  const out = new Map<string, string>()
+  for (const reg of Object.values<any>(manifest?.views?.tabTypes ?? {})) {
+    if (typeof reg?.component === "string" && typeof reg?.resolveLabel === "string") {
+      out.set(reg.component, reg.resolveLabel)
+    }
+  }
+  return out
+}
+
 /**
  * Names the kernel looks up only to see whether an app happens to provide them:
  * a settings section's note (`<Section>SettingsNote`, SectionView) and the live
@@ -1046,6 +1387,7 @@ export function isolatedAppExports(
   const icons = iconNames(manifest)
   const icon = isolatedAppIcon(manifest)
   const resolvers = labelResolverNames(manifest)
+  const labelExports = labelExportsByView(manifest)
   const declared = new Set([
     ...collectDeclaredComponentNames(manifest),
     ...collectSettingsBlockComponentNames(manifest),
@@ -1063,7 +1405,12 @@ export function isolatedAppExports(
       if (isOptionalExportProbe(name) && !declared.has(name)) return undefined
       let view = views.get(name)
       if (!view) {
-        view = isolatedView({ ...options, exportName: name })
+        const labelExport = labelExports.get(name)
+        view = isolatedView({
+          ...options,
+          exportName: name,
+          ...(labelExport ? { labelExport } : {}),
+        })
         views.set(name, view)
       }
       return view

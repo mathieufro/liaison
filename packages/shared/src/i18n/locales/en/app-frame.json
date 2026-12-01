@@ -6,5 +6,11 @@
     "approve": "Approve",
     "deny": "Decline",
     "cancel": "Cancel"
+  },
+  "confirm": {
+    "title": "Please confirm",
+    "askedBy": "Asked from the {{app}} app.",
+    "ok": "Confirm",
+    "cancel": "Cancel"
   }
 }

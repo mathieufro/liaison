@@ -7,7 +7,7 @@
 // (the platform's reasons in plain words) and an optional note, then a confirmation; it asks for
 // approval and the tab says it waits. On a refused, rejected or paid invoice no action is shown;
 // the tab says why.
-import { app, fetchBlob, openFile as hostOpenFile, navigate } from "@liaison/host"
+import { app, fetchBlob, navigate } from "@liaison/host"
 import { type Component, createResource, createSignal, For, Match, Show, Switch } from "solid-js"
 import { tr } from "../i18n"
 import { Button, ConfirmDialog, inputClass, SectionLabel, Select } from "../kit"
@@ -43,19 +43,8 @@ async function openFile(fileId: string, filename: string, preview: boolean): Pro
   // A PDF opens in the browser's viewer; anything else (the XML original) is only saved, typed as
   // opaque bytes so no browser ever renders it.
   const typed = new Blob([blob], { type: preview ? "application/pdf" : "application/octet-stream" })
-  // The desktop webview opens no tab: there the host opens a PDF in the system viewer. The XML
-  // original keeps the browser save below.
-  if (/\.pdf$/i.test(filename) && (await hostOpenFile(typed, filename))) return
-  const url = URL.createObjectURL(typed)
-  if (preview) {
-    window.open(url, "_blank", "noopener")
-  } else {
-    const a = document.createElement("a")
-    a.href = url
-    a.download = filename
-    a.click()
-  }
-  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  // Through the host: a frame has no popups or downloads, the desktop shell opens its viewer.
+  await app.openBlob(typed, filename, { disposition: preview ? "open" : "download" })
 }
 
 export const InvoicingReceivedDetail: Component<{ entityId?: string }> = (props) => {

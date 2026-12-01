@@ -236,6 +236,8 @@ Open a document from **Documents** in the sidebar (**All**, **Invoices**, **Quot
 | **Convert to invoice** | Quotes and proformas only, see above. |
 | **Preview PDF** / **Download PDF** | Open or download the rendered PDF. When it is not ready, they say so. |
 
+Liaison opens or saves the PDF itself, also where Invoicing runs in a frame of its own (the desktop app opens it in its viewer); CSV exports are saved the same way. Deleting a draft, revoking a website key and changing who issues a stream ask in Liaison's own dialog, which names the app.
+
 The **PDF** tab shows the document in the page, in browsers with a PDF viewer. A browser with none, such as most phones, says so and leaves **Preview** and **Download**.
 
 Issued documents are never deleted. A correction is a credit note, with its own `CN-` number series. A credit note that covers what is left of an unpaid invoice settles it: the invoice reads **Credited**, is never counted overdue, offers no **Mark paid** and leaves **Awaiting payment**. A partial credit leaves it unpaid, and its overdue item on Home says what is still due (its total less the credit notes). An invoice already paid keeps its payment state. The date of an issued quote, proforma or purchase order stays in its number's year: a date in another year is refused, and the correction is a new one. A refund or cancellation taken in Shopify issues the matching credit note automatically. A Shopify invoice whose order has shipped (**Fulfilled**) is credited, refunded and cancelled like a paid one.

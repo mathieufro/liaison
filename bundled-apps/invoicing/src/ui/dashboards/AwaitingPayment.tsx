@@ -4,6 +4,7 @@
 // payment_status != 'paid') sorted by age descending. Footer: total
 // outstanding per currency. Empty state: "All issued documents are paid. ✓".
 
+import { app } from "@liaison/host"
 import { type Component, createResource, createSignal } from "solid-js"
 import { formatMoneyMinor } from "../../money"
 import { tr } from "../i18n"
@@ -54,12 +55,11 @@ export const AwaitingPayment: Component = () => {
     const csv =
       toCsv(AWAITING_PAYMENT_COLUMNS, rows) + `Total outstanding: ${outstandingFooter(rows)}`
     const blob = new Blob([csv], { type: "text/csv" })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement("a")
-    a.href = url
-    a.download = `invoicing-awaiting-payment-${new Date().toISOString().slice(0, 10)}.csv`
-    a.click()
-    URL.revokeObjectURL(url)
+    void app.openBlob(
+      blob,
+      `invoicing-awaiting-payment-${new Date().toISOString().slice(0, 10)}.csv`,
+      { disposition: "download" },
+    )
   }
 
   return (

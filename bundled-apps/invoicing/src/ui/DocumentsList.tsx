@@ -10,7 +10,7 @@
 // focused views (a payment worklist and an export-compliance view) — they
 // answer different questions, not just a different grouping of the same table.
 
-import { app, currentPath, fetchBlob, onEntityChange, openFile } from "@liaison/host"
+import { app, currentPath, fetchBlob, onEntityChange } from "@liaison/host"
 import {
   type Component,
   createEffect,
@@ -333,16 +333,8 @@ export const InvoicingDocumentsList: Component<{ entityId?: string }> = (props) 
           // Through the host: bound server + bearer. A page-relative fetch
           // lands on the desktop or mobile shell's own index.html.
           fetchBlob: (url) => fetchBlob(url),
-          save: async (blob, filename) => {
-            // The desktop webview saves no blob download: the host opens the PDF instead.
-            if (await openFile(blob, filename)) return
-            const url = URL.createObjectURL(blob)
-            const a = document.createElement("a")
-            a.href = url
-            a.download = filename
-            a.click()
-            setTimeout(() => URL.revokeObjectURL(url), 60_000)
-          },
+          // Through the host: a frame has no downloads, the desktop shell opens its viewer.
+          save: (blob, filename) => app.openBlob(blob, filename, { disposition: "download" }),
         },
       )
     } finally {
@@ -353,12 +345,9 @@ export const InvoicingDocumentsList: Component<{ entityId?: string }> = (props) 
   const exportCsv = () => {
     const csv = toCsv(csvColumns(), rows())
     const blob = new Blob([csv], { type: "text/csv" })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement("a")
-    a.href = url
-    a.download = `invoicing-documents-${new Date().toISOString().slice(0, 10)}.csv`
-    a.click()
-    URL.revokeObjectURL(url)
+    void app.openBlob(blob, `invoicing-documents-${new Date().toISOString().slice(0, 10)}.csv`, {
+      disposition: "download",
+    })
   }
 
   return (

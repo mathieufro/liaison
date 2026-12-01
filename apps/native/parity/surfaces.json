@@ -10800,6 +10800,42 @@
       }
     },
     {
+      "id": "host:call:closeTab",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:58",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:call:confirm",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:48",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:call:copyText",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:55",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "host:call:decideApproval",
       "kind": "host-call",
       "source": "apps/web/src/app-frame/protocol.ts:40",
@@ -10896,9 +10932,33 @@
       }
     },
     {
+      "id": "host:call:notify",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:56",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "host:call:openApprovals",
       "kind": "host-call",
       "source": "apps/web/src/app-frame/protocol.ts:44",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:call:openBlob",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:49",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -10956,6 +11016,18 @@
       }
     },
     {
+      "id": "host:call:openPage",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:50",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "host:call:openRecord",
       "kind": "host-call",
       "source": "apps/web/src/app-frame/protocol.ts:43",
@@ -11004,6 +11076,66 @@
       }
     },
     {
+      "id": "host:call:storageGet",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:51",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:call:storageKeys",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:54",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:call:storageRemove",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:53",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:call:storageSet",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:52",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:call:tabLabel",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:57",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "host:call:toast",
       "kind": "host-call",
       "source": "apps/web/src/app-frame/protocol.ts:32",
@@ -11016,9 +11148,33 @@
       }
     },
     {
+      "id": "host:frame:anchorRemove",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:156",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:frame:frameError",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:148",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "host:frame:height",
       "kind": "host-call",
-      "source": "apps/web/src/app-frame/protocol.ts:109",
+      "source": "apps/web/src/app-frame/protocol.ts:144",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -11030,7 +11186,7 @@
     {
       "id": "host:frame:missingExport",
       "kind": "host-call",
-      "source": "apps/web/src/app-frame/protocol.ts:111",
+      "source": "apps/web/src/app-frame/protocol.ts:146",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -11042,7 +11198,7 @@
     {
       "id": "host:frame:ready",
       "kind": "host-call",
-      "source": "apps/web/src/app-frame/protocol.ts:103",
+      "source": "apps/web/src/app-frame/protocol.ts:138",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -11054,7 +11210,7 @@
     {
       "id": "host:frame:subscribe",
       "kind": "host-call",
-      "source": "apps/web/src/app-frame/protocol.ts:107",
+      "source": "apps/web/src/app-frame/protocol.ts:142",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -11066,7 +11222,7 @@
     {
       "id": "host:frame:unsubscribe",
       "kind": "host-call",
-      "source": "apps/web/src/app-frame/protocol.ts:108",
+      "source": "apps/web/src/app-frame/protocol.ts:143",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -11078,7 +11234,7 @@
     {
       "id": "host:frame:unsupported",
       "kind": "host-call",
-      "source": "apps/web/src/app-frame/protocol.ts:106",
+      "source": "apps/web/src/app-frame/protocol.ts:141",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -11124,9 +11280,33 @@
       }
     },
     {
+      "id": "host:page:activate",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:132",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "host:page:anchorHeight",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:134",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "host:page:entityChange",
       "kind": "host-call",
-      "source": "apps/web/src/app-frame/protocol.ts:99",
+      "source": "apps/web/src/app-frame/protocol.ts:127",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -11138,7 +11318,7 @@
     {
       "id": "host:page:init",
       "kind": "host-call",
-      "source": "apps/web/src/app-frame/protocol.ts:73",
+      "source": "apps/web/src/app-frame/protocol.ts:87",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -11150,7 +11330,7 @@
     {
       "id": "host:page:locale",
       "kind": "host-call",
-      "source": "apps/web/src/app-frame/protocol.ts:96",
+      "source": "apps/web/src/app-frame/protocol.ts:124",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -11162,7 +11342,7 @@
     {
       "id": "host:page:path",
       "kind": "host-call",
-      "source": "apps/web/src/app-frame/protocol.ts:95",
+      "source": "apps/web/src/app-frame/protocol.ts:123",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -11174,7 +11354,7 @@
     {
       "id": "host:page:props",
       "kind": "host-call",
-      "source": "apps/web/src/app-frame/protocol.ts:93",
+      "source": "apps/web/src/app-frame/protocol.ts:121",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -11186,7 +11366,7 @@
     {
       "id": "host:page:result",
       "kind": "host-call",
-      "source": "apps/web/src/app-frame/protocol.ts:97",
+      "source": "apps/web/src/app-frame/protocol.ts:125",
       "phase": "P6",
       "ios": {
         "status": "planned"
