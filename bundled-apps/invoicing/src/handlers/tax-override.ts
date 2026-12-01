@@ -109,7 +109,7 @@ export async function deferredTaxOverride(
       "still_blocked",
       result.status === "deferred"
         ? `the order is still blocked (${result.reason}): fix that blocker first`
-        : "the order needs its threshold approval first",
+        : "the sale waits on its review card first (its revenue stream is in review mode)",
     )
   }
   if (result.status === "skipped" && result.reason !== "duplicate_document") {

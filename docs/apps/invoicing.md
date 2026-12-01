@@ -52,12 +52,11 @@ An agent can propose an issuer profile too. Its approval card lists every legal 
 
 ## Invoice paid Shopify orders automatically
 
-Invoicing issues the invoice of a Shopify order as soon as the order is paid. You do not need a routine for this: it is configuration on the issuer profile.
+Invoicing issues the invoice of a Shopify order as soon as the order is paid, at any amount and with no approval card: a paid order is a business event, not a document an agent drafted, so the profile's approval threshold (`invoiceApprovalThresholdMinor`) does not apply to it. You do not need a routine for this: it is configuration on the issuer profile.
 
 1. Connect your shop in the [Store app](store.md).
 2. Map the shop to an issuer profile. In a config file, set `shopifyShop: auto` on the issuer profile (it uses the shop domain of your active Shopify connection) and run `liaison config apply`.
-3. Set `invoiceApprovalThresholdMinor` on the profile. A paid order over the threshold waits for approval; one under it issues straight away.
-4. Set `autoEmail: true` if the invoice should be emailed to the customer when it issues.
+3. Set `autoEmail: true` if the invoice should be emailed to the customer when it issues.
 
 ### The thank-you mail
 

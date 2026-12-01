@@ -15,10 +15,10 @@
 //   7. Snapshot lines via issueDocument helper (D7); customs overlay
 //      lookup happens inline in that helper.
 //   8. Build draft.
-//   9. Threshold: if !ctx.approval && amount > issuer.invoice_approval_threshold,
-//      file an approval and return {status: 'pending_approval'}. On approve,
-//      the kernel re-invokes the same handler with ctx.approval populated
-//      (deliverable K6) — skip the threshold check on re-entry.
+//   9. No approval card at any amount: a paid order is a business event, not an
+//      agent's document, so the issuer's approval threshold (which gates
+//      agent-issued documents) never applies. Only a revenue stream a person
+//      set to `review` asks, for each sale (revenue_stream_sale_issue).
 //   10. Issue inside ambient tx (delegates to issueDocument helper from D7).
 //   11. Render PDF (inside issueDocument); failure → render_failed deferred
 //       row + lifecycle log.
@@ -391,8 +391,8 @@ function toBigIntMinor(v: bigint | number | string | null | undefined): bigint {
 
 /**
  * Compute the grand total that `issueDocument` will persist for the given
- * line items and classified tax rate. Using this (not the Shopify gross
- * total) for the threshold gate ensures both sides compare the same number.
+ * line items and classified tax rate, which the order's total check compares
+ * with what the buyer paid.
  */
 function computeInvoiceTotal(
   lineItems: OrderPaidPayload["line_items"],
@@ -1418,7 +1418,7 @@ export async function issueOrderFlow(
   const reviewEach = src?.stream.mode === "review"
   if (!ctx.approval && reviewEach) {
     const approval = await ctx.requestApproval({
-      tool_name: src ? "invoicing:revenue_stream_sale_issue" : "invoicing:onShopifyOrderPaid",
+      tool_name: "invoicing:revenue_stream_sale_issue",
       summary: `Issue invoice for ${customer.legal_name ?? customer.email}, ${formatMoneyMinor(invoiceTotal, payload.currency)}${orderNumber ? `, order ${String(orderNumber).startsWith("#") ? "" : "#"}${orderNumber}` : ""}`,
       summary_detail: {
         subtitle: `Issue and send to ${customer.legal_name ?? customer.email}`,
@@ -2223,7 +2223,7 @@ export async function onShopifyOrderCreated(
  * that threw), nothing re-runs it and the order sits in the shipping worklist with no document.
  * The order:updated subscriber (see src/handlers.ts) lands here whenever it finds NO billing
  * document for the order: a paid order then goes through the ordinary created flow (same
- * idempotency, same threshold gate, same deferral rules), an unpaid one is left alone, and an
+ * idempotency, same checks, same deferral rules), an unpaid one is left alone, and an
  * order already parked in deferred_events is left to the deferred-retry cron so it is never
  * parked twice.
  */

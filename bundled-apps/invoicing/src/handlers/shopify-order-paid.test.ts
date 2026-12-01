@@ -663,7 +663,7 @@ describe("onShopifyOrderPaid auto-flow (E2)", () => {
     expect(db.__all("documents")).toHaveLength(1)
   })
 
-  test("re-invocation post-approval: ctx.approval populated → threshold skipped, document issued", async () => {
+  test("re-entry with ctx.approval (a card decided before D347): the document issues and no new card is filed", async () => {
     const issuerWithThreshold: IssuerProfileRow = {
       ...issuerFR,
       invoice_approval_threshold_minor: 5000n,
@@ -1255,14 +1255,14 @@ describe("adaptShopifyOrderCreatedEvent (cross-app contract)", () => {
     expect(docs.some((d) => d.tax_treatment === "eu_reverse_charge")).toBe(true)
   })
 
-  test("threshold gate uses computed invoice total from line items, not Shopify gross total", async () => {
+  test("an order above the threshold issues its computed total with no card, not the Shopify gross total", async () => {
     // Shopify total_price_minor is 15000n but the computed invoice total is
-    // 10000n (1 line × 10000n at 0% — EU B2B reverse charge).
-    // Threshold is 12000n. Gate should NOT fire (computed 10000n < 12000n)
-    // even though Shopify gross (15000n) would exceed it.
+    // 10000n (1 line × 10000n at 0% — EU B2B reverse charge). Both are above
+    // the issuer's 5000n threshold: no card either way (D347), and the
+    // document carries the computed total.
     const issuerWithThreshold: IssuerProfileRow = {
       ...issuerFR,
-      invoice_approval_threshold_minor: 12000n,
+      invoice_approval_threshold_minor: 5000n,
     }
     const { ctx, db, extras } = makeCtx({
       issuerProfiles: [{ profile: issuerWithThreshold, shopify_shop_id: "shop-1" }],
@@ -1290,7 +1290,7 @@ describe("adaptShopifyOrderCreatedEvent (cross-app contract)", () => {
       }),
       ctx,
     )
-    // Computed invoice total = 10000n (0% reverse charge). Threshold 12000n → no gate.
+    // Computed invoice total = 10000n (0% reverse charge), above the threshold: still no card.
     expect(result.status).toBe("ok")
     expect(extras.approvalsFiled).toHaveLength(0)
     expect(db.__all("documents")).toHaveLength(1)
