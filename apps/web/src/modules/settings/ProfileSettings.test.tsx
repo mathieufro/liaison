@@ -442,11 +442,24 @@ describe("ProfileSettings", () => {
       questions: [{ id: "q-1", said: "from Mon 14 Dec 2026 to Fri 18 Dec 2026" }],
     }
 
-    function mountAway(calls: Array<{ url: string; method: string; body?: unknown }>) {
+    function mountAway(
+      calls: Array<{ url: string; method: string; body?: unknown }>,
+      away: typeof AWAY = AWAY,
+    ) {
       fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
         const method = init?.method ?? "GET"
         calls.push({ url, method, body: init?.body ? JSON.parse(String(init.body)) : undefined })
-        if (url.includes("/user/preferences/away") && method === "GET") return json(AWAY)
+        if (url.includes("/user/preferences/away/cover-preview")) {
+          return json(
+            url.includes("u-sara")
+              ? { cannotDecide: [], clients: 0 }
+              : {
+                  cannotDecide: [{ label: "Invoicing approvals", goesTo: ["Nadia Lead"] }],
+                  clients: 2,
+                },
+          )
+        }
+        if (url.includes("/user/preferences/away") && method === "GET") return json(away)
         if (url.endsWith("/user/preferences/away") && method === "POST") {
           return json({
             id: "r-new",
@@ -496,6 +509,28 @@ describe("ProfileSettings", () => {
       )
     })
 
+    it("a running range asks once before End early, and Keep changes nothing", async () => {
+      const running = {
+        ...AWAY,
+        ranges: [{ ...AWAY.ranges[0], from: "2026-11-02", runningToday: true }],
+      }
+      const calls: Array<{ url: string; method: string; body?: unknown }> = []
+      mountAway(calls, running)
+      fireEvent.click(await screen.findByTestId("settings-away-end"))
+      expect(screen.getByTestId("settings-away-end-confirm").textContent).toContain(
+        "End your away now? What Sara Benali took on comes back to you.",
+      )
+      fireEvent.click(screen.getByTestId("settings-away-end-keep"))
+      expect(calls.some((c) => c.method === "POST" && c.url.endsWith("/end"))).toBe(false)
+      fireEvent.click(await screen.findByTestId("settings-away-end"))
+      fireEvent.click(screen.getByTestId("settings-away-end-now"))
+      await waitFor(() =>
+        expect(calls.some((c) => c.method === "POST" && c.url.endsWith("/away/r-1/end"))).toBe(
+          true,
+        ),
+      )
+    })
+
     it("asks about a calendar event with its dates only, and Yes answers it", async () => {
       const calls: Array<{ url: string; method: string; body?: unknown }> = []
       mountAway(calls)
@@ -522,14 +557,28 @@ describe("ProfileSettings", () => {
       expect(standing.closest("label")?.textContent).toContain("Saved as soon as you pick.")
       // Nobody picked for these dates: the default's name, as the empty option says.
       expect(screen.getByTestId("settings-away-stand-in-gets").textContent).toBe(
-        "While you are away, what needs you also shows on Léa Fontaine's Home. Léa Fontaine gets no new rights. Your personal mail, direct conversations and personal agent stay private.",
+        "While you are away, Léa Fontaine also gets what waits on you: approvals they can decide, client requests and tickets of the companies you manage, and your tickets and tasks. What Léa Fontaine takes on comes back to you when you return. Léa Fontaine gets no new rights. Your personal mail, direct conversations and personal agent stay private.",
+      )
+      // Said before saving: which clients follow, and what the stand-in cannot approve.
+      expect((await screen.findByTestId("settings-away-clients")).textContent).toBe(
+        "Client requests from the 2 companies you manage go to Léa Fontaine too.",
+      )
+      expect(screen.getByTestId("settings-away-cannot-decide").textContent).toBe(
+        "Léa Fontaine cannot approve Invoicing approvals: those wait for Nadia Lead.",
       )
       fireEvent.change(next, { target: { value: "u-sara" } })
       await waitFor(() =>
         expect(screen.getByTestId("settings-away-stand-in-gets").textContent).toContain(
-          "also shows on Sara Benali's Home. Sara Benali gets no new rights.",
+          "Sara Benali also gets what waits on you",
         ),
       )
+      // No company names this person account manager: client requests cannot follow.
+      await waitFor(() =>
+        expect(screen.getByTestId("settings-away-clients").textContent).toContain(
+          "No company names you as account manager",
+        ),
+      )
+      expect(screen.queryByTestId("settings-away-cannot-decide")).toBeNull()
       expect(screen.getByTestId("settings-away-save").textContent).toContain("Set away")
     })
 

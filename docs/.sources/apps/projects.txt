@@ -293,3 +293,4 @@ A fixed-price project with nothing billed or planned gets one calm Home line und
 The line comes once work started (time or a done task) or a month after set-up -> apps/api/src/apps/projects/service/fixed-price-unbilled.ts:32
 A rejected, expired, voided or cancelled document does not count; a plan step or any other document takes it down -> apps/api/src/apps/projects/service/fixed-price-unbilled.ts:37
 The line opens the project's billing plan page in Invoicing -> apps/api/src/apps/projects/service/fixed-price-unbilled.ts:162
+Task taken on by the next in line goes back when the away ends -> apps/api/src/modules/users/away-handover.ts:169

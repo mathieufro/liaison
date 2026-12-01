@@ -1,0 +1,18 @@
+{
+  "text": {
+    "Say when you are away and who stands in. Liaison keeps only the dates, never why.": "Indiquez quand vous êtes absent et qui prend le relais. Liaison ne garde que les dates, jamais le motif.",
+    "While you are away, {{name}} also gets what waits on you: approvals they can decide, client requests and tickets of the companies you manage, and your tickets and tasks. What {{name}} takes on comes back to you when you return. {{name}} gets no new rights. Your personal mail, direct conversations and personal agent stay private.": "Pendant votre absence, {{name}} reçoit aussi ce qui vous attend : les validations qu'il ou elle peut décider, les demandes et tickets clients des entreprises que vous suivez, et vos tickets et tâches. Ce que {{name}} prend en charge vous revient à votre retour. {{name}} ne reçoit aucun nouveau droit. Votre messagerie personnelle, vos conversations directes et votre agent personnel restent privés.",
+    "Client requests from the {{count}} companies you manage go to {{name}} too.": "Les demandes des {{count}} entreprises que vous suivez vont aussi à {{name}}.",
+    "Client requests from the company you manage go to {{name}} too.": "Les demandes de l'entreprise que vous suivez vont aussi à {{name}}.",
+    "No company names you as account manager, so no client request follows you to {{name}}. Set yourself as account manager on your clients' pages first.": "Aucune entreprise ne vous désigne comme responsable de compte : aucune demande client ne passera à {{name}}. Indiquez-vous d'abord comme responsable de compte sur la fiche de vos clients.",
+    "{{name}} cannot approve {{what}}: those wait for {{others}}.": "{{name}} ne peut pas décider {{what}} : elles attendent {{others}}.",
+    "{{name}} cannot approve {{what}}: those wait for you.": "{{name}} ne peut pas décider {{what}} : elles vous attendent.",
+    "Add other away dates": "Ajouter d'autres dates d'absence",
+    "End your away now? What {{name}} took on comes back to you.": "Terminer votre absence maintenant ? Ce que {{name}} a pris en charge vous revient.",
+    "End your away now?": "Terminer votre absence maintenant ?",
+    "End now": "Terminer",
+    "Keep": "Garder",
+    "Nothing left here. Overview shows everything else.": "Plus rien ici. La vue d'ensemble montre tout le reste.",
+    "Nothing waits for them right now. What comes in for them while they are away shows here.": "Rien ne l'attend pour l'instant. Ce qui arrive pour cette personne pendant son absence s'affiche ici."
+  }
+}

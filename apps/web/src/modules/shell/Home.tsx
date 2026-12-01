@@ -1210,7 +1210,9 @@ const HomeSlice: Component<{ filter: HomeFilter; sections: HomeSections; phone: 
           when={count() > 0}
           fallback={
             <p data-testid="home-slice-empty" class="px-4 py-6 text-[12.5px] text-text-tertiary">
-              {t("kernel.shellUi.nothingLeftInThisFilterPick")}
+              {coveringId()
+                ? t("kernel.homeRouting.coveringEmpty")
+                : t("kernel.shellUi.nothingLeftInThisFilterPick")}
             </p>
           }
         >

@@ -2342,7 +2342,7 @@
         "nobody": "Personne",
         "standing": "Relais par défaut",
         "standingHint": "Enregistré dès que vous choisissez. Utilisé pour toute absence qui ne nomme personne.",
-        "standInGets": "Pendant votre absence, ce qui vous attend apparaît aussi sur l'accueil de {{name}}. {{name}} ne reçoit aucun nouveau droit. Votre messagerie personnelle, vos conversations directes et votre agent personnel restent privés.",
+        "standInGets": "Pendant votre absence, {{name}} reçoit aussi ce qui vous attend : les validations qu'il ou elle peut décider, les demandes et tickets clients des entreprises que vous suivez, et vos tickets et tâches. Ce que {{name}} prend en charge vous revient à votre retour. {{name}} ne reçoit aucun nouveau droit. Votre messagerie personnelle, vos conversations directes et votre agent personnel restent privés.",
         "save": "Me déclarer absent",
         "question": "Votre agenda contient un événement {{dates}} qui ressemble à une absence. Le compter comme absence ?",
         "yes": "Oui",
@@ -2360,7 +2360,17 @@
         "awayUntilOption": "{{name}} (absent jusqu'au {{until}})",
         "none": "Aucune absence enregistrée.",
         "failed": "Impossible d'enregistrer votre absence.",
-        "endFailed": "Impossible d'y mettre fin."
+        "endFailed": "Impossible d'y mettre fin.",
+        "clientsFollow": "Les demandes des {{count}} entreprises que vous suivez vont aussi à {{name}}.",
+        "clientsFollowOne": "Les demandes de l'entreprise que vous suivez vont aussi à {{name}}.",
+        "noClients": "Aucune entreprise ne vous désigne comme responsable de compte : aucune demande client ne passera à {{name}}. Indiquez-vous d'abord comme responsable de compte sur la fiche de vos clients.",
+        "cannotDecide": "{{name}} ne peut pas décider {{what}} : elles attendent {{others}}.",
+        "cannotDecideNobody": "{{name}} ne peut pas décider {{what}} : elles vous attendent.",
+        "addMore": "Ajouter d'autres dates d'absence",
+        "endConfirm": "Terminer votre absence maintenant ? Ce que {{name}} a pris en charge vous revient.",
+        "endConfirmNobody": "Terminer votre absence maintenant ?",
+        "endNow": "Terminer",
+        "keep": "Garder"
       }
     },
     "languageOrgDefault": "Langue de l'organisation ({{language}})",
@@ -3401,7 +3411,7 @@
     "searchThreadsPeopleAndCommands": "Rechercher des discussions, des personnes et des commandes.",
     "searchIsStartingUpCommandsAre": "La recherche démarre. Les commandes restent disponibles.",
     "panelUnavailable": "Panneau indisponible",
-    "nothingLeftInThisFilterPick": "Plus rien dans ce filtre. Choisissez Tous pour voir le reste de la file.",
+    "nothingLeftInThisFilterPick": "Plus rien ici. La vue d'ensemble montre tout le reste.",
     "someSourcesAreUnavailable": "Certaines sources sont indisponibles.",
     "filterApprovalsByAction": "Filtrer les approbations par action",
     "noMessagesYet": "Aucun message pour l'instant",
@@ -7188,7 +7198,8 @@
     "recapTitle": "Pendant votre absence",
     "standingInFor": "{{name}} est absent jusqu'au {{date}}. Vous êtes son remplaçant.",
     "showCovering": "Voir ce que vous couvrez",
-    "coveringTitle": "Ce que vous couvrez"
+    "coveringTitle": "Ce que vous couvrez",
+    "coveringEmpty": "Rien ne l'attend pour l'instant. Ce qui arrive pour cette personne pendant son absence s'affiche ici."
   },
   "dashboards": {
     "visibilityPersonal": "Personnel",

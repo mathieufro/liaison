@@ -229,3 +229,9 @@ Calls on for the organization, Transcribe new calls by default, How to set up th
 Calls need a domain with TLS when the media server address is not wss:// -> apps/api/src/modules/calls/capability.ts:76 ; apps/api/src/modules/calls/capability.ts:113 ; apps/web/src/modules/settings/CallsSettings.tsx:48
 Demo: model settings fixed without an own key, open with one; OpenRouter add-model and own servers stay off -> apps/api/src/modules/settings/ai-models-admin.ts:107
 Demo: the settings routes' lock, outbound writes refused for every visitor -> apps/api/src/modules/settings/ai-models-routes.ts:123
+Away box at the top of Profile -> apps/web/src/modules/settings/ProfileSettings.tsx:340
+Next in line also gets approvals, client requests and tickets of managed companies, own tickets and tasks -> apps/api/src/apps/tickets/attention.ts:139
+Companies naming you account manager and approvals the next in line cannot decide, said as you pick -> apps/api/src/modules/users/away.ts:518
+End early asks once for running days (End now, Keep) -> apps/web/src/modules/settings/ProfileSettings.tsx:760
+What the next in line took on comes back when away ends -> apps/api/src/modules/users/away-handover.ts:1
+Daily end of a range hands back too (hourly sweep) -> apps/api/src/infra/jobs/kernel-jobs.ts:1157

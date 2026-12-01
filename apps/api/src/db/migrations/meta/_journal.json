@@ -2633,6 +2633,13 @@
       "when": 1900003450018,
       "tag": "0377_call_documents",
       "breakpoints": true
+    },
+    {
+      "idx": 376,
+      "version": "7",
+      "when": 1900003451018,
+      "tag": "0378_away_handovers",
+      "breakpoints": true
     }
   ]
 }

@@ -51,7 +51,7 @@ A company the new manager cannot see stays without one: share it with them, then
 
 A deactivated user cannot sign in, and their open sessions end at once: the access tokens they hold are refused within seconds and their open real-time connections close. Their phones and browsers stop receiving push notifications. Their routines pause with the reason (**Paused: missing access**) and do not run while the account is deactivated; when you reactivate them, each routine runs again at its next scheduled run or event (see [Routines](../agents/routines.md#fix-a-paused-routine)). Nothing they own is deleted, except the days they had said they would be away (or that their own calendar showed), and you can reactivate them later.
 
-Away dates (said with `set_away`, by the person or by a lead for them) are recorded once: the same days and next in line said again record nothing new and send no second Home line.
+Away dates (said with `set_away`, by the person or by a lead for them) are recorded once: the same days and next in line said again record nothing new and send no second Home line. Ending them (`set_away` with `end`, **End early** on the profile, or the last day passing) hands back every ticket and task the next in line took on from the person or for one of their clients, unless it was passed on or closed. The answer names what came back, and the next in line gets a Home line. While picking a next in line on the profile, the person sees what that colleague cannot approve and how many companies name them account manager (`GET /api/user/preferences/away/cover-preview`).
 
 You cannot deactivate:
 

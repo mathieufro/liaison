@@ -176,6 +176,7 @@ export const KERNEL_JOBS: Readonly<Record<string, KernelJobSpec>> = {
   "effect-ledger-retention": { queueClass: "cron", priority: YIELD },
   "client-request-key-retention": { queueClass: "cron", priority: YIELD },
   "away-ranges-prune": { queueClass: "cron", priority: YIELD },
+  "away-handback": { queueClass: "cron", priority: YIELD },
   "calendar-away-refresh": { queueClass: "cron", priority: YIELD },
   "reconcile-sweep": { queueClass: "cron", priority: YIELD },
   "days-off-calendar": { queueClass: "cron", priority: YIELD },

@@ -14,7 +14,11 @@ import {
   queueDecision,
   undoDecision,
 } from "~/modules/approvals/decision-queue"
-import { homeActionItems, homeApprovalItems } from "~/modules/shell/home-action-count"
+import {
+  homeActionItems,
+  homeApprovalItems,
+  isQueueVolumeItem,
+} from "~/modules/shell/home-action-count"
 
 const approval = (id: string, metadata?: Record<string, unknown>): AttentionItem => ({
   id: `kernel:approval_pending:${id}`,
@@ -69,5 +73,43 @@ describe("one card of a run decided", () => {
       undoDecision("approval", "first")
       DecisionQueueTestAccess.setUndoWindow(8_000)
     }
+  })
+})
+
+describe("a ticket waiting for a reply is the viewer's when it waits on them", () => {
+  const awaiting = (id: string, metadata: Record<string, unknown>): AttentionItem => ({
+    id: `awaiting_agent:${id}`,
+    app: "tickets",
+    entity: "ticket",
+    entityId: id,
+    kind: "awaiting_agent",
+    summary: "Waiting for a reply",
+    urgency: 60,
+    occurredAt: "2026-11-07T09:00:00.000Z",
+    action: { type: "open_entity", tabType: "tickets:ticket", entityId: id },
+    metadata,
+  })
+
+  it("assigned to the viewer: needs them", () => {
+    expect(isQueueVolumeItem(awaiting("t1", { assignedTo: "u-1" }), viewer)).toBe(false)
+  })
+
+  it("unassigned, of a client the viewer manages: needs them", () => {
+    const item = awaiting("t2", { assignedTo: null, accountManagerId: "u-1" })
+    expect(isQueueVolumeItem(item, viewer)).toBe(false)
+  })
+
+  it("assigned to someone else, even of a client the viewer manages: queue volume", () => {
+    const item = awaiting("t3", { assignedTo: "u-2", accountManagerId: "u-1" })
+    expect(isQueueVolumeItem(item, viewer)).toBe(true)
+  })
+
+  it("passed on from a colleague the viewer stands in for: needs them", () => {
+    const item = awaiting("t4", { assignedTo: null, accountManagerId: "u-2", forUserId: "u-2" })
+    expect(isQueueVolumeItem(item, viewer)).toBe(false)
+  })
+
+  it("nobody's: queue volume", () => {
+    expect(isQueueVolumeItem(awaiting("t5", { assignedTo: null }), viewer)).toBe(true)
   })
 })

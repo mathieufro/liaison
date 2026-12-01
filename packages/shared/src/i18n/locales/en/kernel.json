@@ -2338,14 +2338,14 @@
       "localeZhCn": "Chinese (Simplified)",
       "away": {
         "title": "Away",
-        "hint": "Say when you are away and who stands in. Only the dates are kept, never why.",
+        "hint": "Say when you are away and who stands in. Liaison keeps only the dates, never why.",
         "from": "First day",
         "to": "Last day",
         "nextInLine": "Next in line",
         "nobody": "Nobody",
         "standing": "Next in line by default",
         "standingHint": "Saved as soon as you pick. Used for any away dates that name nobody.",
-        "standInGets": "While you are away, what needs you also shows on {{name}}'s Home. {{name}} gets no new rights. Your personal mail, direct conversations and personal agent stay private.",
+        "standInGets": "While you are away, {{name}} also gets what waits on you: approvals they can decide, client requests and tickets of the companies you manage, and your tickets and tasks. What {{name}} takes on comes back to you when you return. {{name}} gets no new rights. Your personal mail, direct conversations and personal agent stay private.",
         "save": "Set away",
         "question": "Your calendar has an event {{dates}} that looks like time off. Count it as away?",
         "yes": "Yes",
@@ -2363,7 +2363,17 @@
         "awayUntilOption": "{{name}} (away until {{until}})",
         "none": "You have no away dates.",
         "failed": "Could not save your away dates.",
-        "endFailed": "Could not end it."
+        "endFailed": "Could not end it.",
+        "clientsFollow": "Client requests from the {{count}} companies you manage go to {{name}} too.",
+        "clientsFollowOne": "Client requests from the company you manage go to {{name}} too.",
+        "noClients": "No company names you as account manager, so no client request follows you to {{name}}. Set yourself as account manager on your clients' pages first.",
+        "cannotDecide": "{{name}} cannot approve {{what}}: those wait for {{others}}.",
+        "cannotDecideNobody": "{{name}} cannot approve {{what}}: those wait for you.",
+        "addMore": "Add other away dates",
+        "endConfirm": "End your away now? What {{name}} took on comes back to you.",
+        "endConfirmNobody": "End your away now?",
+        "endNow": "End now",
+        "keep": "Keep"
       }
     },
     "languageOrgDefault": "Organization default ({{language}})",
@@ -3404,7 +3414,7 @@
     "searchThreadsPeopleAndCommands": "Search threads, people, and commands.",
     "searchIsStartingUpCommandsAre": "Search is starting up. Commands are still available.",
     "panelUnavailable": "Panel unavailable",
-    "nothingLeftInThisFilterPick": "Nothing left in this filter. Pick All to see the rest of the queue.",
+    "nothingLeftInThisFilterPick": "Nothing left here. Overview shows everything else.",
     "someSourcesAreUnavailable": "Some sources are unavailable.",
     "filterApprovalsByAction": "Filter approvals by action",
     "noMessagesYet": "No messages yet",
@@ -7191,7 +7201,8 @@
     "recapTitle": "While you were away",
     "standingInFor": "{{name}} is away until {{date}}. You are next in line.",
     "showCovering": "Show what you cover",
-    "coveringTitle": "What you cover"
+    "coveringTitle": "What you cover",
+    "coveringEmpty": "Nothing waits for them right now. What comes in for them while they are away shows here."
   },
   "dashboards": {
     "visibilityPersonal": "Personal",

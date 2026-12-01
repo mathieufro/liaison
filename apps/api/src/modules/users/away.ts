@@ -499,6 +499,30 @@ async function cannotDecideFor(
   return out.sort((a, b) => a.label.localeCompare(b.label))
 }
 
+/**
+ * What picking `nextInLineId` means for the person, said before they save: what that colleague
+ * cannot approve for them (and who gets it instead), and how many companies name the person
+ * account manager (client requests follow them to the next in line only for those).
+ */
+export async function coverPreview(
+  orgId: string,
+  personId: string,
+  nextInLineId: string | null,
+): Promise<{ cannotDecide: CannotDecideLine[]; clients: number }> {
+  return withPrivilegedDb(orgId, "away-cover-preview", async (tx) => {
+    const next = nextInLineId ?? (await standingNextInLine(tx, personId))
+    const [row] = extractRows<{ n: number }>(
+      await tx.execute(drizzleSql`
+        SELECT count(*)::int AS n FROM ${K}.companies
+         WHERE org_id = ${orgId}::uuid AND owner_user_id = ${personId}::uuid`),
+    )
+    return {
+      cannotDecide: next ? await cannotDecideFor(tx, orgId, personId, next) : [],
+      clients: row?.n ?? 0,
+    }
+  })
+}
+
 /** The person's enabled routines whose cards only they decide: those never pass on while away. */
 async function routinesStayingWith(
   tx: PrivilegedDb,
@@ -735,6 +759,15 @@ export async function nextInLineOn(
   userId: string,
   date: string,
 ): Promise<string | null> {
+  return (await coverOn(orgId, userId, date))?.nextInLineId ?? null
+}
+
+/** The range that makes `userId` away on `date` and who it names next in line (see nextInLineOn). */
+async function coverOn(
+  orgId: string,
+  userId: string,
+  date: string,
+): Promise<{ rangeId: string; nextInLineId: string } | null> {
   return withPrivilegedReadReusingHeld(orgId, "away-next-in-line-on", async (tx) => {
     const covering = extractRows<RangeRow>(
       await tx.execute(drizzleSql`
@@ -744,16 +777,30 @@ export async function nextInLineOn(
     )
       .filter((r) => isAwayOn(rangeDays(r), date))
       .sort((a, b) => b.starts_on.localeCompare(a.starts_on))
-    if (covering.length === 0) return null
-    const next = covering[0]?.next_in_line_id ?? (await standingNextInLine(tx, userId))
+    const range = covering[0]
+    if (!range) return null
+    const next = range.next_in_line_id ?? (await standingNextInLine(tx, userId))
     if (next === null || next === userId) return null
     const active = extractRows<{ id: string }>(
       await tx.execute(drizzleSql`
         SELECT id::text AS id FROM ${K}.users
          WHERE id = ${next}::uuid AND org_id = ${orgId}::uuid AND status = 'active'`),
     )
-    return active.length > 0 ? next : null
+    return active.length > 0 ? { rangeId: range.id, nextInLineId: next } : null
   })
+}
+
+/** `coverOn` on the person's own today: the range running for them now and its next in line. */
+export async function coverToday(
+  orgId: string,
+  userId: string,
+  now: Date = new Date(),
+): Promise<{ rangeId: string; nextInLineId: string } | null> {
+  const today = await withPrivilegedReadReusingHeld(orgId, "away-own-today", async (tx) => {
+    const person = (await readPeople(tx, orgId, [userId])).get(userId)
+    return person ? todayOf(tx, orgId, person, now) : null
+  })
+  return today === null ? null : coverOn(orgId, userId, today)
 }
 
 /** `nextInLineOn` on the person's own today: their time zone, else the org's, else UTC. */
@@ -762,11 +809,7 @@ export async function nextInLineToday(
   userId: string,
   now: Date = new Date(),
 ): Promise<string | null> {
-  const today = await withPrivilegedReadReusingHeld(orgId, "away-own-today", async (tx) => {
-    const person = (await readPeople(tx, orgId, [userId])).get(userId)
-    return person ? todayOf(tx, orgId, person, now) : null
-  })
-  return today === null ? null : nextInLineOn(orgId, userId, today)
+  return (await coverToday(orgId, userId, now))?.nextInLineId ?? null
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -917,7 +960,7 @@ export async function setAway(input: SetAwayInput): Promise<SetAwayResult> {
         message:
           ended.length === 0
             ? `Nothing was running, so nothing was ended: ${own ? "you are" : `${target.name} is`} not away today (${dayLabel(today)}). Ranges that start later were left as they are.`
-            : `Ended ${ended.map((e) => sayDates({ from: e.from, to: e.to, weekdays: rows.find((r) => r.id === e.id)?.weekdays ?? null })).join("; ")}, as of today, ${dayLabel(today)}. ${whose} back today; items for ${own ? "you" : target.name} show as theirs again. No approval was moved or rewritten. Ranges that start later were left as they are.`,
+            : `${whose} back as of today, ${dayLabel(today)}: ${ended.map((e) => sayDates({ from: e.from, to: e.to, weekdays: rows.find((r) => r.id === e.id)?.weekdays ?? null })).join("; ")} is over. What waits on ${own ? "you" : target.name} comes to ${own ? "you" : target.name} again.${rows.length > running.length ? " Away days that start later stay as they are." : ""}`,
         ...(ended.length === 0 ? {} : { next: "Say the dates again to set a new range." }),
         endedAny: ended.length > 0,
       }
@@ -1017,7 +1060,9 @@ export async function setAway(input: SetAwayInput): Promise<SetAwayResult> {
       staysWithYou.length > 0
         ? `These routines' cards stay with ${own ? "you" : target.name} only, even while away: ${staysWithYou.join(", ")}.`
         : "",
-      `No approval was moved or rewritten: items show for the next in line only while ${own ? "you are" : `${target.name} is`} away, and ${own ? "you" : target.name} can still act on them.`,
+      effectiveRef
+        ? `While ${own ? "you are" : `${target.name} is`} away, ${effectiveRef.name} also gets what waits on ${own ? "you" : target.name}: approvals they can decide, client requests and tickets of the companies ${own ? "you manage" : `${target.name} manages`}, and ${own ? "your" : "their"} tickets and tasks. ${own ? "You" : target.name} can still act on all of it, and what ${effectiveRef.name} takes on comes back when ${own ? "you return" : `${target.name} returns`}.`
+        : "",
       own || repeated ? "" : `${target.name} gets a Home line saying you set it, with End early.`,
     ].filter((s) => s.length > 0)
     return {
@@ -1051,6 +1096,18 @@ export async function setAway(input: SetAwayInput): Promise<SetAwayResult> {
   }
   if (outcome.action === "end" && !own && outcome.endedAny) {
     log.info({ orgId: input.orgId, personId: targetId }, "away ended by a colleague")
+  }
+  if (outcome.action === "end" && outcome.endedAny) {
+    // What the next in line took on goes back now (away-handover.ts), and the answer says so.
+    const { handBackCover, handedBackSentence } = await import("~/modules/users/away-handover")
+    const back = await handBackCover(
+      input.orgId,
+      targetId,
+      outcome.ended.map((e) => e.id),
+      input.actorId,
+    )
+    const sentence = handedBackSentence(back, own, outcome.for.name)
+    if (sentence) outcome.message = `${outcome.message} ${sentence}`
   }
   const {
     said: _s,
@@ -1140,41 +1197,55 @@ export async function endAwayRange(
   rangeId: string,
   now: Date = new Date(),
 ): Promise<{ ended: boolean; message: string }> {
-  return withPrivilegedDb(orgId, "away-end-one", async (tx) => {
-    const people = await readPeople(tx, orgId, [personId])
-    const person = people.get(personId)
-    if (!person) return { ended: false, message: "Nothing was changed." }
-    const today = await todayOf(tx, orgId, person, now)
-    const rows = extractRows<RangeRow>(
-      await tx.execute(drizzleSql`
+  const result: { ended: boolean; message: string; running?: true } = await withPrivilegedDb(
+    orgId,
+    "away-end-one",
+    async (tx) => {
+      const people = await readPeople(tx, orgId, [personId])
+      const person = people.get(personId)
+      if (!person) return { ended: false, message: "Nothing was changed." }
+      const today = await todayOf(tx, orgId, person, now)
+      const rows = extractRows<RangeRow>(
+        await tx.execute(drizzleSql`
         SELECT ${RANGE_COLUMNS} FROM ${K}.away_ranges
         WHERE id = ${rangeId}::uuid AND org_id = ${orgId}::uuid AND user_id = ${personId}::uuid`),
-    )
-    const r = rows[0]
-    if (!r) return { ended: false, message: "No such range of yours. Nothing was changed." }
-    if (r.starts_on > today) {
-      // Not started: ending it early means it never happens. A calendar row is set aside rather
-      // than deleted, so the next sync of its event does not bring it back.
-      await tx.execute(
-        r.source === "calendar"
-          ? drizzleSql`UPDATE ${K}.away_ranges SET status = 'declined', updated_at = now() WHERE id = ${r.id}::uuid`
-          : drizzleSql`DELETE FROM ${K}.away_ranges WHERE id = ${r.id}::uuid`,
       )
-      return {
-        ended: true,
-        message: `Removed ${sayDates({ from: r.starts_on, to: r.ends_on, weekdays: r.weekdays })}, which had not started.`,
+      const r = rows[0]
+      if (!r) return { ended: false, message: "No such range of yours. Nothing was changed." }
+      if (r.starts_on > today) {
+        // Not started: ending it early means it never happens. A calendar row is set aside rather
+        // than deleted, so the next sync of its event does not bring it back.
+        await tx.execute(
+          r.source === "calendar"
+            ? drizzleSql`UPDATE ${K}.away_ranges SET status = 'declined', updated_at = now() WHERE id = ${r.id}::uuid`
+            : drizzleSql`DELETE FROM ${K}.away_ranges WHERE id = ${r.id}::uuid`,
+        )
+        return {
+          ended: true,
+          message: `Removed ${sayDates({ from: r.starts_on, to: r.ends_on, weekdays: r.weekdays })}, which had not started.`,
+        }
       }
-    }
-    if (!isRunning(r, today))
-      return { ended: false, message: "That range is already over. Nothing was changed." }
-    await tx.execute(drizzleSql`
+      if (!isRunning(r, today))
+        return { ended: false, message: "That range is already over. Nothing was changed." }
+      await tx.execute(drizzleSql`
       UPDATE ${K}.away_ranges SET ended_early_on = ${today}::date, updated_at = now()
       WHERE id = ${r.id}::uuid`)
-    return {
-      ended: true,
-      message: `Ended ${sayDates({ from: r.starts_on, to: r.ends_on, weekdays: r.weekdays })} as of today, ${dayLabel(today)}.`,
-    }
-  })
+      return {
+        ended: true,
+        running: true,
+        message: `You are back as of today, ${dayLabel(today)}: ${sayDates({ from: r.starts_on, to: r.ends_on, weekdays: r.weekdays })} is over.`,
+      }
+    },
+  )
+  if (!("running" in result)) return result
+  // What the next in line took on goes back now (away-handover.ts), and the answer says so.
+  const { handBackCover, handedBackSentence } = await import("~/modules/users/away-handover")
+  const back = await handBackCover(orgId, personId, [rangeId], personId)
+  const sentence = handedBackSentence(back, true, "")
+  return {
+    ended: true,
+    message: sentence ? `${result.message} ${sentence}` : result.message,
+  }
 }
 
 /** A person deactivated: their ranges go at once (retention), standing defaults naming them read as absent. */

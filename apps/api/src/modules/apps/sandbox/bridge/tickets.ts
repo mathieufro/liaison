@@ -668,6 +668,17 @@ export function createTicketsMethods(ctx: BridgeContext): Record<string, any> {
           entityId: ticketId,
           personId: newAssignee,
         })
+        // Taken on from (or for a client of) a colleague away who named this person next in
+        // line: noted, so the end of their away hands it back.
+        if (newAssignee !== existing.assigned_to) {
+          const { recordCoverHandover } = await import("~/modules/users/away-handover")
+          await recordCoverHandover({
+            orgId,
+            item: { app: "tickets", entityType: "ticket", entityId: ticketId },
+            toUserId: newAssignee,
+            fromUserId: existing.assigned_to,
+          })
+        }
       }
       return JSON.stringify({ ticketId, assignedTo: resolvedAssignee })
     },
@@ -1383,12 +1394,21 @@ export function createTicketsMethods(ctx: BridgeContext): Record<string, any> {
       return JSON.stringify(result)
     },
 
-    tickets_attentionItems: async (): Promise<string> => {
+    tickets_attentionItems: async (paramsJson?: string): Promise<string> => {
       if (appName !== "tickets") {
         throw new Error("tickets_attentionItems is only available to the tickets app")
       }
+      // Someone else's tickets only for a person the caller stands in for today (manifest
+      // `passesOn`), read again here: a caller naming anyone else gets their own rows alone.
+      const asked = (JSON.parse(paramsJson || "{}") as { forUserIds?: unknown }).forUserIds
+      let forUserIds: string[] = []
+      if (Array.isArray(asked) && asked.length > 0) {
+        const { readStandingInFor } = await import("~/modules/approvals/route-world")
+        const standing = new Set(await readStandingInFor(txDb as never, orgId, userId))
+        forUserIds = asked.filter((id): id is string => typeof id === "string" && standing.has(id))
+      }
       const { computeAttentionItems } = await import("~/apps/tickets/attention")
-      return JSON.stringify(await computeAttentionItems(txDb as never, orgId, userId))
+      return JSON.stringify(await computeAttentionItems(txDb as never, orgId, userId, forUserIds))
     },
   }
 }

@@ -337,6 +337,9 @@ const ProfileSettings: Component = () => {
               </div>
             </div>
 
+            {/* Away first, in its own box: it is not part of the profile form and its Save. */}
+            <AwaySection />
+
             <form onSubmit={handleSave} class="flex flex-col gap-4">
               <Input
                 label={t("kernel.settings.profile.displayName")}
@@ -435,8 +438,6 @@ const ProfileSettings: Component = () => {
               </div>
             </form>
 
-            <AwaySection />
-
             <div class="mt-6 flex flex-col gap-1.5 border-t border-border pt-6">
               <label
                 for="magic-wand-instructions"
@@ -508,6 +509,10 @@ interface AwayState {
   /** Calendar events that looked like leave, waiting for Yes or No: dates only. */
   questions: Array<{ id: string; said: string }>
 }
+interface CoverPreview {
+  cannotDecide: Array<{ label: string; goesTo: string[] }>
+  clients: number
+}
 interface AwaySaved {
   id: string
   message: string
@@ -551,6 +556,37 @@ const AwaySection: Component = () => {
   /** Who stands in for the dates being set: the one picked, else the default. */
   const chosenName = (): string | null =>
     (nextInLine() ? person(nextInLine())?.name : state()?.standingNextInLine?.name) ?? null
+  /** Who the dates being set would name: the one picked, else the standing default. */
+  const chosenId = (): string | null => nextInLine() || state()?.standingNextInLine?.id || null
+  // What that choice means, said before saving: what they cannot approve, and whether client
+  // requests follow (only for the companies that name this person account manager).
+  // A signal, not a resource: a fresh read as the pick changes must not suspend the page.
+  const [preview, setPreview] = createSignal<CoverPreview | null>(null)
+  let previewAsk = 0
+  createEffect(
+    on(
+      () => (state() ? (chosenId() ?? "") : null),
+      (id) => {
+        if (id === null) return
+        const ask = ++previewAsk
+        api
+          .get<CoverPreview>(
+            `/user/preferences/away/cover-preview${id ? `?nextInLineId=${encodeURIComponent(id)}` : ""}`,
+          )
+          .then((r) => {
+            if (ask === previewAsk)
+              setPreview({
+                cannotDecide: Array.isArray(r?.cannotDecide) ? r.cannotDecide : [],
+                clients: typeof r?.clients === "number" ? r.clients : 0,
+              })
+          })
+          .catch(() => {
+            if (ask === previewAsk) setPreview(null)
+          })
+      },
+    ),
+  )
+  const [confirmEnd, setConfirmEnd] = createSignal<string | null>(null)
   const chosenAwayToo = () => {
     const p = nextInLine() ? person(nextInLine()) : undefined
     return p?.awayUntil ? p : null
@@ -657,12 +693,13 @@ const AwaySection: Component = () => {
   return (
     <section
       data-testid="settings-away"
-      class="mt-6 flex flex-col gap-3 border-t border-border pt-6"
+      aria-labelledby="settings-away-title"
+      class="mb-6 flex flex-col gap-3 rounded-lg border border-border-subtle p-4"
     >
       <div class="flex flex-col gap-0.5">
-        <span class="text-[12.5px] font-medium text-text-secondary">
+        <h3 id="settings-away-title" class="text-[13.5px] font-medium text-text">
           {t("kernel.settings.profile.away.title")}
-        </span>
+        </h3>
         <span class="text-[12px] text-text-tertiary">{t("kernel.settings.profile.away.hint")}</span>
       </div>
       <Show when={state()}>
@@ -741,20 +778,70 @@ const AwaySection: Component = () => {
                           )}
                         </Show>
                       </div>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        data-testid="settings-away-end"
-                        onClick={() => void endEarly(r.id)}
+                      <Show
+                        when={confirmEnd() === r.id && r.runningToday}
+                        fallback={
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            data-testid="settings-away-end"
+                            onClick={() =>
+                              // A running range asks once: ending it brings work back at once.
+                              r.runningToday ? setConfirmEnd(r.id) : void endEarly(r.id)
+                            }
+                          >
+                            {t("kernel.settings.profile.away.endEarly")}
+                          </Button>
+                        }
                       >
-                        {t("kernel.settings.profile.away.endEarly")}
-                      </Button>
+                        <div
+                          data-testid="settings-away-end-confirm"
+                          class="flex shrink-0 flex-col items-end gap-1.5"
+                        >
+                          <span class="max-w-[16rem] text-right text-[12px] text-text-secondary">
+                            {r.nextInLine?.active
+                              ? t("kernel.settings.profile.away.endConfirm", {
+                                  name: r.nextInLine.name,
+                                })
+                              : t("kernel.settings.profile.away.endConfirmNobody")}
+                          </span>
+                          <div class="flex gap-2">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              data-testid="settings-away-end-keep"
+                              onClick={() => setConfirmEnd(null)}
+                            >
+                              {t("kernel.settings.profile.away.keep")}
+                            </Button>
+                            <Button
+                              size="sm"
+                              data-testid="settings-away-end-now"
+                              onClick={() => {
+                                setConfirmEnd(null)
+                                void endEarly(r.id)
+                              }}
+                            >
+                              {t("kernel.settings.profile.away.endNow")}
+                            </Button>
+                          </div>
+                        </div>
+                      </Show>
                     </li>
                   )}
                 </For>
               </ul>
             </Show>
             <form class="flex flex-col gap-3" onSubmit={save}>
+              {/* With dates already set, the form adds more: it is not the current state. */}
+              <Show when={s().ranges.length > 0}>
+                <span
+                  data-testid="settings-away-add-more"
+                  class="text-[12.5px] font-medium text-text-secondary"
+                >
+                  {t("kernel.settings.profile.away.addMore")}
+                </span>
+              </Show>
               <div class="grid grid-cols-2 gap-3">
                 <label class="flex flex-col gap-1.5 text-[12.5px] font-medium text-text-secondary">
                   {t("kernel.settings.profile.away.from")}
@@ -805,6 +892,42 @@ const AwaySection: Component = () => {
                     {t("kernel.settings.profile.away.standInGets", { name: name() })}
                   </p>
                 )}
+              </Show>
+              <Show when={chosenName() ? preview() : null}>
+                {(p) => (
+                  <p data-testid="settings-away-clients" class="text-[12px] text-text-tertiary">
+                    {p().clients === 0
+                      ? t("kernel.settings.profile.away.noClients", { name: chosenName() ?? "" })
+                      : p().clients === 1
+                        ? t("kernel.settings.profile.away.clientsFollowOne", {
+                            name: chosenName() ?? "",
+                          })
+                        : t("kernel.settings.profile.away.clientsFollow", {
+                            count: p().clients,
+                            name: chosenName() ?? "",
+                          })}
+                  </p>
+                )}
+              </Show>
+              <Show when={chosenName() && (preview()?.cannotDecide.length ?? 0) > 0}>
+                <ul data-testid="settings-away-cannot-decide" class="flex flex-col gap-1">
+                  <For each={preview()?.cannotDecide ?? []}>
+                    {(c) => (
+                      <li class="text-[12px] text-text-secondary">
+                        {c.goesTo.length > 0
+                          ? t("kernel.settings.profile.away.cannotDecide", {
+                              name: chosenName() ?? "",
+                              what: c.label,
+                              others: c.goesTo.join(", "),
+                            })
+                          : t("kernel.settings.profile.away.cannotDecideNobody", {
+                              name: chosenName() ?? "",
+                              what: c.label,
+                            })}
+                      </li>
+                    )}
+                  </For>
+                </ul>
               </Show>
               <Show when={chosenAwayToo()}>
                 {(p) => (

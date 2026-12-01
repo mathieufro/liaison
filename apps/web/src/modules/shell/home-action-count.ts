@@ -90,12 +90,17 @@ export function currentHomeViewer(): HomeViewer {
   return { userId: userFromToken()?.userId ?? "", canGrantAccess: hasScope(ACCESS_GRANT_SCOPE) }
 }
 
-/** A ticket awaiting a reply that is not assigned to the viewer: queue volume
- *  ("Your queues"), not a decision (D21, recommendation 1). */
+/** A ticket awaiting a reply that does not wait on the viewer: queue volume
+ *  ("Your queues"), not a decision (D21, recommendation 1). It waits on the
+ *  viewer when it is assigned to them, when it is unassigned and the client's
+ *  company names them account manager, or when it was passed on to them from a
+ *  colleague who is away (`forUserId`). */
 export function isQueueVolumeItem(item: AttentionItem, viewer: HomeViewer): boolean {
   if (item.kind !== "awaiting_agent") return false
-  const assignedTo = item.metadata?.assignedTo
-  return !(typeof assignedTo === "string" && assignedTo.length > 0 && assignedTo === viewer.userId)
+  const named = (v: unknown): string | null => (typeof v === "string" && v.length > 0 ? v : null)
+  if (named(item.metadata?.forUserId)) return false
+  const waitsOn = named(item.metadata?.assignedTo) ?? named(item.metadata?.accountManagerId)
+  return waitsOn === null || waitsOn !== viewer.userId
 }
 
 /** A routine that failed or paused (routine-alert.ts): Home's Agents section. */

@@ -352,6 +352,10 @@ const TREATED: Record<string, [Treatment, string]> = {
     "writes the external row, refuses a member's address",
   ],
   "modules/users/merge-placeholder.ts": ["one-row", "the placeholder being merged"],
+  "modules/users/away-handover.ts": [
+    "one-row",
+    "the away person's own name for the Home line their next in line gets, by the id the range holds",
+  ],
   "modules/users/away.ts": [
     "member-filter",
     "people named by id, refused when external; the deciders list skips external users",

@@ -32,7 +32,7 @@ export interface TicketsMethods {
   tickets_inboxCounts: (paramsJson: string) => Promise<string>
   tickets_listForContact: (paramsJson: string) => Promise<string>
   tickets_admin: (op: string, paramsJson: string) => Promise<string>
-  tickets_attentionItems: () => Promise<string>
+  tickets_attentionItems: (paramsJson?: string) => Promise<string>
   tickets_runJob: (jobName: string) => Promise<void>
   tickets_runSync: (jobName: string, connectedAccountId: string) => Promise<string>
   // Enumerate this org's connected, non-archived mailbox inboxes so a payload-less
@@ -847,8 +847,13 @@ const ticketsOnContactMerge = async (event: any, ctx: TicketsCtx): Promise<void>
 }
 export const onContactMerge = ticketsOnContactMerge
 
-export async function computeAttentionItems(_p: unknown, ctx: TicketsCtx): Promise<unknown> {
-  return JSON.parse(await ctx.tickets_attentionItems())
+export async function computeAttentionItems(p: unknown, ctx: TicketsCtx): Promise<unknown> {
+  // `passesOn`: the people away today who name the reader next in line.
+  const raw = (p as { forUserIds?: unknown } | null | undefined)?.forUserIds
+  const forUserIds = Array.isArray(raw)
+    ? raw.filter((id): id is string => typeof id === "string")
+    : []
+  return JSON.parse(await ctx.tickets_attentionItems(JSON.stringify({ forUserIds })))
 }
 
 export async function slaCheck(_payload: any, ctx: TicketsCtx): Promise<void> {

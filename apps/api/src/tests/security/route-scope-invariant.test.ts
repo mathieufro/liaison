@@ -72,6 +72,8 @@ const ANY_MEMBER: Record<string, string> = {
   "GET /api/user/preferences": "the caller's own notification settings and devices",
   "GET /api/user/preferences/away":
     "the caller's own away ranges and next in line, and who in the org is away (active ranges only, as the away_ranges select policy shows every member)",
+  "GET /api/user/preferences/away/cover-preview":
+    "what a next in line the caller picks would mean for the caller's own away: approval labels that colleague lacks with the names of who holds them, and how many companies name the caller account manager",
   "GET /api/user/preferences/away/standing-in":
     "who names the caller as next in line today: the caller's own Home line",
   "POST /api/user/preferences/away/:id/end": "ends one of the caller's own away ranges only",

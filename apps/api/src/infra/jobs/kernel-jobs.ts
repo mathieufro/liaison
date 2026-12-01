@@ -1154,6 +1154,13 @@ export async function registerKernelJobs(): Promise<void> {
     const { pruneAwayRanges } = await import("~/modules/users/away")
     log.info(await pruneAwayRanges(), "away_ranges_retention")
   })
+  // Away ranges that reached their last day: what the next in line took on goes back to the
+  // person (modules/users/away-handover.ts). Hourly, so each time zone's midnight is soon met.
+  await registerScheduledJob("kernel", "away-handback", "23 * * * *", async () => {
+    const { handBackEndedCover } = await import("~/modules/users/away-handover")
+    const out = await handBackEndedCover()
+    if (out.handedBack > 0) log.info(out, "away_handback")
+  })
   // Signing and approval links whose server stopped before it mailed them: a fresh link is
   // mailed, once (modules/client-actions/unsent-links.ts).
   await registerScheduledJob("kernel", "client-action-unsent-links", "*/5 * * * *", async () => {

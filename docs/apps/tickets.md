@@ -45,6 +45,8 @@ With it on, each new ticket in that inbox raises one attention item for the peop
 - The person who opens a ticket by hand is not told about it. The other admins are.
 - The item leaves the feed once someone replies to the ticket, snoozes it or closes it.
 
+A ticket whose customer wrote last shows on Home as **Waiting for a reply on** its id and subject. It is in **Needs you** for the person it waits on: its assignee, or, while nobody is assigned, the account manager of the customer's company. For anyone else it counts under **Your queues**. While that person is away, it also reaches the colleague next in line, under **What you cover**. A ticket that colleague takes on goes back when the away ends ([Settings, Profile](../admin/settings.md)).
+
 Each person hears about it through their own notification settings. By default it reaches the phone, the computer and the digest, under the same row as approvals. Quiet hours apply, and many at once arrive as one summary.
 
 ## Find tickets

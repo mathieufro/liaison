@@ -4,6 +4,7 @@ import {
   check,
   date,
   index,
+  jsonb,
   smallint,
   text,
   timestamp,
@@ -43,6 +44,9 @@ export const awayRanges = kernel.table(
     sourceEventRef: text("source_event_ref"),
     endedEarlyOn: date("ended_early_on"),
     setBy: uuid("set_by").references(() => users.id, { onDelete: "set null" }),
+    // What was given to the next in line while the range ran, handed back when it ends
+    // (modules/users/away-handover.ts). Ids and times only. NULL = none.
+    handovers: jsonb("handovers").$type<AwayHandover[]>(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -55,6 +59,16 @@ export const awayRanges = kernel.table(
     check("away_ranges_status_check", sql`status IN ('active', 'asked', 'declined')`),
   ],
 )
+
+/** One item given to the next in line while a range ran. */
+export interface AwayHandover {
+  app: "tickets" | "projects"
+  entityType: "ticket" | "task"
+  entityId: string
+  standInId: string
+  at: string
+  returnedAt?: string | null
+}
 
 export type AwayRange = typeof awayRanges.$inferSelect
 export type NewAwayRange = typeof awayRanges.$inferInsert

@@ -292,8 +292,9 @@ describe("set_away", () => {
     expect(res.resolved.days[4]).toMatch(/^Fri /)
     expect(res.message).toContain(`away from ${dayLabel(from)} to ${dayLabel(to)}`)
     expect(res.message).toContain("Next in line: Tom Reyes.")
-    // What did not happen is said too.
-    expect(res.message).toContain("No approval was moved or rewritten")
+    // What the next in line gets, and that what they take on comes back.
+    expect(res.message).toContain("Tom Reyes also gets what waits on you")
+    expect(res.message).toContain("comes back when you return")
     const [row] = await ranges(elodie.userId)
     expect(row).toMatchObject({
       starts_on: from,
@@ -670,7 +671,7 @@ describe("set_away", () => {
     const res = await setAwayAs(elodie, OWN_SCOPES, { end: true })
     expect(res).toMatchObject({ ok: true, action: "end" })
     expect(res.ended).toHaveLength(1)
-    expect(res.message).toMatch(/^Ended every /)
+    expect(res.message).toMatch(/^You are back as of today, .*: every /)
     const [row] = await ranges(elodie.userId)
     expect(row?.ended_early_on).not.toBeNull()
     // Nothing running: says so, changes nothing.

@@ -21,6 +21,7 @@ import {
   AwayRefusal,
   answerCalendarAway,
   clearStandingNextInLine,
+  coverPreview,
   endAwayRange,
   listAwayRanges,
   listCalendarQuestions,
@@ -220,6 +221,17 @@ preferencesRoutes.get("/away", async (c) => {
   ])
   return success(c, { ...list, people, questions })
 })
+
+// What a next in line would mean, shown as the person picks one: what they cannot approve, and
+// how many companies name the person account manager (client requests follow only those).
+preferencesRoutes.get(
+  "/away/cover-preview",
+  zValidator("query", z.object({ nextInLineId: z.string().uuid().optional() }).strict()),
+  async (c) => {
+    const { nextInLineId } = c.req.valid("query")
+    return success(c, await coverPreview(c.get("orgId"), c.get("userId"), nextInLineId ?? null))
+  },
+)
 
 // Home's line for a stand-in: who is away today with the viewer next in line, and until when.
 preferencesRoutes.get("/away/standing-in", async (c) => {

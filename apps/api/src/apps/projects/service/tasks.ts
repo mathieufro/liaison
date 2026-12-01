@@ -10,6 +10,7 @@ import {
 } from "~/modules/approvals/cancel"
 import { updateItemRoutePerson } from "~/modules/approvals/route-world"
 import { applyCells, changedKeys } from "~/modules/dashboards/tables/columns"
+import { recordCoverHandover } from "~/modules/users/away-handover"
 import { appendChecklistOnMerge, readItems, readProjectLevels } from "./checklist"
 import { checklistStatus } from "./checklist-status"
 import { refuseClaimedTasks } from "./claim-holds"
@@ -767,7 +768,7 @@ export async function updateTask(args: UpdateTaskArgs): Promise<TaskDetail> {
   const { tx, orgId, actor, projectId, taskId, input } = args
   const { detail: updated, assigned } = await tx.transaction(async (innerTx) => {
     // The assignee this update set, if it set one: pending requests about the task follow it.
-    let assigned: { personId: string | null } | null = null
+    let assigned: { personId: string | null; previousId: string | null } | null = null
     const projectClause = projectId ? drizzleSql`AND project_id = ${projectId}::uuid` : drizzleSql``
     const taskRows = extractRows<{
       project_id: string
@@ -839,7 +840,7 @@ export async function updateTask(args: UpdateTaskArgs): Promise<TaskDetail> {
           ? drizzleSql`assignee_id = NULL`
           : drizzleSql`assignee_id = ${assigneeId}::uuid`,
       )
-      assigned = { personId: assigneeId }
+      assigned = { personId: assigneeId, previousId: before?.assigneeId ?? null }
     }
     if (input.priority !== undefined) {
       assertTaskPriority(input.priority)
@@ -934,6 +935,16 @@ export async function updateTask(args: UpdateTaskArgs): Promise<TaskDetail> {
       entityId: taskId,
       personId: assigned.personId,
     })
+    // Taken on from a colleague away who named this person next in line: noted, so the end
+    // of their away hands it back.
+    if (assigned.personId !== assigned.previousId) {
+      await recordCoverHandover({
+        orgId,
+        item: { app: "projects", entityType: "task", entityId: taskId },
+        toUserId: assigned.personId,
+        fromUserId: assigned.previousId,
+      })
+    }
   }
   return updated
 }

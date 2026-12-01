@@ -2,7 +2,7 @@
 import type { AttentionItem } from "@liaison/shared"
 import { sql as drizzleSql } from "drizzle-orm"
 import { displayHandleOfRow, loadSegmentConfig } from "~/apps/tickets/display-handle"
-import { ticketsRel } from "~/apps/tickets/schema-refs"
+import { kernelRel, ticketsRel } from "~/apps/tickets/schema-refs"
 import { extractRows, type PrivilegedDb, type RlsClient, type RlsTx } from "~/db"
 
 type SqlClient = RlsClient | RlsTx | PrivilegedDb
@@ -19,6 +19,8 @@ interface TicketRow {
   /** Selected by the awaiting-a-reply rule only. */
   assigned_to?: string | null
   subject?: string | null
+  /** The ticket's company's account manager, when the viewer may read the company. */
+  account_manager_id?: string | null
 }
 
 /** At most this many characters of a subject in a summary. */
@@ -39,10 +41,16 @@ function toIso(value: string | Date | null | undefined): string {
 export async function computeAttentionItems(
   tx: SqlClient,
   orgId: string,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  _callerUserId?: string,
+  callerUserId?: string,
+  /**
+   * People away today who name the caller next in line (the manifest declares `passesOn`): a
+   * ticket waiting on one of them comes to the caller marked `forUserId`, so Home lists it under
+   * what they cover.
+   */
+  forUserIds: readonly string[] = [],
 ): Promise<AttentionItem[]> {
   const items: AttentionItem[] = []
+  const covered = new Set(forUserIds.filter((id) => id !== callerUserId))
   // Summaries and metadata name the ticket by its DISPLAY handle
   // (`ticket-B2B-12`), from the row's current segment field.
   const segment = await loadSegmentConfig(orgId)
@@ -117,13 +125,17 @@ export async function computeAttentionItems(
     })
   }
 
-  // Rule 2: Awaiting agent — last message inbound, status open. The row names
-  // its assignee: Home keeps a ticket assigned to the viewer in "Needs you"
-  // and files the rest under Your queues (D21).
+  // Rule 2: Awaiting a reply — last message inbound, status open. The row names
+  // who it waits on: its assignee, else the account manager of the client's
+  // company. Home keeps a ticket waiting on the viewer in "Needs you" and files
+  // the rest under Your queues (D21); one waiting on a colleague the viewer
+  // stands in for is marked for them (`forUserId`), under what the viewer covers.
   const awaiting = await tx.execute(drizzleSql`
     SELECT id, handle, sla_deadline, sla_target_seconds, last_inbound_at, last_outbound_at, followup_at, updated_at,
            audience, team, category_id::text AS category_id, source_inbox_id::text AS source_inbox_id,
-           assigned_to::text AS assigned_to, subject
+           assigned_to::text AS assigned_to, subject,
+           (SELECT co.owner_user_id::text FROM ${kernelRel("companies")} co
+             WHERE co.id = ${outerTicket}.company_id AND co.org_id = ${outerTicket}.org_id) AS account_manager_id
     FROM ${ticketsRel("tickets")}
     WHERE org_id = ${orgId}
       AND merged_into_ticket_id IS NULL
@@ -135,6 +147,7 @@ export async function computeAttentionItems(
     LIMIT 200
   `)
   for (const row of extractRows<TicketRow>(awaiting)) {
+    const waitsOn = row.assigned_to ?? row.account_manager_id ?? null
     items.push({
       id: `awaiting_agent:${row.id}`,
       app: "tickets",
@@ -142,8 +155,9 @@ export async function computeAttentionItems(
       entityId: row.id,
       kind: "awaiting_agent",
       // The subject beside the handle: a row of handles alone says nothing about which client
-      // or question waits (the ticket's page leads with its subject too).
-      summary: `Awaiting agent reply on ${h(row)}${subjectSuffix(row.subject)}`,
+      // or question waits (the ticket's page leads with its subject too). "A reply", never
+      // "agent": the ticket waits on a person, or on nobody yet.
+      summary: `Waiting for a reply on ${h(row)}${subjectSuffix(row.subject)}`,
       urgency: 60,
       occurredAt: toIso(row.last_inbound_at),
       action: { type: "open_entity", tabType: "tickets:ticket", entityId: row.id },
@@ -151,6 +165,8 @@ export async function computeAttentionItems(
         handle: h(row),
         lastInboundAt: toIso(row.last_inbound_at),
         assignedTo: row.assigned_to ?? null,
+        accountManagerId: row.account_manager_id ?? null,
+        ...(waitsOn && covered.has(waitsOn) ? { forUserId: waitsOn } : {}),
       },
     })
   }

@@ -201,3 +201,4 @@ The item leaves the feed once someone replied, snoozed or closed -> apps/api/src
 CLI flag --notify-new-ticket -> apps/api/src/cli/tickets/inbox.ts:26
 A CSAT survey is in the ticket's language, else the org's -> apps/api/src/apps/tickets/admin.ts:1311
 Row shows contact, else first sender name/address; No contact only without a sender -> apps/web/src/modules/tickets/ticket-types.ts (ticketPartyLabel) ; apps/api/src/apps/tickets/search.ts (requester_from_email)
+Waiting for a reply row, in Needs you for assignee or account manager, passes on while away -> apps/api/src/apps/tickets/attention.ts:160

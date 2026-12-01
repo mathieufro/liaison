@@ -55,6 +55,7 @@ export const ORGLESS_JOB_AUDIT: Readonly<Record<string, OrglessJobEntry>> = {
   ),
   "kernel:client-action-unsent-links": skips("modules/client-actions/unsent-links.ts"),
   "kernel:away-ranges-prune": skips("modules/users/away.ts"),
+  "kernel:away-handback": skips("modules/users/away-handover.ts"),
   "kernel:suppression-links-prune": skips("modules/mail/commercial-footer.ts"),
   "kernel:prospect-retention": skips("modules/contacts/prospect-retention.ts"),
   "kernel:calendar-away-refresh": skips("apps/calendar/away-from-calendar.ts"),
