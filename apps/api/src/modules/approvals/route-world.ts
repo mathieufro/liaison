@@ -103,6 +103,21 @@ export async function readPeopleDecide(
 
 /** A transaction the route reads run on: the viewer's, or a claim's privileged one. */
 type Reader = Pick<RlsClient, "execute">
+/** A reader that also opens savepoints: the viewer's transaction, or a sweep's privileged one. */
+type SavepointReader = Reader & { transaction<T>(fn: (sp: Reader) => Promise<T>): Promise<T> }
+
+/**
+ * Run a read that must see past row security: in a privileged transaction of its own, or on the
+ * privileged transaction the caller already holds (`held`, a sweep's), never one nested in another.
+ */
+function routePrivileged<T>(
+  orgId: string,
+  held: Reader | undefined,
+  reason: string,
+  fn: (ptx: Reader) => Promise<T>,
+): Promise<T> {
+  return held ? fn(held) : withPrivilegedDb(orgId, reason, fn)
+}
 
 /** Who is away when, read once per feed. */
 export interface AwayWorld {
@@ -132,9 +147,10 @@ interface RangeRow {
  * privileged, for the people away today and nobody else.
  */
 export async function readAwayWorld(
-  tx: RlsClient,
+  tx: SavepointReader,
   orgId: string,
   now: Date = new Date(),
+  held?: Reader,
 ): Promise<AwayWorld> {
   try {
     // Every range not over, later ones included: a range that starts the day after another ends
@@ -169,7 +185,7 @@ export async function readAwayWorld(
     const needOrgTz = userIds.some((id) => !zoneOf.get(id))
     // The org's zone, for people with none of their own; organizations is not readable under RLS.
     const orgTz = needOrgTz
-      ? await withPrivilegedDb(orgId, "approval-route-org-zone", async (ptx) =>
+      ? await routePrivileged(orgId, held, "approval-route-org-zone", async (ptx) =>
           extractRows<{ timezone: string | null }>(
             await ptx.execute(
               drizzleSql`SELECT timezone FROM ${K}.organizations WHERE id = ${orgId}::uuid`,
@@ -193,7 +209,7 @@ export async function readAwayWorld(
     )
     if (withoutOwn.length > 0) {
       const ids = withoutOwn.map(([id]) => id)
-      const prefs = await withPrivilegedDb(orgId, "approval-route-next-in-line", async (ptx) =>
+      const prefs = await routePrivileged(orgId, held, "approval-route-next-in-line", async (ptx) =>
         extractRows<{ user_id: string; next_in_line_id: string | null }>(
           await ptx.execute(drizzleSql`
             SELECT p.user_id, p.next_in_line_id FROM ${K}.user_preferences p
@@ -272,12 +288,13 @@ export interface RoutedRows {
  * no manager: the row goes on as before.
  */
 export async function readApprovalRoutes(
-  tx: RlsClient,
+  tx: SavepointReader,
   orgId: string,
   rows: readonly RoutableApprovalRow[],
   now: Date = new Date(),
+  held?: Reader,
 ): Promise<RoutedRows> {
-  return routesIn(tx, orgId, rows, await readAwayWorld(tx, orgId, now))
+  return routesIn(tx, orgId, rows, await readAwayWorld(tx, orgId, now, held), held)
 }
 
 /**
@@ -288,8 +305,9 @@ export async function readRoutesIgnoringAway(
   tx: Reader,
   orgId: string,
   rows: readonly RoutableApprovalRow[],
+  held?: Reader,
 ): Promise<RoutedRows> {
-  return routesIn(tx, orgId, rows, NOBODY_AWAY)
+  return routesIn(tx, orgId, rows, NOBODY_AWAY, held)
 }
 
 /**
@@ -303,6 +321,7 @@ async function readRowManagers(
   tx: Reader,
   orgId: string,
   rows: readonly RoutableApprovalRow[],
+  held?: Reader,
 ): Promise<Map<string, string>> {
   const out = new Map<string, string>()
   const companyOf = new Map<string, string>()
@@ -324,7 +343,7 @@ async function readRowManagers(
   }
   if (companyOf.size === 0) return out
   const companyIds = [...new Set(companyOf.values())]
-  const managers = await withPrivilegedDb(orgId, "approval-route-manager", async (ptx) =>
+  const managers = await routePrivileged(orgId, held, "approval-route-manager", async (ptx) =>
     extractRows<{ id: string; owner_user_id: string }>(
       await ptx.execute(drizzleSql`
         SELECT id, owner_user_id FROM ${K}.companies
@@ -349,10 +368,11 @@ async function routesIn(
   orgId: string,
   rows: readonly RoutableApprovalRow[],
   awayWorld: AwayWorld,
+  held?: Reader,
 ): Promise<RoutedRows> {
   // Everyone a route may name, per row: requester, person on the item, the company's manager,
   // and the away chain.
-  const managers = await readRowManagers(tx, orgId, rows)
+  const managers = await readRowManagers(tx, orgId, rows, held)
   const pairs = new Map<string, { userId: string; scope: string; app: string }>()
   const chainPeople = new Set<string>(awayWorld.people)
   for (const r of rows) {

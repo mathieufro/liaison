@@ -2,24 +2,30 @@
 //
 // A ROUTED ROW IS NOT LOST.
 //
-// Home sorts a pending request under one person (the one it was asked of, or the one on the
-// item), and a request only a person may sign (`noAutoApprove`) has no machine to fall back on.
+// Home files a pending request under one person (the one it was asked of, or the one on the
+// item); the other people who may decide it find it only in their closed "For others" group.
 // Someone who is absent without saying so, or a record that changed hands, must not be able to
-// hide either until it expires. So a pending request of either kind that has waited 24 hours
-// tells all of its deciders, once, and stays exactly where it was.
+// hide it there until it expires. So a request routed to a person that has waited 24 hours tells,
+// once, the deciders whose Home files it under others, and stays exactly where it was.
+//
+// Nobody is told again what their own Home already asks of them: the person it is filed under,
+// their stand-in, and everyone when it belongs to the usual deciders or to its owner already have
+// the card in front of them, so a second line would only come back louder because it was not
+// acted on. Placement is read exactly as Home reads it (`homePlacement`, today's away included).
 //
 // `reminders.ts` is something else (the requester's own agent reminding the requester), so this
 // is a sweep of its own. "Once" is `metadata.routedReminderAt`, set by one conditional UPDATE in
 // the same transaction as the notification: two workers cannot both send it. A row the sweep read
-// and did not remind (routed to the usual deciders, or with no decider left) gets
-// `metadata.routedReminderCheckedAt`, and each sweep reads the rows checked longest ago first, so
-// a pass that stops at its page limit leaves the rows it did not reach first in line for the next.
+// and did not remind (routed to the usual deciders or its owner, or with nobody left to tell
+// today) gets `metadata.routedReminderCheckedAt`, and each sweep reads the rows checked longest
+// ago first, so a pass that stops at its page limit leaves the rows it did not reach first in
+// line for the next.
 // The notification is an ordinary agent notification event, so it goes through the attention
 // pipeline, the router and the person's settings like any other. Deciders are read the way the
 // feed reads them (in the notify set, holding the deciding scope, not denied the app), so nobody
-// learns of a request they could not already see; an owner-routed row reminds its owner alone.
+// learns of a request they could not already see.
 
-import { decidingScope } from "@liaison/shared"
+import { decidingScope, homePlacement } from "@liaison/shared"
 import { sql as drizzleSql } from "drizzle-orm"
 import { extractRows } from "~/db"
 import { withPrivilegedDb, withSystemDb } from "~/db/privileged"
@@ -29,11 +35,10 @@ import { authorityFacts } from "~/modules/approvals/authority"
 import { approvalActionPhrase, deriveApprovalTitle } from "~/modules/approvals/payload-title"
 import {
   type RoutableApprovalRow,
+  readApprovalRoutes,
   readPeopleDecide,
   readRoutesIgnoringAway,
 } from "~/modules/approvals/route-world"
-import { toolRegistry } from "~/modules/apps/app-registries"
-import { awaitOrgApps } from "~/modules/apps/init"
 import {
   SKIPPED_MOVING,
   sweepSkippingMoving,
@@ -100,14 +105,6 @@ async function scan(
   return extractRows<WaitingRow>(result)
 }
 
-function isNoAutoApprove(toolName: string, orgId: string): boolean {
-  const at = toolName.indexOf(":")
-  if (at < 0) return false
-  return (
-    toolRegistry.get([orgId, toolName.slice(0, at), toolName.slice(at + 1)])?.noAutoApprove === true
-  )
-}
-
 function titleOf(r: WaitingRow): string {
   const authored = typeof r.summary?.title === "string" ? r.summary.title.trim() : ""
   if (authored) return authored
@@ -120,16 +117,11 @@ function titleOf(r: WaitingRow): string {
 
 /** Remind the deciders of one org's waiting rows. Returns how many rows were reminded. */
 async function remindOrg(orgId: string, rows: readonly WaitingRow[]): Promise<number> {
-  // The sweep spans every org, an idle one included: its tools must be registered before
-  // `noAutoApprove` is read, or a row only a person may sign would never be reminded.
-  await awaitOrgApps(orgId)
   return withPrivilegedDb(orgId, "approval-routed-reminder", async (tx) => {
-    const routes = await readRoutesIgnoringAway(tx, orgId, rows)
-    const due = rows.filter((r) =>
-      r.resource_owner_id == null
-        ? routes.route(r.id).to === "person" || isNoAutoApprove(r.tool_name, orgId)
-        : isNoAutoApprove(r.tool_name, orgId),
-    )
+    // Away changes who stands in, never whether a row is a person's: those are the rows to read.
+    // Every privileged read of the routes runs on this transaction (`held`), never nested.
+    const kinds = await readRoutesIgnoringAway(tx, orgId, rows, tx)
+    const due = rows.filter((r) => kinds.route(r.id).to === "person")
     // Every row read is checked now; one reminded below also gets its marker and leaves the scan.
     await tx.execute(drizzleSql`
       UPDATE ${K}.approval_requests
@@ -147,16 +139,13 @@ async function remindOrg(orgId: string, rows: readonly WaitingRow[]): Promise<nu
     const key = (userId: string, scope: string, app: string) =>
       `${userId}\u0000${scope}\u0000${app}`
     for (const r of due) {
-      if (r.resource_owner_id != null) continue
       const scope = decidingScope(authorityFacts(r))
       const app = r.tool_name.split(":")[0] ?? ""
       for (const userId of r.notify_user_ids ?? [])
         pairs.set(key(userId, scope, app), { userId, scope, app })
     }
     const decides = await readPeopleDecide(tx, orgId, pairs)
-    const everyone = [
-      ...new Set(due.flatMap((r) => [...(r.notify_user_ids ?? []), r.resource_owner_id ?? ""])),
-    ].filter(Boolean)
+    const everyone = [...new Set(due.flatMap((r) => r.notify_user_ids ?? []))]
     const active = new Set(
       everyone.length === 0
         ? []
@@ -170,19 +159,22 @@ async function remindOrg(orgId: string, rows: readonly WaitingRow[]): Promise<nu
                  )})`),
           ).map((u) => u.id),
     )
+    // Where each row sits on each decider's Home today, away and stand-ins included.
+    const placed = await readApprovalRoutes(tx, orgId, due, new Date(), tx)
 
     let reminded = 0
     for (const r of due) {
-      const targets =
-        r.resource_owner_id != null
-          ? [r.resource_owner_id].filter((id) => active.has(id))
-          : (r.notify_user_ids ?? []).filter(
-              (id) =>
-                active.has(id) &&
-                decides.has(
-                  key(id, decidingScope(authorityFacts(r)), r.tool_name.split(":")[0] ?? ""),
-                ),
-            )
+      const facts = authorityFacts(r)
+      const scope = decidingScope(facts)
+      const app = r.tool_name.split(":")[0] ?? ""
+      const route = placed.route(r.id)
+      // Only those whose Home files it under others: the rest already have the card itself.
+      const targets = (r.notify_user_ids ?? []).filter(
+        (id) =>
+          active.has(id) &&
+          decides.has(key(id, scope, app)) &&
+          homePlacement(facts, route, { userId: id, hasScope: () => true }) === "others",
+      )
       if (targets.length === 0) continue
       // The claim: only the worker whose UPDATE lands sends.
       const claimed = extractRows<{ id: string }>(
@@ -242,8 +234,8 @@ async function backOff(orgId: string, rows: readonly WaitingRow[]): Promise<void
 }
 
 /**
- * The scheduled pass: every pending request that is routed to a person, or that only a person
- * may sign, and has waited 24 hours, tells its deciders once. `orgId` limits it to one org.
+ * The scheduled pass: every pending request that is routed to a person and has waited 24 hours
+ * tells, once, the deciders whose Home files it under others. `orgId` limits it to one org.
  */
 export async function runRoutedReminderSweep(
   opts: { orgId?: string } = {},

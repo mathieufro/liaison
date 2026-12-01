@@ -1,0 +1,2 @@
+A request filed under one person that waited 24 hours tells the other deciders once -> apps/api/src/modules/approvals/routed-reminders.ts (remindOrg) ; apps/api/src/modules/approvals/routed-reminders.ts (runRoutedReminderSweep)
+Nobody is reminded of a request their own list already asks of them (person, stand-in, usual deciders, owner) -> apps/api/src/modules/approvals/routed-reminders.ts (remindOrg) ; packages/shared/src/approvals/authority.ts (homePlacement)

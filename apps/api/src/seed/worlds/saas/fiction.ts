@@ -469,9 +469,9 @@ const FINANCE_PROMPT =
   "open dispute. Escalate it to Sara Benali, who runs finance, the same day and let her decide. " +
   "Escalate to Yann Le Goff, the CTO, for anything that reads as a filing correction rather than " +
   "an edit, a wrong VAT treatment found after the quarter has closed is a filing, not a " +
-  "fix.\n\nIssuing an invoice, sending it, crediting it, and refunding are all a person's decision, " +
-  "no threshold makes one automatic. Prepare the document, state the treatment you applied and " +
-  "why, and let Sara or a person she names issue it."
+  "fix.\n\nA card invoice issues by itself, one over 5,000 EUR waits for a person; other " +
+  "invoices, sends, credits and refunds are a person's call. Prepare the document, state the " +
+  "treatment you applied and why, and let Sara or a person she names issue it."
 
 /** The org's shared desks: support, sales and finance. */
 export const SAAS_ROLE_AGENTS: DemoRoleAgent[] = [

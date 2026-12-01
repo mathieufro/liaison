@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
-// A ROUTED ROW IS NOT LOST. A request routed to one person, or one only a person may sign, that
-// is still undecided after a day tells every one of its deciders, once, and stays where it was.
-// The sweep reads the same route and the same deciders as Home, so it names nobody who cannot
-// already see the row.
+// A ROUTED ROW IS NOT LOST. A request routed to one person that is still undecided after a day
+// tells, once, the deciders whose Home files it under others, and stays where it was. Nobody is
+// told again what their own Home already asks of them (the person it is filed under, a stand-in,
+// the usual deciders, an owner). The sweep reads the same route, placement and deciders as Home,
+// so it names nobody who cannot already see the row.
 
 import { afterAll, beforeAll, describe, expect, it, spyOn } from "bun:test"
 import { randomUUID } from "node:crypto"
 import { sql } from "~/db/connection"
+import * as routeWorld from "~/modules/approvals/route-world"
 import { toolRegistry } from "~/modules/apps/app-registries"
-import * as appsInit from "~/modules/apps/init"
 import { insertSql } from "~/seed/factories/org/test-rows"
 import * as minimal from "~/seed/tiers/minimal"
 import { createTestOrg } from "~/tests/helpers/org"
@@ -167,36 +168,29 @@ describe("routed reminders: a routed row is not lost", () => {
     await releaseTestLock()
   })
 
-  it("an on_item row without noAutoApprove, person not away, notifies every decider once at 24 h 01, none at 23 h 59, none on the second sweep", async () => {
+  it("an on_item row, person not away, tells the other deciders once at 24 h 01, none at 23 h 59, none on the second sweep", async () => {
     const first = await runRoutedReminderSweep({ orgId: ORG })
     expect(first.notified).toBeGreaterThan(0)
 
     const late = await remindersFor(rows.onItemLate as string)
     expect(late).toHaveLength(1)
-    // The deciders of the row: the notify set that holds its scope, never `lea`.
-    expect(late[0]?.targets).toEqual(sorted(people.ines, people.tom, people.sara))
+    // The deciders whose Home files it under others: never `tom`, whose own card it is, never `lea`.
+    expect(late[0]?.targets).toEqual(sorted(people.ines, people.sara))
     expect(await remindersFor(rows.onItemEarly as string)).toHaveLength(0)
 
     await runRoutedReminderSweep({ orgId: ORG })
     expect(await remindersFor(rows.onItemLate as string)).toHaveLength(1)
   })
 
-  it("a noAutoApprove row the same", async () => {
-    const reminders = await remindersFor(rows.noAutoApprove as string)
-    expect(reminders).toHaveLength(1)
-    expect(reminders[0]?.targets).toEqual(sorted(people.ines, people.tom, people.sara))
+  it("a row of the usual deciders tells nobody again: each of them already has the card, noAutoApprove or not", async () => {
     await runRoutedReminderSweep({ orgId: ORG })
-    expect(await remindersFor(rows.noAutoApprove as string)).toHaveLength(1)
-  })
-
-  it("a usual row without noAutoApprove none", async () => {
     expect(await remindersFor(rows.usual as string)).toHaveLength(0)
+    expect(await remindersFor(rows.noAutoApprove as string)).toHaveLength(0)
   })
 
-  it("an owner's private row reminds the owner alone, never the people it was not for", async () => {
-    const reminders = await remindersFor(rows.ownerPrivate as string)
-    expect(reminders).toHaveLength(1)
-    expect(reminders[0]?.targets).toEqual([people.owner as string])
+  it("an owner's private row reminds nobody: its owner has the card, and it was never for the others", async () => {
+    await runRoutedReminderSweep({ orgId: ORG })
+    expect(await remindersFor(rows.ownerPrivate as string)).toHaveLength(0)
   })
 
   it("a reminder says what waits and for how long, and nothing the deciders cannot already read", async () => {
@@ -250,12 +244,63 @@ describe("routed reminders: a routed row is not lost", () => {
     await runRoutedReminderSweep({ orgId: ORG })
     await runRoutedReminderSweep({ orgId: ORG })
     expect((await remindersFor(id)).map((r) => r.targets)).toEqual([
-      sorted(people.ines, people.tom),
-      sorted(people.ines, people.tom),
+      [people.ines as string],
+      [people.ines as string],
     ])
     const after = await rowOf(id)
     for (const key of ["status", "route_person_id", "notify_user_ids", "created_at", "reason"]) {
       expect(after[key]).toEqual(before[key])
+    }
+  })
+
+  it("the person away with a stand-in: neither of them is told again, the other deciders are; away with none: nobody, the card is everyone's", async () => {
+    const away = async (nextInLineId: string | null) => {
+      const [r] = (await sql.unsafe(
+        insertSql(
+          "kernel.away_ranges",
+          {
+            org_id: ORG,
+            user_id: people.tom as string,
+            starts_on: { raw: "current_date - 1" },
+            ends_on: { raw: "current_date + 2" },
+            next_in_line_id: nextInLineId,
+            source: "said",
+          },
+          { returning: "id" },
+        ),
+      )) as Array<{ id: string }>
+      return (r as { id: string }).id
+    }
+    const notify = sorted(people.ines, people.tom, people.sara)
+
+    const standIn = await away(people.sara as string)
+    try {
+      const id = await insertRow({
+        waited: "24h01",
+        notify,
+        routePersonId: people.tom as string,
+        title: "Away, Sara stands in",
+      })
+      await runRoutedReminderSweep({ orgId: ORG })
+      expect((await remindersFor(id)).map((r) => r.targets)).toEqual([[people.ines as string]])
+    } finally {
+      await sql`DELETE FROM kernel.away_ranges WHERE id = ${standIn}`
+    }
+
+    const nobody = await away(null)
+    try {
+      const id = await insertRow({
+        waited: "24h01",
+        notify,
+        routePersonId: people.tom as string,
+        title: "Away, nobody stands in",
+      })
+      await runRoutedReminderSweep({ orgId: ORG })
+      expect(await remindersFor(id)).toHaveLength(0)
+      // Not marked: once the person is back and the row is theirs again, the others are told.
+      expect((await rowOf(id)).metadata).not.toHaveProperty("routedReminderAt")
+    } finally {
+      await sql`DELETE FROM kernel.away_ranges WHERE id = ${nobody}`
     }
   })
 
@@ -376,7 +421,10 @@ describe("routed reminders: an org whose reminders fail starves no other", () =>
     org = (await createTestOrg()).id
     const asker = (await minimal.person(org, { name: "Fixture asker" })).id
     const decider = (await minimal.person(org, { name: "Fixture decider" })).id
+    // Filed under the decider; the colleague, who may also decide it, is the one told.
+    const colleague = (await minimal.person(org, { name: "Fixture colleague" })).id
     await minimal.grantScope(decider, "projects:approve")
+    await minimal.grantScope(colleague, "projects:approve")
     const thread = await minimal.thread(org, asker, { title: "A failing org" })
     row = randomUUID()
     await sql.unsafe(
@@ -391,7 +439,7 @@ describe("routed reminders: an org whose reminders fail starves no other", () =>
         current_payload: JSON.stringify({ title: "Waits in a failing org" }),
         expires_at: { raw: "now() + INTERVAL '3 days'" },
         created_at: { raw: AGE["24h01"] },
-        notify_user_ids: `{${asker},${decider}}`,
+        notify_user_ids: `{${asker},${decider},${colleague}}`,
         requested_by: asker,
         status: "pending",
         summary: JSON.stringify({ title: "Waits in a failing org" }),
@@ -416,7 +464,9 @@ describe("routed reminders: an org whose reminders fail starves no other", () =>
   }
 
   it("a failure checks the rows anyway, each failure in a row waits longer, a success clears it", async () => {
-    const failing = spyOn(appsInit, "awaitOrgApps").mockRejectedValue(new Error("org unreadable"))
+    const failing = spyOn(routeWorld, "readRoutesIgnoringAway").mockRejectedValue(
+      new Error("org unreadable"),
+    )
     try {
       expect((await runRoutedReminderSweep({ orgId: org })).notified).toBe(0)
       const first = await stamp()
