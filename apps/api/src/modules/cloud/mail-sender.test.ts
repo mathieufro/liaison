@@ -5,7 +5,7 @@
 //    (never in clear in the row), and never touches `settings.email.from`;
 //  - an older or equal version is not applied (`applied:false`, the held
 //    version); `sender:null` clears the sender and the key, the version stays;
-//    an unknown org → 404; GET /api/org never shows the key, admins included;
+//    an unknown org → 404; GET and PATCH /api/org never show the key, admins included;
 //  - the org-scoped sends: an invite of a verified org goes out with the org's
 //    key and `"<Org>" <fromAddress>`; of an unverified managed org with
 //    `"<Org> via Liaison" <notifications@<EMAIL_FROM host>>` on the global
@@ -235,6 +235,22 @@ describe("PUT /api/cloud/orgs/:id/mail-sender", () => {
     })
     expect(res.status).toBe(200)
     const text = await res.text()
+    expect(text).toContain("mail.fabrikam.example")
+    expect(text).not.toContain("keyCiphertext")
+    expect(text).not.toContain(ORG_KEY)
+  })
+
+  test("PATCH /api/org answers without the key, like GET", async () => {
+    const a = await minimal.adminSession((await createTestOrg()).id)
+    await put(a.orgId, { orgId: a.orgId, version: 1, sender: sender() })
+    const res = await app.request("http://localhost/api/org", {
+      method: "PATCH",
+      headers: { Authorization: `Bearer ${a.bearer}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "Renamed workspace" }),
+    })
+    expect(res.status).toBe(200)
+    const text = await res.text()
+    expect(text).toContain("Renamed workspace")
     expect(text).toContain("mail.fabrikam.example")
     expect(text).not.toContain("keyCiphertext")
     expect(text).not.toContain(ORG_KEY)

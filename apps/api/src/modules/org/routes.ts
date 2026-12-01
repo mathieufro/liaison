@@ -199,7 +199,7 @@ org.patch("/", zValidator("json", updateOrgSchema), async (c) => {
       entityId: orgId,
       orgId,
       actorId: c.get("userId"),
-      data: { settings: row.settings },
+      data: { settings: stripSensitiveSettings(row.settings) },
     })
 
     return row
@@ -220,7 +220,7 @@ org.patch("/", zValidator("json", updateOrgSchema), async (c) => {
     await redis.del(`ratelimit:config:limit:${orgId}`)
   }
 
-  return success(c, updated)
+  return success(c, { ...updated, settings: withoutCloudSenderKey(updated.settings) })
 })
 
 // ---------------------------------------------------------------------------
