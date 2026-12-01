@@ -41,6 +41,14 @@
     },
     {
       "method": "db_findMany",
+      "args": [
+        "prep_order_state",
+        "{\"where\":{\"order_key\":\"doc:0a1d9889-7b92-4747-9477-7b0a126ee555\"},\"limit\":1}"
+      ],
+      "reply": "[]"
+    },
+    {
+      "method": "db_findMany",
       "args": ["app_config", "{\"where\":{\"key\":\"packaging_policy\"},\"limit\":1}"],
       "reply": "[{\"id\":\"b9a38aa0-df7b-4689-8772-7febae885865\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-11-12 08:56:09.155028+00\",\"updated_at\":\"2026-11-12 09:02:22.265789+00\",\"key\":\"packaging_policy\",\"value\":{\"cartons\":[],\"master_cartons\":[],\"raw_stack_max_height\":40,\"merge_leftovers_into_packs\":true,\"pack_merge_height_allowance\":0,\"nominal_proforma_value_minor\":1000}}]"
     },

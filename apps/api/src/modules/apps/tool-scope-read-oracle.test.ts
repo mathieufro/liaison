@@ -495,6 +495,12 @@ const SCOPE_READ_ALLOWLIST_LITERAL: ReadonlyArray<
     'return s.scope === "org" && scope !== null && canAccess(scope)',
     REASONS.SETTINGS,
   ],
+  [
+    "apps/api/src/modules/apps/settings-routes.ts",
+    '...entry.sections.filter((s) => s.scope === "user" && featureOn(s)),',
+    REASONS.SETTINGS,
+  ],
+  ["apps/api/src/modules/apps/settings-routes.ts", 's.scope === "org" &&', REASONS.SETTINGS],
   ["packages/app-sdk/src/app-settings.ts", 'if (section.scope === "user") {', REASONS.SETTINGS],
   ["packages/app-sdk/src/app-settings.ts", 'if (section.scope !== "org") {', REASONS.SETTINGS],
   [

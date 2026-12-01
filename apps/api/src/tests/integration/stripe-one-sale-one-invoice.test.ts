@@ -226,6 +226,11 @@ describe("two transactions on one Stripe sale", () => {
         country: "FR",
         vat_id: "FR40902000009",
         address: "1 rue de Test, 75011 Paris",
+        // The seller mentions a French invoice prints.
+        siren: "902000009",
+        legal_form: "SAS",
+        share_capital: "10 000",
+        rcs_city: "Paris",
         default_currency: "EUR",
         default_language: "en",
         timezone: "Europe/Paris",

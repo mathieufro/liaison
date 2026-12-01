@@ -66,6 +66,14 @@
     {
       "method": "db_findMany",
       "args": [
+        "prep_order_state",
+        "{\"where\":{\"order_key\":\"doc:c8dd2b0a-60fe-4c4b-bca7-b4c81dae6ae4\"},\"limit\":1}"
+      ],
+      "reply": "[]"
+    },
+    {
+      "method": "db_findMany",
+      "args": [
         "prep_meta",
         "{\"where\":{\"document_ref\":\"c8dd2b0a-60fe-4c4b-bca7-b4c81dae6ae4\"},\"limit\":1}"
       ],

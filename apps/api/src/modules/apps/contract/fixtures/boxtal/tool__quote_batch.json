@@ -63,6 +63,14 @@
     {
       "method": "db_findMany",
       "args": [
+        "prep_order_state",
+        "{\"where\":{\"order_key\":\"doc:4da92a37-d5dd-4407-a753-84c86fda324a\"},\"limit\":1}"
+      ],
+      "reply": "[{\"id\":\"83aef90d-e37b-4859-8a79-5a2c5ad13f55\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-11-12 08:56:43.392899+00\",\"updated_at\":\"2026-11-12 09:02:26.768628+00\",\"order_key\":\"doc:4da92a37-d5dd-4407-a753-84c86fda324a\",\"shopify_order_id\":null,\"status\":\"validated\",\"status_note\":\"Waiting for the customer's door code.\",\"status_changed_at\":\"2026-01-01 00:00:00+00\",\"category\":\"sale\",\"excluded\":false,\"proforma_document_ref\":null,\"proforma_number\":null,\"proforma_pending_approval_id\":null,\"proforma_requested_at\":null,\"recipient\":null,\"items\":null,\"address_choice\":null}]"
+    },
+    {
+      "method": "db_findMany",
+      "args": [
         "prep_meta",
         "{\"where\":{\"document_ref\":\"4da92a37-d5dd-4407-a753-84c86fda324a\"},\"limit\":1}"
       ],

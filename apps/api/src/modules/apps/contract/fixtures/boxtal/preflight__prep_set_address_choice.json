@@ -24,6 +24,14 @@
     },
     {
       "method": "db_findMany",
+      "args": [
+        "prep_order_state",
+        "{\"where\":{\"order_key\":\"doc:c8dd2b0a-60fe-4c4b-bca7-b4c81dae6ae4\"},\"limit\":1}"
+      ],
+      "reply": "[]"
+    },
+    {
+      "method": "db_findMany",
       "args": ["pack_component", "{\"limit\":1000}"],
       "reply": "[{\"id\":\"0ab60508-4347-4bbd-9a7a-39094c5cc320\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-01-09 12:00:00+00\",\"updated_at\":\"2026-01-09 12:00:00+00\",\"pack_id\":\"3e819de1-e5dc-43d6-8c30-d7f4cdff5ebe\",\"product_source\":\"shopify\",\"product_id\":\"gid://shopify/ProductVariant/8200002\",\"quantity\":1},{\"id\":\"149b9200-f3dd-41c3-9ff4-3590bc0ffdb6\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-01-09 12:00:00+00\",\"updated_at\":\"2026-01-09 12:00:00+00\",\"pack_id\":\"3e819de1-e5dc-43d6-8c30-d7f4cdff5ebe\",\"product_source\":\"shopify\",\"product_id\":\"gid://shopify/ProductVariant/8200008\",\"quantity\":1},{\"id\":\"f56a2b1f-9625-48bf-bd5d-e5dd42c723aa\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-01-09 12:00:00+00\",\"updated_at\":\"2026-01-09 12:00:00+00\",\"pack_id\":\"f87c3160-b9c8-401b-ac5d-606ac0f88091\",\"product_source\":\"shopify\",\"product_id\":\"gid://shopify/ProductVariant/8200004\",\"quantity\":1},{\"id\":\"41c45bfa-ecc5-47d8-938d-e81471d220f7\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-01-09 12:00:00+00\",\"updated_at\":\"2026-01-09 12:00:00+00\",\"pack_id\":\"6a319f28-c8ac-4421-8609-8acb669a9b70\",\"product_source\":\"shopify\",\"product_id\":\"gid://shopify/ProductVariant/8200000\",\"quantity\":1},{\"id\":\"6b732f15-66dd-49da-bbf2-1306d866e5c4\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-01-09 12:00:00+00\",\"updated_at\":\"2026-01-09 12:00:00+00\",\"pack_id\":\"6a319f28-c8ac-4421-8609-8acb669a9b70\",\"product_source\":\"shopify\",\"product_id\":\"gid://shopify/ProductVariant/8200007\",\"quantity\":1},{\"id\":\"eaf8df35-97a4-4772-ab82-a43e431f6d05\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-01-09 12:00:00+00\",\"updated_at\":\"2026-01-09 12:00:00+00\",\"pack_id\":\"b8a7327c-bbd8-4d02-ab8d-1e21b524d88d\",\"product_source\":\"shopify\",\"product_id\":\"gid://shopify/ProductVariant/8200003\",\"quantity\":1}]"
     },

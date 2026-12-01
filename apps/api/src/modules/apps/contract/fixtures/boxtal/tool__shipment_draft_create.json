@@ -38,6 +38,14 @@
     },
     {
       "method": "db_findMany",
+      "args": [
+        "prep_order_state",
+        "{\"where\":{\"order_key\":\"doc:28231ac4-2f7e-4710-a173-79c054a42d07\"},\"limit\":1}"
+      ],
+      "reply": "[]"
+    },
+    {
+      "method": "db_findMany",
       "args": ["pack", "{\"limit\":1000}"],
       "reply": "[{\"id\":\"22566c43-c3cc-4192-8338-523d87856e51\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-01-09 12:00:00+00\",\"updated_at\":\"2026-08-17 12:00:00+00\",\"name\":\"Carton L, flagship recorder\",\"length\":62,\"width\":44,\"height\":20,\"gross_weight\":3.2,\"content_category\":\"content:v1:10120\",\"carton_tare\":0.7,\"external_ref\":null},{\"id\":\"4bf74a73-7053-43f2-8ca8-b121f9405be8\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-01-09 12:00:00+00\",\"updated_at\":\"2026-08-17 12:00:00+00\",\"name\":\"Carton XL, ten input recorder\",\"length\":96,\"width\":50,\"height\":22,\"gross_weight\":4.6,\"content_category\":\"content:v1:10120\",\"carton_tare\":1.1,\"external_ref\":null},{\"id\":\"fbf1e898-5a4f-482b-99b1-86a3125d39b7\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-01-09 12:00:00+00\",\"updated_at\":\"2026-08-17 12:00:00+00\",\"name\":\"Carton S, accessories\",\"length\":34,\"width\":26,\"height\":10,\"gross_weight\":1.2,\"content_category\":\"content:v1:10120\",\"carton_tare\":0.25,\"external_ref\":null},{\"id\":\"edffb1d0-5bbc-4d7a-b756-1716747c2ce7\",\"org_id\":\"00000000-0000-4000-8000-00000000c0de\",\"created_at\":\"2026-01-09 12:00:00+00\",\"updated_at\":\"2026-08-17 12:00:00+00\",\"name\":\"Carton M, pocket recorder\",\"length\":46,\"width\":34,\"height\":16,\"gross_weight\":1.9,\"content_category\":\"content:v1:10120\",\"carton_tare\":0.45,\"external_ref\":null}]"
     },

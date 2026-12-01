@@ -80,6 +80,14 @@
     {
       "method": "db_findMany",
       "args": [
+        "prep_order_state",
+        "{\"where\":{\"order_key\":\"doc:28231ac4-2f7e-4710-a173-79c054a42d07\"},\"limit\":1}"
+      ],
+      "reply": "[]"
+    },
+    {
+      "method": "db_findMany",
+      "args": [
         "variant_sku",
         "{\"where\":{\"product_source\":\"shopify\",\"product_id\":{\"in\":[\"gid://shopify/ProductVariant/8200000\",\"gid://shopify/ProductVariant/8200001\",\"gid://shopify/ProductVariant/8200002\",\"gid://shopify/ProductVariant/8200003\",\"gid://shopify/ProductVariant/8200004\",\"gid://shopify/ProductVariant/8200005\",\"gid://shopify/ProductVariant/8200006\",\"gid://shopify/ProductVariant/8200007\",\"gid://shopify/ProductVariant/8200008\",\"gid://shopify/ProductVariant/8200009\",\"gid://shopify/ProductVariant/8200010\"]}},\"limit\":11}"
       ],
