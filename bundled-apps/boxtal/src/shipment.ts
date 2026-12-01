@@ -76,7 +76,7 @@ import {
   unshippableMessage,
   unshippableReason,
 } from "./order-shippability"
-import { numericOrderId, orderKeyForShopifyOrder } from "./order-state"
+import { numericOrderId, orderKeyForDocument, orderKeyForShopifyOrder } from "./order-state"
 import {
   type CachedShipTo,
   type ShipToCacheEntry,
@@ -1074,9 +1074,10 @@ async function buildDraftFromDoc(
   // The order and the verified address differ: the label goes where a person said, as long as
   // neither address changed since the pick. Read only in that case, so a customer with no
   // verified address costs nothing more.
+  // An invoice with no store order behind it keeps its prep state under the document's own key.
   const orderAddressState = doc.shopify_order_id
     ? await loadOrderAddressState(ctx, doc.shopify_order_id)
-    : null
+    : await loadAddressStateByKey(ctx, orderKeyForDocument(doc.id))
   if (resolvedRecipient.check.state === "differs" && orderAddressState) {
     resolvedRecipient = applyAddressChoice(
       addressSources,
@@ -1569,9 +1570,18 @@ async function loadOrderAddressState(
 ): Promise<{ choice: AddressChoiceRecord | null; fix: AddressFixRecord | null } | null> {
   const id = numericOrderId(shopifyOrderId)
   if (!id) return null
+  return loadAddressStateByKey(ctx, orderKeyForShopifyOrder(id))
+}
+
+/** The address decisions stored on one prep order-state row, by its key (a store order's, or an
+ *  order-less invoice's own `doc:` key). Null when there is no row. */
+async function loadAddressStateByKey(
+  ctx: ShipmentCtx,
+  orderKey: string,
+): Promise<{ choice: AddressChoiceRecord | null; fix: AddressFixRecord | null } | null> {
   try {
     const rows = (await ctx.db.findMany("prep_order_state", {
-      where: { order_key: orderKeyForShopifyOrder(id) },
+      where: { order_key: orderKey },
       limit: 1,
     })) as Array<{ address_choice?: unknown; address_fix?: unknown }>
     if (!rows[0]) return null

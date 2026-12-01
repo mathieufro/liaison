@@ -196,6 +196,24 @@ describe("prep_propose_address_fix: approval", () => {
     expect(draft.recipient_address).toMatchObject({ postalCode: "53424", phone: "+492642111111" })
   })
 
+  it("an invoice with no store order behind it ships to the correction and quotes with it", async () => {
+    // The row is keyed by the invoice itself (`doc:`), and the address comes from the invoice.
+    const c = badZipCase({
+      id: "case-703",
+      doc: { ...badZipCase().doc, counterparty_contact_id: null, shopify_order_id: null },
+      order: undefined,
+    })
+    const { ctx, cotations } = await fixCtx(c)
+    const params = await staged(ctx, propose(c, { postalCode: "53424" }))
+    const res = await prepProposeAddressFix(ctx, params)
+    expect(res.order_key).toBe(`doc:${docId(c)}`)
+    expect(res.recipient_address).toMatchObject({ postalCode: "53424" })
+    expect(res.address_check?.fix).toMatchObject({ fields: ["postalCode"] })
+    expect(cotations.some((u) => u.includes("53424"))).toBe(true)
+    const draft = await shipmentDraftCreate(ctx, { document_ref: docId(c) })
+    expect(draft.recipient_address).toMatchObject({ postalCode: "53424" })
+  })
+
   it("refuses when the row's address changed after the card was shown", async () => {
     const c = badZipCase()
     const { ctx } = await fixCtx(c)
