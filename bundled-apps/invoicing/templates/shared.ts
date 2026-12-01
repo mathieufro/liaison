@@ -489,24 +489,27 @@ function faceDate(value: string, lang: FaceLanguage): string {
   return lang === "fr" ? `${m[3]}/${m[2]}/${m[1]}` : `${m[3]}.${m[2]}.${m[1]}`
 }
 
-/** The number part of an amount, no currency: "1234.56" (en), "1 234,56" (fr), "1.234,56" (de). */
+/**
+ * The number part of an amount, no currency, grouped by the face's language: "1,234.56" (en),
+ * "1 234,56" (fr), "1.234,56" (de). A zero-decimal currency groups the same way and prints no
+ * fraction: "147,123" (en), "147 123" (fr), "147.123" (de).
+ */
 function faceAmount(minor: bigint | string | number, currency: string, lang: FaceLanguage): string {
-  if (lang === "en") return formatMoney(minor, currency).replace(` ${currency}`, "")
   const m = typeof minor === "bigint" ? minor : BigInt(minor)
   const negative = m < 0n
   const abs = negative ? -m : m
   const exp = currencyExponent(currency)
   const scale = 10n ** BigInt(exp)
-  const thousands = lang === "fr" ? " " : "."
+  const thousands = lang === "en" ? "," : lang === "fr" ? " " : "."
+  const decimal = lang === "en" ? "." : ","
   const major = (abs / scale).toString().replace(/\B(?=(\d{3})+(?!\d))/g, thousands)
-  const cents = exp === 0 ? "" : `,${(abs % scale).toString().padStart(exp, "0")}`
+  const cents = exp === 0 ? "" : `${decimal}${(abs % scale).toString().padStart(exp, "0")}`
   return `${negative ? "-" : ""}${major}${cents}`
 }
 
-/** An amount with its currency: "1234.56 EUR" (en, unchanged), "1 234,56 €" (fr), "1.234,56 €" (de). */
+/** An amount with its currency: "1,234.56 EUR" (en), "1 234,56 €" (fr), "1.234,56 €" (de). */
 function faceMoney(minor: bigint | string | number, currency: string, lang: FaceLanguage): string {
-  if (lang === "en") return formatMoney(minor, currency)
-  const unit = currency.toUpperCase() === "EUR" ? "€" : currency
+  const unit = lang !== "en" && currency.toUpperCase() === "EUR" ? "€" : currency
   return `${faceAmount(minor, currency, lang)} ${unit}`
 }
 
@@ -1578,7 +1581,7 @@ function drawItemsTable(state: LayoutState, input: DocumentRenderInput): void {
   const { L, lang } = state
   const currency = input.document.currency
 
-  for (const line of input.line_items) {
+  for (const [rowIndex, line] of input.line_items.entries()) {
     const wrapped = wrapText(line.description, TABLE_COLS.description.width, 9)
     const hasCustoms = !!(line.hs_code || line.country_of_origin || line.customs_description)
     const customsLines = hasCustoms
@@ -1613,7 +1616,9 @@ function drawItemsTable(state: LayoutState, input: DocumentRenderInput): void {
       oblique: state.oblique,
       cursor: { y: rowTopY },
     }
-    draw(ctxIndex, String(line.position), { x: TABLE_COLS.index.x, y: rowTopY, size: 9 })
+    // The row number counts from 1 in print order, whatever the stored position: lines created
+    // one way are stored from 0, others from 1, and a customer reads "#0" as a fault.
+    draw(ctxIndex, String(rowIndex + 1), { x: TABLE_COLS.index.x, y: rowTopY, size: 9 })
     drawRight(ctxIndex, faceDecimal(formatQty(line.quantity), lang), TABLE_COLS.qty.rightX, {
       y: rowTopY,
       size: 9,

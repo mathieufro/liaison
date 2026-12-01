@@ -1622,9 +1622,10 @@ export async function prepareIssue(ctx: IssueCtx, input: IssueInput): Promise<Pr
     }
     snapshotLines.push({
       // Agent create-and-issue items carry no `position` (only DB-loaded draft lines do); fall back
-      // to the loop index so the NOT-NULL `document_lines.position` is always set (was: a null
-      // INSERT → 23502 aborted the gated issuance).
-      position: dl.position ?? lineIndex,
+      // to the 1-based loop index, as every other line writer stores positions, so the NOT-NULL
+      // `document_lines.position` is always set (was: a null INSERT → 23502 aborted the gated
+      // issuance).
+      position: dl.position ?? lineIndex + 1,
       description: dl.description,
       quantity: dl.quantity,
       unit_price_minor: dl.unit_price_minor,

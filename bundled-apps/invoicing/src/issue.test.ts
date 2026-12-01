@@ -447,7 +447,7 @@ describe("issueDocument (D7)", () => {
     expect(log.find((e) => e.event === "po_number_changed")).toBeUndefined()
   })
 
-  test("create-and-issue items WITHOUT `position` get sequential positions (NOT-NULL document_lines.position)", async () => {
+  test("create-and-issue items WITHOUT `position` get sequential 1-based positions (NOT-NULL document_lines.position)", async () => {
     const { ctx, db } = makeCtx()
     await issueDocument(ctx, {
       type: "proforma",
@@ -477,10 +477,12 @@ describe("issueDocument (D7)", () => {
     const lines = db.__all("document_lines") as Array<Record<string, unknown>>
     expect(lines).toHaveLength(2)
     // Pre-fix: position was undefined → NULL INSERT → 23502 NOT-NULL violation aborted the whole
-    // gated issuance (422). Each line must now carry a non-null, sequential position.
+    // gated issuance (422). Each line must now carry a non-null, sequential position, counted from 1
+    // as every other line writer (Shopify, Stripe, drafts) stores it: from 0, the document printed
+    // its first line as "#0".
     expect(lines.every((l) => typeof l.position === "number")).toBe(true)
     expect(lines.map((l) => l.position).sort((a, b) => (a as number) - (b as number))).toEqual([
-      0, 1,
+      1, 2,
     ])
   })
 

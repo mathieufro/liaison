@@ -29,6 +29,18 @@ describe("buildCii", () => {
     expect(amount(-150n, 2)).toBe("-1.50")
   })
 
+  test("line numbers count rows from 1, whatever position the lines were stored at", () => {
+    for (const first of [0, 1]) {
+      const x = buildCii(
+        fxDocument({
+          lines: [fxLine(first, "A", "1", 1000n), fxLine(first + 1, "B", "1", 2000n)],
+        }),
+      )
+      const ids = [...x.matchAll(/<ram:LineID>(\d+)<\/ram:LineID>/g)].map((m) => m[1])
+      expect(ids).toEqual(["1", "2"])
+    }
+  })
+
   test("an invoice carries the French identity terms", () => {
     const x = buildCii(fxDocument())
     expect(x).toContain("<ram:TypeCode>380</ram:TypeCode>")

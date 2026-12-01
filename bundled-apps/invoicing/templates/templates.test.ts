@@ -421,10 +421,103 @@ describe("invoicing pdf templates — command shape", () => {
     )
     const joined = texts(cmds).join("\n")
     // Zero-decimal currency: integer major unit, no "." split, not 100x small.
-    expect(joined).toContain("23900 JPY")
+    expect(joined).toContain("23,900 JPY")
     expect(joined).not.toContain("239.00 JPY")
     expect(joined).not.toContain("239.00")
     expect(joined).toContain("Total due")
+  })
+
+  test("zero-decimal amounts group thousands like every other currency, in each face language", () => {
+    const jpy = (language: "en" | "fr" | "de") =>
+      texts(
+        invoiceTemplate(
+          shortInput({
+            document: {
+              type: "invoice",
+              number: "INV-2026-JPY2",
+              issued_at: "2026-05-15",
+              due_at: "2026-06-14",
+              currency: "JPY",
+              language,
+              subtotal_minor: 147123n,
+              tax_total_minor: 0n,
+              grand_total_minor: 147123n,
+              tax_treatment: "standard",
+            },
+            line_items: [
+              {
+                position: 1,
+                description: "Erae 2",
+                quantity: "1",
+                unit_price_minor: 148300n,
+                discount_minor: 28177n,
+                tax_rate_bp: 0,
+                subtotal_minor: 120123n,
+                tax_minor: 0n,
+                total_minor: 120123n,
+              },
+            ],
+          }),
+        ),
+      )
+    const en = jpy("en")
+    expect(en).toContain("148,300")
+    expect(en).toContain("120,123")
+    expect(en).toContain("147,123 JPY")
+    expect(en.some((t) => /\b147123\b|\b120123\b|\b148300\b/.test(t))).toBe(false)
+    const fr = jpy("fr")
+    expect(fr).toContain("120 123")
+    expect(fr).toContain("147 123 JPY")
+    const de = jpy("de")
+    expect(de).toContain("147.123 JPY")
+    // Zero decimals stay zero decimals.
+    for (const t of [...en, ...fr, ...de]) expect(t).not.toMatch(/147[ ,.]123[.,]\d/)
+  })
+
+  test("a two-decimal amount groups thousands on an English face too", () => {
+    const t = texts(
+      invoiceTemplate(
+        shortInput({
+          document: {
+            ...shortInput().document,
+            currency: "USD",
+            subtotal_minor: 123456n,
+            tax_total_minor: 0n,
+            grand_total_minor: 123456n,
+          },
+        }),
+      ),
+    )
+    expect(t).toContain("1,234.56 USD")
+    expect(t).not.toContain("1234.56 USD")
+  })
+
+  test("line numbers print from 1 in row order, whatever position the lines were stored at", () => {
+    const line = (position: number, description: string) => ({
+      position,
+      description,
+      quantity: "1",
+      unit_price_minor: 4608n,
+      tax_rate_bp: 0,
+      subtotal_minor: 4608n,
+      tax_minor: 0n,
+      total_minor: 4608n,
+    })
+    const indexCells = (lines: ReturnType<typeof line>[]) => {
+      const cmds = invoiceTemplate(shortInput({ line_items: lines }))
+      const header = textCmds(cmds).find((c) => c.text === "#")!
+      return (
+        textCmds(cmds)
+          // The index column: drawn at the "#" header's x, below it.
+          .filter((c) => c.x === header.x && c.y < header.y && /^\d+$/.test(c.text))
+          .map((c) => c.text)
+      )
+    }
+    // Stored from 0 (a create-and-issue line written before positions were 1-based).
+    expect(indexCells([line(0, "Erae Sound licence")])).toEqual(["1"])
+    expect(indexCells([line(0, "a"), line(1, "b")])).toEqual(["1", "2"])
+    // Stored from 1, as Shopify, Stripe and drafts store them: unchanged.
+    expect(indexCells([line(1, "a"), line(2, "b"), line(3, "c")])).toEqual(["1", "2", "3"])
   })
 
   test("invoice — customs mention + HS code in commands; ≤ sanitized to <=", () => {

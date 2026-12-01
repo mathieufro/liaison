@@ -28,6 +28,7 @@ import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import fontkit from "@pdf-lib/fontkit"
 import type { PDFDocument, PDFFont } from "pdf-lib"
+import { repairCffSubsetter } from "./cff-subset-repair"
 
 /**
  * The three faces the invoicing templates ask for, plus a CJK fallback.
@@ -167,6 +168,9 @@ export async function embedUnicodeFace(
   const hit = cache.get(face)
   if (hit) return hit
   doc.registerFontkit(fontkit)
+  // The CJK face has CFF outlines, whose fontkit subsetter writes an invalid font program unless
+  // repaired (see cff-subset-repair.ts); for a TrueType face this is a no-op.
+  repairCffSubsetter(faceMetrics(face) as unknown as { createSubset(): unknown })
   const font = await doc.embedFont(faceBytes(face), { subset: true })
   cache.set(face, font)
   return font
