@@ -221,10 +221,15 @@
 //         edits, so she could not decide her own card and it landed in every admin's feed). The row
 //         persists the first taint scope as `approve_scope` and all of them in `metadata.
 //         taintAudienceMustHold` (approvals/authority.ts, taintDisclosureAuthority), with no
-//         dimension constraint; the notified audience is narrowed to holders of all of them, and
-//         decide and edit re-check all of them. The requester holds the taint (6c), so they may
-//         decide it, and the feed folds it out of other approvers' default view as peer noise. A
-//         gated write keeps its own deciding scope plus 8c, and so does a `conditionalGate` write
+//         dimension constraint. It is routed to the REQUESTER ALONE (2026-12-01: a person's own
+//         days per week, parked after the turn read approvals, went to all 22 members with a read
+//         scope as the decider): the write is one they may make alone and they hold what the turn
+//         read (6c), so the disclosure is theirs to consent to, with no org-wide audience. They
+//         decide it on LIVE grants (approvals/decider.ts): every taint scope and the tool's own
+//         required scopes, so access revoked since the call cannot decide it. A write whose
+//         handler would refuse the requester is refused before anything is staged, by the tool's
+//         preflight, naming the access it needs. A shared resource's write (6j) stays with that
+//         resource's deciders. A gated write keeps its own deciding scope plus 8c, and so does a `conditionalGate` write
 //         (its handler parks some calls itself and runs them on any approval of the call: a
 //         credit note decided by a contacts read scope was issued by a reader, 2026-11).
 //

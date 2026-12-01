@@ -224,7 +224,7 @@ describe("scope taint: one audience rule, judged by who can read what the write 
     expect(JSON.stringify(r)).toContain(DRAFT_RAN)
   })
 
-  it("one user who reads the draft table but lacks one tainted read scope: the ungated write PARKS as a disclosure decided by holders of the taint, not by boxtal:approve (rules 8b, 8h)", async () => {
+  it("one user who reads the draft table but lacks one tainted read scope: the ungated write PARKS as a disclosure decided by the requester alone, on her live grants (rules 8b, 8h, D348)", async () => {
     ran.length = 0
     await sql`DELETE FROM kernel.approval_requests WHERE org_id = ${ORG}`
     // Any boxtal grant reads the app's internal table (the app's own scope alias), so a
@@ -236,7 +236,8 @@ describe("scope taint: one audience rule, judged by who can read what the write 
     const taint = [...REQUESTER_TAINT_PROJECTION].sort()
     try {
       // Nobody holds boxtal:approve, and nobody needs to: the call would have run inline on a
-      // clean turn, so its approval is the disclosure alone, decided by whoever holds the taint.
+      // clean turn, so its approval is the disclosure alone, and the requester (who may make the
+      // write and read what the turn read) decides it alone.
       const parked = await call(turnFrame(REQUESTER_EFFECTIVE_SCOPE), `boxtal__${DRAFT_TOOL}`, {
         draft_id: "d1",
         override: { pack: "STUDIO-BOX" },
@@ -245,7 +246,7 @@ describe("scope taint: one audience rule, judged by who can read what the write 
       expect(parked.blocked).toBe(true)
       expect(JSON.stringify(parked)).not.toContain(DRAFT_RAN)
       const [row] = (await sql`SELECT status, notify_user_ids, summary, approve_scope,
-          dimension_constraint, metadata, proposing_turn_scopes
+          dimension_constraint, metadata, proposing_turn_scopes, resource_owner_id
         FROM kernel.approval_requests WHERE id = ${parked.approvalRequestId as string}`) as Array<{
         status: string
         notify_user_ids: string[]
@@ -254,23 +255,22 @@ describe("scope taint: one audience rule, judged by who can read what the write 
         dimension_constraint: unknown
         metadata: { taintAudienceMustHold?: string[] }
         proposing_turn_scopes: string[] | null
+        resource_owner_id: string | null
       }>
       expect(row?.status).toBe("pending")
-      // Decided by the taint: the first taint scope on the column, all of them on the row.
-      expect(row?.approve_scope).toBe(taint[0] ?? "")
       expect(row?.approve_scope).not.toBe("boxtal:approve")
       expect(row?.dimension_constraint).toBeNull()
       expect([...(row?.metadata.taintAudienceMustHold ?? [])].sort()).toEqual(taint)
-      // Routed to everyone holding the whole taint (the requester and the reader), never the
-      // reader lacking one scope.
-      expect([...(row?.notify_user_ids ?? [])].sort()).toEqual([REQUESTER, READER].sort())
+      // The requester alone: no org-wide audience, not even the reader holding the whole taint.
+      expect(row?.resource_owner_id).toBe(REQUESTER)
+      expect(row?.notify_user_ids).toEqual([REQUESTER])
       const note = row?.summary.lines.at(-1) ?? ""
       // The place in words, never the table's name.
       expect(note).toContain("some people who can read app config in boxtal cannot see")
       expect(note).not.toContain(DRAFT_TABLE)
       expect(note).toContain("approving shares it with them")
 
-      // The reader's feed folds it as peer noise: its requester can decide it herself.
+      // Not on the reader's feed: it is not hers to decide.
       const readerFeed = await withRlsContext(
         {
           actorType: "user",
@@ -281,11 +281,10 @@ describe("scope taint: one audience rule, judged by who can read what the write 
         },
         (tx) => computeApprovalAttentionItems(tx, ORG, READER),
       )
-      const item = readerFeed.find((i) => i.entityId === parked.approvalRequestId)
-      expect(item?.metadata?.peerSelfApprovable).toBe(true)
+      expect(readerFeed.find((i) => i.entityId === parked.approvalRequestId)).toBeUndefined()
 
-      // A decider holding the column's scope but not every taint scope cannot decide it, even
-      // once notified (the decide re-check of taintAudienceMustHold).
+      // Nobody else decides it, even once notified: a row routed to one person is invisible to
+      // everyone else (RLS), so it is not found.
       await sql`UPDATE kernel.approval_requests
         SET notify_user_ids = array_append(notify_user_ids, ${LACKER}::uuid)
         WHERE id = ${parked.approvalRequestId as string}`
@@ -306,9 +305,26 @@ describe("scope taint: one audience rule, judged by who can read what the write 
         (err: unknown) => err,
       )
       expect(lackerDeny).toBeInstanceOf(ApprovalDecisionError)
-      expect((lackerDeny as ApprovalDecisionError).status).toBe(403)
+      expect((lackerDeny as ApprovalDecisionError).status).toBe(404)
 
-      // The requester holds every taint scope but not boxtal:approve: she decides her own card.
+      // Live grants at decision time: a taint scope revoked since the call, she cannot decide it.
+      const revoked = taint[0] ?? ""
+      await sql`DELETE FROM kernel.user_scope_grants
+        WHERE org_id = ${ORG} AND user_id = ${REQUESTER} AND scope = ${revoked}`
+      const revokedApprove = await decideApproval({
+        orgId: ORG,
+        requestId: parked.approvalRequestId as string,
+        actor,
+        decision: "approve",
+      }).then(
+        () => null,
+        (err: unknown) => err,
+      )
+      await grant(REQUESTER, [revoked])
+      expect(revokedApprove).toBeInstanceOf(ApprovalDecisionError)
+      expect((revokedApprove as ApprovalDecisionError).status).toBe(403)
+
+      // Holding it again, she decides her own card, without boxtal:approve.
       await decideApproval({
         orgId: ORG,
         requestId: parked.approvalRequestId as string,

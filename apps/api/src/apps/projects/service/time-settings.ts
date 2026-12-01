@@ -72,6 +72,21 @@ function refuseOthers(): never {
   )
 }
 
+/**
+ * The call-time refusal of `time_settings_set` for these params, before anything is staged or
+ * written: a person's days per week set for someone else by a caller who may not act for others.
+ * The tool's preflight runs it, so such a call is answered at once, naming the access it needs,
+ * and never parks a card its handler would refuse on approval (D348).
+ */
+export function assertMaySetTimeSettings(args: {
+  userId: string
+  scopes: readonly string[]
+  input: { userId?: string; daysPerWeek?: number }
+}): void {
+  const target = args.input.userId ?? args.userId
+  if (target !== args.userId && !mayActForOthers(args.scopes)) refuseOthers()
+}
+
 export async function getTimeSettings(args: {
   tx: Tx
   orgId: string

@@ -709,8 +709,8 @@ describe("rule 14: posts from a connection bound to no agent", () => {
     it("from a person's external client: none on park, exactly one on approval, as the requester with the connection's scopes", async () => {
       const w = await world()
       const agent = await seedAgentForOrg(w.orgId, { scopeCeiling: THREADS })
-      // A second decider with a dimension grant the requester lacks: approving delegates their
-      // authority to the handler, never to the turn the post wakes.
+      // Another reader with a dimension grant the requester lacks: the post wakes the agent as
+      // the requester, never with anyone else's grants.
       const dana = await person(w.orgId, "Dana", [...THREADS, READ])
       await grantScopesThroughRole(w.orgId, {
         adminUserId: w.ownerId,
@@ -728,7 +728,18 @@ describe("rule 14: posts from a connection bound to no agent", () => {
         await reply(conn, group, `@[MCP Test Agent](agent:${agent.agentId}) how many are open?`),
       )
       expect(dispatched).toHaveLength(0)
-      await approve(w, id, dana)
+      // A disclosure park is the requester's alone (rule 8h, D348): Dana, who reads the same, is
+      // not asked and may not decide it.
+      await expect(
+        decideApproval({
+          orgId: w.orgId,
+          requestId: id,
+          actor: userContextFor(w.orgId, dana, grants.get(dana) ?? []),
+          decision: "approve",
+        }),
+      ).rejects.toThrow()
+      expect(dispatched).toHaveLength(0)
+      await approve(w, id)
       expect(dispatched).toHaveLength(1)
       const [call] = dispatched
       expect(call?.calleeAgentId).toBe(agent.agentId)

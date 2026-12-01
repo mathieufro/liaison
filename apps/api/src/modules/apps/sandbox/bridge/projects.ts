@@ -2896,6 +2896,20 @@ export function createProjectsMethods(ctx: BridgeContext): Record<string, any> {
         })
       })
     },
+    /** The preflight of time_settings_set: refuses, before staging, what its handler would. */
+    projects_timeSettingsSetPreflight: async (paramsJson: string): Promise<string> => {
+      const params = JSON.parse(paramsJson || "{}") as { userId?: string }
+      return typedServiceCall(async () => {
+        const { assertMaySetTimeSettings } = await import("~/apps/projects/service/time-settings")
+        const actor = await writeActor()
+        assertMaySetTimeSettings({
+          userId: actor.userId,
+          scopes: callerScopes ?? [],
+          input: params.userId ? { userId: params.userId } : {},
+        })
+        return JSON.stringify({ ok: true })
+      })
+    },
     /** Saves hours in a day, the shared calendar, or one person's days per week. */
     projects_timeSettingsSet: async (paramsJson: string): Promise<string> => {
       const params = JSON.parse(paramsJson || "{}") as {

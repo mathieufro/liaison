@@ -3987,6 +3987,8 @@ export function statusForToolError(code: string): number {
     case "SEND_GUARD_HELD":
     case "SEND_GUARD_OPTED_OUT":
     case "SEND_GUARD_REF_STOP":
+    // A proposed address correction made stale by a later change: propose it again.
+    case "address_fix_stale":
       return 409
     case APP_STATE_UNAVAILABLE_CODE:
     // The target app's read tool did not answer: nothing was sent.
@@ -5792,6 +5794,20 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
   if ((taintForcedApprovalScopes ?? judgedTurnTaint ?? []).some(isRestrictedScope)) {
     resourceReadRoutesToRequester = true
   }
+  // A disclosure decision is the requester's (D348, rule 8h): the write is one they may make
+  // alone (it was about to run inline, on their scopes) and they read what the turn read (rule
+  // 6c, judged above). So they alone decide whether it may reach the write's readers: no
+  // org-wide audience, no card for every holder of a read scope. Their live scopes are checked
+  // again when they decide (approvals/decider.ts). A shared resource's write (rule 6j) stays
+  // with that resource's own deciders.
+  if (
+    taintDisclosureOnly &&
+    taintForcedApprovalScopes !== null &&
+    !tool.sinkReadersResource &&
+    userId !== "system"
+  ) {
+    resourceReadRoutesToRequester = true
+  }
   const disclosureAuthority =
     taintDisclosureOnly &&
     taintForcedApprovalScopes !== null &&
@@ -5896,8 +5912,13 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
     })
     // The requester, who holds the taint (rule 6c, judged above), is a decider when they may
     // approve it: the same answer the card's "you can approve this" is built from.
+    // A request routed back to its requester (rule 8h, D348) is decided by them on the scopes
+    // this call runs with: they hold what the turn read and may make the write.
     const hasDecider =
       (resourceOwnerId === null && requesterCanApprove && holdsEveryScope(actorScopes, mustHold)) ||
+      (resourceOwnerId === userId &&
+        resourceReadRoutesToRequester &&
+        holdsEveryScope(actorScopes, mustHold)) ||
       (await taintedApprovalHasDecider({
         orgId: opts.orgId,
         toolApp: opts.toolName.split(":")[0] ?? "",

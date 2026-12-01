@@ -257,3 +257,6 @@ approvals_list names requests others decide that the reader could have made -> a
 reference, title, age, deadline, deciders, never content; owner-routed stays private -> apps/api/src/modules/approvals/waiting-on-others.ts (WaitingOnOthers, isOwnerRouted)
 An agent's edit re-adds the 'approving shares' line once a calendar-only request's taint holds other data -> apps/api/src/modules/approvals/edit.ts (taintReturnsToOwnApp) ; apps/api/src/modules/apps/execute-tool.ts (taintDisclosedToReaders)
 A refused decision names the deciding scope and the taint, or says it is one person's -> apps/api/src/modules/approvals/decide.ts (notYoursToDecide)
+After reading scoped data, an action that would run on its own is decided by the person who asked alone -> apps/api/src/modules/apps/execute-tool.ts:5802
+They decide it with the permissions they hold when they decide -> apps/api/src/modules/approvals/decider.ts:48 ; apps/api/src/modules/approvals/decider.ts:75
+An action they could not take themselves (a colleague's days per week) is refused at once with the permission it needs -> apps/api/src/apps/projects/app.manifest.json:5630 ; apps/api/src/apps/projects/service/time-settings.ts:81

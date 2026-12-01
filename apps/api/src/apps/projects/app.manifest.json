@@ -139,7 +139,7 @@
       }
     ]
   },
-  "version": "1.47.0",
+  "version": "1.47.1",
   "description": "Projects + tasks (Phase 8)",
   "license": "FSL-1.1-ALv2",
   "listing": {
@@ -5627,6 +5627,7 @@
       ],
       "trustBoundary": "user",
       "handler": "timeSettingsSet",
+      "preflight": "timeSettingsSetPreflight",
       "feature": "time_budgets",
       "params": {
         "type": "object",

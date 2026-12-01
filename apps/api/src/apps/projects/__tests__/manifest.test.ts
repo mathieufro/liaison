@@ -150,7 +150,9 @@ describe("projects.manifest", () => {
     //   form is refused as an invalid result.
     // 1.47.0: deals and client reports are features an admin turns on (off by default), and
     //   time and budgets is marked as derived from a project's own switch.
-    expect(projectsManifest.version).toBe("1.47.0")
+    // 1.47.1: time_settings_set declares a preflight, so a days-per-week change for someone
+    //   else by a caller who may not make it is refused before anything is staged.
+    expect(projectsManifest.version).toBe("1.47.1")
   })
 
   it("puts deals and client reports behind admin switches, off until turned on", () => {

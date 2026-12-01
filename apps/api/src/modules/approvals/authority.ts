@@ -95,9 +95,9 @@ export async function resolveToolApprovalAuthority(args: {
  * stable), and the row's `metadata.taintAudienceMustHold`, which every taint-parked row carries,
  * names all of them: the notified audience is narrowed to holders of all of them at creation
  * (createApprovalRequest), re-narrowed on an edit or restage (taint-narrow.ts), and decide and
- * edit re-check them on the decider's fresh grants. Every read surface then answers through
- * `decidingScope` as for any other row: a requester holding the taint may decide their own
- * request, so it folds out of other approvers' default feed as peer noise.
+ * edit re-check them on the decider's fresh grants. The dispatch routes such a row to its
+ * requester alone (`resource_owner_id`, D348): they may make the write and hold what the turn
+ * read, so the disclosure is theirs, decided on their live grants (decider.ts).
  *
  * Null for an empty taint: there is then nothing to decide by, and the caller keeps the tool's
  * own authority.

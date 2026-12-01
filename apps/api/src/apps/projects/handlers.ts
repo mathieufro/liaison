@@ -65,6 +65,7 @@ export interface ProjectsMethods {
   projects_daysOffRemove: (paramsJson: string) => Promise<string>
   projects_timeSettingsGet: (paramsJson: string) => Promise<string>
   projects_timeSettingsSet: (paramsJson: string) => Promise<string>
+  projects_timeSettingsSetPreflight: (paramsJson: string) => Promise<string>
   projects_reconcileFacts: (paramsJson: string) => Promise<string>
   projects_reconcilePropose: (paramsJson: string) => Promise<string>
   projects_reconcileLineUpdate: (paramsJson: string) => Promise<string>
@@ -1501,6 +1502,14 @@ export async function daysOffRemove(params: unknown, ctx: ProjectsCtx): Promise<
 
 export async function timeSettingsGet(params: unknown, ctx: ProjectsCtx): Promise<unknown> {
   return JSON.parse(await ctx.projects_timeSettingsGet(JSON.stringify(params ?? {})))
+}
+
+/** Refuses, before anything is staged, a days-per-week change the handler would refuse. */
+export async function timeSettingsSetPreflight(
+  params: unknown,
+  ctx: ProjectsCtx,
+): Promise<unknown> {
+  return JSON.parse(await ctx.projects_timeSettingsSetPreflight(JSON.stringify(params ?? {})))
 }
 
 export async function timeSettingsSet(params: unknown, ctx: ProjectsCtx): Promise<unknown> {
