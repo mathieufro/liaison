@@ -45,7 +45,7 @@ import { formatMoneyMinor } from "../money"
 import { type DocumentType, transition } from "../state"
 import { AdvanceLedgerPanel } from "./AdvanceLedger"
 import { loadViewerAccess } from "./access"
-import { shipsGoods } from "./Editor"
+import { creditNoteEditorPath, isFinancialSubstanceFrozen, shipsGoods } from "./Editor"
 import { RegimeLine } from "./einvoicing/RegimeLine"
 import { TransmissionPanel } from "./einvoicing/TransmissionPanel"
 import { tr } from "./i18n"
@@ -466,6 +466,22 @@ export function pdfStatusAffordance(
 const NOT_EDITABLE_STATUSES = new Set(["voided", "cancelled"])
 export function isEditableDocumentStatus(status: string): boolean {
   return !NOT_EDITABLE_STATUSES.has(status)
+}
+
+/** An issued invoice is corrected by a credit note against it: the header offers one, prefilled
+ *  from the invoice, once it is issued (not a draft, nor waiting for approval, nor voided). */
+export function canCorrectWithCreditNote(d: Pick<DocumentSummary, "type" | "status">): boolean {
+  return (
+    d.type === "invoice" &&
+    d.status !== "draft" &&
+    d.status !== "pending_approval" &&
+    isEditableDocumentStatus(d.status)
+  )
+}
+
+/** The Edit action's label: an issued invoice or credit note only takes a new email. */
+export function editActionLabel(d: Pick<DocumentSummary, "type" | "status">): string {
+  return isFinancialSubstanceFrozen(d) ? tr("Change email") : tr("Edit")
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -1511,7 +1527,7 @@ export const DocumentDetail: Component<DocumentDetailProps> = (props) => {
                             testid="document-detail-action-edit"
                             onClick={editDraft}
                           >
-                            {tr("Edit")}
+                            {editActionLabel(doc())}
                           </Button>
                         }
                       >
@@ -1525,6 +1541,15 @@ export const DocumentDetail: Component<DocumentDetailProps> = (props) => {
                           </Button>
                         </span>
                       </Show>
+                    </Show>
+                    <Show when={canCorrectWithCreditNote(doc())}>
+                      <Button
+                        variant="secondary"
+                        testid="document-detail-action-credit-note"
+                        onClick={() => navigate(creditNoteEditorPath(doc().id))}
+                      >
+                        {tr("Correct with a credit note")}
+                      </Button>
                     </Show>
                     <Show when={canMarkPaid(doc())}>
                       <Button

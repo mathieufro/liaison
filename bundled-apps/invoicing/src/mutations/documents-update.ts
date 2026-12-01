@@ -10,7 +10,6 @@ import {
   type IssueBatchOp,
   readRefString,
 } from "../issue"
-import { issueDateParts } from "../issue-date"
 import { documentRollup, lineSubtotal, lineTax, lineTotal } from "../money"
 import { type DocumentFull, documentsGet, isUuid, type ReadsCtx } from "../reads"
 import { runItemDraftRefusal } from "../recurring/run-card"
@@ -37,12 +36,12 @@ import {
 } from "./shared"
 
 // ─────────────────────────────────────────────────────────────────────────
-// documents.update — Sufio-style POST-ISSUE editing. Unlike drafts_update
-// (drafts only), this edits an already-issued (or draft) document IN PLACE:
-// counterparty snapshot fields, incoterm, issued_at/due_at, tax_treatment,
-// and — when `lines` is supplied — a full line replacement with totals
-// recomputed exactly like the issue path (classify() → per-line tax →
-// document rollup). `number` / `type` / `status` / `issuer_profile_id` /
+// documents.update — edits a document IN PLACE: a draft, an issued quote,
+// proforma or purchase order (counterparty snapshot fields, incoterm,
+// issued_at/due_at, tax_treatment and, when `lines` is supplied, a full line
+// replacement with totals recomputed exactly like the issue path), and on an
+// issued invoice or credit note only what no law fixes on it (see
+// ISSUED-IMMUTABILITY below). `number` / `type` / `status` / `issuer_profile_id` /
 // `currency` are immutable here — there is no param for them.
 // ─────────────────────────────────────────────────────────────────────────
 
@@ -56,9 +55,9 @@ const NON_ACCOUNTING_TYPES: ReadonlySet<string> = new Set(["proforma", "quote", 
  * Fields of a documents_update payload that change the FINANCIAL SUBSTANCE of a
  * document. Once an INVOICE or CREDIT NOTE is ISSUED (any non-draft status), these are FROZEN:
  * a French issuer's issued invoice is legally immutable, and a correction to any
- * of these goes through a CREDIT NOTE, never an in-place edit. Harmless metadata
- * (address/email/linked contact/incoterm/dates) stays editable post-issue so the
- * Sufio-style correction of a typo'd address still works.
+ * of these goes through a CREDIT NOTE, never an in-place edit. Naming one is refused even
+ * with the value it already has; the other legal mentions (ISSUED_LEGAL_FIELDS) only when they
+ * change.
  */
 const ISSUED_FROZEN_FIELDS: ReadonlyArray<keyof DocumentsUpdateInput> = [
   "lines",
@@ -67,11 +66,12 @@ const ISSUED_FROZEN_FIELDS: ReadonlyArray<keyof DocumentsUpdateInput> = [
   "counterparty_vat_id",
 ]
 
-/** Fields the legal original carries (BT-2, BT-9, the buyer's name, VAT id, country and address
- *  BT-50..55, the delivery party BG-13/BG-15 and its name, the lines and their tax): locked once a
- *  legal original exists, so no later copy can contradict it. The customer's purchase order number
- *  stays amendable after issue (a reference, deliberately not carried in the CII). */
-const LEGAL_ORIGINAL_LOCKED_FIELDS: ReadonlyArray<keyof DocumentsUpdateInput> = [
+/** The legal mentions an issued invoice or credit note prints (BT-2, BT-9, the buyer's name, VAT
+ *  id, country and address BT-50..55, the delivery party BG-13/BG-15 and its name, the lines and
+ *  their tax): locked once it is issued, so no later copy can contradict the one the customer holds.
+ *  The customer's purchase order number stays amendable after issue (a reference, deliberately not
+ *  carried in the CII), and so do the notes, the customer reference, the email and the incoterm. */
+const ISSUED_LEGAL_FIELDS: ReadonlyArray<keyof DocumentsUpdateInput> = [
   "lines",
   "tax_treatment",
   "counterparty_name",
@@ -105,7 +105,7 @@ export interface DocumentsUpdateInput {
   issued_at?: string | null
   due_at?: string | null
   /** The customer's purchase order number. Non financial reference metadata, same class as
-   *  address/email/incoterm/dates: editable on a draft AND on an already-issued document. */
+   *  email/incoterm/notes: editable on a draft AND on an already-issued document. */
   po_number?: string | null
   /** INTERNAL, caller scoped, never in the manifest params (same pattern as `lines_are_net`
    *  above) — labels the `po_number_changed` audit entry's `source`. Every manifest-exposed
@@ -116,7 +116,7 @@ export interface DocumentsUpdateInput {
    *  so the log says plainly where the change came from. */
   po_number_source?: "shopify_sync" | "person"
   /** Free-text notes printed on the document. Non financial reference metadata, same class as
-   *  po_number / address / dates: NOT in ISSUED_FROZEN_FIELDS, so it is editable on a draft AND
+   *  po_number: in neither ISSUED_FROZEN_FIELDS nor ISSUED_LEGAL_FIELDS, so it is editable on a draft AND
    *  on an already issued, sent or paid document, and the edit re-renders the PDF. Null or a
    *  blank string clears it; over NOTES_MAX_LENGTH characters is a typed `notes_too_long`
    *  error. */
@@ -301,110 +301,17 @@ function dateRefused(code: string, message: string): ErrorEnvelope {
   return { status: "error", error: { code, message } }
 }
 
-/** How to correct a date this document cannot take: an accounting document needs a credit note. */
-function dateCorrectionHint(doc: Record<string, unknown>, isAccountingDocument: boolean): string {
-  if (!isAccountingDocument) {
-    const noun = doc.type === "purchase_order" ? "purchase order" : String(doc.type)
-    return `To date it differently, issue a new ${noun}.`
-  }
-  return doc.type === "credit_note"
-    ? "To correct it, issue a new credit note with the right date."
-    : "To correct it, issue a credit note (credit_note_create_and_issue, referencing this invoice) and a new invoice."
-}
-
 /**
- * The nearest numbers before and after `numberInt` in its series that carry a date. Pages through
- * the (issuer, type, year) series: the bridge's `where` has equality and `in`, no range. A date
- * change on an issued document is rare and a person decides it, so reading the series is fine.
+ * A quote, proforma or purchase order keeps the year of its number: its date may move within that
+ * year (it records no sale, so no order binds it), and a date in another year is refused with the
+ * way out, a new document. An invoice or a credit note never gets here: its date is a legal
+ * mention, locked once it is issued (ISSUED_LEGAL_FIELDS). The same date again is no change: the
+ * editor's save carries every field.
  */
-async function neighbouringNumbers(
-  ctx: MutationsCtx,
-  doc: Record<string, unknown>,
-  numberInt: number,
-): Promise<{ previous: Record<string, unknown> | null; next: Record<string, unknown> | null }> {
-  const PAGE = 500
-  let previous: Record<string, unknown> | null = null
-  for (let offset = 0; ; offset += PAGE) {
-    const rows = (await ctx.db.findMany("documents", {
-      where: {
-        issuer_profile_id: doc.issuer_profile_id,
-        type: doc.type,
-        year_of_issue: doc.year_of_issue,
-      },
-      orderBy: { number_int: "asc" },
-      limit: PAGE,
-      offset,
-      select: ["id", "number", "number_int", "issued_at"],
-    })) as Array<Record<string, unknown>>
-    for (const row of rows) {
-      if (row.number_int == null || !dateOnly(row.issued_at)) continue
-      const n = Number(row.number_int)
-      if (n < numberInt) previous = row
-      else if (n > numberInt) return { previous, next: row }
-    }
-    if (rows.length < PAGE) return { previous, next: null }
-  }
-}
-
-/** The date a change would give an invoice or credit note, against the other side of the correction. */
-async function correctionOrderRefusal(
-  ctx: MutationsCtx,
-  doc: Record<string, unknown>,
-  date: string,
-  label: string,
-): Promise<ErrorEnvelope | null> {
-  if (doc.type === "credit_note") {
-    const refs = (doc.external_refs ?? {}) as Record<string, unknown>
-    const originalId = doc.original_document_id ?? refs.original_document_id
-    if (typeof originalId !== "string" || !originalId) return null
-    const [original] = (await ctx.db.findMany("documents", {
-      where: { id: originalId },
-      select: ["number", "issued_at"],
-      limit: 1,
-    })) as Array<Record<string, unknown>>
-    const originalDate = dateOnly(original?.issued_at)
-    if (!originalDate || date >= originalDate) return null
-    return dateRefused(
-      "issue_date_before_original",
-      `${date} is before ${String(original?.number)} (${originalDate}), the invoice ${label} corrects. Nothing was ` +
-        "changed. Pass that date or a later one.",
-    )
-  }
-  if (doc.type !== "invoice") return null
-  const notes = (await ctx.db.findMany("documents", {
-    where: { original_document_id: doc.id, type: "credit_note" },
-    orderBy: { issued_at: "asc" },
-    select: ["number", "issued_at"],
-    limit: 1,
-  })) as Array<Record<string, unknown>>
-  const noteDate = dateOnly(notes[0]?.issued_at)
-  if (!noteDate || date <= noteDate) return null
-  return dateRefused(
-    "issue_date_after_credit_note",
-    `${date} is after ${String(notes[0]?.number)} (${noteDate}), a credit note that corrects ${label}. Nothing was ` +
-      "changed. Pass that date or an earlier one.",
-  )
-}
-
-/**
- * A number and its date belong to one year, and numbers and dates run together in a series
- * (mutations/credit-notes.ts takes a stated date by the same rules). An issued document whose date
- * changes keeps both true, or the change is refused:
- *  - the date stays a real date, in the year of the number; every numbered type answers to this;
- *  - an invoice or credit note also stays between its neighbouring numbers and on or before today,
- *    since no number issued today could follow a later date. A quote, proforma or purchase order
- *    records no sale, so no order binds it.
- *  - a credit note stays on or after the invoice it corrects, and that invoice on or before its
- *    credit notes: moving either one must not put the correction first.
- * The same date again is no change: the editor's save carries every field. A date that already
- * disagrees with its number can still be brought back to the number's year.
- */
-async function issuedDateChangeRefusal(
-  ctx: MutationsCtx,
+function issuedDateChangeRefusal(
   doc: Record<string, unknown>,
   stated: unknown,
-  isAccountingDocument: boolean,
-): Promise<ErrorEnvelope | null> {
+): ErrorEnvelope | null {
   const label = String(doc.number ?? doc.id)
   const date = dateOnly(stated)
   if (date !== null && date === dateOnly(doc.issued_at)) return null
@@ -417,46 +324,77 @@ async function issuedDateChangeRefusal(
   }
   const year = doc.year_of_issue == null ? null : Number(doc.year_of_issue)
   if (year !== null && Number(date.slice(0, 4)) !== year) {
+    const noun = doc.type === "purchase_order" ? "purchase order" : String(doc.type)
     return dateRefused(
       "issue_date_crosses_number_year",
       `${label} is numbered in ${year}, so its date cannot move to ${date}. Nothing was changed. ` +
-        dateCorrectionHint(doc, isAccountingDocument),
-    )
-  }
-  if (!isAccountingDocument) return null
-
-  const issuer = await findIssuerProfile(ctx.db, String(doc.issuer_profile_id))
-  const today = await issueDateParts(ctx, issuer ?? {})
-  if (!today.ok) return today.error
-  if (date > today.issued_at) {
-    return dateRefused(
-      "issue_date_in_future",
-      `${date} is after today (${today.issued_at} in the issuer's time zone), and no number issued today could ` +
-        `follow it. Nothing was changed. Pass today or an earlier date.`,
-    )
-  }
-  const correctionRefusal = await correctionOrderRefusal(ctx, doc, date, label)
-  if (correctionRefusal) return correctionRefusal
-  if (doc.number_int == null || year === null) return null
-  const { previous, next } = await neighbouringNumbers(ctx, doc, Number(doc.number_int))
-  const previousDate = dateOnly(previous?.issued_at)
-  const nextDate = dateOnly(next?.issued_at)
-  const hint = dateCorrectionHint(doc, isAccountingDocument)
-  if (previousDate && date < previousDate) {
-    return dateRefused(
-      "issue_date_breaks_number_order",
-      `${date} is before ${String(previous?.number)} (${previousDate}), the number just before ${label}, and ` +
-        `numbers and dates run together. Nothing was changed. Pass that date or a later one. ${hint}`,
-    )
-  }
-  if (nextDate && date > nextDate) {
-    return dateRefused(
-      "issue_date_breaks_number_order",
-      `${date} is after ${String(next?.number)} (${nextDate}), the number just after ${label}, and ` +
-        `numbers and dates run together. Nothing was changed. Pass that date or an earlier one. ${hint}`,
+        `To date it differently, issue a new ${noun}.`,
     )
   }
   return null
+}
+
+/** A stored or passed value, as the lock compares it: a date on its day, an object as JSON. */
+function comparable(v: unknown): string {
+  if (v == null) return ""
+  if (v instanceof Date) return v.toISOString().slice(0, 10)
+  if (typeof v === "object") return JSON.stringify(v)
+  return String(v).slice(0, k10(v)).trim()
+}
+
+/**
+ * The refusal for a call that would rewrite a legal mention of an issued invoice or credit note,
+ * else null. It names the fields, why they are fixed and what to do instead: a credit note (and a
+ * new invoice), from the invoice's page or with credit_note_create_and_issue. A tool error the
+ * accountant agrees to fix in place is documents_correct_issued.
+ */
+function article(word: string): "a" | "an" {
+  return /^[aeiou]/i.test(word) ? "an" : "a"
+}
+
+function issuedLegalFieldsRefusal(
+  doc: Record<string, unknown>,
+  rawInput: DocumentsUpdateInput,
+  status: string,
+): ErrorEnvelope | null {
+  const input = rawInput as unknown as Record<string, unknown>
+  const named = ISSUED_FROZEN_FIELDS.filter((f) => f in rawInput)
+  const changed = ISSUED_LEGAL_FIELDS.filter(
+    (f) => !named.includes(f) && f in rawInput && comparable(input[f]) !== comparable(doc[f]),
+  )
+  const attempted = [...named, ...changed]
+  if (attempted.length === 0) return null
+  const label = String(doc.number ?? doc.id)
+  const isCredit = doc.type === "credit_note"
+  const what = isCredit ? "credit note" : "invoice"
+  const fix = isCredit
+    ? "To correct it, issue a new credit note against the same invoice (credit_note_create_and_issue)."
+    : "To correct it, issue a credit note for it (Correct with a credit note on the invoice's page, or " +
+      "credit_note_create_and_issue with original_document_id set to this invoice), then a new invoice."
+  const state =
+    status === "pending_approval"
+      ? `${article(what)} ${what} waiting to issue`
+      : `an issued ${what}`
+  const one = attempted.length === 1
+  const fixedAt = doc.legal_original_id
+    ? `its legal original, fixed at issue, carries ${one ? "it" : "them"}`
+    : `${one ? "it is a legal mention" : "they are legal mentions"} of the document already issued`
+  return {
+    status: "error",
+    error: {
+      code:
+        named.length > 0 || !doc.legal_original_id
+          ? "issued_document_immutable"
+          : "legal_original_locked",
+      message:
+        `${label} is ${state}: ${attempted.join(", ")} cannot change on it, since ${fixedAt}. ` +
+        `Nothing was changed. ${fix} A wrong amount or VAT caused by a tool error, with your accountant's ` +
+        "agreement, is corrected in place with documents_correct_issued. To add or change the customer's " +
+        "purchase order number, pass po_number to this same tool: like the customer reference, the notes, the " +
+        "contact link, the email and the incoterm, it stays amendable after issue. Editing the linked Shopify " +
+        "order is not a substitute: it changes the order, not the document the customer already has.",
+    },
+  }
 }
 
 async function documentsUpdateRun(
@@ -508,86 +446,33 @@ async function documentsUpdateRun(
       },
     }
   }
-  // ISSUED-IMMUTABILITY — an issued (non-draft) document's FINANCIAL SUBSTANCE is
-  // frozen. Editing lines/totals/tax_treatment/counterparty legal identity in place
-  // on an issued invoice is a compliance problem for a French issuer (issued
-  // invoices must be immutable; corrections flow through a credit note). Reject
-  // those field edits with a TYPED error steering to the credit-note flow. Metadata
-  // edits (address/email/contact/incoterm/dates) still pass on an issued document,
-  // and every field remains editable while the document is still a DRAFT.
+  // ISSUED-IMMUTABILITY: an issued (non draft) invoice or credit note is a legal record. Its
+  // legal mentions cannot be rewritten in place: a correction is a credit note (and a new invoice).
+  //  - its FINANCIAL SUBSTANCE (lines, tax treatment, the buyer's legal name and VAT id) is refused
+  //    as soon as the call names it;
+  //  - every other legal mention it prints (the buyer's country and addresses, the delivery party,
+  //    the issue and due dates) is refused when the call changes it. The editor and agents may send
+  //    the value it already has: that is no change. This holds whether or not its legal original
+  //    (the first render, fixed at issue) exists yet: a document already sent, an imported one or
+  //    one whose PDF is still being made is as issued as the others.
+  // What stays amendable is what no law fixes on it: the purchase order number, the customer
+  // reference, the notes, the contact link, the email it is sent to and the incoterm.
   // An OPEN QUOTE is not an issued legal record: it is a live offer, and a negotiation changes
   // its lines. When the issuer is mapped to a Shopify shop the quote IS a draft order, so every
   // edit made in Shopify has to land here -- freezing it would make the mirror diverge silently.
   // (The draft-order sync itself leaves a settled quote alone, see handlers/shopify-draft-order.ts.)
-  // The freeze is a rule of ACCOUNTING documents only: an invoice and a credit note. A proforma, a
+  // The lock is a rule of ACCOUNTING documents only: an invoice and a credit note. A proforma, a
   // quote and a purchase order record no sale and carry no legal immutability, so their lines,
-  // tax treatment and recipient identity stay editable after issue, recomputed and re-rendered
+  // tax treatment, recipient and dates stay editable after issue, recomputed and re-rendered
   // exactly like a draft. Without this, an issued proforma could never be corrected at all: its
   // create-and-issue tool converges onto the existing document and this tool refused the edit.
   const docTypeForFreeze = String(doc.type ?? "invoice")
   const isAccountingDocument = !NON_ACCOUNTING_TYPES.has(docTypeForFreeze)
   if (currentStatus !== "draft" && isAccountingDocument) {
-    const attemptedFrozen = ISSUED_FROZEN_FIELDS.filter((f) => f in rawInput)
-    if (attemptedFrozen.length > 0) {
-      return {
-        status: "error",
-        error: {
-          code: "issued_document_immutable",
-          message:
-            `document ${id} is ${currentStatus}, its financial substance is frozen and cannot be ` +
-            `edited in place (attempted: ${attemptedFrozen.join(", ")}). An issued invoice is immutable; ` +
-            `to correct lines, totals, tax treatment, or the counterparty's legal identity, issue a CREDIT NOTE ` +
-            `(credit_note_create_and_issue, referencing this invoice) instead. To add or change the customer's ` +
-            `purchase order number on an issued invoice, pass po_number to this same tool: it is a non financial ` +
-            `reference and stays amendable after issue. Editing the linked Shopify order is not a substitute, ` +
-            `since it changes the order without changing the document already sent to the customer.`,
-        },
-      }
-    }
-  }
-
-  // BL-44-style forgiving country normalisation, same as drafts_update.
-  // Once the legal original exists (fixed at issue; the Factur-X for an e-invoice), every field
-  // its CII carries is locked too, even those an issued document otherwise lets a person amend
-  // (the dates, the billing and shipping addresses): an edit would make every later copy contradict the legal
-  // original the customer and the platform hold.
-  if (doc.legal_original_id) {
-    const current = (k: string): unknown => doc[k] ?? null
-    const norm = (v: unknown): string =>
-      v == null
-        ? ""
-        : v instanceof Date
-          ? v.toISOString().slice(0, 10)
-          : typeof v === "object"
-            ? JSON.stringify(v)
-            : String(v).slice(0, k10(v)).trim()
-    const attempted = LEGAL_ORIGINAL_LOCKED_FIELDS.filter(
-      (f) =>
-        f in rawInput &&
-        norm((rawInput as unknown as Record<string, unknown>)[f]) !== norm(current(f)),
-    )
-    if (attempted.length > 0) {
-      return {
-        status: "error",
-        error: {
-          code: "legal_original_locked",
-          message:
-            `document ${String(doc.number ?? id)} has a legal original fixed at issue, which carries ` +
-            `${attempted.join(", ")}; these cannot change on the document. To correct them, issue a credit note ` +
-            `(credit_note_create_and_issue, referencing this invoice) and a new invoice. The purchase order number, ` +
-            `notes, the contact link, email and incoterm can still be updated.`,
-        },
-      }
-    }
-  }
-
-  if ("issued_at" in rawInput && currentStatus !== "draft") {
-    const refused = await issuedDateChangeRefusal(
-      ctx,
-      doc,
-      rawInput.issued_at,
-      isAccountingDocument,
-    )
+    const refused = issuedLegalFieldsRefusal(doc, rawInput, currentStatus)
+    if (refused) return refused
+  } else if ("issued_at" in rawInput && currentStatus !== "draft") {
+    const refused = issuedDateChangeRefusal(doc, rawInput.issued_at)
     if (refused) return refused
   }
 

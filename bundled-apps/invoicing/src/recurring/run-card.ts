@@ -9,6 +9,7 @@
 // refused by the kernel), and a draft changed after approval is caught again at issue.
 import { mintRunSendGrants } from "../einvoicing/run-send"
 import type { EinvCtx } from "../einvoicing/transmit"
+import { issuerLacksVatId } from "../issuer-vat-note"
 import type { ErrorEnvelope, MutationsCtx } from "../mutations/shared"
 import { dueOn, paymentTermsOf, scheduleTermsDays } from "../payment-terms"
 import { runCardLines } from "../summarizers"
@@ -61,6 +62,9 @@ export interface CardItem {
   currency?: string
   /** The row's "Check the amount: ..." flag, so the card itself asks for a look before Approve. */
   amount_check?: string
+  /** The row's invoice would issue without the seller's VAT number (issuer-vat-note.ts): the card
+   *  says so once, calmly, where Approve is decided. */
+  issuer_vat_missing?: true
 }
 
 const fail = (code: string, message: string): ErrorEnvelope => ({
@@ -308,6 +312,9 @@ export async function cardItems(
       customer: String(draft.counterparty_name ?? "Customer"),
       currency: String(draft.currency ?? "EUR"),
       ...amountCheckOf(item.note),
+      ...(issuerLacksVatId(String(draft.type ?? "invoice"), issuer)
+        ? { issuer_vat_missing: true as const }
+        : {}),
     })
     const cur = String(draft.currency ?? "EUR")
     const note = item.note ? ` · ${String(item.note)}` : ""

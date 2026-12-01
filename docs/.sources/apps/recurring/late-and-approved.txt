@@ -8,3 +8,4 @@ Hours of a month worked after its invoice bill on a later one as that month's, o
 A retainer's invoice is due by its schedule's rule -> bundled-apps/invoicing/src/payment-terms.ts (scheduleTermsDays) ; bundled-apps/invoicing/src/mutations/retainer.ts (retainerDraftFromReconcile)
 A run's Home rows go to the people who can decide its card; the card says the last issue day -> bundled-apps/invoicing/app.manifest.json (recurring_run translations) ; bundled-apps/invoicing/src/recurring/legal-date-job.ts (recurringLegalDateJob) ; bundled-apps/invoicing/src/summarizers.ts (runCardSummary)
 A run card with no row left to approve is withdrawn -> bundled-apps/invoicing/src/recurring/run-card.ts (stageRunCard)
+issuer VAT number note at the end of a month-end run card -> bundled-apps/invoicing/src/summarizers.ts:1454

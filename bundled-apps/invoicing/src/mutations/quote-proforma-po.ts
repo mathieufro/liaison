@@ -14,6 +14,7 @@ import {
   taxCountryOf,
 } from "../issue"
 import { issueDateParts } from "../issue-date"
+import { issuerLacksVatId } from "../issuer-vat-note"
 import { paymentTermsOf, termsText } from "../payment-terms"
 import { documentsGet, type ReadsCtx } from "../reads"
 import type { ClassifyInput } from "../tax"
@@ -1036,6 +1037,7 @@ export async function draftIssuePreview(
     issue_total_minor: grand.toString(),
     today,
     ...(terms ? { due_terms: terms } : {}),
+    ...(issuerLacksVatId(draft.type, issuer) ? { issuer_vat_missing: true } : {}),
   }
 }
 

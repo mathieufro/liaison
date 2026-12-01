@@ -6543,7 +6543,7 @@ describe("counterparty snapshot — persisted at issue time", () => {
 // Part 2 — documents_update (post-issue editing)
 // ─────────────────────────────────────────────────────────────────────────
 
-describe("documents_update: an issued document's date and its number", () => {
+describe("documents_update: an issued document's date", () => {
   afterEach(() => setSystemTime())
 
   const row = (n: number, issuedAt: string | null, overrides: Record<string, unknown> = {}) => ({
@@ -6585,23 +6585,30 @@ describe("documents_update: an issued document's date and its number", () => {
   const code = (res: { status: string; error?: { code?: string } }) =>
     res.status === "error" ? res.error?.code : "completed"
 
-  test("a date in another year is refused and steers to a credit note; nothing changes", async () => {
+  test("an issued invoice or credit note keeps its date: a change is refused, steers to a credit note, and nothing changes", async () => {
     const { m, middle, stored } = await series()
-    for (const date of ["2025-12-31", "2027-01-03"]) {
-      const res = await documentsUpdate(m.ctx, { id: middle, issued_at: date })
-      expect(code(res)).toBe("issue_date_crosses_number_year")
+    const note = row(1, "2026-04-01", { type: "credit_note", number: "CN-2026-0001" })
+    await m.db.insert("documents", note)
+    for (const date of ["2026-03-05", "2025-12-31", "2027-01-03", null, "someday"]) {
+      const res = await documentsUpdate(m.ctx, { id: middle, issued_at: date as string | null })
+      expect(code(res)).toBe("issued_document_immutable")
       if (res.status === "error") {
         expect(res.error.message).toContain("INV-2026-0002")
+        expect(res.error.message).toContain("issued_at")
         expect(res.error.message).toContain("credit note")
+        expect(res.error.message).toContain("Nothing was changed")
       }
     }
     expect(stored(middle)).toBe("2026-03-10")
+    const credit = await documentsUpdate(m.ctx, { id: note.id, issued_at: "2026-04-02" })
+    expect(code(credit)).toBe("issued_document_immutable")
+    if (credit.status === "error") expect(credit.error.message).toContain("new credit note")
   })
 
   test("the refusal comes at stage time, before an approval card exists", async () => {
     const { m, middle } = await series()
-    const res = await documentsUpdatePreflight(m.ctx, { id: middle, issued_at: "2027-01-03" })
-    expect(res).toMatchObject({ error: { code: "issue_date_crosses_number_year" } })
+    const res = await documentsUpdatePreflight(m.ctx, { id: middle, issued_at: "2026-03-05" })
+    expect(res).toMatchObject({ error: { code: "issued_document_immutable" } })
   })
 
   test("re-sending the same date is not a change: the editor's save carries every field", async () => {
@@ -6613,76 +6620,19 @@ describe("documents_update: an issued document's date and its number", () => {
     }
   })
 
-  test("a typo fix between the neighbouring numbers still goes through", async () => {
-    const { m, first, middle, last, stored } = await series()
-    for (const date of ["2026-03-01", "2026-03-05", "2026-03-20"]) {
-      expect(code(await documentsUpdate(m.ctx, { id: middle, issued_at: date }))).toBe("completed")
-      expect(stored(middle)).toBe(date)
-    }
-    await documentsUpdate(m.ctx, { id: middle, issued_at: "2026-03-10" })
-    expect(code(await documentsUpdate(m.ctx, { id: first, issued_at: "2026-01-02" }))).toBe(
-      "completed",
-    )
-    expect(code(await documentsUpdate(m.ctx, { id: last, issued_at: "2026-06-15" }))).toBe(
-      "completed",
-    )
-  })
-
-  test("a date before the previous number or after the next one is refused, naming it", async () => {
-    const { m, middle, stored } = await series()
-    const before = await documentsUpdate(m.ctx, { id: middle, issued_at: "2026-02-28" })
-    expect(code(before)).toBe("issue_date_breaks_number_order")
-    if (before.status === "error") expect(before.error.message).toContain("INV-2026-0001")
-    const after = await documentsUpdate(m.ctx, { id: middle, issued_at: "2026-03-21" })
-    expect(code(after)).toBe("issue_date_breaks_number_order")
-    if (after.status === "error") expect(after.error.message).toContain("INV-2026-0003")
-    expect(stored(middle)).toBe("2026-03-10")
-  })
-
-  test("a date after today is refused: no number issued today could follow it", async () => {
-    const { m, last, stored } = await series()
-    expect(code(await documentsUpdate(m.ctx, { id: last, issued_at: "2026-06-16" }))).toBe(
-      "issue_date_in_future",
-    )
-    expect(stored(last)).toBe("2026-03-20")
-  })
-
-  test("a credit note keeps its own series", async () => {
-    const { m, middle } = await series()
-    const note = row(1, "2026-04-01", { type: "credit_note", number: "CN-2026-0001" })
-    await m.db.insert("documents", note)
-    // Nothing in the credit note series constrains the invoice, and the reverse.
-    expect(code(await documentsUpdate(m.ctx, { id: middle, issued_at: "2026-03-15" }))).toBe(
-      "completed",
-    )
-    expect(code(await documentsUpdate(m.ctx, { id: note.id, issued_at: "2026-02-01" }))).toBe(
-      "completed",
-    )
-    const crossing = await documentsUpdate(m.ctx, { id: note.id, issued_at: "2025-12-31" })
-    expect(code(crossing)).toBe("issue_date_crosses_number_year")
-    if (crossing.status === "error") expect(crossing.error.message).toContain("credit note")
-  })
-
-  test("a number that was voided still holds its place in the order", async () => {
+  test("an imported invoice keeps the date it came with", async () => {
     setSystemTime(new Date("2026-06-15T10:00:00Z"))
     const m = makeCtx({ issuerThresholdMinor: null })
-    const voided = row(1, "2026-03-01", { status: "voided" })
-    const live = row(2, "2026-03-10")
-    await m.db.insert("documents", voided)
-    await m.db.insert("documents", live)
-    expect(code(await documentsUpdate(m.ctx, { id: live.id, issued_at: "2026-02-28" }))).toBe(
-      "issue_date_breaks_number_order",
+    const imported = row(0, "2026-03-10", {
+      number: "LEGACY-77",
+      number_int: null,
+      pdf_file_id: "imported-file-1",
+      external_refs: { import_source: "77.pdf", import_file_id: "imported-file-1" },
+    })
+    await m.db.insert("documents", imported)
+    expect(code(await documentsUpdate(m.ctx, { id: imported.id, issued_at: "2026-03-25" }))).toBe(
+      "issued_document_immutable",
     )
-  })
-
-  test("an issued document cannot lose its date, or take something that is no date", async () => {
-    const { m, middle, stored } = await series()
-    for (const date of [null, "", "someday", "2026-02-31"]) {
-      expect(
-        code(await documentsUpdate(m.ctx, { id: middle, issued_at: date as string | null })),
-      ).toBe("issued_at_invalid")
-    }
-    expect(stored(middle)).toBe("2026-03-10")
   })
 
   test("a quote keeps its number's year, but a new quote is the way out, and no order binds it", async () => {
@@ -6697,6 +6647,11 @@ describe("documents_update: an issued document's date and its number", () => {
       "completed",
     )
     expect(stored(middle)).toBe("2026-11-30")
+    for (const date of [null, "", "someday", "2026-02-31"]) {
+      expect(
+        code(await documentsUpdate(m.ctx, { id: middle, issued_at: date as string | null })),
+      ).toBe("issued_at_invalid")
+    }
   })
 
   test("a draft has no number yet: its date is free", async () => {
@@ -6710,35 +6665,6 @@ describe("documents_update: an issued document's date and its number", () => {
     })
     await m.db.insert("documents", draft)
     expect(code(await documentsUpdate(m.ctx, { id: draft.id, issued_at: "2027-01-03" }))).toBe(
-      "completed",
-    )
-  })
-
-  test("an imported document with no place in a sequence keeps its year but no neighbour binds it", async () => {
-    setSystemTime(new Date("2026-06-15T10:00:00Z"))
-    const m = makeCtx({ issuerThresholdMinor: null })
-    const imported = row(0, "2026-03-10", {
-      number: "LEGACY-77",
-      number_int: null,
-      pdf_file_id: "imported-file-1",
-      external_refs: { import_source: "77.pdf", import_file_id: "imported-file-1" },
-    })
-    await m.db.insert("documents", row(5, "2026-03-20"))
-    await m.db.insert("documents", imported)
-    expect(code(await documentsUpdate(m.ctx, { id: imported.id, issued_at: "2026-03-25" }))).toBe(
-      "completed",
-    )
-    expect(code(await documentsUpdate(m.ctx, { id: imported.id, issued_at: "2027-01-03" }))).toBe(
-      "issue_date_crosses_number_year",
-    )
-  })
-
-  test("a date already in the wrong year can be brought back to the number's year", async () => {
-    setSystemTime(new Date("2027-02-01T10:00:00Z"))
-    const m = makeCtx({ issuerThresholdMinor: null })
-    const wrong = row(1, "2027-01-03")
-    await m.db.insert("documents", wrong)
-    expect(code(await documentsUpdate(m.ctx, { id: wrong.id, issued_at: "2026-12-30" }))).toBe(
       "completed",
     )
   })
@@ -6768,9 +6694,8 @@ describe("documents.update", () => {
     return r.document_id
   }
 
-  // An issued invoice from before legal originals existed (no legal_original_id): its printed
-  // addresses stay amendable. Once a legal original exists they are locked with it
-  // (legal-originals/record.test.ts).
+  // An issued invoice from before legal originals existed (no legal_original_id): it is as
+  // issued as any other, so its printed legal mentions are locked all the same.
   async function issueLegacyInvoice(ctxDb: ReturnType<typeof makeCtx>): Promise<string> {
     const id = await issueSampleInvoice(ctxDb)
     await ctxDb.db.update("documents", id, { legal_original_id: null })
@@ -6793,27 +6718,26 @@ describe("documents.update", () => {
     return r.draft_id
   }
 
-  test("edits metadata (address/email) on an ISSUED document and appends an 'edited' lifecycle entry naming the changed fields", async () => {
-    // Address/email are metadata, not financial substance — they stay editable
-    // post-issue (Sufio-style typo correction). counterparty_name/vat/lines/tax are
-    // frozen once issued and covered by the immutability tests below.
+  test("edits what no law fixes (email, notes) on an ISSUED document and appends an 'edited' lifecycle entry naming the changed fields", async () => {
+    // The email it is sent to and the notes are not legal mentions: they stay editable after
+    // issue. The legal mentions are locked and covered by the immutability tests below.
     const m = makeCtx({ issuerThresholdMinor: null })
     const id = await issueLegacyInvoice(m)
     const res = await documentsUpdate(m.ctx, {
       id,
-      counterparty_address: "2 rue Nouvelle",
       counterparty_email: "new@buyer.example",
+      notes: "Contract reference 42",
     })
     expect(res.status).toBe("completed")
     const doc = m.db.__all("documents").find((d) => d.id === id)!
-    expect(doc.counterparty_address).toBe("2 rue Nouvelle")
     expect(doc.counterparty_email).toBe("new@buyer.example")
+    expect(doc.notes).toBe("Contract reference 42")
     const log = doc.lifecycle_log as Array<Record<string, unknown>>
     const edited = log.find((e) => e.event === "edited")
     expect(edited, "an 'edited' lifecycle entry must be appended").toBeDefined()
     const fields = edited!.fields as string[]
-    expect(fields).toContain("counterparty_address")
     expect(fields).toContain("counterparty_email")
+    expect(fields).toContain("notes")
     expect(fields).not.toContain("lines")
   })
 
@@ -6864,7 +6788,7 @@ describe("documents.update", () => {
     const m = makeCtx({ issuerThresholdMinor: null })
     const id = await issueLegacyInvoice(m)
     m.extras.emittedAttention.length = 0
-    await documentsUpdate(m.ctx, { id, counterparty_address: "2 rue Nouvelle" })
+    await documentsUpdate(m.ctx, { id, counterparty_email: "new@buyer.example" })
     const evt = m.extras.emittedAttention.find((e) => e.action === "updated")
     expect(evt?.entity).toBe("document")
     expect(evt?.entityId).toBe(id)
@@ -6872,16 +6796,16 @@ describe("documents.update", () => {
       changed_fields: string[]
       changes: Record<string, { from: unknown; to: unknown }>
     }
-    expect(data.changed_fields).toContain("counterparty_address")
-    // The address VALUE is PII: it must never reach the audit trail's before/after map.
-    expect(data.changes.counterparty_address).toBeUndefined()
+    expect(data.changed_fields).toContain("counterparty_email")
+    // The email VALUE is PII: it must never reach the audit trail's before/after map.
+    expect(data.changes.counterparty_email).toBeUndefined()
   })
 
-  // The operator correcting a ship to by hand on an already-issued invoice (the Editor's new
-  // field, and documents_update's new params) is the flow this is FOR.
-  test("documents_update sets the ship to on an ISSUED document and keeps its VALUE out of the audit diff", async () => {
+  // The operator filling a ship to by hand before issue (the Editor's field, and
+  // documents_update's params). On an issued invoice it is a legal mention, refused below.
+  test("documents_update sets the ship to on a DRAFT and keeps its VALUE out of the audit diff", async () => {
     const m = makeCtx({ issuerThresholdMinor: null })
-    const id = await issueLegacyInvoice(m)
+    const id = await draftSampleInvoice(m)
     m.extras.emittedAttention.length = 0
     const res = await documentsUpdate(m.ctx, {
       id,
@@ -6892,8 +6816,7 @@ describe("documents.update", () => {
     const doc = m.db.__all("documents").find((d) => d.id === id)!
     expect(doc.counterparty_shipping_address).toBe("Am Hafen 12\n21079 Hamburg\nDE")
     expect(doc.counterparty_shipping_name).toBe("Spedition Nord KG")
-    // The billing snapshot and the tax country are untouched by a ship to edit.
-    expect(doc.counterparty_address).toBe("1 rue Ancienne")
+    // The tax country is untouched by a ship to edit.
     expect(doc.counterparty_country).toBe("FR")
     const data = m.extras.emittedAttention.find((e) => e.action === "updated")?.data as {
       changed_fields: string[]
@@ -7277,18 +7200,40 @@ describe("documents.update", () => {
     expect(doc.counterparty_name).not.toBe("Different Legal Entity SARL")
   })
 
-  test("still ALLOWS a metadata (address/email) edit on an ISSUED invoice without a legal original", async () => {
+  test("REFUSES a legal mention (address, ship to, country, dates) on an ISSUED invoice without a legal original, and says what to do instead", async () => {
     const m = makeCtx({ issuerThresholdMinor: null })
     const id = await issueLegacyInvoice(m)
-    const res = await documentsUpdate(m.ctx, {
+    const before = { ...m.db.__all("documents").find((d) => d.id === id)! }
+    for (const patch of [
+      { counterparty_address: "9 rue Corrigee" },
+      { counterparty_shipping_address: "Am Hafen 12" },
+      { counterparty_shipping_name: "Spedition Nord KG" },
+      { counterparty_country: "DE" },
+      { due_at: "2027-01-31" },
+    ]) {
+      const res = await documentsUpdate(m.ctx, {
+        id,
+        counterparty_email: "x@buyer.example",
+        ...patch,
+      })
+      expect(res.status).toBe("error")
+      if (res.status === "error") {
+        expect(res.error.code).toBe("issued_document_immutable")
+        expect(res.error.message).toContain(Object.keys(patch)[0]!)
+        expect(res.error.message).toContain("Correct with a credit note")
+        expect(res.error.message).toContain("Nothing was changed")
+      }
+    }
+    const after = m.db.__all("documents").find((d) => d.id === id)!
+    expect(after.counterparty_address).toBe(before.counterparty_address)
+    expect(after.counterparty_email).toBe(before.counterparty_email)
+    // The value it already has is no change: the address passes along with an email fix.
+    const same = await documentsUpdate(m.ctx, {
       id,
-      counterparty_address: "9 rue Corrigee",
+      counterparty_address: String(before.counterparty_address),
       counterparty_email: "fixed@buyer.example",
     })
-    expect(res.status).toBe("completed")
-    const doc = m.db.__all("documents").find((d) => d.id === id)!
-    expect(doc.counterparty_address).toBe("9 rue Corrigee")
-    expect(doc.counterparty_email).toBe("fixed@buyer.example")
+    expect(same.status).toBe("completed")
   })
 
   test("financial-substance fields ARE editable while the document is still a DRAFT", async () => {

@@ -2,16 +2,15 @@
 //
 // Phase 17 e2e — post-issue edit flow (invoicing app 0.4.3).
 //
-// `documents_update` lets an ISSUED document's content (counterparty
-// details, dates, incoterm, lines) be corrected after issue — number, type,
-// status, issuer, and currency stay immutable, but everything else can be
-// fixed without a credit note. This scenario drives that flow end to end:
-// issue an invoice, open its detail page, use the Edit action to reach the
-// editor, change the customer address, save, and verify both the UI surface
-// (issued-notice banner, hydrated customer fields, success banner) and the
-// server-side effects (documents_get shows the new address, the lifecycle
-// log records an "edited" event naming counterparty_address, the PDF status
-// returns to ready, and number/status are unchanged).
+// An ISSUED invoice is a legal record: its legal mentions never change in
+// place, the correction is a credit note. What no law fixes (the email it is
+// sent to) still changes. This scenario drives that end to end: issue an
+// invoice, open its detail page, use the Edit action to reach the editor,
+// see the address locked and the credit note offered, change the email,
+// save, and verify the server-side effects (documents_get shows the new email
+// and the unchanged address, the lifecycle log records an "edited" event
+// naming counterparty_email, the PDF status returns to ready, and
+// number/status are unchanged).
 //
 // Follows manual-invoice.scenario.test.ts's pattern: direct tool calls for
 // setup/issuance (`invoice_create_and_issue`), then a real Playwright pass
@@ -43,7 +42,6 @@ function unwrap(body: unknown): Record<string, unknown> {
 }
 
 const ORIGINAL_ADDRESS = "12 Rue de Test, 75001 Paris, France"
-const NEW_ADDRESS = "48 Avenue des Corrections, 69001 Lyon, France"
 const NEW_EMAIL = "post-edit-corrected@e2e.test"
 
 test.describe("Invoicing: post-issue edit", () => {
@@ -51,7 +49,7 @@ test.describe("Invoicing: post-issue edit", () => {
   // cannot change on the document (the editor says to issue a credit note and
   // a new invoice). What may still change (email, notes, PO number, incoterm)
   // does, re-renders the PDF and is logged.
-  test("an issued invoice refuses an address edit, takes an email edit, re-renders the PDF and logs it", async ({
+  test("an issued invoice opens read-only with its credit note route, takes an email edit, re-renders the PDF and logs it", async ({
     page,
     env,
     world,
@@ -195,18 +193,14 @@ test.describe("Invoicing: post-issue edit", () => {
     await expect(emailField).toHaveValue("post-edit@e2e.test")
     await expect(addressField).toHaveValue(ORIGINAL_ADDRESS)
 
-    // The address is part of the legal original: the save is refused, and the
-    // editor says how to correct it.
-    await addressField.fill(NEW_ADDRESS)
-    await expect(addressField).toHaveValue(NEW_ADDRESS)
-    await page.getByTestId("editor-button-save-changes").first().click()
-    const refused = page.getByTestId("editor-error-banner").first()
-    await expect(refused).toBeVisible({ timeout: 15_000 })
-    await expect(refused).toContainText("legal original")
-    await expect(refused).toContainText("credit note")
+    // An issued invoice is a legal record: the address cannot be edited, and the
+    // editor offers the correction, a credit note.
+    await expect(addressField).toBeDisabled()
+    await expect(nameField).toBeDisabled()
+    await expect(page.getByTestId("editor-issued-notice").first()).toContainText("credit note")
+    await expect(page.getByTestId("editor-button-credit-note").first()).toBeVisible()
 
-    // The email is not: put the address back, change the email, save.
-    await addressField.fill(ORIGINAL_ADDRESS)
+    // The email is not: change it, save.
     await emailField.fill(NEW_EMAIL)
     await page.getByTestId("editor-button-save-changes").first().click()
 

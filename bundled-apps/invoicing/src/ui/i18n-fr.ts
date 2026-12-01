@@ -1033,4 +1033,13 @@ export const FR: Record<string, string> = {
   "Your sales of digital services and distance sales of goods to consumers in other EU countries stayed under EUR 10,000 this calendar year and last, and you have not opted for the OSS (One-Stop Shop): they are charged French VAT. Off (the default, and the right choice once you are registered for the OSS): the buyer's country rate. Check with your accountant.":
     "Vos services numériques et ventes à distance de biens aux particuliers d'autres pays de l'UE sont restés sous 10 000 EUR cette année civile et la précédente, et vous n'avez pas opté pour le guichet unique (OSS) : la TVA française s'applique. Désactivé (par défaut, et le bon choix dès que vous êtes inscrit au guichet unique) : le taux du pays de l'acheteur. Vérifiez avec votre comptable.",
   Optional: "Facultatif",
+  "This invoice is issued: it is a legal record and cannot be changed. To correct it, issue a credit note for it, then a new invoice if needed. Only the email it is sent to can still change.":
+    "Cette facture est émise : c'est une pièce légale, elle ne peut plus être modifiée. Pour la corriger, émettez un avoir sur cette facture, puis une nouvelle facture si besoin. Seule l'adresse e-mail d'envoi peut encore changer.",
+  "This credit note is issued: it is a legal record and cannot be changed. To correct it, issue a new credit note against the same invoice. Only the email it is sent to can still change.":
+    "Cet avoir est émis : c'est une pièce légale, il ne peut plus être modifié. Pour le corriger, émettez un nouvel avoir sur la même facture. Seule l'adresse e-mail d'envoi peut encore changer.",
+  "Correct with a credit note": "Corriger par un avoir",
+  "Change email": "Changer l'e-mail",
+  "New invoice": "Nouvelle facture",
+  "Note: your issuer profile has no VAT number. An invoice issued from an EU country states it, unless your company is not registered for VAT. Add it in Settings > Invoicing, Issuer profiles.":
+    "À noter : votre profil émetteur n'a pas de numéro de TVA. Une facture émise depuis un pays de l'UE le mentionne, sauf si votre société n'est pas assujettie à la TVA. Ajoutez-le dans Paramètres > Facturation, Profils émetteurs.",
 }

@@ -298,13 +298,20 @@ export async function loadScheduleCount(): Promise<number | null> {
 
 // ─────────────────────────────────────────────────────────────────────────
 // + New quote ▼ dropdown.
-// Only quote / proforma / purchase order can be started by hand. Invoices
-// come from orders (the Shopify auto-flow) or from converting a quote or a
-// proforma; credit notes come from refunds. Neither is offered here.
+// An invoice, a quote, a proforma and a purchase order can be started by hand: a one-off
+// invoice (work no schedule, order or quote covers) is drafted and issued like any other, with
+// its number taken at issue. A credit note is started from the invoice it corrects (its
+// "Correct with a credit note"), so it is not offered here.
 // ─────────────────────────────────────────────────────────────────────────
-export type NewDocType = "quote" | "proforma" | "purchase_order"
-export const NEW_DOC_TYPES: readonly NewDocType[] = ["quote", "proforma", "purchase_order"]
+export type NewDocType = "invoice" | "quote" | "proforma" | "purchase_order"
+export const NEW_DOC_TYPES: readonly NewDocType[] = [
+  "invoice",
+  "quote",
+  "proforma",
+  "purchase_order",
+]
 const TYPE_LABEL: Record<NewDocType, string> = {
+  invoice: "New invoice",
   quote: "New quote",
   proforma: "New proforma",
   purchase_order: "New purchase order",

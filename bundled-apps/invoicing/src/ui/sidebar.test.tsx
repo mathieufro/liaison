@@ -70,14 +70,13 @@ describe("InvoicingSidebar (Phase 17 F1)", () => {
     expect(sidebarSource).toContain('tr("Invoicing settings")')
   })
 
-  it("the New-document menu offers exactly quote, proforma and purchase order", () => {
-    // Invoices come from orders or from converting a quote/proforma; credit
-    // notes come from refunds. Neither can be started by hand.
-    expect(NEW_DOC_TYPES).toEqual(["quote", "proforma", "purchase_order"])
+  it("the New-document menu offers a one-off invoice, a quote, a proforma and a purchase order", () => {
+    // A credit note starts from the invoice it corrects (Correct with a credit note).
+    expect(NEW_DOC_TYPES).toEqual(["invoice", "quote", "proforma", "purchase_order"])
+    expect(sidebarSource).toContain("New invoice")
     expect(sidebarSource).toContain("New quote")
     expect(sidebarSource).toContain("New proforma")
     expect(sidebarSource).toContain("New purchase order")
-    expect(sidebarSource).not.toContain("New invoice")
     expect(sidebarSource).not.toContain("New credit note")
   })
 

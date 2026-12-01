@@ -39,6 +39,7 @@ import {
   canIssue,
   canIssueWithEinvoicing,
   createAndIssueSuccessMessage,
+  creditNoteEditorPath,
   customsReadiness,
   DOC_TYPES,
   type DraftDocument,
@@ -54,6 +55,7 @@ import {
   isEditableStatus,
   issueDateNotice,
   issuedAtForIssuer,
+  issuedNotice,
   LANGUAGES,
   localCivilDate,
   minorToPriceInput,
@@ -194,9 +196,25 @@ describe("Editor (Phase 17 F4)", () => {
     expect(r.errors.find((e) => e.field === "lines[0].unit_price_minor")).toBeDefined()
   })
 
-  it("validateDraft warns when issuer is EU-country with no VAT id", () => {
+  it("validateDraft notes, on a draft invoice, that an EU issuer profile has no VAT id", () => {
     const r = validateDraft(validDraft({ issuer_vat_id: null, issuer_country: "FR" }))
-    expect(r.warnings.find((w) => w.field === "issuer_vat_id")).toBeDefined()
+    const note = r.warnings.find((w) => w.field === "issuer_vat_id")
+    expect(note?.message).toContain("issuer profile has no VAT number")
+  })
+
+  it("validateDraft says nothing of the issuer VAT id once issued, on a quote, or outside the EU", () => {
+    for (const over of [
+      { status: "issued" as const },
+      { type: "quote" as const },
+      { issuer_country: "US" },
+      { issuer_vat_id: "FR12345678901" },
+    ]) {
+      const r = validateDraft(validDraft({ issuer_vat_id: null, issuer_country: "FR", ...over }))
+      expect(
+        r.warnings.find((w) => w.field === "issuer_vat_id"),
+        JSON.stringify(over),
+      ).toBeUndefined()
+    }
   })
 
   it("validateDraft flags missing issuer_profile_id", () => {
@@ -527,20 +545,17 @@ describe("Editor (Phase 17 F4)", () => {
       })
     })
 
-    it("buildDocumentsUpdatePatch leaves the frozen financial fields OUT for an issued document (paid invoice) so the save is not rejected", () => {
+    it("buildDocumentsUpdatePatch sends only the email for an issued invoice (a legal record)", () => {
       const d = validDraft({
         status: "paid",
         counterparty_name: "Klangwerk GmbH",
         counterparty_vat_id: "DE298765432",
         notes: "Contract ref 42",
       })
-      const patch = buildDocumentsUpdatePatch(d, "id-paid") as Record<string, unknown>
-      expect(patch.notes).toBe("Contract ref 42")
-      expect(patch.counterparty_address).toBeDefined()
-      expect("lines" in patch).toBe(false)
-      expect("tax_treatment" in patch).toBe(false)
-      expect("counterparty_name" in patch).toBe(false)
-      expect("counterparty_vat_id" in patch).toBe(false)
+      expect(buildDocumentsUpdatePatch(d, "id-paid")).toEqual({
+        id: "id-paid",
+        counterparty_email: "billing@tonwerk-audio.example",
+      })
     })
 
     it("buildDocumentsUpdatePatch keeps lines and the legal identity for an OPEN quote (sent), which the server still accepts", () => {
@@ -561,10 +576,12 @@ describe("Editor (Phase 17 F4)", () => {
       }
     })
 
-    it("buildDocumentsUpdatePatch still leaves lines OUT for an ISSUED credit note", () => {
+    it("buildDocumentsUpdatePatch sends only the email for an ISSUED credit note", () => {
       const d = validDraft({ type: "credit_note", status: "issued" })
-      const patch = buildDocumentsUpdatePatch(d, "id-cn") as Record<string, unknown>
-      expect("lines" in patch).toBe(false)
+      expect(Object.keys(buildDocumentsUpdatePatch(d, "id-cn")).sort()).toEqual([
+        "counterparty_email",
+        "id",
+      ])
     })
 
     it("buildDocumentsUpdatePatch defaults every counterparty snapshot field to null when unset", () => {
@@ -589,6 +606,14 @@ describe("Editor (Phase 17 F4)", () => {
       expect(sourceEditor).toContain("editor-button-save-changes")
       expect(sourceEditor).toContain("Save changes")
       expect(sourceEditor).toContain("Editing an issued document")
+      expect(sourceEditor).toContain("editor-button-credit-note")
+    })
+
+    it("the issued notice says an issued invoice is read-only and how to correct it", () => {
+      expect(issuedNotice("invoice")).toContain("issue a credit note")
+      expect(issuedNotice("credit_note")).toContain("new credit note")
+      expect(issuedNotice("quote")).toContain("saving re-renders its PDF")
+      expect(creditNoteEditorPath("inv-1")).toBe("/invoicing/editor/new:credit_note:inv-1")
     })
 
     it("onSaveChanges calls documents_update with buildDocumentsUpdatePatch(draft(), documentId)", () => {
@@ -1089,8 +1114,9 @@ describe("Notes field", () => {
 
   // red: drop `notes` from buildDocumentsUpdatePatch -> Save changes on an ISSUED
   // document wipes/ignores the notes even though documents_update accepts them.
-  it("buildDocumentsUpdatePatch carries the notes for an issued document", () => {
+  it("buildDocumentsUpdatePatch carries the notes for an issued quote", () => {
     const d = validDraft({
+      type: "quote",
       status: "issued",
       notes: "Contract FR-2026-88\nCustoms: repaired goods returning to the EU",
     })

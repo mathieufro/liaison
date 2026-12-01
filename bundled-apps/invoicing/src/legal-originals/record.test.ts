@@ -604,7 +604,7 @@ describe("legal original at issue", () => {
     expect(JSON.stringify(legalRows(db))).toBe(before)
   })
 
-  test("documents_update: an issued document without a legal original keeps its amendable fields", async () => {
+  test("documents_update: an issued invoice without a legal original locks its legal mentions all the same", async () => {
     const { ctx, db } = makeCtx()
     const r = await issueDocument(ctx, {
       type: "invoice",
@@ -619,6 +619,6 @@ describe("legal original at issue", () => {
       id: r.document_id,
       due_at: "2027-01-31",
     })
-    expect(res.status).toBe("completed")
+    expect(res).toMatchObject({ status: "error", error: { code: "issued_document_immutable" } })
   })
 })

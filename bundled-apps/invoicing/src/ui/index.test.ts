@@ -17,6 +17,8 @@ import manifest from "../../app.manifest.json"
 import type { DocumentLine, DocumentSummary } from "./DocumentDetail"
 import * as uiIndex from "./index"
 import {
+  creditNoteDraftFrom,
+  creditNoteSourceId,
   isNewDocumentEntityId,
   loadEditorDocument,
   mapDocumentToDraft,
@@ -208,13 +210,46 @@ describe("parseDocTypeFromEntityId", () => {
     expect(parseDocTypeFromEntityId("new:purchase_order")).toBe("purchase_order")
   })
 
-  it("no longer parses invoice or credit_note as new-document types", () => {
-    // Invoices come from orders or from converting a quote/proforma, credit
-    // notes come from refunds: neither can be started by hand any more, so
-    // both fall back to the quote editor.
-    expect(parseDocTypeFromEntityId("new:invoice")).toBe("quote")
+  it("parses a one-off invoice started by hand", () => {
+    expect(parseDocTypeFromEntityId("new:invoice")).toBe("invoice")
+  })
+
+  it("a credit note starts only from the invoice it corrects", () => {
+    expect(parseDocTypeFromEntityId("new:credit_note:inv-1")).toBe("credit_note")
+    expect(creditNoteSourceId("new:credit_note:inv-1")).toBe("inv-1")
     expect(parseDocTypeFromEntityId("new:credit_note")).toBe("quote")
+    expect(creditNoteSourceId("new:credit_note")).toBeNull()
+    expect(creditNoteSourceId("new:quote")).toBeNull()
     expect(parseDocTypeFromEntityId("new:bogus")).toBe("quote")
+  })
+})
+
+describe("creditNoteDraftFrom (Correct with a credit note)", () => {
+  const invoice: DocumentSummary = { ...baseDoc, status: "issued", number: "INV-2026-0007" }
+
+  it("reverses the invoice in full: same customer, issuer and VAT rates, negated prices, referencing it", () => {
+    const d = creditNoteDraftFrom(invoice, [line])
+    expect(d.id).toBeUndefined()
+    expect(d.type).toBe("credit_note")
+    expect(d.status).toBe("draft")
+    expect(d.original_document_id).toBe("doc-1")
+    expect(d.issuer_profile_id).toBe("issuer-1")
+    expect(d.due_at).toBeNull()
+    expect(d.lines).toEqual([
+      expect.objectContaining({
+        description: "Fabrikam field recorder",
+        quantity: "2",
+        unit_price_minor: "-45000",
+        tax_rate_bp: 2000,
+        tax_rate_bp_overridden: true,
+      }),
+    ])
+  })
+
+  it("a discounted line reverses as one unit of what was billed, never more", () => {
+    const discounted: DocumentLine = { ...line, subtotal_minor: "80000" }
+    const [credit] = creditNoteDraftFrom(invoice, [discounted]).lines
+    expect(credit).toMatchObject({ quantity: "1", unit_price_minor: "-80000" })
   })
 })
 

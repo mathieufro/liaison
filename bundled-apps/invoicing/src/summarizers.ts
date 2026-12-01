@@ -47,6 +47,7 @@ import {
 } from "./approval-cards"
 
 import type { BuyerVatFacts } from "./buyer-vat"
+import { ISSUER_VAT_ID_NOTE, issuerVatIdNote } from "./issuer-vat-note"
 import { formatMoneyGrouped } from "./money"
 import type { AnnexListing } from "./mutations/send-annexes"
 import { AMOUNT_CHECK } from "./recurring/flags"
@@ -63,6 +64,8 @@ interface SummarizerMeta {
 /** The documents_get read result (src/reads.ts DocumentFull), narrowed to what the cards read.
  *  Money fields come back as numeric STRINGS (see reads.ts toDocumentHeader). */
 interface DocumentGetContext {
+  /** draft_issue_preview: the issuer profile has no VAT number (issuer-vat-note.ts). */
+  issuer_vat_missing?: boolean
   id?: string
   type?: string
   number?: string | null
@@ -681,6 +684,8 @@ function draftIssueSummarizer(type: string, kind: string) {
         // The org's day, read by the card's read (draft_issue_preview); the sandbox clock is UTC.
         today:
           typeof draft?.today === "string" ? draft.today : new Date().toISOString().slice(0, 10),
+        // The issuer's missing VAT number, by the shared check the read ran on its profile.
+        issuerVatNote: draft?.issuer_vat_missing === true ? ISSUER_VAT_ID_NOTE : null,
       }),
     )
   }
@@ -802,6 +807,7 @@ function createAndIssueSummarizer(type: string, kind: string) {
       reason: params.reason ?? null,
       declaredValueMinor: params.declared_value_minor,
       issuerName: (issuer?.legal_name as string | undefined) ?? null,
+      issuerVatNote: issuerVatIdNote(type, issuer),
     })
     // A call that skipped the stage-time check (chained to an earlier step) still shows, first,
     // that executing it will be refused: the buyer looks like a business and has no VAT number.
@@ -897,6 +903,7 @@ export function summarizeCreditNoteCreateAndIssue(
       originalDate: day(original?.issued_at),
       originalTotalMinor: original?.grand_total_minor,
       issuerName: (issuer?.legal_name as string | undefined) ?? null,
+      issuerVatNote: issuerVatIdNote("credit_note", issuer),
     }),
   )
 }
@@ -1443,6 +1450,8 @@ export function runCardLines(rawItems: unknown): string[] {
   }
   if (items.length > 0 && currency && currency !== "mixed")
     lines.push(`Total: ${moneyLine(total, currency)} incl. VAT`)
+  // The rows share their issuer: its missing VAT number is said once, after the facts.
+  if (items.some((it) => it.issuer_vat_missing === true)) lines.push(ISSUER_VAT_ID_NOTE)
   return lines
 }
 

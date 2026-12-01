@@ -25,6 +25,7 @@ import {
   Show,
   untrack,
 } from "solid-js"
+import { issuerLacksVatId } from "../issuer-vat-note"
 import {
   documentRollup,
   formatMinorAsMajorInput,
@@ -279,36 +280,6 @@ export interface ValidationResult {
   warnings: ValidationIssue[]
 }
 
-const EU_COUNTRIES = new Set([
-  "AT",
-  "BE",
-  "BG",
-  "CY",
-  "CZ",
-  "DE",
-  "DK",
-  "EE",
-  "ES",
-  "FI",
-  "FR",
-  "GR",
-  "HR",
-  "HU",
-  "IE",
-  "IT",
-  "LT",
-  "LU",
-  "LV",
-  "MT",
-  "NL",
-  "PL",
-  "PT",
-  "RO",
-  "SE",
-  "SI",
-  "SK",
-])
-
 export function validateDraft(d: DraftDocument): ValidationResult {
   const errors: ValidationIssue[] = []
   const warnings: ValidationIssue[] = []
@@ -383,11 +354,17 @@ export function validateDraft(d: DraftDocument): ValidationResult {
     }
   })
 
-  // Soft warning: EU-country issuer without VAT id.
-  if (EU_COUNTRIES.has(d.issuer_country) && !d.issuer_vat_id) {
+  // A calm note where issuing is decided (a draft): the issuer profile has no VAT number. The
+  // same check the issue cards read (issuer-vat-note.ts); an issued document is past deciding.
+  if (
+    d.status === "draft" &&
+    issuerLacksVatId(d.type, { country: d.issuer_country, vat_id: d.issuer_vat_id })
+  ) {
     warnings.push({
       field: "issuer_vat_id",
-      message: tr("VAT ID is required by law on invoices issued from EU countries."),
+      message: tr(
+        "Note: your issuer profile has no VAT number. An invoice issued from an EU country states it, unless your company is not registered for VAT. Add it in Settings > Invoicing, Issuer profiles.",
+      ),
     })
   }
 
@@ -705,14 +682,12 @@ export function isEditableStatus(status: DraftDocument["status"]): boolean {
   return !NOT_EDITABLE_STATUSES.has(status)
 }
 
-/** Once an INVOICE or a CREDIT NOTE is issued its FINANCIAL SUBSTANCE is frozen server side
- *  (documents-update.ts ISSUED_FROZEN_FIELDS: lines, tax_treatment, counterparty_name,
- *  counterparty_vat_id). A proforma, a quote and a purchase order are not accounting documents
- *  and are never frozen: their lines stay editable after issue, exactly like a draft. Sending the
- *  frozen fields on a frozen document makes documents_update reject the WHOLE save, so the Editor
- *  must leave them out of the patch and lock their inputs, keeping the non financial fields
- *  (address, email, dates, incoterm, po_number, notes) editable after issue. */
-export function isFinancialSubstanceFrozen(d: Pick<DraftDocument, "status" | "type">): boolean {
+/** Once an INVOICE or a CREDIT NOTE is issued it is a legal record, locked server side
+ *  (documents-update.ts ISSUED-IMMUTABILITY: its lines, tax, buyer identity and address, dates).
+ *  The Editor opens it read-only, except the email it is sent to, and offers the correction: a
+ *  credit note. A proforma, a quote and a purchase order are not accounting documents and are
+ *  never frozen: they stay editable after issue, exactly like a draft. */
+export function isFinancialSubstanceFrozen(d: { status: string; type: string }): boolean {
   if (d.status === "draft") return false
   return d.type === "invoice" || d.type === "credit_note"
 }
@@ -759,8 +734,14 @@ export function buildItems(d: DraftDocument) {
  * button is only shown once a document is persisted, so this is always
  * called with `props.documentId` set).
  */
-export function buildDocumentsUpdatePatch(d: DraftDocument, documentId: string) {
-  const frozen = isFinancialSubstanceFrozen(d)
+export function buildDocumentsUpdatePatch(
+  d: DraftDocument,
+  documentId: string,
+): { id: string } & Record<string, unknown> {
+  // An issued invoice or credit note: only the email it is sent to can change.
+  if (isFinancialSubstanceFrozen(d)) {
+    return { id: documentId, counterparty_email: d.counterparty_email ?? null }
+  }
   return {
     id: documentId,
     counterparty_address: d.counterparty_address ?? null,
@@ -773,15 +754,31 @@ export function buildDocumentsUpdatePatch(d: DraftDocument, documentId: string) 
     issued_at: d.issued_at,
     due_at: d.due_at,
     notes: d.notes ?? null,
-    ...(frozen
-      ? {}
-      : {
-          counterparty_name: d.counterparty_name ?? null,
-          counterparty_vat_id: d.counterparty_vat_id ?? null,
-          tax_treatment: d.tax_treatment,
-          lines: buildItems(d),
-        }),
+    counterparty_name: d.counterparty_name ?? null,
+    counterparty_vat_id: d.counterparty_vat_id ?? null,
+    tax_treatment: d.tax_treatment,
+    lines: buildItems(d),
   }
+}
+
+/** The editor route of a new credit note against `invoiceId`, prefilled from it (ui/index.tsx). */
+export function creditNoteEditorPath(invoiceId: string): string {
+  return `/invoicing/editor/new:credit_note:${invoiceId}`
+}
+
+/** What the notice above an issued document says can and cannot change, and how to correct it. */
+export function issuedNotice(type: DocType): string {
+  if (type === "invoice") {
+    return tr(
+      "This invoice is issued: it is a legal record and cannot be changed. To correct it, issue a credit note for it, then a new invoice if needed. Only the email it is sent to can still change.",
+    )
+  }
+  if (type === "credit_note") {
+    return tr(
+      "This credit note is issued: it is a legal record and cannot be changed. To correct it, issue a new credit note against the same invoice. Only the email it is sent to can still change.",
+    )
+  }
+  return tr("Editing an issued document: saving re-renders its PDF.")
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -1013,10 +1010,12 @@ export async function loadIssuerProfiles(): Promise<IssuerProfilesLoad> {
 
 export const Editor: Component<EditorProps> = (props) => {
   const [draft, setDraft] = createSignal<DraftDocument>(props.initial)
-  const ro = createMemo(() => props.readOnly === true || readOnly(draft()))
-  /** Financial substance locked (an issued invoice or credit note): the line grid,
-   *  customer name, VAT id and tax treatment inputs are disabled and left out of the patch. */
+  /** Locked by its status: pending approval, voided or cancelled. */
+  const statusLocked = createMemo(() => props.readOnly === true || readOnly(draft()))
+  /** An issued invoice or credit note: a legal record. Every field is read-only except the email
+   *  it is sent to; the correction is a credit note (documents-update.ts ISSUED-IMMUTABILITY). */
   const frozen = createMemo(() => isFinancialSubstanceFrozen(draft()))
+  const ro = createMemo(() => statusLocked() || frozen())
   const validation = createMemo(() => validateDraft(draft()))
   const totals = createMemo(() => rollupTotals(draft().lines, !!draft().prices_include_tax))
   const readiness = createMemo(() => customsReadiness(draft().lines, draft().tax_treatment))
@@ -1046,7 +1045,7 @@ export const Editor: Component<EditorProps> = (props) => {
   // (Save changes) instead of drafts_update + {type}_issue. Requires a persisted
   // documentId (a brand-new unsaved document is always status "draft").
   const isNonDraftEditable = createMemo(
-    () => !!props.documentId && draft().status !== "draft" && !ro(),
+    () => !!props.documentId && draft().status !== "draft" && !statusLocked(),
   )
   const [lastError, setLastError] = createSignal<string | null>(null)
   const [lastSuccess, setLastSuccess] = createSignal<string | null>(null)
@@ -1110,6 +1109,19 @@ export const Editor: Component<EditorProps> = (props) => {
     if (pick) applyIssuer(pick, { applyDefaults: true })
   })
 
+  // A document opened with its issuer already set never runs applyIssuer, so its copy of the
+  // issuer's country and VAT number is still the placeholder: take them from the profile itself,
+  // or the VAT note would speak of a number the profile has.
+  createMemo(() => {
+    const id = draft().issuer_profile_id
+    const p = id ? issuerProfiles()?.find((x) => x.id === id) : undefined
+    if (!p) return
+    const current = draft()
+    const vat = p.vat_id ?? null
+    if (current.issuer_country === p.country && (current.issuer_vat_id ?? null) === vat) return
+    setDraft({ ...current, issuer_country: p.country, issuer_vat_id: vat })
+  })
+
   // The loaded-document counterpart of the auto-select memo above (see applyNetToGrossOnLoad's
   // own doc comment for the why). Guarded on a run-once flag here so a later unrelated edit, or a
   // signal re-fetch that hands the same document back, never re-triggers the conversion.
@@ -1135,12 +1147,17 @@ export const Editor: Component<EditorProps> = (props) => {
     if (ro()) return
     setDraft({ ...draft(), ...patch })
   }
+  /** The email it is sent to is no legal mention: it stays editable on an issued invoice. */
+  const updateEmail = (email: string | null) => {
+    if (statusLocked()) return
+    setDraft({ ...draft(), counterparty_email: email })
+  }
   const updateLine = (i: number, patch: Partial<DraftLine>) => {
-    if (ro() || frozen()) return
+    if (ro()) return
     setDraft({ ...draft(), lines: replaceLineAt(draft().lines, i, patch) })
   }
   const addLine = () => {
-    if (ro() || frozen()) return
+    if (ro()) return
     const lines = [...draft().lines]
     lines.push({
       position: lines.length + 1,
@@ -1152,7 +1169,7 @@ export const Editor: Component<EditorProps> = (props) => {
     setDraft({ ...draft(), lines })
   }
   const removeLine = (i: number) => {
-    if (ro() || frozen() || draft().lines.length === 1) return
+    if (ro() || draft().lines.length === 1) return
     const lines = draft()
       .lines.filter((_, idx) => idx !== i)
       .map((l, idx) => ({ ...l, position: idx + 1 }))
@@ -1578,7 +1595,7 @@ export const Editor: Component<EditorProps> = (props) => {
             </div>
           </Show>
 
-          <Show when={ro()}>
+          <Show when={statusLocked()}>
             <div
               data-testid="editor-readonly-banner"
               class="border-b border-border-subtle bg-warning-glow px-5 py-2.5 text-[12px] text-warning"
@@ -1599,9 +1616,20 @@ export const Editor: Component<EditorProps> = (props) => {
           <Show when={isNonDraftEditable()}>
             <div
               data-testid="editor-issued-notice"
-              class="border-b border-border-subtle bg-accent-tint px-5 py-2.5 text-[12px] text-text-secondary"
+              class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border-subtle bg-accent-tint px-5 py-2.5 text-[12px] text-text-secondary"
             >
-              {tr("Editing an issued document: saving re-renders its PDF.")}
+              <span>{issuedNotice(draft().type)}</span>
+              <Show when={frozen() && draft().type === "invoice" && props.documentId}>
+                {(id) => (
+                  <Button
+                    variant="secondary"
+                    testid="editor-button-credit-note"
+                    onClick={() => navigate(creditNoteEditorPath(id()))}
+                  >
+                    {tr("Correct with a credit note")}
+                  </Button>
+                )}
+              </Show>
             </div>
           </Show>
 
@@ -1743,7 +1771,7 @@ export const Editor: Component<EditorProps> = (props) => {
             <Field label={tr("Customer name")}>
               <input
                 data-testid="editor-field-customer-name"
-                disabled={ro() || frozen()}
+                disabled={ro()}
                 value={draft().counterparty_name ?? ""}
                 onInput={(e) => update({ counterparty_name: e.currentTarget.value || null })}
                 placeholder={tr("Customer legal / display name")}
@@ -1754,9 +1782,9 @@ export const Editor: Component<EditorProps> = (props) => {
               <input
                 data-testid="editor-field-customer-email"
                 type="email"
-                disabled={ro()}
+                disabled={statusLocked()}
                 value={draft().counterparty_email ?? ""}
-                onInput={(e) => update({ counterparty_email: e.currentTarget.value || null })}
+                onInput={(e) => updateEmail(e.currentTarget.value || null)}
                 placeholder="customer@example.com"
                 class={inputClass}
               />
@@ -1764,7 +1792,7 @@ export const Editor: Component<EditorProps> = (props) => {
             <Field label={tr("Customer VAT ID")}>
               <input
                 data-testid="editor-field-customer-vat"
-                disabled={ro() || frozen()}
+                disabled={ro()}
                 value={draft().counterparty_vat_id ?? ""}
                 onInput={(e) => update({ counterparty_vat_id: e.currentTarget.value || null })}
                 placeholder={tr("e.g. FR12345678901")}
@@ -1889,7 +1917,7 @@ export const Editor: Component<EditorProps> = (props) => {
                   >
                     <Select
                       testid="editor-field-customer-kind"
-                      disabled={ro() || frozen()}
+                      disabled={ro()}
                       value={draft().customer_kind ?? ""}
                       onChange={(v) =>
                         void saveEinvoicing({ customer_kind: (v || null) as CustomerKind | null })
@@ -1923,7 +1951,7 @@ export const Editor: Component<EditorProps> = (props) => {
                   >
                     <Select
                       testid="editor-field-operation-category"
-                      disabled={ro() || frozen()}
+                      disabled={ro()}
                       value={draft().operation_category ?? ""}
                       onChange={(v) =>
                         void saveEinvoicing({
@@ -1944,7 +1972,7 @@ export const Editor: Component<EditorProps> = (props) => {
                     >
                       <input
                         data-testid="editor-field-billing-postcode"
-                        disabled={ro() || frozen()}
+                        disabled={ro()}
                         value={draft().billing_postcode ?? ""}
                         onInput={(e) => update({ billing_postcode: e.currentTarget.value || null })}
                         onBlur={() =>
@@ -1961,7 +1989,7 @@ export const Editor: Component<EditorProps> = (props) => {
                     >
                       <input
                         data-testid="editor-field-billing-city"
-                        disabled={ro() || frozen()}
+                        disabled={ro()}
                         value={draft().billing_city ?? ""}
                         onInput={(e) => update({ billing_city: e.currentTarget.value || null })}
                         onBlur={() =>
@@ -1975,7 +2003,7 @@ export const Editor: Component<EditorProps> = (props) => {
                     <Field label={tr("Billing street")} class="col-span-2 lg:col-span-1">
                       <input
                         data-testid="editor-field-billing-line1"
-                        disabled={ro() || frozen()}
+                        disabled={ro()}
                         value={draft().billing_line1 ?? ""}
                         onInput={(e) => update({ billing_line1: e.currentTarget.value || null })}
                         onBlur={() =>
@@ -2154,7 +2182,7 @@ export const Editor: Component<EditorProps> = (props) => {
                         >
                           <input
                             data-testid={`editor-line-${idx + 1}-description`}
-                            disabled={ro() || frozen()}
+                            disabled={ro()}
                             value={line().description}
                             onInput={(e) => updateLine(idx, { description: e.currentTarget.value })}
                             placeholder={tr("Line description")}
@@ -2164,7 +2192,7 @@ export const Editor: Component<EditorProps> = (props) => {
                         <td class={cx("px-2 py-1.5", props.compact && "max-sm:block")}>
                           <input
                             data-testid={`editor-line-${idx + 1}-quantity`}
-                            disabled={ro() || frozen()}
+                            disabled={ro()}
                             value={line().quantity}
                             onInput={(e) => updateLine(idx, { quantity: e.currentTarget.value })}
                             class={cx(CELL, "w-16 text-right tabular-nums")}
@@ -2173,7 +2201,7 @@ export const Editor: Component<EditorProps> = (props) => {
                         <td class={cx("px-2 py-1.5", props.compact && "max-sm:block")}>
                           <input
                             data-testid={`editor-line-${idx + 1}-unit-price`}
-                            disabled={ro() || frozen()}
+                            disabled={ro()}
                             value={priceText()}
                             onInput={(e) => {
                               const text = e.currentTarget.value
@@ -2194,7 +2222,7 @@ export const Editor: Component<EditorProps> = (props) => {
                         <td class={cx("px-2 py-1.5", props.compact && "max-sm:block")}>
                           <input
                             data-testid={`editor-line-${idx + 1}-tax-rate`}
-                            disabled={ro() || frozen()}
+                            disabled={ro()}
                             inputmode="decimal"
                             value={taxText()}
                             onInput={(e) => {
@@ -2217,7 +2245,7 @@ export const Editor: Component<EditorProps> = (props) => {
                           <td class={cx("px-2 py-1.5", props.compact && "max-sm:block")}>
                             <input
                               data-testid={`editor-line-${idx + 1}-hs`}
-                              disabled={ro() || frozen()}
+                              disabled={ro()}
                               value={line().hs_code ?? ""}
                               onInput={(e) =>
                                 updateLine(idx, { hs_code: e.currentTarget.value || null })
@@ -2229,7 +2257,7 @@ export const Editor: Component<EditorProps> = (props) => {
                           <td class={cx("px-2 py-1.5", props.compact && "max-sm:block")}>
                             <input
                               data-testid={`editor-line-${idx + 1}-coo`}
-                              disabled={ro() || frozen()}
+                              disabled={ro()}
                               value={line().country_of_origin ?? ""}
                               onInput={(e) =>
                                 updateLine(idx, {
@@ -2247,7 +2275,7 @@ export const Editor: Component<EditorProps> = (props) => {
                           </span>
                         </td>
                         <td class={cx("px-1 py-1.5 text-center", props.compact && "max-sm:block")}>
-                          <Show when={!ro() && !frozen() && draft().lines.length > 1}>
+                          <Show when={!ro() && draft().lines.length > 1}>
                             <button
                               type="button"
                               data-testid={`editor-line-${idx + 1}-remove`}
@@ -2278,7 +2306,7 @@ export const Editor: Component<EditorProps> = (props) => {
             <Button
               variant="ghost"
               testid="editor-button-add-line"
-              disabled={ro() || frozen()}
+              disabled={ro()}
               onClick={addLine}
               class="mt-3"
             >

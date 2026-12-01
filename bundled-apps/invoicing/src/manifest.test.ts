@@ -1331,7 +1331,9 @@ describe("invoicing manifest", () => {
         .filter((x) => x.tools?.includes("documents_update"))
         .map((x) => x.text ?? ""),
     ].join("\n\n")
-    expect(desc).toContain("po_number, notes) stays editable post-issue")
+    expect(desc).toContain(
+      "Only what no law fixes stays editable there: the email, the linked contact, the incoterm, po_number, customer_reference and notes.",
+    )
   })
 
   it("the documents export schema carries notes", () => {

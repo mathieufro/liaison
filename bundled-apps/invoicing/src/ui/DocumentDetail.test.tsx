@@ -19,12 +19,14 @@ import {
   ACTION_NOTE_DISMISS_MS,
   BUILT_IN_TABS,
   canConvertToInvoice,
+  canCorrectWithCreditNote,
   canMarkPaid,
   canSendToCustomer,
   convertConfirmBody,
   convertResultNote,
   DocumentDetail,
   type DocumentDetailTabContribution,
+  editActionLabel,
   FOOTER_ACTIONS,
   footerActionResultNote,
   isEditableDocumentStatus,
@@ -286,6 +288,21 @@ describe("DocumentDetail (Phase 17 F3)", () => {
     ).toBe(false)
     expect(source).toContain("document-detail-open-stripe")
     expect(source).toContain("document-detail-open-contact")
+  })
+
+  it("an issued invoice offers its correction, a credit note; Edit only changes its email", () => {
+    for (const status of ["issued", "sent", "paid", "overdue"]) {
+      expect(canCorrectWithCreditNote({ type: "invoice", status }), status).toBe(true)
+      expect(editActionLabel({ type: "invoice", status }), status).toBe("Change email")
+    }
+    for (const status of ["draft", "pending_approval", "voided", "cancelled"])
+      expect(canCorrectWithCreditNote({ type: "invoice", status }), status).toBe(false)
+    expect(canCorrectWithCreditNote({ type: "credit_note", status: "issued" })).toBe(false)
+    expect(canCorrectWithCreditNote({ type: "quote", status: "sent" })).toBe(false)
+    expect(editActionLabel({ type: "credit_note", status: "issued" })).toBe("Change email")
+    expect(editActionLabel({ type: "invoice", status: "draft" })).toBe("Edit")
+    expect(editActionLabel({ type: "quote", status: "sent" })).toBe("Edit")
+    expect(source).toContain("document-detail-action-credit-note")
   })
 
   it("renders footer-action testids in source for E2E pickup", () => {

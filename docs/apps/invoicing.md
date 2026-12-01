@@ -102,17 +102,19 @@ Sales paid before the stream was bound are invoiced only on a person's decision:
    `sales_preview_pdfs` with the same window (up to 8 sales per call, `externalIds` for the next ones) renders each sale with no invoice as the document it would become: the same lines, rates, VAT mentions and totals as the issue, with no number and a **PREVIEW, not an invoice** watermark. It issues, numbers and sends nothing, and the PDFs stay internal files no buyer receives: a person who holds `invoicing:documents:read` and `invoicing:settings:read` can open them. A sale's new preview replaces its previous one, and previews are removed after 7 days. A sale that would wait under **Deferred** says why instead. Check every one before the run.
 2. `sales_catch_up` with the same window waits for a person's approval, never automatic. It invoices each sale that has no invoice, oldest first, one number each, dated today, then a credit note for each refund. A sale held by its own data (the buyer's address or email, a VAT number to check, its tax or totals) waits under **Deferred** and the run goes on with the next sale. A cause the later sales share (the issuer profile, a setting, an exchange rate, an approval, a refused issue) stops the run there, so the later ones keep their place in the numbering; fix the cause and approve the run again (sales already invoiced are skipped). The sales a run issues are numbered in sale-date order; a held sale is issued later, with a later number and that day's date. `exclude` lists sales a person decided not to invoice, each with its reason (`{ externalId, reason }`): they are skipped, recorded as excluded in the sales ledger with who decided and why, and no later run, event or retry invoices them until a run names them in `reinclude`. A run lasts at most a minute: a long window may take more than one run, each going on where the last one stopped.
 
-## Create a quote, proforma or purchase order
+## Create an invoice, quote, proforma or purchase order
 
-Only quotes, proformas and purchase orders are started by hand. Invoices come from paid orders or from converting a quote or proforma.
+An invoice, a quote, a proforma and a purchase order can be started by hand: a one-off invoice for work that no schedule, order or quote covers is drafted and issued like any other, with its number taken when it issues. A credit note starts from the invoice it corrects (see [Correct an issued invoice](#correct-an-issued-invoice)).
 
-1. Open **Invoicing** and click **+ New quote** in the sidebar. Use the arrow next to it to pick **New proforma** or **New purchase order** instead. The button is shown to people who hold `invoicing:documents:write`.
+1. Open **Invoicing** and click **+ New quote** in the sidebar. Use the arrow next to it to pick **New invoice**, **New proforma** or **New purchase order** instead. The button is shown to people who hold `invoicing:documents:write`.
 2. Pick the **Issuer**, then the **Issue date** and **Due date**. A date you pick decides the year of the document's number: a date in a past year takes that year's series. A date after today is refused. A quote from an issuer mapped to a Shopify shop takes the day its draft order is created, so another date is refused there. A date that would be refused says why under the field, before you click.
    An invoice with no due date of its own is due by the payment terms, counted from the day it is issued: the days its retainer's schedule gives, else the customer's (`counterparty_identity_set` with `payment_terms_days`), else the issuer profile's. Its card says the terms before it issues, and the row, the document and the PDF carry the date. An invoice is never due before the day it is issued. An invoice already paid when it issues (a paid order) and a credit note have none. An unpaid invoice issued before this with no due date was given one by the same rule when the server was upgraded. When its issued PDF is already fixed, that PDF and the document keep showing no date (a date the issued PDF carries never changes); the invoice is then counted overdue, and read by the agent as `payment_due_by`, from its terms' date. Paid, cancelled and imported invoices were left as they were.
 3. Optionally, search a contact in **Contact** and pick it: the document is linked to that contact, which shows by its name, and an empty customer name and email are filled from it. **Unlink** removes the link.
 4. Fill in **Customer name**, **Customer email**, **Customer VAT ID**, **Customer country** and **Customer address**. Add a **Shipping address (if different)** when the parcel goes elsewhere.
 5. Click **+ Add line** for each line.
-6. Click **Preview PDF** in the bar at the top of the editor to check it, then **Create quote** (or **Issue proforma**, **Issue purchase order**). The **+ email** variant also emails it to the customer.
+6. Click **Preview PDF** in the bar at the top of the editor to check it, then **Create quote** (or **Issue** for an invoice, **Issue proforma**, **Issue purchase order**). The **+ email** variant also emails it to the customer.
+
+When the issuer profile has no VAT number, a note says so where you decide to issue an invoice or credit note: under **Warnings** in the editor of a draft, on its issue approval card and on a month-end run's card. An invoice issued from an EU country states the seller's VAT number unless the company is not registered for VAT, so issuing is not refused; add the number in **Settings > Invoicing**, **Issuer profiles**.
 
 A purchase order here is one you send to a supplier. A customer's own purchase order number goes in the `po_number` field of their quote or invoice.
 
@@ -227,7 +229,8 @@ Open a document from **Documents** in the sidebar (**All**, **Invoices**, **Quot
 
 | Button | What it does |
 | --- | --- |
-| **Edit** | Edit the document. Saving re-renders its PDF. |
+| **Edit** | Edit the document. Saving re-renders its PDF. On an issued invoice or credit note it reads **Change email**: the document is read-only and only the email it is sent to can change. |
+| **Correct with a credit note** | Issued invoices only, see [Correct an issued invoice](#correct-an-issued-invoice). |
 | **Mark paid** | Record full payment. Not shown on credit notes, nor on an invoice Stripe collects: that one shows **Collected by Stripe** with its Stripe invoice, which opens the Stripe customer. |
 | **Send to customer** | Email the PDF to the customer. |
 | **Convert to invoice** | Quotes and proformas only, see above. |
@@ -235,7 +238,19 @@ Open a document from **Documents** in the sidebar (**All**, **Invoices**, **Quot
 
 The **PDF** tab shows the document in the page, in browsers with a PDF viewer. A browser with none, such as most phones, says so and leaves **Preview** and **Download**.
 
-Issued documents are never deleted. A correction is a credit note, with its own `CN-` number series. A credit note that covers what is left of an unpaid invoice settles it: the invoice reads **Credited**, is never counted overdue, offers no **Mark paid** and leaves **Awaiting payment**. A partial credit leaves it unpaid, and its overdue item on Home says what is still due (its total less the credit notes). An invoice already paid keeps its payment state. The date of an issued document stays in its number's year: a date in another year is refused, and the correction is a credit note and a new invoice (for a quote, proforma or purchase order, a new one). The date of an issued invoice or credit note also stays between the numbers just before and just after it, and is never after today. A refund or cancellation taken in Shopify issues the matching credit note automatically. A Shopify invoice whose order has shipped (**Fulfilled**) is credited, refunded and cancelled like a paid one.
+Issued documents are never deleted. A correction is a credit note, with its own `CN-` number series. A credit note that covers what is left of an unpaid invoice settles it: the invoice reads **Credited**, is never counted overdue, offers no **Mark paid** and leaves **Awaiting payment**. A partial credit leaves it unpaid, and its overdue item on Home says what is still due (its total less the credit notes). An invoice already paid keeps its payment state. The date of an issued quote, proforma or purchase order stays in its number's year: a date in another year is refused, and the correction is a new one. A refund or cancellation taken in Shopify issues the matching credit note automatically. A Shopify invoice whose order has shipped (**Fulfilled**) is credited, refunded and cancelled like a paid one.
+
+### Correct an issued invoice
+
+An issued invoice or credit note is a legal record. Its lines, tax, customer name, VAT number, country and addresses, ship to, issue date and due date never change in place, whether or not its PDF is made yet; `documents_update` refuses them with `issued_document_immutable` and says what to do instead. Opened in the editor it is read-only, with a note saying so. Only what no law fixes can still change: the email it is sent to (in the editor), and through `documents_update` the linked contact, the incoterm, the purchase order number, the customer reference and the notes.
+
+To correct an issued invoice:
+
+1. Open it and click **Correct with a credit note**, at the top of the document or in the editor's note.
+2. A new credit note opens against that invoice, with its customer, issuer, currency and lines at negative prices and the same VAT rates. A discounted line is reversed as one unit of what it billed.
+3. Keep only what you credit, add a **Reason**, and issue it. For a wrong address or date, credit the invoice in full and issue a new invoice.
+
+An issued credit note is corrected by a new credit note against the same invoice.
 
 ### Chase overdue invoices
 

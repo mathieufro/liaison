@@ -1449,6 +1449,8 @@ const SUITES: Record<string, { cmd: string[]; cwd: string; env?: Record<string, 
             "src/numbering.test.ts",
             // The one door of the issue date and number year, with its guard over the issue paths.
             "src/issue-date.test.ts",
+            // The seller's VAT number, one check where issuing is decided (editor, cards).
+            "src/issuer-vat-note.test.ts",
             "src/state.test.ts",
             "src/tax.test.ts",
             // French overseas VAT (DOM-TOM): the decision table, mentions, source reconciliation.

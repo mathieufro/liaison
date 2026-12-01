@@ -3294,13 +3294,19 @@
     {
       "tool": "invoicing:documents_update",
       "field": "description",
-      "sentence": "Harmless metadata (address, email, linked contact, incoterm, issued_at/due_at, po_number, notes) stays editable post-issue for a Sufio-style typo fix.",
+      "sentence": "On an issued INVOICE or CREDIT NOTE every legal mention is locked, whether or not its legal original exists yet: the buyer's country, address and ship to, the issue and due dates (a change fails issued_document_immutable, or legal_original_locked once the legal original exists; re-sending the value it already has is no change).",
       "to": "guide:invoicing"
     },
     {
       "tool": "invoicing:documents_update",
       "field": "description",
-      "sentence": "An issued document's date stays in its number's year (issue_date_crosses_number_year, and an invoice or credit note then needs a credit note, never another date); an issued invoice or credit note's date also stays between its neighbouring numbers (issue_date_breaks_number_order) and on or before today (issue_date_in_future), a credit note stays on or after the invoice it corrects (issue_date_before_original) and that invoice on or before its credit notes (issue_date_after_credit_note), and an issued document cannot lose its date (issued_at_invalid).",
+      "sentence": "Only what no law fixes stays editable there: the email, the linked contact, the incoterm, po_number, customer_reference and notes.",
+      "to": "guide:invoicing"
+    },
+    {
+      "tool": "invoicing:documents_update",
+      "field": "description",
+      "sentence": "An issued quote, proforma or purchase order keeps its number's year (issue_date_crosses_number_year: issue a new one) and cannot lose its date (issued_at_invalid).",
       "to": "guide:invoicing"
     },
     {
@@ -3312,7 +3318,7 @@
     {
       "tool": "invoicing:documents_update",
       "field": "description",
-      "sentence": "The customer's purchase order number IS a non financial reference like the address or due date: set or correct it with `po_number` on a draft or an already-issued document alike, and the PDF re-renders with the new value.",
+      "sentence": "The customer's purchase order number IS a non financial reference like the email or notes: set or correct it with `po_number` on a draft or an already-issued document alike, and the PDF re-renders with the new value.",
       "to": "guide:invoicing"
     },
     {

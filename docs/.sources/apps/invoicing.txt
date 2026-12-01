@@ -26,7 +26,7 @@ Deferred row only when count > 0 -> bundled-apps/invoicing/src/ui/sidebar.tsx:40
 Issue with Shopify's tax / Issue as computed -> bundled-apps/invoicing/src/ui/DeferredList.tsx:91
 deferred_tax_override is gated -> bundled-apps/invoicing/app.manifest.json:7002
 only quotes, proformas and POs started by hand -> bundled-apps/invoicing/README.md:106
-New quote / New proforma / New purchase order CTA -> bundled-apps/invoicing/src/ui/sidebar.tsx:213
+New quote / New invoice / New proforma / New purchase order CTA -> bundled-apps/invoicing/src/ui/sidebar.tsx:314
 Issuer field -> bundled-apps/invoicing/src/ui/Editor.tsx:1367
 Issue date / Due date -> bundled-apps/invoicing/src/ui/Editor.tsx:1394
 Customer name/email/VAT ID/country/address fields -> bundled-apps/invoicing/src/ui/Editor.tsx:1448
@@ -192,7 +192,7 @@ A credit note's stated date decides its number year; before the last number of t
 A payment date nobody states reads the issuer's time zone -> bundled-apps/invoicing/src/mutations/payments.ts:92; bundled-apps/invoicing/src/handlers/shopify-order-paid.ts:969
 A paid order or draft order on an unknown zone waits in deferred_list -> bundled-apps/invoicing/src/handlers/shopify-draft-order.ts:678
 A draft order deleted or completed meanwhile closes its wait -> bundled-apps/invoicing/src/handlers/shopify-draft-order.ts:486; bundled-apps/invoicing/src/handlers/shopify-draft-order.ts:561
-An issued document's date stays in its number's year; an invoice or credit note's date stays between its neighbouring numbers and on or before today -> bundled-apps/invoicing/src/mutations/documents-update.ts:330
+An issued quote, proforma or purchase order's date stays in its number's year -> bundled-apps/invoicing/src/mutations/documents-update.ts:309
 A date picked on a new quote, proforma or purchase order decides its number year; after today is refused; a shop-linked quote takes its draft order's day -> bundled-apps/invoicing/src/mutations/stated-issue-date.ts:13; bundled-apps/invoicing/src/ui/Editor.tsx:803
 The PDF tab frames the document where the browser has a PDF viewer -> bundled-apps/invoicing/src/ui/DocumentDetail.tsx:772
 credit note approval card states total, lines, date, original -> bundled-apps/invoicing/src/approval-cards.ts:334
@@ -349,5 +349,17 @@ A billing draft's expired issue card is offered again; a stale waiting card is r
 A run card with no row left to approve is withdrawn -> bundled-apps/invoicing/src/recurring/run-card.ts (stageRunCard)
 overdue-reminders routine template, Monday 08:00 UTC, gated documents_send_to_customer -> bundled-apps/invoicing/app.manifest.json (routines.overdue-reminders)
 Overdue Home row with days past due and amount due -> bundled-apps/invoicing/app.manifest.json (attention detail:document_overdue) ; bundled-apps/invoicing/src/handlers/overdue-scan.ts
+issued invoice or credit note: legal mentions locked (country, addresses, ship to, dates), legal original or not -> bundled-apps/invoicing/src/mutations/documents-update.ts:74
+refusal names the fields, Nothing was changed, the credit note route and what stays amendable -> bundled-apps/invoicing/src/mutations/documents-update.ts:355
+editor opens an issued invoice read-only except the email, notice says how to correct -> bundled-apps/invoicing/src/ui/Editor.tsx:770
+email stays editable on an issued invoice -> bundled-apps/invoicing/src/ui/Editor.tsx:1151
+Correct with a credit note in the editor note -> bundled-apps/invoicing/src/ui/Editor.tsx:1629
+Correct with a credit note on an issued invoice's page -> bundled-apps/invoicing/src/ui/DocumentDetail.tsx:473
+Edit reads Change email on an issued invoice or credit note -> bundled-apps/invoicing/src/ui/DocumentDetail.tsx:484
+credit note prefilled from the invoice, negated lines, same VAT rates, discounted line as one unit -> bundled-apps/invoicing/src/ui/index.tsx:209
+Reason field on a credit note -> bundled-apps/invoicing/src/ui/Editor.tsx:1826
+issuer VAT number note: EU issuer, invoice or credit note, not refused -> bundled-apps/invoicing/src/issuer-vat-note.ts:25
+issuer VAT note on the issue approval card -> bundled-apps/invoicing/src/approval-cards.ts:492
+issuer VAT note on a month-end run card -> bundled-apps/invoicing/src/summarizers.ts:1454
 A project with no billing plan: its page shows New quote and Open the project -> bundled-apps/invoicing/src/ui/BillingPlan.tsx:103 ; bundled-apps/invoicing/src/ui/BillingPlan.tsx:111
 A fixed-price project with nothing billed or planned gets a Home line opening the billing plan page -> apps/api/src/apps/projects/service/fixed-price-unbilled.ts:162

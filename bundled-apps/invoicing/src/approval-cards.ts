@@ -269,6 +269,8 @@ export function asHandlerSummary(card: ApprovalCard): {
 export interface IssueCardFacts {
   kind: string
   type: string
+  /** A calm note when the issuer profile has no VAT number (issuer-vat-note.ts), else null. */
+  issuerVatNote?: string | null
   /** True when the card issues a saved draft (the number is assigned on issue). */
   fromDraft: boolean
   customer: string | null
@@ -487,6 +489,7 @@ export function issueCard(f: IssueCardFacts): ApprovalCard {
   else if (f.type === "invoice" && f.dueTerms) lines.push(`Due date: ${f.dueTerms}`)
   const issuer = text(f.issuerName, 80)
   if (issuer) lines.push(`Issued by: ${issuer}`)
+  if (f.issuerVatNote) lines.push(f.issuerVatNote)
   // The lines fill whatever room the facts leave.
   const room = Math.max(1, CARD_MAX_LINES - lines.length)
   const itemLines = lineTexts(f.lines, f.currency, f.lines.length > room ? room - 1 : room)

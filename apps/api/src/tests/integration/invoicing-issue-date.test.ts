@@ -548,31 +548,15 @@ describe("issue date and number year (real Postgres, sandbox, bridge)", () => {
       return { first, second }
     }
 
-    it("a date in another year is refused and steers to a credit note", async () => {
+    it("an issued invoice keeps its date, legal original or not: a change is refused and steers to a credit note", async () => {
       const issuer = await issuerAt("Europe/Paris")
       const { second } = await twoInvoices(issuer)
-      const refused = await tool("documents_update", { id: second.id, issued_at: "2027-01-03" })
-      expect(JSON.stringify(refused)).toContain("issue_date_crosses_number_year")
-      expect(JSON.stringify(refused)).toContain("credit note")
+      for (const date of ["2027-01-03", "2026-06-12"]) {
+        const refused = await tool("documents_update", { id: second.id, issued_at: date })
+        expect(JSON.stringify(refused)).toContain("issued_document_immutable")
+        expect(JSON.stringify(refused)).toContain("credit note")
+      }
       expect(await storedDate(second.id)).toBe("2026-06-15")
-    }, 60_000)
-
-    it("inside the year, the date stays between the neighbouring numbers and on or before today", async () => {
-      const issuer = await issuerAt("Europe/Paris")
-      const { first, second } = await twoInvoices(issuer)
-      expect(
-        JSON.stringify(await tool("documents_update", { id: second.id, issued_at: "2026-06-09" })),
-      ).toContain("issue_date_breaks_number_order")
-      expect(
-        JSON.stringify(await tool("documents_update", { id: first.id, issued_at: "2026-06-16" })),
-      ).toContain("issue_date_breaks_number_order")
-      expect(
-        JSON.stringify(await tool("documents_update", { id: second.id, issued_at: "2026-06-21" })),
-      ).toContain("issue_date_in_future")
-      expect(await storedDate(second.id)).toBe("2026-06-15")
-
-      await tool("documents_update", { id: second.id, issued_at: "2026-06-12" })
-      expect(await storedDate(second.id)).toBe("2026-06-12")
     }, 60_000)
 
     it("the same date again is no change, in the form the row comes back in", async () => {
@@ -851,24 +835,17 @@ describe("issue date and number year (real Postgres, sandbox, bridge)", () => {
       setSystemTime(new Date("2026-06-15T10:00:00Z"))
       const first = await invoiceOf(issuer)
       const later = await invoiceOf(issuer)
-      // These rules sit behind the legal original's own lock, which an invoice with no stored file
-      // does not have.
+      // An invoice with no stored file yet is as issued as one with its legal original.
       for (const d of [first, later]) {
         await sql`UPDATE app_invoicing.documents SET legal_original_id = NULL WHERE id = ${d.id}`
       }
-      expect(
-        await refusal("documents_update", { id: later.id, issued_at: "2025-06-15" }),
-      ).toMatchObject({
-        status: 409,
-        code: "issue_date_crosses_number_year",
-        message: expect.stringContaining("credit note"),
-      })
-      expect(
-        await refusal("documents_update", { id: later.id, issued_at: "2026-06-01" }),
-      ).toMatchObject({
-        status: 409,
-        code: "issue_date_breaks_number_order",
-      })
+      for (const date of ["2025-06-15", "2026-06-01"]) {
+        expect(await refusal("documents_update", { id: later.id, issued_at: date })).toMatchObject({
+          status: 409,
+          code: "issued_document_immutable",
+          message: expect.stringContaining("credit note"),
+        })
+      }
     }, 60_000)
   })
 
@@ -1003,24 +980,24 @@ describe("issue date and number year (real Postgres, sandbox, bridge)", () => {
       expect(await storedDate(documentId(res))).toBe("2025-03-15")
     }, 60_000)
 
-    it("moving either date afterwards cannot put the credit note first", async () => {
+    it("neither date moves afterwards, so the credit note can never come first", async () => {
       const issuer = await issuerAt("Europe/Paris")
       setSystemTime(new Date("2026-06-10T10:00:00Z"))
       const invoice = await invoiceOf(issuer)
       setSystemTime(new Date("2026-06-20T10:00:00Z"))
       const note = documentId(await credit(issuer, invoice.id, "2026-06-15"))
-      // These rules sit behind the legal original's lock, which a document with no stored file does not have.
+      // Locked whether or not their legal originals exist yet.
       await sql`UPDATE app_invoicing.documents SET legal_original_id = NULL
         WHERE id IN (${invoice.id}, ${note})`
 
       expect(await tool("documents_update", { id: note, issued_at: "2026-06-09" })).toMatchObject({
-        code: "issue_date_before_original",
+        code: "issued_document_immutable",
       })
       expect(await storedDate(note)).toBe("2026-06-15")
       expect(
         await tool("documents_update", { id: invoice.id, issued_at: "2026-06-16" }),
       ).toMatchObject({
-        code: "issue_date_after_credit_note",
+        code: "issued_document_immutable",
       })
       expect(await storedDate(invoice.id)).toBe("2026-06-10")
     }, 60_000)

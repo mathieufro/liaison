@@ -9,6 +9,7 @@
 
 import { app } from "@liaison/host"
 import { type Component, createResource, Show } from "solid-js"
+import { lineSubtotal } from "../money"
 import { tr } from "./i18n"
 
 export { InvoicingBillingPlan } from "./BillingPlan"
@@ -168,12 +169,23 @@ export function isNewDocumentEntityId(entityId: string | undefined): boolean {
   return !entityId || entityId === "new" || entityId.startsWith(NEW_ENTITY_PREFIX)
 }
 
+const CREDIT_NOTE_PREFIX = `${NEW_ENTITY_PREFIX}credit_note:`
+
+/** The invoice a new credit note corrects, from `new:credit_note:<invoice id>` (an issued
+ *  invoice's "Correct with a credit note"), else null. */
+export function creditNoteSourceId(entityId: string | undefined): string | null {
+  const id = entityId?.startsWith(CREDIT_NOTE_PREFIX)
+    ? entityId.slice(CREDIT_NOTE_PREFIX.length)
+    : ""
+  return id ? id : null
+}
+
 /** Parses the doc type encoded IN the entityId path segment (`new:quote`),
  *  defaulting to `"quote"` for the bare `"new"` form or an unrecognized
- *  type. Only quote / proforma / purchase order can be started by hand:
- *  invoices come from orders or from converting a quote or proforma, credit
- *  notes come from refunds, so `new:invoice` / `new:credit_note` are no
- *  longer recognized and fall back to `quote` too.
+ *  type. An invoice, a quote, a proforma and a purchase order can be started
+ *  by hand. A credit note starts only from the invoice it corrects
+ *  (`new:credit_note:<invoice id>`): a bare `new:credit_note` falls back to
+ *  `quote` like any unrecognized type.
  *  The type is encoded in the entityId — NOT a `?type=` query param —
  *  because the kernel's tab router only ever forwards the `entityId` prop to
  *  a tab's component (MainPanel renders `<Dynamic entityId={tab.entityId} />`);
@@ -185,7 +197,47 @@ export function parseDocTypeFromEntityId(entityId: string | undefined): DocType 
   const raw = entityId?.startsWith(NEW_ENTITY_PREFIX)
     ? entityId.slice(NEW_ENTITY_PREFIX.length)
     : undefined
-  return raw === "quote" || raw === "proforma" || raw === "purchase_order" ? raw : "quote"
+  if (creditNoteSourceId(entityId)) return "credit_note"
+  return raw === "invoice" || raw === "quote" || raw === "proforma" || raw === "purchase_order"
+    ? raw
+    : "quote"
+}
+
+/** A credit note line reversing an invoice line: the same quantity, description and VAT rate at
+ *  the negated price. A line whose subtotal is not its quantity times its price (a discount)
+ *  reverses as one unit of its subtotal, so the credit never exceeds what was billed. */
+function creditLine(l: DetailDocumentLine): DraftLine {
+  const line = mapLine(l)
+  const subtotal = BigInt(String(l.subtotal_minor ?? "0"))
+  const plain =
+    lineSubtotal({ quantity: line.quantity, unit_price_minor: BigInt(line.unit_price_minor) }) ===
+    subtotal
+  return plain
+    ? { ...line, unit_price_minor: (-BigInt(line.unit_price_minor)).toString() }
+    : { ...line, quantity: "1", unit_price_minor: (-subtotal).toString() }
+}
+
+/** A new credit note draft that reverses `invoice` in full: its issuer, currency, customer and
+ *  lines, negated, referencing it. The person trims it to what is credited, states a reason and
+ *  issues it like any credit note. */
+export function creditNoteDraftFrom(
+  invoice: DocumentSummary,
+  lines: DetailDocumentLine[],
+): DraftDocument {
+  const base = mapDocumentToDraft(invoice, lines)
+  const fresh = defaultDraft("credit_note")
+  return {
+    ...base,
+    id: undefined,
+    type: "credit_note",
+    status: "draft",
+    issued_at: fresh.issued_at,
+    due_at: null,
+    notes: null,
+    original_document_id: invoice.id,
+    credit_note_reason: null,
+    lines: lines.length > 0 ? lines.map(creditLine) : fresh.lines,
+  }
 }
 
 // Editor tab surface (`/invoicing/editor/:documentId`). A NEW document (see
@@ -197,14 +249,15 @@ export function parseDocTypeFromEntityId(entityId: string | undefined): DocType 
 export const InvoicingEditor: Component<{ entityId?: string }> = (props) => {
   const isNew = () => isNewDocumentEntityId(props.entityId)
   const type = () => parseDocTypeFromEntityId(props.entityId)
+  const creditSource = () => creditNoteSourceId(props.entityId)
 
   const [loaded] = createResource(
-    () => (isNew() ? null : (props.entityId ?? null)),
+    () => creditSource() ?? (isNew() ? null : (props.entityId ?? null)),
     async (id) => loadEditorDocument(id as string),
   )
 
   return (
-    <Show when={!isNew()} fallback={<Editor initial={defaultDraft(type())} />}>
+    <Show when={!isNew() || creditSource()} fallback={<Editor initial={defaultDraft(type())} />}>
       <Show
         when={loaded()}
         fallback={
@@ -221,10 +274,17 @@ export const InvoicingEditor: Component<{ entityId?: string }> = (props) => {
         }
       >
         {(d) => (
-          <Editor
-            initial={mapDocumentToDraft(d().document, d().lines)}
-            documentId={props.entityId}
-          />
+          <Show
+            when={creditSource()}
+            fallback={
+              <Editor
+                initial={mapDocumentToDraft(d().document, d().lines)}
+                documentId={props.entityId}
+              />
+            }
+          >
+            <Editor initial={creditNoteDraftFrom(d().document, d().lines)} />
+          </Show>
         )}
       </Show>
     </Show>
