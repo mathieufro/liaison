@@ -788,6 +788,34 @@
     "undoFailed": "Impossible d'annuler le déplacement. Rien n'a été modifié.",
     "involvedCapped": "Affichage des {{n}} premières"
   },
+  "sharedFiles": {
+    "offlineUpload": "Vous êtes hors ligne. Réessayez une fois connecté.",
+    "offlineDownload": "Vous êtes hors ligne et ce fichier n'est pas enregistré sur cet appareil.",
+    "noViewer": "Aucune application de cet appareil ne peut ouvrir ce fichier.",
+    "open": "Ouvrir",
+    "save": "Enregistrer sur l'appareil",
+    "fileActions": "Actions pour {{name}}",
+    "deleteTitle": "Supprimer {{name}} ?",
+    "imageOf": "Image {{n}} sur {{total}}"
+  },
+  "share": {
+    "done": "Terminé",
+    "copyLink": "Copier le lien",
+    "linkCopied": "Lien copié",
+    "loadFailed": "Impossible de charger qui a accès.",
+    "loading": "Chargement des accès",
+    "offline": "Vous êtes hors ligne. Réessayez une fois connecté.",
+    "owner": "Propriétaire : {{name}}",
+    "unknownPerson": "Une personne qui n'est plus listée",
+    "unknownRole": "Un rôle qui n'est plus listé",
+    "memberCount_one": "{{count}} membre",
+    "memberCount_other": "{{count}} membres"
+  },
+  "editor": {
+    "formatting": "Mise en forme",
+    "editAsText": "Modifier en texte",
+    "keptAsText": "Cette page contient du texte que l'éditeur garde tel quel : modifiez-le ici."
+  },
   "mail": {
     "actionFailed": "Cela n'a pas fonctionné. Rien n'a été modifié.",
     "alarmBody": "Ce téléphone a trouvé du courrier qui devrait être chiffré mais ne l'est pas, ou des clés de boîte qu'il ne peut pas vérifier. Votre courrier a peut-être été exposé. Vérifiez votre boîte sur le web ou l'application de bureau.",

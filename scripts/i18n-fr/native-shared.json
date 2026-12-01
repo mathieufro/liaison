@@ -1,0 +1,26 @@
+{
+  "key": {
+    "native.sharedFiles.offlineUpload": "Vous êtes hors ligne. Réessayez une fois connecté.",
+    "native.sharedFiles.offlineDownload": "Vous êtes hors ligne et ce fichier n'est pas enregistré sur cet appareil.",
+    "native.sharedFiles.noViewer": "Aucune application de cet appareil ne peut ouvrir ce fichier.",
+    "native.sharedFiles.open": "Ouvrir",
+    "native.sharedFiles.save": "Enregistrer sur l'appareil",
+    "native.sharedFiles.fileActions": "Actions pour {{name}}",
+    "native.sharedFiles.deleteTitle": "Supprimer {{name}} ?",
+    "native.sharedFiles.imageOf": "Image {{n}} sur {{total}}",
+    "native.share.done": "Terminé",
+    "native.share.copyLink": "Copier le lien",
+    "native.share.linkCopied": "Lien copié",
+    "native.share.loadFailed": "Impossible de charger qui a accès.",
+    "native.share.offline": "Vous êtes hors ligne. Réessayez une fois connecté.",
+    "native.share.owner": "Propriétaire : {{name}}",
+    "native.share.unknownPerson": "Une personne qui n'est plus listée",
+    "native.share.unknownRole": "Un rôle qui n'est plus listé",
+    "native.share.memberCount_one": "{{count}} membre",
+    "native.share.memberCount_other": "{{count}} membres",
+    "native.editor.formatting": "Mise en forme",
+    "native.editor.editAsText": "Modifier en texte",
+    "native.editor.keptAsText": "Cette page contient du texte que l'éditeur garde tel quel : modifiez-le ici.",
+    "native.share.loading": "Chargement des accès"
+  }
+}

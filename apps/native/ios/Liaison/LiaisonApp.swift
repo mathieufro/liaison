@@ -24,21 +24,33 @@ struct LiaisonApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView(model: model, lock: lock)
-                .preferredColorScheme(AppEnvironment.forcedColorScheme)
-                .perfProbe(model)
-                .onAppear {
-                    lockWindow.start()
-                    model.start()
-                    delegate.hub.attach(model)
-                    network.start { [model] online in model.setOnline(online) }
-                    AppEnvironment.applyLaunchState(model)
-                }
-                .onOpenURL { url in model.open(link: url.absoluteString) }
-                .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
-                    if let url = activity.webpageURL { model.open(link: url.absoluteString) }
-                }
+            #if DEBUG
+            if let page = SharedGalleryPage.fromLaunch {
+                SharedGallery(page: page).preferredColorScheme(AppEnvironment.forcedColorScheme)
+            } else {
+                root
+            }
+            #else
+            root
+            #endif
         }
+    }
+
+    private var root: some View {
+        RootView(model: model, lock: lock)
+            .preferredColorScheme(AppEnvironment.forcedColorScheme)
+            .perfProbe(model)
+            .onAppear {
+                lockWindow.start()
+                model.start()
+                delegate.hub.attach(model)
+                network.start { [model] online in model.setOnline(online) }
+                AppEnvironment.applyLaunchState(model)
+            }
+            .onOpenURL { url in model.open(link: url.absoluteString) }
+            .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
+                if let url = activity.webpageURL { model.open(link: url.absoluteString) }
+            }
     }
 }
 

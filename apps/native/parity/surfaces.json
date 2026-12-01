@@ -12786,12 +12786,30 @@
       "source": "apps/web/src/modules/files/AttachmentStrip.tsx:1",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AttachmentStrip",
+        "testId": "files.strip"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AttachmentStrip",
+        "testId": "files.strip"
       },
-      "note": "upload, download, lightbox, strip"
+      "note": "upload, download, lightbox, strip",
+      "charter": {
+        "mustShow": [
+          "Attachment cards with name, type icon and size, inline image thumbs",
+          "Upload progress, failure reason, Retry and Remove on staged files",
+          "Open in the system viewer, image lightbox, share, save and print",
+          "Send waits for uploads with a Queued state"
+        ],
+        "mustNever": [
+          "A message sent without its attachments or with a removed one",
+          "The bearer token sent to a storage URL",
+          "A failed load shown as No files yet"
+        ],
+        "findings": []
+      }
     },
     {
       "id": "ui:bug-report-dialog",
@@ -13439,10 +13457,29 @@
       "source": "apps/web/src/modules/sharing/ShareDialog.tsx:1",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ShareSheetView",
+        "testId": "share.sheet"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ShareSheet",
+        "testId": "share.sheet"
+      },
+      "charter": {
+        "mustShow": [
+          "People with access with Viewer or Editor and Remove",
+          "Roles with access",
+          "General access with the resource's own options and hints",
+          "Copy link",
+          "The owner-only line for people who cannot change sharing"
+        ],
+        "mustNever": [
+          "A partial sharing save (each save sends the whole sharing)",
+          "Sharing controls offered to someone the resource does not allow",
+          "A raw user or role id as text"
+        ],
+        "findings": []
       }
     },
     {

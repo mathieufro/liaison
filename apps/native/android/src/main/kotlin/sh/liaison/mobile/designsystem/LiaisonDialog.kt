@@ -100,3 +100,20 @@ fun LiaisonDropdownMenu(
     if (LocalAppLocked.current) return
     androidx.compose.material3.DropdownMenu(expanded = expanded, onDismissRequest = onDismissRequest, content = content)
 }
+
+/**
+ * A full-screen window over the app (the image lightbox), hidden under the app lock like
+ * [LiaisonAlertDialog]. Edge to edge; the content draws its own close control.
+ */
+@Composable
+fun LiaisonFullScreenDialog(
+    onDismissRequest: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    if (LocalAppLocked.current) return
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onDismissRequest,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+        content = content,
+    )
+}

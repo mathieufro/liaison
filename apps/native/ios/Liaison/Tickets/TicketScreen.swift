@@ -398,7 +398,7 @@ enum SystemSheets {
         controller.present(animated: true)
     }
 
-    private static func topController() -> UIViewController? {
+    static func topController() -> UIViewController? {
         let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first { $0.activationState == .foregroundActive }
         var top = scene?.keyWindow?.rootViewController
         while let presented = top?.presentedViewController { top = presented }

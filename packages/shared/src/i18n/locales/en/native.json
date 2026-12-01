@@ -788,6 +788,34 @@
     "undoFailed": "Could not undo the move. Nothing was changed.",
     "involvedCapped": "Showing the first {{n}}"
   },
+  "sharedFiles": {
+    "offlineUpload": "You are offline. Try again when you are connected.",
+    "offlineDownload": "You are offline, and this file is not saved on this device.",
+    "noViewer": "No app on this device can open this file.",
+    "open": "Open",
+    "save": "Save to device",
+    "fileActions": "Actions for {{name}}",
+    "deleteTitle": "Delete {{name}}?",
+    "imageOf": "Image {{n}} of {{total}}"
+  },
+  "share": {
+    "done": "Done",
+    "copyLink": "Copy link",
+    "linkCopied": "Link copied",
+    "loadFailed": "Could not load who has access.",
+    "loading": "Loading who has access",
+    "offline": "You are offline. Try again when you are connected.",
+    "owner": "Owner: {{name}}",
+    "unknownPerson": "A person who is no longer listed",
+    "unknownRole": "A role that is no longer listed",
+    "memberCount_one": "{{count}} member",
+    "memberCount_other": "{{count}} members"
+  },
+  "editor": {
+    "formatting": "Formatting",
+    "editAsText": "Edit as text",
+    "keptAsText": "This page holds text the editor keeps as written: edit it here."
+  },
   "mail": {
     "actionFailed": "That did not work. Nothing was changed.",
     "alarmBody": "This phone found mail that should be encrypted but is not, or mailbox keys it cannot verify. Your mail may have been exposed. Check your mailbox on the web or desktop app.",
