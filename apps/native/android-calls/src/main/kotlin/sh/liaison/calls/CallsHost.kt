@@ -22,6 +22,13 @@ interface CallsHost {
 
     /** The API answered 401: refresh the session (the next request retries with it). */
     fun onSessionRefused() {}
+
+    /**
+     * The app's own call screen for the live call (its conversation's call screen), or
+     * null to keep [CallActivity]. Opened by the ongoing-call notification, and by the
+     * lock-screen call screen once the call is live on an unlocked phone ([handOffToApp]).
+     */
+    fun appCallIntent(context: android.content.Context): android.content.Intent? = null
 }
 
 /**
@@ -52,4 +59,18 @@ data class CallStrings(
     val ended: String,
     val failed: String,
     val noConnection: String,
+    /** The transcription line of the lock-screen call screen (empty: not shown). */
+    val transcribing: String = "",
+    val transcriptionOff: String = "",
+    val transcribingOtherDevice: String = "",
 )
+
+/** The lock-screen call screen's transcription line, the same states as the app's badge. */
+fun transcriptionLine(snap: CallSnapshot, t: CallStrings): String {
+    if (snap.phase != "connecting" && snap.phase != "connected") return ""
+    return when {
+        snap.recorder == "other_device" -> t.transcribingOtherDevice
+        !snap.transcription || snap.recorder == "transcription_off" || snap.recorder == "stopped" -> t.transcriptionOff
+        else -> t.transcribing
+    }
+}

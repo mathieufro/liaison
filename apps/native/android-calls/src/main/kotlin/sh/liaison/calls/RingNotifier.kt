@@ -102,7 +102,8 @@ class RingNotifier(private val context: Context, private val host: CallsHost) {
         val hangUp = PendingIntent.getBroadcast(
             context, 4, CallActionReceiver.intent(context, CallActionReceiver.ACTION_HANG_UP, null), FLAGS,
         )
-        val screen = PendingIntent.getActivity(context, 5, CallActivity.intent(context, CallActivity.ACTION_SHOW, null), FLAGS)
+        val target = host.appCallIntent(context) ?: CallActivity.intent(context, CallActivity.ACTION_SHOW, null)
+        val screen = PendingIntent.getActivity(context, 5, target, FLAGS)
         return NotificationCompat.Builder(context, CHANNEL_ONGOING)
             .setSmallIcon(host.notificationIcon)
             .setContentTitle(title)

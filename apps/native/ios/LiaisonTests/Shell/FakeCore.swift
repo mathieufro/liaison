@@ -5,7 +5,7 @@ import Foundation
 
 /// A scripted core for AppModel tests: every call answers what the test set.
 @MainActor
-final class FakeServerClient: ServerClient {
+class FakeServerClient: ServerClient {
     let address: ServerAddress
     var hasSession = false
     var onSessionEnded: (() -> Void)?
@@ -133,9 +133,12 @@ final class FakeServerStore: ServerStore {
 
     func client(for address: ServerAddress) -> ServerClient { fake(address) }
 
+    /// Makes the clients (a test with agent turns passes `FakeAgentServerClient.init`).
+    var makeClient: (ServerAddress) -> FakeServerClient = { FakeServerClient(address: $0) }
+
     func fake(_ address: ServerAddress) -> FakeServerClient {
         if let c = clients[address.origin] { return c }
-        let c = FakeServerClient(address: address)
+        let c = makeClient(address)
         c.checkResult = failures[address.host]
         clients[address.origin] = c
         return c
@@ -188,5 +191,30 @@ final class FakeAuthenticator: DeviceAuthenticator {
     func authenticate(reason: String) async -> Bool {
         asked += 1
         return answer
+    }
+}
+
+/// A server client with agent turns and approvals: a `FakeAgentClient` made per session (the
+/// test holds it weakly, so it can see the session's end release it).
+@MainActor
+final class FakeAgentServerClient: FakeServerClient, AgentClientProvider {
+    private var made: FakeAgentClient?
+    var configure: (FakeAgentClient) -> Void = { _ in }
+    var window: Int64 = 400
+    private(set) var released = 0
+
+    var agent: AgentClient { fakeAgent }
+
+    var fakeAgent: FakeAgentClient {
+        if let made { return made }
+        let fresh = FakeAgentClient(windowMs: window)
+        configure(fresh)
+        made = fresh
+        return fresh
+    }
+
+    func releaseAgent() {
+        released += 1
+        made = nil
     }
 }

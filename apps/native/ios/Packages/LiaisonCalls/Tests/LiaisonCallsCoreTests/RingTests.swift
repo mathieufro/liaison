@@ -116,3 +116,11 @@ final class RingMachineTests: XCTestCase {
         XCTAssertEqual(r, .init(state: "answered", expiresAt: "2026-11-29T20:15:45.000Z", callStatus: "active"))
     }
 }
+
+final class DuplicateRingTests: XCTestCase {
+    /// CALI-3: a VoIP push for a call already held is still reported to CallKit.
+    func testADuplicateVoIPPushIsReportedAndAHostRingIsNot() {
+        XCTAssertTrue(DuplicateRing.mustReport(source: "pushkit"))
+        XCTAssertFalse(DuplicateRing.mustReport(source: "host"))
+    }
+}

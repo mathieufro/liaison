@@ -1,0 +1,17 @@
+{
+  "key": {
+    "native.calls.ringChannel": "Appels entrants",
+    "native.calls.ringChannelDescription": "Sonne quand quelqu'un vous appelle dans Liaison.",
+    "native.calls.ongoingChannel": "Appel en cours",
+    "native.calls.ongoingCall": "Appel en cours",
+    "native.calls.answeredElsewhere": "Répondu sur un autre appareil",
+    "native.calls.noConnection": "Pas de connexion. Vérifiez votre réseau et réessayez.",
+    "native.calls.speakerOn": "Activer le haut-parleur",
+    "native.calls.speakerOff": "Désactiver le haut-parleur",
+    "native.calls.micOff": "Le micro est désactivé pour Liaison : les autres ne vous entendent pas. Autorisez-le dans les réglages du système.",
+    "native.calls.transcriptionOffFailed": "La transcription n'a pas pu être désactivée. Réessayez.",
+    "native.calls.muted": "Micro coupé",
+    "native.calls.speaking": "Parle",
+    "native.calls.followupsOnWeb": "Choisissez le projet ou la boîte mail dans Liaison sur le web : la suite s'ouvre là."
+  }
+}

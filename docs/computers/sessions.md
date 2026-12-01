@@ -87,6 +87,17 @@ A browser test (a Playwright run) runs outside the sandbox. Its card warns that 
 
 You can also steer through your agent. In a chat it can list, read, message, stop, answer and change settings for your sessions with `computer_session_list`, `computer_session_read`, `computer_session_send`, `computer_session_stop`, `computer_session_answer` and `computer_session_settings`. Sending a message or an answer, or switching a session to run on its own, only works from a message you typed yourself. It is refused for routines, other agents and MCP clients, and waits for your approval if the turn read outside text. Raising a level cannot be done by an agent: it answers that a confirmation is required. A read of a session that has opened no pull request says so, with the session's status.
 
+## On your phone
+
+The Liaison phone app opens the same **Sessions** list and the same session page.
+
+- **Start a session.** Tap **New session** (the + button). In **New session on** the computer's name, fill in **What should it do?**, then pick the **Computer** (when you have several, each marked online or offline), a **Model** that computer offers and a **Folder** it shares, or **No folder (Liaison Node)**. Tap **Start**. The session runs on the computer you picked, never another one. The phone uses the agent's saved level and your personal agent; the level, **Run on its own** and **When finished** keep their defaults (change them from the desktop or web app). If the answer to **Start** does not arrive, the app checks your sessions before it lets you start again, and opens the session if it was made.
+- **Follow-ups.** Type in the box at the bottom and tap **Send**, as on the desktop. A message whose answer did not arrive can be sent again: the server keeps it once, so it never runs twice.
+- **Permissions, questions and plans.** The cards are the same. A permission card shows **What it will run**: the whole command or request, every line, with **Show all** for a long one. Under the buttons, the card says what **Allow for this session** covers: this exact command again, any file in that folder for that tool, any page of that site, or web searches.
+- **Stop** asks you to confirm, and **Mark done** is in the session's menu.
+
+Before **Start**, **Allow once**, **Allow for this session** and **Approve** (a plan), the phone asks for your fingerprint, face or screen lock, whether or not the app lock is on. Cancelling sends nothing. A phone with no screen lock cannot start sessions or approve their requests; **Deny** and **Keep planning** never ask.
+
 ## When a computer goes offline
 
 Running sessions become **Paused** and show that the computer went offline. Your messages wait. When the computer is back, the session resumes and says so (**Resumed after the computer was offline**). A session whose process ended is resumed in a new run with the same conversation (**Resumed after the process ended**). The computer, not the server, keeps your files, so nothing is lost.

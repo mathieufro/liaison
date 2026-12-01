@@ -105,7 +105,18 @@ object P3Samples {
         TranscriptItem.User(1, "Fix the failing checkout test"),
         TranscriptItem.Text(2, "The test fails because the tax rate is read before the cart loads.", thinking = false),
         TranscriptItem.Tool(3, "c1", "Read", "src/cart/tax.ts", "42 lines"),
-        TranscriptItem.Request(4, "r1", RequestKind.PERMISSION, "Bash", "bun test src/cart", "", emptyList(), "", pending = true),
+        TranscriptItem.Request(4, "r1", RequestKind.PERMISSION, "Bash", "bun test src/cart", "", emptyList(), "", pending = true, input = "bun test src/cart && \\\n  bun run lint", sessionScope = sh.liaison.mobile.sessions.AllowScope.Command),
+    )
+    val NODES = listOf(
+        sh.liaison.mobile.sessions.ComputerNode("n1", "Laptop", online = false, enabled = true, models = listOf("sonnet" to "Sonnet"), folders = listOf("notes")),
+        sh.liaison.mobile.sessions.ComputerNode("n2", "Studio Mac", online = true, enabled = true, models = listOf("opus" to "Opus", "sonnet" to "Sonnet"), folders = listOf("shop", "billing")),
+    )
+    val QUESTIONS = listOf(
+        TranscriptItem.Request(
+            5, "q1", RequestKind.QUESTION, "", "", "",
+            listOf(QuestionPrompt("Which suites should run?", "Suites", listOf("unit", "e2e"), multiSelect = true), QuestionPrompt("Anything to skip?", null, emptyList())),
+            "", pending = true,
+        ),
     )
     val DEVICE = DeviceDetails("2.0.0", "0.1.0", "16", "Google Pixel 9", "liaison.example.com")
 
@@ -186,7 +197,31 @@ class P3ScreenshotTest(private val variant: KitVariant) {
 
     @Test
     fun sessions() = shot("sessions", SessionTags.LIST) {
-        SessionsScreen(P3Samples.SESSION_ROWS, offline = false, onOpen = {}, onRefresh = {}, onLoadMore = {}, onOpenOlder = {}, onBack = {})
+        SessionsScreen(P3Samples.SESSION_ROWS, offline = false, onOpen = {}, onRefresh = {}, onLoadMore = {}, onOpenOlder = {}, onBack = {}, nodes = P3Samples.NODES, onNew = {})
+    }
+
+    @Test
+    fun sessionSteer() = shot("sessionSteer", SessionTags.COMPOSER) {
+        SessionScreen(
+            SessionState(
+                session = P3Samples.SESSION,
+                loading = false,
+                items = P3Samples.TRANSCRIPT.take(3) + P3Samples.QUESTIONS,
+                draft = "Run the export tests too",
+                sendError = sh.liaison.mobile.sessions.SendError.Lost,
+            ),
+            offline = false,
+            actions = P3Samples.NO_SESSION,
+        )
+    }
+
+    @Test
+    fun newSession() = shot("newSession", sh.liaison.mobile.sessions.NewSessionTags.SCREEN) {
+        sh.liaison.mobile.sessions.NewSessionScreen(
+            sh.liaison.mobile.sessions.NewSessionState(nodes = P3Samples.NODES, nodeId = "n2", model = "opus", folder = "shop", prompt = "Add a CSV export to the invoice list"),
+            offline = false,
+            actions = sh.liaison.mobile.sessions.NewSessionActions({}, {}, {}, {}, {}, {}, {}),
+        )
     }
 
     @Test

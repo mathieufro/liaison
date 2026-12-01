@@ -1,0 +1,22 @@
+{
+  "key": {
+    "kernel.nodeSessions.request.input": "Ce qui va s'exécuter",
+    "kernel.nodeSessions.request.showAll": "Tout afficher",
+    "kernel.nodeSessions.request.showLess": "Afficher moins",
+    "kernel.nodeSessions.request.sessionScope.command": "Autoriser pour cette session permet à cette commande exacte de s'exécuter de nouveau dans cette session sans demander.",
+    "kernel.nodeSessions.request.sessionScope.folder": "Autoriser pour cette session permet à {{tool}} d'utiliser n'importe quel fichier de {{dir}} jusqu'à la fin de cette session sans demander.",
+    "kernel.nodeSessions.request.sessionScope.host": "Autoriser pour cette session lui permet de récupérer n'importe quelle page de {{host}} jusqu'à la fin de cette session sans demander.",
+    "kernel.nodeSessions.request.sessionScope.search": "Autoriser pour cette session lui permet de chercher sur le web jusqu'à la fin de cette session sans demander.",
+    "kernel.nodeSessions.request.sessionScope.same": "Autoriser pour cette session permet à cette demande exacte de s'exécuter de nouveau dans cette session sans demander.",
+    "native.sessions.auth.start": "Confirmez que c'est bien vous pour lancer cette session",
+    "native.sessions.auth.allow": "Confirmez que c'est bien vous pour autoriser ceci",
+    "native.sessions.auth.plan": "Confirmez que c'est bien vous pour approuver ce plan",
+    "native.sessions.auth.noScreenLock": "Définissez un verrouillage d'écran sur ce téléphone pour y lancer des sessions et approuver leurs demandes.",
+    "native.sessions.startCheck.checking": "La réponse n'est pas arrivée. Vérification du lancement de la session…",
+    "native.sessions.startCheck.notStarted": "Elle n'a pas été lancée. Vous pouvez la lancer de nouveau.",
+    "native.sessions.startCheck.failed": "Impossible de vérifier si elle a été lancée. Vérifiez votre connexion, puis vérifiez de nouveau.",
+    "native.sessions.startCheck.again": "Vérifier de nouveau",
+    "native.sessions.sendMaybe": "La réponse n'est pas arrivée. Renvoyez : le message ne sera pas envoyé deux fois.",
+    "native.sessions.nodeNotFound": "Cet ordinateur ne peut plus lancer de sessions. Choisissez-en un autre."
+  }
+}

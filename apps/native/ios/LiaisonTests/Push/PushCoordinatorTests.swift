@@ -187,6 +187,21 @@ final class PushRegistrationTests: XCTestCase {
         XCTAssertTrue(registered)
     }
 
+    /// CALI-4: a first session accepts notifications after signing in: the VoIP token
+    /// (paired with the alert row) registers as soon as the alert token did, not at the
+    /// next launch.
+    func testTheVoIPTokenRegistersRightAfterTheAlertToken() async {
+        var voip = 0
+        model.registerVoIP = { voip += 1 }
+        store.signedIn("acme.example.com")
+        model.start()
+        try? await Task.sleep(for: .milliseconds(80))
+        let before = voip
+        await push.acceptOffer()
+        await push.didReceiveToken(hex: "abcd")
+        XCTAssertEqual(voip, before + 1, "registered with the alert token's row")
+    }
+
     func testSignOutDropsTheCredentialAndTheOtherServerRegistersAlone() async {
         let a = store.signedIn("acme.example.com")
         let b = store.signedIn("other.example.org")

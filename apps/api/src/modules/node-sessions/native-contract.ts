@@ -6,7 +6,13 @@
 // store.ts (publicRow, toStoredEvent) and the handlers. Status-like columns
 // are open strings on the wire: a value a newer server adds must not break an
 // installed app.
-import { nodeSessionCommandSchema } from "@liaison/shared"
+import {
+  AUTONOMY_LEVELS,
+  EFFORT_LEVELS,
+  FINISH_WITH,
+  NODE_LEVELS,
+  nodeSessionCommandSchema,
+} from "@liaison/shared"
 import { z } from "zod"
 import { registerNativeRoute } from "~/lib/native-contract"
 
@@ -119,14 +125,28 @@ registerNativeRoute({
   errors: { 404: ["not_found"] },
 })
 
+/**
+ * A command as the app sends it: the protocol's command plus the app's own id
+ * for it (`clientCommandId`, a uuid kept for a resend after a lost answer; the
+ * server answers a second use 409 `duplicate` naming the first command). The
+ * node only ever sees the protocol's command.
+ */
+const [firstCommand, ...otherCommands] = nodeSessionCommandSchema.options.map((o) =>
+  o.extend({ clientCommandId: z.string().uuid().optional() }),
+)
+export const nodeSessionCommandRequestSchema = z.discriminatedUnion("type", [
+  firstCommand,
+  ...otherCommands,
+])
+
 registerNativeRoute({
   method: "POST",
   path: "/api/me/node-sessions/:id/commands",
   operationId: "sendNodeSessionCommand",
   summary:
-    'Steer a session: `{type: "stop", payload: {}}` stops it; a message, a decision or an answer goes the same way. 409 when the session cannot take it now.',
+    'Steer a session: `{type: "stop", payload: {}}` stops it; a message, a decision or an answer goes the same way. 409 when the session cannot take it now, or `duplicate` (with the first `commandId` and `seq`) when its `clientCommandId` was already sent: the command is stored once.',
   auth: "bearer",
-  requestBody: nodeSessionCommandSchema,
+  requestBody: nodeSessionCommandRequestSchema,
   status: 201,
   response: z.object({
     commandId: z.string(),
@@ -136,6 +156,63 @@ registerNativeRoute({
   }),
   errors: {
     404: ["not_found"],
-    409: ["follow_read_only", "driven_elsewhere_confirm", "node_outdated"],
+    // A raise to confirm first; a token without kernel:threads:write (PERMISSION_DENIED), a
+    // restricted device session (FORBIDDEN), a node credential (node_credential_refused).
+    403: ["confirmation_required", "PERMISSION_DENIED", "FORBIDDEN", "node_credential_refused"],
+    409: ["follow_read_only", "driven_elsewhere_confirm", "node_outdated", "duplicate"],
+  },
+})
+
+/** Start a session from the app (S4): the start dialog's fields. */
+export const nodeSessionStartSchema = z
+  .object({
+    prompt: z.string().min(1).max(200_000),
+    folderName: z.string().min(1).max(200).optional(),
+    model: z.string().min(1).max(200),
+    agentId: z.string().uuid().optional(),
+    // The owner's own computer to run it on (the phone's picker); absent: the
+    // server picks (a folder's holders, online first, then the most recently seen).
+    nodeId: z.string().uuid().optional(),
+    level: z.enum(NODE_LEVELS).optional(),
+    // S23: the reasoning effort; absent or null: the model's default.
+    effort: z.enum(EFFORT_LEVELS).nullable().optional(),
+    // S30: guided (absent) or autonomous.
+    autonomy: z.enum(AUTONOMY_LEVELS).optional(),
+    // S57: how it finishes; absent or null: a pull request when the folder is a
+    // repository (the node decides), nothing otherwise.
+    finishWith: z.enum(FINISH_WITH).nullable().optional(),
+    confirmationId: z.string().uuid().optional(),
+    // Every confirmation the app made for this start (m6); the bound one wins.
+    confirmationIds: z.array(z.string().uuid()).max(10).optional(),
+  })
+  .strict()
+
+registerNativeRoute({
+  method: "POST",
+  path: "/api/me/node-sessions",
+  operationId: "createNodeSession",
+  summary:
+    "Start a session on one of the caller's computers: a prompt, a model the computer offers, optionally a shared folder by name and the computer (`nodeId`, one of the caller's own; else the server picks). 201 with the new row; a refusal names why (no computer can run it, the named computer is not one of the caller's, the folder or the model is not offered there, a level to confirm first).",
+  auth: "bearer",
+  // The phone starts with a prompt, a model and optionally a folder and an agent; the
+  // level, effort, autonomy and finish options stay with the defaults (the web's start
+  // dialog sets them). Any body valid here is valid for the route's own validation.
+  requestBody: nodeSessionStartSchema.pick({
+    prompt: true,
+    folderName: true,
+    model: true,
+    agentId: true,
+    nodeId: true,
+  }),
+  status: 201,
+  response: nodeSessionRowSchema,
+  errors: {
+    // The phone never sends a level, so `confirmation_required` (a raise to confirm
+    // first) is not expected from it; `agent_not_yours` only for an agentId sent; a token
+    // without kernel:threads:write is PERMISSION_DENIED, a restricted device session FORBIDDEN.
+    403: ["agent_not_yours", "confirmation_required", "PERMISSION_DENIED", "FORBIDDEN"],
+    404: ["node_not_found"],
+    409: ["no_node"],
+    422: ["folder_unresolved", "model_unavailable"],
   },
 })

@@ -9,6 +9,23 @@ final class RoomTilesTests: XCTestCase {
                         cameraEnabled: false, quality: .good)
     }
 
+    /// CALI-2: a tile keys its video by the track it can draw; LiveKit's late subscription
+    /// or a replaced track changes the snapshot, so the tile redraws instead of staying blank.
+    func testAVideoTrackIsDrawableOnlyOnceSubscribedAndUnmuted() {
+        XCTAssertNil(RoomTiles.drawableTrack(sid: "TR_1", hasTrack: false, muted: false), "published, not subscribed yet")
+        XCTAssertNil(RoomTiles.drawableTrack(sid: "TR_1", hasTrack: true, muted: true))
+        XCTAssertNil(RoomTiles.drawableTrack(sid: nil, hasTrack: true, muted: false))
+        XCTAssertEqual(RoomTiles.drawableTrack(sid: "TR_1", hasTrack: true, muted: false), "TR_1")
+        var subscribed = p("u1:d")
+        subscribed.cameraEnabled = true
+        var pending = subscribed
+        subscribed.cameraTrack = "TR_1"
+        XCTAssertNotEqual(pending, subscribed, "the subscription is a change of the snapshot")
+        pending.cameraTrack = "TR_1"
+        subscribed.cameraTrack = "TR_2"
+        XCTAssertNotEqual(pending, subscribed, "a replaced track too")
+    }
+
     func testAGuestIsTheServersGuestIdentityOnly() {
         XCTAssertTrue(p("guest:link-1").isGuest)
         XCTAssertEqual(p("guest:link-1").userId, "")
@@ -135,5 +152,23 @@ final class RoomMetadataTests: XCTestCase {
         XCTAssertEqual(RoomMetadata.stopReason(#"{"v":1,"transcription":false,"transcriptionOffAt":"x"}"#), .transcriptionOff)
         XCTAssertNil(RoomMetadata.stopReason(#"{"v":1,"transcription":true,"transcriptionOffAt":null}"#))
         XCTAssertNil(RoomMetadata.stopReason("garbage"))
+    }
+
+    func testASharerIsMarkedAndNobodyIsByDefault() {
+        XCTAssertFalse(CallParticipant(identity: "u1:d", name: "N", isLocal: false, speaking: false, micEnabled: true,
+                                       cameraEnabled: false, quality: .good).sharing)
+        let sharer = CallParticipant(identity: "u2:d", name: "N", isLocal: false, speaking: false, micEnabled: true,
+                                     cameraEnabled: false, quality: .good, sharing: true)
+        XCTAssertTrue(sharer.sharing)
+    }
+
+    func testTheHostCanBuildASnapshot() {
+        let s = CallSnapshot(callId: "c", threadId: "t", server: "https://s", title: "T", incoming: false, phase: .connected,
+                             micEnabled: true, cameraEnabled: false, speaker: false, transcription: true, recorder: "recording",
+                             participants: [CallParticipant(identity: "me:d", name: "N", isLocal: true, speaking: false,
+                                                             micEnabled: true, cameraEnabled: false, quality: .good)])
+        XCTAssertTrue(s.isLive)
+        XCTAssertEqual(s.participants.count, 1)
+        XCTAssertNil(s.connectedAt)
     }
 }

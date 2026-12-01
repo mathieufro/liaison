@@ -197,9 +197,15 @@ public final class CallsEngine: NSObject, ObservableObject {
                 completion()
             }
         case let .ring(ring):
-            if table.values.contains(where: { $0.callId == ring.callId }) {
+            if let held = table.values.first(where: { $0.callId == ring.callId }) {
                 CallsLog.log("ring_duplicate", ["callId": ring.callId, "source": source])
-                completion()
+                guard DuplicateRing.mustReport(source: source), !bypassCallKit else { completion(); return }
+                // Apple: every VoIP push reports a call, a duplicate too (iOS ends an app
+                // that does not, then stops its VoIP pushes). The held call's uuid: CallKit
+                // refuses it as already known, which reports the push and changes nothing.
+                provider.reportNewIncomingCall(with: held.uuid, update: Self.update(caller: ring.callerName)) { _ in
+                    completion()
+                }
                 return
             }
             let snapshot = CallSnapshot(callId: ring.callId, threadId: ring.threadId, server: ring.server,
@@ -364,6 +370,17 @@ public final class CallsEngine: NSObject, ObservableObject {
         requestAction(CXEndCallAction(call: call.uuid))
     }
 
+    /// Leave a call and wait, at most `timeout`, until it is gone: its last chunk and
+    /// `/leave` sent and its room disconnected (before a sign-out revokes the session the
+    /// leave needs, or before another call starts).
+    public func end(callId: String, waitingUpTo timeout: Duration) async {
+        end(callId: callId)
+        let deadline = ContinuousClock.now.advanced(by: timeout)
+        while table.values.contains(where: { $0.callId == callId }), ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+    }
+
     public func setMuted(callId: String, _ muted: Bool) {
         guard let call = table.values.first(where: { $0.callId == callId }) else { return }
         if bypassCallKit { applyMute(call, muted); return }
@@ -416,15 +433,19 @@ public final class CallsEngine: NSObject, ObservableObject {
     /// when the room has no such camera track or it is muted. The app asks again when
     /// that participant's `cameraEnabled` flips, and releases each view with
     /// `releaseVideoView(_:)` when its tile goes.
-    public func createVideoView(callId: String, identity: String) -> UIView? {
+    ///
+    /// `screen`: the participant's shared screen instead of the camera (fitted, not
+    /// cropped), for the call stage's screen-share tile.
+    public func createVideoView(callId: String, identity: String, screen: Bool = false) -> UIView? {
         guard let room = room(callId: callId) else { return nil }
         let participant: Participant? = room.localParticipant.identity?.stringValue == identity
             ? room.localParticipant
             : room.remoteParticipants.values.first(where: { $0.identity?.stringValue == identity })
-        guard let publication = participant?.firstCameraPublication, !publication.isMuted,
+        let found = screen ? participant?.firstScreenSharePublication : participant?.firstCameraPublication
+        guard let publication = found, !publication.isMuted,
               let track = publication.track as? VideoTrack else { return nil }
         let view = VideoView()
-        view.layoutMode = .fill
+        view.layoutMode = screen ? .fit : .fill
         view.track = track
         return view
     }
@@ -713,10 +734,15 @@ public final class CallsEngine: NSObject, ObservableObject {
     /// The room's people, this device first, then join order.
     private func refreshParticipants(_ room: Room) {
         guard let call = table.values.first(where: { $0.room === room }) else { return }
+        func drawable(_ pub: TrackPublication?) -> String? {
+            RoomTiles.drawableTrack(sid: pub?.sid.stringValue, hasTrack: pub?.track is VideoTrack, muted: pub?.isMuted ?? true)
+        }
         func tile(_ p: Participant, local: Bool) -> CallParticipant {
             CallParticipant(identity: p.identity?.stringValue ?? "", name: p.name ?? "", isLocal: local,
                             speaking: p.isSpeaking, micEnabled: p.isMicrophoneEnabled(),
-                            cameraEnabled: p.isCameraEnabled(), quality: RoomTiles.quality("\(p.connectionQuality)"))
+                            cameraEnabled: p.isCameraEnabled(), quality: RoomTiles.quality("\(p.connectionQuality)"),
+                            sharing: p.isScreenShareEnabled(), cameraTrack: drawable(p.firstCameraPublication),
+                            screenTrack: drawable(p.firstScreenSharePublication))
         }
         let remotes = Array(room.remoteParticipants.values)
         let order = RoomTiles.joinOrder(remotes.map { (identity: $0.identity?.stringValue ?? "", joinedAt: $0.joinedAt) })

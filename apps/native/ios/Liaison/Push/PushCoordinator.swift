@@ -93,6 +93,9 @@ final class PushCoordinator {
     /// Sends the receipts the extension queued (PushHub): called when the app becomes active
     /// and after the registrations, when fresh credentials can carry what waited.
     var receiptFlush: (() async -> Void)?
+    /// After each pass of alert-token registrations: the VoIP token is paired with the
+    /// alert row, so it registers then (a first session accepts notifications after signing in).
+    var didRegisterAlertTokens: () -> Void = {}
 
     private(set) var authorization: PushAuthorization = .notDetermined
     private(set) var deviceToken: String?
@@ -209,6 +212,7 @@ final class PushCoordinator {
                 lastRegistrationFailure = error
             }
         }
+        if !clients.isEmpty { didRegisterAlertTokens() }
         await receiptFlush?()
     }
 

@@ -10562,6 +10562,637 @@
           }
         ],
         "summary": "The caller's sessions on their computers, one group per call (`?group=needs_you|running|done|failed|older`, `?v=2`), pages of 50 (`?cursor`)."
+      },
+      "post": {
+        "operationId": "createNodeSession",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "agentId": {
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "type": "string"
+                  },
+                  "folderName": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "model": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "nodeId": {
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "type": "string"
+                  },
+                  "prompt": {
+                    "maxLength": 200000,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "prompt",
+                  "model"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "agentId": {
+                          "type": "string"
+                        },
+                        "atelier": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": {},
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "autonomy": {
+                          "type": "string"
+                        },
+                        "branch": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "claudeCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "configKind": {
+                          "type": "string"
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "cwdSubdir": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "effort": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "endedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "error": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "finishWith": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "folderName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "following": {
+                          "type": "boolean"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "importFrom": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "importMode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "jobId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "lastSeq": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        "latestActivity": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "level": {
+                          "type": "string"
+                        },
+                        "model": {
+                          "type": "string"
+                        },
+                        "muted": {
+                          "type": "boolean"
+                        },
+                        "nodeId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "ownerUserId": {
+                          "type": "string"
+                        },
+                        "pendingCount": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        "prUrl": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "prompt": {
+                          "type": "string"
+                        },
+                        "pushed": {
+                          "type": "boolean"
+                        },
+                        "reasonCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "repo": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "resultSummary": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "sourceMessageId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "sourceThreadId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "startedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "tokensCacheRead": {
+                          "type": "number"
+                        },
+                        "tokensCacheWrite1h": {
+                          "type": "number"
+                        },
+                        "tokensCacheWrite5m": {
+                          "type": "number"
+                        },
+                        "tokensIn": {
+                          "type": "number"
+                        },
+                        "tokensOut": {
+                          "type": "number"
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        },
+                        "waitingReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "worktreePath": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "ownerUserId",
+                        "nodeId",
+                        "jobId",
+                        "agentId",
+                        "source",
+                        "configKind",
+                        "sourceThreadId",
+                        "sourceMessageId",
+                        "title",
+                        "prompt",
+                        "folderName",
+                        "repo",
+                        "branch",
+                        "pushed",
+                        "prUrl",
+                        "model",
+                        "level",
+                        "effort",
+                        "autonomy",
+                        "finishWith",
+                        "atelier",
+                        "importMode",
+                        "importFrom",
+                        "following",
+                        "cwdSubdir",
+                        "worktreePath",
+                        "status",
+                        "state",
+                        "muted",
+                        "pendingCount",
+                        "waitingReason",
+                        "claudeCode",
+                        "lastSeq",
+                        "latestActivity",
+                        "tokensIn",
+                        "tokensOut",
+                        "tokensCacheRead",
+                        "tokensCacheWrite5m",
+                        "tokensCacheWrite1h",
+                        "resultSummary",
+                        "reasonCode",
+                        "error",
+                        "createdAt",
+                        "startedAt",
+                        "endedAt",
+                        "updatedAt"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "agent_not_yours",
+                            "confirmation_required",
+                            "PERMISSION_DENIED",
+                            "FORBIDDEN"
+                          ],
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "minimum": {
+                          "type": "string"
+                        },
+                        "workspaceDeletion": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "afterDays": {
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991,
+                                  "type": "integer"
+                                },
+                                "timing": {
+                                  "const": "deferred",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "timing",
+                                "afterDays"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "properties": {
+                                "timing": {
+                                  "const": "immediate",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "timing"
+                              ],
+                              "type": "object"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "code"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Error envelope, error.code one of: agent_not_yours, confirmation_required, PERMISSION_DENIED, FORBIDDEN"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "node_not_found"
+                          ],
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "minimum": {
+                          "type": "string"
+                        },
+                        "workspaceDeletion": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "afterDays": {
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991,
+                                  "type": "integer"
+                                },
+                                "timing": {
+                                  "const": "deferred",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "timing",
+                                "afterDays"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "properties": {
+                                "timing": {
+                                  "const": "immediate",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "timing"
+                              ],
+                              "type": "object"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "code"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Error envelope, error.code one of: node_not_found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "no_node"
+                          ],
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "minimum": {
+                          "type": "string"
+                        },
+                        "workspaceDeletion": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "afterDays": {
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991,
+                                  "type": "integer"
+                                },
+                                "timing": {
+                                  "const": "deferred",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "timing",
+                                "afterDays"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "properties": {
+                                "timing": {
+                                  "const": "immediate",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "timing"
+                              ],
+                              "type": "object"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "code"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Error envelope, error.code one of: no_node"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "folder_unresolved",
+                            "model_unavailable"
+                          ],
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "minimum": {
+                          "type": "string"
+                        },
+                        "workspaceDeletion": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "afterDays": {
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991,
+                                  "type": "integer"
+                                },
+                                "timing": {
+                                  "const": "deferred",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "timing",
+                                "afterDays"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "properties": {
+                                "timing": {
+                                  "const": "immediate",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "timing"
+                              ],
+                              "type": "object"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "code"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Error envelope, error.code one of: folder_unresolved, model_unavailable"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Start a session on one of the caller's computers: a prompt, a model the computer offers, optionally a shared folder by name and the computer (`nodeId`, one of the caller's own; else the server picks). 201 with the new row; a refusal names why (no computer can run it, the named computer is not one of the caller's, the folder or the model is not offered there, a level to confirm first)."
       }
     },
     "/api/me/node-sessions/{id}": {
@@ -10951,6 +11582,11 @@
                 "oneOf": [
                   {
                     "properties": {
+                      "clientCommandId": {
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "type": "string"
+                      },
                       "payload": {
                         "properties": {
                           "confirmDrivenElsewhere": {
@@ -10980,6 +11616,11 @@
                   },
                   {
                     "properties": {
+                      "clientCommandId": {
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "type": "string"
+                      },
                       "payload": {
                         "properties": {},
                         "type": "object"
@@ -10997,6 +11638,11 @@
                   },
                   {
                     "properties": {
+                      "clientCommandId": {
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "type": "string"
+                      },
                       "payload": {
                         "properties": {
                           "model": {
@@ -11023,6 +11669,11 @@
                   },
                   {
                     "properties": {
+                      "clientCommandId": {
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "type": "string"
+                      },
                       "payload": {
                         "properties": {
                           "confirmationId": {
@@ -11057,6 +11708,11 @@
                   },
                   {
                     "properties": {
+                      "clientCommandId": {
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "type": "string"
+                      },
                       "payload": {
                         "properties": {
                           "allow": {
@@ -11095,6 +11751,11 @@
                   },
                   {
                     "properties": {
+                      "clientCommandId": {
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "type": "string"
+                      },
                       "payload": {
                         "properties": {
                           "answers": {
@@ -11133,6 +11794,11 @@
                   },
                   {
                     "properties": {
+                      "clientCommandId": {
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "type": "string"
+                      },
                       "payload": {
                         "properties": {
                           "summary": {
@@ -11155,6 +11821,11 @@
                   },
                   {
                     "properties": {
+                      "clientCommandId": {
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "type": "string"
+                      },
                       "payload": {
                         "properties": {
                           "effort": {
@@ -11193,6 +11864,11 @@
                   },
                   {
                     "properties": {
+                      "clientCommandId": {
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "type": "string"
+                      },
                       "payload": {
                         "properties": {
                           "taskId": {
@@ -11219,6 +11895,11 @@
                   },
                   {
                     "properties": {
+                      "clientCommandId": {
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "type": "string"
+                      },
                       "payload": {
                         "properties": {
                           "autonomy": {
@@ -11247,6 +11928,11 @@
                   },
                   {
                     "properties": {
+                      "clientCommandId": {
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                        "type": "string"
+                      },
                       "payload": {
                         "properties": {},
                         "type": "object"
@@ -11304,6 +11990,79 @@
               }
             },
             "description": "Success"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "confirmation_required",
+                            "PERMISSION_DENIED",
+                            "FORBIDDEN",
+                            "node_credential_refused"
+                          ],
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "minimum": {
+                          "type": "string"
+                        },
+                        "workspaceDeletion": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "afterDays": {
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991,
+                                  "type": "integer"
+                                },
+                                "timing": {
+                                  "const": "deferred",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "timing",
+                                "afterDays"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "properties": {
+                                "timing": {
+                                  "const": "immediate",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "timing"
+                              ],
+                              "type": "object"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "code"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Error envelope, error.code one of: confirmation_required, PERMISSION_DENIED, FORBIDDEN, node_credential_refused"
           },
           "404": {
             "content": {
@@ -11386,7 +12145,8 @@
                           "enum": [
                             "follow_read_only",
                             "driven_elsewhere_confirm",
-                            "node_outdated"
+                            "node_outdated",
+                            "duplicate"
                           ],
                           "type": "string"
                         },
@@ -11445,7 +12205,7 @@
                 }
               }
             },
-            "description": "Error envelope, error.code one of: follow_read_only, driven_elsewhere_confirm, node_outdated"
+            "description": "Error envelope, error.code one of: follow_read_only, driven_elsewhere_confirm, node_outdated, duplicate"
           },
           "default": {
             "$ref": "#/components/responses/Error"
@@ -11456,7 +12216,7 @@
             "bearer": []
           }
         ],
-        "summary": "Steer a session: `{type: \"stop\", payload: {}}` stops it; a message, a decision or an answer goes the same way. 409 when the session cannot take it now."
+        "summary": "Steer a session: `{type: \"stop\", payload: {}}` stops it; a message, a decision or an answer goes the same way. 409 when the session cannot take it now, or `duplicate` (with the first `commandId` and `seq`) when its `clientCommandId` was already sent: the command is stored once."
       }
     },
     "/api/me/node-sessions/{id}/events": {
@@ -11868,6 +12628,211 @@
           }
         ],
         "summary": "Active members for a people picker, from the database (answers while search is down); `?q` (name or email), `?limit`."
+      }
+    },
+    "/api/nodes/me": {
+      "get": {
+        "operationId": "listMyNodes",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "nodes": {
+                          "items": {
+                            "properties": {
+                              "appVersion": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "createdAt": {
+                                "type": "string"
+                              },
+                              "deviceId": {
+                                "type": "string"
+                              },
+                              "enabled": {
+                                "type": "boolean"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "lastSeenAt": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "levelPins": {
+                                "items": {
+                                  "properties": {
+                                    "agentId": {
+                                      "type": "string"
+                                    },
+                                    "level": {
+                                      "enum": [
+                                        "strict",
+                                        "standard",
+                                        "open"
+                                      ],
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "agentId",
+                                    "level"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "maxLiveBackground": {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer"
+                              },
+                              "maxLiveSessions": {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer"
+                              },
+                              "models": {
+                                "items": {
+                                  "properties": {
+                                    "efforts": {
+                                      "items": {
+                                        "enum": [
+                                          "low",
+                                          "medium",
+                                          "high",
+                                          "xhigh",
+                                          "max"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      "type": "array"
+                                    },
+                                    "id": {
+                                      "type": "string"
+                                    },
+                                    "label": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "label"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "online": {
+                                "type": "boolean"
+                              },
+                              "os": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "queue": {
+                                "properties": {
+                                  "queued": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": -9007199254740991,
+                                    "type": "integer"
+                                  },
+                                  "running": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": -9007199254740991,
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "queued",
+                                  "running"
+                                ],
+                                "type": "object"
+                              },
+                              "sharedFolderNames": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              },
+                              "sharedFolderWithin": {
+                                "additionalProperties": {
+                                  "type": "string"
+                                },
+                                "propertyNames": {
+                                  "type": "string"
+                                },
+                                "type": "object"
+                              },
+                              "simulated": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "deviceId",
+                              "name",
+                              "enabled",
+                              "os",
+                              "appVersion",
+                              "online",
+                              "simulated",
+                              "maxLiveSessions",
+                              "maxLiveBackground",
+                              "lastSeenAt",
+                              "createdAt",
+                              "queue"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "queuedJobs": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "nodes",
+                        "queuedJobs"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The caller's own computers (not revoked): online or not, their queue, and what each offers a new session (folder names and models)."
       }
     },
     "/api/notifications/badge": {

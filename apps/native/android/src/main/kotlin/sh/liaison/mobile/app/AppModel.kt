@@ -90,6 +90,9 @@ class AppModel(
     private val nowMs: () -> Long = { System.nanoTime() / 1_000_000 },
 ) : ViewModel(), SignInHost {
     private val scope: CoroutineScope = scopeOverride ?: viewModelScope
+
+    /** The device check before a session start, an Allow or a plan approval (SES-4). */
+    val deviceAuth = PlatformAuthenticator()
     private val connections = mutableMapOf<ServerOrigin, ServerConnection>()
     private val watched = mutableSetOf<ServerOrigin>()
     /** A delete went out without an answer: if this server's session now ends, the account is gone. */
@@ -257,6 +260,8 @@ class AppModel(
                 updateOffline()
             },
             onError = { updateRequired(it) },
+            deviceAuth = deviceAuth,
+            calls = env.calls,
         )
         _workspace.value = ws
         // Another server's queued decisions go now, under the session that made them; the new
@@ -373,6 +378,8 @@ class AppModel(
             // What this user queued goes first, while the session still authenticates it.
             _desk.value?.takeIf { it.connection === ws.connection }?.beforeSignOut(online = env.connectivity.online.value)
             stopRealtime()
+            // A call on this server closes first (last piece, /leave) while the session holds.
+            env.calls?.closeFor(ws.server.origin)
             // With the push row's id the server drops it together with the session.
             ws.connection.signIn.logout(push.deviceId(ws.server))
             // Off this device before any network step can stall (offline sign-out, P2A-9):
@@ -390,6 +397,7 @@ class AppModel(
     /** The signed-out [server]'s notifications, its waiting tap, what was on screen. */
     private fun forgetNotices(server: ServerOrigin) {
         env.notices.clear(server)
+        env.calls?.onSignedOut(server.origin)
         sh.liaison.mobile.bugreport.RecentLogs.clear(server.origin)
         if (onScreen?.first == server) onScreen = null
         if (_navigation.value?.server.let { it == null || it == server }) _navigation.value = null

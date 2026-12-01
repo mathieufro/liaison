@@ -259,6 +259,38 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(model.onboarding.server?.host, "acme.example.com")
     }
 
+    /// CALI-1: sign-out leaves a call on that server before the session is revoked (its
+    /// leave and last chunk need the session); the core ending a session leaves it too.
+    func testSignOutLeavesTheCallOnThatServerBeforeRevoking() async {
+        let client = store.signedIn("acme.example.com")
+        let engine = StubCallEngine(calls: [StubCalls.call(people: 2, server: client.address.origin)])
+        let calls = CallsController(engine: engine, server: StubCallServer())
+        calls.microphoneAllowed = { true }
+        engine.onChange = { [weak calls] in calls?.engineChanged() }
+        calls.engineChanged()
+        model.calls = calls
+        model.start()
+        var signedOutAtLeave: Bool?
+        engine.onEndWait = { signedOutAtLeave = client.signedOut }
+        await model.signOut()
+        XCTAssertEqual(signedOutAtLeave, false, "left while the session still worked")
+        XCTAssertTrue(client.signedOut)
+        XCTAssertNil(calls.call)
+    }
+
+    func testASessionTheCoreEndsLeavesItsCall() async {
+        let client = store.signedIn("acme.example.com")
+        let engine = StubCallEngine(calls: [StubCalls.call(people: 2, server: client.address.origin)])
+        let calls = CallsController(engine: engine, server: StubCallServer())
+        calls.microphoneAllowed = { true }
+        engine.onChange = { [weak calls] in calls?.engineChanged() }
+        calls.engineChanged()
+        model.calls = calls
+        model.start()
+        client.endSessionRemotely()
+        XCTAssertEqual(engine.log, ["end call-1"])
+    }
+
     func testSessionEndedByTheCoreReturnsToSignIn() async {
         let client = store.signedIn("acme.example.com")
         model.start()

@@ -427,6 +427,8 @@ export const nodeSessionCommands = kernel.table(
     jobId: uuid("job_id"),
     outcome: text("outcome", { enum: NODE_SESSION_COMMAND_OUTCOMES }),
     result: jsonb("result"),
+    /** The client's id for the command (a resend after a lost answer is refused `duplicate`). */
+    clientCommandId: uuid("client_command_key"),
   },
   (t) => [unique("node_session_commands_seq_key").on(t.sessionId, t.seq)],
 )

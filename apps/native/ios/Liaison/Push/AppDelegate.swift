@@ -14,6 +14,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         let center = UNUserNotificationCenter.current()
         center.delegate = self
         center.setNotificationCategories(PushHub.categories)
+        // The VoIP registry must exist before the first scene: a ring that relaunched the
+        // app is delivered only to a registry made at launch.
+        MainActor.assumeIsolated { AppCalls.start() }
         return true
     }
 

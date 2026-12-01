@@ -38,6 +38,8 @@ import { zValidator } from "~/lib/validate"
 import { assertUnrestrictedSession } from "~/modules/auth/session-ceiling"
 import { mintNodeCredential, type NodeRow, requireNodeCredential } from "./credentials"
 import { publishNodeChange } from "./node-broadcast"
+// The native apps' contract for these routes.
+import "./native-contract"
 import { closeAllNodeSessions, liveDesktopConnections } from "./presence"
 
 export const nodeRoutes = new Hono<AppEnv>()

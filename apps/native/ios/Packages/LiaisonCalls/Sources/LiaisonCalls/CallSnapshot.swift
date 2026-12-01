@@ -27,6 +27,27 @@ public struct CallSnapshot: Sendable, Equatable, Identifiable {
     /// The people in the room, this device first, then join order (empty until connected).
     public var participants: [CallParticipant] = []
 
+    public init(callId: String, threadId: String, server: String, title: String, incoming: Bool, phase: Phase,
+                micEnabled: Bool, cameraEnabled: Bool, speaker: Bool, transcription: Bool, recorder: String,
+                error: String? = nil, connectedAt: Date? = nil, reconnecting: Bool = false,
+                participants: [CallParticipant] = []) {
+        self.callId = callId
+        self.threadId = threadId
+        self.server = server
+        self.title = title
+        self.incoming = incoming
+        self.phase = phase
+        self.micEnabled = micEnabled
+        self.cameraEnabled = cameraEnabled
+        self.speaker = speaker
+        self.transcription = transcription
+        self.recorder = recorder
+        self.error = error
+        self.connectedAt = connectedAt
+        self.reconnecting = reconnecting
+        self.participants = participants
+    }
+
     /// Ringing is not live; joining (connecting) and connected are.
     public var isLive: Bool { phase == .connecting || phase == .connected }
 

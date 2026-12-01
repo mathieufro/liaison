@@ -410,6 +410,16 @@
     },
     {
       "method": "POST",
+      "path": "/api/me/node-sessions",
+      "source": "apps/api/src/modules/node-sessions/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/nodes/me",
+      "source": "apps/api/src/modules/nodes/native-contract.ts"
+    },
+    {
+      "method": "POST",
       "path": "/api/bug-reports",
       "source": "apps/api/src/modules/bug-reports/native-contract.ts"
     },

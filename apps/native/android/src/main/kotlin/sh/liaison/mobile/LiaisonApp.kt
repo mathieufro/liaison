@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,6 +38,7 @@ import sh.liaison.mobile.shell.LockScreen
 import sh.liaison.mobile.shell.MainShell
 import sh.liaison.mobile.shell.ServerUpdateScreen
 import sh.liaison.mobile.shell.ShellActions
+import sh.liaison.mobile.app.GatedAction
 import sh.liaison.mobile.shell.StartingScreen
 import sh.liaison.mobile.signin.SignInFlow
 import sh.liaison.mobile.you.DeletionDoneDialog
@@ -52,6 +54,9 @@ interface AppPlatform {
 
     /** Asks for the biometric or the screen lock. */
     fun authenticate(onResult: (UnlockResult) -> Unit)
+
+    /** Asks for the biometric or the screen lock right before [action] is sent, whatever the app lock setting. */
+    fun authenticateAction(action: GatedAction, onResult: (UnlockResult) -> Unit) = authenticate(onResult)
 
     fun notificationsEnabled(): Boolean
 
@@ -88,6 +93,11 @@ enum class UnlockResult {
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun LiaisonApp(app: AppModel, platform: AppPlatform) {
+    // The gated session actions ask this activity's prompt, and only while it shows.
+    DisposableEffect(platform) {
+        app.deviceAuth.attach(platform)
+        onDispose { app.deviceAuth.detach(platform) }
+    }
     val ui by app.state.collectAsStateWithLifecycle()
     val workspace by app.workspace.collectAsStateWithLifecycle()
     val signIn by app.signIn.collectAsStateWithLifecycle()
@@ -181,6 +191,8 @@ private fun AppContent(
                 val ws = workspace ?: return StartingScreen()
                 val profile by ws.profile.collectAsStateWithLifecycle()
                 val desk by app.desk.collectAsStateWithLifecycle()
+                androidx.compose.runtime.LaunchedEffect(ws) { ws.callsHere.load() }
+                val callsAdmin by ws.callsHere.admin.collectAsStateWithLifecycle()
                 androidx.compose.runtime.CompositionLocalProvider(sh.liaison.mobile.agent.LocalAgentDesk provides desk) {
                 shells.SaveableStateProvider("${phase.server.origin}#${ui.shellSession}") {
                 MainShell(
@@ -203,6 +215,7 @@ private fun AppContent(
                             onAddServer = app::addServer,
                             newDeletion = app::newDeletion,
                             onOpenUrl = platform::openWebPage,
+                            callsSettings = callsAdmin && ws.calls != null,
                         ),
                     ),
                     actions = ShellActions(
@@ -220,6 +233,7 @@ private fun AppContent(
                         },
                         onSignOut = app::signOut,
                         onOpenSystemSettings = platform::openSystemSettings,
+                        onOpenWebPage = platform::openWebPage,
                     ),
                 )
                 }

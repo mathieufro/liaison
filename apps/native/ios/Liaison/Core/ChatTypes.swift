@@ -95,9 +95,17 @@ struct ChatMessage: Identifiable, Equatable, Sendable {
     var quote: QuoteRef?
     /// A local send not yet confirmed by the server (its id is the client's correlation id).
     var pending = false
+    /// An agent's reply: the agent, the turn it answers and the turn it carries
+    /// (`metadata` as JSON text: timeline, tool calls, reasoning), drawn as an ended turn.
+    var agentId: String?
+    var turnId: String?
+    var metadataJSON: String?
 
     var isDeleted: Bool { deletedAt != nil }
     var isAgent: Bool { authorType == "agent" }
+
+    /// The persisted reply's carries its turn's timeline (it is the whole reply, even unnamed).
+    var carriesTimeline: Bool { !(JSONValue.parse(metadataJSON)?["timeline"]?.array?.isEmpty ?? true) }
     var isSystem: Bool { authorType == "system" }
 }
 

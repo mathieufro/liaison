@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -143,7 +144,7 @@ class P3UiTest {
                 actions = SessionActions({}, {}, {}, {}, { id, allow, forSession, _ -> answers += "$id:$allow:$forSession" }, { _, _, _ -> }, { _, _ -> }, {}, {}),
             )
         }
-        compose.onNodeWithTag(SessionTags.requestAction("r1", "allowSession")).performClick()
+        compose.onNodeWithTag(SessionTags.requestAction("r1", "allowSession")).performScrollTo().performClick()
         assertEquals(listOf("r1:true:true"), answers)
     }
 

@@ -12,6 +12,8 @@ import {
   latestPlan,
   oldestPending,
   pendingRequests,
+  requestInputText,
+  sessionScopeOf,
   type TranscriptItem,
   toolArgument,
   toolMeta,
@@ -340,5 +342,35 @@ describe("toolArgument and toolMeta", () => {
     ])
     expect(grep.kind === "tool" && toolMeta(grep)).toEqual({ durationMs: 1000, matches: 2 })
     expect(bash.kind === "tool" && toolMeta(bash)).toEqual({ durationMs: 500, lines: 3 })
+  })
+})
+
+describe("SES-5 request helpers", () => {
+  const ctx = { sessionId: "s1", folderName: "repo", repo: null }
+  it("requestInputText returns the whole command, JSON for other inputs, empty for none", () => {
+    expect(requestInputText("Bash", { command: "a\nb" }, ctx)).toBe("a\nb")
+    expect(requestInputText("X", { k: 1 }, ctx)).toBe('{\n  "k": 1\n}')
+    expect(requestInputText("X", {}, ctx)).toBe("")
+    expect(requestInputText("X", undefined, ctx)).toBe("")
+  })
+  it("sessionScopeOf mirrors what the computer remembers", () => {
+    expect(sessionScopeOf("Bash", { command: "ls" }, ctx)).toEqual({ kind: "command" })
+    expect(sessionScopeOf("Edit", { file_path: "src/a.ts" }, ctx)).toEqual({
+      kind: "folder",
+      tool: "Edit",
+      dir: "src",
+    })
+    expect(sessionScopeOf("Read", { path: "a.ts" }, ctx)).toEqual({
+      kind: "folder",
+      tool: "Read",
+      dir: ".",
+    })
+    expect(sessionScopeOf("WebFetch", { url: "https://A.B/c" }, ctx)).toEqual({
+      kind: "host",
+      host: "a.b",
+    })
+    expect(sessionScopeOf("WebFetch", { url: "nope" }, ctx)).toEqual({ kind: "same" })
+    expect(sessionScopeOf("WebSearch", { query: "q" }, ctx)).toEqual({ kind: "search" })
+    expect(sessionScopeOf("Other", {}, ctx)).toEqual({ kind: "same" })
   })
 })

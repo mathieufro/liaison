@@ -514,6 +514,26 @@ final class LiveChatClient: ChatClient {
     }
 
     static func message(_ m: ListThreadMessagesDataItem) -> ChatMessage {
+        withTurn(baseMessage(m), agentId: m.authorAgentId, metadata: m.metadata)
+    }
+
+    static func message(_ m: PostThreadMessageData) -> ChatMessage {
+        withTurn(baseMessage(m), agentId: m.authorAgentId, metadata: m.metadata)
+    }
+
+    /// An agent reply keeps its turn, so the conversation draws it with the live block's view.
+    private static func withTurn(
+        _ message: ChatMessage, agentId: String?, metadata: [String: Kotlinx_serialization_jsonJsonElement]?
+    ) -> ChatMessage {
+        guard message.isAgent else { return message }
+        var out = message
+        out.agentId = agentId
+        out.metadataJSON = SwiftJson.shared.objectText(value: metadata)
+        out.turnId = JSONValue.parse(out.metadataJSON)?.text("turnId")
+        return out
+    }
+
+    private static func baseMessage(_ m: ListThreadMessagesDataItem) -> ChatMessage {
         ChatMessage(
             id: m.id, threadId: m.threadId, authorId: m.authorId, authorName: m.authorName ?? "",
             authorType: m.authorType, authorAvatarUrl: m.authorAvatarUrl, content: m.deletedAt == nil ? m.content : nil,
@@ -525,7 +545,7 @@ final class LiveChatClient: ChatClient {
             mentionedUserIds: mentionedUsers(m.mentions), quote: m.deletedAt == nil ? quote(m.metadata) : nil)
     }
 
-    static func message(_ m: PostThreadMessageData) -> ChatMessage {
+    private static func baseMessage(_ m: PostThreadMessageData) -> ChatMessage {
         ChatMessage(
             id: m.id, threadId: m.threadId, authorId: m.authorId, authorName: m.authorName ?? "",
             authorType: m.authorType, authorAvatarUrl: m.authorAvatarUrl, content: m.content,

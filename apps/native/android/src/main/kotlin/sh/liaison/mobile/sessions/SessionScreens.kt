@@ -2,6 +2,11 @@
 package sh.liaison.mobile.sessions
 
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +22,22 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AssistChip
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import sh.liaison.mobile.designsystem.LiaisonIcons
 import androidx.compose.material3.CardDefaults
 import sh.liaison.mobile.designsystem.LiaisonDropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -80,6 +100,19 @@ object SessionTags {
     const val LOADING_ONE = "session.loading"
     const val FAILED = "session.failed"
     const val EMPTY_ONE = "session.empty"
+    const val NEW = "sessions.new"
+    const val NODE_LINE = "sessions.nodeLine"
+    const val NO_NODE = "sessions.noNode"
+    const val COMPOSER = "session.composer"
+    const val COMPOSER_FIELD = "session.composer.field"
+    const val COMPOSER_SEND = "session.composer.send"
+    const val COMPOSER_ERROR = "session.composer.error"
+    const val ANSWER_IN_CARD = "session.composer.answerInCard"
+    const val LOAD_EARLIER = "session.loadEarlier"
+    const val NO_SCREEN_LOCK = "session.noScreenLock"
+    fun requestInput(id: String) = "session.request.$id.input"
+    fun requestInputToggle(id: String) = "session.request.$id.input.toggle"
+    fun requestScope(id: String) = "session.request.$id.scope"
     fun group(g: SessionGroup) = "sessions.group.${g.wire}"
     fun groupFailed(g: SessionGroup) = "sessions.group.${g.wire}.failed"
     fun groupMore(g: SessionGroup) = "sessions.group.${g.wire}.more"
@@ -123,10 +156,20 @@ fun waitingLine(w: WaitingReason): String =
         is WaitingReason.Permission -> stringResource(R.string.kernel_nodeSessions_card_waitingPermission, w.tool)
     }
 
+/** "Studio Mac · Online, Laptop · Offline" (computers turned on), or "No computer yet". */
+@Composable
+fun nodeLine(nodes: List<ComputerNode>): String {
+    val on = nodes.filter { it.enabled }
+    if (on.isEmpty()) return stringResource(R.string.kernel_nodeSessions_empty_noNodeTitle)
+    val online = stringResource(R.string.kernel_homeSidebar_online)
+    val offline = stringResource(R.string.kernel_homeSidebar_offline)
+    return on.joinToString(", ") { "${it.name} · ${if (it.online) online else offline}" }
+}
+
 /**
  * Sessions (charter tab:kernel:sessions): the user's own sessions in groups, each with its
- * own loading, failure and Load more; Older folded until opened. Starting and importing a
- * session stay on the desktop (G4): there is no New or Import here.
+ * own loading, failure and Load more; Older folded until opened; the user's computers in a
+ * line above, and New session (D17). Importing a session stays on the desktop (G4).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -138,20 +181,50 @@ fun SessionsScreen(
     onLoadMore: (SessionGroup) -> Unit,
     onOpenOlder: () -> Unit,
     onBack: (() -> Unit)?,
+    nodes: List<ComputerNode>? = null,
+    onNew: (() -> Unit)? = null,
 ) {
     var olderOpen by rememberSaveable { mutableStateOf(false) }
-    TabPage(stringResource(R.string.kernel_nodeSessions_phone_back), offline, SessionTags.LIST, onBack = onBack) {
+    TabPage(
+        stringResource(R.string.kernel_nodeSessions_phone_back),
+        offline,
+        SessionTags.LIST,
+        onBack = onBack,
+        actions = {
+            if (onNew != null) {
+                IconButton(onClick = onNew, modifier = Modifier.testTag(SessionTags.NEW)) {
+                    Icon(LiaisonIcons.Add, contentDescription = stringResource(R.string.kernel_nodeSessions_app_newSession))
+                }
+            }
+        },
+    ) {
         val main = groups.filterKeys { it != SessionGroup.OLDER }.values
         val loadingAll = main.all { !it.loaded && it.loading } || main.all { !it.loaded && !it.failed }
         val failedAll = main.all { it.failed && !it.loaded }
         val empty = main.all { it.loaded && it.rows.isNullOrEmpty() }
-        PullToRefreshBox(isRefreshing = main.any { it.loading && it.loaded }, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
+        val noNode = nodes != null && nodes.none { it.enabled }
+        Column(Modifier.fillMaxSize()) {
+        if (nodes != null) {
+            Text(
+                nodeLine(nodes),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).testTag(SessionTags.NODE_LINE),
+            )
+        }
+        PullToRefreshBox(isRefreshing = main.any { it.loading && it.loaded }, onRefresh = onRefresh, modifier = Modifier.fillMaxWidth().weight(1f)) {
             when {
                 failedAll -> ErrorState(stringResource(R.string.kernel_nodeSessions_list_error), onRetry = onRefresh, testTag = SessionTags.groupFailed(SessionGroup.RUNNING))
                 loadingAll -> Text(
                     stringResource(R.string.kernel_nodeSessions_list_loading),
                     modifier = Modifier.padding(16.dp).testTag(SessionTags.LOADING),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                empty && noNode && groups.getValue(SessionGroup.OLDER).rows.isNullOrEmpty() && !olderOpen -> EmptyState(
+                    title = stringResource(R.string.kernel_nodeSessions_empty_noNodeTitle),
+                    body = stringResource(R.string.kernel_nodeSessions_empty_noNodeBody),
+                    icon = P3Icons.Computer,
+                    testTag = SessionTags.NO_NODE,
                 )
                 empty && groups.getValue(SessionGroup.OLDER).rows.isNullOrEmpty() && !olderOpen -> Column {
                     EmptyState(
@@ -185,6 +258,7 @@ fun SessionsScreen(
                     }
                 }
             }
+        }
         }
     }
 }
@@ -266,12 +340,18 @@ class SessionActions(
     val onAnswer: (requestId: String, answers: Map<String, String>) -> Unit,
     val onSawLatest: () -> Unit,
     val onDismissRefusal: () -> Unit,
+    val onDraft: (String) -> Unit = {},
+    val onSend: () -> Unit = {},
+    /** Reads the output before the oldest line held (a long session, SES-8). */
+    val onLoadEarlier: () -> Unit = {},
+    /** Dictation and the magic wand for the composer's field (null in previews and tests). */
+    val assist: (@Composable (TextFieldValue, (TextFieldValue) -> Unit) -> Unit)? = null,
 )
 
 /**
- * One session (charter tab:kernel:session), read-mostly: the chips row, the transcript
- * with tool calls folded, request cards answered by the user's own tap, Stop after a
- * confirm, Mark done in the actions menu. No steering composer in P3.
+ * One session (charter tab:kernel:session, D17): the chips row, the live transcript with
+ * tool calls folded, request cards answered by the user's own tap, the steering composer,
+ * Stop after a confirm, Mark done in the actions menu.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -315,6 +395,7 @@ fun SessionScreen(state: SessionState, offline: Boolean, actions: SessionActions
                 },
             )
         },
+        bottomBar = { if (state.canSteer) SessionComposer(state, actions) },
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0.dp),
     ) { insets ->
         Column(Modifier.fillMaxSize().padding(insets)) {
@@ -332,6 +413,13 @@ fun SessionScreen(state: SessionState, offline: Boolean, actions: SessionActions
                     if (details) Details(s)
                     s.waitingReason?.takeIf { s.status == "waiting" || s.status == "needs_you" }?.let {
                         Text(waitingLine(WaitingReason.of(it)), modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    if (state.noScreenLock) {
+                        Text(
+                            stringResource(R.string.native_sessions_auth_noScreenLock),
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).testTag(SessionTags.NO_SCREEN_LOCK).semantics { liveRegion = LiveRegionMode.Polite },
+                        )
                     }
                     state.refusal?.let { r ->
                         Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -368,6 +456,83 @@ fun SessionScreen(state: SessionState, offline: Boolean, actions: SessionActions
 
 private const val SESSION_REFUSAL_DISMISS = "session.refusal.dismiss"
 
+/**
+ * The steering composer (D17, web SessionComposer): a follow-up to the running session, or
+ * the message that resumes an ended one, with dictation and the wand as in every composer.
+ * A send that did not go keeps its text and says why.
+ */
+@Composable
+private fun SessionComposer(state: SessionState, actions: SessionActions) {
+    var field by remember { mutableStateOf(TextFieldValue(state.draft, TextRange(state.draft.length))) }
+    // The model clears the draft once a send landed; text typed meanwhile stays.
+    LaunchedEffect(state.draft) { if (field.text != state.draft) field = TextFieldValue(state.draft, TextRange(state.draft.length)) }
+    val onValue: (TextFieldValue) -> Unit = {
+        field = it
+        actions.onDraft(it.text)
+    }
+    val placeholder = stringResource(
+        when (state.composerHint) {
+            ComposerHint.RUNNING -> R.string.kernel_nodeSessions_steer_composer_placeholder_running
+            ComposerHint.WAITING -> R.string.kernel_nodeSessions_steer_composer_placeholder_waiting
+            ComposerHint.WAITING_PERMISSION -> R.string.kernel_nodeSessions_steer_composer_placeholder_waitingPermission
+            ComposerHint.WAITING_PLAN -> R.string.kernel_nodeSessions_steer_composer_placeholder_waitingPlan
+            ComposerHint.QUEUED -> R.string.kernel_nodeSessions_steer_composer_placeholder_queued
+            ComposerHint.ENDED -> R.string.kernel_nodeSessions_steer_composer_placeholder_ended
+        },
+    )
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth().testTag(SessionTags.COMPOSER)) {
+        Column(Modifier.windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)).padding(horizontal = 8.dp, vertical = 6.dp)) {
+            if (state.answerInCard) {
+                Text(
+                    stringResource(R.string.kernel_nodeSessions_steer_composer_answerInCard),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp).testTag(SessionTags.ANSWER_IN_CARD),
+                )
+            }
+            state.sendError?.let { e ->
+                val unreachable = stringResource(R.string.kernel_nodeSessions_confirm_unreachable)
+                val text = when (e) {
+                    SendError.Offline -> stringResource(R.string.kernel_nodeSessions_steer_composer_sendFailed, unreachable)
+                    SendError.Lost -> stringResource(R.string.native_sessions_sendMaybe)
+                    SendError.DrivenElsewhere -> stringResource(R.string.kernel_nodeSessions_steer_composer_drivenAsk_elsewhere)
+                    is SendError.Refused -> stringResource(R.string.kernel_nodeSessions_steer_composer_sendFailed, e.message.ifBlank { unreachable })
+                }
+                Text(
+                    text,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (e == SendError.DrivenElsewhere) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp).testTag(SessionTags.COMPOSER_ERROR).semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+            actions.assist?.invoke(field, onValue)
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextField(
+                    value = field,
+                    onValueChange = onValue,
+                    placeholder = { Text(placeholder) },
+                    maxLines = 6,
+                    shape = MaterialTheme.shapes.large,
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                    ),
+                    modifier = Modifier.weight(1f).testTag(SessionTags.COMPOSER_FIELD).semantics { contentDescription = placeholder },
+                )
+                FilledIconButton(
+                    onClick = actions.onSend,
+                    enabled = field.text.isNotBlank() && !state.sending,
+                    modifier = Modifier.testTag(SessionTags.COMPOSER_SEND),
+                ) {
+                    Icon(LiaisonIcons.Send, contentDescription = stringResource(R.string.kernel_nodeSessions_steer_composer_send))
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun Details(s: sh.liaison.core.contract.ListNodeSessionsDataSessionsItem) {
     val lines = listOfNotNull(
@@ -389,26 +554,39 @@ private fun TranscriptList(state: SessionState, actions: SessionActions, focusRe
     val expanded = remember { mutableStateMapOf<Long, Boolean>() }
     val atEnd by remember { derivedStateOf { !list.canScrollForward } }
     // Follow new output only while the user is at the end; never jump while they read.
+    // The Load earlier row, when shown, sits above the first line.
+    val offset = if (state.hasEarlier) 1 else 0
     LaunchedEffect(state.items.size) {
         if (atEnd && state.items.isNotEmpty()) {
-            list.scrollToItem(state.items.size - 1)
+            list.scrollToItem(state.items.size - 1 + offset)
             actions.onSawLatest()
         }
     }
     LaunchedEffect(focusRequestId, state.items.isNotEmpty()) {
         val target = focusRequestId ?: state.items.firstOrNull { it is TranscriptItem.Request && it.pending }?.let { (it as TranscriptItem.Request).requestId }
         val index = state.items.indexOfFirst { it is TranscriptItem.Request && it.requestId == target }
-        if (target != null && index >= 0) list.scrollToItem(index)
+        if (target != null && index >= 0) list.scrollToItem(index + offset)
     }
     LaunchedEffect(atEnd) { if (atEnd) actions.onSawLatest() }
     Box(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize().testTag(SessionTags.TRANSCRIPT), state = list) {
+            if (state.hasEarlier) {
+                item(key = "earlier") {
+                    SecondaryButton(
+                        stringResource(R.string.kernel_nodeSessions_transcript_loadEarlier),
+                        actions.onLoadEarlier,
+                        enabled = !state.loadingEarlier,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                        testTag = SessionTags.LOAD_EARLIER,
+                    )
+                }
+            }
             items(state.items, key = { it.seq }) { item -> TranscriptRow(item, state, actions, expanded) }
         }
         if (!atEnd) {
             val label = if (state.newSinceScroll > 0) stringResource(R.string.kernel_nodeSessions_transcript_jumpToLatestNew, state.newSinceScroll.toString()) else stringResource(R.string.kernel_nodeSessions_transcript_jumpToLatest)
             SecondaryButton(label, {
-                scope.launch { list.animateScrollToItem((state.items.size - 1).coerceAtLeast(0)) }
+                scope.launch { list.animateScrollToItem((state.items.size - 1 + offset).coerceAtLeast(0)) }
                 actions.onSawLatest()
             }, modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp), testTag = SessionTags.JUMP_LATEST)
         }
@@ -467,6 +645,7 @@ private fun RequestCard(item: TranscriptItem.Request, state: SessionState, actio
                 style = MaterialTheme.typography.titleSmall,
             )
             if (item.kind == RequestKind.PERMISSION) Text(listOf(item.tool, item.argument).filter { it.isNotBlank() }.joinToString("  "), style = MaterialTheme.typography.bodyMedium)
+            if (item.kind == RequestKind.PERMISSION && item.input.isNotBlank()) WholeInput(item)
             if (item.reason.isNotBlank()) Text(item.reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (item.kind == RequestKind.PLAN) Text(item.plan, style = MaterialTheme.typography.bodyMedium)
             if (!item.pending) {
@@ -490,9 +669,68 @@ private fun RequestCard(item: TranscriptItem.Request, state: SessionState, actio
                 }
                 RequestKind.QUESTION -> QuestionForm(item, busy, actions)
             }
+            if (item.kind == RequestKind.PERMISSION) {
+                Text(
+                    sessionScopeLine(item.sessionScope),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag(SessionTags.requestScope(item.requestId)),
+                )
+            }
         }
     }
 }
+
+/** What "Allow for this session" lets run again without asking, as the computer remembers it. */
+@Composable
+private fun sessionScopeLine(scope: AllowScope): String =
+    when (scope) {
+        AllowScope.Command -> stringResource(R.string.kernel_nodeSessions_request_sessionScope_command)
+        is AllowScope.Folder -> stringResource(R.string.kernel_nodeSessions_request_sessionScope_folder, scope.tool, scope.dir)
+        is AllowScope.Host -> stringResource(R.string.kernel_nodeSessions_request_sessionScope_host, scope.host)
+        AllowScope.Search -> stringResource(R.string.kernel_nodeSessions_request_sessionScope_search)
+        AllowScope.Same -> stringResource(R.string.kernel_nodeSessions_request_sessionScope_same)
+    }
+
+/**
+ * A permission's whole input before Allow (SES-5): monospace, every line, scrollable both
+ * ways. Past [INPUT_LINES] lines it starts folded with Show all, which opens it (still
+ * scrollable within a bounded height).
+ */
+@Composable
+private fun WholeInput(item: TranscriptItem.Request) {
+    var open by rememberSaveable(item.requestId) { mutableStateOf(false) }
+    val lines = remember(item.input) { item.input.lines().size }
+    val long = lines > INPUT_LINES
+    Text(stringResource(R.string.kernel_nodeSessions_request_input), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        shape = MaterialTheme.shapes.small,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Box(
+            Modifier
+                .heightIn(max = if (!long) 400.dp else if (open) 320.dp else 120.dp)
+                .verticalScroll(rememberScrollState())
+                .horizontalScroll(rememberScrollState())
+                .padding(8.dp),
+        ) {
+            Text(
+                item.input,
+                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                softWrap = false,
+                modifier = Modifier.testTag(SessionTags.requestInput(item.requestId)),
+            )
+        }
+    }
+    if (long) {
+        TextButton(onClick = { open = !open }, modifier = Modifier.testTag(SessionTags.requestInputToggle(item.requestId))) {
+            Text(stringResource(if (open) R.string.kernel_nodeSessions_request_showLess else R.string.kernel_nodeSessions_request_showAll))
+        }
+    }
+}
+
+private const val INPUT_LINES = 6
 
 /**
  * A question request (web RequestCard): one question with single-choice options answers on

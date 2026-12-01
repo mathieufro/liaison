@@ -58,6 +58,8 @@ import sh.liaison.core.contract.ConfirmFileUploadRequest
 import sh.liaison.core.contract.ContractJson
 import sh.liaison.core.contract.CreateAgentDmData
 import sh.liaison.core.contract.CreateAgentDmRequest
+import sh.liaison.core.contract.CreateNodeSessionRequest
+import sh.liaison.core.contract.CreateNodeSessionResponse
 import sh.liaison.core.contract.CreateThreadRequest
 import sh.liaison.core.contract.CreateThreadResponse
 import sh.liaison.core.contract.CreateUploadSessionData
@@ -120,6 +122,7 @@ import sh.liaison.core.contract.ListAttentionItemsData
 import sh.liaison.core.contract.ListBugReportDraftsResponse
 import sh.liaison.core.contract.ListMembersResponse
 import sh.liaison.core.contract.ListMessageRepliesResponse
+import sh.liaison.core.contract.ListMyNodesResponse
 import sh.liaison.core.contract.ListNodeSessionEventsResponse
 import sh.liaison.core.contract.ListNodeSessionsResponse
 import sh.liaison.core.contract.ListScopeRequestsResponse
@@ -716,6 +719,21 @@ class LiaisonApi(
         traceId: String = TraceId.next(),
     ): SendNodeSessionCommandResponse =
         decode(send(Routes.sendNodeSessionCommand, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    /** Starts a session on one of the caller's computers (a refusal names why: `no_node`, `model_unavailable`, ...). */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun createNodeSession(
+        body: CreateNodeSessionRequest,
+        traceId: String = TraceId.next(),
+    ): CreateNodeSessionResponse =
+        decode(send(Routes.createNodeSession, body = encode(body), traceId = traceId))
+
+    /** The caller's own computers: online or not, and the folders and models each offers a new session. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listMyNodes(
+        traceId: String = TraceId.next(),
+    ): ListMyNodesResponse =
+        decode(send(Routes.listMyNodes, traceId = traceId))
 
     // ---- bug reports ---------------------------------------------------------------------
 

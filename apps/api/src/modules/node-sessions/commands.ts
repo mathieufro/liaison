@@ -124,6 +124,12 @@ export interface SubmitCommandInput {
   userId: string
   sessionId: string
   command: NodeSessionCommand
+  /**
+   * The client's own id for this command (a uuid it reuses when it asks again
+   * after a lost answer). A second command of the session with the same id is
+   * stored nothing and answered `duplicate`, naming the first one.
+   */
+  clientCommandId?: string
 }
 
 export type SubmitCommandResult =
@@ -141,6 +147,8 @@ export type SubmitCommandResult =
   | { ok: false; code: "follow_read_only" }
   /** A54 (S51): another Claude Code drives this in-place session; send again confirmed. */
   | { ok: false; code: "driven_elsewhere_confirm" }
+  /** The client's id was already used in this session: that command, stored once. */
+  | { ok: false; code: "duplicate"; commandId: string; seq: number }
 
 /**
  * The node protocol that understands the round-2 commands (`mark_done`,
@@ -164,6 +172,16 @@ class ConfirmationNotAttached extends Error {
 class NodeOutdated extends Error {
   constructor() {
     super("node_outdated")
+  }
+}
+
+/** Stores nothing: the client already sent this command (its `clientCommandId`). */
+class DuplicateCommand extends Error {
+  constructor(
+    readonly commandId: string,
+    readonly seq: number,
+  ) {
+    super("duplicate")
   }
 }
 
@@ -260,6 +278,22 @@ export async function submitCommand(input: SubmitCommandInput): Promise<SubmitCo
       if (!row || row.ownerUserId !== userId) return null
       if (row.jobId !== peek.jobId) job = null
 
+      // A send asked again after a lost answer: the session's row lock orders it
+      // after the first one, which this finds; nothing is stored or applied twice.
+      if (input.clientCommandId) {
+        const [first] = await tx
+          .select({ id: nodeSessionCommands.id, seq: nodeSessionCommands.seq })
+          .from(nodeSessionCommands)
+          .where(
+            and(
+              eq(nodeSessionCommands.sessionId, row.id),
+              eq(nodeSessionCommands.clientCommandId, input.clientCommandId),
+            ),
+          )
+          .limit(1)
+        if (first) throw new DuplicateCommand(first.id, first.seq)
+      }
+
       // A54: a follow-mode import is read only (until taken over), following
       // or not; an in-place follow takes only a confirmed message.
       const follow = followStateOf(row, job)
@@ -302,6 +336,7 @@ export async function submitCommand(input: SubmitCommandInput): Promise<SubmitCo
           seq,
           type: command.type,
           payload: command.payload as Record<string, unknown>,
+          clientCommandId: input.clientCommandId ?? null,
         })
         .returning({ id: nodeSessionCommands.id })
 
@@ -313,6 +348,9 @@ export async function submitCommand(input: SubmitCommandInput): Promise<SubmitCo
       return { commandId: cmd.id, seq, row }
     })
   } catch (err) {
+    if (err instanceof DuplicateCommand) {
+      return { ok: false, code: "duplicate", commandId: err.commandId, seq: err.seq }
+    }
     if (err instanceof NodeOutdated) return { ok: false, code: "node_outdated" }
     if (err instanceof FollowRefusal) return { ok: false, code: err.code }
     if (err instanceof ConfirmationNotAttached) {

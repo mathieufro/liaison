@@ -225,6 +225,44 @@ export function toolArgument(name: string, input: unknown, ctx: PathContext): st
   return ""
 }
 
+/** SES-5: the whole input of a request, every line, never truncated. */
+export function requestInputText(_tool: string, input: unknown, ctx: PathContext): string {
+  const i = rec(input)
+  if (typeof i.command === "string") return relativizePaths(i.command, ctx)
+  if (Object.keys(i).length === 0) return ""
+  return relativizePaths(JSON.stringify(i, null, 2), ctx)
+}
+
+/** What "Allow for this session" remembers (mirrors the computer's `ruleTarget`). */
+export type SessionScope =
+  | { kind: "command" }
+  | { kind: "folder"; tool: string; dir: string }
+  | { kind: "host"; host: string }
+  | { kind: "search" }
+  | { kind: "same" }
+
+const SCOPE_FILE_TOOLS = new Set(["Write", "Edit", "MultiEdit", "NotebookEdit", "Read"])
+
+export function sessionScopeOf(tool: string, input: unknown, ctx: PathContext): SessionScope {
+  const i = rec(input)
+  const filePath = i.file_path ?? i.notebook_path ?? i.path
+  if (SCOPE_FILE_TOOLS.has(tool) && typeof filePath === "string" && filePath.length > 0) {
+    const shown = displayPath(filePath, ctx)
+    const cut = shown.lastIndexOf("/")
+    return { kind: "folder", tool, dir: cut >= 0 ? shown.slice(0, cut) : "." }
+  }
+  if (tool === "WebFetch" && typeof i.url === "string") {
+    try {
+      return { kind: "host", host: new URL(i.url).host.toLowerCase() }
+    } catch {
+      return { kind: "same" }
+    }
+  }
+  if (tool === "WebSearch") return { kind: "search" }
+  if (tool === "Bash" && typeof i.command === "string") return { kind: "command" }
+  return { kind: "same" }
+}
+
 export interface ToolMeta {
   durationMs?: number
   lines?: number

@@ -88,4 +88,6 @@ class AppEnvironment(
     val monotonic: sh.liaison.core.approvals.MonotonicClock? = null,
     /** The Undo window an accessibility setting asks for (null: the 8 s window). */
     val decisionWindowMs: (() -> Long)? = null,
+    /** The phone's call (null: a build or test without the call engine). */
+    val calls: sh.liaison.mobile.calls.CallsController? = null,
 )

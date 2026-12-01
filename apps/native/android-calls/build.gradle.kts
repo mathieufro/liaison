@@ -19,6 +19,9 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // android.util.Log in the recorder's JVM tests answers defaults instead of throwing.
+    testOptions { unitTests.isReturnDefaultValues = true }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
@@ -38,6 +41,7 @@ dependencies {
     implementation(libs.okhttp.get().module.toString()) { version { strictly(libs.versions.okhttp.get()) } }
     testImplementation(libs.junit)
     testImplementation(libs.mockwebserver3)
+    testImplementation(libs.kotlinx.coroutines.test)
     // The real org.json in the JVM tests (android.jar only stubs it).
     testImplementation(libs.org.json)
     androidTestImplementation(libs.androidx.test.runner)

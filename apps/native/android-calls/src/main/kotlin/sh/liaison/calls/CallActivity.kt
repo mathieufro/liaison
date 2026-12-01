@@ -27,6 +27,7 @@ import java.lang.ref.WeakReference
 class CallActivity : Activity() {
     private lateinit var title: TextView
     private lateinit var status: TextView
+    private lateinit var transcription: TextView
     private lateinit var answer: Button
     private lateinit var decline: Button
     private lateinit var mute: Button
@@ -100,6 +101,7 @@ class CallActivity : Activity() {
         }
         title = TextView(this).apply { textSize = 28f; setTextColor(Color.WHITE); gravity = Gravity.CENTER }
         status = TextView(this).apply { textSize = 16f; setTextColor(Color.LTGRAY); gravity = Gravity.CENTER }
+        transcription = TextView(this).apply { textSize = 14f; setTextColor(Color.LTGRAY); gravity = Gravity.CENTER }
         answer = button(t.answer) { (CallEngine.machineState() as? CallState.Ringing)?.let { answerNow(it.ring.callId) } }
         decline = button(t.decline) { (CallEngine.machineState() as? CallState.Ringing)?.let { CallEngine.decline(it.ring.callId) } }
         mute = button(t.mute) { CallEngine.setMicrophoneEnabled(!CallEngine.state.value.micEnabled) }
@@ -111,7 +113,7 @@ class CallActivity : Activity() {
             gravity = Gravity.CENTER
             setPadding(pad, pad, pad, pad)
             setBackgroundColor(Color.rgb(0x11, 0x11, 0x13))
-            for (v in listOf(title, status, answer, decline, mute, speaker, camera, end)) addView(v)
+            for (v in listOf(title, status, transcription, answer, decline, mute, speaker, camera, end)) addView(v)
         }
     }
 
@@ -132,6 +134,10 @@ class CallActivity : Activity() {
             }
             else -> ""
         }
+        // The consent state stays visible on the locked phone too (ui:call-screen).
+        val line = transcriptionLine(snap, t)
+        transcription.text = line
+        transcription.visibility = if (line.isEmpty()) View.GONE else View.VISIBLE
         val ringing = snap.phase == "ringing"
         val live = snap.phase == "connecting" || snap.phase == "connected"
         answer.visibility = if (ringing) View.VISIBLE else View.GONE
@@ -140,6 +146,14 @@ class CallActivity : Activity() {
         mute.text = if (snap.micEnabled) t.mute else t.unmute
         speaker.text = if (snap.speakerOn) t.speakerOff else t.speaker
         camera.text = if (snap.cameraEnabled) t.cameraOff else t.camera
+        val keyguard = getSystemService(android.app.KeyguardManager::class.java)
+        val appScreen = CallEngine.host().appCallIntent(this)
+        if (appScreen != null && handOffToApp(snap.phase, keyguard?.isKeyguardLocked == true, true)) {
+            // Answered and unlocked: the call continues on the app's own call screen.
+            startActivity(appScreen)
+            finish()
+            return
+        }
         if (snap.phase == "ended" || snap.phase == "idle") {
             window.decorView.postDelayed({ if (!isFinishing) finish() }, 1_500)
         }

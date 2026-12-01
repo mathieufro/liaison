@@ -222,6 +222,27 @@ final class ChatUITests: XCTestCase {
         XCTAssertTrue(element(app, "thread-screen").exists)
     }
 
+    /// P3I-7: an agent streaming a long answer into the 500-message thread (every fourth row
+    /// an agent's reply drawn as its turn): each delta redraws the live turn only. Measured at
+    /// rest for 10 s while it streams (about 30 deltas a second), by the same probe.
+    func testStreamingIntoTheLongThreadStaysInTheHitchBudget() throws {
+        let app = openThread("t-long", ["-LiaisonStubHitchProbe", "-LiaisonStubStreamLong"])
+        XCTAssertTrue(element(app, "message-long-499").waitForExistence(timeout: 10))
+        XCTAssertTrue(element(app, "agent-turn-a2").waitForExistence(timeout: 10), "the answer streams at the foot")
+        let probe = element(app, "hitch-probe")
+        XCTAssertTrue(probe.waitForExistence(timeout: 5))
+        func read() -> Double { Double((probe.value as? String) ?? probe.label) ?? .infinity }
+        probe.tap()
+        sleep(9)
+        let streaming = read()
+        let report = "hitch ratio while an agent streams into 500 messages (9 s at rest): \(streaming) ms/s"
+        let attachment = XCTAttachment(string: report)
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        print("HITCH_STREAM \(report)")
+        XCTAssertLessThan(streaming, Self.simulatorHitchCeiling, report)
+    }
+
     /// The absolute hitch ratio (ms per s) no simulator run may pass, at rest or flinging:
     /// a list that blocks the main thread (a fifth of the frames late) fails here even when
     /// the idle baseline is high. Loose on purpose: the simulator shares the build machine

@@ -40,12 +40,8 @@
  * round 2). Rows go out with `status` legacy-safe and `state` true (D14).
  */
 import {
-  AUTONOMY_LEVELS,
-  EFFORT_LEVELS,
-  FINISH_WITH,
   type FileChange,
   filesChanged,
-  NODE_LEVELS,
   NODE_SESSION_ENDED_STATUSES,
   sessionStartCwd,
 } from "@liaison/shared"
@@ -62,7 +58,7 @@ import { requireScope } from "~/middleware/require-scope"
 import { assertUnrestrictedSession } from "~/modules/auth/session-ceiling"
 import { createAppSession } from "./create"
 // The native apps' contract for these routes.
-import "./native-contract"
+import { nodeSessionStartSchema } from "./native-contract"
 import { deleteImportedSession, fanOut, publicRow, setSessionMuted, toStoredEvent } from "./store"
 
 export const meNodeSessionRoutes = new Hono<AppEnv>()
@@ -438,29 +434,10 @@ meNodeSessionRoutes.get(
   },
 )
 
-const startSchema = z
-  .object({
-    prompt: z.string().min(1).max(200_000),
-    folderName: z.string().min(1).max(200).optional(),
-    model: z.string().min(1).max(200),
-    agentId: z.string().uuid().optional(),
-    level: z.enum(NODE_LEVELS).optional(),
-    // S23: the reasoning effort; absent or null: the model's default.
-    effort: z.enum(EFFORT_LEVELS).nullable().optional(),
-    // S30: guided (absent) or autonomous.
-    autonomy: z.enum(AUTONOMY_LEVELS).optional(),
-    // S57: how it finishes; absent or null: a pull request when the folder is a
-    // repository (the node decides), nothing otherwise.
-    finishWith: z.enum(FINISH_WITH).nullable().optional(),
-    confirmationId: z.string().uuid().optional(),
-    // Every confirmation the app made for this start (m6); the bound one wins.
-    confirmationIds: z.array(z.string().uuid()).max(10).optional(),
-  })
-  .strict()
-
 const START_REFUSALS = {
   agent_not_yours: { status: 403, message: "This agent is not yours to run." },
   no_node: { status: 409, message: "None of your computers can run this session." },
+  node_not_found: { status: 404, message: "That computer is not one of yours." },
   folder_unresolved: { status: 422, message: "No shared folder has that name." },
   model_unavailable: { status: 422, message: "That computer does not offer this model." },
   confirmation_required: {
@@ -476,7 +453,7 @@ const START_REFUSALS = {
 meNodeSessionRoutes.post(
   "/",
   requireScope("kernel:threads:write"),
-  zValidator("json", startSchema),
+  zValidator("json", nodeSessionStartSchema),
   async (c) => {
     assertUnrestrictedSession(c, "start a session on your computer")
     const body = c.req.valid("json")

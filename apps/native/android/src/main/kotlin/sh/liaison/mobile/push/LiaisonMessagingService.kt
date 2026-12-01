@@ -62,6 +62,8 @@ class PushHandler(
 class LiaisonMessagingService : FirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
         val app = application as LiaisonApplication
+        // A ring goes to the call engine first (its own system UI, poll and deadline); no notice.
+        if (app.calls?.onPush(message.data, app::holdsSession) == true) return
         val handler = PushHandler(PushNotifier(this), app::holdsSession) { server, ids -> app.existingModel?.isOnScreen(server, ids) == true }
         val outcome = handler.handle(message.data)
         val payload = PushPayload.parse(message.data) ?: return

@@ -21,9 +21,23 @@ struct ThreadDestination: View {
         .task(id: "\(threadId)|\(replyRootId ?? "")") {
             guard let made = app.makeThreadModel(threadId: threadId, rootId: replyRootId) else { return }
             model = made
-            await made.start()
+            await Self.run(made)
         }
         .onDisappear { model?.stop() }
+    }
+
+    /// The conversation's work while it is on screen: its messages load, and its live agent
+    /// turns follow the reducer. Structured: cancelling the caller (the screen left, or its
+    /// task re-ran) ends the turns' stream, which closes the conversation in the core.
+    static func run(_ made: ThreadModel) async {
+        let turns = made.agentTurns.map { turns in Task { await turns.start() } }
+        await withTaskCancellationHandler {
+            await made.start()
+            // Followed until the caller is cancelled.
+            await turns?.value
+        } onCancel: {
+            turns?.cancel()
+        }
     }
 }
 
@@ -38,6 +52,8 @@ struct ThreadScreen: View {
     /// list still refining its row heights can otherwise open off its end, or at the top
     /// where "loading older" pages the whole history in).
     @State private var positioned = false
+    /// The reader is dragging or the list is still moving from their fling.
+    @State private var userScrolling = false
     /// The newest row has been laid out on screen.
     @State private var newestShown = false
     @State private var actionsFor: ChatMessage?
@@ -137,13 +153,21 @@ struct ThreadScreen: View {
                             .onAppear { if item.id == model.timeline.last?.id { newestShown = true } }
                     }
                 }
-                Color.clear.frame(height: 4).id("bottom")
             }
             .scrollTargetLayout()
+            // Each agent answering here streams into its own block at the foot: a few blocks,
+            // outside the lazy stack, so their changing heights never re-estimate its rows.
+            if let turns = model.agentTurns {
+                VStack(alignment: .leading, spacing: 0) {
+                    AgentConversationSection(model: turns, desk: app.desk) { agentName($0) }
+                }
+            }
+            Color.clear.frame(height: 4).id("bottom")
         }
         .scrollPosition($position)
         .defaultScrollAnchor(.bottom)
         .scrollDismissesKeyboard(.interactively)
+        .onScrollPhaseChange { _, phase in userScrolling = phase.isScrolling }
         .onScrollGeometryChange(for: ScrollGeometry.self) { $0 } action: { old, new in
             func atBottom(_ g: ScrollGeometry) -> Bool {
                 g.contentOffset.y + g.containerSize.height >= g.contentSize.height - 80
@@ -153,9 +177,14 @@ struct ThreadScreen: View {
             // the end (a blank screen). After it, content that changed height under a
             // reader at the bottom (an image loaded, a message arrived, the composer grew,
             // the lazy list refined its estimates) keeps them at the bottom.
-            if positioned, atBottom(old), new.contentSize.height != old.contentSize.height || new.containerSize.height != old.containerSize.height {
+            // Never while the reader is scrolling: snapping back as rows above measure
+            // themselves (tall agent turns) fights the finger and loops the layout.
+            if positioned, !userScrolling, atBottom(old),
+               new.contentSize.height != old.contentSize.height || new.containerSize.height != old.containerSize.height {
                 position.scrollTo(edge: .bottom)
-                model.atBottom = true
+                // Only on a change: an observed write redraws the screen even with the same value,
+                // and a streaming answer grows the content many times a second.
+                if !model.atBottom { model.atBottom = true }
             } else if atBottom(new) != model.atBottom {
                 model.atBottom = atBottom(new)
             }
@@ -171,7 +200,39 @@ struct ThreadScreen: View {
         .hitchProbe()
     }
 
+    @ViewBuilder
     private func row(_ message: ChatMessage, grouped: Bool, showsReplies: Bool) -> some View {
+        if message.isAgent, !message.isDeleted, let turns = model.agentTurns {
+            // An agent's reply is drawn as its turn (read once per version), in the message's
+            // row: its file, reactions, replies link, time and actions stay.
+            let named = message.authorName.isEmpty ? Self.named(message, agentName(message.agentId)) : message
+            MessageRow(
+                message: named, grouped: grouped, showsReplies: showsReplies,
+                quoteVisible: message.quote.map(model.quoteVisible) ?? true, chat: model.chatClient,
+                onActions: { if !message.pending { actionsFor = message } },
+                onReactions: { reactionsFor = message },
+                onReplies: { openReplies(message) },
+                onOpenFile: { previewURL = $0 },
+                turn: turns.persistedTurn(
+                    id: message.id, agentId: message.agentId, content: message.content, metadataJSON: message.metadataJSON),
+                desk: app.desk)
+        } else {
+            plainRow(message, grouped: grouped, showsReplies: showsReplies)
+        }
+    }
+
+    private static func named(_ message: ChatMessage, _ name: String) -> ChatMessage {
+        var copy = message
+        copy.authorName = name
+        return copy
+    }
+
+    /// The agent's name from the conversation's participants.
+    private func agentName(_ agentId: String?) -> String {
+        model.detail?.participants.first { $0.isAgent && $0.agentId == agentId }?.name ?? L10n.t("native.agent.fallbackName")
+    }
+
+    private func plainRow(_ message: ChatMessage, grouped: Bool, showsReplies: Bool) -> some View {
         MessageRow(
             message: message, grouped: grouped, showsReplies: showsReplies,
             quoteVisible: message.quote.map(model.quoteVisible) ?? true, chat: model.chatClient,
@@ -354,8 +415,33 @@ struct ThreadScreen: View {
                 }
                 .accessibilityElement(children: .combine)
             }
+            if let entry = callEntry {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        Task { await entry.calls.call(threadId: model.threadId, server: entry.server, context: entry.context) }
+                    } label: {
+                        Image(systemName: "phone")
+                    }
+                    .accessibilityLabel(Text(verbatim: entry.label))
+                    .accessibilityIdentifier("thread-call")
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) { threadMenu }
         }
+    }
+
+    /// The Call control: shown when the server offers calls and the conversation can hold
+    /// one (another human in it). A 1:1 rings the other person; a group rings nobody.
+    private var callEntry: (calls: CallsController, server: String, context: CallContext, label: String)? {
+        guard let calls = app.calls, let server = app.current?.origin, calls.available[server] == true,
+              let detail = model.detail,
+              CallLogic.canCall(type: detail.type, people: detail.participants, me: model.me) else { return nil }
+        let others = CallLogic.otherHumans(detail.participants, me: model.me)
+        let group = others.count >= 2
+        let label = group
+            ? String(localized: "calls.ui.callGroup")
+            : String(format: String(localized: "calls.ui.callPerson"), DisplayName.of(others[0].name))
+        return (calls, server, CallContext(title: model.title, group: group, ringable: others), label)
     }
 
     private var subtitle: String? {

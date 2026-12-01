@@ -248,7 +248,8 @@ fun ConversationHost(
         },
     )
     val me = deps.chats.me
-    CompositionLocalProvider(LocalAttachmentImages provides deps.images) {
+    val (calls, callCards) = sh.liaison.mobile.calls.rememberConversationCalls(deps.workspace, model.threadId, state.header, state.messages, me)
+    CompositionLocalProvider(LocalAttachmentImages provides deps.images, sh.liaison.mobile.calls.LocalCallCards provides callCards) {
         ConversationScreen(
             state = state,
             me = me,
@@ -258,6 +259,7 @@ fun ConversationHost(
             onComposer = { composer = it },
             replies = rootId != null,
             toasts = toasts,
+            calls = calls,
             actions = ConversationActions(
                 onBack = onBack,
                 onSend = model::send,

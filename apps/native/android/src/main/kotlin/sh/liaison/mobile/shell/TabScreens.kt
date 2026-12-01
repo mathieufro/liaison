@@ -39,6 +39,7 @@ fun TabPage(
     offline: Boolean,
     testTag: String,
     onBack: (() -> Unit)? = null,
+    actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
     content: @Composable () -> Unit,
 ) {
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -46,7 +47,7 @@ fun TabPage(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection).testTag(testTag),
         topBar = {
             if (onBack == null) {
-                LargeTopAppBar(title = { Text(title) }, scrollBehavior = scroll)
+                LargeTopAppBar(title = { Text(title) }, actions = actions, scrollBehavior = scroll)
             } else {
                 TopAppBar(
                     title = { Text(title) },
@@ -55,6 +56,7 @@ fun TabPage(
                             Icon(AppIcons.ArrowBack, contentDescription = stringResource(R.string.kernel_back))
                         }
                     },
+                    actions = actions,
                 )
             }
         },

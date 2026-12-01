@@ -1,0 +1,13 @@
+{
+  "key": {
+    "native.calls.alone": "Vous êtes seul ici",
+    "native.calls.morePeople": "{{count}} personnes de plus : voir tout le monde",
+    "native.calls.switchTitle": "Quitter l'appel en cours ?",
+    "native.calls.switchBody": "Vous êtes en appel dans {{thread}}. Appeler ici y met fin.",
+    "native.calls.switchConfirm": "Quitter et appeler",
+    "native.calls.signInAgain": "Reconnectez-vous à ce serveur pour appeler.",
+    "native.calls.callsOff": "Les appels sont désactivés sur ce serveur.",
+    "native.calls.couldNotConnect": "L'appel n'a pas pu se connecter. Réessayez.",
+    "native.calls.transcriptionOffFailedHere": "La transcription n'a pas pu être désactivée pour tout le monde. Ce téléphone ne transcrit plus. Réessayez."
+  }
+}

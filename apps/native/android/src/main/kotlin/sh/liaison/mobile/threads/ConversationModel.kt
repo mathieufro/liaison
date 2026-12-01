@@ -63,6 +63,11 @@ data class ThreadHeader(
     val userIds: List<String>,
     /** Thread admin: may delete anyone's message (web ThreadView). */
     val isAdmin: Boolean,
+    /** The thread's type (`thread`, `agent_chat`, …) and whether it is a hidden anchor thread (calls). */
+    val type: String = "thread",
+    val hiddenFromList: Boolean = false,
+    /** Everyone in the conversation, people and agents (the call surfaces). */
+    val people: List<sh.liaison.mobile.calls.CallPerson> = emptyList(),
 )
 
 /** A file staged for the next message: uploading (with progress), uploaded, or failed. */
@@ -282,6 +287,14 @@ class ConversationModel(
                     description = t.description?.takeIf { s -> s.isNotBlank() },
                     userIds = userIds,
                     isAdmin = mine?.role == "owner" || mine?.role == "admin",
+                    type = t.type,
+                    hiddenFromList = t.hiddenFromList,
+                    people = t.participants.map { p ->
+                        when (p) {
+                            is GetThreadDataMemberParticipantsItemUser -> sh.liaison.mobile.calls.CallPerson(p.id, p.name.orEmpty(), p.avatarUrl)
+                            else -> sh.liaison.mobile.calls.CallPerson(participantId(p), participantName(p), agent = true)
+                        }
+                    },
                 ),
             )
         }

@@ -1,0 +1,16 @@
+{
+  "key": {
+    "native.calls.youArePresenting": "Vous présentez",
+    "native.calls.stopPresenting": "Arrêter la présentation",
+    "native.calls.minimise": "Réduire l'appel",
+    "native.calls.people": "Participants",
+    "native.calls.chat": "Discussion",
+    "native.calls.pin": "Épingler sur la scène",
+    "native.calls.unpin": "Désépingler",
+    "native.calls.layout": "Disposition",
+    "native.calls.layoutAuto": "Automatique",
+    "native.calls.layoutTiled": "Mosaïque",
+    "native.calls.layoutSpotlight": "Intervenant",
+    "native.calls.stage": "Scène de l'appel"
+  }
+}

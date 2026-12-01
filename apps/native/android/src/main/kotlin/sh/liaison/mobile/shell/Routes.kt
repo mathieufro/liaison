@@ -59,6 +59,9 @@ enum class AppTab {
 /** The user's sessions on their computers (Work tab). */
 @Serializable data object SessionsRoute
 
+/** Start a session on one of the user's computers (D17). */
+@Serializable data object NewSessionRoute
+
 /** One session; [requestId] scrolls to a waiting request (a push to a waiting session). */
 @Serializable data class SessionRoute(val sessionId: String, val requestId: String? = null)
 
@@ -67,6 +70,12 @@ enum class AppTab {
 
 @Serializable data object YouRoute
 
+/** This device's live call (ui:call-screen), pushed full-screen over where the user was. */
+@Serializable data object CallRoute
+
+/** A call's transcript (tab:kernel:call-transcript), pushed from its call card. */
+@Serializable data class CallTranscriptRoute(val callId: String)
+
 /** A screen under You. */
 @Serializable data class YouSectionRoute(val section: String) {
     companion object {
@@ -74,6 +83,9 @@ enum class AppTab {
         const val SECURITY = "security"
         const val LANGUAGE = "language"
         const val ABOUT = "about"
+
+        /** Workspace > Calls (settings:kernel:calls), admins only. */
+        const val CALLS = "calls"
     }
 }
 
@@ -156,8 +168,8 @@ object Routes {
     /** The tab a route on screen belongs to (the selected tab follows the screen). */
     fun tabOfRoute(route: Any?): AppTab =
         when (route) {
-            ThreadsRoute, is ThreadRoute, is RepliesRoute, is NewConversationRoute, ArchivedThreadsRoute -> AppTab.THREADS
-            WorkRoute, SessionsRoute, is SessionRoute -> AppTab.WORK
+            ThreadsRoute, is ThreadRoute, is RepliesRoute, is NewConversationRoute, ArchivedThreadsRoute, is CallTranscriptRoute -> AppTab.THREADS
+            WorkRoute, SessionsRoute, NewSessionRoute, is SessionRoute -> AppTab.WORK
             SearchRoute -> AppTab.SEARCH
             YouRoute, is YouSectionRoute, BugReportRoute -> AppTab.YOU
             is ElsewhereRoute -> route.tab

@@ -79,7 +79,10 @@ import {
   type ElidedText,
   type RequestItem,
   type ResultItem,
+  requestInputText,
+  type SessionScope,
   type SubagentItem,
+  sessionScopeOf,
   type TextItem,
   type ThinkingItem,
   type ToolItem,
@@ -619,6 +622,9 @@ function RequestCard(props: { item: RequestItem; ctx: ItemContext }) {
                 {props.item.argument}
               </code>
             </p>
+            <PermissionInput
+              text={requestInputText(props.item.tool, props.item.input, props.ctx.pathContext)}
+            />
             <Show
               when={props.item.browserTest}
               fallback={
@@ -681,6 +687,12 @@ function RequestCard(props: { item: RequestItem; ctx: ItemContext }) {
                   {t("kernel.nodeSessions.request.deny")}
                 </button>
               </div>
+              <p data-testid="request-session-scope" class="text-[12px] text-text-secondary">
+                {sessionScopeText(
+                  t,
+                  sessionScopeOf(props.item.tool, props.item.input, props.ctx.pathContext),
+                )}
+              </p>
             </Show>
           </Match>
           <Match when={props.item.requestType === "question"}>
@@ -1108,4 +1120,59 @@ export const TranscriptItemView: Component<{
       </Match>
     </Switch>
   )
+}
+
+/** SES-5: the whole input a permission request will run, collapsed past six lines. */
+function PermissionInput(props: { text: string }) {
+  const t = useI18n().t
+  const [expanded, setExpanded] = createSignal(false)
+  const long = () => props.text.split("\n").length > 6
+  return (
+    <Show when={props.text}>
+      <div class="flex flex-col gap-1">
+        <span class="text-[12px] text-text-secondary">
+          {t("kernel.nodeSessions.request.input")}
+        </span>
+        <pre
+          data-testid="request-input"
+          class={cn(
+            "overflow-auto whitespace-pre rounded-md border border-border px-2.5 py-1.5 font-mono text-[12px]",
+            long() && (expanded() ? "max-h-80" : "max-h-[7.5rem]"),
+          )}
+        >
+          {props.text}
+        </pre>
+        <Show when={long()}>
+          <button
+            type="button"
+            data-testid="request-input-toggle"
+            class="self-start text-[12px] text-text-secondary underline"
+            onClick={() => setExpanded((v) => !v)}
+          >
+            {expanded()
+              ? t("kernel.nodeSessions.request.showLess")
+              : t("kernel.nodeSessions.request.showAll")}
+          </button>
+        </Show>
+      </div>
+    </Show>
+  )
+}
+
+function sessionScopeText(t: ReturnType<typeof useI18n>["t"], scope: SessionScope): string {
+  switch (scope.kind) {
+    case "folder":
+      return t("kernel.nodeSessions.request.sessionScope.folder", {
+        tool: scope.tool,
+        dir: scope.dir,
+      })
+    case "host":
+      return t("kernel.nodeSessions.request.sessionScope.host", { host: scope.host })
+    case "command":
+      return t("kernel.nodeSessions.request.sessionScope.command")
+    case "search":
+      return t("kernel.nodeSessions.request.sessionScope.search")
+    case "same":
+      return t("kernel.nodeSessions.request.sessionScope.same")
+  }
 }

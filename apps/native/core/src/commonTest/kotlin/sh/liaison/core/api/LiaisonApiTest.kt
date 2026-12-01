@@ -22,6 +22,7 @@ import sh.liaison.core.contract.AddThreadParticipantRequest
 import sh.liaison.core.contract.AuthorizeSecretRequestRequest
 import sh.liaison.core.contract.CleanDictationRequest
 import sh.liaison.core.contract.ContractJson
+import sh.liaison.core.contract.CreateNodeSessionRequest
 import sh.liaison.core.contract.CreateThreadRequest
 import sh.liaison.core.contract.DecideApprovalDataApproved
 import sh.liaison.core.contract.DecideApprovalRequest
@@ -490,6 +491,8 @@ class LiaisonApiTest {
             "getNodeSession" to { api.getNodeSession("s1") },
             "listNodeSessionEvents" to { api.listNodeSessionEvents("s1", after = 0) },
             "sendNodeSessionCommand" to { api.sendNodeSessionCommand("s1", j.decodeFromString<SendNodeSessionCommandRequest>(request("SendNodeSessionCommandRequest"))) },
+            "createNodeSession" to { api.createNodeSession(j.decodeFromString<CreateNodeSessionRequest>(request("CreateNodeSessionRequest"))) },
+            "listMyNodes" to { api.listMyNodes() },
             "fileBugReport" to { api.fileBugReport(j.decodeFromString<FileBugReportRequest>(request("FileBugReportRequest"))) },
             "getBugReportForwarding" to { api.getBugReportForwarding() },
             "previewBugReportForward" to { api.previewBugReportForward(j.decodeFromString<PreviewBugReportForwardRequest>(request("PreviewBugReportForwardRequest"))) },

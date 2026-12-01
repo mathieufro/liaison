@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		D7E302100000000000000009 /* NotificationService.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D7E302100000000000000002 /* NotificationService.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		B4A9CA110000000000000003 /* LiaisonCalls in Frameworks */ = {isa = PBXBuildFile; productRef = B4A9CA110000000000000002 /* LiaisonCalls */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -88,6 +89,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B4A9CA110000000000000003 /* LiaisonCalls in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -163,6 +165,7 @@
 			);
 			name = Liaison;
 			packageProductDependencies = (
+				B4A9CA110000000000000002 /* LiaisonCalls */,
 			);
 			productName = Liaison;
 			productReference = CFFF1F227160FF4B1CAFFBBB /* Liaison.app */;
@@ -274,6 +277,9 @@
 			);
 			mainGroup = CF6CFB5D4D24707E941E9D99;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				B4A9CA110000000000000001 /* XCLocalSwiftPackageReference "Packages/LiaisonCalls" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = A0413F7C2971620B118B25CA /* Products */;
 			projectDirPath = "";
@@ -727,6 +733,20 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		B4A9CA110000000000000001 /* XCLocalSwiftPackageReference "Packages/LiaisonCalls" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/LiaisonCalls;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		B4A9CA110000000000000002 /* LiaisonCalls */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = LiaisonCalls;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 11737C40B601AE4BBF4A3C7C /* Project object */;
 }

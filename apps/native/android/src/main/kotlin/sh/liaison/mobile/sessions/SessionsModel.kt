@@ -106,9 +106,22 @@ class SessionsModel(
     private val _groups = MutableStateFlow(SessionGroup.entries.associateWith { GroupState() })
     val groups: StateFlow<Map<SessionGroup, GroupState>> = _groups.asStateFlow()
     private var refreshJob: Job? = null
+    private val _nodes = MutableStateFlow<List<ComputerNode>?>(null)
 
-    /** Every group but Older (opened by hand). */
+    /** The user's computers (the node line, the no-computer state); null until they answered. */
+    val nodes: StateFlow<List<ComputerNode>?> = _nodes.asStateFlow()
+
+    /** Every group but Older (opened by hand), and the user's computers. */
     fun refresh() {
+        scope.launch {
+            try {
+                _nodes.value = api.listMyNodes().data.nodes.map(ComputerNode::of)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: ApiError) {
+                // The line stays as it was; the groups say when the server is unreachable.
+            }
+        }
         for (g in SessionGroup.entries) {
             if (g != SessionGroup.OLDER || _groups.value.getValue(g).loaded) load(g, append = false)
         }

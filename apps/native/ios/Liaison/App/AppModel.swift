@@ -59,6 +59,8 @@ final class AppModel {
     var deletionCleanup: Task<Void, Never>?
     private(set) var attention = ListState<AttentionRow>()
     private(set) var threads = ListState<ThreadRow>()
+    /// What waits on the user in the current workspace: approvals, access requests, decisions in their Undo window.
+    private(set) var desk: AgentDesk?
     /// A calm note about a chat action that did not go through (rolled back).
     var chatToast: ToastMessage?
     private var chatEvents: Task<Void, Never>?
@@ -78,6 +80,10 @@ final class AppModel {
     private var pendingPush: [String: String]?
     /// Home's first fresh load on the current server happened (the push offer's moment).
     private var homeSettled = false
+    /// The app's calls (nil where calls are not wired: tests, previews, most stub launches).
+    var calls: CallsController?
+    /// Posts the VoIP token to the signed-in servers (after their alert token registered).
+    var registerVoIP: () -> Void = {}
 
     init(servers: ServerStore, cloud: CloudSignIn, push: PushCoordinator? = nil) {
         self.servers = servers
@@ -91,6 +97,8 @@ final class AppModel {
             guard let self else { return [] }
             return self.signedInServers.map(self.servers.client(for:))
         }
+        // The VoIP row pairs with the alert row: it registers right after it (CALI-4).
+        self.push.didRegisterAlertTokens = { [weak self] in self?.registerVoIP() }
         for address in servers.servers { watch(servers.client(for: address)) }
     }
 
@@ -121,7 +129,11 @@ final class AppModel {
             phase = .onboarding
         }
         let signedIn = phase == .signedIn
-        Task { await push.appStarted(signedIn: signedIn) }
+        Task {
+            await push.appStarted(signedIn: signedIn)
+            // An alert row kept from an earlier launch pairs at once; a new one, after it registers.
+            registerVoIP()
+        }
         flushPendingPush()
     }
 
@@ -129,7 +141,10 @@ final class AppModel {
         servers.add(address, name: nil)
         push.noteSignedIn()
         enter(address)
-        Task { await push.didSignIn() }
+        Task {
+            await push.didSignIn()
+            registerVoIP()
+        }
         if let link = pendingLink {
             pendingLink = nil
             open(link: link)
@@ -157,10 +172,15 @@ final class AppModel {
         paths = [:]
         selectedTab = .home
         homeSettled = false
+        // The workspace left sends what it queued now: its toast and Undo are about to go.
+        desk?.flushNow()
+        desk?.stop()
+        desk = (client as? AgentClientProvider).map { AgentDesk(client: $0.agent) }
         push.cancelOffer()
         phase = .signedIn
         listenToChat(client)
         Task { await refreshAll() }
+        if let calls { Task { await calls.refreshCapability(server: address.origin) } }
     }
 
     /// Every saved server's session, current or not: when the core ends one by itself
@@ -170,7 +190,14 @@ final class AppModel {
         client.onSessionEnded = { [weak self, weak client] in
             guard let self, let client else { return }
             let remaining = self.signedInServers.count
+            // The session is gone: a call on that server is left at once (CALI-1).
+            self.calls?.sessionEnded(onServer: client.address.origin)
             Task { await self.push.didSignOut(of: client.address, remaining: remaining) }
+            // A session that ended by itself cannot send a queued decision: it is forgotten.
+            if let provider = client as? AgentClientProvider {
+                provider.agent.decisions.clear()
+                provider.releaseAgent()
+            }
             if self.pendingDeletionCheck == client.address {
                 self.pendingDeletionCheck = nil
                 self.deletionNotice = DeletionNotice(host: client.address.label, outcome: .accountDeleted)
@@ -196,6 +223,8 @@ final class AppModel {
 
     func refreshHome() async {
         guard let client, phase == .signedIn else { return }
+        // Home's decision queue reads the same desk as Approvals.
+        if let desk { Task { await desk.refresh() } }
         attention.loading = true
         defer { attention.loading = false }
         do {
@@ -231,15 +260,23 @@ final class AppModel {
     /// You > Sign out: the server revokes the session, the tokens go, and sign-in shows.
     func signOut() async {
         guard let client else { return }
+        // A call on this server is left first, while its leave and last chunk can still go.
+        await calls?.endCall(onServer: client.address.origin)
+        // Decisions still in their Undo window go while the session still authenticates them.
+        await desk?.signOut()
         await client.signOut()
         await push.didSignOut(of: client.address, remaining: signedInServers.count)
         leaveToSignIn()
+        // The session's agent client goes: its live turns, its decision queue.
+        (client as? AgentClientProvider)?.releaseAgent()
     }
 
     func leaveToSignIn() {
         chatEvents?.cancel()
         chatEvents = nil
         client?.closeRealtime()
+        desk?.stop()
+        desk = nil
         push.cancelOffer()
         profile = nil
         attention = ListState()
@@ -320,7 +357,9 @@ final class AppModel {
     private func markOnline() { isOffline = false }
 
     /// The scene became active or went to the background.
-    func scenePhaseChanged(active: Bool) {
+    /// `background`: the scene went to the background (`.background`), not merely inactive
+    /// (Control Center, a banner, the app switcher's peek, the Face ID prompt).
+    func scenePhaseChanged(active: Bool, background: Bool = true) {
         if active {
             backgroundClose?.cancel()
             backgroundClose = nil
@@ -330,6 +369,10 @@ final class AppModel {
         } else {
             backgroundClose?.cancel()
             endBackgroundTask()
+            // A decision waiting out its Undo window is sent now, inside background time.
+            // Only the background: inactive (Control Center, a banner, the app switcher's peek,
+            // the Face ID prompt) keeps the app on screen and the Undo window running.
+            if background { desk?.flushForBackground(backgroundTasks) }
             let delay = backgroundCloseDelay
             // iOS suspends a backgrounded app within seconds: the delayed close runs inside
             // background time, and closes at once when that time runs out.
@@ -478,6 +521,9 @@ final class AppModel {
     func makeThreadModel(threadId: String, rootId: String?) -> ThreadModel? {
         guard let client else { return nil }
         let made = ThreadModel(threadId: threadId, rootId: rootId, me: meId, chat: client.chat)
+        if rootId == nil, let agent = (client as? AgentClientProvider)?.agent {
+            made.agentTurns = AgentTurnsModel(threadId: threadId, client: agent)
+        }
         made.onRead = { [weak self] id in self?.noteThreadRead(id) }
         return made
     }

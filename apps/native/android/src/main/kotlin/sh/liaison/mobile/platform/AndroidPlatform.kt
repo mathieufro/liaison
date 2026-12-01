@@ -31,6 +31,7 @@ import sh.liaison.mobile.AppPlatform
 import sh.liaison.mobile.R
 import sh.liaison.mobile.UnlockResult
 import sh.liaison.mobile.app.AppLockSettings
+import sh.liaison.mobile.app.GatedAction
 import sh.liaison.mobile.shell.YouSectionRoute
 
 /**
@@ -103,6 +104,37 @@ class AndroidAppPlatform(private val activity: FragmentActivity, override val ap
         val info = BiometricPrompt.PromptInfo.Builder()
             .setTitle(activity.getString(R.string.native_lock_promptTitle))
             .setAllowedAuthenticators(appLockAuthenticators())
+            .build()
+        prompt.authenticate(info)
+    }
+
+    /**
+     * The session actions' check (SES-4): the same authenticators as the app lock, asked
+     * every time and named by what it allows; a cancel, an error or no screen lock sends nothing.
+     */
+    override fun authenticateAction(action: GatedAction, onResult: (UnlockResult) -> Unit) {
+        unlockDecision(BiometricManager.from(activity).canAuthenticate(appLockAuthenticators()))?.let {
+            onResult(it)
+            return
+        }
+        val prompt = BiometricPrompt(
+            activity,
+            ContextCompat.getMainExecutor(activity),
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = onResult(UnlockResult.PASSED)
+
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) = onResult(UnlockResult.FAILED)
+            },
+        )
+        val title = when (action) {
+            GatedAction.START_SESSION -> R.string.native_sessions_auth_start
+            GatedAction.ALLOW -> R.string.native_sessions_auth_allow
+            GatedAction.APPROVE_PLAN -> R.string.native_sessions_auth_plan
+        }
+        val info = BiometricPrompt.PromptInfo.Builder()
+            .setTitle(activity.getString(title))
+            .setAllowedAuthenticators(appLockAuthenticators())
+            .setConfirmationRequired(true)
             .build()
         prompt.authenticate(info)
     }

@@ -400,13 +400,12 @@ internal fun accessRequester(request: ListScopeRequestsDataItem): String =
         ?: request.requestedByName?.takeIf { it.isNotBlank() }
         ?: stringResource(R.string.kernel_accessRequestRow_someone)
 
-/** The decide wiring every list surface shares (Approvals tab, Home queue). */
+/** The decide wiring of the Approvals tab. */
 @Composable
 internal fun DecidableList(
     desk: AgentDesk,
     state: ApprovalsState,
     onEdit: (String) -> Unit,
-    limit: Int = Int.MAX_VALUE,
     now: Long = System.currentTimeMillis(),
     itemModifier: Modifier = Modifier,
 ): List<@Composable () -> Unit> {
@@ -435,7 +434,7 @@ internal fun DecidableList(
             ApprovalDecideCard(desk, state, item, onEdit = { onEdit(item.id) }, now = now, modifier = itemModifier)
         }
     }
-    return cards.take(limit)
+    return cards
 }
 
 /**
@@ -588,29 +587,6 @@ internal fun expiryValue(at: Long, now: Long): String {
     return android.icu.text.MeasureFormat.getInstance(java.util.Locale.getDefault(), android.icu.text.MeasureFormat.FormatWidth.SHORT).format(measure)
 }
 
-/**
- * Home's decision queue: the first requests waiting on the person, decided in place with
- * the same card and rules, and "Approvals" to see them all.
- */
-@Composable
-fun HomeDecisionQueue(desk: AgentDesk, onEdit: (String) -> Unit, onSeeAll: () -> Unit, modifier: Modifier = Modifier) {
-    val state by desk.approvals.state.collectAsStateWithLifecycle()
-    val inFlight by desk.queue.inFlight.collectAsStateWithLifecycle()
-    val cards = DecidableList(desk, state, onEdit, limit = HOME_DECISIONS)
-    if (cards.isEmpty()) return
-    val count = waitingCount(state, inFlight)
-    Column(modifier.fillMaxWidth().testTag(AgentTags.HOME_DECISIONS), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { SectionHeader(stringResource(R.string.kernel_approvalsTitle)) }
-            TextButton(onClick = onSeeAll, modifier = Modifier.heightIn(min = 48.dp).testTag(AgentTags.HOME_DECISIONS_ALL)) {
-                Text(stringResource(R.string.native_agent_seeAll))
-            }
-        }
-        cards.forEach { Box(Modifier.padding(horizontal = 12.dp)) { it() } }
-    }
-}
-
 private const val MAX_PREVIEW_FIELDS = 6
 private const val MAX_PREVIEW_CHARS = 600
-private const val HOME_DECISIONS = 3
 

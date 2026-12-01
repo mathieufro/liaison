@@ -16,6 +16,14 @@ interface CallsApi {
     /** The signed-in server's origin (`https://host[:port]`), null when signed out. A ring naming another server is refused. */
     fun serverOrigin(): String?
 
+    /**
+     * This API bound to the server it names now, for one ring or call's whole life: the
+     * engine sends that call's every request (poll, join, chunks, leave, end) through it,
+     * so a server the app switches to meanwhile never gets them. An API of one fixed
+     * server (like [OkHttpCallsApi]) is already bound.
+     */
+    fun bindToCall(): CallsApi = this
+
     /** `POST /api/threads/:threadId/calls {deviceId, ring?}`: start, or join the thread's live call. */
     suspend fun start(threadId: String, deviceId: String, ring: List<String>): ApiResult<JoinGrant>
 

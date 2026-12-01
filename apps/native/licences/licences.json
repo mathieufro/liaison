@@ -11,7 +11,20 @@
     { "name": "SQLDelight", "licence": "Apache-2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0", "platforms": ["ios", "android"], "maven": ["app.cash.sqldelight:"] },
     { "name": "SQLiter", "licence": "Apache-2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0", "platforms": ["ios"], "maven": ["co.touchlab:sqliter-driver"] },
     { "name": "Stately", "licence": "Apache-2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0", "platforms": ["ios"], "maven": ["co.touchlab:stately-"] },
+    { "name": "LiveKit Swift SDK", "licence": "Apache-2.0", "url": "https://github.com/livekit/client-sdk-swift/blob/main/LICENSE", "platforms": ["ios"], "maven": [], "swiftpm": ["https://github.com/livekit/client-sdk-swift"] },
+    { "name": "WebRTC (LiveKit build)", "licence": "BSD-3-Clause", "url": "https://webrtc.googlesource.com/src/+/main/LICENSE", "platforms": ["ios"], "maven": [], "swiftpm": ["https://github.com/livekit/webrtc-xcframework"] },
+    { "name": "LiveKit FFI", "licence": "Apache-2.0", "url": "https://github.com/livekit/rust-sdks/blob/main/LICENSE", "platforms": ["ios"], "maven": [], "swiftpm": ["https://github.com/livekit/livekit-ffi-xcframework"] },
     { "name": "SKIE", "licence": "Apache-2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0", "platforms": ["ios"], "maven": [] },
+    { "name": "LiveKit Android SDK", "licence": "Apache-2.0", "url": "https://github.com/livekit/client-sdk-android/blob/main/LICENSE", "platforms": ["android"], "maven": ["io.livekit:"] },
+    { "name": "WebRTC", "licence": "BSD-3-Clause", "url": "https://webrtc.googlesource.com/src/+/main/LICENSE", "platforms": ["android"], "maven": ["io.github.webrtc-sdk:"] },
+    { "name": "AudioSwitch", "licence": "Apache-2.0", "url": "https://github.com/davidliu/audioswitch/blob/master/LICENSE.txt", "platforms": ["android"], "maven": ["com.github.davidliu:audioswitch"] },
+    { "name": "Protocol Buffers", "licence": "BSD-3-Clause", "url": "https://github.com/protocolbuffers/protobuf/blob/main/LICENSE", "platforms": ["android"], "maven": ["com.google.protobuf:"] },
+    { "name": "Gson", "licence": "Apache-2.0", "url": "https://github.com/google/gson/blob/main/LICENSE", "platforms": ["android"], "maven": ["com.google.code.gson:gson"] },
+    { "name": "Dagger", "licence": "Apache-2.0", "url": "https://github.com/google/dagger/blob/master/LICENSE.txt", "platforms": ["android"], "maven": ["com.google.dagger:dagger"] },
+    { "name": "semver4j", "licence": "MIT", "url": "https://github.com/vdurmont/semver4j/blob/master/LICENSE.md", "platforms": ["android"], "maven": ["com.vdurmont:semver4j"] },
+    { "name": "JWTDecode.Android", "licence": "MIT", "url": "https://github.com/auth0/JWTDecode.Android/blob/main/LICENSE", "platforms": ["android"], "maven": ["com.auth0.android:jwtdecode"] },
+    { "name": "Java Native Access (JNA)", "licence": "Apache-2.0 (JNA is dual-licensed LGPL-2.1-or-later or Apache-2.0; this app takes Apache-2.0)", "url": "https://github.com/java-native-access/jna/blob/master/AL2.0", "platforms": ["android"], "maven": ["net.java.dev.jna:"] },
+    { "name": "JAIN SIP (NIST)", "licence": "NIST public-domain notice (17 U.S.C. 105), with its conditions of use and the JAIN SIP specification licence", "url": "https://github.com/usnistgov/jsip/blob/master/LICENSE", "platforms": ["android"], "maven": ["javax.sip:"] },
     { "name": "OkHttp", "licence": "Apache-2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0", "platforms": ["android"], "maven": ["com.squareup.okhttp3:"] },
     { "name": "Okio", "licence": "Apache-2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0", "platforms": ["android"], "maven": ["com.squareup.okio:"] },
     { "name": "Android Jetpack (AndroidX)", "licence": "Apache-2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0", "platforms": ["android"], "maven": ["androidx."] },
@@ -25,10 +38,7 @@
     { "name": "javax.inject", "licence": "Apache-2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0", "platforms": ["android"], "maven": ["javax.inject:javax.inject"] },
     { "name": "SLF4J API", "licence": "MIT", "url": "https://www.slf4j.org/license.html", "platforms": ["android"], "maven": ["org.slf4j:slf4j-api"] }
   ],
-  "notShipped": [
-    "io.livekit:",
-    "androidx.core:core-telecom"
-  ],
+  "notShipped": [],
   "buildOnly": [
     "androidx.compose.ui:ui-test-junit4",
     "androidx.compose.ui:ui-test-manifest",

@@ -10,6 +10,9 @@ struct RootView: View {
 
     var body: some View {
         content
+        // A live call's surfaces stay whatever the window shows: a sign-in to add a
+        // server, an update gate (CALI-8), not only the tabs.
+        .callSurfaces(app: model)
         .liaisonTheme()
         .sheet(item: $model.pendingServerSwitch) { pending in
             ServerSwitchConfirmView(
@@ -21,7 +24,7 @@ struct RootView: View {
             DeletionDoneView(notice: notice) { model.deletionNotice = nil }
         }
         .onChange(of: scenePhase) { _, phase in
-            model.scenePhaseChanged(active: phase == .active)
+            model.scenePhaseChanged(active: phase == .active, background: phase == .background)
         }
     }
 

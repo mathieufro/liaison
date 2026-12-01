@@ -72,3 +72,10 @@ public struct RingPayload: Equatable, Sendable {
         return f.date(from: s)
     }
 }
+
+/// A ring for a call the engine already holds (a second push, or a member rung into a call
+/// they are in). A VoIP push must still be reported to CallKit: iOS ends an app that does
+/// not, and stops delivering its VoIP pushes. A ring the host reported needs nothing.
+public enum DuplicateRing {
+    public static func mustReport(source: String) -> Bool { source == "pushkit" }
+}

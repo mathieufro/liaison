@@ -3,6 +3,9 @@ package sh.liaison.mobile.shell
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Alignment
 import sh.liaison.mobile.agent.DecisionToasts
 import sh.liaison.mobile.agent.LocalAgentDesk
@@ -54,6 +57,10 @@ import sh.liaison.mobile.home.HomeActions
 import sh.liaison.mobile.home.HomeFeedScreen
 import sh.liaison.mobile.search.SearchActions
 import sh.liaison.mobile.search.SearchScreen
+import sh.liaison.mobile.assist.ComposerAssist
+import sh.liaison.mobile.sessions.NewSessionActions
+import sh.liaison.mobile.sessions.NewSessionModel
+import sh.liaison.mobile.sessions.NewSessionScreen
 import sh.liaison.mobile.sessions.SessionActions
 import sh.liaison.mobile.sessions.SessionScreen
 import sh.liaison.mobile.sessions.SessionsScreen
@@ -100,8 +107,9 @@ fun tabOf(entry: NavBackStackEntry?): AppTab {
     val d = entry?.destination ?: return AppTab.HOME
     return when {
         d.hasRoute(ThreadsRoute::class) || d.hasRoute(ThreadRoute::class) || d.hasRoute(RepliesRoute::class) ||
-            d.hasRoute(NewConversationRoute::class) || d.hasRoute(ArchivedThreadsRoute::class) -> AppTab.THREADS
-        d.hasRoute(WorkRoute::class) || d.hasRoute(SessionsRoute::class) || d.hasRoute(SessionRoute::class) -> AppTab.WORK
+            d.hasRoute(NewConversationRoute::class) || d.hasRoute(ArchivedThreadsRoute::class) ||
+            d.hasRoute(CallTranscriptRoute::class) || d.hasRoute(CallRoute::class) -> AppTab.THREADS
+        d.hasRoute(WorkRoute::class) || d.hasRoute(SessionsRoute::class) || d.hasRoute(NewSessionRoute::class) || d.hasRoute(SessionRoute::class) -> AppTab.WORK
         d.hasRoute(SearchRoute::class) -> AppTab.SEARCH
         d.hasRoute(YouRoute::class) || d.hasRoute(YouSectionRoute::class) || d.hasRoute(BugReportRoute::class) -> AppTab.YOU
         d.hasRoute(ElsewhereRoute::class) -> entry.toRoute<ElsewhereRoute>().tab
@@ -173,6 +181,8 @@ class ShellActions(
     val onAppLock: (Boolean) -> Unit,
     val onSignOut: () -> Unit,
     val onOpenSystemSettings: (String) -> Unit,
+    /** A page of the workspace in the browser. */
+    val onOpenWebPage: (String) -> Unit = {},
 )
 
 /** The signed-in app: tabs, one NavHost of typed routes, links and pushes landing with their back stack. */
@@ -198,16 +208,58 @@ fun MainShell(
             onNavigationHandled()
         }
     }
+    val onCallScreen = entry?.destination?.hasRoute(CallRoute::class) == true
     val fullScreen = entry?.destination?.let { d ->
-        d.hasRoute(ThreadRoute::class) || d.hasRoute(RepliesRoute::class) || d.hasRoute(NewConversationRoute::class)
+        d.hasRoute(ThreadRoute::class) || d.hasRoute(RepliesRoute::class) || d.hasRoute(NewConversationRoute::class) || d.hasRoute(CallRoute::class)
     } == true
     val desk = LocalAgentDesk.current
+    val calls = workspace.calls
+    val none = remember { kotlinx.coroutines.flow.MutableStateFlow(null) }
+    val active by (calls?.active ?: none).collectAsStateWithLifecycle()
+    val incoming by (calls?.incoming ?: none).collectAsStateWithLifecycle()
+    val showCall by sh.liaison.mobile.calls.CallScreenRequests.pending.collectAsStateWithLifecycle()
+    val gate = sh.liaison.mobile.calls.rememberCallPermissionGate()
+    val callNav = remember(navController, workspace) {
+        sh.liaison.mobile.calls.CallNavigation(
+            onOpenCall = { if (navController.currentDestination?.hasRoute(CallRoute::class) != true) navController.navigate(CallRoute) },
+            onTranscript = { navController.navigate(CallTranscriptRoute(it)) },
+            onWebPath = { path -> actions.onOpenWebPage(workspace.server.origin + path) },
+        )
+    }
+    LaunchedEffect(showCall) {
+        if (!showCall) return@LaunchedEffect
+        // One-shot: consumed whether or not a call is live, so no later composition replays it.
+        sh.liaison.mobile.calls.CallScreenRequests.consume()
+        if (calls?.active?.value != null) callNav.onOpenCall()
+    }
+    sh.liaison.mobile.calls.Ringback(active)
     ShellFrame(selected = tabOf(entry), onTab = navController::selectTab, fullScreen = fullScreen) {
-        CompositionLocalProvider(LocalEditApproval provides { id: String -> navController.navigate(EditApprovalRoute(id)) }) {
+        CompositionLocalProvider(
+            LocalEditApproval provides { id: String -> navController.navigate(EditApprovalRoute(id)) },
+            sh.liaison.mobile.calls.LocalCallNavigation provides callNav,
+            sh.liaison.mobile.calls.LocalCallPermission provides gate,
+            sh.liaison.mobile.calls.LocalCallVideo provides sh.liaison.mobile.calls.LiveCallEngine.takeIf { calls != null && sh.liaison.calls.CallEngine.installed },
+        ) {
             Box(Modifier.fillMaxSize()) {
-                ShellNavHost(navController, workspace, offline, you, actions)
+                androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
+                    val view = active
+                    if (view != null && !onCallScreen && calls != null) {
+                        sh.liaison.mobile.calls.CallBar(
+                            view,
+                            onMute = calls::setMuted,
+                            onBack = callNav.onOpenCall,
+                            onLeave = calls::leave,
+                            modifier = Modifier.statusBarsPadding(),
+                        )
+                    }
+                    Box(Modifier.weight(1f)) { ShellNavHost(navController, workspace, offline, you, actions) }
+                }
                 // Above the tab bar, never over a modal: the decision's Undo window.
                 if (desk != null) DecisionToasts(desk, Modifier.align(Alignment.BottomCenter))
+                val ring = incoming
+                if (ring != null && calls != null) {
+                    IncomingRingHost(ring, workspace, calls, gate, callNav, Modifier.align(Alignment.TopCenter))
+                }
             }
         }
     }
@@ -225,6 +277,7 @@ fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, of
         composable<WorkRoute> { WorkScreen(offline, onSessions = { navController.navigate(SessionsRoute) }) }
         composable<SessionsRoute> {
             val groups by workspace.sessions.groups.collectAsStateWithLifecycle()
+            val nodes by workspace.sessions.nodes.collectAsStateWithLifecycle()
             LaunchedEffect(Unit) { workspace.sessions.refresh() }
             SessionsScreen(
                 groups = groups,
@@ -234,6 +287,34 @@ fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, of
                 onLoadMore = workspace.sessions::loadMore,
                 onOpenOlder = workspace.sessions::openOlder,
                 onBack = { navController.popBackStack() },
+                nodes = nodes,
+                onNew = { navController.navigate(NewSessionRoute) },
+            )
+        }
+        composable<NewSessionRoute> {
+            val scope = rememberCoroutineScope()
+            val model = remember { NewSessionModel(workspace.connection.api, scope, auth = workspace.deviceAuth, onError = workspace::handle) }
+            val state by model.state.collectAsStateWithLifecycle()
+            LaunchedEffect(model) { model.load() }
+            NewSessionScreen(
+                state = state,
+                offline = offline,
+                actions = NewSessionActions(
+                    onBack = { navController.popBackStack() },
+                    onRetry = model::load,
+                    onPrompt = model::setPrompt,
+                    onNode = model::pick,
+                    onModel = model::setModel,
+                    onFolder = model::setFolder,
+                    onCheckAgain = model::checkAgain,
+                    onStart = {
+                        model.start { id ->
+                            workspace.sessions.refresh()
+                            // The started session opens in the form's place.
+                            navController.navigate(SessionRoute(id)) { popUpTo<NewSessionRoute> { inclusive = true } }
+                        }
+                    },
+                ),
             )
         }
         composable<SessionRoute> { e ->
@@ -241,6 +322,8 @@ fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, of
             val model = remember(route.sessionId) { workspace.session(route.sessionId) }
             val state by model.state.collectAsStateWithLifecycle()
             LaunchedEffect(model) { model.open() }
+            // A "driven elsewhere" confirm asked here is not carried to a later visit (SES-6).
+            DisposableEffect(model) { onDispose { model.leave() } }
             SessionScreen(
                 state = state,
                 offline = offline,
@@ -255,6 +338,10 @@ fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, of
                     onAnswer = model::answerQuestion,
                     onSawLatest = model::sawLatest,
                     onDismissRefusal = model::dismissRefusal,
+                    onDraft = model::setDraft,
+                    onSend = { model.sendDraft(offlineNow) },
+                    onLoadEarlier = model::loadEarlier,
+                    assist = { value, onValue -> ComposerAssist(workspace, value, onValue) },
                 ),
             )
         }
@@ -280,6 +367,7 @@ fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, of
             )
         }
         if (desk != null) agentGraph(navController, desk, workspace.server.host) { offlineNow }
+        callsGraph(navController, workspace, threadsDeps) { offlineNow }
         composable<BugReportRoute> { BugReportHost(workspace, offline, you, actions, onClose = { navController.popBackStack() }) }
         composable<ElsewhereRoute> { e ->
             val route = e.toRoute<ElsewhereRoute>()
@@ -295,6 +383,8 @@ fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, of
             )
         }
         composable<YouRoute> {
+            // Roles change: the admin rows read the token again on each visit (CAL-6).
+            LaunchedEffect(Unit) { workspace.callsHere.load() }
             YouScreen(
                 state = you,
                 offline = offline,
@@ -306,6 +396,10 @@ fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, of
         }
         composable<YouSectionRoute> { e ->
             val route = e.toRoute<YouSectionRoute>()
+            if (route.section == YouSectionRoute.CALLS) {
+                CallSettingsHost(workspace, onBack = { navController.popBackStack() }, onOpenWebPage = actions.onOpenWebPage)
+                return@composable
+            }
             YouSectionScreen(
                 section = route.section,
                 state = you,
@@ -317,6 +411,37 @@ fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, of
             )
         }
     }
+}
+
+
+/** The in-app ring (ui:call-incoming, foreground): the caller and, for a group, the conversation's name. */
+@Composable
+private fun IncomingRingHost(
+    ring: sh.liaison.mobile.calls.IncomingRing,
+    workspace: WorkspaceModel,
+    calls: sh.liaison.mobile.calls.CallsController,
+    gate: sh.liaison.mobile.calls.CallPermissionGate,
+    nav: sh.liaison.mobile.calls.CallNavigation,
+    modifier: Modifier,
+) {
+    val threads by workspace.threads.collectAsStateWithLifecycle()
+    val row = if (ring.server == workspace.server.origin) threads.items?.firstOrNull { it.id == ring.threadId } else null
+    val profile by workspace.profile.collectAsStateWithLifecycle()
+    val me = profile?.userId.orEmpty()
+    val name = row?.let { sh.liaison.mobile.threads.ChatLogic.name(it, me) }
+    val groupTitle = (name as? sh.liaison.mobile.threads.ConversationName.Title)?.text
+    sh.liaison.mobile.calls.IncomingCallCard(
+        ring,
+        groupTitle,
+        onAnswer = {
+            gate.withMicrophone {
+                calls.answer(ring, groupTitle ?: ring.callerName, group = groupTitle != null)
+                nav.onOpenCall()
+            }
+        },
+        onDecline = { calls.decline(ring) },
+        modifier = modifier.statusBarsPadding().padding(12.dp),
+    )
 }
 
 /** Home over the workspace's feed: sections, chips, decisions, the brief, mark read with undo. */

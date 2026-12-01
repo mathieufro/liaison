@@ -3,7 +3,10 @@ import SwiftUI
 
 /// One message in a conversation: author and time (unless it continues its author's
 /// group), the text with mention chips, "(edited)", attachments, reactions and the reply
-/// count. A tap or a long press opens the message actions.
+/// count. A tap or a long press opens the message actions. An agent's reply passes its
+/// `turn`: the turn (thinking, tools, cards, answer) takes the text's place, and everything
+/// else stays (file, reactions, replies link, time, the actions; for VoiceOver on its
+/// author line, since the turn's own controls stay reachable one by one).
 struct MessageRow: View {
     let message: ChatMessage
     let grouped: Bool
@@ -15,20 +18,56 @@ struct MessageRow: View {
     let onReactions: () -> Void
     let onReplies: () -> Void
     let onOpenFile: (URL) -> Void
+    /// An agent's reply drawn as its turn.
+    var turn: AgentTurn?
+    var desk: AgentDesk?
     @ScaledMetric(relativeTo: .body) private var avatarSize: CGFloat = 34
 
+    /// A turn always shows its author line: it carries the row's VoiceOver actions.
+    private var showsHeader: Bool { !grouped || turn != nil }
+
+    @ViewBuilder
     var body: some View {
+        if turn != nil {
+            layout
+                .onLongPressGesture(perform: onActions)
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("message-\(message.id)")
+        } else {
+            layout
+                .onTapGesture(perform: onActions)
+                .onLongPressGesture(perform: onActions)
+                .accessibilityElement(children: .combine)
+                .accessibilityAction(named: Text("native.chat.messageActions"), onActions)
+                .accessibilityActions { innerActionButtons }
+                .accessibilityIdentifier("message-\(message.id)")
+        }
+    }
+
+    @ViewBuilder private var innerActionButtons: some View {
+        // The row reads as one element, so what sits inside it (reaction chips, the
+        // replies link, files) is reached as named actions.
+        ForEach(Self.innerActions(message, showsReplies: showsReplies)) { action in
+            Button(action.label) { perform(action.kind) }
+        }
+    }
+
+    private var layout: some View {
         HStack(alignment: .top, spacing: 10) {
-            if grouped {
+            if !showsHeader {
                 Color.clear.frame(width: avatarSize, height: 1)
             } else {
                 Avatar(name: DisplayName.of(message.authorName), isAgent: message.isAgent, baseSize: 34)
                     .frame(width: avatarSize)
             }
             VStack(alignment: .leading, spacing: 4) {
-                if !grouped { header }
+                if showsHeader { turnAwareHeader }
                 if let quote = message.quote, !message.isDeleted { quoteBlock(quote) }
-                content
+                if let turn, !message.isDeleted {
+                    AgentTurnView(turn: turn, agentName: message.authorName, desk: desk, showsHeader: false)
+                } else {
+                    content
+                }
                 if !message.attachments.isEmpty {
                     VStack(alignment: .leading, spacing: 6) {
                         ForEach(message.attachments) { file in
@@ -42,22 +81,23 @@ struct MessageRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.horizontal, 16)
-        .padding(.top, grouped ? 2 : 10)
+        .padding(.top, showsHeader ? 10 : 2)
         .padding(.bottom, 2)
         .opacity(message.pending ? 0.6 : 1)
         .contentShape(Rectangle())
-        .onTapGesture(perform: onActions)
-        .onLongPressGesture(perform: onActions)
-        .accessibilityElement(children: .combine)
-        .accessibilityAction(named: Text("native.chat.messageActions"), onActions)
-        .accessibilityActions {
-            // The row reads as one element, so what sits inside it (reaction chips, the
-            // replies link, files) is reached as named actions.
-            ForEach(Self.innerActions(message, showsReplies: showsReplies)) { action in
-                Button(action.label) { perform(action.kind) }
-            }
+    }
+
+    /// The author line; on a turn it is the row's VoiceOver element with the message actions.
+    @ViewBuilder private var turnAwareHeader: some View {
+        if turn != nil {
+            header
+                .accessibilityElement(children: .combine)
+                .accessibilityAction(named: Text("native.chat.messageActions"), onActions)
+                .accessibilityActions { innerActionButtons }
+                .accessibilityIdentifier("message-\(message.id)-header")
+        } else {
+            header
         }
-        .accessibilityIdentifier("message-\(message.id)")
     }
 
     struct InnerAction: Identifiable, Equatable {
@@ -143,6 +183,7 @@ struct MessageRow: View {
             Text(message.createdAt, format: .dateTime.hour().minute())
                 .font(.caption)
                 .foregroundStyle(.secondary)
+                .accessibilityIdentifier("message-\(message.id)-time")
         }
     }
 

@@ -15,6 +15,17 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonClassDiscriminator
 import kotlinx.serialization.json.JsonElement
 
+@Serializable
+data class CreateNodeSessionRequest(
+    val agentId: String? = null,
+    val folderName: String? = null,
+    val model: String,
+    val nodeId: String? = null,
+    val prompt: String,
+)
+
+typealias CreateNodeSessionResponse = Envelope<ListNodeSessionsDataSessionsItem>
+
 typealias GetNodeSessionResponse = Envelope<ListNodeSessionsDataSessionsItem>
 
 @Serializable
@@ -112,66 +123,77 @@ sealed interface SendNodeSessionCommandRequest
 @Serializable
 @SerialName("message")
 data class SendNodeSessionCommandRequestMessage(
+    val clientCommandId: String? = null,
     val payload: SendNodeSessionCommandRequestMessagePayload,
 ) : SendNodeSessionCommandRequest
 
 @Serializable
 @SerialName("stop")
 data class SendNodeSessionCommandRequestStop(
+    val clientCommandId: String? = null,
     val payload: SendNodeSessionCommandRequestStopPayload,
 ) : SendNodeSessionCommandRequest
 
 @Serializable
 @SerialName("set_model")
 data class SendNodeSessionCommandRequestSetModel(
+    val clientCommandId: String? = null,
     val payload: SendNodeSessionCommandRequestSetModelPayload,
 ) : SendNodeSessionCommandRequest
 
 @Serializable
 @SerialName("set_level")
 data class SendNodeSessionCommandRequestSetLevel(
+    val clientCommandId: String? = null,
     val payload: SendNodeSessionCommandRequestSetLevelPayload,
 ) : SendNodeSessionCommandRequest
 
 @Serializable
 @SerialName("permission_decision")
 data class SendNodeSessionCommandRequestPermissionDecision(
+    val clientCommandId: String? = null,
     val payload: SendNodeSessionCommandRequestPermissionDecisionPayload,
 ) : SendNodeSessionCommandRequest
 
 @Serializable
 @SerialName("answer")
 data class SendNodeSessionCommandRequestAnswer(
+    val clientCommandId: String? = null,
     val payload: SendNodeSessionCommandRequestAnswerPayload,
 ) : SendNodeSessionCommandRequest
 
 @Serializable
 @SerialName("mark_done")
 data class SendNodeSessionCommandRequestMarkDone(
+    val clientCommandId: String? = null,
     val payload: SendNodeSessionCommandRequestMarkDonePayload,
 ) : SendNodeSessionCommandRequest
 
 @Serializable
 @SerialName("set_effort")
 data class SendNodeSessionCommandRequestSetEffort(
+    val clientCommandId: String? = null,
     val payload: SendNodeSessionCommandRequestSetEffortPayload,
 ) : SendNodeSessionCommandRequest
 
 @Serializable
 @SerialName("stop_task")
 data class SendNodeSessionCommandRequestStopTask(
+    val clientCommandId: String? = null,
     val payload: SendNodeSessionCommandRequestStopTaskPayload,
 ) : SendNodeSessionCommandRequest
 
 @Serializable
 @SerialName("set_autonomy")
 data class SendNodeSessionCommandRequestSetAutonomy(
+    val clientCommandId: String? = null,
     val payload: SendNodeSessionCommandRequestSetAutonomyPayload,
 ) : SendNodeSessionCommandRequest
 
 @Serializable
 @SerialName("take_over")
 data class SendNodeSessionCommandRequestTakeOver(
+    val clientCommandId: String? = null,
     val payload: SendNodeSessionCommandRequestStopPayload,
 ) : SendNodeSessionCommandRequest
 

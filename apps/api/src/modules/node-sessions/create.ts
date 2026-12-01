@@ -9,6 +9,11 @@
  *   the node is the one advertising it (online first, then the most recently
  *   seen), and the session and job carry THAT node's path, the job targeting
  *   that node (K9).
+ * - Node: when the owner named one (`nodeId`, the phone's computer picker), it
+ *   runs there and nowhere else: it must be one of the owner's own enabled
+ *   nodes that published capabilities (`node_not_found`, 404, otherwise, the
+ *   same answer for another user's node as for no node at all), and a folder
+ *   must be one THAT node shares (`folder_unresolved` names its folders).
  * - Model: offered by that node exactly or as its dated snapshot (D45).
  * - Effort: the reasoning effort the owner chose, or the model's default (S23).
  * - Autonomy (S30) and finish-with (S57): stored as asked; finish-with null is
@@ -51,6 +56,8 @@ export interface AppSessionInput {
   folderName?: string
   model: string
   agentId?: string
+  /** The owner's own node to run on; absent: the two-node rule picks one. */
+  nodeId?: string
   level?: NodeLevel
   /** S23: the reasoning effort the owner chose (absent or null: the model's default). */
   effort?: EffortLevel | null
@@ -76,6 +83,7 @@ export type AppSessionOutcome =
   | { ok: true; sessionId: string }
   | { ok: false; code: "agent_not_yours" }
   | { ok: false; code: "no_node" }
+  | { ok: false; code: "node_not_found" }
   | { ok: false; code: "folder_unresolved"; candidates: string[] }
   | { ok: false; code: "model_unavailable"; offered: string[] }
   | {
@@ -112,7 +120,12 @@ export async function createAppSession(input: AppSessionInput): Promise<AppSessi
     return { ok: false, code: "agent_not_yours" }
   }
 
-  const candidates = await loadNodeCandidates(orgId, userId)
+  const owned = await loadNodeCandidates(orgId, userId)
+  const candidates =
+    input.nodeId === undefined ? owned : owned.filter((c) => c.nodeId === input.nodeId)
+  if (input.nodeId !== undefined && candidates.length === 0) {
+    return { ok: false, code: "node_not_found" }
+  }
   let folderName: string | null = null
   if (input.folderName !== undefined) {
     const shared = new Map<string, FolderRef>()

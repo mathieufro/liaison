@@ -43,7 +43,15 @@ class LicencesGuardTest {
     @Test
     fun everySwiftPackageTheIosAppLinksIsListed() {
         val project = File(native, "ios/Liaison.xcodeproj/project.pbxproj").readText()
-        val packages = Regex("""repositoryURL = "?([^";]+)"?;""").findAll(project).map { it.groupValues[1].removeSuffix(".git") }.toList()
+        val remote = Regex("""repositoryURL = "?([^";]+)"?;""").findAll(project).map { it.groupValues[1].removeSuffix(".git") }.toList()
+        // A local package (Packages/LiaisonCalls) ships what its Package.resolved pins.
+        val local = Regex("""isa = XCLocalSwiftPackageReference;\s*relativePath = "?([^";]+)"?;""").findAll(project)
+            .flatMap { m ->
+                val resolved = File(native, "ios/${m.groupValues[1]}/Package.resolved")
+                assertTrue(resolved.exists(), "the local Swift package ${m.groupValues[1]} has no Package.resolved")
+                Regex(""""location" : "([^"]+)"""").findAll(resolved.readText()).map { it.groupValues[1].removeSuffix(".git") }
+            }.toList()
+        val packages = remote + local
         val products = Regex("""packageProductDependencies = \(([^)]*)\);""").findAll(project)
             .flatMap { Regex("""/\* ([^*]+) \*/""").findAll(it.groupValues[1]).map { m -> m.groupValues[1].trim() } }.toSet()
         val listed = iosComponents().flatMap { c -> c["swiftpm"]?.jsonArray?.map { it.jsonPrimitive.content.removeSuffix(".git") }.orEmpty() }

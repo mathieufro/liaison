@@ -87,11 +87,13 @@ object Routes {
     val getFileMetadata = RouteSpec("getFileMetadata", "GET", "/api/files/{id}/metadata", RouteAuth.BEARER, listOf(200))
     val getHomeBrief = RouteSpec("getHomeBrief", "GET", "/api/home/brief", RouteAuth.BEARER, listOf(200))
     val listNodeSessions = RouteSpec("listNodeSessions", "GET", "/api/me/node-sessions", RouteAuth.BEARER, listOf(200))
+    val createNodeSession = RouteSpec("createNodeSession", "POST", "/api/me/node-sessions", RouteAuth.BEARER, listOf(201))
     val getNodeSession = RouteSpec("getNodeSession", "GET", "/api/me/node-sessions/{id}", RouteAuth.BEARER, listOf(200))
     val sendNodeSessionCommand = RouteSpec("sendNodeSessionCommand", "POST", "/api/me/node-sessions/{id}/commands", RouteAuth.BEARER, listOf(201))
     val listNodeSessionEvents = RouteSpec("listNodeSessionEvents", "GET", "/api/me/node-sessions/{id}/events", RouteAuth.BEARER, listOf(200))
     val searchMentions = RouteSpec("searchMentions", "GET", "/api/mentions", RouteAuth.BEARER, listOf(200))
     val listMembers = RouteSpec("listMembers", "GET", "/api/mentions/members", RouteAuth.BEARER, listOf(200))
+    val listMyNodes = RouteSpec("listMyNodes", "GET", "/api/nodes/me", RouteAuth.BEARER, listOf(200))
     val getBadge = RouteSpec("getBadge", "GET", "/api/notifications/badge", RouteAuth.BEARER, listOf(200))
     val syncBadge = RouteSpec("syncBadge", "POST", "/api/notifications/badge", RouteAuth.BEARER, listOf(200))
     val postNotificationReceipt = RouteSpec("postNotificationReceipt", "POST", "/api/notifications/receipts", RouteAuth.RECEIPT, listOf(200))
@@ -190,11 +192,13 @@ object Routes {
         getFileMetadata,
         getHomeBrief,
         listNodeSessions,
+        createNodeSession,
         getNodeSession,
         sendNodeSessionCommand,
         listNodeSessionEvents,
         searchMentions,
         listMembers,
+        listMyNodes,
         getBadge,
         syncBadge,
         postNotificationReceipt,

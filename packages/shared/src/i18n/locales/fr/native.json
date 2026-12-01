@@ -105,7 +105,8 @@
     "dismiss": "Fermer",
     "composerPlaceholder": "Message",
     "send": "Envoyer",
-    "attach": "Ajouter une pièce jointe"
+    "attach": "Ajouter une pièce jointe",
+    "done": "OK"
   },
   "shell": {
     "you": "Vous",
@@ -246,31 +247,6 @@
     "mentionSuggestions": "Personnes et agents à mentionner",
     "attachmentTooLarge": "plus de {{limit}} Mo"
   },
-  "search": {
-    "clear": "Effacer la recherche",
-    "recentTitle": "Recherches récentes",
-    "removeRecent": "Retirer {{query}} des recherches récentes"
-  },
-  "sessions": {
-    "stopTitle": "Arrêter la session ?",
-    "stopBody": "Elle s'arrête à son étape en cours. Ce qu'elle a déjà fait est conservé."
-  },
-  "bugReport": {
-    "attachPhoto": "Photos",
-    "attachFile": "Fichiers",
-    "showAttached": "Voir ce qui est joint",
-    "deviceTitle": "À propos de cet appareil",
-    "osVersion": "Version d'Android",
-    "deviceModel": "Appareil",
-    "noLogs": "Aucune ligne de journal pour l'instant.",
-    "offline": "Vous êtes hors ligne : le signalement ne peut pas être envoyé maintenant. Rien n'est gardé pour un envoi plus tard.",
-    "discardTitle": "Abandonner ce signalement ?",
-    "discardBody": "Ce que vous avez saisi n'est pas conservé.",
-    "serverErrorLine": "{{signature}} (x{{times}})"
-  },
-  "dictation": {
-    "micLost": "Le micro s'est arrêté : un appel ou une autre app l'a pris. Ce qui était enregistré avant a été inséré."
-  },
   "agent": {
     "editTitle": "Modifier la demande",
     "editInvalid": "Cette valeur n'est pas valide. Vérifiez son format.",
@@ -282,6 +258,14 @@
     "approvalsLoadFailed": "Impossible de charger les validations. Vérifiez votre connexion et réessayez.",
     "approvalsStale": "Actualisation impossible. Voici la dernière liste chargée.",
     "reviewBeforeSend": "Une partie de ce rapport est masquée ici. Ouvrez le rapport complet pour vérifier tout ce qu'il envoie, puis envoyez-le.",
+    "mark": "Agent",
+    "fallbackName": "Agent",
+    "reading": "Lecture de {{app}}",
+    "waitingForApproval": "En attente d'approbation",
+    "waitingForApprovalLong": "En attente d'approbation. Rien n'a encore été exécuté.",
+    "turnFailed": "L'agent n'a pas pu terminer cette réponse.",
+    "capManagedOnWeb": "L'administrateur de votre espace de travail peut gérer cela sur le web",
+    "showFullReport": "Afficher le rapport complet",
     "secretBusy": "Cette carte est en cours d'enregistrement, peut-être depuis un autre appareil. Patientez un instant, puis regardez à nouveau.",
     "secretSettled": "Cette demande n'est plus en attente. Rien de ce que vous avez saisi n'a été enregistré.",
     "secretNoPermission": "Vous ne pouvez pas enregistrer ce secret. Il est destiné à quelqu'un d'autre.",
@@ -292,7 +276,9 @@
     "secretOffline": "Impossible de joindre le serveur. Rien n'a été enregistré : réessayez.",
     "secretTakeoverUnnamed": "Ceci remplace le compte personnel d'un membre. Il en est informé, et sa propre connexion est déconnectée.",
     "editChanged": "Cette demande a changé depuis que vous l'avez ouverte. Rien n'a été enregistré. Rechargez-la pour voir la version actuelle, puis modifiez-la à nouveau.",
-    "editReload": "Recharger"
+    "editReload": "Recharger",
+    "stepsLoadFailed": "Les étapes de cette séquence n'ont pas pu être chargées : elle ne peut pas encore être approuvée.",
+    "approvalLoadFailed": "Cette demande n'a pas pu être chargée. Vérifiez votre connexion et réessayez."
   },
   "chat": {
     "actionFailed": "L'action n'a pas abouti. Rien n'a changé.",
@@ -326,5 +312,96 @@
     "uploadError": "erreur d'envoi",
     "uploaded": "Prêt",
     "you": "Vous"
+  },
+  "approvals": {
+    "denyReason": "Raison (facultatif)",
+    "decided": "Décidé"
+  },
+  "search": {
+    "clear": "Effacer la recherche",
+    "recentTitle": "Recherches récentes",
+    "removeRecent": "Retirer {{query}} des recherches récentes",
+    "failed": "La recherche n'a pas pu se charger."
+  },
+  "sessions": {
+    "stopTitle": "Arrêter la session ?",
+    "stopBody": "Elle s'arrête à son étape en cours. Ce qu'elle a déjà fait est conservé.",
+    "stop": "Arrêter",
+    "saysText": "La session indique : {{text}}",
+    "recorded": "Session enregistrée",
+    "claudeCode": "Claude Code",
+    "elapsed": "Durée",
+    "computer": "Ordinateur",
+    "auth": {
+      "start": "Confirmez que c'est bien vous pour lancer cette session",
+      "allow": "Confirmez que c'est bien vous pour autoriser ceci",
+      "plan": "Confirmez que c'est bien vous pour approuver ce plan",
+      "noScreenLock": "Définissez un verrouillage d'écran sur ce téléphone pour y lancer des sessions et approuver leurs demandes."
+    },
+    "startCheck": {
+      "checking": "La réponse n'est pas arrivée. Vérification du lancement de la session…",
+      "notStarted": "Elle n'a pas été lancée. Vous pouvez la lancer de nouveau.",
+      "failed": "Impossible de vérifier si elle a été lancée. Vérifiez votre connexion, puis vérifiez de nouveau.",
+      "again": "Vérifier de nouveau"
+    },
+    "sendMaybe": "La réponse n'est pas arrivée. Renvoyez : le message ne sera pas envoyé deux fois.",
+    "nodeNotFound": "Cet ordinateur ne peut plus lancer de sessions. Choisissez-en un autre."
+  },
+  "bugReport": {
+    "attachPhoto": "Photos",
+    "attachFile": "Fichiers",
+    "showAttached": "Voir ce qui est joint",
+    "deviceTitle": "À propos de cet appareil",
+    "osVersion": "Version d'Android",
+    "deviceModel": "Appareil",
+    "noLogs": "Aucune ligne de journal pour l'instant.",
+    "offline": "Vous êtes hors ligne : le signalement ne peut pas être envoyé maintenant. Rien n'est gardé pour un envoi plus tard.",
+    "discardTitle": "Abandonner ce signalement ?",
+    "discardBody": "Ce que vous avez saisi n'est pas conservé.",
+    "serverErrorLine": "{{signature}} (x{{times}})",
+    "appVersion": "Version de l'app",
+    "coreVersion": "Version du cœur",
+    "iosVersion": "Version d'iOS",
+    "server": "Serveur"
+  },
+  "dictation": {
+    "micLost": "Le micro s'est arrêté : un appel ou une autre app l'a pris. Ce qui était enregistré avant a été inséré."
+  },
+  "calls": {
+    "ringChannel": "Appels entrants",
+    "ringChannelDescription": "Sonne quand quelqu'un vous appelle dans Liaison.",
+    "ongoingChannel": "Appel en cours",
+    "ongoingCall": "Appel en cours",
+    "answeredElsewhere": "Répondu sur un autre appareil",
+    "noConnection": "Pas de connexion. Vérifiez votre réseau et réessayez.",
+    "speakerOn": "Activer le haut-parleur",
+    "speakerOff": "Désactiver le haut-parleur",
+    "micOff": "Le micro est désactivé pour Liaison : les autres ne vous entendent pas. Autorisez-le dans les réglages du système.",
+    "transcriptionOffFailed": "La transcription n'a pas pu être désactivée. Réessayez.",
+    "muted": "Micro coupé",
+    "speaking": "Parle",
+    "followupsOnWeb": "Choisissez le projet ou la boîte mail dans Liaison sur le web : la suite s'ouvre là.",
+    "youArePresenting": "Vous présentez",
+    "stopPresenting": "Arrêter la présentation",
+    "minimise": "Réduire l'appel",
+    "people": "Participants",
+    "chat": "Discussion",
+    "pin": "Épingler sur la scène",
+    "unpin": "Désépingler",
+    "layout": "Disposition",
+    "layoutAuto": "Automatique",
+    "layoutTiled": "Mosaïque",
+    "layoutSpotlight": "Intervenant",
+    "stage": "Scène de l'appel",
+    "alone": "Vous êtes seul ici",
+    "moreCount": "+{{count}}",
+    "morePeople": "{{count}} personnes de plus : voir tout le monde",
+    "switchTitle": "Quitter l'appel en cours ?",
+    "switchBody": "Vous êtes en appel dans {{thread}}. Appeler ici y met fin.",
+    "switchConfirm": "Quitter et appeler",
+    "signInAgain": "Reconnectez-vous à ce serveur pour appeler.",
+    "callsOff": "Les appels sont désactivés sur ce serveur.",
+    "couldNotConnect": "L'appel n'a pas pu se connecter. Réessayez.",
+    "transcriptionOffFailedHere": "La transcription n'a pas pu être désactivée pour tout le monde. Ce téléphone ne transcrit plus. Réessayez."
   }
 }

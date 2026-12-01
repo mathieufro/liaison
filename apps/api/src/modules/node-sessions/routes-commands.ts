@@ -3,8 +3,10 @@
  * The owner's steering of a session (P3, spec-protocol.md §Commands), mounted
  * at `/api/me/node-sessions` next to the reads:
  *
- *   POST /:id/commands         {type, payload} -> 201 {commandId, seq, applied?}
- *                              (409 node_outdated: the live node is too old for it)
+ *   POST /:id/commands         {type, payload, clientCommandId?} -> 201 {commandId, seq, applied?}
+ *                              (409 node_outdated: the live node is too old for it;
+ *                              409 duplicate: that clientCommandId was already sent,
+ *                              stored once, the first commandId and seq named)
  *   GET  /:id/commands?open=1  the owner's unacked commands, in seq order
  *
  * Owner only: another user (an org admin included) gets 404. Refused to a
@@ -28,7 +30,7 @@ import { assertUnrestrictedSession } from "~/modules/auth/session-ceiling"
 import { NODE_CREDENTIAL_HEADER } from "~/modules/nodes/credentials"
 import { submitCommand } from "./commands"
 // The native apps' contract for these routes.
-import "./native-contract"
+import { nodeSessionCommandRequestSchema } from "./native-contract"
 
 export const meNodeSessionCommandRoutes = new Hono<AppEnv>()
 
@@ -54,17 +56,33 @@ meNodeSessionCommandRoutes.post(
     await next()
   },
   zValidator("param", idParam),
-  zValidator("json", nodeSessionCommandSchema),
+  zValidator("json", nodeSessionCommandRequestSchema),
   async (c) => {
     assertUnrestrictedSession(c, "steer a session on your computer")
+    const body = c.req.valid("json")
     const result = await submitCommand({
       orgId: c.get("orgId"),
       userId: c.get("userId"),
       sessionId: c.req.valid("param").id,
-      command: c.req.valid("json"),
+      // The protocol's command alone: the client's id is the server's, never the node's.
+      command: nodeSessionCommandSchema.parse(body),
+      ...(body.clientCommandId ? { clientCommandId: body.clientCommandId } : {}),
     })
     if (!result.ok) {
       if (result.code === "not_found") return c.json(notFound, 404)
+      if (result.code === "duplicate") {
+        return c.json(
+          {
+            error: {
+              code: "duplicate",
+              message: "This command was already sent.",
+              commandId: result.commandId,
+              seq: result.seq,
+            },
+          },
+          409,
+        )
+      }
       if (result.code === "follow_read_only") {
         return c.json(
           {

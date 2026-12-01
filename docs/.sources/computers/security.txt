@@ -55,3 +55,6 @@ DEVICE_FLOW_CLIENTS lists allowed clients -> apps/api/src/lib/env.ts:90
 Desktop client id liaison-desktop -> packages/shared/src/i18n/locales/en/kernel.json:3449
 NODE_EVENT_RUN_MAX_LEVEL in admin list -> apps/api/src/lib/env.ts:116
 Download from the bound Liaison server is not outside text -> apps/desktop/sidecar/auto-policy.ts:565
+Download from the bound Liaison server is not outside text or fetched code -> apps/desktop/sidecar/auto-policy.ts:818
+The phone asks for the biometric or screen lock before Start, Allow and Approve, whatever the app lock; a cancel sends nothing; no screen lock refuses -> apps/native/android/src/main/kotlin/sh/liaison/mobile/app/DeviceAuthenticator.kt, apps/native/android/src/main/kotlin/sh/liaison/mobile/sessions/SessionModel.kt (answer), apps/native/android/src/main/kotlin/sh/liaison/mobile/sessions/NewSessionModel.kt (start)
+A session started from the phone runs only on the computer picked, one of the caller's own (404 node_not_found otherwise) -> apps/api/src/modules/node-sessions/create.ts (createAppSession nodeId), apps/api/src/modules/nodes/native-contract.ts (GET /api/nodes/me, owner's nodes only)

@@ -13,6 +13,10 @@ struct LiaisonApp: App {
         let (servers, cloud, lock, push) = AppEnvironment.make()
         let model = AppModel(servers: servers, cloud: cloud, push: push)
         model.backgroundTasks = UIKitBackgroundTasks()
+        if let calls = AppEnvironment.makeCalls(servers: servers) {
+            model.calls = calls
+            model.registerVoIP = { AppCalls.bridge?.registerVoIP() }
+        }
         _model = State(initialValue: model)
         _lock = State(initialValue: lock)
         _lockWindow = State(initialValue: LockWindow(lock: lock))
@@ -65,6 +69,16 @@ enum AppEnvironment {
         return (store, CoreCloudSignIn(attestation: AppleDeviceAttestation(), deviceId: deviceId()), AppLock(), push)
     }
 
+    /// The app's calls: the real engine on a device core; in stub launches only with
+    /// `-LiaisonStubCall` (a stand-in engine on a live call), else none.
+    static func makeCalls(servers: ServerStore) -> CallsController? {
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        if args.contains("-LiaisonStub") { return StubCalls.makeController(args) }
+        #endif
+        return AppCalls.make(servers: servers)
+    }
+
     #if DEBUG
     /// Stub launches: `-LiaisonStubPushOffer` shows the notifications offer at once
     /// (screenshots of its moment); otherwise push is off.
@@ -113,6 +127,11 @@ enum AppEnvironment {
         if let i = args.firstIndex(of: "-LiaisonStubOpen"), i + 1 < args.count { model.open(link: args[i + 1]) }
         #endif
     }
+
+    #if DEBUG
+    /// A UI-test or screenshot launch on the stand-in core.
+    static var isStub: Bool { ProcessInfo.processInfo.arguments.contains("-LiaisonStub") }
+    #endif
 
     /// Stub launches can force dark mode (`-LiaisonStubDark`, screenshots).
     static var forcedColorScheme: ColorScheme? {

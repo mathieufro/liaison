@@ -10,8 +10,6 @@ object AgentTags {
     const val APPROVALS_FAILED = "approvals.failed"
     const val APPROVALS_RETRY = "approvals.retry"
     const val APPROVALS_STALE = "approvals.stale"
-    const val HOME_DECISIONS = "home.decisions"
-    const val HOME_DECISIONS_ALL = "home.decisions.all"
 
     fun approval(id: String) = "approval.$id"
     fun approve(id: String) = "approval.$id.approve"

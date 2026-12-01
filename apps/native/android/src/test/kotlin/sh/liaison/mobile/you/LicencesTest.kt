@@ -56,7 +56,7 @@ class LicencesTest {
         val android = Licences.parse(file.readText())
         assertTrue(android.any { it.name == "OkHttp" })
         assertFalse("SKIE is an iOS-only component", android.any { it.name == "SKIE" })
-        assertFalse("LiveKit is not linked by the app", android.any { it.name.startsWith("LiveKit") })
+        assertTrue("the call engine ships LiveKit", android.any { it.name.startsWith("LiveKit") })
         assertTrue(android.all { it.licence.isNotBlank() && it.url.startsWith("https://") })
     }
 }

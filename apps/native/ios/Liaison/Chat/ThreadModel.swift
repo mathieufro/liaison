@@ -17,8 +17,14 @@ final class ThreadModel {
     private(set) var detail: ThreadDetail?
     private(set) var root: ChatMessage?
     private(set) var messages: [ChatMessage] = [] {
-        didSet { timeline = Timeline.build(messages) }
+        didSet {
+            timeline = Timeline.build(messages)
+            noteAgentReplies()
+        }
     }
+    /// The live agent turns of this conversation (nil: no agent client, or the replies screen).
+    var agentTurns: AgentTurnsModel?
+    private var reportedReplies: Set<String> = []
     private(set) var timeline: [TimelineItem] = []
     private(set) var loaded = false
     private(set) var failure: CoreFailure?
@@ -190,7 +196,23 @@ final class ThreadModel {
         return Timeline.typingLine(names)
     }
 
-    var agentWorking: Bool { typing.values.contains { $0.isAgent && $0.until > Date() } }
+    var agentWorking: Bool {
+        typing.values.contains { $0.isAgent && $0.until > Date() } || (agentTurns?.working ?? false)
+    }
+
+    /// Agent replies the conversation holds (a page, a refetch after a reconnect, one that
+    /// arrived) end the live blocks of their turns, so the persisted reply takes their place.
+    private func noteAgentReplies() {
+        guard let agentTurns else { return }
+        let fresh = messages.filter { $0.isAgent && !$0.pending && !reportedReplies.contains($0.id) }
+        guard !fresh.isEmpty else { return }
+        for m in fresh { reportedReplies.insert(m.id) }
+        agentTurns.messagesLoaded(fresh.map {
+            LandedAgentMessage(
+                id: $0.id, authorType: $0.authorType, authorAgentId: $0.agentId, turnId: $0.turnId,
+                content: $0.content, carriesTimeline: $0.carriesTimeline)
+        })
+    }
 
     // ---- sending -----------------------------------------------------------------------
 

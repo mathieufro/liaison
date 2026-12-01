@@ -270,6 +270,28 @@ describe("native contract: communication routes, as the apps call them", () => {
     })
   })
 
+  describe("starting a session on the owner's computers", () => {
+    it("lists the caller's computers and refuses a start no computer can run", async () => {
+      const nodes = await call("/api/nodes/me")
+      expect(nodes.status).toBe(200)
+      expect(nodes.body.data).toEqual({ nodes: [], queuedJobs: 0 })
+      const start = await call("/api/me/node-sessions", {
+        method: "POST",
+        json: { prompt: "Fix the failing export test", model: "claude-sonnet-4-5" },
+      })
+      expectRefusal(start, 409)
+      expect(start.body.error.code).toBe("no_node")
+      // The start body is strict: an unknown field is a validation error, never a start.
+      expectRefusal(
+        await call("/api/me/node-sessions", {
+          method: "POST",
+          json: { prompt: "x", model: "m", folderPath: "/Users/x" },
+        }),
+        400,
+      )
+    })
+  })
+
   describe("bug reports", () => {
     it("answers forwarding, the drafts, and refuses a missing draft", async () => {
       const forwarding = await call("/api/bug-reports/forwarding")

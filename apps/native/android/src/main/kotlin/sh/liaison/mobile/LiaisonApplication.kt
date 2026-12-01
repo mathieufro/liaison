@@ -85,8 +85,35 @@ open class LiaisonApplication : Application() {
     val appModel: AppModel
         get() = model ?: AppModel(buildEnvironment()).also { model = it }
 
+    /** The phone's call (the engine is installed here, so a ring that wakes the process finds it). */
+    @Volatile var calls: sh.liaison.mobile.calls.CallsController? = null
+        private set
+
+    private val client by lazy { ClientInfo(ClientPlatform.ANDROID, BuildConfig.VERSION_NAME) }
+    private val cache by lazy { LiaisonCache(AndroidCacheDriverFactory(this).create()) }
+    private val connections = java.util.concurrent.ConcurrentHashMap<ServerOrigin, ServerConnection>()
+
+    /**
+     * THE connection of [origin] for the whole process (CAL-4): the app model and the call
+     * engine share it, so a call's chunk uploads use the app's own session (one access
+     * token in memory, one single-flight refresh, the model's sign-out handling), whether
+     * the process was started by the app or woken by a ring. Safe from any thread.
+     */
+    fun connectionFor(origin: ServerOrigin): ServerConnection = connections.computeIfAbsent(origin) {
+        // The app's recent lines per server, redacted, for a bug report the user reads before sending.
+        ServerConnection(it, client, secureStore, RecentLogs.forServer(it.origin), cache)
+    }
+
+    /** The API of a signed-in [origin] for the call engine (null: no session here). */
+    private fun callsApiFor(origin: String): sh.liaison.core.api.LiaisonApi? {
+        if (!holdsSession(origin)) return null
+        val parsed = ServerOrigin.parse(origin, BuildConfig.DEBUG) ?: return null
+        return connectionFor(parsed).api
+    }
+
     override fun onCreate() {
         super.onCreate()
+        installCalls()
         pushTokens = FirebasePush.start(this)
         PushNotifier(this).ensureChannels()
         ProcessLifecycleOwner.get().lifecycle.addObserver(
@@ -102,17 +129,30 @@ open class LiaisonApplication : Application() {
         )
     }
 
+    private fun installCalls() {
+        val bridge = sh.liaison.mobile.calls.CoreCallsApi(
+            apiFor = ::callsApiFor,
+            activeServer = { model?.workspace?.value?.server?.origin },
+            onGrant = { grant -> calls?.onGrant(grant) },
+        )
+        try {
+            sh.liaison.calls.CallEngine.install(this, sh.liaison.mobile.calls.AppCallsHost(this, bridge, secureStore))
+            calls = sh.liaison.mobile.calls.CallsController(sh.liaison.mobile.calls.LiveCallEngine, bridge, kotlinx.coroutines.MainScope())
+        } catch (e: Exception) {
+            // A device without Telecom or notifications: the app runs without calls.
+            android.util.Log.w("LiaisonCalls", "calls not installed", e)
+        }
+    }
+
     protected open fun buildEnvironment(): AppEnvironment {
         val store = secureStore
-        val cache = LiaisonCache(AndroidCacheDriverFactory(this).create())
-        val client = ClientInfo(ClientPlatform.ANDROID, BuildConfig.VERSION_NAME)
         // One proof source for the Cloud code and signup sends (S12, S13).
         val integrity = integrityFor(BuildConfig.CLOUD_PROJECT_NUMBER) { PlayIntegrityTokens(this, it) }
         val humanCheck = CustomTabHumanCheck(BuildConfig.CLOUD_SITE)
         return AppEnvironment(
             registry = ServerRegistry(store),
-            // The app's recent lines per server, redacted, for a bug report the user reads before sending.
-            connectionFor = { origin -> ServerConnection(origin, client, store, RecentLogs.forServer(origin.origin), cache) },
+            // One connection per server, shared with the call engine.
+            connectionFor = ::connectionFor,
             connectivity = AndroidConnectivity(this),
             cloudSignIn = ControlCloudSignIn(
                 engine = platformHttpEngine(),
@@ -146,6 +186,7 @@ open class LiaisonApplication : Application() {
             notices = AndroidPushNotices(this),
             monotonic = sh.liaison.mobile.agent.AndroidMonotonicClock(this),
             decisionWindowMs = { sh.liaison.mobile.agent.accessibleDecisionWindowMs(this) },
+            calls = calls,
         )
     }
 }

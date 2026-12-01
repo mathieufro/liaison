@@ -101,6 +101,15 @@
 
         <!-- Notification taps only (P2A-8): not exported, so just this app's own immutable
              PendingIntent starts it; it hands the tap to MainActivity in memory. -->
+        <!-- The call screen's door (the ongoing call's notification, the lock-screen hand-off):
+             not exported; it asks for the call screen in memory and starts MainActivity bare. -->
+        <activity
+            android:name=".calls.CallScreenTapActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <activity
             android:name=".push.PushTapActivity"
             android:exported="false"

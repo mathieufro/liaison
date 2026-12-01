@@ -105,7 +105,8 @@
     "dismiss": "Dismiss",
     "composerPlaceholder": "Message",
     "send": "Send",
-    "attach": "Add attachment"
+    "attach": "Add attachment",
+    "done": "Done"
   },
   "shell": {
     "you": "You",
@@ -246,31 +247,6 @@
     "mentionSuggestions": "People and agents to mention",
     "attachmentTooLarge": "larger than {{limit}} MB"
   },
-  "search": {
-    "clear": "Clear search",
-    "recentTitle": "Recent searches",
-    "removeRecent": "Remove {{query}} from recent searches"
-  },
-  "sessions": {
-    "stopTitle": "Stop the session?",
-    "stopBody": "It stops at its current step. What it did so far stays."
-  },
-  "bugReport": {
-    "attachPhoto": "Photos",
-    "attachFile": "Files",
-    "showAttached": "Show what is attached",
-    "deviceTitle": "About this device",
-    "osVersion": "Android version",
-    "deviceModel": "Device",
-    "noLogs": "No log lines yet.",
-    "offline": "You are offline, so the report cannot be sent now. Nothing is kept to send later.",
-    "discardTitle": "Discard this report?",
-    "discardBody": "What you typed is not kept.",
-    "serverErrorLine": "{{signature}} (x{{times}})"
-  },
-  "dictation": {
-    "micLost": "The microphone stopped: a call or another app took it. What was recorded before was inserted."
-  },
   "agent": {
     "editTitle": "Edit request",
     "editInvalid": "This value is not valid. Check its format.",
@@ -282,6 +258,14 @@
     "approvalsLoadFailed": "Approvals could not be loaded. Check your connection and try again.",
     "approvalsStale": "Could not refresh. This is the last list loaded.",
     "reviewBeforeSend": "Part of this report is hidden here. Open the full report to check everything it sends, then send it.",
+    "mark": "Agent",
+    "fallbackName": "Agent",
+    "reading": "Reading {{app}}",
+    "waitingForApproval": "Waiting for approval",
+    "waitingForApprovalLong": "Waiting for approval. Nothing ran yet.",
+    "turnFailed": "The agent could not finish this answer.",
+    "capManagedOnWeb": "Your workspace admin can manage this on the web",
+    "showFullReport": "Show the full report",
     "secretBusy": "This card is being saved right now, maybe from another device. Wait a moment, then look again.",
     "secretSettled": "This request is no longer waiting. Nothing you typed was saved.",
     "secretNoPermission": "You cannot save this secret. It is for someone else.",
@@ -292,7 +276,9 @@
     "secretOffline": "Couldn't reach the server. Nothing was saved: try again.",
     "secretTakeoverUnnamed": "This replaces a member's personal account. They are told, and their own connection is disconnected.",
     "editChanged": "This request changed since you opened it. Nothing was saved. Reload it to see the current version, then edit again.",
-    "editReload": "Reload"
+    "editReload": "Reload",
+    "stepsLoadFailed": "The steps of this sequence could not be loaded, so it cannot be approved yet.",
+    "approvalLoadFailed": "This request could not be loaded. Check your connection and try again."
   },
   "chat": {
     "actionFailed": "That did not go through. Nothing changed.",
@@ -326,5 +312,96 @@
     "uploadError": "upload error",
     "uploaded": "Ready",
     "you": "You"
+  },
+  "approvals": {
+    "denyReason": "Reason (optional)",
+    "decided": "Decided"
+  },
+  "search": {
+    "clear": "Clear search",
+    "recentTitle": "Recent searches",
+    "removeRecent": "Remove {{query}} from recent searches",
+    "failed": "Search could not load."
+  },
+  "sessions": {
+    "stopTitle": "Stop the session?",
+    "stopBody": "It stops at its current step. What it did so far stays.",
+    "stop": "Stop",
+    "saysText": "The session says: {{text}}",
+    "recorded": "Recorded session",
+    "claudeCode": "Claude Code",
+    "elapsed": "Elapsed",
+    "computer": "Computer",
+    "auth": {
+      "start": "Confirm it's you to start this session",
+      "allow": "Confirm it's you to allow this",
+      "plan": "Confirm it's you to approve this plan",
+      "noScreenLock": "Set a screen lock on this phone to start sessions and approve their requests from it."
+    },
+    "startCheck": {
+      "checking": "The answer did not arrive. Checking whether the session started…",
+      "notStarted": "It did not start. You can start it again.",
+      "failed": "Could not check whether it started. Check your connection, then check again.",
+      "again": "Check again"
+    },
+    "sendMaybe": "The answer did not arrive. Send again: it is not sent twice.",
+    "nodeNotFound": "That computer can no longer run sessions. Pick another one."
+  },
+  "bugReport": {
+    "attachPhoto": "Photos",
+    "attachFile": "Files",
+    "showAttached": "Show what is attached",
+    "deviceTitle": "About this device",
+    "osVersion": "Android version",
+    "deviceModel": "Device",
+    "noLogs": "No log lines yet.",
+    "offline": "You are offline, so the report cannot be sent now. Nothing is kept to send later.",
+    "discardTitle": "Discard this report?",
+    "discardBody": "What you typed is not kept.",
+    "serverErrorLine": "{{signature}} (x{{times}})",
+    "appVersion": "App version",
+    "coreVersion": "Core version",
+    "iosVersion": "iOS version",
+    "server": "Server"
+  },
+  "dictation": {
+    "micLost": "The microphone stopped: a call or another app took it. What was recorded before was inserted."
+  },
+  "calls": {
+    "ringChannel": "Incoming calls",
+    "ringChannelDescription": "Rings when someone calls you in Liaison.",
+    "ongoingChannel": "Ongoing call",
+    "ongoingCall": "Call in progress",
+    "answeredElsewhere": "Answered on another device",
+    "noConnection": "No connection. Check your network and try again.",
+    "speakerOn": "Turn speaker on",
+    "speakerOff": "Turn speaker off",
+    "micOff": "The microphone is off for Liaison: the others cannot hear you. Allow it in the system settings.",
+    "transcriptionOffFailed": "Transcription could not be switched off. Try again.",
+    "muted": "Microphone off",
+    "speaking": "Speaking",
+    "followupsOnWeb": "Pick the project or the mailbox in Liaison on the web: a follow-up opens there.",
+    "youArePresenting": "You are presenting",
+    "stopPresenting": "Stop presenting",
+    "minimise": "Minimise call",
+    "people": "People",
+    "chat": "Chat",
+    "pin": "Pin to the stage",
+    "unpin": "Unpin",
+    "layout": "Layout",
+    "layoutAuto": "Auto",
+    "layoutTiled": "Tiled",
+    "layoutSpotlight": "Spotlight",
+    "stage": "Call stage",
+    "alone": "You're the only one here",
+    "moreCount": "+{{count}}",
+    "morePeople": "{{count}} more people: show everyone",
+    "switchTitle": "Leave the current call?",
+    "switchBody": "You are in a call in {{thread}}. Calling here ends it.",
+    "switchConfirm": "Leave and call",
+    "signInAgain": "Sign in to this server again to call.",
+    "callsOff": "Calls are off on this server.",
+    "couldNotConnect": "The call could not connect. Try again.",
+    "transcriptionOffFailedHere": "Transcription could not be switched off for everyone. This phone no longer transcribes. Try again."
   }
 }

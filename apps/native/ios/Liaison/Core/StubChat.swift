@@ -298,6 +298,10 @@ enum StubChatFixtures {
 
     static let threads: [ThreadRow] = [
         ThreadRow(
+            id: StubAgentClient.agentThread, title: "Shipping for Amina", handle: "shipping-amina",
+            participants: [meSeat, myAgent, support], preview: "Is Amina's cable in stock?", lastActivity: ago(1),
+            lastAuthorId: "u1", lastAuthorName: "Elodie Vasseur"),
+        ThreadRow(
             id: "t1", type: "agent_chat", participants: [meSeat, myAgent],
             preview: "The supplier confirmed delivery for Thursday.", lastActivity: ago(3), lastAuthorId: "a1-seat",
             lastAuthorName: "Elodie's agent", lastAuthorIsAgent: true),
@@ -356,6 +360,19 @@ enum StubChatFixtures {
 
     static let messages: [String: [ChatMessage]] = {
         var out: [String: [ChatMessage]] = [:]
+        // An earlier answer from Support: a persisted agent reply with a file, a reaction and
+        // replies (the conversation keeps those around the turn it draws).
+        var earlier = message(
+            "ma-0", StubAgentClient.agentThread, support, "Amina's last order shipped on Monday.", 30, replyCount: 2,
+            reactions: [ChatReaction(emoji: "👍", count: 1, reacted: true, users: [ReactionUser(id: "u1", name: "Elodie Vasseur")])],
+            attachments: [ChatAttachment(id: "f-ship", filename: "shipping-note.pdf", mimeType: "application/pdf", sizeBytes: 64_000)])
+        earlier.agentId = StubAgentClient.roleAgent
+        earlier.turnId = "turn-earlier"
+        earlier.metadataJSON = #"{"turnId":"turn-earlier","timeline":[{"kind":"text","text":"Amina's last order shipped on **Monday**.","itemId":"e-text"}]}"#
+        out[StubAgentClient.agentThread] = [
+            earlier,
+            message("ma-1", StubAgentClient.agentThread, meSeat, "Is Amina's cable in stock? Draft her a reply.", 2),
+        ]
         out["t1"] = [
             message("m1-1", "t1", meSeat, "Can you check when the KT-8 monitors arrive?", 60 * 26),
             message("m1-2", "t1", myAgent, "I asked the supplier. I'll tell you as soon as they answer.", 60 * 26 - 1),
@@ -400,7 +417,26 @@ enum StubChatFixtures {
         ]
         // The scroll budget's thread (S21) holds what real rows hold: every 7th a mention
         // chip, every 5th reactions, every 13th a picture.
+        // `-LiaisonStubStreamLong` (S21 with an agent): every fourth row is an agent's reply
+        // drawn as its turn, and an agent streams a long answer at the foot.
+        let agentHeavy = ProcessInfo.processInfo.arguments.contains(StubAgentClient.streamLongArg)
         out[StubChatClient.longThreadId] = (0..<500).map { i in
+            if agentHeavy, i % 4 == 2 {
+                let text = lines[i % lines.count] + " **" + lines[(i + 2) % lines.count] + "**"
+                var reply = message("long-\(i)", StubChatClient.longThreadId, support, text, Double(500 - i) * 7 + 900)
+                reply.agentId = StubAgentClient.roleAgent
+                reply.turnId = "turn-long-\(i)"
+                let timeline: [[String: Any]] = [
+                    ["kind": "tool", "toolCallId": "c-\(i)", "itemId": "c-\(i)"],
+                    ["kind": "text", "text": text, "itemId": "t-\(i)"],
+                ]
+                let meta: [String: Any] = [
+                    "turnId": "turn-long-\(i)", "timeline": timeline,
+                    "toolCalls": [["toolCallId": "c-\(i)", "toolName": "tickets__get", "status": "completed", "readOnly": true, "appLabel": "Tickets"]],
+                ]
+                reply.metadataJSON = (try? JSONSerialization.data(withJSONObject: meta)).flatMap { String(data: $0, encoding: .utf8) }
+                return reply
+            }
             let author = authors[(i / 3) % authors.count]
             var text = lines[i % lines.count] + (i % 11 == 0 ? " " + lines[(i + 3) % lines.count] : "")
             if i % 7 == 0 { text = "@[Amina Cherif](user:u2) " + text }

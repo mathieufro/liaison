@@ -19,9 +19,17 @@ public struct CallParticipant: Sendable, Equatable, Identifiable {
     public var micEnabled: Bool
     public var cameraEnabled: Bool
     public var quality: LinkQuality
+    /// This person shares a screen (a screen-share track is published and not muted).
+    public var sharing: Bool
+    /// The camera track this device can draw (its sid), nil until LiveKit subscribed it:
+    /// a subscription or a replaced track changes the snapshot, so the tile redraws.
+    public var cameraTrack: String?
+    /// The same for the shared screen.
+    public var screenTrack: String?
 
     public init(identity: String, name: String, isLocal: Bool, speaking: Bool, micEnabled: Bool,
-                cameraEnabled: Bool, quality: LinkQuality) {
+                cameraEnabled: Bool, quality: LinkQuality, sharing: Bool = false,
+                cameraTrack: String? = nil, screenTrack: String? = nil) {
         self.identity = identity
         self.name = name
         self.isLocal = isLocal
@@ -29,6 +37,9 @@ public struct CallParticipant: Sendable, Equatable, Identifiable {
         self.micEnabled = micEnabled
         self.cameraEnabled = cameraEnabled
         self.quality = quality
+        self.sharing = sharing
+        self.cameraTrack = cameraTrack
+        self.screenTrack = screenTrack
     }
 
     /// A person outside the org, admitted by a join link (the server mints the identity).
@@ -51,6 +62,13 @@ public enum RoomTiles {
     /// LiveKit's `ConnectionQuality` name (`"\(quality)"`) to ours; anything else is unknown.
     public static func quality(_ name: String?) -> LinkQuality {
         name.flatMap { LinkQuality(rawValue: $0.lowercased()) } ?? .unknown
+    }
+
+    /// A publication's video as the tiles key it: its sid once a track is there to draw
+    /// (subscribed, not muted), else nil (the tile shows the avatar meanwhile).
+    public static func drawableTrack(sid: String?, hasTrack: Bool, muted: Bool) -> String? {
+        guard hasTrack, !muted, let sid, !sid.isEmpty else { return nil }
+        return sid
     }
 
     /// This device first, then the others in the order they joined.

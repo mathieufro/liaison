@@ -14,6 +14,7 @@ import { sql } from "~/db"
 import { env } from "~/lib/env"
 import { signAccessToken } from "~/modules/auth/jwt"
 import * as minimal from "~/seed/tiers/minimal"
+import { nativeHeaders } from "~/tests/helpers/native-request"
 import { createTestOrg } from "~/tests/helpers/org"
 import { acquireTestLock, releaseTestLock } from "~/tests/route-test-setup"
 
@@ -24,11 +25,17 @@ describe("new session from the app (P1-T19)", () => {
   let other: minimal.Session
   let agentId: string
 
-  const call = (path: string, method: string, body?: unknown, nodeCredential?: string) =>
+  const call = (
+    path: string,
+    method: string,
+    body?: unknown,
+    nodeCredential?: string,
+    as: minimal.Session = owner,
+  ) =>
     app.request(path, {
       method,
       headers: {
-        Authorization: `Bearer ${owner.bearer}`,
+        Authorization: `Bearer ${as.bearer}`,
         ...(nodeCredential
           ? { "X-Node-Credential": nodeCredential, "X-Liaison-Node-Protocol": "2" }
           : {}),
@@ -41,8 +48,15 @@ describe("new session from the app (P1-T19)", () => {
   async function enable(
     folders: Array<{ name: string; path: string }> = [],
     models: Array<{ id: string; label: string }> = [{ id: HAIKU, label: "Haiku 4.5" }],
+    as: minimal.Session = owner,
   ) {
-    const res = await call("/api/nodes", "POST", { deviceId: `d.${crypto.randomUUID()}` })
+    const res = await call(
+      "/api/nodes",
+      "POST",
+      { deviceId: `d.${crypto.randomUUID()}` },
+      undefined,
+      as,
+    )
     expect(res.status).toBe(201)
     const d = (await json(res)).data
     const node = { nodeId: d.node.id as string, credential: d.credential as string }
@@ -54,6 +68,7 @@ describe("new session from the app (P1-T19)", () => {
         models,
       },
       node.credential,
+      as,
     )
     expect(caps.status).toBe(200)
     return node
@@ -351,6 +366,86 @@ describe("new session from the app (P1-T19)", () => {
       code: "model_unavailable",
       offered: ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"],
     })
+  })
+
+  // The phone's computer picker (SES-1): the computer the owner chose is the one
+  // the session runs on, never one the server would have picked instead.
+  it("a named computer runs the session, whichever the server would pick", async () => {
+    const a = await enable([{ name: "code", path: "/tmp/a/code" }])
+    const b = await enable([{ name: "code", path: "/tmp/b/code" }])
+    for (const n of [a, b]) {
+      const res = await start({ folderName: "code", nodeId: n.nodeId })
+      expect(res.status).toBe(201)
+      const row = (await json(res)).data
+      expect(await jobOf(row.id)).toMatchObject({
+        target_node_id: n.nodeId,
+        folder_path: n === a ? "/tmp/a/code" : "/tmp/b/code",
+      })
+    }
+  })
+
+  it("a named computer must be the caller's own: another user's, or none, is 404 node_not_found", async () => {
+    await enable([{ name: "code", path: "/tmp/code" }])
+    const theirs = await enable([{ name: "code", path: "/tmp/theirs" }], undefined, other)
+    for (const nodeId of [theirs.nodeId, crypto.randomUUID()]) {
+      const res = await start({ folderName: "code", nodeId })
+      expect(res.status).toBe(404)
+      expect((await json(res)).error.code).toBe("node_not_found")
+    }
+    expect((await start({ nodeId: "laptop" })).status).toBe(400)
+    expect(await counts()).toEqual({ sessions: 0, jobs: 0 })
+  })
+
+  it("a named computer's own folders and models decide: another computer's are refused 422", async () => {
+    await enable([{ name: "code", path: "/tmp/code" }], [{ id: HAIKU, label: "Haiku" }])
+    const notes = await enable(
+      [{ name: "notes", path: "/tmp/notes" }],
+      [{ id: "claude-sonnet-4-5", label: "Sonnet" }],
+    )
+    const folder = await start({ folderName: "code", nodeId: notes.nodeId })
+    expect(folder.status).toBe(422)
+    expect((await json(folder)).error).toMatchObject({
+      code: "folder_unresolved",
+      candidates: ["notes"],
+    })
+    const model = await start({ folderName: "notes", nodeId: notes.nodeId })
+    expect(model.status).toBe(422)
+    expect((await json(model)).error).toMatchObject({
+      code: "model_unavailable",
+      offered: ["claude-sonnet-4-5"],
+    })
+    expect(await counts()).toEqual({ sessions: 0, jobs: 0 })
+  })
+
+  // SES-10: the phone's reads and writes, in native mode, for someone else's
+  // session or computers: nothing of the owner's is reachable.
+  it("in native mode another user reaches none of the owner's session or computers", async () => {
+    const n = await enable([{ name: "code", path: "/tmp/code" }])
+    const res = await start({ folderName: "code", nodeId: n.nodeId })
+    expect(res.status).toBe(201)
+    const id = (await json(res)).data.id as string
+    const asOther = (path: string, method = "GET", body?: unknown) =>
+      app.request(path, {
+        method,
+        headers: nativeHeaders({ token: other.bearer, json: body }),
+        body: body === undefined ? undefined : JSON.stringify(body),
+      })
+    expect((await asOther(`/api/me/node-sessions/${id}`)).status).toBe(404)
+    expect((await asOther(`/api/me/node-sessions/${id}/events?after=0`)).status).toBe(404)
+    expect((await asOther(`/api/me/node-sessions/${id}/commands`)).status).toBe(404)
+    const steer = await asOther(`/api/me/node-sessions/${id}/commands`, "POST", {
+      type: "message",
+      payload: { text: "rm -rf ~" },
+      clientCommandId: crypto.randomUUID(),
+    })
+    expect(steer.status).toBe(404)
+    const nodes = await asOther("/api/nodes/me")
+    expect(nodes.status).toBe(200)
+    const ids = ((await json(nodes)).data.nodes as Array<{ id: string }>).map((x) => x.id)
+    expect(ids).not.toContain(n.nodeId)
+    const [{ count }] = await sql<Array<{ count: number }>>`
+      SELECT count(*)::int AS count FROM kernel.node_session_commands WHERE session_id = ${id}`
+    expect(count).toBe(0)
   })
 
   it("no node is refused no_node", async () => {

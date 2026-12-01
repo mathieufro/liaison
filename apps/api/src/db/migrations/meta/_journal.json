@@ -2591,6 +2591,13 @@
       "when": 1900003450011,
       "tag": "0368_secret_request_submit_claim",
       "breakpoints": true
+    },
+    {
+      "idx": 370,
+      "version": "7",
+      "when": 1900003450012,
+      "tag": "0371_node_session_client_command_id",
+      "breakpoints": true
     }
   ]
 }

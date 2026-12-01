@@ -153,6 +153,8 @@ fun ConversationScreen(
     listState: LazyListState = rememberLazyListState(),
     /** Whose agent turns stream live at the foot of the list (null in previews). */
     threadId: String? = null,
+    /** The Call control and the Join bar (null: calls not offered here). */
+    calls: sh.liaison.mobile.calls.ConversationCalls? = null,
 ) {
     var sheetFor by remember { mutableStateOf<ChatMessage?>(null) }
     var reactionsFor by remember { mutableStateOf<ChatMessage?>(null) }
@@ -187,6 +189,7 @@ fun ConversationScreen(
                     }
                 },
                 actions = {
+                    if (!replies && calls != null) sh.liaison.mobile.calls.CallNavActions(calls.entry, calls.onCall, calls.onCallAndRing)
                     if (!replies && header != null) ThreadMenu(header, actions, onDetails = { detailsOpen = true }, onLeave = { leaveOpen = true })
                 },
             )
@@ -195,6 +198,7 @@ fun ConversationScreen(
         contentWindowInsets = WindowInsets(0.dp),
     ) { insets ->
         Column(Modifier.fillMaxSize().padding(insets)) {
+            if (!replies) calls?.joinBar?.let { people -> sh.liaison.mobile.calls.CallJoinBar(people, calls.onJoin) }
             if (offline) OfflineBanner(Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 val messages = state.messages
@@ -533,7 +537,10 @@ fun MessageRow(
                     Text(clockTime(m.createdAt, LocalChatZone.current), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
+            val callCard = remember(m.metadata) { sh.liaison.mobile.calls.CallLogic.card(m.metadata) }
+            val callCards = sh.liaison.mobile.calls.LocalCallCards.current
             when {
+                !deleted && callCard != null && callCards != null -> sh.liaison.mobile.calls.CallCard(callCard, callCards)
                 deleted -> Text(stringResource(R.string.kernel_messageDeleted), fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 editing -> EditField(m.id, m.content.orEmpty(), actions)
                 agent && m.metadata.carriesTurn() -> {

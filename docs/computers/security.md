@@ -35,6 +35,7 @@ The Liaison tools inside a session use a separate token that lives 15 minutes an
 | Import a Claude Code session | Only your click approves it. No policy does. |
 | Raise a level, or choose **Open** | A confirmation in the app, tied to one computer, one agent or session, one level and one purpose. It lasts 5 minutes and is used once. It cannot be created by an agent tool, an MCP token, an API key or a computer credential. |
 | Add an agent to your computer | Only you. A shared role agent also needs an administrator to allow it. |
+| Start a session, allow a request or approve a plan from the phone app | The phone asks for your fingerprint, face or screen lock first, whether or not the app lock is on, and sends nothing if you cancel. A phone with no screen lock cannot do these. The session runs only on the computer you picked, which must be one of yours. |
 
 An administrator, or a colleague holding an approve scope, cannot decide these on your behalf. See [Approve what agents do](../agents/approvals.md).
 

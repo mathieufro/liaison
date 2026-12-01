@@ -1063,7 +1063,9 @@
       "source": "apps/native/contract/routes.json:436",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveAgentClient.discardBugDraft",
+        "testId": "bug-draft-d-1.discard"
       },
       "android": {
         "status": "implemented",
@@ -1080,7 +1082,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "GuestsModel.withdraw",
+        "testId": "call.guests.withdraw.<linkId>"
       }
     },
     {
@@ -1167,7 +1171,9 @@
       "source": "apps/native/contract/routes.json:91",
       "phase": "P1",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveAgentClient.seedTurns",
+        "testId": "agent-turn-ag-personal"
       },
       "android": {
         "status": "implemented",
@@ -1195,7 +1201,9 @@
       "source": "apps/native/contract/routes.json:111",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveAgentClient.pendingApprovals",
+        "testId": "approvals-list"
       },
       "android": {
         "status": "implemented",
@@ -1210,7 +1218,9 @@
       "source": "apps/native/contract/routes.json:116",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveAgentClient.approval",
+        "testId": "approval-a-1"
       },
       "android": {
         "status": "implemented",
@@ -1238,7 +1248,9 @@
       "source": "apps/native/contract/routes.json:446",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveWorkspaceClient.assistCapabilities",
+        "testId": "dictation.mic"
       },
       "android": {
         "status": "implemented",
@@ -1267,7 +1279,9 @@
       "source": "apps/native/contract/routes.json:426",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveWorkspaceClient.bugReportDrafts",
+        "testId": "bug-report-draft-d1"
       },
       "android": {
         "status": "planned"
@@ -1279,7 +1293,9 @@
       "source": "apps/native/contract/routes.json:431",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveAgentClient.bugDraft",
+        "testId": "bug-draft-d-1"
       },
       "android": {
         "status": "implemented",
@@ -1293,7 +1309,9 @@
       "source": "apps/native/contract/routes.json:416",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveWorkspaceClient.bugReportForwarding",
+        "testId": "bug-report"
       },
       "android": {
         "status": "implemented",
@@ -1322,7 +1340,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "GuestsModel.load",
+        "testId": "call.guests"
       }
     },
     {
@@ -1331,10 +1351,14 @@
       "source": "apps/native/contract/routes.json:241",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "CoreCallsAPI.ring",
+        "testId": "call.screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "CoreCallsApi.ringState",
+        "testId": "call.incoming"
       }
     },
     {
@@ -1346,7 +1370,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "CallSummaryModel.load",
+        "testId": "call.card.summary"
       }
     },
     {
@@ -1358,7 +1384,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TranscriptModel.load",
+        "testId": "callTranscript.lines"
       }
     },
     {
@@ -1367,10 +1395,14 @@
       "source": "apps/native/contract/routes.json:201",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveCallServerActions.callsAvailable",
+        "testId": "thread-call"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "WorkspaceCalls.load",
+        "testId": "call.button"
       }
     },
     {
@@ -1422,7 +1454,9 @@
       "source": "apps/native/contract/routes.json:466",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveWorkspaceClient.homeBrief",
+        "testId": "home-brief"
       },
       "android": {
         "status": "implemented",
@@ -1436,7 +1470,9 @@
       "source": "apps/native/contract/routes.json:391",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveWorkspaceClient.sessions",
+        "testId": "sessions-list"
       },
       "android": {
         "status": "implemented",
@@ -1450,7 +1486,9 @@
       "source": "apps/native/contract/routes.json:396",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveWorkspaceClient.session",
+        "testId": "session-screen"
       },
       "android": {
         "status": "implemented",
@@ -1464,7 +1502,9 @@
       "source": "apps/native/contract/routes.json:401",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveWorkspaceClient.sessionEvents",
+        "testId": "session-screen"
       },
       "android": {
         "status": "implemented",
@@ -1520,7 +1560,9 @@
       "source": "apps/native/contract/routes.json:471",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveAgentClient.pendingScopeRequests",
+        "testId": "scope-request-s-1"
       },
       "android": {
         "status": "implemented",
@@ -1558,7 +1600,9 @@
       "source": "apps/native/contract/routes.json:376",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveWorkspaceClient.search",
+        "testId": "search-screen"
       },
       "android": {
         "status": "implemented",
@@ -1572,7 +1616,9 @@
       "source": "apps/native/contract/routes.json:486",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveAgentClient.secretRequest",
+        "testId": "secret-request-sec-1"
       },
       "android": {
         "status": "implemented",
@@ -1589,7 +1635,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "CallSettingsModel.load",
+        "testId": "settings.calls"
       }
     },
     {
@@ -1690,10 +1738,14 @@
       "source": "apps/native/contract/routes.json:211",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveCallServerActions.stopTranscription",
+        "testId": "call.more.transcription"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "InCallActions.stopTranscription",
+        "testId": "call.transcription.switch"
       }
     },
     {
@@ -1705,7 +1757,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "CallSettingsModel.setEnabled",
+        "testId": "settings.calls.enabled"
       }
     },
     {
@@ -1762,7 +1816,9 @@
       "source": "apps/native/contract/routes.json:126",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DecisionHost.forApi",
+        "testId": "approval-a-1.approve"
       },
       "android": {
         "status": "implemented",
@@ -1777,7 +1833,9 @@
       "source": "apps/native/contract/routes.json:131",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveAgentClient.editApproval",
+        "testId": "edit-payload-save"
       },
       "android": {
         "status": "implemented",
@@ -1792,7 +1850,9 @@
       "source": "apps/native/contract/routes.json:456",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveWorkspaceClient.cleanDictation",
+        "testId": "dictation.stop"
       },
       "android": {
         "status": "implemented",
@@ -1806,7 +1866,9 @@
       "source": "apps/native/contract/routes.json:461",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveWorkspaceClient.proofread",
+        "testId": "composer.wand"
       },
       "android": {
         "status": "implemented",
@@ -1820,7 +1882,9 @@
       "source": "apps/native/contract/routes.json:451",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveWorkspaceClient.transcribe",
+        "testId": "dictation.stop"
       },
       "android": {
         "status": "implemented",
@@ -1834,7 +1898,9 @@
       "source": "apps/native/contract/routes.json:106",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveWorkspaceClient.markRead",
+        "testId": "attention-a5-read"
       },
       "android": {
         "status": "implemented",
@@ -1849,7 +1915,9 @@
       "source": "apps/native/contract/routes.json:381",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveWorkspaceClient.markRead",
+        "testId": "home-mark-all"
       },
       "android": {
         "status": "implemented",
@@ -1863,7 +1931,9 @@
       "source": "apps/native/contract/routes.json:386",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveWorkspaceClient.markUnread",
+        "testId": "home-notice-undo"
       },
       "android": {
         "status": "implemented",
@@ -2016,7 +2086,9 @@
       "source": "apps/native/contract/routes.json:411",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveWorkspaceClient.fileBugReport",
+        "testId": "bug-report-send"
       },
       "android": {
         "status": "implemented",
@@ -2030,7 +2102,9 @@
       "source": "apps/native/contract/routes.json:441",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveAgentClient.sendBugDraft",
+        "testId": "bug-draft-d-1.send"
       },
       "android": {
         "status": "implemented",
@@ -2044,7 +2118,9 @@
       "source": "apps/native/contract/routes.json:421",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveWorkspaceClient.previewBugReport",
+        "testId": "bug-report-preview"
       },
       "android": {
         "status": "implemented",
@@ -2070,10 +2146,14 @@
       "source": "apps/native/contract/routes.json:246",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "CoreCallsAPI.upload",
+        "testId": "call.badge"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "CoreCallsApi.uploadChunk",
+        "testId": "call.transcription.badge"
       }
     },
     {
@@ -2082,10 +2162,14 @@
       "source": "apps/native/contract/routes.json:221",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "CoreCallsAPI.decline",
+        "testId": "call.screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "CoreCallsApi.decline",
+        "testId": "call.incoming.decline"
       }
     },
     {
@@ -2118,10 +2202,14 @@
       "source": "apps/native/contract/routes.json:271",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveCallServerActions.invite",
+        "testId": "call.more.invite"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "GuestsModel.invite",
+        "testId": "call.guests.invite"
       }
     },
     {
@@ -2130,10 +2218,14 @@
       "source": "apps/native/contract/routes.json:216",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "CoreCallsAPI.join",
+        "testId": "call.screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "CoreCallsApi.join",
+        "testId": "call.incoming.answer"
       }
     },
     {
@@ -2142,10 +2234,14 @@
       "source": "apps/native/contract/routes.json:226",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "CoreCallsAPI.leave",
+        "testId": "call.leave"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "CoreCallsApi.leave",
+        "testId": "call.leave"
       }
     },
     {
@@ -2154,10 +2250,14 @@
       "source": "apps/native/contract/routes.json:236",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveCallServerActions.ring",
+        "testId": "call.more.ring"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "InCallActions.ring",
+        "testId": "call.ring"
       }
     },
     {
@@ -2169,7 +2269,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "CallSummaryModel.share",
+        "testId": "call.card.share"
       }
     },
     {
@@ -2229,12 +2331,46 @@
       "source": "apps/native/contract/routes.json:406",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveWorkspaceClient.send",
+        "testId": "session-composer-send"
       },
       "android": {
         "status": "implemented",
         "symbol": "SessionModel.stop",
         "testId": "session.stop"
+      }
+    },
+    {
+      "id": "api:POST /api/me/node-sessions",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:396",
+      "phase": "P3",
+      "ios": {
+        "status": "implemented",
+        "symbol": "LiveWorkspaceClient.startSession",
+        "testId": "sessions-new"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "NewSessionModel.start",
+        "testId": "newSession.start"
+      }
+    },
+    {
+      "id": "api:GET /api/nodes/me",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:401",
+      "phase": "P3",
+      "ios": {
+        "status": "implemented",
+        "symbol": "LiveWorkspaceClient.myNodes",
+        "testId": "sessions-new"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "NewSessionModel.load",
+        "testId": "newSession.node"
       }
     },
     {
@@ -2297,7 +2433,9 @@
       "source": "apps/native/contract/routes.json:481",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DecisionHost.forApi",
+        "testId": "scope-request-s-1.grant"
       },
       "android": {
         "status": "implemented",
@@ -2311,7 +2449,9 @@
       "source": "apps/native/contract/routes.json:501",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveAgentClient.authorizeSecret",
+        "testId": "secret-request-sec-1.connect"
       },
       "android": {
         "status": "implemented",
@@ -2325,7 +2465,9 @@
       "source": "apps/native/contract/routes.json:506",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveAgentClient.cancelSecret",
+        "testId": "secret-request-sec-1.cancel"
       },
       "android": {
         "status": "implemented",
@@ -2379,10 +2521,14 @@
       "source": "apps/native/contract/routes.json:196",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "CoreCallsAPI.start",
+        "testId": "thread-call"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "CoreCallsApi.start",
+        "testId": "call.button"
       }
     },
     {
@@ -4520,7 +4666,32 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "CallSettingsScreen",
+        "testId": "settings.calls"
+      },
+      "charter": {
+        "mustShow": [
+          "Workspace > Calls, only for a user with kernel:org:admin (absent from the list otherwise), titled \"Calls\" with \"Voice and video calls in conversations, with a transcript and a summary for the people in the call.\"",
+          "Calls section: \"Calls on for the organization\" switch, and the health line from GET /api/settings/calls: \"The media server is up.\", or the reason (not configured, \"Calls need a domain with TLS…\", not answering with its reason, not checked yet, \"Calls are off for the organization.\")",
+          "\"How to set up the media server\" opening the self-hosting doc in the system browser when the server is down (not when an admin switched calls off)",
+          "\"Phones will not ring: this server has no push credentials for iPhone (APNs) or Android (FCM). …\" when neither credential is present",
+          "Transcripts section with its help line: \"Transcribe new calls by default\" switch; \"Calls use the same transcription model as voice dictation.\" with \"Choose it in AI > Models\" going to that settings section; each reason transcripts are off (no transcription model, Knowledge app off) as its own line",
+          "A switch change PATCHes /api/settings/calls, shows the state the server answered, is disabled while saving, and on failure reverts with \"The change could not be saved.\"; \"The call settings could not be loaded.\" when the read fails"
+        ],
+        "mustNever": [
+          "The section, or a working switch, for a non-admin (the server refuses the PATCH; the app does not offer it)",
+          "A transcription model picker here (one place: AI > Models), or a \"Choose it in AI > Models\" link that opens nothing on a build where that section is not native yet (then the line names where to change it without a dead link)",
+          "Media server keys, URLs with secrets, APNs/FCM credential values or file paths",
+          "A switch showing a state the server did not confirm",
+          "Alarm colour or a warning banner for the health line or \"Phones will not ring\": calm text, like the web"
+        ],
+        "findings": [
+          "The health line says up while calls are unavailable, or the reverse",
+          "\"Phones will not ring\" shown while the server has APNs or FCM credentials, or absent while it has neither",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -4826,7 +4997,9 @@
       "source": "apps/web/src/framework/bootstrap.ts:526",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ApprovalsScreen",
+        "testId": "approvals-list"
       },
       "android": {
         "status": "implemented",
@@ -4877,7 +5050,31 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "CallTranscriptScreen",
+        "testId": "callTranscript"
+      },
+      "charter": {
+        "mustShow": [
+          "\"Call transcript\" as a pushed screen, opened from the call card's \"Transcript\" (or a link to /call-transcript/:id), with back to the conversation it came from",
+          "The lines from GET /api/calls/:id/transcript in time order across speakers: speaker name, a \"Guest\" tag on a guest's lines, the time (hh:mm in the reader's locale), then the text with its line breaks",
+          "\"Loading the transcript…\" while loading; \"The transcript could not be loaded\" on failure with a way to try again",
+          "\"The transcript is visible to the people in the call\" when the server answers 403 (the reader was not in the call); \"This call has no transcript\" on 404 or no lines",
+          "Text is selectable and copyable like a message; the screen scrolls a long call (4 h) smoothly"
+        ],
+        "mustNever": [
+          "Transcript text for a reader the server refused (no cached copy from another account or server shown, no text kept after sign-out)",
+          "Audio playback or an audio file: Liaison keeps no call audio",
+          "An edit, delete or re-transcribe control (the web has none)",
+          "Transcript text in a notification, widget, Spotlight / app search index or share extension",
+          "A guest's line shown without the Guest tag, or a member's line marked as a guest"
+        ],
+        "findings": [
+          "Lines out of time order, or a speaker name missing on a line",
+          "The members-only message shown to someone who was in the call, or the transcript shown to someone who was not",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
       }
     },
     {
@@ -5047,7 +5244,9 @@
       "source": "apps/web/src/framework/bootstrap.ts:369",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "HomeScreen",
+        "testId": "home-list"
       },
       "android": {
         "status": "implemented",
@@ -5095,7 +5294,9 @@
       "source": "apps/web/src/framework/bootstrap.ts:549",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SearchScreen",
+        "testId": "search-screen"
       },
       "android": {
         "status": "implemented",
@@ -5134,7 +5335,9 @@
       "source": "apps/web/src/framework/bootstrap.ts:417",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SessionScreen",
+        "testId": "session-screen"
       },
       "android": {
         "status": "implemented",
@@ -5150,16 +5353,18 @@
           "A push or link to a waiting session opens at its oldest pending request, scrolled into view with a ring that fades",
           "Stop asks once (\"Stop the session?\" with Cancel and Stop), then sends the `stop` command; a second tap while it is on its way sends nothing; a 409 says why in words",
           "\"Loading the session…\", \"This session could not be loaded.\" with Retry, and \"Nothing has happened in this session yet.\" only when the session has no events",
-          "Files changed as a pushed screen or full-height sheet: paths relative to the folder, never absolute"
+          "Files changed as a pushed screen or full-height sheet: paths relative to the folder, never absolute",
+          "D17: a steering composer under the transcript (the web's placeholders by state: running, waiting, queued, ended), sending a prompt or follow-up through POST .../commands `message`, resuming an ended session; a session another Claude Code drives asks for a second Send (`driven_elsewhere_confirm`) and keeps the text; a follow-mode import shows no composer; \"Several questions are waiting: answer them in their card.\" when they are",
+          "Dictation and the magic wand in the steering composer, as in every composer (ui:dictation-magic-wand)"
         ],
         "mustNever": [
           "A session's output shown to someone who cannot read it: another user's session (an org admin included) gets the not-found state, and the cached transcript is purged on sign-out and kept per server and user",
           "A session stopped without the confirm, or Stop offered once the session has ended",
           "A permission, plan or question answered by anything but the user's own tap on its card",
           "An absolute folder path, a secret or a token from the session shown outside what the API returns",
-          "A free-text steering composer, model, level or autonomy switches (P3 sessions are read-mostly: Stop, Mark done and the request cards are the only writes)",
           "A row with events none of which could be loaded shown as \"Nothing has happened\" (it is the error state)",
-          "Alarm colour beyond the status dot and the Stop button"
+          "Alarm colour beyond the status dot and the Stop button",
+          "Model, level or autonomy switches on the phone (D17: they stay on the web); a steering message sent twice for one tap, or the typed text lost when a send fails"
         ],
         "findings": [
           "The transcript jumps to the bottom while the user reads older output and a new event arrives",
@@ -5192,7 +5397,9 @@
       "source": "apps/web/src/framework/bootstrap.ts:442",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SessionsScreen",
+        "testId": "sessions-list"
       },
       "android": {
         "status": "implemented",
@@ -5208,14 +5415,16 @@
           "Empty states: \"No computer yet\" with \"In the Liaison desktop app, open Settings, then Computers, and turn this computer on. Your sessions then show here.\", else \"Nothing running on your computer\" with its explanation and example",
           "A \"Recorded session\" badge on a demo's simulated computer and its sessions",
           "Tapping a row pushes the session screen (tab:kernel:session); a `liaison://session/...` push or link opens that session with Sessions as its back stack",
-          "Rows update live (status, Needs you, elapsed) without a refresh; pull to refresh; the cached list renders offline"
+          "Rows update live (status, Needs you, elapsed) without a refresh; pull to refresh; the cached list renders offline",
+          "D17: \"New session\" in the bar, a pushed screen (\"New session on {node}\"): \"What should it do?\", the computer (each of the user's enabled computers that offers a model, online or not), \"Model\" from what it offers, \"Folder\" from its shared folders or \"No folder (Liaison Node)\"; Start posts POST /api/me/node-sessions and opens the new session with Sessions behind it; a refusal (no_node, model_unavailable, folder_unresolved, confirmation_required) is said in words and keeps the prompt",
+          "The computers line (GET /api/nodes/me): each enabled computer as \"{node} · Online\" or \"{node} · Offline\", else \"No computer yet\""
         ],
         "mustNever": [
           "Another user's session, or a session the API did not return for this user (the list is owner-only; an org admin sees only their own)",
           "An Import from a computer entry (excluded by G4, desktop only)",
-          "A New session or Import button that opens nothing (starting a session is not in the P3 contract)",
           "Alarm colour for Needs you or Failed: the group order and a calm highlight carry it",
-          "A failed load shown as an empty list or as \"Nothing running\""
+          "A failed load shown as an empty list or as \"Nothing running\"",
+          "A New session that starts on another user's computer, or an Import entry (Import stays desktop only)"
         ],
         "findings": [
           "A row stays in Needs you after its request was answered on another device",
@@ -5399,7 +5608,9 @@
       "source": "apps/web/src/modules/bug-report/BugReportDraftCard.tsx:1",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "BugDraftCard",
+        "testId": "bug-draft-d-1"
       },
       "android": {
         "status": "implemented",
@@ -5433,7 +5644,9 @@
       "source": "apps/web/src/modules/agent/AgentTurnBlock.tsx:1",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentTurnView",
+        "testId": "agent-turn-ag-personal"
       },
       "android": {
         "status": "implemented",
@@ -5521,7 +5734,9 @@
       "source": "apps/web/src/modules/bug-report/BugReportDialog.tsx:1",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "BugReportSheet",
+        "testId": "bug-report"
       },
       "android": {
         "status": "implemented",
@@ -5551,6 +5766,214 @@
           "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
         ]
       }
+    },
+    {
+      "id": "ui:call-card",
+      "kind": "cross-cutting",
+      "source": "apps/web/src/modules/calls/CallCard.tsx:1",
+      "phase": "P3",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "CallCard",
+        "testId": "call.card"
+      },
+      "charter": {
+        "mustShow": [
+          "The call card message in the conversation (metadata.type \"call\"): icon and status (\"Calling…\", \"Call in progress\", \"Call · {duration}\", \"Missed call\", \"Declined call\", \"Call ended: connection lost\") and participant avatars, for every thread member",
+          "\"Transcribed until {time}\" when transcription was switched off during the call",
+          "For call members only (people who joined): the summary (collapsed, \"Show more\" / \"Show less\" with its points) from GET /api/calls/:id/summary, \"Suggested follow-ups\" (at most 5), \"Share summary in thread\" and \"Transcript\" (opens tab:kernel:call-transcript)",
+          "For thread members who were not in the call: \"Summary visible to the people in the call\"",
+          "\"Loading the summary…\" and \"The summary could not be loaded\" states",
+          "A task follow-up (\"Create task: {title}\") asks for its project first (last used first, \"Project\", \"Create task\", Cancel; \"No project to put the task in\" when none), then reads \"Task created: {title}\" and opens the task; an email follow-up (\"Draft email: {subject}\") creates a draft in the user's mailbox and opens it, or \"Connect a mailbox to draft this email\""
+        ],
+        "mustNever": [
+          "A summary, follow-up or Transcript link shown to someone who was not in the call",
+          "Transcript text inline beyond the summary",
+          "A follow-up created, a task made or an email drafted or sent without the member's tap",
+          "A summary on a call with transcription off",
+          "Alarm colour for Missed, Declined or a failed call: the missed-call icon and calm text carry it"
+        ],
+        "findings": [
+          "No card for an ended call of 5 s or more, or a card with the wrong participants",
+          "A second tap on an applied task follow-up makes a second task",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
+      },
+      "note": "T3.4: rendered in the thread message list for metadata.type \"call\" (web CallCard)."
+    },
+    {
+      "id": "ui:call-entry",
+      "kind": "cross-cutting",
+      "source": "apps/web/src/modules/calls/CallButton.tsx:1",
+      "phase": "P3",
+      "ios": {
+        "status": "implemented",
+        "symbol": "ThreadScreen.callEntry",
+        "testId": "thread-call"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "CallNavActions",
+        "testId": "call.button"
+      },
+      "charter": {
+        "mustShow": [
+          "A Call control in the conversation's nav bar (icon-only, at least 44 pt / 48 dp), labelled \"Call {name}\" in a 1:1, \"Start a call (rings nobody)\" in a group, \"Join the call\" while a call runs there",
+          "Shown only when GET /api/calls/capability says available and the conversation can hold a call (a DM, group or channel with at least one other human; not an agent DM, a routine or sub-run thread, or a hidden entity discussion), and not while this device is already in that call",
+          "1:1: Call starts the call and rings the other person (POST /api/threads/:threadId/calls), then the in-call screen opens with \"Calling {name}…\" and a ringback",
+          "Group: Call starts the call and rings nobody; \"Ring…\" beside it opens \"Ring people in this conversation\" (human members only, \"Find a person\", \"No one to ring\") as a sheet, and \"Call and ring\" starts the call ringing the picked people",
+          "In a group whose call runs without this device: a quiet \"Call in progress\" bar under the nav bar with avatars, \"With {names}\" and Join (join from thread); Join joins the running call",
+          "A tap on a \"call in progress\" notification opens the conversation (back stack: Chats) where Join is one tap"
+        ],
+        "mustNever": [
+          "A Call control when the capability is false, on an agent DM, or one that leads to an error the server could have predicted",
+          "Ringing an agent, or ringing group members who were not picked through Ring…",
+          "A ring sound, vibration or full-screen UI for the Call in progress bar or its notification",
+          "Any of the call's content (transcript, summary) in the Call in progress bar",
+          "A second call started on a thread that already has one (the press joins it)"
+        ],
+        "findings": [
+          "The Join bar stays after the call ended, or is missing while a call runs and the device is not in it",
+          "Call shown on a thread with no other human",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
+      },
+      "note": "T3.4: the thread nav bar Call control, Ring… picker and the group Call in progress / Join bar (web CallButton, RingPicker, CallJoinBar)."
+    },
+    {
+      "id": "ui:call-guests",
+      "kind": "cross-cutting",
+      "source": "apps/web/src/modules/calls/GuestInvite.tsx:1",
+      "phase": "P3",
+      "ios": {
+        "status": "stubbed"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "GuestsContent",
+        "testId": "call.guests"
+      },
+      "charter": {
+        "mustShow": [
+          "\"Invite a guest\" from the in-call screen opens a sheet: a \"Name or email\" field and Invite (disabled while empty or sending); a name must match one contact with an address",
+          "After Invite: \"Invitation sent to {email}\" or \"{email} is already invited\", or the server's error in words",
+          "\"Guests\": each guest of this call with name and state (Invited, Code entered, In the call, Left, Withdrawn) and Withdraw for any not withdrawn; Withdraw removes them from the call within seconds (DELETE /api/calls/:id/guests/:linkId)",
+          "A guest in the call shows on their tile and in the transcript as a guest"
+        ],
+        "mustNever": [
+          "A guest link minted, mailed or shared without the member pressing Invite; the join link's URL or code shown, copied or offered to the share sheet",
+          "Invite offered to someone not in the call, or after the call ended",
+          "Other guests' email addresses shown beyond the inviting member's own guest list",
+          "Guest management as a popup over cognitive work: it is a sheet that keeps the call screen and its controls reachable"
+        ],
+        "findings": [
+          "A withdrawn guest still heard or shown in the call after 5 s",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
+      },
+      "note": "T3.4: guest invite and withdraw from the call screen (web GuestInvite; routes GET/POST /api/calls/:id/guests, DELETE …/:linkId). iOS: Invite a guest (name or address) and its outcome are in the call screen; the guest list and Withdraw come later."
+    },
+    {
+      "id": "ui:call-incoming",
+      "kind": "cross-cutting",
+      "source": "apps/web/src/modules/calls/CallShellLayer.tsx:1",
+      "phase": "P3",
+      "ios": {
+        "status": "implemented",
+        "symbol": "AppCalls.make (CallsEngine: PushKit to CallKit, appCallScreen hand-off)",
+        "testId": "call.screen"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "IncomingCallCard",
+        "testId": "call.incoming"
+      },
+      "charter": {
+        "mustShow": [
+          "iOS: every VoIP push is reported to CallKit at once inside the PushKit callback (reportNewIncomingCall), before any network or core work; an unusable, expired or duplicate payload is still reported, then ended at once",
+          "iOS: the native CallKit incoming call (lock screen and banner) with the caller name from the payload and Liaison as the app; answer and decline from there; audio connects within 3 s of answer from the lock screen and continues locked and in the background; speaker and Bluetooth routing work",
+          "Android: a self-managed Telecom call with a CallStyle incoming notification (caller name, Answer, Decline) on a ringtone channel, full-screen over the lock screen when full-screen intents are allowed, else a heads-up notification with the same two actions; the foreground service (phoneCall + microphone) starts from Answer",
+          "In the foreground (both platforms): the same system incoming-call UI, or an in-app ring with \"{name} is calling\", \"In {thread}\" for a group, Answer and Decline",
+          "\"You are in another call: answering leaves it\" when this device is already in a call; Answer leaves that call first",
+          "The ring ends on every device within 2 s when it is answered elsewhere (CallKit reason answeredElsewhere), declined, cancelled by the caller or expired at 45 s: WS call_ring_cancel while awake plus the 2 s GET /api/calls/:id/ring poll while ringing",
+          "Answer joins (POST /api/calls/:id/join) and opens the in-call screen in that conversation on the server the ring came from; Decline posts /decline",
+          "The microphone permission is asked at the first Call or Answer, never at launch; if it is denied, the call screen says the microphone is off for Liaison with a button to the system settings"
+        ],
+        "mustNever": [
+          "A VoIP push not reported to CallKit (iOS terminates the app and stops delivering VoIP pushes), or a report delayed behind a network call, the core or the app lock",
+          "Auto-answer, or audio / microphone live before the user answers",
+          "Ringing after another device answered, after the caller hung up, or after expiry",
+          "On the lock screen or in the ring notification: anything beyond the caller name and the app (no thread name, message text, summary or transcript)",
+          "A Liaison call listed in the system Phone app's Recents (CallKit includesCallsInRecents is off)",
+          "The app's own screens (conversation, call card, transcript) shown without the app lock when it is on; CallKit audio may connect without it",
+          "Loud alarm styling: red banners, flashing or extra alert sounds beyond the system ringtone; the system red of Decline is the only red"
+        ],
+        "findings": [
+          "A ring that keeps sounding on the phone after it was answered on the desktop or the web",
+          "A missed ring leaves no \"Missed call\" card in the conversation, or leaves two",
+          "Answering a ring from a second server opens the wrong server's conversation",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
+        ]
+      },
+      "note": "T3.4: engines in apps/native/ios/Packages/LiaisonCalls (PushKit + CallKit) and apps/native/android-calls (Telecom + RingNotifier); the shells wire them in. Web equivalent: CallShellLayer ring toasts."
+    },
+    {
+      "id": "ui:call-screen",
+      "kind": "cross-cutting",
+      "source": "apps/web/src/modules/calls/CallPanel.tsx:1",
+      "phase": "P3",
+      "ios": {
+        "status": "implemented",
+        "symbol": "CallStageView",
+        "testId": "call.screen"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "CallScreen",
+        "testId": "call.screen"
+      },
+      "charter": {
+        "mustShow": [
+          "A native immersive call view for this device's call (opened full-screen on joining, from the conversation or the call bar): a dark stage filling the screen, the conversation's name and the status line (\"Connecting…\", \"Calling {name}…\" in a ringing 1:1, \"Reconnecting…\" while the connection recovers, else the duration)",
+          "The participants in a grid sized to the screen (1 to 25 tiles, none overlapping or off screen), this device as a small self-view once others are there; camera video when on, else the avatar initial; \"You\" for this device, \"{name} (guest)\" and a \"Guest\" badge for a guest; a muted mark; a weak connection as a labelled icon (\"Connection poor / lost\")",
+          "The speaking person's tile outlined, debounced (no flicker between words); in Auto with five people or more the speaker takes the big stage with the others in a filmstrip, switching only after sustained speech; a tap on a tile pins it to the stage (tap again to unpin); Layout Auto / Tiled / Spotlight in More",
+          "Someone's screen share takes the big stage (\"{name}'s screen\") with everyone else in a filmstrip; while this device presents, a \"You are presenting\" bar with \"Stop presenting\" and never this device's own screen drawn back",
+          "One bottom-centred control bar in the web's order: Mute / Unmute, Turn camera on / off (camera permission asked at the first tap), Share screen / Stop presenting (the system's capture consent first), More options, and the red Leave call; More holds Layout, the speaker / audio route, the transcription state and switch, \"Ring…\" in a group (people not in the call), \"Invite a guest\" (ui:call-guests) and the system settings",
+          "People in the call and the conversation's chat in a bottom sheet on phones and a side panel on wide windows (tablets, unfolded foldables); the chat is offered only when the call runs on the server shown",
+          "The controls hide after a few seconds without a touch and come back on a tap (the tap that brings them back does nothing else); they never hide while TalkBack explores or a sheet is open",
+          "The transcription consent state always visible while in the call, even with the controls hidden: a \"Transcribing\" badge when this device records, \"Transcribing on your other device\", or \"Transcription off\"; the \"Transcription\" switch with \"Turning it off stops the transcript for everyone, for the rest of the call\" (off only, never back on), and a refused switch-off says so and can be retried",
+          "Minimise (or leaving the screen) turns the call into the compact strip: one call bar in the app (\"Call in {thread}\": thread name, duration or \"Reconnecting…\", the Transcribing badge, Mute, \"Back to call\", \"Leave call\"); the iOS system call indicator returns to the call",
+          "Navigating to other tabs, threads or screens, backgrounding or locking keeps the call, its audio and its recorder; on Android the ongoing-call notification (CallStyle, Hang up) stays while the call runs",
+          "When the call ends the screen and the call bar go away at once and the conversation shows the call card"
+        ],
+        "mustNever": [
+          "Recording or uploading audio when this call's transcription is off, before the user joined, after it was switched off (stops on every device within 2 s), or from a second device of the same user while another of their devices records",
+          "Microphone capture or remote audio continuing after Leave call, after the call ends or after the system ended it; the audio session / foreground service and the system mic indicator stay active after the call",
+          "Audio chunks kept on the device after upload or after the call",
+          "A claim that the call is recorded as audio (we keep no audio), or the Transcribing badge hidden while chunks are recorded or uploaded",
+          "A screen capture started without the system's consent prompt, or continuing after Stop presenting, Leave call or the call's end",
+          "Two call screens or two call bars, or a call bar with no live call",
+          "Loud alarm styling: red banners or flashing for reconnecting or poor quality; the system red of Leave call is the only red",
+          "Meet's (or any other product's) branding, names or assets: only its interaction conventions"
+        ],
+        "findings": [
+          "The transcription switch turned off on one device and another device still shows Transcribing after 2 s",
+          "The call drops when the user opens another thread or tab, or locks the phone",
+          "The call bar stays after the call ended",
+          "A label, title or error is clipped or truncated at the largest Dynamic Type / font scale size",
+          "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label",
+          "A tile overlaps another or leaves the screen at some participant count or orientation",
+          "The controls stay hidden and a tap does not bring them back, or the tap that reveals them also pins a tile"
+        ]
+      },
+      "note": "T3.4: the native call screen and the app-wide call bar (web CallPanel + CallMiniBar, D27 of the calls pipeline). T3.4b: the immersive call view (calls D61/D62, native D21): stage, grid, filmstrip, presenting, auto-hiding controls."
     },
     {
       "id": "ui:cloud-sign-in",
@@ -5598,7 +6021,9 @@
       "source": "apps/web/src/modules/approvals/DecisionToasts.tsx:1",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DecisionToastStack",
+        "testId": "decision-toast"
       },
       "android": {
         "status": "implemented",
@@ -5636,7 +6061,9 @@
       "source": "apps/web/src/modules/assist/ComposerAssist.tsx:1",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ComposerAssist",
+        "testId": "dictation.mic"
       },
       "android": {
         "status": "implemented",
@@ -5806,7 +6233,9 @@
       "source": "apps/web/src/modules/admin-scope-requests/ScopeRequestToolCard.tsx:1",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ScopeRequestCard",
+        "testId": "scope-request-s-1"
       },
       "android": {
         "status": "implemented",
@@ -5838,7 +6267,10 @@
       "source": "apps/web/src/modules/secret-request/SecretRequestToolCard.tsx:1",
       "phase": "P3",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SecretRequestCard",
+        "testId": "secret-request-sec-1.save",
+        "note": "Typed secrets go through POST /api/secret-requests/:id/submit (one call per Save, takeover after \"Replace it\", every refusal in words); connect cards open the system browser session. An API key card is the one exception: its key is created through /api/apps/*, which native mode is refused, so that card says up front to finish it on the web or desktop app."
       },
       "android": {
         "status": "implemented",

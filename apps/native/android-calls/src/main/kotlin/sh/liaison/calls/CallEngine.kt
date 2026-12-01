@@ -15,6 +15,7 @@ import io.livekit.android.events.collect
 import io.livekit.android.room.Room
 import io.livekit.android.room.track.LocalAudioTrack
 import io.livekit.android.room.track.Track
+import io.livekit.android.room.track.screencapture.ScreenCaptureParams
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -39,11 +40,33 @@ data class CallSnapshot(
     val micEnabled: Boolean,
     val cameraEnabled: Boolean,
     val speakerOn: Boolean,
-    /** recording | idle | stopped */
+    /** recording | idle | stopped | other_device (this person's newer device transcribes) | transcription_off */
     val recorder: String,
     val endReason: EndReason?,
     val error: String?,
+    /** The call is transcribed (the grant's flag, until someone switches it off). */
+    val transcription: Boolean = false,
+    /** The media connection is recovering (LiveKit Reconnecting until Reconnected). */
+    val reconnecting: Boolean = false,
+    /** The people in the room, this device first (empty until connected). */
+    val participants: List<CallParticipant> = emptyList(),
+    /** This device is presenting its screen to the call. */
+    val screenSharing: Boolean = false,
+    /**
+     * The last call's close is still running (its last transcript piece and `/leave`,
+     * against that call's server). A sign-out waits for it before ending the session.
+     */
+    val closing: Boolean = false,
 )
+
+/** Why this device's transcript recorder stopped before the call ended (logged and shown). */
+enum class TranscriptionStop(val wire: String) {
+    /** Someone switched transcription off for the call (D8). */
+    OFF("transcription_off"),
+
+    /** This person's newer device took the recording over (D32). */
+    OTHER_DEVICE("other_device"),
+}
 
 /**
  * THE PHONE'S ONE CALL, process-wide (spec C5). Everything that can start or
@@ -77,10 +100,25 @@ object CallEngine {
     private var leavingOnPurpose = false
     private var pendingRing: List<String> = emptyList()
 
+    /** The ring's server (bound when it showed): its poll, its decline, its /join. */
+    private var ringApi: CallsApi? = null
+    private var ringCallId: String? = null
+
+    /** The live call's server, bound for the call's whole life (start, chunks, leave, end). */
+    private var callApi: CallsApi? = null
+    private val sequence = CallSequence(scope)
+
+    /** A recorder that stopped early (D8/D32): /leave still waits for it and sends its last seq. */
+    private var stoppedRecorder: ChunkRecorder? = null
+
     private var micEnabled = true
     private var cameraEnabled = false
     private var speakerOn = false
+    private var screenSharing = false
     private var recorderState = "idle"
+    private var transcription = false
+    private var reconnecting = false
+    private var participants: List<CallParticipant> = emptyList()
 
     private val _state = MutableStateFlow(
         CallSnapshot("idle", null, null, null, null, "", true, false, false, "idle", null, null),
@@ -98,10 +136,14 @@ object CallEngine {
         this.callsHost = callsHost
         notifier = RingNotifier(app, callsHost)
         telecom = TelecomCalls(app, scope)
+        // A process that died mid-call may have left a piece behind: nothing of a call stays.
+        scratchDir().deleteRecursively()
         publish()
     }
 
     internal fun host(): CallsHost = callsHost
+
+    private fun scratchDir() = java.io.File(app.cacheDir, "calls-scratch")
 
     // ---- entry points ----
 
@@ -152,9 +194,13 @@ object CallEngine {
     /** The starter's "End": leave, then end it for everyone. */
     fun end() {
         val id = (machine.state as? CallState.InCall)?.callId ?: return
+        val api = callApi ?: callsHost.api
         dispatch(RingEvent.Left(id, EndReason.LEFT))
-        scope.launch { callsHost.api.end(id) }
+        scope.launch { api.end(id) }
     }
+
+    /** Waits until the last call's close (last piece, /leave) has finished. */
+    suspend fun awaitClosed() = sequence.awaitClosed()
 
     fun setMicrophoneEnabled(enabled: Boolean) {
         micEnabled = enabled
@@ -166,6 +212,88 @@ object CallEngine {
         cameraEnabled = enabled
         room?.let { r -> scope.launch { runCatching { r.localParticipant.setCameraEnabled(enabled) } } }
         publish()
+    }
+
+    /**
+     * Presents this device's screen to the call ([consent]: the system's screen capture
+     * consent result) or stops presenting. LiveKit runs the capture under its own
+     * media projection foreground service; the system's Stop (or a revoked consent) ends it.
+     */
+    fun setScreenShareEnabled(enabled: Boolean, consent: Intent?) {
+        val r = room ?: return
+        if (enabled && consent == null) return
+        scope.launch {
+            val ok = runCatching {
+                val params = consent?.let {
+                    ScreenCaptureParams(it, onStop = {
+                        scope.launch {
+                            screenSharing = false
+                            refreshParticipants(r)
+                        }
+                    })
+                }
+                r.localParticipant.setScreenShareEnabled(enabled, params)
+            }.onFailure { Log.w(TAG, "screen share ${if (enabled) "start" else "stop"} failed", it) }.getOrDefault(false)
+            screenSharing = if (enabled) ok else false
+            refreshParticipants(r)
+        }
+    }
+
+    /**
+     * Transcription went off for this call (someone switched it off, D8: the socket's
+     * event, the room's metadata or the chunk endpoint's 409) or another device of this
+     * person took the recording over (D32): the recorder stops now, without sending the
+     * piece it was collecting. [reason] picks what is shown and logged.
+     */
+    fun stopTranscription(reason: TranscriptionStop) {
+        val live = machine.state is CallState.InCall || machine.state is CallState.Joining
+        if (!live) return
+        val otherDevice = reason == TranscriptionStop.OTHER_DEVICE
+        // Already off: a later "other device" does not relabel it, nor does a repeat.
+        if (recorderState == "transcription_off" || recorderState == reason.wire) return
+        if (otherDevice && !transcription) return
+        Log.i(TAG, "transcription stopped on this device: ${reason.wire}")
+        val rec = recorder
+        recorder = null
+        micTrack?.let { t -> rec?.let { t.removeSink(it) } }
+        micTrack = null
+        if (!otherDevice) transcription = false
+        recorderState = reason.wire
+        if (rec != null) {
+            rec.abort()
+            // The pieces it gave out still count at /leave (finalise waits for each).
+            stoppedRecorder = rec
+        }
+        publish()
+    }
+
+    /**
+     * A video view of [identity]'s camera (the app's call tile), or null when the room
+     * has no such camera track. Release it with [releaseVideoView] when the tile goes.
+     */
+    fun createVideoView(context: Context, identity: String, screen: Boolean = false): android.view.View? {
+        val r = room ?: return null
+        val p = if (r.localParticipant.identity?.value == identity) r.localParticipant
+        else r.remoteParticipants.values.firstOrNull { it.identity?.value == identity } ?: return null
+        val pub = p.getTrackPublication(if (screen) Track.Source.SCREEN_SHARE else Track.Source.CAMERA) ?: return null
+        val track = pub.track as? io.livekit.android.room.track.VideoTrack ?: return null
+        if (pub.muted) return null
+        return try {
+            io.livekit.android.renderer.TextureViewRenderer(context).also { view ->
+                r.initVideoRenderer(view)
+                track.addRenderer(view)
+                view.tag = track
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "video view not created", e)
+            null
+        }
+    }
+
+    fun releaseVideoView(view: android.view.View) {
+        val renderer = view as? io.livekit.android.renderer.TextureViewRenderer ?: return
+        (renderer.tag as? io.livekit.android.room.track.VideoTrack)?.removeRenderer(renderer)
+        runCatching { renderer.release() }
     }
 
     fun setSpeakerEnabled(enabled: Boolean) {
@@ -187,6 +315,9 @@ object CallEngine {
     private fun run(fx: RingEffect) {
         when (fx) {
             is RingEffect.ShowRing -> {
+                // The ring belongs to the server it came from, whatever the app shows later.
+                ringApi = callsHost.api.bindToCall()
+                ringCallId = fx.ring.callId
                 notifier.showRing(fx.ring)
                 telecom.addIncoming(
                     fx.ring,
@@ -207,7 +338,7 @@ object CallEngine {
                 // null: this phone answered or moved on; Telecom's call carries on or is replaced.
                 if (fx.reason != null) telecom.end(fx.reason)
             }
-            is RingEffect.StartPolling -> startPolling(fx.callId)
+            is RingEffect.StartPolling -> startPolling(fx.callId, ringApiFor(fx.callId))
             is RingEffect.StopPolling -> {
                 pollJob?.cancel()
                 pollJob = null
@@ -217,18 +348,30 @@ object CallEngine {
                 notifier.cancelRing()
                 startCallService()
                 telecom.answer()
-                scope.launch { joinWith { callsHost.api.join(fx.callId, callsHost.deviceId()) } }
+                val api = ringApiFor(fx.callId)
+                callApi = api
+                // The call left for this one closes first, against its own server.
+                sequence.next { joinWith(api) { api.join(fx.callId, callsHost.deviceId()) } }
             }
             is RingEffect.StartCall -> {
                 startCallService()
                 val ring = pendingRing
                 pendingRing = emptyList()
-                scope.launch { joinWith { callsHost.api.start(fx.threadId, callsHost.deviceId(), ring) } }
+                val api = callsHost.api.bindToCall()
+                callApi = api
+                sequence.next { joinWith(api) { api.start(fx.threadId, callsHost.deviceId(), ring) } }
             }
-            is RingEffect.SendDecline -> scope.launch { refusedCheck(callsHost.api.decline(fx.callId)) }
+            is RingEffect.SendDecline -> {
+                val api = ringApiFor(fx.callId)
+                scope.launch { refusedCheck(api.decline(fx.callId)) }
+            }
             is RingEffect.Disconnect -> disconnect(fx.callId, fx.notifyServer)
         }
     }
+
+    /** The shown ring's bound server when it is [callId]'s, else the server the app pinned now. */
+    private fun ringApiFor(callId: String): CallsApi =
+        ringApi?.takeIf { ringCallId == callId } ?: callsHost.api.bindToCall()
 
     private fun refusedCheck(r: ApiResult<*>) {
         if (r is ApiResult.Failure && r.status == 401) callsHost.onSessionRefused()
@@ -242,12 +385,12 @@ object CallEngine {
         }
     }
 
-    private fun startPolling(callId: String) {
+    private fun startPolling(callId: String, api: CallsApi) {
         pollJob?.cancel()
         pollJob = scope.launch {
             while (isActive) {
                 delay(POLL_MS)
-                when (val r = callsHost.api.ringState(callId)) {
+                when (val r = api.ringState(callId)) {
                     is ApiResult.Ok -> dispatch(RingEvent.Polled(callId, r.value.state, r.value.callStatus))
                     is ApiResult.Failure -> when (r.status) {
                         404 -> dispatch(RingEvent.Polled(callId, null, null))
@@ -260,7 +403,7 @@ object CallEngine {
         }
     }
 
-    private suspend fun joinWith(send: suspend () -> ApiResult<JoinGrant>) {
+    private suspend fun joinWith(api: CallsApi, send: suspend () -> ApiResult<JoinGrant>) {
         val sentAt = System.currentTimeMillis()
         val r = send()
         val receivedAt = System.currentTimeMillis()
@@ -277,10 +420,10 @@ object CallEngine {
         val inCall = machine.state as? CallState.InCall ?: return
         if (inCall.callId != grant.callId) return
         telecom.ensureActive(grant.callId, inCall.callerName ?: callsHost.strings.ongoingCall)
-        connectRoom(grant)
+        connectRoom(grant, api)
     }
 
-    private suspend fun connectRoom(grant: JoinGrant) {
+    private suspend fun connectRoom(grant: JoinGrant, api: CallsApi) {
         val r = LiveKit.create(
             app,
             overrides = LiveKitOverrides(
@@ -297,7 +440,27 @@ object CallEngine {
                     is RoomEvent.Disconnected -> if (!leavingOnPurpose) {
                         dispatch(RingEvent.Left(grant.callId, EndReason.REMOTE_ENDED))
                     }
-                    is RoomEvent.Reconnected -> attachRecorder()
+                    is RoomEvent.Reconnecting -> {
+                        reconnecting = true
+                        refreshParticipants(r)
+                    }
+                    is RoomEvent.Reconnected -> {
+                        reconnecting = false
+                        attachRecorder()
+                        refreshParticipants(r)
+                    }
+                    // The server's switch-off reaches a locked phone through the media
+                    // connection, not the app's socket (closed in the background).
+                    is RoomEvent.RoomMetadataChanged -> if (room === r && TranscriptionMetadata.saysOff(event.newMetadata)) {
+                        stopTranscription(TranscriptionStop.OFF)
+                    }
+                    is RoomEvent.ParticipantConnected, is RoomEvent.ParticipantDisconnected,
+                    is RoomEvent.TrackMuted, is RoomEvent.TrackUnmuted,
+                    is RoomEvent.TrackPublished, is RoomEvent.TrackUnpublished,
+                    is RoomEvent.TrackSubscribed, is RoomEvent.TrackUnsubscribed,
+                    is RoomEvent.ActiveSpeakersChanged, is RoomEvent.ConnectionQualityChanged,
+                    is RoomEvent.ParticipantNameChanged, is RoomEvent.Connected,
+                    -> refreshParticipants(r)
                     else -> Unit
                 }
             }
@@ -311,20 +474,60 @@ object CallEngine {
             dispatch(RingEvent.Failed(grant.callId, callsHost.strings.failed))
             return
         }
-        if (grant.transcription) {
+        // A switch-off seen while joining stands: the grant was minted before it.
+        if (recorderState != "transcription_off") transcription = grant.transcription
+        if (TranscriptionMetadata.saysOff(r.metadata)) {
+            transcription = false
+            recorderState = "transcription_off"
+        }
+        refreshParticipants(r)
+        if (transcription && recorderState != "other_device" && recorderState != "transcription_off") {
+            stoppedRecorder = null
             recorder = ChunkRecorder(
                 callId = grant.callId,
                 deviceId = callsHost.deviceId(),
-                api = callsHost.api,
-                scratchDir = app.cacheDir,
+                api = api,
+                scratchDir = scratchDir(),
                 serverOffsetMs = { offsetMs },
-                onStopped = { scope.launch { recorderState = "stopped"; publish() } },
+                onStopped = { outcome ->
+                    scope.launch {
+                        when (outcome) {
+                            // The server refused the piece: stop at once, as a switch-off would.
+                            ChunkOutcome.STOP_TRANSCRIPTION_OFF -> stopTranscription(TranscriptionStop.OFF)
+                            ChunkOutcome.STOP_OTHER_DEVICE -> stopTranscription(TranscriptionStop.OTHER_DEVICE)
+                            else -> {
+                                recorderState = "stopped"
+                                publish()
+                            }
+                        }
+                    }
+                },
                 onSessionRefused = { callsHost.onSessionRefused() },
             )
             recorderState = "recording"
             attachRecorder()
         }
         dispatch(RingEvent.Connected(grant.callId))
+    }
+
+    private fun refreshParticipants(r: Room) {
+        if (room !== r) return
+        fun of(p: io.livekit.android.room.participant.Participant, local: Boolean) = CallParticipant(
+            identity = p.identity?.value.orEmpty(),
+            name = p.name.orEmpty(),
+            isLocal = local,
+            speaking = p.isSpeaking,
+            micEnabled = p.isMicrophoneEnabled,
+            cameraEnabled = p.isCameraEnabled,
+            quality = RoomTiles.quality(p.connectionQuality.name),
+            videoTrack = p.getTrackPublication(Track.Source.CAMERA)
+                ?.takeIf { !it.muted && it.track is io.livekit.android.room.track.VideoTrack }?.sid,
+            screenTrack = p.getTrackPublication(Track.Source.SCREEN_SHARE)
+                ?.takeIf { !local && !it.muted && it.track is io.livekit.android.room.track.VideoTrack }?.sid,
+            sharing = p.isScreenShareEnabled,
+        )
+        participants = RoomTiles.ordered(of(r.localParticipant, true), r.remoteParticipants.values.map { of(it, false) })
+        publish()
     }
 
     private fun attachRecorder() {
@@ -340,26 +543,41 @@ object CallEngine {
         leavingOnPurpose = true
         val r = room
         val rec = recorder
+        // This call's server, captured now: the next call binds its own.
+        val api = callApi ?: callsHost.api
+        val early = stoppedRecorder
         room = null
         recorder = null
+        callApi = null
+        stoppedRecorder = null
         micTrack?.let { t -> rec?.let { t.removeSink(it) } }
         micTrack = null
         roomJob?.cancel()
         roomJob = null
-        recorderState = if (rec != null) "stopped" else "idle"
         telecom.end(EndReason.LEFT)
-        scope.launch {
-            val finalSeq = withContext(Dispatchers.IO) { rec?.stop() ?: -1 }
-            r?.disconnect()
-            r?.release()
-            if (notifyServer) refusedCheck(callsHost.api.leave(callId, callsHost.deviceId(), finalSeq))
-            stopCallService()
-            recorderState = "idle"
-            cameraEnabled = false
-            speakerOn = false
-            micEnabled = true
-            publish()
-        }
+        r?.disconnect()
+        // The media is gone now; this device's state is the next call's from here.
+        recorderState = "idle"
+        transcription = false
+        reconnecting = false
+        participants = emptyList()
+        cameraEnabled = false
+        screenSharing = false
+        speakerOn = false
+        micEnabled = true
+        // The network close runs under the call's foreground service, in order (CallSequence).
+        sequence.close(
+            close = {
+                val finalSeq = withContext(Dispatchers.IO) { (rec ?: early)?.stop() ?: -1 }
+                r?.release()
+                if (notifyServer) refusedCheck(api.leave(callId, callsHost.deviceId(), finalSeq))
+            },
+            done = {
+                val next = machine.state
+                if (next !is CallState.Joining && next !is CallState.InCall) stopCallService()
+                publish()
+            },
+        )
     }
 
     // ---- the foreground service ----
@@ -393,6 +611,8 @@ object CallEngine {
             phase = "idle", callId = null, threadId = null, callerName = null, identity = null,
             deviceId = callsHost.deviceId(), micEnabled = micEnabled, cameraEnabled = cameraEnabled,
             speakerOn = speakerOn, recorder = recorderState, endReason = null, error = null,
+            transcription = transcription, reconnecting = reconnecting, participants = participants,
+            screenSharing = screenSharing, closing = sequence.closingNow,
         )
         return when (val s = machine.state) {
             CallState.Idle -> base
@@ -408,6 +628,7 @@ object CallEngine {
             )
             is CallState.Ended -> base.copy(
                 phase = "ended", callId = s.callId, threadId = s.threadId, endReason = s.reason, error = s.error,
+                reconnecting = false, participants = emptyList(), screenSharing = false,
             )
         }
     }

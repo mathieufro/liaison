@@ -5700,6 +5700,16 @@
         "changed": "Fichiers de ce type modifiés dans ce dossier :",
         "none": "Aucun fichier de ce type n'a été modifié dans ce dossier.",
         "more": "et {{count}} de plus"
+      },
+      "input": "Ce qui va s'exécuter",
+      "showAll": "Tout afficher",
+      "showLess": "Afficher moins",
+      "sessionScope": {
+        "command": "Autoriser pour cette session permet à cette commande exacte de s'exécuter de nouveau dans cette session sans demander.",
+        "folder": "Autoriser pour cette session permet à {{tool}} d'utiliser n'importe quel fichier de {{dir}} jusqu'à la fin de cette session sans demander.",
+        "host": "Autoriser pour cette session lui permet de récupérer n'importe quelle page de {{host}} jusqu'à la fin de cette session sans demander.",
+        "search": "Autoriser pour cette session lui permet de chercher sur le web jusqu'à la fin de cette session sans demander.",
+        "same": "Autoriser pour cette session permet à cette demande exacte de s'exécuter de nouveau dans cette session sans demander."
       }
     },
     "result": {

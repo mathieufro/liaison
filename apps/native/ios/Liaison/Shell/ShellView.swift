@@ -34,8 +34,20 @@ struct ShellView: View {
                 stack(.you) { YouScreen(model: model, lock: lock) }
             }
             .accessibilityIdentifier("tab-you")
+            // A sidebar item on iPad; on iPhone Approvals opens from Home's decision queue (a
+            // sixth tab would fold the bar into "More").
+            if sizeClass == .regular {
+                Tab("kernel.approvalsTitle", systemImage: "checkmark.seal", value: AppTab.approvals) {
+                    stack(.approvals) {
+                        if let desk = model.desk { ApprovalsScreen(desk: desk, workspaceName: model.current?.host) }
+                    }
+                }
+                .badge(model.desk?.waitingCount ?? 0)
+                .accessibilityIdentifier("tab-approvals")
+            }
         }
         .tabViewStyle(.sidebarAdaptable)
+        .modifier(PayloadEditorSheet(desk: model.desk))
         .accessibilityIdentifier("shell")
     }
 
@@ -71,6 +83,8 @@ struct ShellView: View {
                         DestinationScreen(model: model, destination: destination)
                     }
                 }
+                // The decision toast sits at the foot of the detail column.
+                .decisionChrome(model.desk)
             }
             .navigationSplitViewStyle(.balanced)
             .safeAreaInset(edge: .top, spacing: 0) { offlineBanner }
@@ -98,6 +112,7 @@ struct ShellView: View {
                     DestinationScreen(model: model, destination: destination)
                 }
         }
+        .decisionChrome(model.desk)
         .safeAreaInset(edge: .top, spacing: 0) { offlineBanner }
         .animation(.default, value: model.isOffline)
     }
@@ -120,6 +135,10 @@ struct DestinationScreen: View {
         case .archivedThreads: ArchivedThreadsScreen(app: model)
         case .work: WorkScreen()
         case .search: SearchScreen()
+        case .approvalsList:
+            if let desk = model.desk { ApprovalsScreen(desk: desk, workspaceName: model.current?.host) }
+        case .approval(let id):
+            if let desk = model.desk { ApprovalDetailScreen(approvalId: id, desk: desk) }
         default:
             EmptyState(
                 title: "native.shell.destinationTitle", systemImage: "arrow.up.forward.app",
@@ -172,7 +191,13 @@ struct HomeScreen: View {
             if model.push.offerVisible {
                 Section { PushOfferCard(push: model.push) }
             }
-            ForEach(state.rows) { row in
+            if let desk = model.desk {
+                HomeDecisionQueue(desk: desk) {
+                    model.setPath(model.path(for: .home) + [.approvalsList], for: .home)
+                }
+            }
+            // Approval rows are decided in the queue above, not listed twice (only while it holds them).
+            ForEach(Self.visibleRows(state.rows, desk: model.desk)) { row in
                 Button {
                     if let link = row.link { model.open(link: link) }
                 } label: {
@@ -198,15 +223,34 @@ struct HomeScreen: View {
 
     @ViewBuilder
     private func placeholder(_ state: ListState<AttentionRow>) -> some View {
-        if state.rows.isEmpty {
-            if !state.loaded {
-                ProgressView().accessibilityIdentifier("home-loading")
-            } else if let failure = state.failure, failure != .offline {
-                ErrorState(title: "native.shell.loadFailed", id: "home-error") { Task { await model.refreshHome() } }
-            } else {
-                EmptyState(title: "kernel.allClear", systemImage: "checkmark.circle", message: "native.shell.homeEmpty", id: "home-empty")
-            }
+        switch Self.placeholder(state, desk: model.desk) {
+        case .none: EmptyView()
+        case .loading: ProgressView().accessibilityIdentifier("home-loading")
+        case .error:
+            ErrorState(title: "native.shell.loadFailed", id: "home-error") { Task { await model.refreshHome() } }
+        case .allClear:
+            EmptyState(title: "kernel.allClear", systemImage: "checkmark.circle", message: "native.shell.homeEmpty", id: "home-empty")
         }
+    }
+
+    /// The attention rows Home lists: approval rows leave the list only while the decision
+    /// queue above holds the approvals (loaded, and its last load did not fail).
+    static func visibleRows(_ rows: [AttentionRow], desk: AgentDesk?) -> [AttentionRow] {
+        guard let desk, desk.loadedOnce, desk.failure == nil else { return rows }
+        return rows.filter { $0.kind != "approval_request" }
+    }
+
+    enum Placeholder: Equatable { case none, loading, error, allClear }
+
+    /// What Home shows when it lists nothing: never "All clear" while the approvals could not
+    /// be read, or while the rows it filtered are still waiting.
+    static func placeholder(_ state: ListState<AttentionRow>, desk: AgentDesk?) -> Placeholder {
+        guard visibleRows(state.rows, desk: desk).isEmpty, (desk?.waitingCount ?? 0) == 0 else { return .none }
+        // The queue says the approvals could not be loaded, with Retry.
+        if desk?.failure != nil { return .none }
+        if !state.loaded { return .loading }
+        if let failure = state.failure, failure != .offline { return .error }
+        return .allClear
     }
 
     static func symbol(for row: AttentionRow) -> String {

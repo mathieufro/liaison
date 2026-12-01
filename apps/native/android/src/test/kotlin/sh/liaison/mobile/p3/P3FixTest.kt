@@ -244,7 +244,7 @@ class P3FixTest {
             }
         }
         val errors = mutableListOf<ApiError>()
-        val model = SessionModel("s1", ws.connection.api, w.scope, onError = { errors += it })
+        val model = SessionModel("s1", ws.connection.api, w.scope, auth = { sh.liaison.mobile.UnlockResult.PASSED }, onError = { errors += it })
         w.onModel { model.open() }
         eventually(message = "open") { model.state.value.session != null && !model.state.value.loading }
         w.onModel {

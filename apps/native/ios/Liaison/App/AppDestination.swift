@@ -5,6 +5,8 @@ import Foundation
 /// The app's five top-level destinations (tab bar on iPhone, sidebar on iPad).
 enum AppTab: String, CaseIterable, Hashable, Sendable {
     case home, threads, work, search, you
+    /// Approvals: a sidebar item on iPad; on iPhone it opens from Home's decision queue.
+    case approvals
 }
 
 /// A screen a tab's navigation stack can push: the core's `Destination` as a Swift value.

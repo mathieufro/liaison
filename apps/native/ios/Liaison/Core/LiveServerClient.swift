@@ -4,13 +4,28 @@ import Foundation
 
 /// A `ServerClient` on the Kotlin core: one `ServerConnection` per saved server.
 @MainActor
-final class LiveServerClient: ServerClient {
+final class LiveServerClient: ServerClient, AgentClientProvider {
     let address: ServerAddress
     var onSessionEnded: (() -> Void)?
 
     let connection: ServerConnection
     private let realtime: RealtimeHost
     private let push: PushRegistrar
+    private let store: SecureStore
+    /// Agent turns, approvals and request cards (LiveAgentClient), fed by the realtime session:
+    /// one per signed-in session, released when it ends.
+    private var liveAgent: LiveAgentClient?
+    var agent: AgentClient {
+        if let liveAgent { return liveAgent }
+        let made = LiveAgentClient(connection: connection, store: store)
+        liveAgent = made
+        return made
+    }
+
+    func releaseAgent() {
+        liveAgent?.close()
+        liveAgent = nil
+    }
     private let liveChat: LiveChatClient
     var chat: ChatClient { liveChat }
     private var authWatch: Task<Void, Never>?
@@ -20,6 +35,7 @@ final class LiveServerClient: ServerClient {
         cache: LiaisonCache?, pushEnvironment: ApsEnvironment
     ) {
         self.address = address
+        self.store = store
         if let cache {
             connection = ServerConnection(origin: origin, client: client, store: store, logger: logger, cache: cache)
         } else {
@@ -173,6 +189,7 @@ final class LiveServerClient: ServerClient {
         liveChat.detach()
         realtime.close()
         AttachmentFiles.wipe(server: connection.origin.origin)
+        liveAgent?.attach(nil)
         try? await connection.signIn.logout(deviceId: nil, traceId: TraceId.shared.next())
         // S18: a signed-out device gets no push, even when the revoke did not land.
         await unregisterPushAfterSignOut()
@@ -189,15 +206,42 @@ final class LiveServerClient: ServerClient {
 
     func openRealtime() {
         guard hasSession, scope != nil else { return }
-        liveChat.attach(try? realtime.open())
+        let opened = try? realtime.open()
+        liveChat.attach(opened)
+        (agent as? LiveAgentClient)?.attach(opened)
     }
 
     func closeRealtime() {
         liveChat.detach()
+        liveAgent?.attach(nil)
         realtime.close()
     }
 
     var isRealtimeOpen: Bool { realtime.isOpen }
+
+    // ---- calls ------------------------------------------------------------------------
+
+    /// This server's API (the call engine and the call screen send through it: one API
+    /// per server, shared with the app).
+    var api: LiaisonApi { connection.api }
+
+    /// The VoIP token for this server, paired with this device's alert token row (D34).
+    /// Nothing without a session or before the alert token is registered here.
+    func registerVoIP(token: String, sandbox: Bool) async {
+        guard hasSession, let paired = try? await push.registration() else { return }
+        _ = try? await connection.api.registerPushToken(
+            body: RegisterPushTokenRequest(
+                app: .native, environment: sandbox ? .sandbox : .production, kind: .voip, multiServer: nil,
+                pairedTokenId: paired.id, platform: .ios, token: token),
+            traceId: TraceId.shared.next())
+    }
+
+    /// A VoIP token PushKit invalidated: its row on this server goes.
+    func unregisterVoIP(token: String) async {
+        guard hasSession else { return }
+        _ = try? await connection.api.deletePushToken(
+            body: DeletePushTokenRequest(platform: .ios, token: token), traceId: TraceId.shared.next())
+    }
 
     func setOnline(_ online: Bool) { realtime.setOnline(value: online) }
 

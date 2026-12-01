@@ -142,6 +142,8 @@ roborazzi {
 
 dependencies {
     implementation(project(":core"))
+    // The call engine (LiveKit room, Telecom, the ring, the transcript recorder).
+    implementation(project(":calls"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.material3)

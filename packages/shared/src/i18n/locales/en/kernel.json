@@ -5703,6 +5703,16 @@
         "changed": "Files of that kind changed in this folder:",
         "none": "No such file changed in this folder.",
         "more": "and {{count}} more"
+      },
+      "input": "What it will run",
+      "showAll": "Show all",
+      "showLess": "Show less",
+      "sessionScope": {
+        "command": "Allow for this session lets this exact command run again in this session without asking.",
+        "folder": "Allow for this session lets {{tool}} use any file in {{dir}} for the rest of this session without asking.",
+        "host": "Allow for this session lets it fetch any page from {{host}} for the rest of this session without asking.",
+        "search": "Allow for this session lets it search the web for the rest of this session without asking.",
+        "same": "Allow for this session lets this exact request run again in this session without asking."
       }
     },
     "result": {

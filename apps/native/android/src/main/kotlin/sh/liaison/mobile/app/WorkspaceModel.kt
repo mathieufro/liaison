@@ -88,6 +88,10 @@ class WorkspaceModel(
     /** The fetch could not reach the server (offline or 5xx): the app shows the offline line. */
     private val onUnreachable: (Boolean) -> Unit,
     private val onError: (ApiError) -> Unit,
+    /** The device check before a start, an Allow or a plan approval; none: every one refused. */
+    val deviceAuth: DeviceAuthenticator = DeviceAuthenticator.REFUSE,
+    /** The phone's call: this workspace's socket feeds it rings and call events. */
+    val calls: sh.liaison.mobile.calls.CallsController? = null,
 ) {
     private val cache = connection.cache
     private val _profile = MutableStateFlow(rememberedProfile())
@@ -268,6 +272,7 @@ class WorkspaceModel(
 
     internal fun onRealtime(event: RealtimeEvent) {
         fanOutP3(event)
+        callsHere.onRealtime(event)
         when (event) {
             is RealtimeEvent.PresenceSync -> _presence.value = event.users
             is RealtimeEvent.ResyncRequired -> {
@@ -338,6 +343,11 @@ class WorkspaceModel(
         }
     }
 
+    /** Calls in this workspace: the capability, the calls running per thread, the socket's rings. */
+    val callsHere: sh.liaison.mobile.calls.WorkspaceCalls by lazy {
+        sh.liaison.mobile.calls.WorkspaceCalls(connection.api, server.origin, calls, scope, me = { _profile.value?.userId })
+    }
+
     /** The Sessions list (the user's own sessions on their computers). */
     val sessions: SessionsModel by lazy { SessionsModel(connection.api, scope) }
 
@@ -348,7 +358,7 @@ class WorkspaceModel(
     fun session(id: String): SessionModel {
         synchronized(openSessions) {
             val kept = openSessions.remove(id)
-            val model = kept ?: SessionModel(id, connection.api, scope, onError = ::handle)
+            val model = kept ?: SessionModel(id, connection.api, scope, auth = deviceAuth, onError = ::handle)
             openSessions[id] = model
             while (openSessions.size > OPEN_SESSIONS) {
                 val oldest = openSessions.keys.first()

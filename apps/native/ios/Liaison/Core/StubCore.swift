@@ -60,7 +60,7 @@ final class StubServerStore: ServerStore {
 }
 
 @MainActor
-final class StubServerClient: ServerClient {
+final class StubServerClient: ServerClient, AgentClientProvider {
     let address: ServerAddress
     var hasSession = false
     var onSessionEnded: (() -> Void)?
@@ -72,6 +72,20 @@ final class StubServerClient: ServerClient {
     var chat: ChatClient { stubChat }
 
     init(address: ServerAddress) { self.address = address }
+
+    /// Agent turns and approvals (StubAgent.swift), one per signed-in session.
+    private var stubAgent: StubAgentClient?
+    var agent: AgentClient {
+        if let stubAgent { return stubAgent }
+        let made = StubAgentClient()
+        stubAgent = made
+        return made
+    }
+
+    func releaseAgent() {
+        stubAgent?.close()
+        stubAgent = nil
+    }
 
     private var answers: Bool { address.host == StubServerStore.stubHost || address.isLiaisonCloud }
 

@@ -351,6 +351,70 @@ describe("node session commands (P3-T06)", () => {
     expect(cmds.map((c) => c.outcome)).toEqual([null, null])
   })
 
+  // A send asked again after a lost answer (the phone's composer): the server
+  // stored the first and answered, the answer never arrived. The same client id
+  // stores nothing more, starts no second run, and names the first command; the
+  // node never sees the id.
+  it("a command sent again with the same clientCommandId is 409 duplicate naming the first, stored once", async () => {
+    const node = await liveNode()
+    const live = await runningSession(node)
+    const id = crypto.randomUUID()
+    const first = await call(`/api/me/node-sessions/${live.sessionId}/commands`, "POST", {
+      type: "message",
+      payload: { text: "Deploy it" },
+      clientCommandId: id,
+    })
+    expect(first.status).toBe(201)
+    const sent = (await json(first)).data
+    const again = await call(`/api/me/node-sessions/${live.sessionId}/commands`, "POST", {
+      type: "message",
+      payload: { text: "Deploy it" },
+      clientCommandId: id,
+    })
+    expect(again.status).toBe(409)
+    expect((await json(again)).error).toMatchObject({
+      code: "duplicate",
+      commandId: sent.commandId,
+      seq: sent.seq,
+    })
+    expect((await commands(live.sessionId)).map((c) => c.id)).toEqual([sent.commandId])
+    const [stored] = await sql<Array<{ payload: Record<string, unknown> }>>`
+      SELECT payload FROM kernel.node_session_commands WHERE id = ${sent.commandId}`
+    expect(stored.payload).toEqual({ text: "Deploy it" })
+    // Another id is another command.
+    const other = await call(`/api/me/node-sessions/${live.sessionId}/commands`, "POST", {
+      type: "message",
+      payload: { text: "Deploy it" },
+      clientCommandId: crypto.randomUUID(),
+    })
+    expect(other.status).toBe(201)
+
+    // On an ended session the resend starts no second resume run.
+    const done = await doneSession(node)
+    const resumeId = crypto.randomUUID()
+    const body = { type: "message", payload: { text: "Ship it" }, clientCommandId: resumeId }
+    expect(
+      (await call(`/api/me/node-sessions/${done.sessionId}/commands`, "POST", body)).status,
+    ).toBe(201)
+    expect(
+      (await call(`/api/me/node-sessions/${done.sessionId}/commands`, "POST", body)).status,
+    ).toBe(409)
+    const jobs = await sql`SELECT id FROM kernel.node_jobs
+                            WHERE org_id = ${owner.orgId} AND id <> ${done.jobId}
+                              AND id <> ${live.jobId}`
+    expect(jobs).toHaveLength(1)
+    expect(await commands(done.sessionId)).toHaveLength(1)
+    // The id is per session, and only a uuid.
+    expect(
+      (
+        await call(`/api/me/node-sessions/${done.sessionId}/commands`, "POST", {
+          ...body,
+          clientCommandId: "not-a-uuid",
+        })
+      ).status,
+    ).toBe(400)
+  })
+
   it("set_model on a done session updates the row, applied", async () => {
     const node = await liveNode()
     const s = await doneSession(node)

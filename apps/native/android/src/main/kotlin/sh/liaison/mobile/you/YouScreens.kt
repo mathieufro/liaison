@@ -79,6 +79,9 @@ fun YouScreen(
             YouRow(stringResource(R.string.kernel_security), AppTags.YOU_SECURITY) { onSection(YouSectionRoute.SECURITY) }
             if (state.appLockAvailable) AppLockRow(state.appLockEnabled, onAppLock)
             YouRow(stringResource(R.string.kernel_youRowLanguage), AppTags.YOU_LANGUAGE) { onSection(YouSectionRoute.LANGUAGE) }
+            if (state.extras.callsSettings) {
+                YouRow(stringResource(R.string.calls_settings_title), sh.liaison.mobile.calls.CallTags.SETTINGS_ROW) { onSection(YouSectionRoute.CALLS) }
+            }
             YouRow(stringResource(R.string.native_servers_row), YouTags.SERVERS_ROW) { onSection(YouSections.SERVERS) }
             YouRow(stringResource(R.string.native_you_about), AppTags.YOU_ABOUT) { onSection(YouSectionRoute.ABOUT) }
             if (onReportBug != null) YouRow(stringResource(R.string.kernel_bugReport_title), YOU_REPORT_BUG) { onReportBug() }
