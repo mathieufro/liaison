@@ -126,6 +126,8 @@ export interface AgentFileText {
   truncated: boolean
   /** Set when `truncated`: how much of the file the text holds. */
   note?: string
+  /** For the in-app agent: the reference that shows this file to people (see {@link AgentFileReference}). */
+  fileRef?: string
 }
 
 export interface FileReadError {
@@ -191,7 +193,12 @@ export async function handleFilesRead(
   const text = isTextLikeFile(row.mimeType, row.filename)
     ? await readTextFile(row, ctx, deps)
     : null
-  if (text) return text
+  // A text file is still a file people may want to open: the in-app agent gets its reference
+  // too, so a message shows it as its chip instead of a link the agent made up.
+  if (text)
+    return ctx.actorType === "agent" && !("error" in text)
+      ? { ...text, fileRef: fileRefMarkdown(row.id, row.filename) }
+      : text
   // The in-app agent writes messages people read later: it gets the file's reference, never a
   // short-lived URL it could paste. An MCP client or a direct call still gets the URL to fetch.
   if (ctx.actorType === "agent") {
