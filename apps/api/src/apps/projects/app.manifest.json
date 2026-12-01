@@ -4378,7 +4378,7 @@
       }
     },
     "milestone_status_read": {
-      "description": "Whether named tasks of one project are done, for a billing plan's milestones: the project's basis and client company and, per task, its done state, milestone mark and completion day. No title, assignee, time or activity. Called by the invoicing app only.",
+      "description": "Whether named tasks of one project are done, for a billing plan's milestones: the project's basis and client company and, per task, its done state, milestone mark and completion day; and the acting person's own planned vs done card of the project not yet invoiced (id and period), so a second invoice is not drafted beside its Create invoice. No title, assignee, time or activity. Called by the invoicing app only.",
       "readOnly": true,
       "agentVisible": false,
       "trustBoundary": "internal",

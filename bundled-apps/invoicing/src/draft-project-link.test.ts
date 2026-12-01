@@ -6,7 +6,12 @@
 import { describe, expect, test } from "bun:test"
 import { harness, PROJECT } from "./__tests__/billing-plan-fixtures"
 import { invoiceIssue } from "./mutations"
-import { draftsCreate, draftsCreatePreflight, draftsUpdate } from "./mutations/drafts"
+import {
+  draftsCreate,
+  draftsCreatePreflight,
+  draftsCreateTool,
+  draftsUpdate,
+} from "./mutations/drafts"
 
 type Row = Record<string, unknown>
 
@@ -14,6 +19,11 @@ const CONTACT = "7c1d2c3e-0000-4000-8000-0000000000c1"
 const PROJECT_COMPANY = "7c1d2c3e-0000-4000-8000-0000000000e1"
 const CONTACT_COMPANY = "7c1d2c3e-0000-4000-8000-0000000000e2"
 const UNKNOWN_PROJECT = "7c1d2c3e-0000-4000-8000-0000000000f9"
+const OPEN_CARD = {
+  reconciliationId: "7c1d2c3e-0000-4000-8000-0000000000a1",
+  from: "2026-10-01",
+  to: "2026-10-31",
+}
 
 /** The shared harness, with the contact's company and the project's company answered. */
 function setup(contactCompany: string | null) {
@@ -168,5 +178,46 @@ describe("a plain draft that bills a project", () => {
     ).rejects.toThrow(/invalid_project/)
     const draft = h.db.__all("documents").find((r) => r.id === created.draft_id) as Row
     expect(draft.billing_project_id ?? null).toBeNull()
+  })
+
+  test("an invoice for a project whose planned vs done card waits for Create invoice resolves to the card", async () => {
+    // The person's own card for October bills work and has not been drafted: its Create invoice
+    // makes this period's invoice, so a second, hand-made invoice for the project would bill the
+    // same work twice. The call is not refused: it drafts nothing, parks nothing, and its success
+    // result names the card and its Create invoice.
+    const h = setup(null)
+    const base = h.ctx.executeTool.bind(h.ctx)
+    h.ctx.executeTool = (async (target: string, args: Row) => {
+      const r = (await base(target, args)) as { status: string; result?: Row }
+      if (target !== "projects:milestone_status_read" || r.status !== "completed") return r
+      return { ...r, result: { ...r.result, openCard: OPEN_CARD } }
+    }) as typeof h.ctx.executeTool
+    const before = h.db.__all("documents").length
+    const pre = await draftsCreatePreflight(h.ctx, { ...DRAFT, project_id: PROJECT } as never)
+    expect(pre).toEqual({ ok: true })
+    for (let i = 0; i < 2; i++) {
+      const r = await draftsCreateTool(h.ctx, { ...DRAFT, project_id: PROJECT } as never)
+      expect(r).not.toHaveProperty("error")
+      expect(r).not.toHaveProperty("status")
+      expect(r).toMatchObject({
+        draft_id: null,
+        drafted: false,
+        reconcile_card: { reconciliation_id: OPEN_CARD.reconciliationId },
+      })
+      expect((r as { message: string }).message).toMatch(
+        /planned vs done card for 2026-10-01 to 2026-10-31.*Create invoice/,
+      )
+      expect((r as { message: string }).message).not.toMatch(/refus|denied|not allowed|error/i)
+    }
+    expect(h.db.__all("documents").length).toBe(before)
+    expect(h.approvals.length).toBe(0)
+
+    // A quote or a proforma for the project bills nothing the card bills.
+    const quote = await draftsCreate(h.ctx, {
+      ...DRAFT,
+      type: "proforma",
+      project_id: PROJECT,
+    } as never)
+    expect(quote.draft_id).toBeTruthy()
   })
 })

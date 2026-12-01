@@ -690,6 +690,53 @@ describe("reconciliations", () => {
     await expect(sql.unsafe(claim("billed"))).rejects.toThrow("billing_claims_live_uidx")
     await sql.unsafe(claim("released"))
   })
+
+  it("the milestone read names the person's own card that bills work and has no invoice yet", async () => {
+    // Invoicing refuses a hand-made invoice for a project beside such a card: its Create invoice
+    // drafts that invoice. Only a card that bills a line counts, only its creator's, never a draft.
+    const open = crypto.randomUUID()
+    await sql.unsafe(
+      insertSql("app_projects.reconciliations", {
+        id: open,
+        org_id: ORG,
+        project_id: DATED,
+        period_start: "2026-11-01",
+        period_end: "2026-11-30",
+        basis: "hourly",
+        state: "proposed",
+        created_by: ANNA,
+      }),
+    )
+    await sql.unsafe(
+      insertSql("app_projects.reconciliation_lines", {
+        org_id: ORG,
+        reconciliation_id: open,
+        position: 1,
+        name: "Design",
+        kind: "planned",
+        bill_minutes: 90,
+      }),
+    )
+    try {
+      const read = (who: string | null, projectId: string) =>
+        withRlsContext(ctx(MEMBER, who ?? ANNA), (tx) =>
+          milestoneStatusRead({ tx, orgId: ORG, userId: who, input: { projectId, taskIds: [] } }),
+        )
+      expect((await read(ANNA, DATED)).openCard).toEqual({
+        reconciliationId: open,
+        from: "2026-11-01",
+        to: "2026-11-30",
+      })
+      // Another person, or a call that acts for no one, has no card here.
+      expect((await read(BRUNO, DATED)).openCard).toBeNull()
+      expect((await read(null, DATED)).openCard).toBeNull()
+      // Anna's proposed card on the other project bills no line: nothing to draft from it.
+      expect((await read(ANNA, PLAIN)).openCard).toBeNull()
+    } finally {
+      await sql`DELETE FROM app_projects.reconciliation_lines WHERE reconciliation_id = ${open}`
+      await sql`DELETE FROM app_projects.reconciliations WHERE id = ${open}`
+    }
+  })
 })
 
 describe("the read-only role and other orgs", () => {

@@ -88,12 +88,29 @@ interface MilestoneRead {
   basis: string
   /** The project's client company, when it has one. */
   companyId?: string | null
+  /** The acting person's own planned vs done card of the project that bills work and has no
+   *  invoice yet: its Create invoice drafts that invoice. */
+  openCard: OpenCard | null
   tasks: Array<{
     id: string
     terminal: boolean
     isMilestone: boolean
     completedOn: string | null
   }>
+}
+
+export interface OpenCard {
+  reconciliationId: string
+  from: string | null
+  to: string | null
+}
+
+function openCardOf(v: unknown): OpenCard | null {
+  if (!v || typeof v !== "object") return null
+  const c = v as Record<string, unknown>
+  if (typeof c.reconciliationId !== "string" || c.reconciliationId === "") return null
+  const day = (x: unknown) => (typeof x === "string" && x !== "" ? x : null)
+  return { reconciliationId: c.reconciliationId, from: day(c.from), to: day(c.to) }
 }
 
 /** The project's billing basis and the named tasks' done state, through projects' milestone read. */
@@ -116,6 +133,7 @@ export async function readMilestones(
       basis: typeof r.basis === "string" ? r.basis : "none",
       tasks: Array.isArray(r.tasks) ? r.tasks : [],
       companyId: typeof r.companyId === "string" && r.companyId !== "" ? r.companyId : null,
+      openCard: openCardOf(r.openCard),
     }
   } catch {
     return null
@@ -264,7 +282,7 @@ export async function billingPlanSet(ctx: MutationsCtx, input: BillingPlanSetInp
     )
   const quoteId = typeof input.quoteDocumentId === "string" ? input.quoteDocumentId : ""
   const quote = UUID.test(quoteId) ? await one(ctx, "documents", { id: quoteId }) : null
-  if (!quote || quote.type !== "quote")
+  if (quote?.type !== "quote")
     return refuse(
       "quote_not_found",
       `No quote ${quoteId || "(none)"} was found. No plan was saved.`,

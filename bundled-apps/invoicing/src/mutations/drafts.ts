@@ -37,7 +37,7 @@ import {
 } from "../recurring/restage"
 import { dayOf, type Row, draftLines as runDraftLines } from "../recurring/run-card"
 import { type RecordLanded, underApprovalProtocol } from "./approval-protocol"
-import { readMilestones } from "./billing-plan"
+import { type OpenCard, readMilestones } from "./billing-plan"
 import { assertNoLiveInvoiceForOrder } from "./credit-coverage"
 import {
   deleteDraftRow,
@@ -347,7 +347,7 @@ async function sameCustomerInRun(
 export async function draftsCreateTool(
   ctx: MutationsCtx,
   input: DraftsCreateInput,
-): Promise<DraftCreated | DraftParked> {
+): Promise<DraftCreated | DraftParked | DraftOnCard> {
   const r = await createDraft(ctx, input, "tool")
   if ("preflight" in r) throw new Error("drafts_create: a tool run returned a preflight result")
   return r
@@ -378,6 +378,9 @@ export async function draftsCreate(
   const r = await createDraft(ctx, input, "direct")
   if ("status" in r) throw new Error("approval_required: this draft needs a person's approval")
   if ("preflight" in r) throw new Error("drafts_create: a direct run returned a preflight result")
+  // In-app callers draft from their own source (a card, a plan, a retainer) and name no project_id.
+  if (r.draft_id === null)
+    throw new Error(`drafts_create: a direct run resolved to a card: ${r.message}`)
   return r
 }
 
@@ -437,25 +440,56 @@ const PROJECT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 /**
  * The project a draft bills, when the caller names one: a project the person can read through
  * projects' own read, else a typed refusal before anything is drafted or an approval parked.
- * A purchase order bills a supplier, never a client project.
+ * A purchase order bills a supplier, never a client project. Also the person's own planned vs
+ * done card of that project still waiting for its Create invoice, when there is one.
  */
 async function billedProjectOrRefuse(
   ctx: MutationsCtx,
   input: { type: DocumentType; project_id?: string | null },
   outcome = "Nothing was drafted.",
-): Promise<string | null> {
+): Promise<{ id: string; openCard: OpenCard | null } | null> {
   const raw = input.project_id
   if (raw === undefined || raw === null || raw === "") return null
   if (input.type === "purchase_order")
     refuse("invalid_project", `A purchase order bills a supplier, not a client project. ${outcome}`)
   if (typeof raw !== "string" || !PROJECT_ID.test(raw))
     refuse("invalid_project", `project_id ${String(raw)} is not a project id. ${outcome}`)
-  if (!(await readMilestones(ctx, raw, [])))
+  const read = await readMilestones(ctx, raw, [])
+  if (!read)
     refuse(
       "project_unreadable",
       `Project ${raw} could not be read: check the id with the projects search. ${outcome}`,
     )
-  return raw
+  return { id: raw, openCard: read.openCard }
+}
+
+/**
+ * A drafts_create for an invoice of a project whose planned vs done card (the person's own, with
+ * work to bill and no invoice yet) waits for its Create invoice: that button drafts this period's
+ * invoice, so a second one made here would bill the same work twice. The call is not refused: it
+ * resolves to the card, drafts nothing, and says how the invoice gets made. A month-end run's row
+ * is its schedule's own invoice, and a quote or proforma bills nothing the card bills.
+ */
+export interface DraftOnCard {
+  draft_id: null
+  drafted: false
+  reconcile_card: { reconciliation_id: string; from: string | null; to: string | null }
+  message: string
+}
+
+function onOpenCard(
+  input: { type: DocumentType; run_id?: string | null },
+  project: { id: string; openCard: OpenCard | null } | null,
+): DraftOnCard | null {
+  const card = project?.openCard
+  if (!project || !card || input.type !== "invoice" || input.run_id) return null
+  const period = card.from && card.to ? ` for ${card.from} to ${card.to}` : ""
+  return {
+    draft_id: null,
+    drafted: false,
+    reconcile_card: { reconciliation_id: card.reconciliationId, from: card.from, to: card.to },
+    message: `This invoice is made from the planned vs done card${period} of project ${project.id} (reconciliation ${card.reconciliationId}), which has no invoice yet: pressing Create invoice on that card drafts it with the period's lines, so no second draft was made here. Point the person to that card; anything else the project bills goes on its draft once it exists (drafts_update).`,
+  }
 }
 
 /**
@@ -480,23 +514,27 @@ async function draftProjectOrRefuse(
       "invalid_project",
       `Draft ${draftId} is the ${role} invoice of project ${current}'s billing plan, so its project cannot change. Nothing was changed. Discard it and draft from the other project's plan instead.`,
     )
-  return billedProjectOrRefuse(
+  const project = await billedProjectOrRefuse(
     ctx,
     { type: existing.type, project_id: next },
     `Draft ${draftId} was not changed.`,
   )
+  return project?.id ?? null
 }
 
 async function createDraft(
   ctx: MutationsCtx,
   given: DraftsCreateInput,
   mode: DraftRunMode,
-): Promise<DraftCreated | DraftParked | PreflightPassed> {
+): Promise<DraftCreated | DraftParked | DraftOnCard | PreflightPassed> {
   if (!VALID_TYPES.includes(given.type)) {
     throw new Error(`invalid_type: ${given.type}`)
   }
   const input = await withContactRecipient(ctx, given)
-  const projectId = await billedProjectOrRefuse(ctx, input)
+  const project = await billedProjectOrRefuse(ctx, input)
+  const onCard = onOpenCard(input, project)
+  if (onCard) return mode === "preflight" ? { preflight: "passed", buyer: null } : onCard
+  const projectId = project?.id ?? null
   // Resolve the issuer profile up front — `documents.issuer_profile_id` is NOT
   // NULL, so an absent id must be defaulted (single-issuer org) or turned into a
   // TYPED error BEFORE the insert, never let through as a raw 23502 the agent

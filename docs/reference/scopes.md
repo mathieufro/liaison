@@ -141,7 +141,7 @@ Boxtal: ship orders with Boxtal carriers, with quotes, shipments, tracking and c
 | `boxtal:internal` | manifest scopes |  |
 | `boxtal:quotes:read` | manifest scopes; tools create_shipment, list_content_categories, quote, quote_batch |  |
 | `boxtal:shipments:read` | manifest scopes; entities order, shipment; tools attention_rules_list, exceptions_list, get_shipment, order_print_record_get, prep_document_pdf, prep_list and 17 more |  |
-| `boxtal:shipments:write` | manifest scopes; tools attention_rule_delete, attention_rule_upsert, cancel_shipment, claim_open, create_shipment, import_label_document and 13 more |  |
+| `boxtal:shipments:write` | manifest scopes; tools attention_rule_delete, attention_rule_upsert, cancel_shipment, claim_open, create_shipment, import_label_document and 14 more |  |
 | `invoicing:documents:write` | manifest scopes |  |
 
 ## calendar
@@ -210,7 +210,7 @@ Invoices, quotes, proformas, purchase orders and credit notes.
 | `invoicing:approve` | approver scope | Decide (approve, edit, or deny) invoicing approvals raised by its gated tools |
 | `invoicing:contacts:read` | manifest scopes; tools contact_relationships_get, counterparty_identity_get, counterparty_identity_lookup, vat_lookup, vat_validate |  |
 | `invoicing:contacts:write` | manifest scopes; tools contact_relationships_set, counterparty_identity_set, counterparty_territory_set, einvoicing_backfill_identities |  |
-| `invoicing:documents:read` | manifest scopes; entities document, recurring_run, recurring_schedule; tools activity_read, approval_route_read, billing_plan_get, client_action_view_get, customer_history, deferred_list and 25 more |  |
+| `invoicing:documents:read` | manifest scopes; entities document, recurring_run, recurring_schedule; tools activity_read, approval_route_read, billing_plan_get, client_action_view_get, customer_history, deferred_list and 26 more |  |
 | `invoicing:documents:write` | manifest scopes; tools advance_draft_create, advance_refund_prepare, billing_plan_set, billing_step_add, credit_note_create_and_issue, credit_note_from_reconcile and 50 more |  |
 | `invoicing:internal` | manifest scopes; tool card_stream_issuer |  |
 | `invoicing:issuer:admin` | manifest scopes |  |

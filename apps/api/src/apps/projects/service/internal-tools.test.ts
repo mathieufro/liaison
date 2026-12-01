@@ -154,7 +154,10 @@ describe("the internal reads for invoicing", () => {
       expect(Object.keys(t).sort()).toEqual(["completedOn", "id", "isMilestone", "terminal"])
     }
     // The project's client company, so an invoice billing the project is made out to it.
-    expect(Object.keys(out).sort()).toEqual(["basis", "companyId", "tasks"])
+    // And the acting person's own card not yet invoiced: its id and period, nothing more.
+    expect(Object.keys(out).sort()).toEqual(["basis", "companyId", "openCard", "tasks"])
+    if (out.openCard)
+      expect(Object.keys(out.openCard).sort()).toEqual(["from", "reconciliationId", "to"])
     const stored = extractRows<{ company_id: string | null }>(
       await db.execute(
         drizzleSql`SELECT company_id::text AS company_id FROM app_projects.projects WHERE id = ${w.projectId}::uuid`,

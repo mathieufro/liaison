@@ -10669,7 +10669,7 @@ describe("intra-EU business buyer guard", () => {
         buyer_is_consumer: true,
       },
     )
-    if ("status" in ok) throw new Error("the approved draft was parked again")
+    if ("status" in ok || ok.draft_id === null) throw new Error("the approved draft was not made")
     const refs = ok.external_refs as Record<string, unknown>
     expect(refs.buyer_is_consumer).toBe(true)
     expect(
@@ -10776,7 +10776,7 @@ describe("intra-EU business buyer guard", () => {
         ],
         buyer_is_consumer: true,
       })
-      if ("status" in d) throw new Error("setup failed")
+      if ("status" in d || d.draft_id === null) throw new Error("setup failed")
       const pre =
         type === "invoice"
           ? await invoiceIssuePreflight(m.ctx, { draft_id: d.draft_id })

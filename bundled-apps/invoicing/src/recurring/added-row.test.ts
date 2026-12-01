@@ -35,7 +35,7 @@ async function add(
       ...over,
     } as never,
   )
-  if (!("draft_id" in r)) throw new Error(JSON.stringify(r))
+  if (!("draft_id" in r) || r.draft_id === null) throw new Error(JSON.stringify(r))
   return r
 }
 

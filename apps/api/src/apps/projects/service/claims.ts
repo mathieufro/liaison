@@ -1004,6 +1004,8 @@ export async function reconcileLinesRead(args: {
 export async function milestoneStatusRead(args: {
   tx: Tx
   orgId: string
+  /** The person the call acts for: their own card not yet invoiced comes back as `openCard`. */
+  userId?: string | null
   input: { projectId: string; taskIds: string[] }
 }) {
   const { tx, orgId } = args
@@ -1050,11 +1052,31 @@ export async function milestoneStatusRead(args: {
                  drizzleSql`, `,
                )})`),
         )
+  // The person's own planned vs done card of this project that bills work and has no invoice yet:
+  // its Create invoice drafts that invoice, so invoicing refuses a second, hand-made one for the
+  // project. A retainer's month is billed by its schedule, so its card is left out.
+  const userId = args.userId ?? null
+  const open = userId
+    ? extractRows<{ id: string; from: string | null; to: string | null }>(
+        await tx.execute(drizzleSql`
+          SELECT r.id::text AS id, r.period_start::text AS "from", r.period_end::text AS "to"
+            FROM ${projectsRel("reconciliations")} r
+           WHERE r.org_id = ${orgId}::uuid AND r.project_id = ${project.id}::uuid
+             AND r.state = 'proposed' AND r.basis <> 'retainer'
+             AND r.created_by = ${userId}::uuid
+             AND EXISTS (
+               SELECT 1 FROM ${projectsRel("reconciliation_lines")} l
+                WHERE l.reconciliation_id = r.id AND l.org_id = r.org_id AND l.bill_minutes > 0)
+           ORDER BY r.period_start DESC NULLS LAST, r.created_at DESC
+           LIMIT 1`),
+      )[0]
+    : undefined
   return {
     basis: project.basis,
     // The client company the project is for: an invoice billing the project is made out to it
     // when its contact has no company on file.
     companyId: project.company_id,
+    openCard: open ? { reconciliationId: open.id, from: open.from, to: open.to } : null,
     // No title: the read runs in another app's call with that app's wide row access, so a title
     // would name work in a project the person may not open. The step's own label names it.
     tasks: tasks.map((t) => ({

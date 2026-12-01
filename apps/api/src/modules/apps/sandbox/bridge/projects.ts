@@ -2651,6 +2651,13 @@ export function createProjectsMethods(ctx: BridgeContext): Record<string, any> {
           await milestoneStatusRead({
             tx: txDb,
             orgId,
+            // The person the call acts for (a system run acts for no one: it has no card).
+            userId:
+              inheritedActor.actorType === "user"
+                ? inheritedActor.userId
+                : userId === "system"
+                  ? null
+                  : userId,
             input: {
               projectId: params.projectId ?? "",
               taskIds: Array.isArray(params.taskIds)
