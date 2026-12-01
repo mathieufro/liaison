@@ -35,18 +35,26 @@ async function mintTo(email: string): Promise<string> {
   return r.id
 }
 
+/**
+ * One statement, so one snapshot: the claim sets `sent_at` before the mail is handed over and the
+ * failed send empties it in the same transaction that writes the rotation and the sender's
+ * notice. Three separate reads could see `sent_at` from before that transaction and the rotation
+ * from after it, a state the link is never in.
+ */
 async function stateOf(id: string) {
-  const [row] = await sql`SELECT sent_at, token_hash, prior_token_hashes
-    FROM ${k("client_actions")} WHERE id = ${id}`
-  const events = await sql`SELECT event, meta FROM ${k("client_action_events")}
-    WHERE action_id = ${id} ORDER BY at`
-  const failed = await sql`SELECT 1 FROM kernel.pending_events
-    WHERE payload->>'entity' = 'client_action' AND payload->>'action' = 'send_failed'
-      AND payload->>'entityId' = ${id}`
+  const [row] = await sql`SELECT
+      a.sent_at IS NOT NULL AS sent,
+      EXISTS (SELECT 1 FROM ${k("client_action_events")} e
+        WHERE e.action_id = a.id AND e.event = 'rotated'
+          AND e.meta->>'reason' = 'send_failed') AS rotated,
+      EXISTS (SELECT 1 FROM kernel.pending_events p
+        WHERE p.payload->>'entity' = 'client_action' AND p.payload->>'action' = 'send_failed'
+          AND p.payload->>'entityId' = a.id::text) AS told_sender
+    FROM ${k("client_actions")} a WHERE a.id = ${id}`
   return {
-    sent: row?.sent_at !== null,
-    rotated: events.some((e) => e.event === "rotated" && e.meta?.reason === "send_failed"),
-    toldSender: failed.length > 0,
+    sent: row?.sent === true,
+    rotated: row?.rotated === true,
+    toldSender: row?.told_sender === true,
   }
 }
 
