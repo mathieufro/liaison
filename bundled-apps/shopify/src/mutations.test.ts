@@ -19,6 +19,7 @@ import {
   type RecordedEmit as EmittedEvent,
   loadDeclaredEmits,
 } from "./lib/emit.testutil"
+import { getShopifyClient } from "./lib/get-client"
 import {
   canonicaliseAutomaticBasicDiscount,
   canonicaliseBasicCodeDiscount,
@@ -89,6 +90,7 @@ import {
   variants_update_preflight,
   withApprovalProtocol,
 } from "./mutations"
+import { sendMutation } from "./mutations/shared"
 
 describe("products_create — accepts bundled variant SKU/price (2-step create + default-variant set)", () => {
   it("creates the product (stripping variants) then sets the default variant's SKU/price via bulk update", async () => {
@@ -4226,6 +4228,62 @@ describe("withApprovalProtocol — durable outcome recording on the post-approva
     expect(recorded.failedNoEffect).toEqual([])
   })
 
+  it("a GraphQL refusal before execution (variable coercion, no data) records failed_no_effect, never ambiguous", async () => {
+    // Shopify rejected the document at variable coercion: per the GraphQL spec the response has
+    // `errors` and no `data` entry, so nothing ran. Leaving only `started` parks the approval at
+    // `approving` as an unknown outcome that only an operator can clear.
+    const base = makeCtx({
+      fetchResponses: [
+        {
+          errors: [
+            {
+              message: "Variable $reason of type OrderCancelReason! was provided invalid value",
+            },
+          ],
+        },
+      ],
+    })
+    const { ctx, recorded } = approvalCtx(base.ctx)
+    const fn = withApprovalProtocol(order_cancel)
+    await expect(fn({ orderId: "gid://shopify/Order/9", reason: "STAFF" }, ctx)).rejects.toThrow(
+      /provided invalid value/,
+    )
+    expect(recorded.started).toEqual(["shopify:tool_under_test"])
+    expect(recorded.succeeded).toEqual([])
+    expect(recorded.failedNoEffect).toHaveLength(1)
+    expect(recorded.failedNoEffect[0]!.err).toMatchObject({ code: "GRAPHQL_ERROR" })
+  })
+
+  it("a GraphQL error raised during execution (data present) stays ambiguous", async () => {
+    // `data` present: execution began, so part of the mutation may have run.
+    const base = makeCtx({
+      fetchResponses: [
+        { data: { draftOrderComplete: null }, errors: [{ message: "Internal error" }] },
+      ],
+    })
+    const { ctx, recorded } = approvalCtx(base.ctx)
+    const fn = withApprovalProtocol(draft_orders_complete)
+    await expect(fn({ id: "gid://shopify/DraftOrder/7" }, ctx)).rejects.toThrow(/Internal error/)
+    expect(recorded.started).toEqual(["shopify:tool_under_test"])
+    expect(recorded.failedNoEffect).toEqual([])
+  })
+
+  it("sendMutation (direct sends) leaves a pre-execution refusal effect-free and marks anything else", async () => {
+    const run = async (response: unknown) => {
+      const base = makeCtx({ fetchResponses: [response] })
+      const { ctx, recorded } = approvalCtx(base.ctx)
+      const fn = withApprovalProtocol(async (_p, c) => {
+        const client = await getShopifyClient(c)
+        await sendMutation(c, client, "mutation { x }", {})
+        throw new Error("later step failed")
+      })
+      await expect(fn({}, ctx)).rejects.toThrow()
+      return recorded.failedNoEffect.length
+    }
+    expect(await run({ errors: [{ message: "Variable $x was provided invalid value" }] })).toBe(1)
+    expect(await run({ data: { x: { userErrors: [] } } })).toBe(0)
+  })
+
   it("SHOPIFY_EMPTY_PAYLOAD carries status 502 (upstream anomaly, not a caller mistake, still pages)", async () => {
     // An empty/unexpected payload on a completed call is something Shopify did, not something
     // the caller could have avoided by fixing its input, so it must NOT default to 400 like the
@@ -4607,6 +4665,34 @@ describe("order_update / order_cancel", () => {
     // entityId must be the order id, not the async job GID, so attention
     // templates can interpolate the correct order reference.
     expect(events[0]!.entityId).toBe("gid://shopify/Order/9")
+  })
+})
+
+describe("order_cancel: reason is Shopify's OrderCancelReason enum", () => {
+  const cancelled = {
+    data: { orderCancel: { job: { id: "gid://shopify/Job/c" }, userErrors: [] } },
+  }
+  const sentReason = (calls: Array<{ body: string }>): unknown =>
+    (JSON.parse(calls[0]!.body) as { variables: { reason: unknown } }).variables.reason
+
+  it("sends a lower-case reason as the enum value", async () => {
+    const { ctx, calls } = makeCtx({ fetchResponses: [cancelled] })
+    await order_cancel({ orderId: "gid://shopify/Order/9", reason: "other" }, ctx)
+    expect(sentReason(calls)).toBe("OTHER")
+  })
+
+  it("defaults to OTHER when no reason is given", async () => {
+    const { ctx, calls } = makeCtx({ fetchResponses: [cancelled] })
+    await order_cancel({ orderId: "gid://shopify/Order/9" }, ctx)
+    expect(sentReason(calls)).toBe("OTHER")
+  })
+
+  it("refuses an unknown reason before anything is sent", async () => {
+    const { ctx, calls } = makeCtx({ fetchResponses: [cancelled] })
+    await expect(
+      order_cancel({ orderId: "gid://shopify/Order/9", reason: "duplicate" }, ctx),
+    ).rejects.toMatchObject({ code: "BAD_PARAM" })
+    expect(calls).toHaveLength(0)
   })
 })
 
@@ -6514,6 +6600,23 @@ describe("stage-time preflights refuse a destructive gated call whose target is 
     const { ctx, calls } = makeCtx({ fetchResponses: [node("Product")] })
     const err = errorOf(await order_cancel_preflight({ orderId: "gid://shopify/Product/1" }, ctx))
     expect(err.code).toBe("WRONG_ENTITY_FOR_TOOL")
+    expect(mutationBodies(calls)).toHaveLength(0)
+  })
+
+  it("order_cancel_preflight stores the reason as Shopify's enum, any case accepted", async () => {
+    const { ctx } = makeCtx({ fetchResponses: [node("Order")] })
+    expect(
+      await order_cancel_preflight({ orderId: "gid://shopify/Order/9", reason: "other" }, ctx),
+    ).toEqual({ ok: true, canonicalParams: { reason: "OTHER" } })
+  })
+
+  it("order_cancel_preflight refuses a reason outside OrderCancelReason, naming the valid values", async () => {
+    const { ctx, calls } = makeCtx({ fetchResponses: [node("Order")] })
+    const err = errorOf(
+      await order_cancel_preflight({ orderId: "gid://shopify/Order/9", reason: "test order" }, ctx),
+    )
+    expect(err.code).toBe("BAD_PARAM")
+    expect(err.message).toContain("CUSTOMER, DECLINED, FRAUD, INVENTORY, OTHER, STAFF")
     expect(mutationBodies(calls)).toHaveLength(0)
   })
 

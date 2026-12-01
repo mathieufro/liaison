@@ -78,6 +78,18 @@ export interface ShopifyClientOptions {
 export interface ShopifyError extends Error {
   code?: "CONNECTION_LOST" | "SCOPE_DENIED" | "RATE_LIMIT" | "GRAPHQL_ERROR" | "HTTP_ERROR"
   status?: number
+  /**
+   * True when Shopify refused the request before running any of it: the token or scope was
+   * rejected, the call was throttled, or the GraphQL document was rejected at parse, validation
+   * or variable coercion (the response has `errors` and no `data` entry, per the GraphQL spec).
+   * A mutation refused this way provably had no effect.
+   */
+  notExecuted?: boolean
+}
+
+/** Whether `err` is a Shopify refusal that ran nothing (see `ShopifyError.notExecuted`). */
+export function isNotExecutedError(err: unknown): boolean {
+  return (err as ShopifyError | null)?.notExecuted === true
 }
 
 interface PaginateOptions {
@@ -139,14 +151,14 @@ export class ShopifyClient {
       })
 
       if (res.status === 401) {
-        throw makeError("CONNECTION_LOST", "Shopify token rejected (401)", 401)
+        throw makeError("CONNECTION_LOST", "Shopify token rejected (401)", 401, true)
       }
       if (res.status === 403) {
-        throw makeError("SCOPE_DENIED", "Shopify denied operation (403)", 403)
+        throw makeError("SCOPE_DENIED", "Shopify denied operation (403)", 403, true)
       }
       if (res.status === 429) {
         if (attempt >= 3 || this.failFast) {
-          throw makeError("RATE_LIMIT", "Shopify 429 (rate limit) after 3 retries", 429)
+          throw makeError("RATE_LIMIT", "Shopify 429 (rate limit) after 3 retries", 429, true)
         }
         // No wait here: the connection's limiter paused this shop for the
         // 429's Retry-After, so the retry waits there for its turn.
@@ -194,7 +206,11 @@ export class ShopifyClient {
           reqBody = JSON.stringify({ query, variables: effectiveVars })
           continue
         }
-        throw makeError("GRAPHQL_ERROR", `Shopify GraphQL: ${message}`, res.status)
+        // No `data` entry: the request was refused before execution began (parse, validation,
+        // variable coercion, throttling). With `data` present the errors came from execution,
+        // so part of a mutation may have run.
+        const notExecuted = !Object.hasOwn(parsed, "data")
+        throw makeError("GRAPHQL_ERROR", `Shopify GraphQL: ${message}`, res.status, notExecuted)
       }
 
       return (parsed?.data ?? {}) as T
@@ -256,10 +272,16 @@ export function throttlePauseFor(
   return Math.min(Math.max(ms, 1), MAX_THROTTLE_PAUSE_MS)
 }
 
-function makeError(code: ShopifyError["code"], message: string, status?: number): ShopifyError {
+function makeError(
+  code: ShopifyError["code"],
+  message: string,
+  status?: number,
+  notExecuted = false,
+): ShopifyError {
   const err = new Error(message) as ShopifyError
   err.code = code
   if (typeof status === "number") err.status = status
+  if (notExecuted) err.notExecuted = true
   return err
 }
 

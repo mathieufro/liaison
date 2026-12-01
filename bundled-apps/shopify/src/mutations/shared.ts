@@ -7,6 +7,7 @@
 import type { AppContext } from "@liaison/app-sdk"
 import { emitEvent } from "../lib/emit"
 import { getShopifyClient } from "../lib/get-client"
+import { isNotExecutedError, type ShopifyClient } from "../lib/shopify-client"
 
 interface MutationError extends Error {
   code: string
@@ -147,6 +148,31 @@ export function assertTargetState(
 const ctxsWithExternalEffect = new WeakSet<object>()
 export const markExternalEffect = (ctx: AppContext): void => {
   ctxsWithExternalEffect.add(ctx as object)
+}
+
+/**
+ * Send one Shopify MUTATION outside `runMutation` and mark the ctx as possibly changed (see
+ * `withApprovalProtocol`), whatever the response says.
+ * A refusal Shopify returns before running anything (a rejected token or scope, throttling, a
+ * document or variable it rejects at validation) leaves the ctx unmarked: that send provably
+ * changed nothing, so an approved run that fails this way goes back to pending with Shopify's
+ * message instead of being parked as ambiguous. Every other failure (a transport error, an
+ * execution error) may have landed and marks the ctx.
+ */
+export async function sendMutation<T>(
+  ctx: AppContext,
+  client: ShopifyClient,
+  query: string,
+  variables: Record<string, unknown>,
+): Promise<T> {
+  try {
+    const data = await client.query<T>(query, variables)
+    markExternalEffect(ctx)
+    return data
+  } catch (err) {
+    if (!isNotExecutedError(err)) markExternalEffect(ctx)
+    throw err
+  }
 }
 
 export interface ApprovalBridges {
@@ -343,9 +369,11 @@ export async function runMutation<T extends Record<string, unknown>>(
   try {
     data = await client.query<Record<string, T>>(args.query, args.variables)
   } catch (err) {
-    // The mutation was SENT; a transport/GraphQL-level failure leaves it unknown whether it
-    // landed — mark the ctx so withApprovalProtocol classifies the outcome as ambiguous.
-    markExternalEffect(ctx)
+    // The mutation was SENT; a transport or execution failure leaves it unknown whether it
+    // landed, so mark the ctx (withApprovalProtocol then holds the outcome as ambiguous). A
+    // refusal before execution (a variable the schema rejects, throttling, a rejected token)
+    // provably ran nothing: left unmarked, the approval goes back to pending with the message.
+    if (!isNotExecutedError(err)) markExternalEffect(ctx)
     throw err
   }
   const node = data[args.dataKey]

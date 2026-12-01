@@ -282,7 +282,7 @@
       }
     ]
   },
-  "version": "0.4.36",
+  "version": "0.4.37",
   "network": {
     "imageHosts": ["cdn.shopify.com"],
     "linkHosts": ["admin.shopify.com"]
@@ -4011,7 +4011,8 @@
             "type": "string"
           },
           "reason": {
-            "type": "string"
+            "type": "string",
+            "description": "Shopify's cancel reason, one of CUSTOMER, DECLINED, FRAUD, INVENTORY, OTHER, STAFF (default OTHER). Any other value is refused."
           },
           "refund": {
             "type": "boolean"

@@ -214,6 +214,8 @@ Read tools never wait. Every tool marked "Always" files an approval and changes 
 
 When Shopify is still adding the codes of an approved `discounts_bulk_create`, the action finishes once they are all in, and the codes appear in its result then.
 
+`order_cancel` takes Shopify's cancel reason: `CUSTOMER`, `DECLINED`, `FRAUD`, `INVENTORY`, `OTHER` (the default) or `STAFF`, in any case. Any other reason is refused before the request is staged. When Shopify refuses an approved action before running it (for example a value it does not accept), nothing changed: the request goes back to pending with Shopify's message, so you can fix it and approve again or decline it.
+
 Calls to one store share a limit across every run of the app (four at a time), and a store that reports its query budget running low pauses the next calls until it has recovered.
 
 `analytics_query` may return `partial: true` when the store's plan does not offer ShopifyQL. Treat that result as an estimate.

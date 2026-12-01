@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { describe, expect, it } from "bun:test"
-import { ShopifyClient, type ShopifyFetchResponse, throttlePauseFor } from "./shopify-client"
+import {
+  isNotExecutedError,
+  ShopifyClient,
+  type ShopifyFetchResponse,
+  throttlePauseFor,
+} from "./shopify-client"
 
 const COST_OK = { cost: { throttleStatus: { currentlyAvailable: 1000, restoreRate: 50 } } }
 const COST_LOW = { cost: { throttleStatus: { currentlyAvailable: 50, restoreRate: 50 } } }
@@ -75,6 +80,26 @@ describe("ShopifyClient", () => {
       /doesn't exist/,
     )
     expect(n).toBe(1)
+  })
+
+  it("flags a GraphQL refusal with no data entry as not executed, and one with data as possibly executed", async () => {
+    const reject = async (body: object) => {
+      const client = new ShopifyClient({ shop: "demo", fetch: async () => okResponse(body) })
+      return client.query("mutation { x }", {}).then(
+        () => null,
+        (e: unknown) => e as { code?: string; notExecuted?: boolean },
+      )
+    }
+    const before = await reject({
+      errors: [
+        { message: "Variable $reason of type OrderCancelReason! was provided invalid value" },
+      ],
+    })
+    expect(before).toMatchObject({ code: "GRAPHQL_ERROR", notExecuted: true })
+    expect(isNotExecutedError(before)).toBe(true)
+    const during = await reject({ data: { x: null }, errors: [{ message: "Internal error" }] })
+    expect(during?.code).toBe("GRAPHQL_ERROR")
+    expect(isNotExecutedError(during)).toBe(false)
   })
 
   it("reports a pause for a low cost bucket, long enough to refill to the watermark", async () => {

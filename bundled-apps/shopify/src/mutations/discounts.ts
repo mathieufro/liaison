@@ -13,7 +13,6 @@ import {
   gidFrom,
   isRec,
   makeMutationError,
-  markExternalEffect,
   type PreflightResult,
   preflightRefusal,
   readGatedTarget,
@@ -21,6 +20,7 @@ import {
   requireTargetId,
   runMutation,
   type ShopClient,
+  sendMutation,
 } from "./shared"
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -1379,13 +1379,12 @@ export async function discounts_bulk_create(
     title: raw.title ?? prefix,
   })
   const client = await getShopifyClient(ctx, { apiVersion: DISCOUNTS_API_VERSION })
-  markExternalEffect(ctx) // direct mutation send (bypasses runMutation's marking)
-  const created = await client.query<{
+  const created = await sendMutation<{
     discountCodeBasicCreate: {
       codeDiscountNode: { id: string } | null
       userErrors: { field?: string[] | null; message: string }[]
     }
-  }>(DISCOUNT_CREATE, { basicCodeDiscount })
+  }>(ctx, client, DISCOUNT_CREATE, { basicCodeDiscount })
   assertNoUserErrors(
     created.discountCodeBasicCreate as Record<string, unknown>,
     "discountCodeBasicCreate",
@@ -1401,13 +1400,12 @@ export async function discounts_bulk_create(
   // Bulk-add the REMAINING codes (the discount already carries codes[0]) via the async mutation, then poll.
   const remaining = codes.slice(1)
   if (remaining.length > 0) {
-    markExternalEffect(ctx) // direct mutation send (bypasses runMutation's marking)
-    const added = await client.query<{
+    const added = await sendMutation<{
       discountRedeemCodeBulkAdd: {
         bulkCreation: { id: string } | null
         userErrors: { field?: string[] | null; message: string }[]
       }
-    }>(DISCOUNT_REDEEM_CODE_BULK_ADD, {
+    }>(ctx, client, DISCOUNT_REDEEM_CODE_BULK_ADD, {
       discountId,
       codes: remaining.map((code) => ({ code })),
     })

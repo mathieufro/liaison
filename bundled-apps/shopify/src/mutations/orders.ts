@@ -200,6 +200,33 @@ const ORDER_CANCEL = `
     }
   }
 `
+/** Shopify's `OrderCancelReason` enum: the only values `orderCancel` accepts. */
+export const ORDER_CANCEL_REASONS = [
+  "CUSTOMER",
+  "DECLINED",
+  "FRAUD",
+  "INVENTORY",
+  "OTHER",
+  "STAFF",
+] as const
+
+/**
+ * The `OrderCancelReason` for a cancel's `reason` param: OTHER when absent, any case accepted,
+ * anything else refused with the valid list. PURE. Shared by the handler and its stage-time
+ * preflight, so a value Shopify's schema would reject never reaches an approval.
+ */
+export function orderCancelReason(raw: unknown): string {
+  if (raw === undefined || raw === null || (typeof raw === "string" && raw.trim() === "")) {
+    return "OTHER"
+  }
+  const value = typeof raw === "string" ? raw.trim().toUpperCase() : ""
+  if ((ORDER_CANCEL_REASONS as readonly string[]).includes(value)) return value
+  throw makeMutationError(
+    "BAD_PARAM",
+    `order_cancel: reason ${JSON.stringify(raw)} is not one Shopify accepts. Use one of ${ORDER_CANCEL_REASONS.join(", ")} (OTHER when none fits; put the details in a note).`,
+  )
+}
+
 /**
  * STAGE-TIME preflight for the gated `order_cancel` (manifest `preflight`). Cancelling is the most
  * consequential thing this app does to an order, and the only check was that an orderId was present:
@@ -209,14 +236,17 @@ const ORDER_CANCEL = `
 export async function order_cancel_preflight(
   params: Record<string, unknown>,
   ctx: AppContext,
-): Promise<PreflightResult> {
+): Promise<PreflightResult | { ok: true; canonicalParams: { reason: string } }> {
+  let reason: string
   try {
     const orderId = requireTargetId(params, "orderId")
+    reason = orderCancelReason(params.reason)
     await readGatedTarget(ctx, orderId, "Order", "order_cancel")
   } catch (err) {
     return preflightRefusal(err, "BAD_PARAM")
   }
-  return { ok: true }
+  // The approval stores the enum value Shopify takes, so the card shows what will be sent.
+  return { ok: true, canonicalParams: { reason } }
 }
 
 export async function order_cancel(
@@ -224,11 +254,12 @@ export async function order_cancel(
   ctx: AppContext,
 ): Promise<unknown> {
   requireTargetId(params, "orderId")
+  const reason = orderCancelReason(params.reason)
   return runMutation(ctx, {
     query: ORDER_CANCEL,
     variables: {
       orderId: params.orderId,
-      reason: params.reason ?? "OTHER",
+      reason,
       refund: params.refund ?? false,
       restock: params.restock ?? false,
       notifyCustomer: params.notifyCustomer ?? true,

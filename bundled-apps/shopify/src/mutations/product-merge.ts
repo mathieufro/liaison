@@ -13,11 +13,11 @@ import {
   gidFrom,
   idempotencyKey,
   makeMutationError,
-  markExternalEffect,
   type PreflightResult,
   preflightRefusal,
   resolveMutationInput,
   runMutation,
+  sendMutation,
   type UserError,
 } from "./shared"
 import { VARIANTS_BULK_CREATE } from "./variants"
@@ -338,13 +338,12 @@ export async function products_merge(
   if (plannedRedirect) {
     const { path, target } = plannedRedirect
     const client = await getShopifyClient(ctx)
-    markExternalEffect(ctx) // direct mutation send (bypasses runMutation's marking)
-    const rdata = await client.query<{
+    const rdata = await sendMutation<{
       urlRedirectCreate?: {
         urlRedirect?: { id?: string; path?: string; target?: string } | null
         userErrors?: UserError[]
       }
-    }>(URL_REDIRECT_CREATE, { urlRedirect: { path, target } })
+    }>(ctx, client, URL_REDIRECT_CREATE, { urlRedirect: { path, target } })
     const createErrs = (rdata.urlRedirectCreate?.userErrors ?? []) as UserError[]
     if (createErrs.some((e) => /already been taken|already exists/i.test(e.message ?? ""))) {
       // A redirect for this path already exists (e.g. a prior partial merge). That is IDEMPOTENT, not a
@@ -364,10 +363,9 @@ export async function products_merge(
           502,
         )
       if (node.target !== target) {
-        markExternalEffect(ctx) // direct mutation send (bypasses runMutation's marking)
-        const upd = await client.query<{
+        const upd = await sendMutation<{
           urlRedirectUpdate?: { urlRedirect?: { id?: string } | null; userErrors?: UserError[] }
-        }>(URL_REDIRECT_UPDATE, { id: node.id, urlRedirect: { path, target } })
+        }>(ctx, client, URL_REDIRECT_UPDATE, { id: node.id, urlRedirect: { path, target } })
         assertNoUserErrors(
           upd.urlRedirectUpdate as Record<string, unknown> | undefined,
           "urlRedirectUpdate",
