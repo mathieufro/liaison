@@ -129,7 +129,9 @@
     "yourScreen": "Votre écran",
     "loadingScreen": "Chargement de l'écran de {{name}}…",
     "selfViewMove": "Faites glisser votre vidéo vers un autre coin",
-    "emailedAfterCall": "Le résumé et la transcription seront envoyés par e-mail à {{names}}"
+    "emailedAfterCall": "Envoie le résumé à {{names}}",
+    "emailedAfterCallMore": "{{first}}, +{{count}}",
+    "emailedAfterCallFull": "Le résumé et la transcription seront envoyés par e-mail à {{names}}"
   },
   "settings": {
     "title": "Appels",

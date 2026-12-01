@@ -120,8 +120,13 @@ describe("call stage layouts", () => {
     await screen.findByTestId("call-stage-transcribing")
     await waitFor(() =>
       expect(screen.getByTestId("call-stage-emailed-after-call").textContent).toBe(
-        "Summary and transcript will be emailed to Gail Out",
+        "Emails summary to Gail Out",
       ),
+    )
+    const notice = screen.getByTestId("call-stage-emailed-after-call")
+    expect(notice.getAttribute("title")).toBe("Summary and transcript will be emailed to Gail Out")
+    expect(notice.getAttribute("aria-label")).toBe(
+      "Summary and transcript will be emailed to Gail Out",
     )
   })
 

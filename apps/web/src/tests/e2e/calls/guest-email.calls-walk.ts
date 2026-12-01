@@ -248,7 +248,7 @@ test("D66: one guest asked for the email, one not; exactly one email, once", asy
       u.page
         .getByTestId("call-stage-emailed-after-call")
         .or(u.page.getByTestId("call-emailed-after-call")),
-    ).toHaveText(`Summary and transcript will be emailed to ${ASKED.name}`, { timeout: 15_000 })
+    ).toHaveText(`Emails summary to ${ASKED.name}`, { timeout: 15_000 })
   }
   await shot(tobias.page, "d66-call-notice-tobias")
   await shot(amina.page, "d66-call-notice-amina")

@@ -51,7 +51,7 @@ A guest's session is a secure cookie, so a guest joins only over HTTPS: on a sel
 
 ### Email a guest the summary and transcript
 
-When you invite a guest, tick **Email them the summary and transcript after the call** to send them a copy once the call is over. It is off unless you tick it, and you choose it for each guest. While the call runs, everyone in it reads **Summary and transcript will be emailed to** and the guest's name, next to **Transcribing**.
+When you invite a guest, tick **Email them the summary and transcript after the call** to send them a copy once the call is over. It is off unless you tick it, and you choose it for each guest. While the call runs, everyone in it reads **Emails summary to** and the guest's name (with several guests, the first name and **+1** for each more), next to **Transcribing**. Hover it for the full sentence.
 
 Once the summary is ready, the guest gets one email for the whole call: the summary in the message, the full transcript attached as `transcript.txt`. It goes out once, only to a guest who was asked for it and actually joined. A guest you withdrew gets nothing. If transcription was off, or nothing was transcribed, no email is sent. If the summary could not be written, the email carries the transcript alone and says so. The email comes from your organization, with the person who invited the guest as the reply address.
 

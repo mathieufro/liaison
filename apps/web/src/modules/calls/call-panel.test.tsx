@@ -275,8 +275,11 @@ describe("call panel tiles and controls", () => {
     await screen.findByTestId("call-transcribing-badge")
     await waitFor(() =>
       expect(screen.getByTestId("call-emailed-after-call").textContent).toBe(
-        "Summary and transcript will be emailed to Bo Outside",
+        "Emails summary to Bo Outside",
       ),
+    )
+    expect(screen.getByTestId("call-emailed-after-call").getAttribute("title")).toBe(
+      "Summary and transcript will be emailed to Bo Outside",
     )
     // Withdrawn: the notice goes when the guests change.
     guests = guests.map((g) => ({ ...g, state: "withdrawn" }))

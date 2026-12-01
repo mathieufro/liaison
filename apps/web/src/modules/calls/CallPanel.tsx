@@ -41,6 +41,7 @@ import {
   formatCallDuration,
   transcriptionBadge,
 } from "./call-status"
+import { emailedAfterCallNotice } from "./emailed-notice"
 import { GuestInvite } from "./GuestInvite"
 import { RingPicker } from "./RingPicker"
 import {
@@ -240,14 +241,20 @@ export const CallPanel: Component<CallPanelProps> = (props) => {
                     </span>
                   </Show>
                   <Show when={b().kind !== "off" && c().emailedAfterCall.length > 0}>
-                    <span
-                      data-testid="call-emailed-after-call"
-                      class="text-[11px] text-text-secondary"
-                    >
-                      {i18n.t("calls.ui.emailedAfterCall", {
-                        names: c().emailedAfterCall.join(", "),
-                      })}
-                    </span>
+                    {(() => {
+                      const notice = () => emailedAfterCallNotice(i18n, c().emailedAfterCall)
+                      return (
+                        <span
+                          data-testid="call-emailed-after-call"
+                          title={notice().full}
+                          role="note"
+                          aria-label={notice().full}
+                          class="text-[11px] text-text-secondary"
+                        >
+                          {notice().text}
+                        </span>
+                      )
+                    })()}
                   </Show>
                   <Show when={b().kind === "other_device"}>
                     <span

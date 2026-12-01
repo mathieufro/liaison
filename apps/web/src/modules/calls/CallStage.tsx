@@ -83,6 +83,7 @@ import {
   setCallTilesHidden,
   toggleCallSide,
 } from "./call-view"
+import { emailedAfterCallNotice } from "./emailed-notice"
 import { GuestInvite } from "./GuestInvite"
 import { mutedMicMeter } from "./mic-check"
 import { RingPicker } from "./RingPicker"
@@ -1231,18 +1232,18 @@ export const CallStage: Component<CallStageProps> = (props) => {
                   </Show>
                   <Show when={badge()?.kind === "on" && c().emailedAfterCall.length > 0}>
                     {(() => {
-                      const text = () =>
-                        i18n.t("calls.ui.emailedAfterCall", {
-                          names: c().emailedAfterCall.join(", "),
-                        })
-                      // Never at the title's expense: capped, the whole line on hover.
+                      const notice = () => emailedAfterCallNotice(i18n, c().emailedAfterCall)
+                      // Never at the title's expense: capped, the name first so it survives
+                      // the cap, the whole sentence on hover.
                       return (
                         <span
                           data-testid="call-stage-emailed-after-call"
-                          title={text()}
+                          title={notice().full}
+                          role="note"
+                          aria-label={notice().full}
                           class="min-w-0 max-w-[280px] truncate text-[11.5px] text-[var(--stage-text-dim)]"
                         >
-                          {text()}
+                          {notice().text}
                         </span>
                       )
                     })()}

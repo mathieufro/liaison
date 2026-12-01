@@ -129,7 +129,9 @@
     "yourScreen": "Your screen",
     "loadingScreen": "Loading {{name}}'s screen…",
     "selfViewMove": "Drag to move your video to another corner",
-    "emailedAfterCall": "Summary and transcript will be emailed to {{names}}"
+    "emailedAfterCall": "Emails summary to {{names}}",
+    "emailedAfterCallMore": "{{first}}, +{{count}}",
+    "emailedAfterCallFull": "Summary and transcript will be emailed to {{names}}"
   },
   "settings": {
     "title": "Calls",
