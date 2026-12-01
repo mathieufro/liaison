@@ -301,6 +301,7 @@ LIAISON_SANDBOX_ALLOW_OPEN_NETWORK runs apps without the firewall step -> deploy
 gVisor for the sandbox service; quickstart runs it on runc without gVisor -> deploy/docker-compose.yml (sandbox runtime) ; deploy/quickstart.sh (sandbox_runtime)
 sandbox service row, 2 GB cap -> deploy/docker-compose.yml (sandbox mem_limit)
 Rolling deploy recreates or starts the sandbox service -> deploy/rolling-deploy.sh (step 4b)
+Rolling deploy recreates or starts pdf-render on the new image, waits READY_TIMEOUT_S for healthy; unhealthy keeps the switch, exits 1 with PDF_RENDER_UNAVAILABLE and data-init hint; never in --infra -> deploy/rolling-deploy.sh (step 4c, pdf_render_exit) ; deploy/rolling-deploy.test.ts ; deploy/docker-compose.yml (pdf-render depends_on data-init)
 SANDBOX_POOL_RESERVED_INTERACTIVE passed by compose (2) -> deploy/docker-compose.yml (sandbox environment) ; packages/sandbox-supervisor/src/config.ts (laneCaps)
 Pool sized from LIAISON_SANDBOX_MEM_LIMIT / LIAISON_SANDBOX_CPUS passed as SANDBOX_SERVICE_* -> deploy/docker-compose.yml (sandbox environment) ; packages/sandbox-supervisor/src/config.ts (envServiceLimits, autoPoolSize)
 liaison-cli and liaison-desktop admitted whenever DEVICE_FLOW_CLIENTS is set -> apps/api/src/modules/auth/device-flow-routes.ts (initiate) ; apps/api/src/modules/mcp/device-client-policy.ts

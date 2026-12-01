@@ -12,8 +12,8 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 
 const SCRIPT = path.join(import.meta.dir, "rolling-deploy.sh")
-/** Step 4b's plain compose calls to the sandbox service, outside the deploy's profiles. */
-const SANDBOX_STEP = /^compose (config --services|ps -a -q sandbox|up -d --no-deps sandbox)$/
+/** Steps 4b and 4c's plain compose calls to the sandbox and pdf-render services, outside the deploy's profiles. */
+const SANDBOX_STEP = /^compose (config --services|ps -a -q (sandbox|pdf-render)|up -d --no-deps (sandbox|pdf-render))$/
 
 const SHIM = `#!/bin/sh
 S="$SHIM_STATE"
@@ -34,7 +34,7 @@ if [ "$1" = compose ]; then
       exit 0 ;;
     run) exit "$(cat "$S/migrate_exit" 2>/dev/null || echo 0)" ;;
     config) case " $* " in *" --services "*) cat "$S/config_services" 2>/dev/null ;; *) cat "$S/config_full" 2>/dev/null ;; esac; exit 0 ;;
-    up) case "$*" in *--scale*) touch "$S/up_done" ;; *--wait*) exit "$(cat "$S/up_wait_exit" 2>/dev/null || echo 0)" ;; esac; exit 0 ;;
+    up) case "$*" in *--scale*) touch "$S/up_done" ;; *--wait*) exit "$(cat "$S/up_wait_exit" 2>/dev/null || echo 0)" ;; *" pdf-render") exit "$(cat "$S/pdf_up_exit" 2>/dev/null || echo 0)" ;; esac; exit 0 ;;
     *) exit 0 ;;
   esac
 fi
@@ -243,6 +243,66 @@ describe("rolling-deploy.sh", () => {
     const { code, calls } = run()
     expect(code).toBe(0)
     expect(calls.some((c) => c.includes("up -d --no-deps sandbox"))).toBe(false)
+  })
+
+  it("brings pdf-render to the new image and waits until it is healthy, after the new processes are ready and before the old ones stop", () => {
+    standardWorld()
+    writeFileSync(path.join(state, "config_services"), "app\npdf-render\npostgres\n")
+    setPs("pdf-render", [], ["pdf1"])
+    const { code, calls, stderr } = run()
+    expect(code).toBe(0)
+    const ready = indexOf(calls, (c) => c.startsWith("inspect") && c.includes("Health") && c.endsWith(" neww"))
+    const up = indexOf(calls, (c) => c === "compose up -d --no-deps pdf-render")
+    const pdfHealth = indexOf(calls, (c) => c.startsWith("inspect") && c.includes("Health") && c.endsWith(" pdf1"))
+    const firstStop = indexOf(calls, (c) => c.startsWith("stop"))
+    expect(up).toBeGreaterThan(ready)
+    expect(pdfHealth).toBeGreaterThan(up)
+    expect(firstStop).toBeGreaterThan(pdfHealth)
+    expect(stderr).toContain("pdf-render runs the new image and is healthy")
+    // Never through --infra's service list: it follows every release, not maintenance deploys.
+    expect(calls.some((c) => c.includes("--wait") && c.includes("pdf-render"))).toBe(false)
+  })
+
+  it("leaves pdf-render alone when the compose file has none", () => {
+    standardWorld()
+    writeFileSync(path.join(state, "config_services"), "app\npostgres\n")
+    const { code, calls } = run()
+    expect(code).toBe(0)
+    expect(calls.some((c) => c.includes("pdf-render"))).toBe(false)
+  })
+
+  it("a pdf-render that never gets healthy fails the deploy after the switch, with what to do", () => {
+    standardWorld()
+    writeFileSync(path.join(state, "config_services"), "app\npdf-render\n")
+    setPs("pdf-render", ["pdf0"], ["pdf1"])
+    writeFileSync(path.join(state, "health_pdf1"), "unhealthy\n")
+    const { code, calls, stderr } = run(["--wait-drain"], { READY_TIMEOUT_S: "1" })
+    expect(code).toBe(1)
+    expect(stderr).toContain("not healthy within 1s")
+    expect(stderr).toContain("PDF_RENDER_UNAVAILABLE")
+    expect(stderr).toContain("docker compose logs pdf-render")
+    // The new processes are not rolled back: the old ones are drained as usual.
+    expect(calls).toContain("stop -t 660 old1 old2 oldw")
+    expect(calls.some((c) => c.startsWith("stop") && c.includes("new1"))).toBe(false)
+  })
+
+  it("a pdf-render that exits on the new image, or does not start, fails the deploy at once", () => {
+    standardWorld()
+    writeFileSync(path.join(state, "config_services"), "app\npdf-render\n")
+    setPs("pdf-render", [], ["pdf1"])
+    writeFileSync(path.join(state, "status_pdf1"), "exited\n")
+    const exited = run()
+    expect(exited.code).toBe(1)
+    expect(exited.stderr).toContain("the pdf-render service is exited on the new image")
+
+    rmSync(path.join(state, "calls.log"))
+    rmSync(path.join(state, "up_done"))
+    rmSync(path.join(state, "status_pdf1"))
+    for (const id of ["old1", "old2", "oldw"]) rmSync(path.join(state, `gone_${id}`), { force: true })
+    writeFileSync(path.join(state, "pdf_up_exit"), "1\n")
+    const notStarted = run()
+    expect(notStarted.code).toBe(1)
+    expect(notStarted.stderr).toContain("did not start on the new image")
   })
 
   it("the order is migrate → scale up → readyz wait on the new ids → stop old ids", () => {

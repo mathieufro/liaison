@@ -20,6 +20,12 @@
 #   4b. Recreate the sandbox service on the new image (it refuses runs of
 #      another release), or start it when the compose file defines it and none
 #      runs yet.
+#   4c. Bring the PDF render service (`pdf-render`) to the new image the same
+#      way (recreated, or started when none runs yet: a server set up with
+#      this script alone), and wait until its healthcheck is healthy. One that
+#      never gets there fails the deploy (exit 1) once the switch below is
+#      done: the new processes serve everything but PDF uploads, which are
+#      refused with PDF_RENDER_UNAVAILABLE until it runs.
 #   5. Give the edge two probe intervals to see the new upstreams, then stop the
 #      old containers by id with the full drain budget (`docker stop -t`), and
 #      remove them once they exit. Their /readyz answers 503 at once, so the edge
@@ -69,7 +75,9 @@
 #                          record of a deploy in progress, the draining list,
 #                          the drain's pid and log (default deploy/.rolling
 #                          beside this script).
-#   INFRA_SERVICES         the services --infra brings up.
+#   INFRA_SERVICES         the services --infra brings up. Never pdf-render or
+#                          sandbox: they run the app's image, so every deploy
+#                          moves them (steps 4b, 4c).
 #   DOCKER                 the docker binary (tests point it at a shim).
 set -eu
 
@@ -176,7 +184,7 @@ for arg in "$@"; do
     --wait-drain) WAIT_DRAIN=1 ;;
     --infra) INFRA=1 ;;
     -h | --help)
-      sed -n '3,70p' "$SELF"
+      sed -n '3,81p' "$SELF"
       exit 0
       ;;
     *) die "unknown argument: $arg" ;;
@@ -476,9 +484,71 @@ elif sandbox_wanted; then
     log "WARNING: the sandbox service did not start; app runs on it fail until it does: docker compose up -d sandbox (docs/self-hosting/sandbox.md)"
 fi
 
+# --- 4c. the PDF render service follows the new release -------------------------
+# `pdf-render` runs the same image as the app and reads uploaded PDFs for it
+# over a socket (docs/self-hosting/docker.md). Every deploy brings it to the new
+# image: recreated when it runs, started when the compose file defines it and
+# none runs yet. `--no-deps` keeps its dependency, the `data-init` one-shot that
+# prepares its socket volume, untouched (it runs with the infrastructure,
+# --infra). Then wait until it is healthy: one that never gets there does not
+# roll the new processes back (they serve everything else), but the deploy
+# exits 1 once the switch is done, saying what to look at.
+PDF_RENDER_ERROR=""
+pdf_render_health() {
+  ids=$("$DOCKER" compose ps -a -q pdf-render 2>/dev/null || :)
+  [ -n "$ids" ] || {
+    echo missing
+    return 0
+  }
+  for id in $ids; do
+    st=$(status_of "$id")
+    case "$st" in
+      running)
+        h=$("$DOCKER" inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$id" 2>/dev/null || echo gone)
+        case "$h" in healthy | none) ;; *) echo "$h" && return 0 ;; esac
+        ;;
+      created | restarting) echo starting && return 0 ;;
+      *) echo "$st" && return 0 ;;
+    esac
+  done
+  echo healthy
+}
+if "$DOCKER" compose config --services 2>/dev/null | grep -qx pdf-render; then
+  log "bringing the pdf-render service to the new image"
+  if ! "$DOCKER" compose up -d --no-deps pdf-render; then
+    PDF_RENDER_ERROR="the pdf-render service did not start on the new image"
+  else
+    pdf_deadline=$(($(date +%s) + READY_TIMEOUT_S))
+    while :; do
+      pdf_state=$(pdf_render_health)
+      case "$pdf_state" in
+        healthy) break ;;
+        missing | exited | dead | gone | removing | paused)
+          PDF_RENDER_ERROR="the pdf-render service is $pdf_state on the new image"
+          break
+          ;;
+      esac
+      if [ "$(date +%s)" -ge "$pdf_deadline" ]; then
+        PDF_RENDER_ERROR="the pdf-render service was not healthy within ${READY_TIMEOUT_S}s (last: $pdf_state)"
+        break
+      fi
+      sleep 1
+    done
+  fi
+  if [ -n "$PDF_RENDER_ERROR" ]; then
+    log "ERROR: $PDF_RENDER_ERROR. PDF uploads are refused with PDF_RENDER_UNAVAILABLE until it runs this release. Look at \`docker compose logs pdf-render\`; when its socket folder is not writable, run \`docker compose up -d data-init\` (or this script with --infra), then \`docker compose up -d --no-deps pdf-render\`"
+  else
+    log "pdf-render runs the new image and is healthy"
+  fi
+fi
+pdf_render_exit() {
+  [ -z "$PDF_RENDER_ERROR" ] || die "deploy switched, but $PDF_RENDER_ERROR (see above)"
+}
+
 # --- 5. the edge moves; the old processes drain ----------------------------------
 if [ -z "$old_ids" ]; then
   rm -f "$PENDING_FILE"
+  pdf_render_exit
   log "deploy done: no old processes to drain"
   exit 0
 fi
@@ -491,8 +561,10 @@ PHASE=switched
 if [ -n "$WAIT_DRAIN" ]; then
   # shellcheck disable=SC2086
   drain $old_ids
+  pdf_render_exit
   log "deploy done"
 else
   start_detached_drain "$old_ids"
+  pdf_render_exit
   log "deploy done; the old containers drain in the background (up to ${DRAIN_TIMEOUT_S}s, log: $DRAIN_LOG)"
 fi

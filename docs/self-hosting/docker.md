@@ -501,7 +501,7 @@ The compose file has a `rolling` profile with three services built on the same i
 - `worker`: `LIAISON_ROLE=worker`, jobs and singletons, no public port.
 - `migrate`: runs the migrations and the catalog apps once, then exits.
 
-The [sandbox service](sandbox.md) is not one of them: `deploy/rolling-deploy.sh` recreates it on the new image once the new processes are ready, and starts it when none runs yet.
+The [sandbox service](sandbox.md) and `pdf-render` are not among them: they run the app's image too, so `deploy/rolling-deploy.sh` recreates each on the new image once the new processes are ready, and starts it when none runs yet (a server set up with the script alone gets its `pdf-render` this way).
 
 `api` and `worker` never migrate on start, and they give agent turns and jobs 10 minutes to finish when they stop (`SHUTDOWN_TURN_DRAIN_MS` and `SHUTDOWN_JOB_DRAIN_MS` at 600000, hard deadline 638 s, `stop_grace_period: 11m`). When they stop, `/readyz` answers 503 at once and the listener stays open 5 more seconds (`SHUTDOWN_EDGE_GRACE_MS` at 5000), so the edge has stopped choosing them before their connections close.
 
@@ -528,14 +528,14 @@ The script:
 1. Refuses to start while another deploy is running (exit code 1), or while the old processes of the previous deploy are still draining (exit code 75). Try again once they are gone. If that drain was itself stopped (a dropped SSH session with `--wait-drain`, a reboot), it starts the drain again first. If a deploy was killed before its switch, the next run rolls that deploy's new processes back while its old ones still run, then deploys.
 2. Runs the migrations and the catalog apps once, in the `migrate` service of the new image. If a migration fails, or a first-party app does not install, it stops here: no process was started or stopped. An app fails to install when the image carries other files under a version that is already installed; raise the app's version and build again.
 3. Starts the new `api` and `worker` processes beside the old ones (`API_REPLICAS`, 2 by default, and `WORKER_REPLICAS`, 1, from the environment or `deploy/.env`; the processes budget their pools for the same numbers). It never recreates a running container and never touches Postgres, Redis, search or object storage. It refuses before migrating if old and new `api` processes do not fit in `API_PORT_RANGE`.
-4. Waits until every new process is healthy (`READY_TIMEOUT_S`, 300 s). If one exits or never gets ready, it rolls back: it stops and removes the new processes, the old ones keep serving, and it exits 1. When the [app sandbox service](sandbox.md) runs, it is then recreated on the new image (it refuses runs of another release).
+4. Waits until every new process is healthy (`READY_TIMEOUT_S`, 300 s). If one exits or never gets ready, it rolls back: it stops and removes the new processes, the old ones keep serving, and it exits 1. When the [app sandbox service](sandbox.md) runs, it is then recreated on the new image (it refuses runs of another release). Then `pdf-render` is recreated (or started) on the new image, and the script waits up to `READY_TIMEOUT_S` for it to be healthy. If it is not, the new processes are kept and the old ones still drain, but the script exits 1 and says what to look at: until it runs, PDF uploads are refused with `PDF_RENDER_UNAVAILABLE`. Its socket folder is prepared by `data-init`, which `--infra` runs.
 5. Waits 2 seconds for the edge to see the new processes, then stops the old ones with the full drain budget and removes them. This drain runs in the background and logs to `deploy/.rolling/drain.log`. Pass `--wait-drain` to wait for it.
 
 The first rolling deploy on a host that runs the single `app` container treats `app` as old: it is stopped only once the new processes are ready. From then on, deploy only with the script: a plain `docker compose up -d` starts `app` again on port 3000, with the default image and migrations on start. The next deploy drains it as an old process and says so.
 
 Ctrl-C, a stop signal or a dropped SSH session stop the script cleanly: before the switch it rolls back the processes it started, after it the old ones keep draining, and the lock is released. A rollback gives each new process its full drain budget, so it can take a while: run the script under `nohup`, `tmux` or `systemd-run`. The lock in `deploy/.rolling/lock` records the deploy's process; a lock left by a deploy that no longer runs is taken over with a message.
 
-To change Postgres, Redis, search or object storage, pass `--infra`. The script then brings those services up first, which may recreate them. That deploy is not zero-downtime.
+To change Postgres, Redis, search or object storage, pass `--infra`. The script then brings those services (and their one-shot setup, `objectstore-init` and `data-init`) up first, which may recreate them. That deploy is not zero-downtime. `sandbox` and `pdf-render` are never part of it: every deploy moves them to the new image.
 
 ### Know what two releases share
 
