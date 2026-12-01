@@ -766,9 +766,65 @@ export async function unassignRole(
     })
     await bumpUserPermissionVersion(db, params.userId, params.orgId)
     await recomputePersonalAgentCeiling(db, { userId: params.userId, orgId: params.orgId })
+    // A member left with no role and no scope of their own can sign in and see nothing: never
+    // silent. Their Home and every admin's say so (attention: role_assignment:no_role_left).
+    const left = await memberLeftWithNothing(db, params.userId, params.orgId)
+    if (left) {
+      await db.queueEvent({
+        app: "kernel",
+        entity: "role_assignment",
+        action: "no_role_left",
+        entityId: params.userId,
+        orgId: params.orgId,
+        actorId: params.actorId,
+        ...requestedByMetadata(params),
+        data: {
+          targetUserId: params.userId,
+          roleId: params.roleId,
+          summary: `${left.name} no longer has any role: they can sign in but see nothing. Give them a role, or deactivate them in Settings > Members.`,
+          memberSummary:
+            "You no longer have any role, so Liaison shows you nothing. Ask an administrator for a role.",
+          settingsRoute: "/settings/members",
+        },
+      })
+      return { ...deleted, noRoleLeft: true as const }
+    }
   }
 
   return deleted ?? null
+}
+
+/** The active member's name when they hold no role and no scope grant of their own; else null. */
+async function memberLeftWithNothing(
+  db: RlsClient,
+  userId: string,
+  orgId: string,
+): Promise<{ name: string } | null> {
+  const [member] = await db
+    .select({ name: users.name, email: users.email })
+    .from(users)
+    .where(
+      and(
+        eq(users.id, userId),
+        eq(users.orgId, orgId),
+        eq(users.userType, "member"),
+        eq(users.status, "active"),
+      ),
+    )
+  if (!member) return null
+  const [role] = await db
+    .select({ id: userRoles.roleId })
+    .from(userRoles)
+    .where(and(eq(userRoles.userId, userId), eq(userRoles.orgId, orgId)))
+    .limit(1)
+  if (role) return null
+  const [grant] = await db
+    .select({ scope: userScopeGrants.scope })
+    .from(userScopeGrants)
+    .where(and(eq(userScopeGrants.userId, userId), eq(userScopeGrants.orgId, orgId)))
+    .limit(1)
+  if (grant) return null
+  return { name: member.name || member.email }
 }
 
 interface RevokeDimensionParams {
@@ -925,6 +981,28 @@ export async function revokeUserScope(
     })
     await bumpUserPermissionVersion(db, params.userId, params.orgId)
     await recomputePersonalAgentCeiling(db, { userId: params.userId, orgId: params.orgId })
+    // A member left with no role and no scope of their own can sign in and see nothing: never
+    // silent. Their Home and every admin's say so (attention: role_assignment:no_role_left).
+    const left = await memberLeftWithNothing(db, params.userId, params.orgId)
+    if (left) {
+      await db.queueEvent({
+        app: "kernel",
+        entity: "role_assignment",
+        action: "no_role_left",
+        entityId: params.userId,
+        orgId: params.orgId,
+        actorId: params.actorId,
+        ...requestedByMetadata(params),
+        data: {
+          targetUserId: params.userId,
+          summary: `${left.name} no longer has any role: they can sign in but see nothing. Give them a role, or deactivate them in Settings > Members.`,
+          memberSummary:
+            "You no longer have any role, so Liaison shows you nothing. Ask an administrator for a role.",
+          settingsRoute: "/settings/members",
+        },
+      })
+      return { ...deleted, noRoleLeft: true as const }
+    }
   }
 
   return deleted ?? null

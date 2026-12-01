@@ -1,0 +1,4 @@
+Drafts and invoices on a saved schedule, newest period first, each opens its document -> bundled-apps/invoicing/src/ui/ScheduleEditor.tsx:605
+Only a saved schedule shows the list -> bundled-apps/invoicing/src/ui/ScheduleEditor.tsx:1281
+Run rows and a retainer's card months are listed -> bundled-apps/invoicing/src/reads.ts:1191
+recurring_schedule_documents tool -> bundled-apps/invoicing/app.manifest.json:3947

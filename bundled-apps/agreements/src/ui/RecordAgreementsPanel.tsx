@@ -7,7 +7,7 @@
 // (`activity_read`, then each agreement): the kernel shows them only to a reader of agreements,
 // and the reads return only the agreements they may see. Drafts are not listed.
 
-import { type Component, createResource, For, Show } from "solid-js"
+import { type Component, createResource, createSignal, For, Show } from "solid-js"
 import { linkedTargets } from "./Detail"
 import { call, go, paths } from "./host"
 import { tr } from "./i18n"
@@ -124,20 +124,47 @@ export const DealAgreementsCount: Component<{ entityId?: string }> = (props) => 
     () => props.entityId || undefined,
     (dealId) => loadRecordAgreements({ dealId }),
   )
+  // Several agreements open as a list of those agreements, never the Agreements home (B2b-17).
+  const [listed, setListed] = createSignal(false)
   const first = () => data()?.rows[0]
+  const count = () => data()?.count ?? 0
   return (
     <Show when={first()}>
       {(row) => (
-        <a
-          href={(data()?.count ?? 0) === 1 ? row().path : paths.home()}
-          data-testid="deal-agreements-count"
-          class="text-[12px] text-text-secondary underline-offset-2 hover:underline"
-          onClick={(e) => open(e, (data()?.count ?? 0) === 1 ? row().path : paths.home())}
-        >
-          {(data()?.count ?? 0) === 1
-            ? tr("1 agreement")
-            : tr("{{n}} agreements", { n: data()?.count ?? 0 })}
-        </a>
+        <span class="inline-flex flex-col">
+          <a
+            href={count() === 1 ? row().path : paths.home()}
+            data-testid="deal-agreements-count"
+            aria-expanded={count() === 1 ? undefined : listed()}
+            class="text-[12px] text-text-secondary underline-offset-2 hover:underline"
+            onClick={(e) => {
+              if (count() === 1) return open(e, row().path)
+              e.preventDefault()
+              setListed(!listed())
+            }}
+          >
+            {count() === 1 ? tr("1 agreement") : tr("{{n}} agreements", { n: count() })}
+          </a>
+          <Show when={count() > 1 && listed()}>
+            <ul data-testid="deal-agreements-list" class="flex flex-col text-[12px]">
+              <For each={data()?.rows ?? []}>
+                {(r) => (
+                  <li>
+                    <a
+                      href={r.path}
+                      data-testid={`deal-agreements-row-${r.id}`}
+                      class="flex items-center gap-2 hover:underline"
+                      onClick={(e) => open(e, r.path)}
+                    >
+                      <span class="font-mono text-text-tertiary">{r.number}</span>
+                      <span class="min-w-0 break-words text-text">{r.title}</span>
+                    </a>
+                  </li>
+                )}
+              </For>
+            </ul>
+          </Show>
+        </span>
       )}
     </Show>
   )

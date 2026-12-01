@@ -175,6 +175,8 @@ export const APP_TOOL_ERROR_STATUS: Readonly<Record<string, number>> = {
   ends_on_required: 400,
   if_unchanged_since_required: 400,
   draft_changed: 409,
+  // An approved month-end row whose issue window opened: no change while it issues.
+  issuing_begun: 409,
   already_in_run: 409,
   amount_changed: 409,
   run_closed: 409,
@@ -317,6 +319,8 @@ export const APP_TOOL_ERROR_STATUS: Readonly<Record<string, number>> = {
   // The issuer's send-from mailbox is not one this person can send from.
   mailbox_unavailable: 422,
   no_issuer_profile: 422,
+  // Issuer profiles exist out of the caller's sight (row-level security on invoicing settings).
+  issuer_profile_hidden: 403,
   no_recipient: 422,
   counterparty_incomplete: 422,
   // The intra-EU buyer-VAT guard (buyer-vat.ts): VIES says the VAT number is not valid, a

@@ -79,6 +79,8 @@ export interface Harness {
   /** Approvals a person decided: the kernel no longer restages them. */
   decided: Set<string>
   restaged: Array<Record<string, unknown>>
+  /** Approvals the app withdrew. */
+  withdrawn: string[]
   /** The card text each restage carried (its 4th argument), in order. */
   agentCalls: number
   /** Commits that wrote a draft document (a `db.batch` inserting into `documents`). */
@@ -128,6 +130,7 @@ export function harness(
     db,
     approvals: [],
     restaged: [],
+    withdrawn: [],
     decided: new Set(),
     agentCalls: 0,
     draftWrites: 0,
@@ -168,6 +171,11 @@ export function harness(
         if (h.decided.has(id)) return { ok: false, code: "not_pending", message: "decided" }
         h.restaged.push({ id, ...fields })
         return { ok: true, approval_id: id, payload_hash: "h", changed: true }
+      },
+      withdraw: async (id: string) => {
+        if (h.decided.has(id)) return { ok: false, code: "not_pending" }
+        h.withdrawn.push(id)
+        return { ok: true, approval_id: id }
       },
     },
     // A stub agent: any model or agent call made while drafting is counted and fails the test.

@@ -169,3 +169,5 @@ Every settings block may carry fallback {text 1..280, href starting / or # and n
 SETTINGS_SCHEMA_VERSION, raised when a block kind or field type is added -> packages/app-sdk/src/app-settings.ts:24-28
 A block without a fallback shows the update placeholder -> packages/shared/src/i18n/locales/en/kernel.json:3250
 An older client draws a fallback's text with an Open in browser link to href, or to the app's settings page when href is absent -> apps/web/src/modules/settings/app-page/SettingsFallbackPart.tsx:16-21 ; apps/web/src/modules/settings/app-page/SectionView.tsx:143-155 ; packages/shared/src/i18n/locales/en/kernel.json:3251
+Home reads a stale stored list as refreshing; scope_holders rows follow the reader's current scopes -> apps/web/src/modules/shell/HomeAttentionSidebar.tsx (sourceRefreshing) ; apps/api/src/modules/attention/event-provider.ts (recipientScopeOf)
+ctx.approvals.latestFor: newest own approval per record with status -> apps/api/src/modules/apps/sandbox/bridge/approvals.ts (approvals_latestFor)

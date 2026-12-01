@@ -15,6 +15,7 @@ import {
   recurringRunIssue,
   recurringRunIssuePreflight,
   recurringRunUnapprove,
+  stageRunCard,
 } from "./run-card"
 import { recurringRunGet } from "./run-get"
 
@@ -74,6 +75,17 @@ describe("the month-end run card", () => {
     })
     const after = (await cardItems(h.ctx, runId)).items[0]?.content_hash
     expect(after).not.toBe(before)
+  })
+
+  test("a waiting card left with no row to approve is withdrawn, and the run closes when nothing is left", async () => {
+    const { h, runId } = await drafted()
+    const card = String(h.db.__all("recurring_runs")[0]?.approval_request_id)
+    for (const item of h.db.__all("recurring_run_items"))
+      await h.db.update("recurring_run_items", String(item.id), { state: "left_out" })
+    await stageRunCard(h.ctx, runId)
+    expect(h.withdrawn).toEqual([card])
+    expect(h.restaged).toHaveLength(0)
+    expect(h.db.__all("recurring_runs")[0]).toMatchObject({ status: "nothing_to_issue" })
   })
 
   test("the card's summary rebuilt from its payload still names the period, each customer and the total", async () => {

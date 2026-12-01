@@ -571,6 +571,78 @@ async function loadProjects(): Promise<ProjectChoice[]> {
   }
 }
 
+/** One draft or invoice the schedule made (`recurring_schedule_documents`). */
+export interface ScheduleMadeDocument {
+  id: string
+  status: string
+  number: string | null
+  currency: string
+  grand_total_minor: string
+  period_start: string | null
+  period_end: string | null
+}
+
+/** The drafts and invoices a schedule made, newest period first; none when they cannot be read. */
+export async function loadScheduleDocuments(id: string): Promise<ScheduleMadeDocument[]> {
+  try {
+    const r = await app.invokeTool<{ documents?: ScheduleMadeDocument[] }>(
+      "recurring_schedule_documents",
+      { schedule_id: id },
+    )
+    return Array.isArray(r?.documents) ? r.documents : []
+  } catch {
+    return []
+  }
+}
+
+/** The side column's list of what the schedule made: each row opens its document. */
+export function ScheduleDocuments(p: { scheduleId: string }) {
+  const [docs, { refetch }] = createResource(() => p.scheduleId, loadScheduleDocuments)
+  // A run drafts or issues one of them while the page is open: read the list again.
+  onEntityChange("invoicing:document", () => void refetch())
+  return (
+    <div data-testid="schedule-documents" class="flex flex-col gap-1">
+      <span class="text-text-tertiary">{tr("Drafts and invoices")}</span>
+      <Show
+        when={(docs() ?? []).length > 0}
+        fallback={
+          <span data-testid="schedule-documents-empty" class="text-text-secondary">
+            {docs.loading ? tr("Loading") : tr("None yet: the first draft comes on its draft day.")}
+          </span>
+        }
+      >
+        <For each={docs()}>
+          {(doc) => (
+            <button
+              type="button"
+              data-testid="schedule-document"
+              data-document-id={doc.id}
+              data-status={doc.status}
+              class={`flex justify-between gap-2 text-left text-text-secondary hover:text-text hover:underline ${TAP}`}
+              onClick={() => navigate(`/invoicing/document/${doc.id}`)}
+            >
+              <span class="min-w-0 truncate">
+                <span class="font-mono">{doc.number ?? tr("Draft")}</span>
+                <Show when={doc.period_start}>
+                  {(from) => (
+                    <span class="text-text-tertiary">
+                      {" "}
+                      {tr("{{from}} to {{to}}", { from: from(), to: doc.period_end ?? "" })}
+                    </span>
+                  )}
+                </Show>
+              </span>
+              <span class="shrink-0 tabular-nums">
+                {formatMoneyMinor(doc.grand_total_minor, doc.currency)} {doc.currency}
+              </span>
+            </button>
+          )}
+        </For>
+      </Show>
+    </div>
+  )
+}
+
 /** The retainer terms: a section of the schedule editor, never a screen of their own. */
 function RetainerSection(p: { d: ScheduleDraft; patch: (v: Partial<ScheduleDraft>) => void }) {
   const [projects] = createResource(() => isRetainerDraft(p.d) || undefined, loadProjects)
@@ -1206,6 +1278,7 @@ export const ScheduleEditor: Component<{ initial: ScheduleDraft }> = (props) => 
               )}
             </For>
           </div>
+          <Show when={d().id}>{(id) => <ScheduleDocuments scheduleId={id()} />}</Show>
           <div class="flex flex-col gap-1">
             <span class="text-text-tertiary">{tr("Invoice number")}</span>
             <span data-testid="schedule-number-line" class="text-text-secondary">

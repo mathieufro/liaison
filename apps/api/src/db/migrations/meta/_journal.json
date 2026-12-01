@@ -2605,6 +2605,20 @@
       "when": 1900003450013,
       "tag": "0372_mail_outbound_external_id_index",
       "breakpoints": true
+    },
+    {
+      "idx": 372,
+      "version": "7",
+      "when": 1900003450014,
+      "tag": "0373_close_dead_approval_reminders",
+      "breakpoints": true
+    },
+    {
+      "idx": 373,
+      "version": "7",
+      "when": 1900003450016,
+      "tag": "0375_invoice_due_by_terms",
+      "breakpoints": true
     }
   ]
 }

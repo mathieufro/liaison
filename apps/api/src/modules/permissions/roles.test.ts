@@ -1093,14 +1093,38 @@ describe("grant changes queue the permission event that carries the invalidation
   })
 
   it("unassignRole queues a role_assignment event naming the unassigned user", async () => {
-    await unassignRole(rlsDb, { ...actor, userId: BYSTANDER, roleId: fanRoleId })
-    expect(publishedEvents).toHaveLength(1)
+    const result = await unassignRole(rlsDb, { ...actor, userId: BYSTANDER, roleId: fanRoleId })
     expect(publishedEvents[0]).toMatchObject({
       entity: "role_assignment",
       action: "unassign",
       entityId: fanRoleId,
       data: { targetUserId: BYSTANDER, roleId: fanRoleId },
     })
+    // That was the bystander's only role, and they hold no scope of their own: never silent.
+    expect(publishedEvents).toHaveLength(2)
+    expect(publishedEvents[1]).toMatchObject({
+      entity: "role_assignment",
+      action: "no_role_left",
+      entityId: BYSTANDER,
+      data: { targetUserId: BYSTANDER },
+    })
+    expect(String(publishedEvents[1].data.summary)).toContain("no longer has any role")
+    expect(result).toMatchObject({ noRoleLeft: true })
+  })
+
+  it("unassigning one of two roles says nothing more than the unassign", async () => {
+    const [other] = await sql`
+      INSERT INTO kernel.roles (org_id, name) VALUES (${ORG}, 'Second Role For Member B') RETURNING id
+    `
+    await sql`INSERT INTO kernel.user_roles (user_id, role_id, org_id) VALUES (${MEMBER_B}, ${other.id}, ${ORG})`
+    try {
+      await unassignRole(rlsDb, { ...actor, userId: MEMBER_B, roleId: other.id })
+      expect(publishedEvents).toHaveLength(1)
+      expect(publishedEvents[0]).toMatchObject({ action: "unassign" })
+    } finally {
+      await sql`DELETE FROM kernel.user_roles WHERE role_id = ${other.id}`
+      await sql`DELETE FROM kernel.roles WHERE id = ${other.id}`
+    }
   })
 
   it("grantUserScope queues a user_scope grant event naming the granted user", async () => {

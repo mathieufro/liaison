@@ -396,6 +396,30 @@ export const kernelTranslations: Translation[] = [
     metadataFromData: ["settingsRoute"],
   },
   {
+    // A member's last role was removed and they hold no scope of their own
+    // (modules/permissions/roles.ts, unassignRole): they can sign in and see
+    // nothing. The org admins are told, calmly, to give a role or deactivate.
+    event: "role_assignment:no_role_left",
+    app: "kernel",
+    kind: "system_alert",
+    urgency: 40,
+    isUrgent: false,
+    summary: "{{payload.data.summary}}",
+    recipients: { kind: "scope_holders", scope: "kernel:org:admin" },
+    metadataFromData: ["settingsRoute", "targetUserId"],
+  },
+  {
+    // The same fact for the member: why their Home and apps are empty.
+    event: "role_assignment:no_role_left",
+    app: "kernel",
+    kind: "system_alert",
+    urgency: 40,
+    isUrgent: false,
+    summary: "{{payload.data.memberSummary}}",
+    recipients: { kind: "field", path: "data.targetUserId" },
+    metadataFromData: ["targetUserId"],
+  },
+  {
     // An org cap crossed 80 % or 100 % (modules/org/caps.ts): the org admins
     // are told once per cap, threshold and crossing (background jobs: once a
     // day per threshold). Calm urgency: a limit reached is information, and

@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 type Listener = (events: Array<Record<string, unknown>>) => void
 const listeners = new Set<Listener>()
+const navigated: string[] = []
 const updates: Array<Record<string, unknown>> = []
 let stored: Record<string, unknown> = {}
 // Fixture copy, kept out of the copy guard's literal scan as the other rendered tests do.
@@ -56,7 +57,9 @@ function update(params: Record<string, unknown>) {
 
 vi.mock("@liaison/host", () => ({
   hostLocale: () => "en",
-  navigate: () => {},
+  navigate: (path: string) => {
+    navigated.push(path)
+  },
   onEntityChange: (_keys: unknown, cb: Listener) => {
     listeners.add(cb)
     return () => listeners.delete(cb)
@@ -76,6 +79,35 @@ vi.mock("@liaison/host", () => ({
       if (tool === "settings_issuer_profile_list")
         return { items: [{ id: "issuer-1", legal_name: "Maison Nord SARL", country: "FR" }] }
       if (tool === "recurring_schedule_update") return update(params)
+      if (tool === "recurring_schedule_documents")
+        return params.schedule_id === "sched-1"
+          ? {
+              documents: [
+                {
+                  id: "doc-draft",
+                  type: "invoice",
+                  status: "draft",
+                  number: null,
+                  currency: "EUR",
+                  grand_total_minor: "58800",
+                  issued_at: null,
+                  period_start: "2026-11-01",
+                  period_end: "2026-11-30",
+                },
+                {
+                  id: "doc-issued",
+                  type: "invoice",
+                  status: "issued",
+                  number: "F-2026-0042",
+                  currency: "EUR",
+                  grand_total_minor: "58800",
+                  issued_at: "2026-10-31",
+                  period_start: "2026-10-01",
+                  period_end: "2026-10-31",
+                },
+              ],
+            }
+          : { documents: [] }
       throw new Error(`unexpected tool ${tool}`)
     },
   },
@@ -87,6 +119,7 @@ beforeEach(() => {
   stored = row()
   updates.length = 0
   listeners.clear()
+  navigated.length = 0
 })
 afterEach(() => cleanup())
 
@@ -136,5 +169,39 @@ describe("two windows on one schedule", () => {
     expect(stored.version).toBe(2)
     await waitFor(() => expect(b.price().value).toBe("650.00"))
     expect(b.note()).not.toBe("Saved.")
+  })
+})
+
+describe("what the schedule made", () => {
+  it("lists its drafts and issued invoices, and each one opens its document", async () => {
+    const { container } = render(() => (
+      <ScheduleEditor initial={draftFromRow("sched-1", structuredClone(stored))} />
+    ))
+    await waitFor(() =>
+      expect(container.querySelectorAll('[data-testid="schedule-document"]')).toHaveLength(2),
+    )
+    const rows = [...container.querySelectorAll<HTMLElement>('[data-testid="schedule-document"]')]
+    expect(rows.map((r) => r.dataset.status)).toEqual(["draft", "issued"])
+    expect(rows[0]?.textContent).toContain("Draft")
+    expect(rows[0]?.textContent).toContain("2026-11-01 to 2026-11-30")
+    expect(rows[1]?.textContent).toContain("F-2026-0042")
+    fireEvent.click(rows[1]!)
+    expect(navigated).toEqual(["/invoicing/document/doc-issued"])
+  })
+
+  it("a new schedule lists nothing yet, and one that made nothing says so", async () => {
+    const fresh = render(() => (
+      <ScheduleEditor initial={{ ...draftFromRow("sched-1", structuredClone(stored)), id: null }} />
+    ))
+    expect(fresh.container.querySelector('[data-testid="schedule-documents"]')).toBeNull()
+    cleanup()
+    const other = render(() => (
+      <ScheduleEditor initial={draftFromRow("sched-2", structuredClone(stored))} />
+    ))
+    await waitFor(() =>
+      expect(
+        other.container.querySelector('[data-testid="schedule-documents-empty"]')?.textContent,
+      ).toContain("None yet"),
+    )
   })
 })

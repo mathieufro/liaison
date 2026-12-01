@@ -225,6 +225,8 @@ interface Sender {
   senderName: string
   senderEmail: string | null
   senderLocale: string | null
+  /** The organisation's time zone: the link mail dates its last day on that calendar. */
+  orgCalendarZone: string
 }
 
 async function readSender(tx: PrivilegedDb, orgId: string, userId: string | null): Promise<Sender> {
@@ -233,9 +235,10 @@ async function readSender(tx: PrivilegedDb, orgId: string, userId: string | null
     name: string | null
     email: string | null
     locale: string | null
+    tz: string | null
   }>(
     await tx.execute(sql`
-      SELECT o.name AS org_name, u.name, u.locale,
+      SELECT o.name AS org_name, o.timezone AS tz, u.name, u.locale,
              CASE WHEN u.status = 'active' THEN u.email END AS email
         FROM ${K()}.organizations o
         LEFT JOIN ${K()}.users u ON u.id = ${userId} AND u.org_id = o.id AND u.user_type = 'member'
@@ -248,6 +251,7 @@ async function readSender(tx: PrivilegedDb, orgId: string, userId: string | null
     senderName: row.name ?? row.org_name,
     senderEmail: row.email,
     senderLocale: row.locale,
+    orgCalendarZone: row.tz || "UTC",
   }
 }
 
@@ -352,6 +356,7 @@ async function mailLink(orgId: string, args: LinkMailArgs): Promise<void> {
     senderName: args.sender.senderName,
     senderEmail: args.sender.senderEmail,
     expiresAt: args.expiresAt,
+    calendarZone: args.sender.orgCalendarZone,
     message: args.message,
     resend: args.resend,
     locale: args.sender.senderLocale,

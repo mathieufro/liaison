@@ -1580,6 +1580,8 @@ async function invoicingCall(sent: () => Promise<string>): Promise<InvoicingAnsw
 /** What to set before a card can make an invoice, said in the person's words. */
 const MISSING_SAID: Record<string, string> = {
   issuer_profile: "the issuer profile in Invoicing settings",
+  issuer_profile_hidden:
+    "a role that can read Invoicing settings (invoicing:settings:read), since the issuer profile is hidden from you",
   company: "the project's company",
   rate: "the project's rate",
   currency: "the project's currency",
@@ -1598,6 +1600,7 @@ const WITHIN_FEE =
 /** The refusal code Create answers for the first thing missing. */
 const MISSING_CODE: Record<string, string> = {
   issuer_profile: "no_issuer_profile",
+  issuer_profile_hidden: "issuer_profile_hidden",
   company: "company_missing",
   rate: "rate_missing",
   currency: "currency_missing",

@@ -255,11 +255,24 @@ describe("a draft from planned vs done", () => {
   })
 
   test("an org without an issuer profile gets no draft and is told what to set", async () => {
-    const h = harness({ issuer: false })
+    const h = harness({
+      issuer: false,
+      scopes: ["invoicing:documents:write", "invoicing:settings:read"],
+    })
     const res = await draftFromReconcile(h.ctx, { reconciliationId: REC, revision: 2 })
     expect(res.status === "error" && res.error.code).toBe("no_issuer_profile")
     expect(docs(h.db)).toHaveLength(0)
     expect(h.approvals).toHaveLength(0)
+  })
+
+  test("a person whose role cannot read issuer profiles is told so, never to create one", async () => {
+    // Row-level security hides the profile from a role without invoicing:settings:read.
+    const h = harness({ issuer: false })
+    const res = await draftFromReconcile(h.ctx, { reconciliationId: REC, revision: 2 })
+    expect(res.status === "error" && res.error.code).toBe("issuer_profile_hidden")
+    expect(res.status === "error" && res.error.message).toContain("invoicing:settings:read")
+    expect(res.status === "error" && res.error.message).not.toContain("Create the issuer profile")
+    expect(docs(h.db)).toHaveLength(0)
   })
 
   test("issuing from the pending list clears the pending approval", async () => {

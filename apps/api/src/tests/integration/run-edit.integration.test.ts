@@ -453,7 +453,9 @@ describe("editing a month-end run on the real kernel", () => {
     await call("drafts_update", { ...(await asRead(draft)), patch: { notes: "First" } }, "agent")
     const second = await call("drafts_update", { ...stale, patch: { notes: "Second" } })
     expect(second.error).toContain("draft_changed")
-    expect(second.error).toContain(`agent ${world.agentId}`)
+    // Who, in words: never a raw id (B2c-3).
+    expect(second.error).toContain("by a teammate's agent")
+    expect(second.error).not.toContain(String(world.agentId))
     expect((await docOf(draft)).notes).toBe("First")
     const none = await call("drafts_update", { draft_id: draft, patch: { notes: "Third" } })
     expect(none.error).toContain("if_unchanged_since_required")
@@ -722,6 +724,27 @@ describe("editing a month-end run on the real kernel", () => {
     )
     expect(cards).toHaveLength(1)
     expect(cardRows(cards[0] as Row)).toHaveLength(3)
+  }, 120_000)
+
+  it("approved first, then edited once issuing has begun: the edit is refused and nothing re-asks (HE-SIM-70)", async () => {
+    const fx = await drafted(1)
+    await approve(fx.card)
+    const [item] = await itemsOf(fx.runId)
+    const draft = String(item?.document_id)
+    // From 08:00 on the issue day the approved row is being issued: no change, no re-ask.
+    setSystemTime(new Date("2026-11-30T07:30:00Z"))
+    const refused = await call("drafts_update", {
+      ...(await asRead(draft)),
+      patch: { notes: "Too late" },
+      applies: "this_month",
+    })
+    expect(refused.error).toContain("issuing_begun")
+    expect((await itemsOf(fx.runId))[0]?.state).toBe("approved")
+    expect((await docOf(draft)).notes).not.toBe("Too late")
+    const out = await call("drafts_discard", { draft_id: draft, applies: "this_month" })
+    expect(out.error).toContain("issuing_begun")
+    await runJob("recurring-issue")
+    expect((await itemsOf(fx.runId))[0]?.state).toBe("issued")
   }, 120_000)
 
   it("an edit between the first check and the claim is refused by the second", async () => {

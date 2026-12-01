@@ -462,7 +462,7 @@ async function preflightCreateAndIssueParams(
   // a proforma in one call). Resolve the issuer safely: default only when the org
   // has exactly one profile, otherwise a typed ambiguous/none error — never a NULL
   // that 23502s at insert. EUR fallback for the currency.
-  const issuerResolution = await resolveIssuerProfileOrError(ctx.db, input.issuer_profile_id)
+  const issuerResolution = await resolveIssuerProfileOrError(ctx.db, input.issuer_profile_id, ctx)
   if (!issuerResolution.ok) return { ok: false, error: issuerResolution.error }
   const issuer = issuerResolution.issuer
   const currency = input.currency ?? "EUR"
@@ -851,7 +851,7 @@ export async function quoteCreateAndIssue(
       input,
     )
   }
-  const issuerResolution = await resolveIssuerProfileOrError(ctx.db, input.issuer_profile_id)
+  const issuerResolution = await resolveIssuerProfileOrError(ctx.db, input.issuer_profile_id, ctx)
   if (!issuerResolution.ok) return issuerResolution.error
   const shopId = issuerResolution.issuer.shopify_shop_id
   if (shopId) {

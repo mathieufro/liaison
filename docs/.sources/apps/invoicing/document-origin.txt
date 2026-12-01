@@ -1,0 +1,3 @@
+recurring_schedule_documents lists what a schedule made -> bundled-apps/invoicing/app.manifest.json:3947
+An invoice names its project, by name or Open the project -> bundled-apps/invoicing/src/ui/DocumentDetail.tsx:1190
+Open the recurring schedule link -> bundled-apps/invoicing/src/ui/DocumentDetail.tsx:1650

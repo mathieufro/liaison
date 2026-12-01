@@ -479,10 +479,22 @@ export function kernelAttentionTitle(
     }
     case "system_alert":
       // attention/kernel-translations.ts RESTRICTED_REQUESTS_WITHDRAWN.
-      return s ===
+      if (
+        s ===
         "Requests about a restricted document were withdrawn: the people who asked are not on its list"
-        ? t("kernel.attentionTitle.restrictedRequestsWithdrawn")
-        : s
+      )
+        return t("kernel.attentionTitle.restrictedRequestsWithdrawn")
+      // permissions/roles.ts: a member's last role was removed (role_assignment:no_role_left).
+      if (
+        s ===
+        "You no longer have any role, so Liaison shows you nothing. Ask an administrator for a role."
+      )
+        return t("kernel.attentionTitle.noRoleLeftMember")
+      m =
+        /^(.+) no longer has any role: they can sign in but see nothing\. Give them a role, or deactivate them in Settings > Members\.$/s.exec(
+          s,
+        )
+      return m ? t("kernel.attentionTitle.noRoleLeft", { name: m[1] ?? "" }) : s
     case "thread_reply":
     case "thread_followup":
       return localizeAgentNotice(s, t)

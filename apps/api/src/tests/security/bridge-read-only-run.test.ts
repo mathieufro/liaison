@@ -51,6 +51,8 @@ const REVIEWED_NOT_REFUSED: Record<string, string> = {
   // A step's saved cursor for a status view (bridge/steps.ts); its writes are refused.
   steps_get: "read",
   agent_awaitRun: "read",
+  // The newest request per record of this app's own tools: a SELECT, status only (bridge/approvals.ts).
+  approvals_latestFor: "read",
   approvals_pendingFor: "read",
   approvals_statusOf: "read",
   bulk_iterateJsonl_next: "read",

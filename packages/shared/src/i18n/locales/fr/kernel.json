@@ -1881,6 +1881,7 @@
     "allDay": "Toute la journée",
     "openCalendar": "Ouvrir l'agenda",
     "sourceUnavailable": "{{source}} indisponible, nouvelle tentative",
+    "sourceRefreshing": "{{source}} : mise à jour en cours",
     "expiringSoon": "Expire bientôt",
     "newMail": "Nouveaux mails"
   },
@@ -4278,6 +4279,8 @@
     "mentionedYou": "{{name}} vous a mentionné",
     "fileShared": "{{name}} a ajouté un fichier dans {{label}}",
     "restrictedRequestsWithdrawn": "Des demandes sur un document à accès restreint ont été retirées : les personnes qui les ont faites ne sont pas sur sa liste",
+    "noRoleLeft": "{{name}} n'a plus aucun rôle : cette personne peut se connecter mais ne voit rien. Donnez-lui un rôle, ou désactivez-la dans Paramètres > Membres.",
+    "noRoleLeftMember": "Vous n'avez plus aucun rôle : Liaison ne vous montre donc rien. Demandez un rôle à un administrateur.",
     "requestedAccess": "{{name}} demande un accès : {{title}}",
     "approvalDecided": {
       "approved": "Demande {{handle}} approuvée",
@@ -7892,6 +7895,10 @@
       }
     },
     "invoicing": {
+      "overdue-reminders": {
+        "title": "Relances de factures en retard",
+        "description": "Chaque lundi matin, préparer une relance de paiement pour chaque facture en retard qui n'en a pas déjà une en attente, à faire approuver par une personne."
+      },
       "month-end-check": {
         "title": "Contrôle de fin de mois",
         "description": "Quand une facturation de fin de mois est préparée, dire ce que les autres données montrent sur ses clients."

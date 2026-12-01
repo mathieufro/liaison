@@ -1,0 +1,1 @@
+A credit note carries its invoice's company -> bundled-apps/invoicing/src/mutations/credit-notes.ts (prepareCreditNoteCreateAndIssue, draft.company_id) ; bundled-apps/invoicing/src/issue.ts (documentCompany)

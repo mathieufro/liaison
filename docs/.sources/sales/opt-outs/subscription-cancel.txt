@@ -1,0 +1,1 @@
+A reply that cancels a subscription, contract or account proposes no opt-out unless it names the mail -> apps/api/src/modules/mail/optout-wording.ts (endsAnAgreement, namesMail, optOutPhraseIn)

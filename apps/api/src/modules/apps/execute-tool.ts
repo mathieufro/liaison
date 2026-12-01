@@ -4,6 +4,7 @@ import { isOutboundOp } from "@liaison/app-sdk/contracts"
 import {
   type ApprovalRequestStatus,
   type ApprovalSummary,
+  approvalSummaryLinesMax,
   approvalSummarySchema,
   buildRefToken,
   type FoundRef,
@@ -225,6 +226,7 @@ import {
 import {
   checkTaintEscalation,
   isHumanTypedTurn,
+  isThreadTainted,
   markThreadsForTaintSourceResult,
   outsideTextOnlyFrom,
   untrustedTurnNeedsApproval,
@@ -244,7 +246,10 @@ import {
   threadPeopleIds,
 } from "~/modules/agent/scopes/taint-approval-audience"
 import { proposingTurnWriteScopes } from "~/modules/agent/scopes/write-required-scopes"
-import { OUTSIDE_TEXT_HOLD_NOTE } from "~/modules/agent/tools/outside-text-tools"
+import {
+  OUTSIDE_TEXT_CARD_LINE,
+  OUTSIDE_TEXT_HOLD_NOTE,
+} from "~/modules/agent/tools/outside-text-tools"
 import {
   noteNonWebToolCall,
   takeThreadWebRead,
@@ -5840,6 +5845,32 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
         : taintDisclosureLine(taintForcedApprovalScopes ?? [], taintSurface)
     return { ...s, lines: [...s.lines.slice(0, 7), consent], consent }
   }
+  // A card staged by a turn that read text from outside the organisation (a client's mail, a
+  // ticket, a web page) says so: the person deciding may be approving what a stranger asked for,
+  // not what they or their agent chose (B2c-4). Read once, from the turn's threads' marks.
+  let outsideTextMarked: boolean | undefined
+  const withOutsideTextLine = async (s: ApprovalSummary): Promise<ApprovalSummary> => {
+    if (taintThreads.length === 0 || opts.origin === "human-ui") return s
+    if (outsideTextMarked === undefined) {
+      outsideTextMarked = false
+      try {
+        for (const threadId of taintThreads) {
+          if (await isThreadTainted(threadId, opts.orgId)) {
+            outsideTextMarked = true
+            break
+          }
+        }
+      } catch (err) {
+        log.warn({ err, toolName: opts.toolName }, "could not read the turn's outside-text mark")
+      }
+    }
+    if (!outsideTextMarked || s.lines.includes(OUTSIDE_TEXT_CARD_LINE)) return s
+    // A full card keeps its last line (a consent line stands there) and gives up the one before.
+    const max = approvalSummaryLinesMax(s.kind)
+    const rest =
+      s.lines.length < max ? s.lines : [...s.lines.slice(0, max - 2), ...s.lines.slice(-1)]
+    return { ...s, lines: [OUTSIDE_TEXT_CARD_LINE, ...rest] }
+  }
   // A tainted proposal nobody may decide (no holder of the deciding scope also holds what the
   // turn read) is refused now, naming the remedy: parking it would wait for a decider who
   // cannot exist (rule 8). Checked before either parking path (taint escalation, the gate)
@@ -5908,22 +5939,24 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
       const refusal = await noTaintDeciderRefusal(parkTaint)
       if (refusal) return refusal
     }
-    const summary = withTaintDisclosure(
-      await withRlsContext(actorForRls, (tx) =>
-        generateApprovalSummary(
-          opts.orgId,
-          appName,
-          name,
-          validatedParams,
-          {
-            tx,
-            orgId: opts.orgId,
-            userId,
-            actor: actorForRls,
-            ...(opts.threadId ? { threadId: opts.threadId } : {}),
-            actingAgentId: resolveActingAgentId(opts.actingAgentId),
-          },
-          opts.toolName,
+    const summary = await withOutsideTextLine(
+      withTaintDisclosure(
+        await withRlsContext(actorForRls, (tx) =>
+          generateApprovalSummary(
+            opts.orgId,
+            appName,
+            name,
+            validatedParams,
+            {
+              tx,
+              orgId: opts.orgId,
+              userId,
+              actor: actorForRls,
+              ...(opts.threadId ? { threadId: opts.threadId } : {}),
+              actingAgentId: resolveActingAgentId(opts.actingAgentId),
+            },
+            opts.toolName,
+          ),
         ),
       ),
     )
@@ -6153,10 +6186,12 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
     // bundle. Each token reads as the earlier step it comes from ("the quote
     // PDF from step 2") -- the human must be able to read all N stacked actions
     // without decoding UUIDs.
-    const summary = withTaintDisclosure(
-      refs.length > 0
-        ? await humanizeStepSummary(opts.orgId, userId, validatedParams, tightenedSummary)
-        : tightenedSummary,
+    const summary = await withOutsideTextLine(
+      withTaintDisclosure(
+        refs.length > 0
+          ? await humanizeStepSummary(opts.orgId, userId, validatedParams, tightenedSummary)
+          : tightenedSummary,
+      ),
     )
     // An N-eyes floor this request's audience can never meet (a personal
     // resource only its owner decides, or fewer deciders than required) is

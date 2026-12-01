@@ -1132,6 +1132,9 @@ describe("home routing: back from away, and who is away in lists of people", () 
     const ownerRow = result.items.find((i) => i.id === owner)
     expect(ownerRow?.away).toEqual({ until: world.away(owner)?.until ?? null })
     expect(Object.keys(ownerRow?.away ?? {})).toEqual(["until"])
+    // In one word, so a model never compares dates to pick a stand-in (B2c-11).
+    expect(ownerRow?.availableToday).toBe(false)
+    expect(result.items.find((i) => i.id === p.tom)?.availableToday).toBe(true)
     expect(world.away(owner)?.nextInLineId).toBe(p.tom)
     // Who is listed does not change: everyone active, away or not.
     expect(result.items.map((i) => i.id).sort()).toEqual(

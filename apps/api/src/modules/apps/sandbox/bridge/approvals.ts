@@ -249,6 +249,77 @@ export function createApprovalsMethods(ctx: BridgeContext): Record<string, any> 
       )
     },
 
+    // The NEWEST request of this app's own tools per record its payload names under `payloadKey`,
+    // whatever its status, so a job can tell a record whose approval ran out with no decision
+    // (`expired`, offered again) from one a person turned down (`rejected`, left alone). Org-pinned
+    // and limited to this app's tools like `approvals_pendingFor`; status only, never who decided.
+    // A pending or deferred request past its deadline reads `expired`. Returns
+    // `[{id, tool_name, target_id, status, created_at}]`.
+    approvals_latestFor: async (payloadKey: string, toolNamesJson?: string): Promise<string> => {
+      const key = String(payloadKey ?? "")
+      if (!/^[a-z_][a-z0-9_]{0,63}$/i.test(key)) return "[]"
+      const prefix = `${appName}:`
+      let toolNames: string[] | null = null
+      if (toolNamesJson !== undefined && toolNamesJson !== null) {
+        let parsed: unknown
+        try {
+          parsed = typeof toolNamesJson === "string" ? JSON.parse(toolNamesJson) : toolNamesJson
+        } catch {
+          return "[]"
+        }
+        toolNames = (Array.isArray(parsed) ? parsed : [parsed]).filter(
+          (t): t is string => typeof t === "string" && t.startsWith(prefix),
+        )
+        if (toolNames.length === 0) return "[]"
+      }
+      const { withPrivilegedDb } = await import("~/db/privileged")
+      const { extractRows } = await import("~/db")
+      const { sql: drizzleSql } = await import("drizzle-orm")
+      const { schemaRef } = await import("~/db/schema-ref")
+      const KS = drizzleSql.raw(schemaRef("kernel"))
+      const toolFilter =
+        toolNames === null
+          ? drizzleSql``
+          : drizzleSql`AND tool_name IN (${drizzleSql.join(
+              toolNames.map((t) => drizzleSql`${t}`),
+              drizzleSql`, `,
+            )})`
+      const rows = await withPrivilegedDb(orgId, "approval-latest-for", async (tx) =>
+        extractRows<{
+          id: string
+          tool_name: string
+          target_id: string
+          status: string
+          created_at: string | Date
+        }>(
+          await tx.execute(drizzleSql`
+            SELECT DISTINCT ON (r.target_id) r.id, r.tool_name, r.target_id, r.status, r.created_at
+              FROM (
+                SELECT id, tool_name, current_payload->>${key} AS target_id,
+                       CASE WHEN status::text IN ('pending', 'deferred') AND expires_at IS NOT NULL
+                                 AND expires_at < now() THEN 'expired' ELSE status::text END AS status,
+                       created_at
+                  FROM ${KS}.approval_requests
+                 WHERE org_id = ${orgId}
+                   AND starts_with(tool_name, ${prefix})
+                   ${toolFilter}
+                   AND current_payload->>${key} IS NOT NULL
+              ) r
+             ORDER BY r.target_id, r.created_at DESC
+             LIMIT 2000`),
+        ),
+      )
+      return JSON.stringify(
+        rows.map((r) => ({
+          id: r.id,
+          tool_name: r.tool_name,
+          target_id: r.target_id,
+          status: r.status,
+          created_at: r.created_at instanceof Date ? r.created_at.toISOString() : r.created_at,
+        })),
+      )
+    },
+
     // --- Approval bridge methods ---
     // These write to `kernel.approved_handler_executions`, the
     // approval-workflow's execution-tracking table. When the same handler

@@ -74,6 +74,13 @@ function metadataRole(metadata: unknown): string | null {
   return null
 }
 
+/** A manager no approval can make one: not a member, not active, or outside the organisation. */
+const PERMANENT_MANAGER_REFUSALS: ReadonlySet<string> = new Set([
+  "manager_not_found",
+  "manager_inactive",
+  "manager_external",
+])
+
 function fail(code: string, message: string, extra: Record<string, unknown> = {}): ToolError {
   return { error: { code, message, ...extra } }
 }
@@ -406,12 +413,19 @@ export async function handleCompaniesWrite(params: CompaniesWriteParams, ctx: Co
         companyIds: params.companyIds,
         ownerUserId: params.ownerUserId ?? null,
       })
+      // Nobody can become this manager (gone, inactive, outside): a refusal, final, not a success
+      // that moved nothing.
+      const blocked = result.skipped.find((sk) => PERMANENT_MANAGER_REFUSALS.has(sk.code))
+      if (params.ownerUserId && result.moved.length === 0 && blocked) {
+        return fail(blocked.code, blocked.reason, { final: true })
+      }
       return managerOutcome(result, params.ownerUserId ?? null)
     }
-    // A named manager who cannot be one refuses the whole write: nothing is saved.
+    // A named manager who cannot be one refuses the whole write: nothing is saved. The refusal is
+    // final: approving the same request again cannot pass (a person who left stays gone).
     if (params.ownerUserId) {
       const no = await managerRefusal(ctx.orgId, params.ownerUserId)
-      if (no) return fail(no.code, no.reason)
+      if (no) return fail(no.code, no.reason, { final: true })
     }
     let companyId = params.companyId
     let notice: string | undefined

@@ -1594,6 +1594,8 @@ const SUITES: Record<string, { cmd: string[]; cwd: string; env?: Record<string, 
             // that has since been paid must re-emit with days_overdue 0 so its
             // stale "N days overdue" attention row clears instead of lingering.
             "src/handlers/overdue-scan.test.ts",
+            // A billing draft whose issue card ran out is offered again; stale cards are replaced.
+            "src/unbilled-drafts-sweep.test.ts",
             // Scheduled Shopify payment reconciliation (createMockDb + stubbed executeTool, no
             // Postgres/creds): the late-settlement flip AND the bounded inline settled-PDF re-render.
             "src/handlers/reconcile-shopify-payments.test.ts",

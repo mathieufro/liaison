@@ -13,6 +13,7 @@ import { sendSystemEmailObserved } from "~/infra/email"
 import { renderBrandedEmail } from "~/infra/email-layout"
 import { rootLogger } from "~/lib/logger"
 import { orgAppBaseUrl } from "~/lib/org-public-url"
+import { civilDayIn } from "~/modules/approvals/group-key"
 import { isDemoModeEnabled } from "~/modules/demo/demo-mode"
 import { isDemoFixtureDelivery } from "~/modules/demo/fixture-delivery"
 import { serverT } from "~/modules/i18n/server-i18n"
@@ -108,6 +109,8 @@ export async function sendLinkMail(
     senderName: string
     senderEmail: string | null
     expiresAt: Date
+    /** The organisation's time zone: the last day is stated on its calendar. */
+    calendarZone: string
     message?: string | null
     resend?: boolean
   },
@@ -123,7 +126,9 @@ export async function sendLinkMail(
       input.name && input.name.toLowerCase() !== input.to
         ? `${input.name} (${input.to})`
         : input.to,
-    until: input.expiresAt.toISOString().slice(0, 10),
+    // The last day the link works, on the organisation's calendar (as its page says), never the
+    // UTC date: a link ending at 23:59 in Paris read "until" the day before (B2b-13).
+    until: civilDayIn(input.expiresAt, input.calendarZone),
     message: input.message ?? "",
   }
   const href = await actionLink(input.orgId, input.token)

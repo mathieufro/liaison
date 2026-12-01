@@ -240,9 +240,14 @@ const HomeAttentionSidebar: Component = () => {
     waitingCount() > 0 ||
     sections().agents.notifications.length > 0
 
-  const failedSources = createMemo(() =>
-    attentionStore.errors.filter((e) => e.app !== "_aggregator").map((e) => e.app),
-  )
+  // A list that is only being recomputed (too old to serve) says so calmly while it updates: it
+  // is not a failure. Past the store's grace it is back among the errors, as unavailable.
+  const failedSources = createMemo(() => [
+    ...attentionStore.updating.map((app) => ({ app, refreshing: true })),
+    ...attentionStore.errors
+      .filter((e) => e.app !== "_aggregator")
+      .map((e) => ({ app: e.app, refreshing: false })),
+  ])
 
   return (
     <nav
@@ -556,9 +561,14 @@ const HomeAttentionSidebar: Component = () => {
       <Show when={failedSources().length > 0}>
         <p data-testid="home-side-errors" class="mt-4 px-3 text-[11.5px] text-text-tertiary">
           <For each={failedSources()}>
-            {(app) => (
+            {(source) => (
               <span class="block">
-                {t("kernel.homeSidebar.sourceUnavailable", { source: groupLabelForApp(app) })}
+                {t(
+                  source.refreshing
+                    ? "kernel.homeSidebar.sourceRefreshing"
+                    : "kernel.homeSidebar.sourceUnavailable",
+                  { source: groupLabelForApp(source.app) },
+                )}
               </span>
             )}
           </For>

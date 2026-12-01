@@ -21,7 +21,8 @@ interface UserToolContext {
  * for assignment/@mention without admin rights. Only ACTIVE users are returned — a deactivated or
  * suspended account is not a valid assignee. Returns the same lightweight shape as `contacts_search`.
  * Each row says `away: { until }` for someone away today, the last day of their current run of
- * away days, read as Home reads it; no source and no reason. Who is returned does not change.
+ * away days, read as Home reads it; no source and no reason, and `availableToday` (false while
+ * away). Who is returned does not change.
  */
 export async function handleUsersSearch(
   params: { query?: string; limit?: number },
@@ -55,7 +56,12 @@ export async function handleUsersSearch(
 
   const away = await readWhoIsAway(ctx.db, ctx.orgId)
   return {
-    items: rows.map(({ _total, ...rest }) => ({ ...rest, away: awayOf(away, rest.id) })),
+    // `availableToday` says it in one word, so a model never compares `away.until` with today
+    // itself to pick a stand-in (B2c-11: it named one away the same days).
+    items: rows.map(({ _total, ...rest }) => {
+      const off = awayOf(away, rest.id)
+      return { ...rest, away: off, availableToday: off === null }
+    }),
     totalCount: rows[0]?._total ?? 0,
   }
 }

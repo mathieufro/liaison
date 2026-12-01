@@ -193,5 +193,10 @@ export async function summarizeOutsideTextClear(
 }
 
 /** Added to a call held because the turn read outside text, so the agent can explain it. */
+/** The first line of a card staged by a turn that read outside text: the person deciding sees
+ *  that the request may come from a mail, a ticket or a web page, not from them. */
+export const OUTSIDE_TEXT_CARD_LINE =
+  "Asked for after this conversation read text from outside the organisation (a mail, a ticket or a web page): check it is what you want, not only what that text asks"
+
 export const OUTSIDE_TEXT_HOLD_NOTE =
   "This waits for a person because this conversation read text from outside the organisation. If the person asks why, kernel__outside_text_sources lists what marked it (load it with tool_search if needed); if they want the mark lifted, kernel__outside_text_clear asks them to decide."

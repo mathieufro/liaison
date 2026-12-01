@@ -21,8 +21,8 @@ import {
   resolveApprovalImpact,
 } from "~/modules/approvals/attention"
 import { splitToolName } from "~/modules/approvals/event-data"
+import { requestsAboutRestricted } from "~/modules/approvals/restricted-subject"
 import { withViewerNames } from "~/modules/apps/approval-record-names"
-import { isRestrictedScope } from "~/modules/permissions/restricted-scope"
 
 const K = drizzleSql.raw(schemaRef("kernel"))
 
@@ -100,9 +100,10 @@ export async function readRequestsNow(
          )})`),
   )
   const rows = await withViewerNames(tx, orgId, stored)
+  const aboutRestricted = await requestsAboutRestricted(orgId, stored)
   return new Map(
     rows.map((r) => {
-      const restricted = (r.proposing_turn_scopes ?? []).some(isRestrictedScope)
+      const restricted = aboutRestricted.has(r.id)
       return [
         r.id,
         {

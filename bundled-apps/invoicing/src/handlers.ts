@@ -112,6 +112,7 @@ import {
   exportDocuments,
   hsCodesLookup,
   pendingApprovalsList,
+  recurringScheduleDocuments,
   settingsHsCodeList,
   settingsIssuerProfileList,
   settingsShopMappingList,
@@ -266,6 +267,7 @@ export {
 } from "./handlers/shopify-draft-order"
 export { onShopifyOrderCancelled } from "./handlers/shopify-order-cancelled"
 export { retainerTimeboxRollJobHandler } from "./retainer-timebox-roll"
+export { unbilledDraftsSweepJobHandler } from "./unbilled-drafts-sweep"
 
 import { backfillOrderNumbers } from "./handlers/backfill-order-numbers"
 import { deferredTaxOverride, deferredTaxOverridePreflight } from "./handlers/tax-override"
@@ -889,6 +891,10 @@ export const recurringListHandler = (
   params: Parameters<typeof recurringList>[1],
   ctx: Parameters<typeof recurringList>[0],
 ) => recurringList(ctx, params)
+export const recurringScheduleDocumentsHandler = (
+  params: Parameters<typeof recurringScheduleDocuments>[1],
+  ctx: Parameters<typeof recurringScheduleDocuments>[0],
+) => recurringScheduleDocuments(ctx, params)
 
 // --- The month-end run (draft, card, approve, issue, legal date; see recurring/*-job.ts) ---
 export const recurringDraftJobHandler = (_payload: unknown, ctx: RunCtx) => recurringDraftJob(ctx)

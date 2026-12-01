@@ -13,6 +13,7 @@ import {
   parkForPerson,
   type RunDraft,
   refuse,
+  refuseOnceIssuing,
   stageRunCardAfterRemoval,
 } from "./restage"
 import type { Row } from "./run-card"
@@ -133,6 +134,7 @@ export async function discardRunDraft(
   landed: (ref: Record<string, unknown>) => Promise<void> = async () => {},
 ): Promise<DiscardResult | DiscardParked> {
   if (rd.item.state === "issued" || rd.draft.status !== "draft") issuedRefusal(rd)
+  await refuseOnceIssuing(ctx, rd)
   const itemId = String(rd.item.id)
   const draftId = String(rd.draft.id)
   if (rd.item.source === "added") {

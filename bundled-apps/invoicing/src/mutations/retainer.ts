@@ -811,7 +811,7 @@ export async function retainerDraftFromReconcile(
   })
   const recipient = await recipientOf(ctx, billTo)
   // A customer missing what its invoice needs is named now, before any draft or claim.
-  const issuer = await resolveIssuerProfileOrError(ctx.db, null)
+  const issuer = await resolveIssuerProfileOrError(ctx.db, null, ctx)
   if (issuer.ok) {
     const gap = (await recipientGaps(ctx, issuer.issuer, billTo.contactId, recipient))[0]
     if (gap) {

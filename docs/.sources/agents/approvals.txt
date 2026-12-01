@@ -256,3 +256,4 @@ A custom app's write that stays in the app: card line only when an app scope hol
 approvals_list names requests others decide that the reader could have made -> apps/api/src/modules/approvals/waiting-on-others.ts (listWaitingOnOthers, mayKnowOf) ; apps/api/src/modules/agent/tools/admin-tools.ts (handleApprovalsList)
 reference, title, age, deadline, deciders, never content; owner-routed stays private -> apps/api/src/modules/approvals/waiting-on-others.ts (WaitingOnOthers, isOwnerRouted)
 An agent's edit re-adds the 'approving shares' line once a calendar-only request's taint holds other data -> apps/api/src/modules/approvals/edit.ts (taintReturnsToOwnApp) ; apps/api/src/modules/apps/execute-tool.ts (taintDisclosedToReaders)
+A refused decision names the deciding scope and the taint, or says it is one person's -> apps/api/src/modules/approvals/decide.ts (notYoursToDecide)

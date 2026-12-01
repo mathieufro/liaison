@@ -32,6 +32,7 @@ const EXPECTED_METHODS: ReadonlyArray<readonly [string, "sync" | "async"]> = [
   ["approval_recordFailedNoEffect", "async"],
   ["approval_recordStarted", "async"],
   ["approval_recordSucceeded", "async"],
+  ["approvals_latestFor", "async"],
   ["approvals_pendingFor", "async"],
   ["approvals_restagePayload", "async"],
   ["approvals_statusOf", "async"],

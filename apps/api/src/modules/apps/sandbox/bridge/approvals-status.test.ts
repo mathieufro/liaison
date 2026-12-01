@@ -81,4 +81,51 @@ describe("approvals.statusOf", () => {
     expect(await statusOf("invoicing", theirs)).toEqual({ status: null })
     expect(await statusOf("invoicing", "not-a-uuid")).toEqual({ status: null })
   })
+
+  it("latestFor answers the newest request per record, whatever its status, lapsed ones as expired", async () => {
+    const draftA = randomUUID()
+    const draftB = randomUUID()
+    const insert = async (
+      tool: string,
+      draft: string,
+      status: string,
+      expiresIn: string,
+      age: string,
+    ) => {
+      const [row] = await sql<Array<{ id: string }>>`
+        INSERT INTO kernel.approval_requests
+          (org_id, handle, thread_id, originating_thread_id, tool_name, tool_params, current_payload, expires_at, requested_by, status, created_at)
+        VALUES (${ORG}, ${`lf-${randomUUID().slice(0, 8)}`}, ${THREAD}, ${THREAD}, ${tool}, '{}'::jsonb,
+          ${JSON.stringify({ draft_id: draft })}::jsonb, now() + ${expiresIn}::interval, ${USER}, ${status}, now() - ${age}::interval)
+        RETURNING id`
+      return row!.id
+    }
+    await insert("invoicing:invoice_issue", draftA, "expired", "-40 days", "60 days")
+    const aLapsed = await insert("invoicing:invoice_issue", draftA, "pending", "-1 hour", "31 days")
+    const bDenied = await insert("invoicing:invoice_issue", draftB, "denied", "1 day", "2 days")
+    await insert("mail:send", draftB, "pending", "1 day", "1 hour")
+    const rows = await withRlsContext(
+      { actorType: "system", orgId: ORG, purpose: "job", scopes: ["invoicing:*"] },
+      async (tx) =>
+        JSON.parse(
+          await createRpcBridge(
+            "invoicing",
+            "system",
+            ORG,
+            tx as never,
+            { name: "invoicing" } as never,
+            ["invoicing:*"],
+            "system",
+          ).approvals_latestFor("draft_id", JSON.stringify(["invoicing:invoice_issue"])),
+        ),
+    )
+    const byDraft = new Map(
+      (rows as Array<{ target_id: string; id: string; status: string }>).map((r) => [
+        r.target_id,
+        r,
+      ]),
+    )
+    expect(byDraft.get(draftA)).toMatchObject({ id: aLapsed, status: "expired" })
+    expect(byDraft.get(draftB)).toMatchObject({ id: bDenied, status: "denied" })
+  })
 })

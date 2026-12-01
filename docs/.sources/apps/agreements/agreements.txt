@@ -10,3 +10,4 @@ The approve scope decides an agent's parked change -> bundled-apps/agreements/ap
 Prepare's refusal counts the agent's clauses and names their places as ranges -> bundled-apps/agreements/src/checks.ts (agentDraftSentence, positionRanges)
 An agent's prepare is refused before anything waits for approval -> bundled-apps/agreements/src/agreements.ts (agreementPreparePreflight) ; bundled-apps/agreements/app.manifest.json (agreement_prepare preflight) ; apps/api/src/modules/apps/execute-tool.ts (a declared preflight runs on every call)
 A list of written items is accepted, any other list shape refused naming the field -> bundled-apps/agreements/src/checks.ts (LIST_FIELDS, listShapeProblem)
+An interrupted send's note names at most three signers -> bundled-apps/agreements/src/send.ts (unfinishedWords)

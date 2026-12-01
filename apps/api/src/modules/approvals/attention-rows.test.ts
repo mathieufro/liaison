@@ -30,6 +30,7 @@ interface Spec {
   metadata?: Record<string, unknown>
   requestedBy?: string
   proposingTurnScopes?: string[]
+  payload?: Record<string, unknown>
   title?: string | number | null
   summary?: Record<string, unknown>
 }
@@ -46,7 +47,7 @@ async function request(spec: Spec = {}): Promise<{ id: string; handle: string }>
       originating_thread_id: THREAD,
       tool_name: "projects:createTask",
       tool_params: "{}",
-      current_payload: "{}",
+      current_payload: JSON.stringify(spec.payload ?? {}),
       expires_at: { raw: "now() + INTERVAL '3 days'" },
       created_at: { raw: "now() - INTERVAL '25 hours'" },
       notify_user_ids: `{${(spec.notify ?? [people.ines, people.tom]).join(",")}}`,
@@ -469,17 +470,72 @@ describe("the line that says a request was decided", () => {
     expect(approved.rows[0]?.metadata?.leftUndone).toBeUndefined()
   })
 
-  it("names nothing of a restricted record", async () => {
+  it("names nothing of a restricted record, and hides the title when the lookup cannot tell", async () => {
+    // A taint whose record kind is unknown cannot be looked up: the title stays hidden.
+    const id = randomUUID()
     const { rows } = await decisionRow(
       {
         status: "expired",
         requestedBy: people.sara,
         summary: { title: "Email the board minutes", lines: ["To: the board minutes list"] },
-        proposingTurnScopes: [`restricted:${randomUUID()}`],
+        proposingTurnScopes: [`restricted:${id}`],
+        payload: { documentId: id },
       },
       people.sara as string,
     )
     expect(rows).toHaveLength(1)
+    expect(JSON.stringify(rows[0])).not.toContain("board minutes")
+  })
+
+  async function knowledgeDoc(orgAccess: "none" | "editor"): Promise<string> {
+    const id = randomUUID()
+    await sql.unsafe(
+      insertSql("app_knowledge.documents", {
+        id,
+        org_id: ORG,
+        title: "Board minutes",
+        body: "body",
+        document_scope: "organization",
+        owner_user_id: people.sara as string,
+        sensitivity: "internal",
+        created_by: people.sara as string,
+        org_access: orgAccess,
+        revision: 0,
+        required_scopes: "{}",
+      }),
+    )
+    return id
+  }
+
+  // B2b-12: the taint is the turn's; the title hides only when the request's OWN record is closed.
+  it("names a request about an open record though its turn read a restricted one", async () => {
+    const closed = await knowledgeDoc("none")
+    const open = await knowledgeDoc("editor")
+    const { rows } = await decisionRow(
+      {
+        status: "expired",
+        requestedBy: people.sara,
+        summary: { title: "Email the board minutes", lines: ["To: the board"] },
+        proposingTurnScopes: [`restricted:knowledge.document:${closed}`],
+        payload: { documentId: open },
+      },
+      people.sara as string,
+    )
+    expect(JSON.stringify(rows[0])).toContain("Email the board minutes")
+  })
+
+  it("hides the title of a request whose own record is restricted", async () => {
+    const closed = await knowledgeDoc("none")
+    const { rows } = await decisionRow(
+      {
+        status: "expired",
+        requestedBy: people.sara,
+        summary: { title: "Email the board minutes", lines: ["To: the board"] },
+        proposingTurnScopes: [`restricted:knowledge.document:${closed}`],
+        payload: { documentId: closed },
+      },
+      people.sara as string,
+    )
     expect(JSON.stringify(rows[0])).not.toContain("board minutes")
   })
 })

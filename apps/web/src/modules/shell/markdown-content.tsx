@@ -139,7 +139,7 @@ const mentionExtension: TokenizerExtension & RendererExtension = {
     const t = token as MentionToken
     // A ref that names no entity (an id copied from an upstream system into
     // mention syntax) opens nothing: its label reads as plain text.
-    if (!isEntityRefHref(t.ref)) return escapeHtml(t.label)
+    if (!isEntityRefHref(t.ref) || isPlaceholderRef(t.ref)) return escapeHtml(t.label)
     const prefix = getMentionPrefix(t.ref)
     const actionable = isActionableMention(t.ref)
     const cls = actionable ? "mention-pill mention-actionable" : "mention-pill"
@@ -177,6 +177,18 @@ export function isMentionRef(ref: string): boolean {
   return MENTION_REF_RE.test(ref)
 }
 
+/**
+ * A reference whose id is a placeholder (`user:none`, `thread:null`, `agent:undefined`): a model
+ * that had no id wrote one anyway. It names nothing, so its label reads as plain text, never as a
+ * chip that opens nothing (B2c-11).
+ */
+const PLACEHOLDER_ID = /^(?:none|null|undefined|nil|unknown|uuid|id|n\/a|-|<[^>]*>)$/i
+
+export function isPlaceholderRef(href: string): boolean {
+  const last = href.split(":").pop() ?? ""
+  return last === "" || PLACEHOLDER_ID.test(last)
+}
+
 export function isEntityRefHref(href: string): boolean {
   return ENTITY_REF_HREF.test(href) || KERNEL_REF_HREF.test(href)
 }
@@ -194,6 +206,7 @@ const entityLinkExtension: RendererExtension = {
     const t = token as Tokens.Link
     if (!isEntityRefHref(t.href)) return false
     const label = t.text ?? t.href
+    if (isPlaceholderRef(t.href)) return escapeHtml(label)
     const cls = isActionableMention(t.href) ? "mention-pill mention-actionable" : "mention-pill"
     return `<span class="${cls}" data-mention-ref="${escapeAttr(t.href)}">${chipText(getMentionPrefix(t.href), label)}</span>`
   },

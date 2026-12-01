@@ -1309,6 +1309,32 @@ function scheduleLines(params: Record<string, unknown>, currency: string | null)
   return out
 }
 
+const SCHEDULE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/**
+ * The customer a schedule bills, as a record of the card: the kernel names it for each reader with
+ * their own access (a company or a contact), and calls it "a company" for one who may not read it.
+ */
+function scheduleCustomer(
+  row: { company_id?: unknown; contact_id?: unknown } | null,
+): string | null {
+  if (!row) return null
+  if (typeof row.company_id === "string" && SCHEDULE_UUID.test(row.company_id))
+    return `\uE000kernel:company:${row.company_id}\uE001`
+  if (typeof row.contact_id === "string" && SCHEDULE_UUID.test(row.contact_id))
+    return `\uE000kernel:contact:${row.contact_id}\uE001`
+  return null
+}
+
+/** The schedule a change card is about, from its `recurring_list` context read by id. */
+function scheduleOf(
+  params: { id?: unknown },
+  meta?: SummarizerMeta,
+): { company_id?: unknown; contact_id?: unknown } | null {
+  const rows = (meta?.context as { rows?: Array<Record<string, unknown>> } | null)?.rows ?? []
+  return rows.find((r) => String(r.id) === String(params.id)) ?? null
+}
+
 export function summarizeRecurringScheduleCreate(
   params: Record<string, unknown>,
   _ctx?: unknown,
@@ -1316,9 +1342,12 @@ export function summarizeRecurringScheduleCreate(
 ): Promise<ApprovalSummaryShape> {
   const issuer = issuerOf(params as { issuer_profile_id?: string }, meta)
   const currency = typeof issuer?.default_currency === "string" ? issuer.default_currency : null
+  const customer = scheduleCustomer(params as { company_id?: unknown; contact_id?: unknown })
   return done({
     kind: "recurring_schedule_create",
-    title: "Start a recurring invoice schedule",
+    title: customer
+      ? `Start a recurring invoice schedule for ${customer}`
+      : "Start a recurring invoice schedule",
     subtitle: "A draft is made each period and a person approves it before it is issued",
     lines: scheduleLines(params, currency),
   })
@@ -1326,7 +1355,11 @@ export function summarizeRecurringScheduleCreate(
 
 export function summarizeRecurringScheduleUpdate(
   params: Record<string, unknown>,
+  _ctx?: unknown,
+  meta?: SummarizerMeta,
 ): Promise<ApprovalSummaryShape> {
+  const customer = scheduleCustomer(scheduleOf(params, meta))
+  const forWhom = customer ? ` for ${customer}` : ""
   const auto = params.issue_mode === "auto"
   const ended = params.status === "ended"
   const lines = scheduleLines(params, null)
@@ -1340,10 +1373,10 @@ export function summarizeRecurringScheduleUpdate(
   return done({
     kind: "recurring_schedule_update",
     title: auto
-      ? "Let a recurring schedule issue its invoices by itself"
+      ? `Let a recurring schedule${forWhom} issue its invoices by itself`
       : ended
-        ? "End a recurring invoice schedule"
-        : "Change a recurring invoice schedule",
+        ? `End a recurring invoice schedule${forWhom}`
+        : `Change a recurring invoice schedule${forWhom}`,
     subtitle: auto
       ? "Invoices under the approval threshold go out with no card to approve; a person must turn this on"
       : "Drafts already made keep their amounts; the change applies from the next period",
@@ -1353,11 +1386,16 @@ export function summarizeRecurringScheduleUpdate(
 
 export function summarizeRecurringSchedulePause(
   params: Record<string, unknown>,
+  _ctx?: unknown,
+  meta?: SummarizerMeta,
 ): Promise<ApprovalSummaryShape> {
+  const customer = scheduleCustomer(scheduleOf(params, meta))
   const until = day(params.until)
   return done({
     kind: "recurring_schedule_pause",
-    title: "Pause a recurring invoice schedule",
+    title: customer
+      ? `Pause a recurring invoice schedule for ${customer}`
+      : "Pause a recurring invoice schedule",
     subtitle: "Nothing is drafted while it is paused",
     lines: [
       until

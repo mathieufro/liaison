@@ -43,6 +43,12 @@ export function handlerCause(err: ApiError): string | null {
  * periods and whitespace go; other end punctuation (`?`, `!`, an ellipsis
  * character) is part of the message and stays.
  */
+/** The server closed the request: its refusal can never pass, so the row leaves the feed. */
+export function decideFailedFinal(err: ApiError): boolean {
+  const d = err.details as Record<string, unknown> | undefined
+  return d?.final === true
+}
+
 export function causeForSentence(cause: string): string {
   const trimmed = cause.replace(/[\s.]+$/u, "")
   return trimmed.length > 0 ? trimmed : cause.trim()
@@ -224,7 +230,8 @@ export function decideErrorToast(err: ApiError, t: Translate = tNow): DecideErro
       inline: true,
       keepExecuting: false,
       keepReasonOpen: false,
-      refreshFeed: false,
+      // A final refusal closed the request: the feed drops it instead of offering Approve again.
+      refreshFeed: decideFailedFinal(err),
     }
   }
   if (status === 422 && code === "handler_ambiguous") {

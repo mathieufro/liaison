@@ -45,6 +45,7 @@ import {
 import { notePayloadSeen, reviewedPayloadHash } from "~/modules/approvals/approvals-store"
 import {
   decideErrorToast,
+  decideFailedFinal,
   handlerCause,
   localizedApprovalSubtitle,
 } from "~/modules/approvals/decide-error"
@@ -593,6 +594,8 @@ const AttentionRowBody: Component<AttentionRowProps> = (props) => {
       // `metadata.lastFailure` (see lastFailureMessage).
       if (err instanceof ApiError && err.status === 422 && err.code === "handler_failed") {
         setLocalFailure(handlerCause(err) ?? err.message)
+        // A final refusal closed the request: the row leaves rather than keep Approve.
+        if (decideFailedFinal(err)) attentionStore.markStaleAndReload(api)
       }
       setSubmitting(false)
     }

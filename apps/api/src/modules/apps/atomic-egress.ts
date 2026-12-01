@@ -55,6 +55,7 @@ export const ATOMIC_LOCAL_METHODS: ReadonlySet<string> = new Set([
   "approval_recordFailedNoEffect",
   "approval_recordStarted",
   "approval_recordSucceeded",
+  "approvals_latestFor",
   "approvals_pendingFor",
   "approvals_statusOf",
   "callerHasScope",

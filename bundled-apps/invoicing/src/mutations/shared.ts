@@ -113,6 +113,8 @@ export interface DocumentRowSummary {
   type: DocumentType | string
   status?: string
   counterparty_contact_id: string | null
+  /** The client company the document is made out to (stamped at issue). */
+  company_id?: string | null
   counterparty_name: string | null
   counterparty_address: string | null
   counterparty_shipping_address: string | null

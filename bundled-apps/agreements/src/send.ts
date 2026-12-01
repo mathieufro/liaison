@@ -859,7 +859,10 @@ export async function interruptedSend(
 
 /** Why a draft with links that stand is not taken for sent, for the person who decides. */
 export function unfinishedWords(cut: InterruptedSend): string {
-  const names = cut.links.map((l) => l.invited_name).join(", ")
+  // At most three names: a long signer list never fills the card.
+  const all = cut.links.map((l) => l.invited_name)
+  const names =
+    all.length > 3 ? `${all.slice(0, 2).join(", ")} and ${all.length - 2} others` : all.join(", ")
   return cut.edited
     ? `The draft changed after version ${cut.version.number} went out, so it is not taken for sent.`
     : `The send of version ${cut.version.number} may have stopped before every signer had a link (${names} ${cut.links.length === 1 ? "has" : "have"} one), so it is not taken for sent.`

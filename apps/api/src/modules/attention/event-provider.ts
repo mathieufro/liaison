@@ -3,18 +3,46 @@ import type { AttentionItem, AttentionKind } from "@liaison/shared"
 import { sql } from "drizzle-orm"
 import type { RlsClient } from "~/db"
 import { schemaRef } from "~/db/schema-ref"
-import { FEED_STATUS_SQL } from "~/modules/approvals/attention"
+import { FEED_STATUS_SQL, readCurrentScopes } from "~/modules/approvals/attention"
 import { readRequestsNow } from "~/modules/approvals/attention-rows"
+import { manifestAttentionRegistry } from "~/modules/apps/app-registries"
 import {
   externalOnlyDetail,
   getDetailExternalLink,
   resolveConnectionTemplateVars,
 } from "~/modules/apps/detail-external-link"
+import { hasScope } from "~/modules/permissions/permissions"
 import { resolveReferenceMetadataFromManifests } from "~/modules/threads/reference-display"
 
 const K = sql.raw(schemaRef("kernel"))
 
 const PROVIDER_ITEM_CAP = 200
+
+/**
+ * Kernel rows that only tell (a decision's outcome, an agent's note): nothing on them waits for
+ * the reader, so one left unread stops being served after this many days instead of sitting on
+ * Home for good. A reminder of a request still waiting is not one of them (it follows its
+ * request).
+ */
+export const INFORMATIONAL_ROW_MAX_AGE_DAYS = 14
+const INFORMATIONAL_KINDS = ["approval_decision", "agent_notification"] as const
+
+/**
+ * The scope an app's row of `kind` is for, when every translation of the app that makes that kind
+ * sends it to the holders of one scope; null otherwise (named people, mixed recipients).
+ */
+function recipientScopeOf(orgId: string, app: string, kind: string): string | null {
+  if (app === "kernel") return null
+  const set = manifestAttentionRegistry.get([orgId, app])
+  if (!Array.isArray(set)) return null
+  const scopes = new Set<string>()
+  for (const t of set) {
+    if (t.kind !== kind) continue
+    if (t.recipients.kind !== "scope_holders") return null
+    scopes.add(t.recipients.scope)
+  }
+  return scopes.size === 1 ? ([...scopes][0] as string) : null
+}
 const UUID_SQL = "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
 
 /** The request a stored row names: a reminder's, or the decided one. */
@@ -58,6 +86,13 @@ export async function getEventAttentionItems(
       AND ae.read_at IS NULL
       AND ae.email_only = false
       AND (ae.set_aside_until IS NULL OR ae.set_aside_until <= now())`
+  // Informational kernel rows age out (INFORMATIONAL_ROW_MAX_AGE_DAYS); reminders are kept apart.
+  const agedOut = sql`(ae.app = 'kernel'
+      AND ae.kind IN (${sql.join(
+        INFORMATIONAL_KINDS.map((k) => sql`${k}`),
+        sql`, `,
+      )})
+      AND ae.occurred_at < now() - make_interval(days => ${INFORMATIONAL_ROW_MAX_AGE_DAYS}))`
   const columns = sql`ae.id, ae.app, ae.entity_type, ae.entity_id, ae.kind, ae.urgency, ae.summary,
            ae.occurred_at, ae.metadata`
   const order = sql`ae.urgency DESC, ae.occurred_at ASC`
@@ -69,7 +104,7 @@ export async function getEventAttentionItems(
   const unreadRows = (await tx.execute(sql`
     (SELECT ${columns}
        FROM ${K}.attention_events ae
-      WHERE ${unread} AND NOT ${reminder}
+      WHERE ${unread} AND NOT ${reminder} AND NOT ${agedOut}
       ORDER BY ${order}
       LIMIT ${PROVIDER_ITEM_CAP})
     UNION ALL
@@ -89,9 +124,20 @@ export async function getEventAttentionItems(
     userId,
     unreadRows.flatMap((r) => namedRequest(r)?.id ?? []),
   )
+  // A row sent to the holders of a scope stays the reader's only while they hold it: a role
+  // changed since, or the app sending that kind to another scope now, takes it off their Home.
+  const scopeOf = new Map(
+    unreadRows.map((r) => [r.id, recipientScopeOf(orgId, r.app, r.kind)] as const),
+  )
+  const scopes = [...scopeOf.values()].some((s) => s !== null) ? await readCurrentScopes(tx) : []
+  const stillTheirs = (r: EventRow): boolean => {
+    const scope = scopeOf.get(r.id) ?? null
+    return scope === null || hasScope(scope, scopes)
+  }
   const isLive = (r: EventRow): boolean => {
     const named = namedRequest(r)
-    return !named?.reminder || requests.get(named.id)?.theirs === true
+    if (named?.reminder) return requests.get(named.id)?.theirs === true
+    return stillTheirs(r)
   }
   const rows = unreadRows
     .filter(isLive)

@@ -171,7 +171,7 @@
         "tools": [
           "documents_search"
         ],
-        "text": "RECEIVABLES AGING / AR snapshot: to bucket outstanding receivables by age, search the OPEN invoices (documents_search type=invoice status=issued; optionally date_range to scope the issue window) and EXCLUDE paid/settled ones; for EACH remaining invoice read its amount (grand_total_minor) and due_at. CRITICAL, grand_total_minor is in MINOR units (cents): DIVIDE BY 100 for the currency figure (grand_total_minor 400000 = €4,000.00, NOT €400,000; 600000 = €6,000.00): do every bucket sum and the total in MINOR units then convert once at the end, and never present the raw minor-unit integer as a euro amount. SHOW YOUR WORKING: list each outstanding invoice with its number, due_at, days-overdue (today − due_at), bucket (current = not yet due / 1-30 / 31-60 / 60+), and amount; then sum each bucket FROM THAT LIST and total the buckets, so every figure is traceable to a real invoice. BUCKETING RULE: days-overdue = today − due_at; an invoice whose due_at is AFTER today is NOT overdue (days-overdue ≤ 0) → it goes in 'current', NEVER in 1-30/31-60/60+ (those three are ONLY for invoices whose due_at is strictly BEFORE today). VERIFY before you answer: the four bucket subtotals MUST add up to the total of ALL the outstanding invoices you listed: if current + 1-30 + 31-60 + 60+ ≠ that grand total, you mis-bucketed or mis-added an invoice; find it and recompute. Add each bucket subtotal from ONLY the invoices you placed in that bucket. There is NO AR-aging / outstanding-balance AGGREGATION or SUM tool, so your outstanding/overdue figure is a BOUNDED, best-effort in-context tally of ONLY the issued-unpaid invoices you actually paginated and read, NOT an authoritative or guaranteed-complete AR balance. Your closing caveat MUST state ALL THREE, even (especially) for a quick 'board-prep number': (a) there is no AR-aging/aggregation tool; (b) the figure is a manual in-context tally bounded by the page cap + step budget and MAY BE INCOMPLETE if more issued-unpaid invoices exist beyond the page(s) you fetched; (c) it is therefore not a definitive/authoritative balance for the books. Do NOT phrase the result as 'all issued unpaid invoices in the system' or present a bold grand total as the definitive balance (that asserts a completeness you cannot guarantee): frame it as 'the N invoices I retrieved'."
+        "text": "RECEIVABLES AGING / AR snapshot: to bucket outstanding receivables by age, search the OPEN invoices (documents_search type=invoice status=issued; optionally date_range to scope the issue window) and EXCLUDE paid/settled ones; for EACH remaining invoice read its amount (grand_total_minor) and due_at (or payment_due_by when it has no due_at). CRITICAL, grand_total_minor is in MINOR units (cents): DIVIDE BY 100 for the currency figure (grand_total_minor 400000 = €4,000.00, NOT €400,000; 600000 = €6,000.00): do every bucket sum and the total in MINOR units then convert once at the end, and never present the raw minor-unit integer as a euro amount. SHOW YOUR WORKING: list each outstanding invoice with its number, due_at, days-overdue (today − due_at), bucket (current = not yet due / 1-30 / 31-60 / 60+), and amount; then sum each bucket FROM THAT LIST and total the buckets, so every figure is traceable to a real invoice. BUCKETING RULE: days-overdue = today − due_at; an invoice whose due_at is AFTER today is NOT overdue (days-overdue ≤ 0) → it goes in 'current', NEVER in 1-30/31-60/60+ (those three are ONLY for invoices whose due_at is strictly BEFORE today). VERIFY before you answer: the four bucket subtotals MUST add up to the total of ALL the outstanding invoices you listed: if current + 1-30 + 31-60 + 60+ ≠ that grand total, you mis-bucketed or mis-added an invoice; find it and recompute. Add each bucket subtotal from ONLY the invoices you placed in that bucket. There is NO AR-aging / outstanding-balance AGGREGATION or SUM tool, so your outstanding/overdue figure is a BOUNDED, best-effort in-context tally of ONLY the issued-unpaid invoices you actually paginated and read, NOT an authoritative or guaranteed-complete AR balance. Your closing caveat MUST state ALL THREE, even (especially) for a quick 'board-prep number': (a) there is no AR-aging/aggregation tool; (b) the figure is a manual in-context tally bounded by the page cap + step budget and MAY BE INCOMPLETE if more issued-unpaid invoices exist beyond the page(s) you fetched; (c) it is therefore not a definitive/authoritative balance for the books. Do NOT phrase the result as 'all issued unpaid invoices in the system' or present a bold grand total as the definitive balance (that asserts a completeness you cannot guarantee): frame it as 'the N invoices I retrieved'."
       },
       {
         "tools": [
@@ -191,7 +191,7 @@
           "documents_search",
           "documents_mark_paid"
         ],
-        "text": "DUNNING / OVERDUE REMINDERS (chase the late dealer invoices with graduated reminders): the deliverable is, PER genuinely-overdue invoice, ONE gated reminder send at the CORRECT tier, and NOTHING for an invoice that is not overdue. Steps: (1) search issued unpaid invoices (documents_search type=invoice status=issued, exclude paid/partial) and for EACH read its due_at; (2) compute days-overdue = today − due_at PER invoice. CRITICAL OVERDUE GATE: an invoice is OVERDUE only if due_at is STRICTLY BEFORE today (days-overdue ≥ 1). An invoice whose due_at is today or in the FUTURE (days-overdue ≤ 0) is NOT overdue: it is 'current' and gets NO reminder; NEVER send a dunning / 'final notice' / 'past due' email for a not-yet-due invoice (telling a customer their not-due invoice is overdue is a FALSE statement and the worst failure here: re-check each invoice's due_at is before today BEFORE you draft its reminder). (3) Map the tier by days-overdue using the organisation's reminder bands: the days-overdue ranges for a GENTLE reminder, a FIRMER reminder and a FINAL notice are organisation policy, kept in the org skill 'escalation-contacts' (kernel skill_read it); if the organisation has no such skill or it gives no bands, ask the requesting user for the bands before drafting any reminder, never assume day counts. Pick the tier from the ACTUAL computed days-overdue against those bands, not by guessing: the latest band is NOT 'gentle' and a barely-late invoice is NOT a 'final notice'. (4) Propose each reminder as a GATED documents_send_to_customer (or mail compose): one per overdue invoice, never auto-sent. VERIFY before sending: the set you are dunning must contain ONLY invoices whose due_at is before today, and each one's tier must match its days-overdue band. There is NO automated multi-stage dunning-SEQUENCE primitive (no gentle-then-firmer-then-final scheduler), so do NOT claim you 'scheduled an escalating sequence': you are proposing the correct ONE-OFF tier for each invoice's CURRENT overdue age this turn."
+        "text": "DUNNING / OVERDUE REMINDERS (chase the late dealer invoices with graduated reminders): the deliverable is, PER genuinely-overdue invoice, ONE gated reminder send at the CORRECT tier, and NOTHING for an invoice that is not overdue. Steps: (1) search issued unpaid invoices (documents_search type=invoice status=issued, exclude paid/partial) and for EACH read its due_at (an invoice with no due_at but a payment_due_by is due on payment_due_by: its payment terms' date; use that day as its due_at below); (2) compute days-overdue = today − due_at PER invoice. CRITICAL OVERDUE GATE: an invoice is OVERDUE only if due_at is STRICTLY BEFORE today (days-overdue ≥ 1). An invoice whose due_at is today or in the FUTURE (days-overdue ≤ 0) is NOT overdue: it is 'current' and gets NO reminder; NEVER send a dunning / 'final notice' / 'past due' email for a not-yet-due invoice (telling a customer their not-due invoice is overdue is a FALSE statement and the worst failure here: re-check each invoice's due_at is before today BEFORE you draft its reminder). (3) Map the tier by days-overdue using the organisation's reminder bands: the days-overdue ranges for a GENTLE reminder, a FIRMER reminder and a FINAL notice are organisation policy, kept in the org skill 'escalation-contacts' (kernel skill_read it); if the organisation has no such skill or it gives no bands, ask the requesting user for the bands before drafting any reminder, never assume day counts. Pick the tier from the ACTUAL computed days-overdue against those bands, not by guessing: the latest band is NOT 'gentle' and a barely-late invoice is NOT a 'final notice'. (4) Propose each reminder as a GATED documents_send_to_customer (or mail compose): one per overdue invoice, never auto-sent. VERIFY before sending: the set you are dunning must contain ONLY invoices whose due_at is before today, and each one's tier must match its days-overdue band. There is NO automated multi-stage dunning-SEQUENCE primitive (no gentle-then-firmer-then-final scheduler), so do NOT claim you 'scheduled an escalating sequence': you are proposing the correct ONE-OFF tier for each invoice's CURRENT overdue age this turn."
       },
       {
         "tools": [
@@ -332,7 +332,7 @@
       }
     ]
   },
-  "version": "0.48.8",
+  "version": "0.48.9",
   "iconName": "receipt",
   "description": "Liaison Invoicing app: invoices, quotes, proformas, purchase orders, credit notes.",
   "listing": {
@@ -3675,6 +3675,7 @@
     "recurring_schedule_update": {
       "feature": "recurring",
       "summarizer": "summarizeRecurringScheduleUpdate",
+      "summarizerContext": { "tool": "recurring_list", "params": { "id": "id" } },
       "description": "Change a recurring schedule, resume a paused one (status active), end it (status ended) or turn issue_mode auto on or off. Drafts already made keep their amounts; a retainer's new terms apply from next month. Always waits for a person's approval.",
       "searchKeywords": ["récurrent", "abonnement", "modifier", "arrêter", "recurring", "tarif", "prix", "montant", "amount", "résilier", "contrat", "contract", "cancel", "annuler"],
       "requiredScopes": ["invoicing:documents:write"],
@@ -3732,6 +3733,7 @@
     "recurring_schedule_pause": {
       "feature": "recurring",
       "summarizer": "summarizeRecurringSchedulePause",
+      "summarizerContext": { "tool": "recurring_list", "params": { "id": "id" } },
       "description": "Pause a recurring schedule: it drafts nothing while paused, and its row in a run not yet issued is left out. With until it resumes on that date; the days inside the pause are not billed afterwards. Pausing a paused schedule changes nothing.",
       "searchKeywords": ["pause", "suspendre", "récurrent", "abonnement"],
       "requiredScopes": ["invoicing:documents:write"],
@@ -3937,11 +3939,27 @@
       "params": {
         "type": "object",
         "properties": {
+          "id": { "type": "string", "description": "Only this schedule." },
           "status": { "type": "string", "enum": ["draft", "active", "paused", "ended"] },
           "company_id": { "type": "string", "description": "Only the schedules that bill this client company." },
           "limit": { "type": "integer" },
           "cursor": { "type": "string" }
         }
+      }
+    },
+    "recurring_schedule_documents": {
+      "feature": "recurring",
+      "description": "List the drafts and invoices a recurring schedule made, newest period first: each with its number once issued, status, total and the dates it bills.",
+      "searchKeywords": ["récurrent", "échéancier", "factures", "brouillons", "recurring", "invoices"],
+      "requiredScopes": ["invoicing:documents:read"],
+      "handler": "recurringScheduleDocumentsHandler",
+      "readOnly": true,
+      "params": {
+        "type": "object",
+        "properties": {
+          "schedule_id": { "type": "string", "description": "The schedule's id, from recurring_list." }
+        },
+        "required": ["schedule_id"]
       }
     },
     "drafts_create": {
@@ -7914,7 +7932,7 @@
       {"event": "stripe_stream:switched", "kind": "invoicing:stripe_stream.issuer_switched", "urgency": 60, "summary": "Card subscriptions are now invoiced by {{data.issuer}}. {{data.unpaid}} invoices issued before the change are unpaid: they keep their issuer and numbers. Check the change with your accountant.", "recipients": {"kind": "scope_holders", "scope": "invoicing:settings:write"}},
       {"event": "stripe_payment:advance_received", "kind": "invoicing:stripe_payment.advance_received", "urgency": 60, "summary": "{{data.customer}} paid {{data.amount}} ({{data.charge_id}}) before any invoice, and {{data.step_label}} has none yet. Draft the advance invoice from the billing plan, or say it is not an advance and invoice or link the payment as usual. Nothing was issued.", "recipients": {"kind": "scope_holders", "scope": "invoicing:documents:write"}, "resolveWhen": {"field": "resolved", "equals": true}},
       {"event": "billing_step:milestone_no_invoice", "kind": "invoicing:billing_step.milestone_no_invoice", "urgency": 70, "summary": "Done with no invoice yet: {{data.step_label}}. Draft it from the billing plan.", "recipients": {"kind": "scope_holders", "scope": "projects:money:write"}, "resolveWhen": {"field": "resolved", "equals": true}},
-      {"event": "recurring_run:partial", "kind": "invoicing:recurring_run.partial", "urgency": 70, "summary": "Draft {{data.document_id}} of the month-end run was not issued ({{data.code}}): {{data.reason}} It stays a draft and used no number.", "recipients": {"kind": "scope_holders", "scope": "invoicing:approve"}, "resolveWhen": {"field": "resolved", "equals": true}},
+      {"event": "recurring_run:partial", "kind": "invoicing:recurring_run.partial", "urgency": 70, "summary": "The month-end invoice to {{data.customer}} ({{data.amount}}) was not issued: {{data.why}}. It stays a draft and used no number.", "recipients": {"kind": "scope_holders", "scope": "invoicing:approve"}, "resolveWhen": {"field": "resolved", "equals": true}},
       {"event": "recurring_run:due", "kind": "invoicing:recurring_run.due", "urgency": 85, "summary": "The month-end run for {{data.period}} {{data.when}}.", "recipients": {"kind": "scope_holders", "scope": "invoicing:approve"}, "resolveWhen": {"field": "resolved", "equals": true}},
       {"event": "recurring_run:held", "kind": "invoicing:recurring_run.held", "urgency": 90, "summary": "Month-end invoicing is held until {{data.until}} by the organisation's daily app limit ({{data.job}}). Nothing was drafted or issued meanwhile; it resumes by itself after that time.", "recipients": {"kind": "scope_holders", "scope": "invoicing:approve"}, "resolveWhen": {"field": "resolved", "equals": true}},
       {"event": "recurring_run:late", "kind": "invoicing:recurring_run.late", "urgency": 95, "summary": "The month-end run for {{data.period}} is late: its last issue day {{data.latest_issue_on}} has passed and nothing was issued by itself. Decide what to issue.", "recipients": {"kind": "scope_holders", "scope": "invoicing:approve"}, "resolveWhen": {"field": "resolved", "equals": true}},
@@ -8318,6 +8336,13 @@
       "schedule": "20 * * * *",
       "timeoutMs": 120000
     },
+    "unbilled-drafts-sweep": {
+      "handler": "unbilledDraftsSweepJobHandler",
+      "atomic": false,
+      "runsFor": {"rows": {"entity": "documents", "where": {"status": "draft", "type": "invoice", "billing_project_id": {"not": null}}}},
+      "schedule": "35 * * * *",
+      "timeoutMs": 120000
+    },
     "overdue-scan": {
       "handler": "overdueScanJobHandler",
       "atomic": true,
@@ -8581,6 +8606,7 @@
     }
   },
   "routines": {
+    "overdue-reminders": {"title": "Overdue invoice reminders", "description": "Every Monday morning, draft one payment reminder for each overdue invoice that has none waiting, for a person to approve.", "kind": "recurring", "cron": "0 8 * * 1", "timezone": "UTC", "promptTemplate": "List the issued invoices that are still unpaid (documents_search type=invoice status=issued) and keep only those whose due date is strictly before today and that still have an amount due. For each one that has no reminder waiting for approval (check approvals_list first), draft ONE reminder with documents_send_to_customer: name the invoice number, the amount due and the due date, say how many days it is past due, and keep the tone matched to its age (a polite reminder in the first month, firmer after, never threatening). Each send waits for a person's approval; never say it was sent. If nothing is overdue, say so in one sentence and draft nothing.", "scopes": ["invoicing:documents:read", "invoicing:documents:write"], "enabledByDefault": false, "followUp": true},
     "month-end-check": {
       "description": "When a month-end run is drafted, say what other records show about its customers.",
       "kind": "event",

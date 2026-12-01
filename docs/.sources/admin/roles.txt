@@ -62,3 +62,4 @@ Who can use an org server is set on the server page -> apps/web/src/modules/mcp-
 An approved change runs with the approver's permissions -> apps/api/src/modules/agent/tools/org-config-tools.ts:50-64
 The approver is recorded as the actor, the requester as requestedBy -> apps/api/src/modules/permissions/roles.ts:169-204
 kernel:org:admin holders are on call by default -> apps/api/src/modules/notifications/on-call.ts:85
+remove_user_from_role says when the member is left with no role; Home line to the member and admins -> apps/api/src/modules/permissions/roles.ts (memberLeftWithNothing, role_assignment:no_role_left) ; apps/api/src/modules/attention/kernel-translations.ts ; apps/api/src/modules/agent/tools/admin-tools.ts (handleRemoveRole)

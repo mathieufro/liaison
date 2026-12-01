@@ -172,6 +172,30 @@ export interface DecideResult {
 
 const REASON_MAX = 1000
 
+/**
+ * Why a person may not decide a request, in words: the scope that decides it (and what a tainted
+ * proposal also demands), or that it is one person's to decide. Never a bare "forbidden".
+ */
+export function notYoursToDecide(row: {
+  tool_name: string
+  approve_scope: string | null
+  resource_owner_id: string | null
+  metadata?: unknown
+}): string {
+  if (row.resource_owner_id)
+    return "This request is routed to one person, who decides it alone; it is not yours to decide."
+  const app = row.tool_name.split(":")[0] ?? row.tool_name
+  const scope = row.approve_scope ?? `${app}:approve`
+  const mustHold = (row.metadata as { taintAudienceMustHold?: unknown } | null)
+    ?.taintAudienceMustHold
+  const extra = Array.isArray(mustHold)
+    ? mustHold.filter((x): x is string => typeof x === "string" && x !== scope)
+    : []
+  return `Deciding this request needs ${scope}${
+    extra.length > 0 ? `, and also ${extra.join(", ")} (what the request was drafted from)` : ""
+  }, which your role does not hold. Ask someone who holds it, or an administrator to grant it.`
+}
+
 interface ApprovalRow {
   id: string
   org_id: string
@@ -259,7 +283,7 @@ export async function decideApproval(args: DecideArgs): Promise<DecideResult> {
     // Only an eligible approver may approve (a requester cannot self-approve unless
     // they ALSO hold the approve scope and are in the audience).
     if (!isEligibleApprover) {
-      throw new ApprovalDecisionError(403, "forbidden", "forbidden")
+      throw new ApprovalDecisionError(403, "forbidden", notYoursToDecide(row))
     }
     // The decision is bound to the payload the human saw (approvals/payload-hash.ts). Judged here
     // so a stale card is refused before anything else; judged AGAIN under the claim's row lock
@@ -381,7 +405,7 @@ export async function decideApproval(args: DecideArgs): Promise<DecideResult> {
   // the approver-deny path NO human could ever deny them — only expiry. (The prior
   // requester-only deny check was the bug.)
   if (!isEligibleApprover && !isRequester) {
-    throw new ApprovalDecisionError(403, "forbidden", "forbidden")
+    throw new ApprovalDecisionError(403, "forbidden", notYoursToDecide(row))
   }
   await healWedgedApproving(args, row)
   return await denyFlow(args, row)
@@ -527,7 +551,7 @@ async function declineBundleStep(args: DecideArgs, row: ApprovalRow): Promise<De
       tx,
     }),
   )
-  if (!eligible) throw new ApprovalDecisionError(403, "forbidden", "forbidden")
+  if (!eligible) throw new ApprovalDecisionError(403, "forbidden", notYoursToDecide(row))
   const result = await withPrivilegedDb(args.orgId, "approval-decline-step", async (tx) => {
     const [step] = extractRows<{ status: string; depends_on_id: string | null }>(
       await tx.execute(drizzleSql`
@@ -922,10 +946,28 @@ async function approveFlow(args: DecideArgs, row: ApprovalRow): Promise<DecideRe
       // `extraEventData.lastFailure` meant to surface on the attention-feed card.
       await revertToPending(args, row, row.originating_thread_id, row.thread_id, err)
       const details = err instanceof HandlerNoEffectError ? err.details : undefined
-      throw new ApprovalDecisionError(422, "handler_failed", "handler_failed", {
-        code: (err as { code?: string }).code,
-        details,
-      })
+      // The handler's own sentence is the message a person reads ("Tom is not an active member"),
+      // never the bare code. A final refusal closed the request: approving again cannot pass, so
+      // it says so instead of leaving Approve to press again (B2c-13).
+      const said =
+        isRec(details) && typeof details.message === "string" && details.message.trim() !== ""
+          ? details.message.trim()
+          : "handler_failed"
+      const final = isRec(details) && details.final === true
+      throw new ApprovalDecisionError(
+        422,
+        "handler_failed",
+        said === "handler_failed"
+          ? said
+          : final
+            ? `${said} Nothing was done, and the request is closed: approving it again cannot work.`
+            : `${said} Nothing was done; the request is still pending.`,
+        {
+          code: (err as { code?: string }).code,
+          details,
+          ...(final ? { final: true } : {}),
+        },
+      )
     }
     if (err instanceof HandlerAmbiguousError) {
       // Pino's err serializer drops custom fields — surface `details` (the

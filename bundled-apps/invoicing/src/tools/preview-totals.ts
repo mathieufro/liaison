@@ -27,6 +27,8 @@ import { netLinesTotals } from "../tax-plan"
 /** What can keep a card from making an invoice. */
 export type PreviewMissing =
   | "issuer_profile"
+  /** Issuer profiles exist but the caller's role cannot read them (invoicing:settings:read). */
+  | "issuer_profile_hidden"
   | "company"
   | "rate"
   | "currency"
@@ -59,6 +61,8 @@ export interface PreviewTotalsInput {
 export interface PreviewTotalsCtx {
   db: MutationsDb
   executeTool?: CrossAppExecuteTool
+  /** The caller's scope check: an issuer profile the caller's role cannot read is hidden, not missing. */
+  hasScope?(scope: string): Promise<boolean>
 }
 
 export type PreviewTotalsResult =
@@ -101,6 +105,8 @@ const LIVE_STEP = new Set(["planned", "drafted", "issued", "paid"])
 
 const WHAT_TO_SET: Record<PreviewMissing, string> = {
   issuer_profile: "the company's issuer profile in invoicing settings",
+  issuer_profile_hidden:
+    "a role that can read invoicing settings (invoicing:settings:read): the issuer profile is hidden from you",
   company: "the project's company",
   rate: "the project's rate",
   currency: "the project's currency",
@@ -161,8 +167,13 @@ export async function previewTotals(
   const livePlan = steps.some((s) => LIVE_STEP.has(String(s.state)))
   if (!RATE_BASES.has(basis) || livePlan) missing.push("basis")
 
-  const issuer = await resolveIssuerProfileOrError(ctx.db, null)
-  if (!issuer.ok) missing.push("issuer_profile")
+  const issuer = await resolveIssuerProfileOrError(ctx.db, null, ctx)
+  if (!issuer.ok)
+    missing.push(
+      issuer.error.error.code === "issuer_profile_hidden"
+        ? "issuer_profile_hidden"
+        : "issuer_profile",
+    )
 
   const companyId =
     typeof input.companyId === "string" && input.companyId !== "" ? input.companyId : null

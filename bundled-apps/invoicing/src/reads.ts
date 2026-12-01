@@ -50,6 +50,11 @@ export interface DocumentHeader {
   grand_total_minor: bigint
   issued_at: string | null
   due_at: string | null
+  /** An invoice issued with no due date whose legal original locks the date: the day its payment
+   *  terms make it due (the issue date plus the schedule's, customer's or issuer's days). Its
+   *  overdue line and reminders count from it; the invoice itself still shows no date. Null
+   *  whenever the invoice has a due date of its own. */
+  payment_due_by: string | null
   /** A draft's latest issue day (the end of its service month); null when it has none. */
   latest_issue_on: string | null
   /** The source a draft was made from (`reconcile:`, `milestone:`, `retainer:`, `advance:` and the
@@ -140,6 +145,9 @@ export interface DocumentLine {
 export interface DocumentFull extends DocumentHeader {
   /** The project this document bills (its billing plan, card or retainer); null for none. */
   billing_project_id: string | null
+  /** The recurring schedule the document came from (a month-end run's row, or a retainer month
+   *  made from its card); null for none, or when that schedule is gone. */
+  recurring_schedule_id: string | null
   subtotal_minor: bigint
   tax_total_minor: bigint
   tax_treatment: string | null
@@ -395,6 +403,7 @@ function toDocumentHeader(row: unknown): DocumentHeader {
     grand_total_minor: String(r.grand_total_minor ?? "0") as unknown as bigint,
     issued_at: (r.issued_at as string | null) ?? null,
     due_at: (r.due_at as string | null) ?? null,
+    payment_due_by: r.due_at ? null : readRefColumn(r, "payment_due_by"),
     latest_issue_on:
       typeof r.latest_issue_on === "string" && r.latest_issue_on !== ""
         ? r.latest_issue_on.slice(0, 10)
@@ -1092,6 +1101,7 @@ export async function documentsGet(
     ...header,
     ...(drafted ? { grand_total_minor: drafted.grand_total_minor as unknown as bigint } : {}),
     billing_project_id: textOrNull(doc.billing_project_id),
+    recurring_schedule_id: await scheduleOfDocument(ctx.db, doc),
     subtotal_minor: String(
       drafted?.subtotal_minor ?? doc.subtotal_minor ?? "0",
     ) as unknown as bigint,
@@ -1118,6 +1128,144 @@ export async function documentsGet(
     regime_reasons: Array.isArray(doc.regime_reasons) ? (doc.regime_reasons as unknown[]) : [],
     annexes: doc.type === "invoice" ? await annexListing(ctx.db, resolvedId) : [],
   }
+}
+
+function objectOf(v: unknown): Record<string, unknown> {
+  if (typeof v === "string") {
+    try {
+      const parsed = JSON.parse(v) as unknown
+      return parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : {}
+    } catch {
+      return {}
+    }
+  }
+  return v && typeof v === "object" ? (v as Record<string, unknown>) : {}
+}
+
+function uuidOrNull(v: unknown): string | null {
+  return typeof v === "string" && UUID_RE.test(v) ? v : null
+}
+
+/**
+ * The recurring schedule a document came from: the one its draft was stamped with (a month-end run
+ * or a retainer month), else the run row that holds it. Null when there is none, or when that
+ * schedule no longer exists, so the page never offers a link that opens nothing.
+ */
+async function scheduleOfDocument(
+  db: ReadsDb,
+  doc: Record<string, unknown>,
+): Promise<string | null> {
+  let id = uuidOrNull(objectOf(doc.external_refs).recurring_schedule_id)
+  if (!id) {
+    const items = (await db.findMany("recurring_run_items", {
+      where: { document_id: String(doc.id) },
+      limit: 1,
+    })) as Array<Record<string, unknown>>
+    id = uuidOrNull(items[0]?.schedule_id)
+  }
+  if (!id) return null
+  return (await db.findOne("recurring_schedules", id)) ? id : null
+}
+
+/** One document a recurring schedule made, as its page lists it. */
+export interface ScheduleDocument {
+  id: string
+  type: string
+  status: string
+  /** Null until it issues. */
+  number: string | null
+  currency: string
+  grand_total_minor: string
+  issued_at: string | null
+  /** The dates it bills (the run's period, or the retainer month); null when it names none. */
+  period_start: string | null
+  period_end: string | null
+}
+
+const SCHEDULE_DOCUMENTS_MAX = 500
+
+function dayText(v: unknown): string | null {
+  if (v instanceof Date) return v.toISOString().slice(0, 10)
+  return typeof v === "string" && v.length >= 10 ? v.slice(0, 10) : null
+}
+
+/**
+ * The drafts and invoices a recurring schedule made, newest period first: the month-end run's rows
+ * for it, and, for a retainer, the months drafted from its project's planned vs done card (they
+ * bill the schedule's project and carry its id). Each one opens the document.
+ */
+export async function recurringScheduleDocuments(
+  ctx: Pick<ReadsCtx, "db">,
+  input: { schedule_id: string },
+): Promise<{ documents: ScheduleDocument[] }> {
+  const id = uuidOrNull(input.schedule_id?.trim())
+  if (!id) return { documents: [] }
+  const schedule = (await ctx.db.findOne("recurring_schedules", id)) as Record<
+    string,
+    unknown
+  > | null
+  if (!schedule) return { documents: [] }
+  const periods = new Map<string, { start: string | null; end: string | null }>()
+  const items = (await ctx.db.findMany("recurring_run_items", {
+    where: { schedule_id: id },
+    limit: SCHEDULE_DOCUMENTS_MAX,
+  })) as Array<Record<string, unknown>>
+  for (const item of items) {
+    const docId = uuidOrNull(item.document_id)
+    if (docId)
+      periods.set(docId, { start: dayText(item.period_start), end: dayText(item.period_end) })
+  }
+  // A retainer's months drafted from its card: they bill its project (the one it has, or the one
+  // it kept when it was turned off) and name the schedule.
+  const projects = [
+    ...new Set(
+      [schedule.retainer_project_id, schedule.retainer_kept_project]
+        .map(uuidOrNull)
+        .filter((p): p is string => p !== null),
+    ),
+  ]
+  const rows = new Map<string, Record<string, unknown>>()
+  for (const projectId of projects) {
+    const billed = (await ctx.db.findMany("documents", {
+      where: { billing_project_id: projectId },
+      limit: SCHEDULE_DOCUMENTS_MAX,
+    })) as Array<Record<string, unknown>>
+    for (const row of billed) {
+      if (objectOf(row.external_refs).recurring_schedule_id === id) rows.set(String(row.id), row)
+    }
+  }
+  const missing = [...periods.keys()].filter((docId) => !rows.has(docId))
+  if (missing.length > 0) {
+    const found = (await ctx.db.findMany("documents", {
+      where: { id: { in: missing } },
+      limit: SCHEDULE_DOCUMENTS_MAX,
+    })) as Array<Record<string, unknown>>
+    for (const row of found) rows.set(String(row.id), row)
+  }
+  const documents = [...rows.values()].map((row): ScheduleDocument => {
+    const header = toDocumentHeader(row)
+    const refs = objectOf(row.external_refs)
+    const period = periods.get(header.id)
+    return {
+      id: header.id,
+      type: header.type,
+      status: header.status,
+      number: header.number,
+      currency: header.currency,
+      grand_total_minor: String(header.grand_total_minor),
+      issued_at: dayText(row.issued_at),
+      period_start:
+        period?.start ?? dayText(row.service_period_start) ?? dayText(refs.period_start),
+      period_end: period?.end ?? dayText(row.service_period_end) ?? dayText(refs.period_end),
+    }
+  })
+  documents.sort(
+    (a, b) =>
+      (b.period_start ?? "").localeCompare(a.period_start ?? "") ||
+      (b.issued_at ?? "").localeCompare(a.issued_at ?? "") ||
+      a.id.localeCompare(b.id),
+  )
+  return { documents }
 }
 
 export async function hsCodesLookup(

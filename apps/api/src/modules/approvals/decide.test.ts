@@ -707,9 +707,20 @@ describe("decideApproval lifecycle", () => {
   it("a FINAL soft error closes the request (cancelled), never re-pends it", async () => {
     await grantScopes(["decide_test:gated:write", "decide_test:approve"])
     const id = await createRequest("softErrorFinal")
-    await expect(
-      decideApproval({ orgId: ORG, requestId: id, actor, decision: "approve" }),
-    ).rejects.toMatchObject({ code: "handler_failed", status: 422 })
+    const err = await decideApproval({
+      orgId: ORG,
+      requestId: id,
+      actor,
+      decision: "approve",
+    }).then(
+      () => null,
+      (e: unknown) => e as { code?: string; status?: number; message?: string; details?: unknown },
+    )
+    expect(err).toMatchObject({ code: "handler_failed", status: 422 })
+    // The person reads the handler's sentence and that the request is closed, never the bare code.
+    expect(err?.message).toContain("the plan changed since approval")
+    expect(err?.message).toContain("closed")
+    expect(err?.details).toMatchObject({ final: true })
     expect(await statusOf(id)).toBe("cancelled")
     const [exec] =
       await sql`SELECT status, error FROM kernel.approved_handler_executions WHERE approval_request_id = ${id}`

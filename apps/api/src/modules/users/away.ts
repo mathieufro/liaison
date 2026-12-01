@@ -942,8 +942,29 @@ export async function setAway(input: SetAwayInput): Promise<SetAwayResult> {
 
     const dates = resolveAwayDates(input.form, today)
     const weekdays = dates.kind === "weekly" ? dates.weekdays : null
-    const inserted = extractRows<{ id: string }>(
+    // The same range said again (same dates, days and next in line, still active) is the range
+    // already recorded: no second row, and no second Home line for the person.
+    const [same] = extractRows<{ id: string }>(
       await tx.execute(drizzleSql`
+        SELECT id FROM ${K}.away_ranges
+         WHERE org_id = ${input.orgId}::uuid AND user_id = ${target.id}::uuid AND status = 'active'
+           AND starts_on = ${dates.startsOn}::date AND ends_on IS NOT DISTINCT FROM ${dates.endsOn}::date
+           AND weekdays IS NOT DISTINCT FROM ${
+             weekdays === null
+               ? null
+               : drizzleSql`ARRAY[${drizzleSql.join(
+                   weekdays.map((d) => drizzleSql`${d}`),
+                   drizzleSql`, `,
+                 )}]::smallint[]`
+           }
+           AND next_in_line_id IS NOT DISTINCT FROM ${next?.id ?? null}::uuid
+         LIMIT 1`),
+    )
+    const repeated = same !== undefined
+    const inserted = repeated
+      ? [same]
+      : extractRows<{ id: string }>(
+          await tx.execute(drizzleSql`
         INSERT INTO ${K}.away_ranges
           (org_id, user_id, starts_on, ends_on, weekdays, next_in_line_id, source, status, set_by)
         VALUES (${input.orgId}::uuid, ${target.id}::uuid, ${dates.startsOn}::date, ${dates.endsOn}::date,
@@ -957,7 +978,7 @@ export async function setAway(input: SetAwayInput): Promise<SetAwayResult> {
           },
           ${next?.id ?? null}, ${own ? "said" : "lead"}, 'active', ${input.actorId}::uuid)
         RETURNING id`),
-    )
+        )
     const id = inserted[0]?.id
     if (!id) throw new Error("away range insert returned no row")
 
@@ -988,7 +1009,7 @@ export async function setAway(input: SetAwayInput): Promise<SetAwayResult> {
           }
     const said = sayDates({ from: dates.startsOn, to: dates.endsOn, weekdays })
     const parts = [
-      `Recorded: ${own ? "you are" : `${target.name} is`} away ${said}.`,
+      `${repeated ? "Already recorded, nothing changed" : "Recorded"}: ${own ? "you are" : `${target.name} is`} away ${said}.`,
       nextInLineSentence(target.name, effectiveRef, !next && effectiveRef !== null, own),
       cannotDecide.length > 0
         ? `${effectiveRef ? `${effectiveRef.name} cannot approve` : "Nobody stands in for"} ${cannotDecide.map((c) => `${c.label} (goes to ${c.goesTo.length > 0 ? c.goesTo.join(", ") : "nobody else who can approve it"})`).join("; ")}.`
@@ -997,7 +1018,7 @@ export async function setAway(input: SetAwayInput): Promise<SetAwayResult> {
         ? `These routines' cards stay with ${own ? "you" : target.name} only, even while away: ${staysWithYou.join(", ")}.`
         : "",
       `No approval was moved or rewritten: items show for the next in line only while ${own ? "you are" : `${target.name} is`} away, and ${own ? "you" : target.name} can still act on them.`,
-      own ? "" : `${target.name} gets a Home line saying you set it, with End early.`,
+      own || repeated ? "" : `${target.name} gets a Home line saying you set it, with End early.`,
     ].filter((s) => s.length > 0)
     return {
       ok: true as const,
@@ -1014,10 +1035,11 @@ export async function setAway(input: SetAwayInput): Promise<SetAwayResult> {
       next: "If a date is wrong, say so now: end: true takes it back.",
       said,
       own,
+      repeated,
     }
   })
 
-  if (outcome.action === "set" && !outcome.own) {
+  if (outcome.action === "set" && !outcome.own && !outcome.repeated) {
     await announceToPerson(
       input.orgId,
       input.actorId,
@@ -1033,11 +1055,13 @@ export async function setAway(input: SetAwayInput): Promise<SetAwayResult> {
   const {
     said: _s,
     own: _o,
+    repeated: _r,
     endedAny: _e,
     ...rest
   } = outcome as typeof outcome & {
     said?: string
     own?: boolean
+    repeated?: boolean
     endedAny?: boolean
   }
   return rest as SetAwayResult

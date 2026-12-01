@@ -1,0 +1,1 @@
+A deal's count of several agreements opens their list -> bundled-apps/agreements/src/ui/RecordAgreementsPanel.tsx (DealAgreementsCount)

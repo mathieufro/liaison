@@ -64,8 +64,23 @@ export function isOpaqueId(v: unknown): boolean {
   )
 }
 
+/**
+ * A record of the card, written for the kernel to name for each reader with their own access
+ * (`\uE000<app>:<entity>:<id>\uE001`, the kernel's record token): it stays, its id included.
+ */
+const RECORD_TOKEN_RE = /\uE000[\w-]+:[\w-]+:[0-9a-fA-F-]{36}\uE001/g
+
 /** Free text with any uuid or gid taken out (a reason or note an agent wrote may quote one). */
 export function scrubIds(text: string): string {
+  if (RECORD_TOKEN_RE.test(text)) {
+    RECORD_TOKEN_RE.lastIndex = 0
+    const tokens: string[] = []
+    const held = text.replace(RECORD_TOKEN_RE, (t) => {
+      tokens.push(t)
+      return `\uE002${tokens.length - 1}\uE002`
+    })
+    return scrubIds(held).replace(/\uE002(\d+)\uE002/g, (_m, i: string) => tokens[Number(i)] ?? "")
+  }
   return text
     .replace(GID_RE, "")
     .replace(UUID_RE, "")

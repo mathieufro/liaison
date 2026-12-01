@@ -20,6 +20,7 @@ import { BILLED_BY_STRIPE } from "../issuer-guard"
 import { issueRunDraft } from "../mutations/invoice-issue"
 import type { ErrorEnvelope } from "../mutations/shared"
 import { KEPT_AFTER_STOP, stoppedScheduleNote } from "./end-schedule"
+import { amountWords, personReason } from "./failure-words"
 import { rowIssuerHold } from "./item-state"
 import {
   approvalStatus,
@@ -349,6 +350,9 @@ async function issueRun(
       })
     }
     if (ctx.emit) {
+      // A person reads the customer, the amount and why; the agent's text stays in `reason`.
+      const draft = (await ctx.db.findOne("documents", String(item.document_id))) as Row | null
+      const currency = String(draft?.currency ?? "EUR")
       await ctx.emit({
         entity: "recurring_run",
         action: "partial",
@@ -357,6 +361,9 @@ async function issueRun(
           run_id: runId,
           item_id: String(item.id),
           document_id: String(item.document_id),
+          customer: String(draft?.counterparty_name ?? "A customer"),
+          amount: amountWords(item.approved_total_minor, currency) ?? "an amount still to check",
+          why: personReason(error.code, error.message),
           code: error.code,
           reason: error.message,
           resolved: false,

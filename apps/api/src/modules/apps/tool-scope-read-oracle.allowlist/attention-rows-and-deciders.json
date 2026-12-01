@@ -1,0 +1,12 @@
+[
+  [
+    "apps/api/src/modules/attention/event-provider.ts",
+    "scopes.add(t.recipients.scope)",
+    "an attention scope_holders recipient spec: the scope a Home row's reader must still hold (not a tool's scopes)"
+  ],
+  [
+    "apps/api/src/modules/permissions/roles.ts",
+    ".select({ scope: userScopeGrants.scope })",
+    "a scope grant row: the member's own direct scope grants, read to tell whether a role removal left them none (not a tool's scopes)"
+  ]
+]

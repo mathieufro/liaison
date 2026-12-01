@@ -1,0 +1,6 @@
+{
+  "key": {
+    "kernel.routineTemplates.invoicing.overdue-reminders.title": "Relances de factures en retard",
+    "kernel.routineTemplates.invoicing.overdue-reminders.description": "Chaque lundi matin, préparer une relance de paiement pour chaque facture en retard qui n'en a pas déjà une en attente, à faire approuver par une personne."
+  }
+}

@@ -109,6 +109,8 @@ export interface DocumentSummary {
   invoice_role?: string | null
   /** The project the document bills, when it bills one (documents_get). */
   billing_project_id?: string | null
+  /** The recurring schedule the document came from, when it came from one (documents_get). */
+  recurring_schedule_id?: string | null
   /** The draft's latest issue day (the end of its service month). */
   latest_issue_on?: string | null
   /** The HUMAN store order reference ("#1149") this document bills, resolved by
@@ -1159,6 +1161,37 @@ function fmtDateTime(iso: string | null): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
+/** A project's name as the reader may read it; null when they cannot (the link still opens it). */
+async function projectName(id: string): Promise<string | null> {
+  try {
+    const p = await hostFetch<{ data?: { name?: unknown }; name?: unknown }>(
+      `/api/projects/${encodeURIComponent(id)}`,
+    )
+    const name = p?.data?.name ?? p?.name
+    return typeof name === "string" && name.trim() ? name : null
+  } catch {
+    return null
+  }
+}
+
+/** The project a document bills, by its name: a quiet link that opens the project. */
+function ProjectLink(p: { projectId: string }): JSX.Element {
+  const [name] = createResource(() => p.projectId, projectName)
+  return (
+    <a
+      data-testid="document-detail-open-project"
+      class="inline-flex items-center gap-1 text-accent hover:underline"
+      href={`/projects/${encodeURIComponent(p.projectId)}`}
+      onClick={(e) => {
+        e.preventDefault()
+        navigate(`/projects/${encodeURIComponent(p.projectId)}`)
+      }}
+    >
+      {name() ? tr("Project {{name}}", { name: name() ?? "" }) : tr("Open the project")}
+    </a>
+  )
+}
+
 async function lifecycleNames(ids: string[]): Promise<Map<string, string>> {
   const out = new Map<string, string>()
   for (const id of ids) {
@@ -1603,6 +1636,26 @@ export const DocumentDetail: Component<DocumentDetailProps> = (props) => {
                         }}
                       >
                         {tr("Open the customer")}
+                      </a>
+                    )}
+                  </Show>
+                  {/* Where it came from: the project it bills (a planned vs done card, a
+                      billing plan or a retainer) and the recurring schedule that made it. */}
+                  <Show when={doc().billing_project_id}>
+                    {(projectId) => <ProjectLink projectId={projectId()} />}
+                  </Show>
+                  <Show when={doc().recurring_schedule_id}>
+                    {(scheduleId) => (
+                      <a
+                        data-testid="document-detail-open-schedule"
+                        class="inline-flex items-center gap-1 text-accent hover:underline"
+                        href={`/invoicing/schedule/${encodeURIComponent(scheduleId())}`}
+                        onClick={(e) => {
+                          e.preventDefault()
+                          navigate(`/invoicing/schedule/${encodeURIComponent(scheduleId())}`)
+                        }}
+                      >
+                        {tr("Open the recurring schedule")}
                       </a>
                     )}
                   </Show>

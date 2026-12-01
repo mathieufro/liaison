@@ -340,4 +340,12 @@ DOM with VAT counts as French for e-invoicing -> bundled-apps/invoicing/src/einv
 consumer overseas or in Monaco is e-reporting, no territory decision -> bundled-apps/invoicing/src/einvoicing/classify.ts:122
 The Stripe Home shows the invoice behind a payment, by charge or PaymentIntent, to readers of invoices -> bundled-apps/invoicing/src/reads-stripe-payments.ts (documentsForCardPayments) ; bundled-apps/invoicing/app.manifest.json (tools.documents_for_card_payments requiredScopes)
 Imported line VAT: stated taxMinor, else rate on net; lines must sum to document (lines_mismatch) -> bundled-apps/invoicing/src/import-kind.ts (lines_mismatch)
+unpaid invoices issued with no due date dated by the terms rule at upgrade; legal original keeps no date, payment_due_by instead; paid/cancelled/imported left -> apps/api/src/db/migrations/0375_invoice_due_by_terms.sql:12
+counted overdue from payment_due_by when there is no due date -> bundled-apps/invoicing/src/handlers/overdue-scan.ts:65
+agent reads payment_due_by -> bundled-apps/invoicing/src/reads.ts:403
 Issuer profile create needs legal_name, country and default_currency (invalid_params names it) -> bundled-apps/invoicing/src/mutations/issuer-profiles.ts (settingsIssuerProfileCreate)
+issuer_profile_hidden when the caller lacks invoicing:settings:read -> bundled-apps/invoicing/src/mutations/db-helpers.ts (resolveIssuerProfileOrError, hiddenError)
+A billing draft's expired issue card is offered again; a stale waiting card is replaced -> bundled-apps/invoicing/src/unbilled-drafts-sweep.ts (unbilledDraftsSweep) ; bundled-apps/invoicing/app.manifest.json (jobs.unbilled-drafts-sweep) ; bundled-apps/invoicing/src/mutations/from-reconcile.ts:70 (ISSUE_APPROVAL_EXPIRY_HOURS = 720)
+A run card with no row left to approve is withdrawn -> bundled-apps/invoicing/src/recurring/run-card.ts (stageRunCard)
+overdue-reminders routine template, Monday 08:00 UTC, gated documents_send_to_customer -> bundled-apps/invoicing/app.manifest.json (routines.overdue-reminders)
+Overdue Home row with days past due and amount due -> bundled-apps/invoicing/app.manifest.json (attention detail:document_overdue) ; bundled-apps/invoicing/src/handlers/overdue-scan.ts

@@ -920,6 +920,8 @@ export const KERNEL_DECLARED_EMITS: ReadonlySet<string> = new Set([
   "role_dimension:revoke",
   "role_assignment:assign",
   "role_assignment:unassign",
+  // A member left with no role and no scope of their own (roles.ts): Home tells them and the admins.
+  "role_assignment:no_role_left",
   "user_scope:grant",
   "user_scope:revoke",
   // An app turned On/Off, removed or restricted in the workspace: every member's

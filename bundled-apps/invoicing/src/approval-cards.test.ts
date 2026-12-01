@@ -775,3 +775,43 @@ describe("drafting a milestone's invoice", () => {
     expect(JSON.stringify(card)).not.toContain("7a000000")
   })
 })
+
+describe("invoicing approval cards: a recurring schedule names its customer (B2c-7)", () => {
+  const COMPANY = "c0ffee00-0000-4000-8000-000000000007"
+  const SCHEDULE = "5c4ed000-0000-4000-8000-000000000001"
+  // The kernel names the record for each reader (approval-record-names.ts); here it stays a token.
+  const companyToken = `\uE000kernel:company:${COMPANY}\uE001`
+
+  it("a new schedule names the company it bills", async () => {
+    const card = await cardFor(
+      "recurring_schedule_create",
+      {
+        issuer_profile_id: ISSUER_ID,
+        company_id: COMPANY,
+        contact_id: DOC_ID,
+        repeats: "month",
+        billing_day: "last",
+        lines: [{ description: "Team plan", qty: 1, unit_price_minor: 49000, vat_bp: 2000 }],
+      },
+      { items: [{ id: ISSUER_ID, default_currency: "EUR" }] },
+    )
+    expect(card.title).toBe(`Start a recurring invoice schedule for ${companyToken}`)
+  })
+
+  it("ending or pausing a schedule names its customer, read by the schedule's id", async () => {
+    const context = { rows: [{ id: SCHEDULE, company_id: null, contact_id: COMPANY }] }
+    const ended = await cardFor(
+      "recurring_schedule_update",
+      { id: SCHEDULE, status: "ended" },
+      context,
+    )
+    expect(ended.title).toBe(
+      `End a recurring invoice schedule for \uE000kernel:contact:${COMPANY}\uE001`,
+    )
+    const paused = await cardFor("recurring_schedule_pause", { id: SCHEDULE }, context)
+    expect(paused.title).toContain(`for \uE000kernel:contact:${COMPANY}\uE001`)
+    // Unread context: the card still reads, with no customer.
+    const bare = await cardFor("recurring_schedule_update", { id: SCHEDULE, status: "ended" })
+    expect(bare.title).toBe("End a recurring invoice schedule")
+  })
+})

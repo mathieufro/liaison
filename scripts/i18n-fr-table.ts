@@ -3037,6 +3037,10 @@ export const FR: Record<string, string> = {
   "{{name}} added a file to {{label}}": "{{name}} a ajouté un fichier dans {{label}}",
   "Requests about a restricted document were withdrawn: the people who asked are not on its list":
     "Des demandes sur un document à accès restreint ont été retirées : les personnes qui les ont faites ne sont pas sur sa liste",
+  "{{name}} no longer has any role: they can sign in but see nothing. Give them a role, or deactivate them in Settings > Members.":
+    "{{name}} n'a plus aucun rôle : cette personne peut se connecter mais ne voit rien. Donnez-lui un rôle, ou désactivez-la dans Paramètres > Membres.",
+  "You no longer have any role, so Liaison shows you nothing. Ask an administrator for a role.":
+    "Vous n'avez plus aucun rôle : Liaison ne vous montre donc rien. Demandez un rôle à un administrateur.",
   "{{name}} requested access: {{title}}": "{{name}} demande un accès : {{title}}",
   "Approval {{handle}} approved": "Demande {{handle}} approuvée",
   "Approval {{handle}} rejected": "Demande {{handle}} refusée",
@@ -5431,6 +5435,7 @@ export const FR_BY_KEY: Record<string, string> = {
   "kernel.homeSidebar.allDay": "Toute la journée",
   "kernel.homeSidebar.openCalendar": "Ouvrir l'agenda",
   "kernel.homeSidebar.sourceUnavailable": "{{source}} indisponible, nouvelle tentative",
+  "kernel.homeSidebar.sourceRefreshing": "{{source}} : mise à jour en cours",
   "kernel.homeSidebar.expiringSoon": "Expire bientôt",
   "kernel.homeSidebar.newMail": "Nouveaux mails",
   "kernel.homeReadAll.button": "Tout marquer comme lu",

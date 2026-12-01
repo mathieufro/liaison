@@ -172,6 +172,11 @@ describe("scanner: every kernel attention template has a French rendering", () =
       .replace("{{payload.data.parentLabel}}", "Roadmap")
       .replace("{{payload.data.title}}", "tickets")
       .replace("{{payload.data.status}}", "denied")
+      // The member's own no-role line (permissions/roles.ts, unassignRole): a fixed sentence.
+      .replace(
+        "{{payload.data.memberSummary}}",
+        "You no longer have any role, so Liaison shows you nothing. Ask an administrator for a role.",
+      )
 
   test("the scan found the templates", () => {
     expect(entries.length).toBeGreaterThanOrEqual(6)

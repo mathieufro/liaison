@@ -1,0 +1,20 @@
+{
+  "entry": "job:unbilled-drafts-sweep",
+  "params": {},
+  "recordedFrom": "written from the job's calls on an org with no billing draft (unbilled-drafts-sweep.ts): it reads today, finds no draft and stops",
+  "calls": [
+    {
+      "method": "time_civil",
+      "args": ["{\"timezone\":\"UTC\"}"],
+      "reply": "{\"date\":\"2026-11-30\",\"year\":2026,\"month\":11,\"day\":30,\"hour\":4,\"minute\":35,\"weekday\":1,\"zone\":\"UTC\"}"
+    },
+    {
+      "method": "db_findMany",
+      "args": [
+        "documents",
+        "{\"where\":{\"status\":\"draft\",\"type\":\"invoice\"},\"limit\":2000}"
+      ],
+      "reply": "[]"
+    }
+  ]
+}

@@ -135,6 +135,10 @@ const MISSING_REFUSAL: Record<string, [string, string]> = {
     "no_issuer_profile",
     "no issuer profile is set up in invoicing, so no draft was made. Create the issuer profile in invoicing settings, then press Create invoice again.",
   ],
+  issuer_profile_hidden: [
+    "issuer_profile_hidden",
+    "the issuer profile cannot be read with your role (it needs invoicing:settings:read), so no draft was made. Ask an administrator to add it to your role, or ask someone who holds it to press Create invoice.",
+  ],
   company: [
     "company_missing",
     "the project has no company, so no draft was made. Set the project's company, then press Create invoice again.",

@@ -227,6 +227,17 @@ describe("home.unified-feed-no-approvals-store", () => {
     }
   })
 
+  it("after midnight the greeting is still the evening's", async () => {
+    vi.useFakeTimers()
+    const night = new Date(2026, 4, 6, 0, 20).getTime()
+    vi.setSystemTime(night)
+    render(() => <Home entityId="home" />)
+    const heading = () => document.querySelector("h1")?.textContent ?? ""
+    expect(heading()).toContain("Good evening")
+    expect(heading()).not.toContain("Good morning")
+    vi.useRealTimers()
+  })
+
   it("greeting flips from morning to afternoon across a clock tick", async () => {
     vi.useFakeTimers()
     const morning = new Date("2026-05-06T09:00:00.000Z").getTime()
@@ -236,7 +247,7 @@ describe("home.unified-feed-no-approvals-store", () => {
     const local9 = new Date(morning).getHours()
     // Only assert the flip when the fixture's local hour actually starts in the
     // morning band; otherwise the UTC hour maps to a different local band.
-    if (local9 < 12) {
+    if (local9 >= 5 && local9 < 12) {
       expect(heading()).toContain("Good morning")
       vi.setSystemTime(new Date("2026-05-06T14:00:00.000Z").getTime())
       vi.advanceTimersByTime(30_000)

@@ -397,7 +397,20 @@ export async function stageRunCard(
   }
   const { items, needsFix } = await cardItems(ctx, runId)
   const existing = cardOf(run)
-  // The card still waiting follows its rows, even down to none left to approve.
+  // None left to approve: a card asking deciders for nothing is withdrawn, never kept until it
+  // runs out. A run whose rows are all issued or left out is closed; one whose rows wait for a fix
+  // gets a new card once a row is ready again.
+  if (existing && items.length === 0) {
+    if (await closeLateRun(ctx, run)) return { approval_id: null, staged: false }
+    const out = (await ctx.approvals
+      ?.withdraw?.(existing, "No row of the month-end run is left to approve.")
+      .catch(() => null)) as { ok?: boolean } | null
+    if (out?.ok) {
+      await ctx.db.update("recurring_runs", runId, { approval_request_id: null })
+      return { approval_id: null, staged: false }
+    }
+  }
+  // The card still waiting follows its rows.
   if (existing && ctx.approvals?.restagePayload) {
     const period = String(run.period_label ?? dayOf(run.issue_on) ?? "")
     const res = (await ctx.approvals.restagePayload(
@@ -424,6 +437,9 @@ export async function stageRunCard(
   const issueOn = dayOf(run.issue_on) as string
   const lastDay = dayOf(run.latest_issue_on) as string
   const now = await ctx.time.civil({ timezone: String(issuer?.timezone || "UTC") })
+  // A run approved after its last day, or asked again once that day has passed, is late too: its
+  // re-ask never names a last day to wait for (B2c-3).
+  const lateAgain = !late && again && (approvedLateOn(run) !== null || now.date > lastDay)
   try {
     const approval = await ctx.requestApproval({
       tool_name: RUN_ISSUE_TOOL,
@@ -431,17 +447,21 @@ export async function stageRunCard(
       // lines under it, the panel and Approve N say how many.
       summary: late
         ? `Late: the invoices of ${String(run.period_label ?? issueOn)}, not issued by ${lastDay}`
-        : `${again ? "Approve again: the changed invoices of" : "Issue the invoices of"} ${String(run.period_label ?? issueOn)} on ${issueOn}`,
+        : lateAgain
+          ? `Approve again, late: the changed invoices of ${String(run.period_label ?? issueOn)}`
+          : `${again ? "Approve again: the changed invoices of" : "Issue the invoices of"} ${String(run.period_label ?? issueOn)} on ${issueOn}`,
       summary_detail: {
         subtitle: late
           ? `The last issue day, ${lastDay}, has passed and nothing issued by itself. Approving issues these invoices now, dated the day they issue; take a row out to drop it.${needsFix > 0 ? ` ${needsFix} row${needsFix === 1 ? " needs" : "s need"} a fix first.` : ""}`
-          : `Numbers are taken on ${issueOn} from 08:00, never at approval. Last day: ${lastDay}.` +
-            (again
-              ? " These rows changed after the run was approved; the others issue as approved."
-              : "") +
-            (needsFix > 0
-              ? ` ${needsFix} row${needsFix === 1 ? " needs" : "s need"} a fix: it stays a draft, uses no number and comes back to you once fixed.`
-              : ""),
+          : lateAgain
+            ? `These rows changed after the run was approved, and its last issue day, ${lastDay}, has passed. Approving issues them now, dated the day they issue; the others issue as approved.${needsFix > 0 ? ` ${needsFix} row${needsFix === 1 ? " needs" : "s need"} a fix first.` : ""}`
+            : `Numbers are taken on ${issueOn} from 08:00, never at approval. Last day: ${lastDay}.` +
+              (again
+                ? " These rows changed after the run was approved; the others issue as approved."
+                : "") +
+              (needsFix > 0
+                ? ` ${needsFix} row${needsFix === 1 ? " needs" : "s need"} a fix: it stays a draft, uses no number and comes back to you once fixed.`
+                : ""),
         // Who is billed and the total; the panel under the card lists each row with its amounts.
         lines: runCardLines(items),
         // The run is the record the card is about: the kernel asks `approval_route_read` who it is for.
@@ -463,7 +483,7 @@ export async function stageRunCard(
       },
       editable_fields: [],
       // A late run has no last day left to wait for.
-      expiry_hours: late ? 720 : hoursUntilEndOf(now.date, now.hour, lastDay),
+      expiry_hours: late || lateAgain ? 720 : hoursUntilEndOf(now.date, now.hour, lastDay),
     })
     if (!approval.approval_id) {
       // A person's own click cannot ask for a decision: the kernel takes it as theirs. The card is

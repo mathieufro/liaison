@@ -160,6 +160,8 @@ const AttentionFeedView: Component<AttentionFeedViewProps> = (props) => {
   const now = createNow(30_000)
   const greeting = (): string => {
     const hour = new Date(now()).getHours()
+    // After midnight is still the evening: "Good morning" waits for 05:00.
+    if (hour < 5) return i18n.t("kernel.homeGreetingEvening")
     if (hour < 12) return i18n.t("kernel.homeGreetingMorning")
     if (hour < 18) return i18n.t("kernel.homeGreetingAfternoon")
     return i18n.t("kernel.homeGreetingEvening")

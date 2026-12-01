@@ -1169,6 +1169,22 @@ describe("drafts.create", () => {
     ).rejects.toThrow(/no_issuer_profile/)
   })
 
+  test("issuer profiles hidden by the caller's role -> issuer_profile_hidden, never 'create one'", async () => {
+    // Row-level security on invoicing:settings:read hides the profile: the read finds none.
+    const { ctx } = makeCtx({ seed: { issuer_profiles: [] } })
+    ;(ctx as unknown as { hasScope(s: string): Promise<boolean> }).hasScope = async (s) =>
+      s !== "invoicing:settings:read"
+    const err = await draftsCreate(ctx, {
+      type: "invoice",
+      ...BUYER_DRAFT_EINVOICE,
+      counterparty_contact_id: "contact-1",
+      currency: "EUR",
+      items: sampleDraftItems,
+    }).catch((e: Error) => e)
+    expect(String((err as Error).message)).toContain("issuer_profile_hidden")
+    expect(String((err as Error).message)).not.toContain("settings_issuer_profile_create")
+  })
+
   test("multiple issuer profiles -> typed ambiguous error listing their ids and legal names", async () => {
     const { ctx } = makeCtx({
       seed: {
@@ -4470,6 +4486,45 @@ describe("credit_note.create_and_issue + credit_note.issue", () => {
     expect(doc.grand_total_minor).toBe("-6000")
     // Never payable: no due date persisted.
     expect(doc.due_at).toBeNull()
+  })
+
+  // B2c-5: a credit note with no contact given is still its original customer's, so the
+  // customer's and the company's Money lists show it.
+  test("a credit note against an invoice carries the invoice's company", async () => {
+    const { ctx, db } = makeCtx({ approval: PRE_APPROVED, issuerThresholdMinor: null })
+    const issued = await invoiceCreateAndIssue(ctx, {
+      operation_category: "goods",
+      counterparty: defaultCounterparty,
+      issuer_profile_id: "iss-1",
+      currency: "EUR",
+      items: sampleDraftItems,
+    })
+    if (issued.status !== "completed") throw new Error("not issued")
+    // An invoice stamped for a company, its contact unreadable: the credit note carries the company.
+    await db.update("documents", issued.document_id, {
+      company_id: "c0ffee00-0000-4000-8000-0000000000c1",
+      counterparty_contact_id: null,
+    })
+    const cn = await creditNoteCreateAndIssue(ctx, {
+      operation_category: "goods",
+      counterparty: { ...defaultCounterparty, contact_id: null },
+      issuer_profile_id: "iss-1",
+      currency: "EUR",
+      original_document_id: issued.document_id,
+      items: [
+        {
+          position: 1,
+          description: "Widget",
+          quantity: "1",
+          unit_price_minor: -1_000n,
+          product_source: null,
+          external_id: null,
+        },
+      ],
+    })
+    if (cn.status !== "completed") throw new Error(`credit note: ${JSON.stringify(cn)}`)
+    const row = db.__all("documents").find((d) => d.id === cn.document_id)!
+    expect(row.company_id).toBe("c0ffee00-0000-4000-8000-0000000000c1")
   })
 
   test("credit note number series is independent of the invoice series", async () => {

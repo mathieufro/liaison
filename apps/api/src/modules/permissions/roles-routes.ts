@@ -211,7 +211,10 @@ adminRoles.delete("/:roleId/users/:userId", async (c) => {
       message: "Cannot unassign a role with dimension values you do not hold",
     })
   }
-  return success(c, { deleted: true })
+  return success(c, {
+    deleted: true,
+    ...("noRoleLeft" in result && result.noRoleLeft ? { noRoleLeft: true } : {}),
+  })
 })
 
 adminRoles.delete(

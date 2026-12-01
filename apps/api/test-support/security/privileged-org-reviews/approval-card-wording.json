@@ -1,0 +1,5 @@
+{
+  "reviewedOrigins": {
+    "apps/api/src/modules/attention/event-provider.ts#getEventAttentionItems": "attention computer registered by name (apps/init.ts, registerKernelAttentionProvider kernel.attention_events): the attention pipeline calls it for the org it is computing, the reader's own"
+  }
+}

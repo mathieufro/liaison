@@ -83,7 +83,7 @@ These kernel agent tools manage roles and access. The ones that change access wa
 | `edit_role` | Changes a role's scopes |
 | `delete_role` | Deletes a role nobody holds (refused for a system-managed role) |
 | `assign_role` | Gives a person a role |
-| `remove_user_from_role` | Takes a role away from one person |
+| `remove_user_from_role` | Takes a role away from one person. When it was their last role and they hold no scope of their own, the answer says so, and their Home and every admin's get a line: give them a role, or deactivate them in **Settings > Members** |
 | `grant_user_scope` | Grants one scope directly to a person |
 | `describe_user_access` | Shows one person's effective scopes and where each comes from |
 | `list_scopes` | Lists every grantable scope |

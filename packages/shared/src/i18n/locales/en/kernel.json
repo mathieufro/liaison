@@ -1884,6 +1884,7 @@
     "allDay": "All day",
     "openCalendar": "Open calendar",
     "sourceUnavailable": "{{source}} unavailable, retrying",
+    "sourceRefreshing": "{{source}} is refreshing",
     "expiringSoon": "Expiring soon",
     "newMail": "New mail"
   },
@@ -4281,6 +4282,8 @@
     "mentionedYou": "{{name}} mentioned you",
     "fileShared": "{{name}} added a file to {{label}}",
     "restrictedRequestsWithdrawn": "Requests about a restricted document were withdrawn: the people who asked are not on its list",
+    "noRoleLeft": "{{name}} no longer has any role: they can sign in but see nothing. Give them a role, or deactivate them in Settings > Members.",
+    "noRoleLeftMember": "You no longer have any role, so Liaison shows you nothing. Ask an administrator for a role.",
     "requestedAccess": "{{name}} requested access: {{title}}",
     "approvalDecided": {
       "approved": "Approval {{handle}} approved",
@@ -7895,6 +7898,10 @@
       }
     },
     "invoicing": {
+      "overdue-reminders": {
+        "title": "Overdue invoice reminders",
+        "description": "Every Monday morning, draft one payment reminder for each overdue invoice that has none waiting, for a person to approve."
+      },
       "month-end-check": {
         "title": "Month-end check",
         "description": "When a month-end run is drafted, say what other records show about its customers."

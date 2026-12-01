@@ -215,6 +215,7 @@ async function assess(
   const issuer = await resolveIssuerProfileOrError(
     ctx.db,
     String(invoice.issuer_profile_id ?? "") || null,
+    ctx,
   )
   if (!issuer.ok) return issuer.error
   const currency = String(invoice.currency ?? "EUR")

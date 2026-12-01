@@ -1,0 +1,5 @@
+{
+  "privileged": {
+    "modules/approvals/restricted-subject.ts": "the Home feed's approval rows: which named record ids are restricted now, through the security-definer kernel.restricted_among (granted to the admin role only) and the agreement_versions id map; read-only, every read pinned to the feed's org_id, and only a boolean per request leaves it"
+  }
+}

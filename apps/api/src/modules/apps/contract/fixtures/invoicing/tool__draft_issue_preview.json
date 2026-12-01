@@ -16,6 +16,14 @@
     {
       "method": "db_findMany",
       "args": [
+        "recurring_run_items",
+        "{\"where\":{\"document_id\":\"cdd7bb17-9aee-40ab-afed-0d88a59ab0b8\"},\"limit\":1}"
+      ],
+      "reply": "[]"
+    },
+    {
+      "method": "db_findMany",
+      "args": [
         "document_lines",
         "{\"where\":{\"document_id\":\"cdd7bb17-9aee-40ab-afed-0d88a59ab0b8\"},\"orderBy\":{\"position\":\"asc\"},\"limit\":1000}"
       ],

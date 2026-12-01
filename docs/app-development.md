@@ -267,6 +267,7 @@ export async function items_create(
 | `ctx.resolveContact` | Resolve or create a contact |
 | `ctx.turn.get()` | The turn the handler runs in: `agentId` (null for a job, a webhook or a person's own click) and `hasPerson` (false for a routine, a background turn and a job) |
 | `ctx.approvals.restagePayload` | Rewrite fields of one of your app's own approvals still waiting for a decision, after the records it describes changed. Recorded sign-offs reset and the approval's conversation gets one note. Another app's approval answers `forbidden`; a decided one `not_pending` |
+| `ctx.approvals.latestFor(key, tools?)` | The newest of your app's own approvals per record whose payload names it under `key`, whatever its status (`pending`, `approved`, `denied`, `cancelled`, `expired`; one still waiting past its deadline reads `expired`), with its `id`, `tool_name`, `target_id` and `created_at`. A job tells a record whose approval ran out with no decision from one a person turned down |
 | `ctx.approvals.withdraw` | Withdraw one of your app's own approvals still waiting for a decision, once the records it would act on made it pointless (a draft already issued another way). It is cancelled with your reason. One being approved, already decided, or another app's answers `not_pending` |
 | `ctx.logger` | Structured logging |
 
@@ -1188,6 +1189,11 @@ date ("This list is out of date and is being refreshed.") instead of showing
 nothing, shows the app's items once the new list is stored, and the person's
 devices reload it then. Home shows such an app as updating, not as an app that
 did not answer, unless it is still out of date 20 seconds later.
+
+A Home row your manifest sends to the holders of a scope (`recipients: { kind:
+"scope_holders" }`) stays on a person's Home only while they hold that scope: a role
+changed since, or a manifest that now sends the kind to another scope, takes it off
+at the next read.
 
 Each run replaces the person's whole list, so an item the provider no longer
 returns is cleared. A person without the provider's scope gets an empty list. A

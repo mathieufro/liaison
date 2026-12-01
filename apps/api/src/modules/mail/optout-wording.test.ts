@@ -73,6 +73,24 @@ describe("opt-out wording", () => {
     expect(optOutPhraseIn("> unsubscribe\n> stop")).toBeNull()
   })
 
+  // B2c-10: ending a subscription or a contract is not asking for no more mail.
+  it("cancelling a subscription, a plan or a contract proposes nothing; naming the mail still does", () => {
+    for (const text of [
+      "Please cancel my subscription at the end of the month.",
+      "Stop my subscription please",
+      "Je souhaite résilier mon abonnement.",
+      "Merci de stopper mon abonnement",
+      "Ich möchte meinen Vertrag kündigen, bitte abmelden",
+      "Quiero cancelar mi suscripción",
+    ]) {
+      expect(optOutPhraseIn(text)).toBeNull()
+    }
+    expect(
+      optOutPhraseIn("Cancel my subscription to your newsletter, unsubscribe me"),
+    ).not.toBeNull()
+    expect(optOutPhraseIn("Désabonnez-moi de vos emails, je garde mon abonnement")).not.toBeNull()
+  })
+
   it("a word that only contains a phrase is not one", () => {
     expect(optOutPhraseIn("The shipment stopped at customs, nonstop delays.")).toBeNull()
     expect(optOutPhraseIn("")).toBeNull()

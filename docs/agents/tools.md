@@ -279,7 +279,7 @@ Rules that say which document templates a record needs (a customs declaration, a
 | `list_scopes` | List every grantable scope. | `kernel:users:admin` | No |
 | `invite_user` | Invite a person by email with a role. Refused with `EMAIL_IS_PORTAL_USER` for a client's portal address. | `kernel:users:admin` | Yes |
 | `assign_role` | Assign a person to a role. | `kernel:users:admin` | Yes |
-| `remove_user_from_role` | Remove a person from a role. | `kernel:users:admin` | Yes |
+| `remove_user_from_role` | Remove a person from a role. When it was their last role and they hold no scope of their own, the answer says so (`noRoleLeft`). | `kernel:users:admin` | Yes |
 | `grant_user_scope` | Grant or revoke scopes for one person. | `kernel:users:admin` | Yes |
 | `list_dimensions` | List data dimensions. | `kernel:users:admin` | No |
 | `grant_dimension_value` | Grant a person values of a data dimension. | `kernel:users:admin` | Yes |

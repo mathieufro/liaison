@@ -15,6 +15,7 @@ import {
   READS_MAX_LIMIT,
   type ReadsCtx,
   type ReadsFetch,
+  recurringScheduleDocuments,
   settingsShopMappingList,
   vatValidate,
   viewerAccess,
@@ -645,6 +646,20 @@ describe("documentsGet (E5)", () => {
     const { ctx } = makeCtx({ documents: [withPo] })
     const result = await documentsGet(ctx, { id: "00000000-0000-4000-8000-000000000001" })
     expect(result?.po_number).toBe("PO-4471")
+  })
+
+  // An invoice issued with no due date whose legal original locks the date carries its terms'
+  // date beside it (migration 0375): the agent's reminders read it; a due date of its own wins.
+  test("returns payment_due_by only for an invoice with no due date", async () => {
+    const id = "00000000-0000-4000-8000-000000000001"
+    const refs = { external_refs: { payment_due_by: "2026-12-10" } }
+    const noDue = { ...sampleDocs[0], due_at: null, ...refs }
+    const got = await documentsGet(makeCtx({ documents: [noDue] }).ctx, { id })
+    expect(got?.due_at).toBeNull()
+    expect(got?.payment_due_by).toBe("2026-12-10")
+    const own = { ...sampleDocs[0], due_at: "2026-12-31", ...refs }
+    const dated = await documentsGet(makeCtx({ documents: [own] }).ctx, { id })
+    expect(dated?.payment_due_by).toBeNull()
   })
 
   test("returns the project a document bills, for its billing plan", async () => {
@@ -1362,5 +1377,118 @@ describe("viewerAccess", () => {
       settings_read: false,
       approve: false,
     })
+  })
+})
+
+// A schedule's page lists what it made, and a document names the schedule it came from (B2b-17).
+describe("a recurring schedule and the documents it made", () => {
+  const SCHEDULE = "5c000000-0000-4000-8000-0000000000a1"
+  const OTHER_SCHEDULE = "5c000000-0000-4000-8000-0000000000a2"
+  const PROJECT = "7a000000-0000-4000-8000-00000000b1a1"
+  const RUN_DRAFT = "d0000000-0000-4000-8000-000000000001"
+  const RUN_ISSUED = "d0000000-0000-4000-8000-000000000002"
+  const RETAINER_MONTH = "d0000000-0000-4000-8000-000000000003"
+  const OTHER_CARD = "d0000000-0000-4000-8000-000000000004"
+  const doc = (id: string, extra: Record<string, unknown>) => ({
+    ...sampleDocs[0],
+    id,
+    number: null,
+    status: "draft",
+    issued_at: null,
+    external_refs: {},
+    ...extra,
+  })
+  const ctxOf = () => {
+    const db = createMockDb({
+      bridgeWhereOperators: true,
+      seed: {
+        recurring_schedules: [
+          { id: SCHEDULE, retainer_project_id: PROJECT },
+          { id: OTHER_SCHEDULE, retainer_project_id: null },
+        ],
+        recurring_run_items: [
+          {
+            id: "i1",
+            schedule_id: SCHEDULE,
+            document_id: RUN_DRAFT,
+            period_start: "2026-11-01",
+            period_end: "2026-11-30",
+          },
+          {
+            id: "i2",
+            schedule_id: SCHEDULE,
+            document_id: RUN_ISSUED,
+            period_start: "2026-09-01",
+            period_end: "2026-09-30",
+          },
+        ],
+        documents: [
+          // A month-end run's draft: the run row names the schedule, its refs too.
+          doc(RUN_DRAFT, { external_refs: { recurring_schedule_id: SCHEDULE } }),
+          // An issued run invoice whose refs name nothing: the run row alone links it.
+          doc(RUN_ISSUED, { status: "issued", number: "F-2026-0007", issued_at: "2026-09-30" }),
+          // A retainer month drafted from the project's card.
+          doc(RETAINER_MONTH, {
+            billing_project_id: PROJECT,
+            service_period_start: "2026-10-01",
+            service_period_end: "2026-10-31",
+            external_refs: { recurring_schedule_id: SCHEDULE },
+          }),
+          // The same project's planned vs done card, not the retainer's: not the schedule's.
+          doc(OTHER_CARD, { billing_project_id: PROJECT, external_refs: {} }),
+        ],
+        document_lines: [],
+      },
+    })
+    return { db, kernel: { listApprovals: async () => [] } } as unknown as ReadsCtx
+  }
+
+  test("the schedule lists its run drafts, run invoices and retainer months, newest period first", async () => {
+    const { documents } = await recurringScheduleDocuments(ctxOf(), { schedule_id: SCHEDULE })
+    expect(documents.map((d) => d.id)).toEqual([RUN_DRAFT, RETAINER_MONTH, RUN_ISSUED])
+    expect(documents[0]).toMatchObject({ status: "draft", number: null, period_end: "2026-11-30" })
+    expect(documents[1]).toMatchObject({ period_start: "2026-10-01", period_end: "2026-10-31" })
+    expect(documents[2]).toMatchObject({ status: "issued", number: "F-2026-0007" })
+  })
+
+  test("a schedule that made nothing, an unknown one and a malformed id list nothing", async () => {
+    const ctx = ctxOf()
+    expect(
+      (await recurringScheduleDocuments(ctx, { schedule_id: OTHER_SCHEDULE })).documents,
+    ).toEqual([])
+    expect(
+      (
+        await recurringScheduleDocuments(ctx, {
+          schedule_id: "5c000000-0000-4000-8000-0000000000ff",
+        })
+      ).documents,
+    ).toEqual([])
+    expect((await recurringScheduleDocuments(ctx, { schedule_id: "nope" })).documents).toEqual([])
+  })
+
+  test("a document names the schedule it came from, by its refs or by its run row", async () => {
+    const ctx = ctxOf()
+    expect((await documentsGet(ctx, { id: RETAINER_MONTH }))?.recurring_schedule_id).toBe(SCHEDULE)
+    expect((await documentsGet(ctx, { id: RUN_ISSUED }))?.recurring_schedule_id).toBe(SCHEDULE)
+    const card = await documentsGet(ctx, { id: OTHER_CARD })
+    expect(card?.recurring_schedule_id).toBeNull()
+    expect(card?.billing_project_id).toBe(PROJECT)
+  })
+
+  test("a document whose schedule is gone names none", async () => {
+    const db = createMockDb({
+      seed: {
+        documents: [
+          doc(RUN_DRAFT, {
+            external_refs: { recurring_schedule_id: "5c000000-0000-4000-8000-0000000000ff" },
+          }),
+        ],
+        document_lines: [],
+        recurring_run_items: [],
+        recurring_schedules: [],
+      },
+    })
+    const got = await documentsGet({ db, kernel: {} } as unknown as ReadsCtx, { id: RUN_DRAFT })
+    expect(got?.recurring_schedule_id).toBeNull()
   })
 })

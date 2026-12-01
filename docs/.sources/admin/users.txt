@@ -104,3 +104,4 @@ Self-hosted: the org's deletion path starts at once -> apps/api/src/modules/auth
 The operator org is deleted this way only when it is the last org -> apps/api/src/modules/auth/account-delete.ts:295
 The refusal of a sole member says when the workspace deletion takes effect on this server (workspaceDeletion: deferred with the days, or immediate) -> apps/api/src/modules/auth/account-delete.ts:108 ; apps/api/src/modules/auth/account-delete.ts:175 ; apps/api/src/lib/native-contract.ts:255
 The day's wrong-code ceiling answers 429 STEP_UP_CODES_EXHAUSTED; a code voided by wrong tries answers 422 STEP_UP_CODE_VOIDED -> apps/api/src/modules/auth/step-up.ts:205 ; apps/api/src/modules/auth/step-up.ts:227
+Same away dates said again record nothing new, no second Home line -> apps/api/src/modules/users/away.ts (repeated)

@@ -235,7 +235,7 @@ async function preflightCreditNoteCreateAndIssueParams(
     items: normaliseDraftLines(rawInput.items ?? []),
   }
 
-  const issuerResolution = await resolveIssuerProfileOrError(ctx.db, input.issuer_profile_id)
+  const issuerResolution = await resolveIssuerProfileOrError(ctx.db, input.issuer_profile_id, ctx)
   if (!issuerResolution.ok) return { ok: false, error: issuerResolution.error }
   const issuer = issuerResolution.issuer
 
@@ -569,6 +569,9 @@ export async function prepareCreditNoteCreateAndIssue(
     issuer,
     counterparty: input.counterparty,
     draft: {
+      // A credit note is its original's customer's: it carries the invoice's company, so the
+      // company's Money list shows it even when no contact was given (B2c-5).
+      ...(original?.company_id ? { company_id: original.company_id } : {}),
       currency,
       incoterm: input.incoterm ?? "DAP",
       year_of_issue: when.year_of_issue,

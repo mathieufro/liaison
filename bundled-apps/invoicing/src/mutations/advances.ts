@@ -101,7 +101,7 @@ async function retainerAdvanceMonth(
     .sort()
   const last = live.at(-1)
   if (last) return nextMonth(last.slice(0, 7))
-  const issuer = await resolveIssuerProfileOrError(ctx.db, null)
+  const issuer = await resolveIssuerProfileOrError(ctx.db, null, ctx)
   const zone = issuer.ok
     ? String((issuer.issuer as { timezone?: string }).timezone ?? "UTC")
     : "UTC"
@@ -252,7 +252,9 @@ export async function advanceDraftCreate(
       "The project has no billing plan with a quote, and no contactId was given, so the advance has no customer. Nothing was drafted.",
     )
 
-  const issuer = await resolveIssuerProfileOrError(ctx.db, null)
+  const issuer = await resolveIssuerProfileOrError(ctx.db, null, ctx)
+  if (!issuer.ok && issuer.error.error.code === "issuer_profile_hidden")
+    return refuse("issuer_profile_hidden", issuer.error.error.message)
   if (!issuer.ok)
     return refuse(
       "no_issuer_profile",
@@ -462,6 +464,7 @@ export async function advanceRefundPrepare(ctx: MutationsCtx, input: AdvanceRefu
   const issuer = await resolveIssuerProfileOrError(
     ctx.db,
     String(doc.issuer_profile_id ?? "") || null,
+    ctx,
   )
   if (!issuer.ok) return issuer.error
   const res = await creditNoteCreateAndIssue(ctx, {

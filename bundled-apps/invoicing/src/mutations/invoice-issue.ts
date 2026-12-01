@@ -573,7 +573,7 @@ async function preflightInvoiceCreateAndIssueParams(
   // threshold → no draft persisted as document" invariant the tests pin.
   // Resolve the issuer safely: default to the sole profile, or return a typed
   // error (ambiguous / none / not-found) rather than a NULL that 23502s at insert.
-  const issuerResolution = await resolveIssuerProfileOrError(ctx.db, input.issuer_profile_id)
+  const issuerResolution = await resolveIssuerProfileOrError(ctx.db, input.issuer_profile_id, ctx)
   if (!issuerResolution.ok) return { ok: false, error: issuerResolution.error }
   const issuer = issuerResolution.issuer
   const twoEyesErrCreate = await checkTwoEyes(ctx, issuer)

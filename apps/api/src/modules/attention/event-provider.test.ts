@@ -293,4 +293,61 @@ describe("getEventAttentionItems", () => {
       })
     })
   })
+
+  describe("a row sent to the holders of a scope", () => {
+    const APP = "billing-test-app"
+    const row = {
+      id: "s1",
+      app: APP,
+      entity_type: "run",
+      entity_id: "run-1",
+      kind: `${APP}:run.late`,
+      urgency: 60,
+      summary: "Late run",
+      occurred_at: "2026-05-12T12:00:00Z",
+      metadata: null,
+    }
+    afterEach(async () => {
+      const { manifestAttentionRegistry } = await import("~/modules/apps/app-registries")
+      manifestAttentionRegistry.delete([ORG, APP])
+    })
+    async function register(scope: string) {
+      const { manifestAttentionRegistry } = await import("~/modules/apps/app-registries")
+      manifestAttentionRegistry.set(
+        [ORG, APP],
+        [
+          {
+            event: "run:late",
+            kind: `${APP}:run.late`,
+            urgency: 60,
+            summary: "Late run",
+            recipients: { kind: "scope_holders", scope },
+          } as never,
+        ],
+      )
+    }
+    // The rows query answers the row; the scopes read answers the reader's current scopes.
+    const tx = (scopes: string) => makeTxSeq([[row], [{ scopes }]])
+
+    it("stays while the reader holds the scope", async () => {
+      await register(`${APP}:approve`)
+      const items = await mod.getEventAttentionItems(tx(`${APP}:approve`), ORG, USER)
+      expect(items.map((i) => i.id)).toEqual(["s1"])
+    })
+
+    it("goes once the reader no longer holds it (a role changed, or the kind moved to another scope)", async () => {
+      await register(`${APP}:approve`)
+      const items = await mod.getEventAttentionItems(tx(`${APP}:documents:write`), ORG, USER)
+      expect(items).toHaveLength(0)
+    })
+  })
+
+  it("leaves informational kernel rows older than the cap out of the query", async () => {
+    const tx = makeTx([])
+    await mod.getEventAttentionItems(tx, ORG, USER)
+    const first = JSON.stringify(tx.execute.mock.calls[0]?.[0])
+    expect(first).toContain("approval_decision")
+    expect(first).toContain("make_interval")
+    expect(mod.INFORMATIONAL_ROW_MAX_AGE_DAYS).toBe(14)
+  })
 })

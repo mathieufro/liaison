@@ -12,6 +12,7 @@ import { autoApprovePolicies } from "~/db/schema/kernel"
 import { type RunContext, runContextStore } from "~/modules/agent/runtime/run-context"
 import { createTurnScopeAccumulator } from "~/modules/agent/scopes/turn-scope-accumulator"
 import { registerKernelAgentTools } from "~/modules/agent/tools/kernel-tools"
+import { OUTSIDE_TEXT_CARD_LINE } from "~/modules/agent/tools/outside-text-tools"
 import { ApprovalDecisionError, decideApproval } from "~/modules/approvals/decide"
 import { executeTool } from "~/modules/apps/execute-tool"
 import { seedMcpConnection } from "~/modules/mcp/test-helpers"
@@ -356,6 +357,10 @@ describe("set_away", () => {
     expect(res).toMatchObject({ blocked: { reason: "taint_escalation" } })
     const [row] = await approvals()
     expect(row?.resource_owner_id).toBe(elodie.userId)
+    // The card says it was staged after outside text was read, not as the person's own ask (B2c-4).
+    const [card] = await sql<Array<{ lines: string[] }>>`
+      SELECT summary->'lines' AS lines FROM kernel.approval_requests WHERE id = ${row?.id as string}`
+    expect(card?.lines[0]).toBe(OUTSIDE_TEXT_CARD_LINE)
     // No range exists before Approve.
     expect(await ranges(elodie.userId)).toHaveLength(0)
   })
@@ -454,6 +459,7 @@ describe("set_away", () => {
       WHERE org_id = ${orgId} AND tool_name = 'kernel:set_away'`
     expect(card?.summary.title).toBe("Mark yourself away")
     expect(card?.summary.lines).toEqual([
+      OUTSIDE_TEXT_CARD_LINE,
       `From ${dayLabel(from)} to ${dayLabel(to)}.`,
       "Next in line: Tom Reyes.",
     ])

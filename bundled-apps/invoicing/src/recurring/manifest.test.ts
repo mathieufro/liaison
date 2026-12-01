@@ -24,6 +24,7 @@ const TOOLS = [
   "recurring_schedule_update",
   "recurring_schedule_pause",
   "recurring_list",
+  "recurring_schedule_documents",
 ]
 
 describe("recurring tables", () => {
@@ -57,6 +58,8 @@ describe("recurring tools", () => {
     expect(pause.externalEffect).toBe(true)
     expect(m.tools.recurring_list?.readOnly).toBe(true)
     expect(m.tools.recurring_list?.gated).toBeUndefined()
+    expect(m.tools.recurring_schedule_documents?.readOnly).toBe(true)
+    expect(m.tools.recurring_schedule_documents?.gated).toBeUndefined()
   })
 
   test("create names issue_mode only to refuse auto, and update is where it is set", () => {
@@ -73,7 +76,9 @@ describe("recurring tools", () => {
     for (const name of TOOLS) {
       const t = m.tools[name]!
       expect(t.requiredScopes, name).toEqual([
-        name === "recurring_list" ? "invoicing:documents:read" : "invoicing:documents:write",
+        name === "recurring_list" || name === "recurring_schedule_documents"
+          ? "invoicing:documents:read"
+          : "invoicing:documents:write",
       ])
       expect(t.description.length, name).toBeLessThanOrEqual(280)
       expect((handlers as Record<string, unknown>)[String(t.handler)], name).toBeTypeOf("function")

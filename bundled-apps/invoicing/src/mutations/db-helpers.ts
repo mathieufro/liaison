@@ -175,6 +175,8 @@ export async function findIssuerProfile(
 export async function resolveIssuerProfileOrError(
   db: MutationsDb,
   issuerProfileId: string | null | undefined,
+  /** The caller's scope check: profiles the caller's role cannot read are said to be hidden, never missing. */
+  caller?: { hasScope?(scope: string): Promise<boolean> },
 ): Promise<{ ok: true; issuer: IssuerProfileRow } | { ok: false; error: ErrorEnvelope }> {
   const explicit = typeof issuerProfileId === "string" ? issuerProfileId.trim() : ""
   const fail = (code: string, message: string) => ({
@@ -191,12 +193,25 @@ export async function resolveIssuerProfileOrError(
     "no_issuer_profile",
     `no issuer profile configured for this org, so nothing can be issued yet (nothing was created). ${createGuidance}`,
   )
+  // Issuer profiles are invoicing settings (row-level security on `invoicing:settings:read`): a
+  // caller whose role cannot read them sees none, which is not the same as there being none.
+  const hidden = async (): Promise<boolean> =>
+    typeof caller?.hasScope === "function" &&
+    !(await caller.hasScope("invoicing:settings:read").catch(() => false))
+  const hiddenError = fail(
+    "issuer_profile_hidden",
+    "issuer profiles are invoicing settings, which your role cannot read (reading them needs " +
+      "invoicing:settings:read): one may be set up but hidden from you, so nothing was created. " +
+      "Do not create an issuer profile. Ask an administrator to add invoicing:settings:read to " +
+      "your role, or ask someone who holds it to make this document.",
+  )
   if (explicit) {
     const issuer = await findIssuerProfile(db, explicit)
     if (issuer) return { ok: true, issuer }
     const rows = (await db.findMany("issuer_profiles", { limit: 100 })) as Array<
       Record<string, unknown>
     >
+    if (rows.length === 0 && (await hidden())) return hiddenError
     if (rows.length === 0) {
       return fail(
         "issuer_not_found",
@@ -214,7 +229,7 @@ export async function resolveIssuerProfileOrError(
   const rows = (await db.findMany("issuer_profiles", { limit: 100 })) as Array<
     Record<string, unknown>
   >
-  if (rows.length === 0) return noIssuerError
+  if (rows.length === 0) return (await hidden()) ? hiddenError : noIssuerError
   if (rows.length > 1) {
     return fail(
       "issuer_profile_ambiguous",
@@ -302,6 +317,7 @@ export async function findDocumentSummary(
     type: (row.type as DocumentType | string) ?? "invoice",
     status: (row.status as string | undefined) ?? "draft",
     counterparty_contact_id: (row.counterparty_contact_id as string | null) ?? null,
+    company_id: (row.company_id as string | null) ?? null,
     counterparty_name: (row.counterparty_name as string | null) ?? null,
     counterparty_address: (row.counterparty_address as string | null) ?? null,
     counterparty_shipping_address: (row.counterparty_shipping_address as string | null) ?? null,

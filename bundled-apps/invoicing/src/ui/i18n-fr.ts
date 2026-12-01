@@ -150,6 +150,13 @@ export const FR: Record<string, string> = {
   Invoices: "Factures",
   Invoicing: "Facturation",
   "Open the customer": "Ouvrir le client",
+  "Open the project": "Ouvrir le projet",
+  "Project {{name}}": "Projet {{name}}",
+  "Open the recurring schedule": "Ouvrir l'échéancier",
+  "Drafts and invoices": "Brouillons et factures",
+  "None yet: the first draft comes on its draft day.":
+    "Aucun pour l'instant : le premier brouillon arrive à son jour de brouillon.",
+  "{{from}} to {{to}}": "du {{from}} au {{to}}",
   "It may have been deleted, or it belongs to another organization.":
     "Il a peut-être été supprimé, ou il appartient à une autre organisation.",
   "Invoicing isn't configured yet: no issuer profile exists. Create one in Settings → Invoicing (or provision one via the `liaison config apply` CLI) before issuing documents.":

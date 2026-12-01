@@ -79,6 +79,22 @@ describe("markdown-content", () => {
     expect(container.querySelector("script")).toBeNull()
   })
 
+  // B2c-11: a reference with a placeholder id names nothing, so it is plain text, not a chip.
+  it("draws a placeholder reference as its label, never a chip that opens nothing", () => {
+    const api = { get: vi.fn() } as any
+    const { container } = render(() => (
+      <MarkdownContent
+        api={api}
+        content={"Ask [@finance](user:none) in [the thread](thread:none) or @[Tom](user:null)."}
+      />
+    ))
+    expect(container.querySelector("[data-mention-ref]")).toBeNull()
+    expect(container.textContent).toContain("@finance")
+    expect(container.textContent).toContain("the thread")
+    expect(container.textContent).toContain("Tom")
+    expect(container.textContent).not.toContain("none")
+  })
+
   it("underlines ++text++ and draws checklists, the way the editor writes them", () => {
     const api = { get: vi.fn() } as any
     const { container } = render(() => (

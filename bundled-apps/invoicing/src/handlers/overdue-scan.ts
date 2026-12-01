@@ -59,6 +59,26 @@ function daysBetween(a: Date, b: Date): number {
   return Math.floor(ms / (24 * 60 * 60 * 1000))
 }
 
+/** The day an invoice is due: its own due date, else (an invoice issued with no due date, whose
+ *  legal original locks the date) the day its payment terms gave it, kept as
+ *  `external_refs.payment_due_by` by the forward repair (migration 0375). */
+export function effectiveDueAt(row: Record<string, unknown>): string | null {
+  const own = row.due_at
+  if (own instanceof Date) return own.toISOString().slice(0, 10)
+  if (typeof own === "string" && own !== "") return own
+  let refs: unknown = row.external_refs
+  if (typeof refs === "string") {
+    try {
+      refs = JSON.parse(refs)
+    } catch {
+      refs = null
+    }
+  }
+  const by =
+    refs && typeof refs === "object" ? (refs as Record<string, unknown>).payment_due_by : null
+  return typeof by === "string" && /^\d{4}-\d{2}-\d{2}$/.test(by) ? by : null
+}
+
 function toOverdueRow(row: unknown): OverdueDocumentRow {
   const r = row as Record<string, unknown>
   return {
@@ -67,7 +87,7 @@ function toOverdueRow(row: unknown): OverdueDocumentRow {
     number: (r.number as string | null) ?? null,
     status: String(r.status ?? "draft"),
     payment_status: String(r.payment_status ?? "unpaid"),
-    due_at: (r.due_at as string | null) ?? null,
+    due_at: effectiveDueAt(r),
     grand_total_minor: (r.grand_total_minor as string | number) ?? "0",
     currency: String(r.currency ?? "EUR"),
     counterparty_contact_id: (r.counterparty_contact_id as string | null) ?? null,

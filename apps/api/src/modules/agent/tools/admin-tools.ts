@@ -471,7 +471,7 @@ export async function handleAssignRole(
 export async function handleRemoveRole(
   params: { userId: string; roleId: string },
   ctx: OrgConfigToolCtx,
-): Promise<{ removed: boolean } | { error: { code: string } }> {
+): Promise<{ removed: boolean; noRoleLeft?: true; note?: string } | { error: { code: string } }> {
   const actor = await resolveActor(ctx)
   return withRlsContext(actor, async (tx) => {
     const r = await unassignRole(tx, {
@@ -486,7 +486,14 @@ export async function handleRemoveRole(
     if (r && "error" in r && r.error) return { error: { code: r.error } } // SCOPE_ESCALATION | DIMENSION_ESCALATION
     // unassignRole returns the deleted { userId } row, or null when the member did
     // not hold that role (idempotent no-op). Both are non-errors; map to removed.
-    return { removed: r !== null && !("error" in r) }
+    const removed = r !== null && !("error" in r)
+    if (removed && "noRoleLeft" in r && r.noRoleLeft)
+      return {
+        removed,
+        noRoleLeft: true as const,
+        note: "The member now has no role and no scope of their own: they can sign in but see nothing. Their Home and the admins' say so. Give them a role, or have an admin deactivate them in Settings > Members.",
+      }
+    return { removed }
   })
 }
 

@@ -27,6 +27,7 @@ import {
 import { approvalPayloadHash } from "~/modules/approvals/payload-hash"
 import { approvalActionPhrase, deriveApprovalDetail } from "~/modules/approvals/payload-title"
 import { readApprovalRequesters } from "~/modules/approvals/requester"
+import { requestsAboutRestricted } from "~/modules/approvals/restricted-subject"
 import { type RoutedRows, readApprovalRoutes } from "~/modules/approvals/route-world"
 import { withServedSummaries } from "~/modules/approvals/served-summary"
 import { shownToolCall } from "~/modules/approvals/tool-name"
@@ -34,7 +35,6 @@ import { toolRegistry } from "~/modules/apps/app-registries"
 import { withViewerNames } from "~/modules/apps/approval-record-names"
 import { sendGuardProviderPill } from "~/modules/mail/send-guard"
 import { isSeededWrite } from "~/modules/notifications/seeded"
-import { isRestrictedScope } from "~/modules/permissions/restricted-scope"
 
 const K = drizzleSql.raw(schemaRef("kernel"))
 
@@ -754,6 +754,8 @@ export async function computeApprovalAttentionItems(
   // The org's zone sets a card's business day (its group when no run staged it, and the day a
   // request's last day is measured from): one read per feed, only when there is a card.
   const zone = rows.length > 0 ? await orgZone(orgId) : "UTC"
+  // Only a request whose own record is restricted loses its title (restricted-subject.ts).
+  const aboutRestricted = await requestsAboutRestricted(orgId, rows)
   for (const r of rows) {
     const { appName, toolShortName } = splitToolName(r.tool_name)
     // In the feed as THEIR decision (a two-approver request they already
@@ -786,7 +788,7 @@ export async function computeApprovalAttentionItems(
     const outcome = r.bundle_id === r.id ? bundleOutcomes.get(r.id) : undefined
     const isSequence = Boolean(outcome && outcome.cnt > 1 && outcome.sequenced)
     const shown = isSequence && outcome ? outcome : r
-    const named = (r.proposing_turn_scopes ?? []).some(isRestrictedScope)
+    const named = aboutRestricted.has(r.id)
       ? { titleDetail: null, titleKind: "summary" as const, title: RESTRICTED_DECISION_TITLE }
       : approvalRowName(shown, skillNamesById)
     const { titleDetail, titleKind, title: rowTitle } = named

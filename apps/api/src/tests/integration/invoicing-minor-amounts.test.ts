@@ -428,7 +428,7 @@ describe("minor-unit money (real Postgres, sandbox, bridge)", () => {
       decision: "approve",
     }).then(
       () => "",
-      (err: unknown) => String((err as { message?: unknown }).message),
+      (err: unknown) => String((err as { code?: unknown }).code),
     )
     expect(refused).toContain("handler_failed")
     expect(await issuedCount()).toBe(before)

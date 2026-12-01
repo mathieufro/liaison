@@ -794,7 +794,7 @@ export async function draftTotals(
   recipient: { counterparty_country?: string | null; counterparty_vat_id?: string | null },
   lines: Array<{ quantity: string; unit_price_minor: bigint; tax_rate_bp_override?: number }>,
 ): Promise<{ excl: number; vat: number; incl: number }> {
-  const issuer = await resolveIssuerProfileOrError(ctx.db, null)
+  const issuer = await resolveIssuerProfileOrError(ctx.db, null, ctx)
   const plan = planTax({
     issuerCountry: issuer.ok ? issuer.issuer.country : null,
     pricesIncludeTax: false,

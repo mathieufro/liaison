@@ -1851,3 +1851,16 @@ describe("a send cut off before the agreement left draft", () => {
     expect(out.message).toContain("Paul Morel got a fresh link minutes ago")
   })
 })
+
+describe("the words of an interrupted send", () => {
+  it("name at most three signers, the rest counted", async () => {
+    const { unfinishedWords } = await import("./send")
+    const link = (invited_name: string) => ({ invited_name }) as never
+    const cut = (names: string[]) =>
+      ({ version: { number: 2 }, links: names.map(link), edited: false, whole: false }) as never
+    expect(unfinishedWords(cut(["Ann", "Bo", "Cy"]))).toContain("(Ann, Bo, Cy have one)")
+    const many = unfinishedWords(cut(["Ann", "Bo", "Cy", "Di", "Ed"]))
+    expect(many).toContain("(Ann, Bo and 3 others have one)")
+    expect(many).not.toContain("Di")
+  })
+})

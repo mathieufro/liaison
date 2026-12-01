@@ -118,6 +118,30 @@ describe("overdueScanJob (Phase 17 G1)", () => {
     expect(r.emitted).toBe(0)
   })
 
+  it("counts an invoice with no due date from the day its payment terms gave it (payment_due_by)", async () => {
+    // An invoice issued with no due date whose legal original locks the date: the repair keeps
+    // due_at empty and records the terms' date in external_refs (migration 0375).
+    const doc = {
+      ...seedDoc({ id: "terms", due_at: null }),
+      external_refs: { payment_due_by: "2026-05-08" },
+    }
+    const own = {
+      ...seedDoc({ id: "own", due_at: "2026-05-20" }),
+      external_refs: { payment_due_by: "2026-05-01" },
+    }
+    const { ctx, emitted } = makeCtx([doc, own])
+    const r = await overdueScanJob(ctx, { now: new Date("2026-05-28") })
+    expect(r.emitted).toBe(2)
+    const byId = Object.fromEntries(
+      emitted.map((e) => [e.entityId, e.data as Record<string, unknown>]),
+    )
+    expect(byId.terms!.due_at).toBe("2026-05-08")
+    expect(byId.terms!.days_overdue).toBe(20)
+    // A due date of its own always wins over the terms' date.
+    expect(byId.own!.due_at).toBe("2026-05-20")
+    expect(byId.own!.days_overdue).toBe(8)
+  })
+
   it("skips documents whose due date is in the future", async () => {
     const { ctx } = makeCtx([seedDoc({ due_at: "2026-06-30" })])
     const r = await overdueScanJob(ctx, { now: new Date("2026-05-28") })

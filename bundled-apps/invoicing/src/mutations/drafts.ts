@@ -31,6 +31,7 @@ import {
   type RunDraft,
   type RunRowResult,
   refuse,
+  refuseOnceIssuing,
   runDraftOf,
   turnOf,
 } from "../recurring/restage"
@@ -509,6 +510,7 @@ async function createDraft(
   const issuerResolution = await resolveIssuerProfileOrError(
     ctx.db,
     joining ? String(joining.issuer_profile_id) : input.issuer_profile_id,
+    ctx,
   )
   if (!issuerResolution.ok) {
     throw new Error(`${issuerResolution.error.error.code}: ${issuerResolution.error.error.message}`)
@@ -994,6 +996,7 @@ async function updateRunDraft(
 ): Promise<RunUpdated | RunParked | DraftParked | PreflightPassed> {
   const ectx = ctx as EditCtx
   if (rd.item.state === "issued" || rd.draft.status !== "draft") issuedRefusal(rd)
+  await refuseOnceIssuing(ectx, rd)
   await checkUnchangedSince(ctx, rd, input.if_unchanged_since)
   const patch = input.patch ?? {}
   const keys = Object.keys(patch)

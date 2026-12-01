@@ -478,7 +478,14 @@ describe("the month-end run on the real kernel", () => {
       Row[]
     >`SELECT summary FROM kernel.attention_events WHERE org_id = ${ORG} AND user_id = ${actor.userId} AND kind = 'invoicing:recurring_run.partial'`
     expect(attention).toHaveLength(1)
-    expect(String(attention[0]?.summary)).toContain(String(fourth?.document_id))
+    // A person's line: the customer, the amount and why, never the draft id or the agent's text.
+    const [c4] = await sql<
+      Row[]
+    >`SELECT counterparty_name FROM app_invoicing.documents WHERE id = ${String(fourth?.document_id)}`
+    const line = String(attention[0]?.summary)
+    expect(line).toContain(String(c4?.counterparty_name))
+    expect(line).not.toContain(String(fourth?.document_id))
+    expect(line).not.toContain("__")
   }, 180_000)
 
   it("running the job twice at the same time makes one run, one item and one draft per schedule, and one approval", async () => {

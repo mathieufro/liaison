@@ -58,13 +58,7 @@ export const OPT_OUT_PHRASES: Readonly<
     "ne plus etre contacte*",
   ],
   de: ["abmelden", "abbestellen", "austragen", "keine e-mails mehr", "keine werbung"],
-  es: [
-    "darme de baja",
-    "dar de baja",
-    "darse de baja",
-    "no quiero recibir",
-    "cancelar suscripcion",
-  ],
+  es: ["darme de baja", "dar de baja", "darse de baja", "no quiero recibir", "no mas correos"],
   it: ["disiscrivi*", "cancellami", "annulla iscrizione", "non voglio piu ricevere", "rimuovetemi"],
 }
 
@@ -119,6 +113,21 @@ function standsAlone(line: string, re: RegExp): boolean {
   return bare.replace(re, " ").trim() === ""
 }
 
+/** Words that end a subscription, contract, plan or account rather than the mail. */
+const AGREEMENT_RE =
+  /\b(subscriptions?|plan|contracts?|account|membership|licen[cs]e|abonnements?|contrats?|compte|forfait|resili\w*|abonnement\w*|vertrag\w*|kundig\w*|abo|suscripcion\w*|contrato\w*|cuenta|abbonament\w*|contratt\w*|disdett\w*)\b/u
+/** Words that name the mail itself: a newsletter, a list, these emails. */
+const MAIL_RE =
+  /\b(e-?mails?|mails?|mailing|newsletters?|courriels?|messages?|list|liste|lista|correos?|nachrichten|werbung|marketing)\b/u
+
+function endsAnAgreement(text: string): boolean {
+  return AGREEMENT_RE.test(text)
+}
+
+function namesMail(text: string): boolean {
+  return MAIL_RE.test(text)
+}
+
 /**
  * The opt-out phrase this message's new text asks with, or null. Short text proposes on the
  * phrase anywhere in it; longer text only when the phrase stands on a line of its own.
@@ -126,6 +135,10 @@ function standsAlone(line: string, re: RegExp): boolean {
 export function optOutPhraseIn(body: string | null | undefined): string | null {
   if (!body) return null
   const text = normalize(newTextOf(body))
+  // Ending a subscription, a contract or an account is not asking for no more mail (B2c-10):
+  // "cancel my subscription", "je résilie mon abonnement", "Vertrag kündigen". Such a text
+  // proposes nothing unless it also names the mail itself ("unsubscribe me from your emails").
+  if (endsAnAgreement(text) && !namesMail(text)) return null
   const short = wordsIn(text) < OPT_OUT_MAX_WORDS
   const lines = text.split(/\n/)
   for (const { phrase, re } of PATTERNS) {

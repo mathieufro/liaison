@@ -32,6 +32,9 @@ export interface TurnFacts {
 }
 
 /** The kernel ctx a run edit receives: a run handler's, plus the turn it runs in. */
+/** The hour a run's issue day opens, in its issuer's zone (issue-job.ts `ISSUE_HOUR`). */
+export const ISSUE_HOUR_OF_RUN = 8
+
 export type EditCtx = RunCtx & { turn?: { get(): Promise<TurnFacts> } }
 
 /** A draft that is a row of a month-end run, with its row, run and schedule. */
@@ -128,6 +131,32 @@ export function issuedRefusal(rd: RunDraft): never {
   )
 }
 
+/**
+ * An approved row whose issue has begun is not changed (HE-SIM-70): the run was approved, its issue
+ * window is open (or it was approved late, which issues at once), and the issue job may number it
+ * at any tick. A change then would bill what nobody approved or race the number. Before the window
+ * opens an approved row stays editable and asks again (S356r).
+ */
+export async function refuseOnceIssuing(ctx: RunCtx, rd: RunDraft): Promise<void> {
+  if (rd.item.state !== "approved") return
+  const run = rd.run
+  let begun = run.status === "issuing"
+  if (!begun && (run.status === "approved" || run.status === "partial")) {
+    const issuer = (await ctx.db.findOne(
+      "issuer_profiles",
+      String(run.issuer_profile_id),
+    )) as Row | null
+    const now = await ctx.time.civil({ timezone: String(issuer?.timezone || "UTC") })
+    const issueOn = dayOf(run.issue_on) as string
+    begun = now.date > issueOn || (now.date === issueOn && now.hour >= ISSUE_HOUR_OF_RUN)
+  }
+  if (!begun) return
+  refuse(
+    "issuing_begun",
+    `This row of the month-end run (${String(rd.draft.counterparty_name ?? "its customer")}) was approved and issuing has begun, so nothing was changed. Once it is issued, correct it with a credit note (credit_note_create_and_issue); to change it before it is numbered, an approver takes the approval back first (recurring_run_unapprove).`,
+  )
+}
+
 export function updatedAtOf(doc: Row): string | null {
   const v = doc.updatedAt ?? doc.updated_at
   if (v === null || v === undefined || v === "") return null
@@ -157,9 +186,12 @@ function lastChangeOf(draft: Row): string {
   const log = jsonOf<Row[]>(draft.lifecycle_log, [])
   const last = [...log].reverse().find((e) => e.event === "run_edit")
   if (!last) return "by the month-end run"
-  const who = last.agent_id
-    ? `by agent ${String(last.agent_id)} for user ${String(last.actor_user_id)}`
-    : `by user ${String(last.actor_user_id)}`
+  // Never a raw id: the row's change log names the person to whoever opens it.
+  const who = last.routine_id
+    ? "by a routine"
+    : last.agent_id
+      ? "by a teammate's agent"
+      : "by a teammate"
   return `${who} at ${String(last.at)}`
 }
 
