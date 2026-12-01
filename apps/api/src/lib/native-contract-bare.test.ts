@@ -74,6 +74,7 @@ describe("bare success bodies", () => {
       next: "email_copy",
       copy: "sent",
       copy_to: "a***@example.com",
+      client_space_url: null,
     }
     expect((await double("open", () => json(200, signed))()).status).toBe(200)
     const ended = { state: "ended", sender: SENDER, next: "ask_sender", call_ended: true }

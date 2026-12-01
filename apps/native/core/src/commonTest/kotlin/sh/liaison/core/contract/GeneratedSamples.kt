@@ -21904,10 +21904,11 @@ object GeneratedSamples {
     private fun samples1232(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DecideClientActionResponse>(it) }
         return listOf(
-            ContractSample("DecideClientActionResponse#0", "{\"copy_to\":\"x\",\"state\":\"signed\"}", decode),
-            ContractSample("DecideClientActionResponse#1", "{\"copy_to\":\"x\",\"state\":\"accepted\"}", decode),
-            ContractSample("DecideClientActionResponse#2", "{\"copy_to\":\"x\",\"state\":\"approved\"}", decode),
-            ContractSample("DecideClientActionResponse#3", "{\"copy_to\":\"x\",\"state\":\"declined\"}", decode),
+            ContractSample("DecideClientActionResponse#0", "{\"client_space_url\":null,\"copy_to\":\"x\",\"state\":\"signed\"}", decode),
+            ContractSample("DecideClientActionResponse#1", "{\"client_space_url\":\"x\",\"copy_to\":\"x\",\"state\":\"signed\"}", decode),
+            ContractSample("DecideClientActionResponse#2", "{\"client_space_url\":\"x\",\"copy_to\":\"x\",\"state\":\"accepted\"}", decode),
+            ContractSample("DecideClientActionResponse#3", "{\"client_space_url\":\"x\",\"copy_to\":\"x\",\"state\":\"approved\"}", decode),
+            ContractSample("DecideClientActionResponse#4", "{\"client_space_url\":\"x\",\"copy_to\":\"x\",\"state\":\"declined\"}", decode),
         )
     }
 
@@ -22366,7 +22367,7 @@ object GeneratedSamples {
             ContractSample("OpenClientActionResponse#5", "{\"next\":\"email_copy\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"declined\"}", decode),
             ContractSample("OpenClientActionResponse#6", "{\"next\":\"email_copy\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"attempts\"}", decode),
             ContractSample("OpenClientActionResponse#7", "{\"next\":\"email_copy\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"replaced\"}", decode),
-            ContractSample("OpenClientActionResponse#8", "{\"copy\":\"waiting_for_others\",\"copy_to\":\"x\",\"next\":\"email_copy\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"signed\"}", decode),
+            ContractSample("OpenClientActionResponse#8", "{\"client_space_url\":\"x\",\"copy\":\"waiting_for_others\",\"copy_to\":\"x\",\"next\":\"email_copy\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"signed\"}", decode),
             ContractSample("OpenClientActionResponse#9", "{\"call_ended\":true,\"next\":\"email_copy\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"ended\"}", decode),
             ContractSample("OpenClientActionResponse#10", "{\"call_id\":\"x\",\"invited_email_masked\":\"x\",\"kind\":\"accept\",\"phrase\":\"x\",\"ref\":\"x\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"open\",\"steps\":[\"x\"],\"summary\":[{\"k\":\"x\",\"v\":\"x\"}],\"title\":\"x\",\"valid_until\":\"2026-01-01T00:00:00.000Z\"}", decode),
             ContractSample("OpenClientActionResponse#11", "{\"call_id\":\"x\",\"invited_email_masked\":\"x\",\"kind\":\"approve\",\"phrase\":\"x\",\"ref\":\"x\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"open\",\"steps\":[\"x\"],\"summary\":[{\"k\":\"x\",\"v\":\"x\"}],\"title\":\"x\",\"valid_until\":\"2026-01-01T00:00:00.000Z\"}", decode),
@@ -22389,22 +22390,22 @@ object GeneratedSamples {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<OpenClientActionResponse>(it) }
         return listOf(
             ContractSample("OpenClientActionResponse#24", "{\"next\":\"ask_sender\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"replaced\"}", decode),
-            ContractSample("OpenClientActionResponse#25", "{\"copy\":\"on_its_way\",\"copy_to\":\"x\",\"next\":\"email_copy\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"signed\"}", decode),
-            ContractSample("OpenClientActionResponse#26", "{\"copy\":\"sent\",\"copy_to\":\"x\",\"next\":\"email_copy\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"signed\"}", decode),
-            ContractSample("OpenClientActionResponse#27", "{\"copy\":\"not_sent\",\"copy_to\":\"x\",\"next\":\"email_copy\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"signed\"}", decode),
-            ContractSample("OpenClientActionResponse#28", "{\"copy\":\"not_completed\",\"copy_to\":\"x\",\"next\":\"email_copy\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"signed\"}", decode),
-            ContractSample("OpenClientActionResponse#29", "{\"copy\":\"waiting_for_others\",\"copy_to\":\"x\",\"next\":\"resend_link\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"signed\"}", decode),
-            ContractSample("OpenClientActionResponse#30", "{\"copy\":\"waiting_for_others\",\"copy_to\":\"x\",\"next\":\"ask_sender\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"signed\"}", decode),
+            ContractSample("OpenClientActionResponse#25", "{\"client_space_url\":\"x\",\"copy\":\"on_its_way\",\"copy_to\":\"x\",\"next\":\"email_copy\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"signed\"}", decode),
+            ContractSample("OpenClientActionResponse#26", "{\"client_space_url\":\"x\",\"copy\":\"sent\",\"copy_to\":\"x\",\"next\":\"email_copy\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"signed\"}", decode),
+            ContractSample("OpenClientActionResponse#27", "{\"client_space_url\":\"x\",\"copy\":\"not_sent\",\"copy_to\":\"x\",\"next\":\"email_copy\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"signed\"}", decode),
+            ContractSample("OpenClientActionResponse#28", "{\"client_space_url\":\"x\",\"copy\":\"not_completed\",\"copy_to\":\"x\",\"next\":\"email_copy\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"signed\"}", decode),
+            ContractSample("OpenClientActionResponse#29", "{\"client_space_url\":\"x\",\"copy\":\"waiting_for_others\",\"copy_to\":\"x\",\"next\":\"resend_link\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"signed\"}", decode),
+            ContractSample("OpenClientActionResponse#30", "{\"client_space_url\":\"x\",\"copy\":\"waiting_for_others\",\"copy_to\":\"x\",\"next\":\"ask_sender\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"signed\"}", decode),
             ContractSample("OpenClientActionResponse#31", "{\"call_ended\":true,\"next\":\"resend_link\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"ended\"}", decode),
             ContractSample("OpenClientActionResponse#32", "{\"call_ended\":true,\"next\":\"ask_sender\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"ended\"}", decode),
-            ContractSample("OpenClientActionResponse#33", "{\"copy\":\"on_its_way\",\"copy_to\":\"x\",\"next\":\"resend_link\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"signed\"}", decode),
-            ContractSample("OpenClientActionResponse#34", "{\"copy\":\"on_its_way\",\"copy_to\":\"x\",\"next\":\"ask_sender\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"signed\"}", decode),
-            ContractSample("OpenClientActionResponse#35", "{\"copy\":\"sent\",\"copy_to\":\"x\",\"next\":\"resend_link\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"signed\"}", decode),
-            ContractSample("OpenClientActionResponse#36", "{\"copy\":\"sent\",\"copy_to\":\"x\",\"next\":\"ask_sender\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"signed\"}", decode),
-            ContractSample("OpenClientActionResponse#37", "{\"copy\":\"not_sent\",\"copy_to\":\"x\",\"next\":\"resend_link\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"signed\"}", decode),
-            ContractSample("OpenClientActionResponse#38", "{\"copy\":\"not_sent\",\"copy_to\":\"x\",\"next\":\"ask_sender\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"signed\"}", decode),
-            ContractSample("OpenClientActionResponse#39", "{\"copy\":\"not_completed\",\"copy_to\":\"x\",\"next\":\"resend_link\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"signed\"}", decode),
-            ContractSample("OpenClientActionResponse#40", "{\"copy\":\"not_completed\",\"copy_to\":\"x\",\"next\":\"ask_sender\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"signed\"}", decode),
+            ContractSample("OpenClientActionResponse#33", "{\"client_space_url\":\"x\",\"copy\":\"on_its_way\",\"copy_to\":\"x\",\"next\":\"resend_link\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"signed\"}", decode),
+            ContractSample("OpenClientActionResponse#34", "{\"client_space_url\":\"x\",\"copy\":\"on_its_way\",\"copy_to\":\"x\",\"next\":\"ask_sender\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"signed\"}", decode),
+            ContractSample("OpenClientActionResponse#35", "{\"client_space_url\":\"x\",\"copy\":\"sent\",\"copy_to\":\"x\",\"next\":\"resend_link\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"signed\"}", decode),
+            ContractSample("OpenClientActionResponse#36", "{\"client_space_url\":\"x\",\"copy\":\"sent\",\"copy_to\":\"x\",\"next\":\"ask_sender\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"signed\"}", decode),
+            ContractSample("OpenClientActionResponse#37", "{\"client_space_url\":\"x\",\"copy\":\"not_sent\",\"copy_to\":\"x\",\"next\":\"resend_link\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"signed\"}", decode),
+            ContractSample("OpenClientActionResponse#38", "{\"client_space_url\":\"x\",\"copy\":\"not_sent\",\"copy_to\":\"x\",\"next\":\"ask_sender\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"signed\"}", decode),
+            ContractSample("OpenClientActionResponse#39", "{\"client_space_url\":\"x\",\"copy\":\"not_completed\",\"copy_to\":\"x\",\"next\":\"resend_link\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"signed\"}", decode),
+            ContractSample("OpenClientActionResponse#40", "{\"client_space_url\":\"x\",\"copy\":\"not_completed\",\"copy_to\":\"x\",\"next\":\"ask_sender\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"signed\"}", decode),
         )
     }
 

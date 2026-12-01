@@ -135,7 +135,7 @@ describe("the twelve token states", () => {
         waiting_for_others:
           "Your copy waits for the other signers. When everyone has signed, the signed PDF and its proof of signature go to j•••@client.example.",
         on_its_way:
-          "Everyone has signed. The signed PDF and its proof of signature are on their way to j•••@client.example. Keep that email: it is your own proof, separate from Maison Alpha's systems.",
+          "Everyone has signed. The signed PDF and its proof of signature are being prepared for j•••@client.example, usually within a few minutes; this page says when they are sent. If it takes more than an hour, Maison Alpha is told. Keep that email: it is your own proof, separate from Maison Alpha's systems.",
         sent: "The signed PDF and its proof of signature were sent to j•••@client.example. Keep that email: it is your own proof, separate from Maison Alpha's systems.",
         not_sent: "Your copy could not be sent to j•••@client.example. Maison Alpha has been told.",
         not_completed:
@@ -145,7 +145,7 @@ describe("the twelve token states", () => {
         waiting_for_others:
           "Votre copie attend les autres signataires. Quand tout le monde aura signé, le PDF signé et sa preuve de signature seront envoyés à j•••@client.example.",
         on_its_way:
-          "Tout le monde a signé. Le PDF signé et sa preuve de signature sont en route vers j•••@client.example. Gardez cet e-mail : c'est votre propre preuve, distincte des systèmes de Maison Alpha.",
+          "Tout le monde a signé. Le PDF signé et sa preuve de signature sont en préparation pour j•••@client.example, en général en quelques minutes ; cette page indique quand ils sont envoyés. Au-delà d'une heure, Maison Alpha est prévenu. Gardez cet e-mail : c'est votre propre preuve, distincte des systèmes de Maison Alpha.",
         sent: "Le PDF signé et sa preuve de signature ont été envoyés à j•••@client.example. Gardez cet e-mail : c'est votre propre preuve, distincte des systèmes de Maison Alpha.",
         not_sent:
           "Votre copie n'a pas pu être envoyée à j•••@client.example. Maison Alpha a été informé.",
@@ -170,6 +170,7 @@ describe("the twelve token states", () => {
           sender: SENDER,
           copy,
           copyTo: "j•••@client.example",
+          clientSpaceUrl: null,
         })
         render(() => (
           <I18nProvider initialLocale={lang}>

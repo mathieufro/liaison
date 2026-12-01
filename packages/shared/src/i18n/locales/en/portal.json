@@ -76,7 +76,8 @@
     "files": "Files (up to 8, 10 MB each)",
     "send": "Send",
     "sendAgain": "Send again",
-    "sent": "Your request was sent.",
+    "sent": "Your request was sent. The answer shows here, and we email you when it does.",
+    "sentTo": "Your request was sent to {{org}}. Their answer shows here, and we email you when it does.",
     "failed": "It was not sent. Your text is still here: send again.",
     "fileRefused": "The file {{name}} was not accepted, so nothing was sent. Your text is still here.",
     "reply": "Reply",
@@ -102,7 +103,8 @@
       "declined": "Declined",
       "expired": "Expired",
       "withdrawn": "Withdrawn"
-    }
+    },
+    "preparing": "The signed PDF and its proof of signature are being prepared. They appear here, and are emailed to you, once ready."
   },
   "approve": {
     "title": {
@@ -228,5 +230,9 @@
     },
     "loadFailed": "The client portal could not be read right now.",
     "failed": "That did not work."
+  },
+  "amount": {
+    "exclVat": "{{amount}} excl. VAT",
+    "inclVat": "{{amount}} incl. VAT"
   }
 }

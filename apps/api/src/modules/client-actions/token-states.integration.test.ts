@@ -52,7 +52,7 @@ const ALLOWED: Record<string, string[]> = {
   revoked: DEAD_KEYS,
   declined: DEAD_KEYS,
   // A signer's last page also says where their own copy stands, and the masked address.
-  signed: [...DEAD_KEYS, "copy", "copy_to"],
+  signed: [...DEAD_KEYS, "copy", "copy_to", "client_space_url"],
   attempts: DEAD_KEYS,
   replaced: DEAD_KEYS,
   edited: DEAD_KEYS,

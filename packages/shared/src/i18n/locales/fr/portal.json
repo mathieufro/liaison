@@ -76,7 +76,8 @@
     "files": "Fichiers (8 au plus, 10 Mo chacun)",
     "send": "Envoyer",
     "sendAgain": "Envoyer à nouveau",
-    "sent": "Votre demande a été envoyée.",
+    "sent": "Votre demande a été envoyée. La réponse s'affiche ici, et nous vous écrivons par e-mail quand elle arrive.",
+    "sentTo": "Votre demande a été envoyée à {{org}}. Leur réponse s'affiche ici, et nous vous écrivons par e-mail quand elle arrive.",
     "failed": "Elle n'a pas été envoyée. Votre texte est toujours là : envoyez à nouveau.",
     "fileRefused": "Le fichier {{name}} n'a pas été accepté, donc rien n'a été envoyé. Votre texte est toujours là.",
     "reply": "Répondre",
@@ -102,7 +103,8 @@
       "declined": "Refusé",
       "expired": "Expiré",
       "withdrawn": "Retiré"
-    }
+    },
+    "preparing": "Le PDF signé et sa preuve de signature sont en préparation. Ils apparaissent ici, et vous sont envoyés par e-mail, dès qu'ils sont prêts."
   },
   "approve": {
     "title": {
@@ -228,5 +230,9 @@
     },
     "loadFailed": "Le portail client n'a pas pu être lu pour l'instant.",
     "failed": "Cela n'a pas fonctionné."
+  },
+  "amount": {
+    "exclVat": "{{amount}} HT",
+    "inclVat": "{{amount}} TTC"
   }
 }

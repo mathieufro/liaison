@@ -12,7 +12,12 @@
     },
     "resend": {
       "subject": "Your new link from {{org}}",
-      "body": "Someone asked for a new link to \"{{title}}\". If it was not you, use this one and ignore that.",
+      "body": "You asked for a new link to \"{{title}}\" from the page of the earlier one. Use this one: the earlier link no longer works.",
+      "cta": "Open the document"
+    },
+    "remind": {
+      "subject": "Reminder from {{org}}: a document waits for you to {{verb}}",
+      "body": "{{sender}} at {{org}} reminds you that \"{{title}}\" waits for you to {{verb}} it. This new link replaces the earlier one, which no longer works. It works until {{until}}.",
       "cta": "Open the document"
     },
     "code": {
@@ -84,7 +89,9 @@
       "accept": "{{org}}: your turn to accept this document.",
       "approve": "{{org}}: your turn to approve this document."
     },
+    "from": "From {{sender}} at {{org}}.",
     "ref": "Reference {{ref}}",
+    "refQuote": "If you write to {{org}} about this page, quote reference {{ref}}.",
     "validUntil": "This link is valid until {{date}}",
     "openUntil": "Open for you until {{date}}",
     "closed": "This link is closed",
@@ -108,8 +115,15 @@
       "wait": "Scroll to the end of the document to continue.",
       "download": "Download the PDF",
       "noPdf": "There is no PDF file for this document.",
-      "decline": "Decline",
-      "question": "A question first? Reply to {{sender}}'s mail. This link stays valid until {{date}}."
+      "decline": "Decline"
+    },
+    "question": {
+      "open": "Ask {{sender}} a question",
+      "label": "Your question for {{sender}}",
+      "how": "{{sender}} receives your question and answers you by email at {{email}}. Nothing is signed or decided by asking.",
+      "cancel": "Cancel",
+      "send": "Send the question",
+      "sent": "Sent. {{sender}} has your question and will answer by email at {{email}}. This link stays valid until {{date}}."
     },
     "doc": {
       "loading": "Loading the document…",
@@ -142,7 +156,8 @@
       "noMailOnDemo": "This is a demo: no code mail is sent here, so this step cannot be finished. Nothing was signed or decided.",
       "invalidText": "Your name or role holds characters we cannot keep. Please type them again.",
       "nameNotDrawable": "Your name holds characters the signature page cannot show. Please type it in Latin letters.",
-      "notShown": "Open the document first, then ask for a code."
+      "notShown": "Open the document first, then ask for a code.",
+      "nameHint": "This name is your signature: it goes on the signed document exactly as you type it."
     },
     "sign": {
       "heading": "Sign",
@@ -158,21 +173,24 @@
       "nameMismatch": "Type your name exactly as you gave it in the step before.",
       "phraseMismatch": "Type the words exactly as asked.",
       "proofEnded": "Your confirmation has ended. Enter a new code to continue.",
-      "versionChanged": "The document changed since you opened this page. Nothing was signed."
+      "versionChanged": "The document changed since you opened this page. Nothing was signed.",
+      "as": "You sign as {{name}}."
     },
     "accept": {
       "heading": "Accept",
       "typeName": "Type your full name to accept",
       "confirm": "Accept",
       "onlyYou": "Only you can decide this. Nobody, and no software, decides in your place. This is a recorded acceptance, not a signature.",
-      "recorded": "We record the time, your email and name, your IP address and browser, and send you a copy."
+      "recorded": "We record the time, your email and name, your IP address and browser, and send you a copy.",
+      "as": "You accept as {{name}}."
     },
     "approve": {
       "heading": "Approve",
       "typeName": "Type your full name to approve",
       "confirm": "Approve",
       "onlyYou": "Only you can decide this. Nobody, and no software, decides in your place. This is a recorded approval, not a signature.",
-      "recorded": "We record the time, your email and name, your IP address and browser, and send you a copy."
+      "recorded": "We record the time, your email and name, your IP address and browser, and send you a copy.",
+      "as": "You approve as {{name}}."
     },
     "decline": {
       "heading": "Decline",
@@ -196,9 +214,13 @@
       "bodySign": "Nothing was signed. {{sender}} has been told, and this link is now closed.",
       "bodyOther": "Nothing changes. {{sender}} has been told, and this link is now closed.",
       "bodyOwn": "Nothing was signed, and this turn is now closed.",
-      "again": "If you change your mind, or want to talk about it, reply to {{sender}}'s mail. A new link can be sent."
+      "again": "If you change your mind, open this link again and ask {{sender}} for a new one."
     },
     "foot": "No account needed. No trackers. Sent with Liaison, the software {{org}} uses.",
+    "space": {
+      "body": "Your invoices, documents and requests with {{org}} are in your client space.",
+      "open": "Open your client space at {{org}}"
+    },
     "frame": {
       "expired": {
         "title": "This link has ended",
@@ -283,7 +305,7 @@
     },
     "copy": {
       "waiting_for_others": "Your copy waits for the other signers. When everyone has signed, the signed PDF and its proof of signature go to {{email}}.",
-      "on_its_way": "Everyone has signed. The signed PDF and its proof of signature are on their way to {{email}}. Keep that email: it is your own proof, separate from {{org}}'s systems.",
+      "on_its_way": "Everyone has signed. The signed PDF and its proof of signature are being prepared for {{email}}, usually within a few minutes; this page says when they are sent. If it takes more than an hour, {{org}} is told. Keep that email: it is your own proof, separate from {{org}}'s systems.",
       "sent": "The signed PDF and its proof of signature were sent to {{email}}. Keep that email: it is your own proof, separate from {{org}}'s systems.",
       "not_sent": "Your copy could not be sent to {{email}}. {{org}} has been told.",
       "not_completed": "You signed, but not everyone did: the document was declined or withdrawn, so nothing is agreed and there is no signed copy. {{org}} can send it again."

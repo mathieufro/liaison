@@ -392,7 +392,42 @@ describe("invoices", () => {
   })
 })
 
+describe("amounts", () => {
+  it("names the VAT basis of each amount: invoices incl. VAT, coming billing steps excl. VAT", () => {
+    const r = wrap(() => (
+      <InvoicesPage
+        home={home({
+          invoices: [INV],
+          upcoming: [
+            { label: "Beta", amountMinor: "1600000", currency: "EUR", dueOn: "2026-12-06" },
+          ],
+        })}
+      />
+    ))
+    expect(r.getByTestId("portal-invoice-total").textContent).toBe(
+      `${money("5376000", "EUR", "en")} incl. VAT`,
+    )
+    expect(r.getByTestId("portal-upcoming-amount").textContent).toBe(
+      `${money("1600000", "EUR", "en")} excl. VAT`,
+    )
+  })
+})
+
 describe("requests", () => {
+  it("a sent request says who has it and how the answer comes", async () => {
+    setPortalAccessToken("acc")
+    serve({ "POST /requests": () => ({ status: 200, body: { data: { id: "t9" } } }) })
+    const r = wrap(() => (
+      <RequestsPage home={home({ requestsOpen: true })} reload={() => {}} org="Halden Studio" />
+    ))
+    fireEvent.input(r.getByTestId("portal-request-subject"), { target: { value: "Beta invoice" } })
+    fireEvent.input(r.getByTestId("portal-request-text"), { target: { value: "To accounts?" } })
+    fireEvent.submit(r.getByTestId("portal-new-request"))
+    expect((await r.findByTestId("portal-request-sent")).textContent).toBe(
+      "Your request was sent to Halden Studio. Their answer shows here, and we email you when it does.",
+    )
+  })
+
   it("a failed send keeps the text and offers Send again", async () => {
     setPortalAccessToken("acc")
     serve({ "POST /requests": () => ({ status: 503, body: { error: { message: "down" } } }) })
@@ -560,6 +595,22 @@ describe("approve", () => {
       { timeout: 4000 },
     )
     expect(r.getByTestId("portal-decided-note")).toBeTruthy()
+  })
+
+  it("a signed document whose signed PDF is not ready yet says it is being prepared", async () => {
+    setPortalAccessToken("acc")
+    serve({
+      "GET /documents/a1": () => {
+        const out = DOC([])
+        Object.assign(out.body.data, { status: "signed", signedAt: "2026-12-01" })
+        return out
+      },
+    })
+    const r = wrap(() => <DocumentPage id="a1" />)
+    expect((await r.findByTestId("portal-signed-preparing")).textContent).toBe(
+      "The signed PDF and its proof of signature are being prepared. They appear here, and are emailed to you, once ready.",
+    )
+    expect(r.queryByTestId("portal-signed-pdf")).toBeNull()
   })
 
   it("a code asked too soon says when it can be asked again", async () => {

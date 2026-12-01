@@ -311,6 +311,13 @@ export const DocumentPage: Component<{ id: string }> = (props) => {
                   </For>
                 )}
               </Show>
+              <Show
+                when={documentState(d().status) === "signed" && (d().evidence?.length ?? 0) === 0}
+              >
+                <p data-testid="portal-signed-preparing" class="text-[13.5px] text-text-secondary">
+                  {i18n.t("portal.documents.preparing")}
+                </p>
+              </Show>
               <Show when={(d().evidence?.length ?? 0) > 0}>
                 <Section title={i18n.t("portal.documents.files")} testid="portal-document-files">
                   <For each={d().evidence ?? []}>

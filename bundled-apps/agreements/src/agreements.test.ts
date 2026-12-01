@@ -23,7 +23,7 @@ import { agentDraftSentence } from "./checks"
 import type { AgreementsCtx } from "./ctx"
 import { agreementPriceSetHandler, agreementUpdateHandler } from "./handlers"
 import { memoryDb, type Row } from "./memory-db.testutil"
-import { clientActionViewGet } from "./send"
+import { clientActionViewGet, pagesRow } from "./send"
 import { templateSave } from "./templates"
 
 const PERSON = "11111111-1111-4111-8111-111111111111"
@@ -1275,5 +1275,14 @@ describe("an open editor hears of a change made elsewhere", () => {
     expect(heard).toEqual([])
     await agreementPriceSetHandler({ id, price_minor: "100", currency: "EUR" }, withEars())
     expect(heard).toHaveLength(1)
+  })
+})
+
+describe("the signing page summary", () => {
+  it("names a page count only when one is known: never an empty Pages row", () => {
+    expect(pagesRow(3)).toEqual([{ k: "Pages", v: "3" }])
+    expect(pagesRow(null)).toEqual([])
+    expect(pagesRow(undefined)).toEqual([])
+    expect(pagesRow(0)).toEqual([])
   })
 })

@@ -41,12 +41,27 @@ export interface FrameFacts {
   copy?: CopyState | null
   /** `signed`: the masked address the copy goes to. */
   copyTo?: string | null
+  /** `signed`: the org's client space sign-in page, when the signer is one of its clients. */
+  clientSpaceUrl?: string | null
   /**
    * `replaced`: true when a new link really went to the same address (the link was
    * rotated by a reminder or a resend); false when the version was replaced and no new
    * link has been sent, so the page offers asking the sender instead.
    */
   relinked?: boolean
+}
+
+/** The client space link an answer carries: only a same-site https or root-relative URL. */
+export function clientSpaceOf(body: Record<string, unknown> | null | undefined): string | null {
+  const u = body?.client_space_url
+  if (typeof u !== "string" || u === "") return null
+  if (u.startsWith("/") && !u.startsWith("//")) return u
+  try {
+    const url = new URL(u)
+    return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : null
+  } catch {
+    return null
+  }
 }
 
 /** Where a signer's copy of a signed document stands (the server's `copy`). */
@@ -157,6 +172,7 @@ export function frameOfAnswer(
     if (frame === "signed") {
       facts.copy = copyStateOf(body)
       facts.copyTo = typeof body?.copy_to === "string" ? body.copy_to : null
+      facts.clientSpaceUrl = clientSpaceOf(body)
     }
     return facts
   }

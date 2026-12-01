@@ -570,8 +570,20 @@ export const kernelTranslations: Translation[] = [
     kind: "client_action",
     urgency: 40,
     summary: "{{payload.data.invitedName}} asked something about your request",
+    when: { op: "not", clause: { op: "exists", path: "data.text" } },
     recipients: { kind: "participants", path: "data.senderUserIds" },
     metadataFromData: ["what"],
+  },
+  {
+    // A question typed on the signing page: its words, so the sender can answer it by mail.
+    event: "client_action:requested",
+    app: "kernel",
+    kind: "client_action",
+    urgency: 40,
+    summary: '{{payload.data.invitedName}} asks about your request: "{{payload.data.text}}"',
+    when: { op: "exists", path: "data.text" },
+    recipients: { kind: "participants", path: "data.senderUserIds" },
+    metadataFromData: ["what", "text"],
   },
   {
     event: "client_action:code_locked",

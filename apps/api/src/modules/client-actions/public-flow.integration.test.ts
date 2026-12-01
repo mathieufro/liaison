@@ -161,6 +161,48 @@ describe("client action public flow", () => {
     expect((await actionRow(id)).decision).toBe("signed")
   })
 
+  it("a sign with no second typed name records the name proved with the code, and names the client space of a portal client", async () => {
+    const { id, token } = await mintTo(kit)
+    const ip = nextIp()
+    const proof = await proofFor(kit, token, ip)
+    const h = { "x-bun-socket-ip": ip }
+    const signed = await call("decide", { t: token, proof, decision: "sign" }, h)
+    expect(signed.status).toBe(200)
+    const body = (await signed.json()) as { client_space_url?: string | null }
+    expect(body.client_space_url).toContain("/portal/sign-in?org=")
+    const row = await actionRow(id)
+    expect(row.decision).toBe("signed")
+    expect(row.typed_name).toBe(kit.w.clientA.name)
+    const again = (await (
+      await call("open", { t: token }, { "x-bun-socket-ip": nextIp() })
+    ).json()) as {
+      state?: string
+      client_space_url?: string | null
+    }
+    expect(again.state).toBe("signed")
+    expect(again.client_space_url).toBe(body.client_space_url ?? null)
+  })
+
+  it("a question asked on the page reaches the sender with its words", async () => {
+    const { id, token } = await mintTo(kit)
+    const asked = await call(
+      "request",
+      { t: token, type: "question", text: "Can the Beta invoice go to accounts?" },
+      { "x-bun-socket-ip": nextIp() },
+    )
+    expect(asked.status).toBe(202)
+    const queued = (await sql`
+      SELECT payload FROM ${k("pending_events")}
+       WHERE org_id = ${kit.w.orgId}
+         AND payload->>'entity' = 'client_action' AND payload->>'action' = 'requested'
+         AND payload->>'entityId' = ${id}`) as Array<{ payload: { data: Record<string, unknown> } }>
+    expect(queued).toHaveLength(1)
+    expect(queued[0]?.payload.data).toMatchObject({
+      what: "question",
+      text: "Can the Beta invoice go to accounts?",
+    })
+  })
+
   it("ten parallel decides give one success and nine conflicts", async () => {
     const { id, token } = await mintTo(kit)
     const ip = nextIp()

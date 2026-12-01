@@ -141,6 +141,8 @@ registerNativeRoute({
       /** Where the signer's copy stands. */
       copy: z.enum(["waiting_for_others", "on_its_way", "sent", "not_sent", "not_completed"]),
       copy_to: z.string(),
+      /** The org's client space sign-in page, when the signed address is an open client. */
+      client_space_url: z.string().nullable(),
     }),
     /** A call guest's link says so when its call has ended. */
     deadFrame.extend({ state: z.literal("ended"), call_ended: z.literal(true).optional() }),
@@ -260,6 +262,8 @@ registerNativeRoute({
   response: z.object({
     state: z.enum(["signed", "accepted", "approved", "declined"]),
     copy_to: z.string(),
+    /** The org's client space sign-in page, when the address that decided is an open client. */
+    client_space_url: z.string().nullable(),
   }),
   errorBodies: {
     ...COMMON_REFUSALS,

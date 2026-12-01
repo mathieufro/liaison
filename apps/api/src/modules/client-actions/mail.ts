@@ -112,7 +112,10 @@ export async function sendLinkMail(
     /** The organisation's time zone: the last day is stated on its calendar. */
     calendarZone: string
     message?: string | null
+    /** Asked for from the page of an earlier link. */
     resend?: boolean
+    /** The sender's reminder: a new link that says it is a reminder, not that someone asked. */
+    remind?: boolean
   },
 ): Promise<void> {
   const { t } = tr(input.locale)
@@ -133,20 +136,24 @@ export async function sendLinkMail(
   }
   const href = await actionLink(input.orgId, input.token)
   // A call guest's link (kind join) invites to a call, not to a document.
-  const join = input.kind === "join" && !input.resend
-  const subject = input.resend
-    ? t("mail.resend.subject", p)
-    : join
-      ? t("mail.join.subject", p)
-      : t("mail.link.subject", p)
+  const again = input.remind ? "remind" : input.resend ? "resend" : null
+  const join = input.kind === "join" && !again
+  const subject =
+    again === "remind"
+      ? t("mail.remind.subject", p)
+      : again === "resend"
+        ? t("mail.resend.subject", p)
+        : join
+          ? t("mail.join.subject", p)
+          : t("mail.link.subject", p)
   const paragraphs = join
     ? [
         t("mail.join.body", p),
         ...(input.message ? [t("mail.link.message", p)] : []),
         t("mail.join.safety", p),
       ]
-    : input.resend
-      ? [t("mail.resend.body", p), t("mail.link.safety", p)]
+    : again
+      ? [t(`mail.${again}.body`, p), t("mail.link.safety", p)]
       : [
           t("mail.link.body", p),
           ...(input.message ? [t("mail.link.message", p)] : []),
@@ -159,8 +166,8 @@ export async function sendLinkMail(
     heading: input.title,
     paragraphs,
     cta: {
-      label: input.resend
-        ? t("mail.resend.cta", p)
+      label: again
+        ? t(`mail.${again}.cta`, p)
         : join
           ? t("mail.join.cta", p)
           : t("mail.link.cta", p),

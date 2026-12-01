@@ -6,6 +6,7 @@
 
 import { type Component, createSignal, For, Show } from "solid-js"
 import { useI18n } from "~/modules/i18n/i18n-context"
+import { ClientSpaceLink } from "./ClientSpaceLink"
 import { type FrameAction, type FrameFacts, frameActions, frameWords, NAMELESS } from "./frames"
 
 export interface TokenFrameProps {
@@ -78,6 +79,9 @@ export const TokenFrame: Component<TokenFrameProps> = (props) => {
             ? i18n.t(`client-action.page.copy.${props.facts.copy}`, params())
             : i18n.t(`client-action.page.frame.${words()}.why`, params())}
         </p>
+        <Show when={frame() === "signed" ? props.facts.clientSpaceUrl : null}>
+          {(url) => <ClientSpaceLink url={url()} org={props.facts.sender?.org ?? ""} />}
+        </Show>
         <Show when={frame() === "wrong" && !done()}>
           <label class="flex flex-col gap-1 text-[13px] text-text">
             {i18n.t("client-action.page.frame.wrong.email")}

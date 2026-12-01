@@ -1041,7 +1041,8 @@ export async function clientActionViewGet(ctx: AgreementsCtx, p: ViewParams) {
     summary: [
       { k: "Agreement", v: a.number },
       { k: "Version", v: String(v.number) },
-      { k: "Pages", v: String(v.page_count ?? "") },
+      // A count only when one is known: a version with none shows no empty "Pages" row.
+      ...pagesRow(v.page_count ?? (Array.isArray(v.pages) ? v.pages.length : null)),
       // The price frozen into this version, never the draft's current one.
       ...frozenPrice(v.source),
     ],
@@ -1066,6 +1067,11 @@ export async function clientActionViewGet(ctx: AgreementsCtx, p: ViewParams) {
     // A send to a portal client of the company opens it on their portal under this kind.
     portal_share_kind: a.kind === "change_request" ? "change_request" : "agreement",
   }
+}
+
+/** The page count as a summary row, or nothing when it is not known. */
+export function pagesRow(count: number | null | undefined): Array<{ k: string; v: string }> {
+  return typeof count === "number" && count > 0 ? [{ k: "Pages", v: String(count) }] : []
 }
 
 /** The price a version was frozen with (`agreement.price` of its source), as a summary row. */

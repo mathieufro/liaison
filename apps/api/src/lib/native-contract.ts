@@ -436,10 +436,6 @@ export async function assertNativeHttpResponse(
       `status ${res.status}, declared ${declared.join(", ")}`,
     ])
   }
-  // A replay (the same Idempotency-Key after a lost answer, lib/client-request-key.ts)
-  // answers only the first answer's ids and state word, never its body: the app
-  // re-reads what it needs. Its body is not the declared response.
-  if (res.headers.get("Idempotent-Replay") === "true") return
   // An event-stream route answers its events, each checked as it is written
   // (assertNativeStreamEvent); here only that it is a stream. Never read: the
   // body is open-ended and reading a clone would hold the stream.
@@ -475,7 +471,9 @@ export async function assertNativeHttpResponse(
     throw new NativeContractViolation(route, ["answered no JSON body"])
   }
   if (res.headers.get(IDEMPOTENT_REPLAY_HEADER) === "true") {
-    // A replay answers the first request's (declared) status with ids and a state only.
+    // A replay (the same Idempotency-Key after a lost answer, lib/client-request-key.ts)
+    // answers the first request's (declared) status with ids and a state only, never its
+    // body: the app re-reads what it needs. Checked against that minimal shape, not skipped.
     checkStrict(
       `${route} replay`,
       contract.bareResponse ? idempotentReplaySchema : z.object({ data: idempotentReplaySchema }),

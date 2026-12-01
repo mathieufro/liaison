@@ -12,7 +12,12 @@
     },
     "resend": {
       "subject": "Votre nouveau lien de {{org}}",
-      "body": "Quelqu'un a demandé un nouveau lien pour « {{title}} ». Si ce n'était pas vous, utilisez celui-ci et ignorez l'autre.",
+      "body": "Vous avez demandé un nouveau lien pour « {{title}} » depuis la page du précédent. Utilisez celui-ci : l'ancien lien ne fonctionne plus.",
+      "cta": "Ouvrir le document"
+    },
+    "remind": {
+      "subject": "Rappel de {{org}} : un document vous attend",
+      "body": "{{sender}} de {{org}} vous rappelle que « {{title}} » vous attend : il vous reste à le {{verb}}. Ce nouveau lien remplace le précédent, qui ne fonctionne plus. Il est valable jusqu'au {{until}}.",
       "cta": "Ouvrir le document"
     },
     "code": {
@@ -84,7 +89,9 @@
       "accept": "{{org}} : à vous d'accepter ce document.",
       "approve": "{{org}} : à vous d'approuver ce document."
     },
+    "from": "De {{sender}}, {{org}}.",
     "ref": "Référence {{ref}}",
+    "refQuote": "Si vous écrivez à {{org}} au sujet de cette page, indiquez la référence {{ref}}.",
     "validUntil": "Ce lien est valable jusqu'au {{date}}",
     "openUntil": "Ouvert pour vous jusqu'au {{date}}",
     "closed": "Ce lien est fermé",
@@ -108,8 +115,15 @@
       "wait": "Faites défiler jusqu'à la fin du document pour continuer.",
       "download": "Télécharger le PDF",
       "noPdf": "Il n'y a pas de fichier PDF pour ce document.",
-      "decline": "Refuser",
-      "question": "Une question d'abord ? Répondez au message de {{sender}}. Ce lien reste valable jusqu'au {{date}}."
+      "decline": "Refuser"
+    },
+    "question": {
+      "open": "Poser une question à {{sender}}",
+      "label": "Votre question pour {{sender}}",
+      "how": "{{sender}} reçoit votre question et vous répond par e-mail à {{email}}. Poser une question ne signe ni ne décide rien.",
+      "cancel": "Annuler",
+      "send": "Envoyer la question",
+      "sent": "Envoyée. {{sender}} a votre question et vous répondra par e-mail à {{email}}. Ce lien reste valable jusqu'au {{date}}."
     },
     "doc": {
       "loading": "Chargement du document…",
@@ -142,7 +156,8 @@
       "noMailOnDemo": "Ceci est une démo : aucun e-mail de code n'est envoyé ici, cette étape ne peut donc pas être terminée. Rien n'a été signé ni décidé.",
       "invalidText": "Votre nom ou votre fonction contient des caractères que nous ne pouvons pas garder. Tapez-les à nouveau.",
       "nameNotDrawable": "Votre nom contient des caractères que la page de signature ne peut pas afficher. Tapez-le en lettres latines.",
-      "notShown": "Ouvrez d'abord le document, puis demandez un code."
+      "notShown": "Ouvrez d'abord le document, puis demandez un code.",
+      "nameHint": "Ce nom est votre signature : il figure sur le document signé exactement comme vous le tapez."
     },
     "sign": {
       "heading": "Signer",
@@ -158,21 +173,24 @@
       "nameMismatch": "Tapez votre nom exactement comme à l'étape précédente.",
       "phraseMismatch": "Tapez les mots exactement comme demandé.",
       "proofEnded": "Votre confirmation a expiré. Saisissez un nouveau code pour continuer.",
-      "versionChanged": "Le document a changé depuis l'ouverture de cette page. Rien n'a été signé."
+      "versionChanged": "Le document a changé depuis l'ouverture de cette page. Rien n'a été signé.",
+      "as": "Vous signez en tant que {{name}}."
     },
     "accept": {
       "heading": "Accepter",
       "typeName": "Tapez votre nom complet pour accepter",
       "confirm": "Accepter",
       "onlyYou": "Vous seul pouvez décider. Personne, et aucun logiciel, ne décide à votre place. C'est une acceptation enregistrée, pas une signature.",
-      "recorded": "Nous enregistrons l'heure, votre e-mail et votre nom, votre adresse IP et votre navigateur, et vous envoyons une copie."
+      "recorded": "Nous enregistrons l'heure, votre e-mail et votre nom, votre adresse IP et votre navigateur, et vous envoyons une copie.",
+      "as": "Vous acceptez en tant que {{name}}."
     },
     "approve": {
       "heading": "Approuver",
       "typeName": "Tapez votre nom complet pour approuver",
       "confirm": "Approuver",
       "onlyYou": "Vous seul pouvez décider. Personne, et aucun logiciel, ne décide à votre place. C'est une approbation enregistrée, pas une signature.",
-      "recorded": "Nous enregistrons l'heure, votre e-mail et votre nom, votre adresse IP et votre navigateur, et vous envoyons une copie."
+      "recorded": "Nous enregistrons l'heure, votre e-mail et votre nom, votre adresse IP et votre navigateur, et vous envoyons une copie.",
+      "as": "Vous approuvez en tant que {{name}}."
     },
     "decline": {
       "heading": "Refuser",
@@ -196,9 +214,13 @@
       "bodySign": "Rien n'a été signé. {{sender}} a été informé, et ce lien est maintenant fermé.",
       "bodyOther": "Rien ne change. {{sender}} a été informé, et ce lien est maintenant fermé.",
       "bodyOwn": "Rien n'a été signé, et ce tour est maintenant fermé.",
-      "again": "Si vous changez d'avis, ou souhaitez en parler, répondez au message de {{sender}}. Un nouveau lien peut être envoyé."
+      "again": "Si vous changez d'avis, rouvrez ce lien et demandez-en un nouveau à {{sender}}."
     },
     "foot": "Aucun compte nécessaire. Aucun traceur. Envoyé avec Liaison, le logiciel qu'utilise {{org}}.",
+    "space": {
+      "body": "Vos factures, documents et demandes avec {{org}} sont dans votre espace client.",
+      "open": "Ouvrir votre espace client chez {{org}}"
+    },
     "frame": {
       "expired": {
         "title": "Ce lien a expiré",
@@ -283,7 +305,7 @@
     },
     "copy": {
       "waiting_for_others": "Votre copie attend les autres signataires. Quand tout le monde aura signé, le PDF signé et sa preuve de signature seront envoyés à {{email}}.",
-      "on_its_way": "Tout le monde a signé. Le PDF signé et sa preuve de signature sont en route vers {{email}}. Gardez cet e-mail : c'est votre propre preuve, distincte des systèmes de {{org}}.",
+      "on_its_way": "Tout le monde a signé. Le PDF signé et sa preuve de signature sont en préparation pour {{email}}, en général en quelques minutes ; cette page indique quand ils sont envoyés. Au-delà d'une heure, {{org}} est prévenu. Gardez cet e-mail : c'est votre propre preuve, distincte des systèmes de {{org}}.",
       "sent": "Le PDF signé et sa preuve de signature ont été envoyés à {{email}}. Gardez cet e-mail : c'est votre propre preuve, distincte des systèmes de {{org}}.",
       "not_sent": "Votre copie n'a pas pu être envoyée à {{email}}. {{org}} a été informé.",
       "not_completed": "Vous avez signé, mais pas tout le monde : le document a été refusé ou retiré, donc rien n'est convenu et il n'y a pas de copie signée. {{org}} peut l'envoyer de nouveau."

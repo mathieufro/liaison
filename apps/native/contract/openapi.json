@@ -101683,6 +101683,12 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "client_space_url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "copy_to": {
                       "type": "string"
                     },
@@ -101698,7 +101704,8 @@
                   },
                   "required": [
                     "state",
-                    "copy_to"
+                    "copy_to",
+                    "client_space_url"
                   ],
                   "type": "object"
                 }
@@ -103125,6 +103132,12 @@
                     },
                     {
                       "properties": {
+                        "client_space_url": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "copy": {
                           "enum": [
                             "waiting_for_others",
@@ -103171,7 +103184,8 @@
                         "sender",
                         "next",
                         "copy",
-                        "copy_to"
+                        "copy_to",
+                        "client_space_url"
                       ],
                       "type": "object"
                     },

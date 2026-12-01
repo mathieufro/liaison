@@ -316,7 +316,10 @@ interface LinkMailArgs {
   sender: Sender
   expiresAt: Date
   message?: string | null
+  /** Asked for from the page of an earlier link. */
   resend?: boolean
+  /** A sender's reminder: the mail says so, never that someone asked for a link. */
+  remind?: boolean
   createdByUserId: string | null
 }
 
@@ -362,6 +365,7 @@ async function mailLink(orgId: string, args: LinkMailArgs): Promise<void> {
     calendarZone: args.sender.orgCalendarZone,
     message: args.message,
     resend: args.resend,
+    remind: args.remind,
     locale: args.sender.senderLocale,
   }).catch(async (err) => {
     log.error({ err, orgId, actionId: args.actionId }, "client action link mail failed")
@@ -1659,7 +1663,7 @@ export async function remindClientActions(input: {
           kind: r.kind,
           sender,
           expiresAt: new Date(r.expires_at),
-          resend: true,
+          remind: true,
           createdByUserId: r.created_by_user_id,
         },
       })

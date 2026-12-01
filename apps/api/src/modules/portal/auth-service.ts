@@ -116,6 +116,25 @@ async function orgBySlug(slug: string): Promise<{ id: string; name: string } | n
   return org ?? null
 }
 
+/**
+ * The sign-in page of the org's client space for `email`, when that address is an open
+ * client of the org (active, company open, access not ended); else null. Given only to a
+ * person who proved the address (a signed or decided link), never to a bare link holder.
+ */
+export async function clientSpaceUrl(orgId: string, email: string): Promise<string | null> {
+  const person = await openPortalPerson(orgId, { email })
+  if (!person) return null
+  const [org] = await withSystemDb("portal-client-space-org", (db) =>
+    db
+      .select({ slug: organizations.slug })
+      .from(organizations)
+      .where(eq(organizations.id, orgId))
+      .limit(1),
+  )
+  if (!org?.slug) return null
+  return `${await orgAppBaseUrl(orgId)}/portal/sign-in?org=${encodeURIComponent(org.slug)}`
+}
+
 /** Takes one sign-in mail for this address and org, as typed; false when over the budget. */
 async function takeSend(orgSlug: string, email: string): Promise<boolean> {
   const who = createHash("sha256").update(`${orgSlug}\n${email.toLowerCase()}`).digest("hex")

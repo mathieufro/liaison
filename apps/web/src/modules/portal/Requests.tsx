@@ -31,7 +31,7 @@ async function stageFiles(files: File[]): Promise<{ ids: string[] } | { refused:
   return { ids }
 }
 
-const NewRequest: Component<{ onSent: () => void }> = (props) => {
+const NewRequest: Component<{ onSent: () => void; org: string | null }> = (props) => {
   const i18n = useI18n()
   const [subject, setSubject] = createSignal("")
   const [text, setText] = createSignal("")
@@ -116,7 +116,9 @@ const NewRequest: Component<{ onSent: () => void }> = (props) => {
         </Show>
         <Show when={state() === "sent"}>
           <p data-testid="portal-request-sent" role="status" class="text-[13px] text-text">
-            {i18n.t("portal.requests.sent")}
+            {props.org
+              ? i18n.t("portal.requests.sentTo", { org: props.org })
+              : i18n.t("portal.requests.sent")}
           </p>
         </Show>
       </div>
@@ -169,7 +171,12 @@ const Reply: Component<{ request: PortalRequest; onSent: () => void }> = (props)
   )
 }
 
-export const RequestsPage: Component<{ home: PortalHome; reload: () => void }> = (props) => {
+export const RequestsPage: Component<{
+  home: PortalHome
+  reload: () => void
+  /** The org the requests go to, as its branding names it; null when it is not known. */
+  org?: string | null
+}> = (props) => {
   const i18n = useI18n()
   return (
     <div data-testid="portal-requests" class="flex flex-col gap-4">
@@ -179,7 +186,7 @@ export const RequestsPage: Component<{ home: PortalHome; reload: () => void }> =
       </div>
       <Show when={props.home.requestsOpen}>
         <Section title={i18n.t("portal.requests.new")} testid="portal-requests-new">
-          <NewRequest onSent={props.reload} />
+          <NewRequest onSent={props.reload} org={props.org ?? null} />
         </Section>
       </Show>
       <Section title={i18n.t("portal.requests.yours")} testid="portal-requests-list">

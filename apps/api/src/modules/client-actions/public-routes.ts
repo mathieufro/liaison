@@ -255,6 +255,17 @@ function clientActionRouteHandler(
   }
 }
 
+/** The client space of the invited address, when it is an open client of the org; else null. */
+async function clientSpaceOf(row: ActionRow): Promise<string | null> {
+  const { clientSpaceUrl } = await import("~/modules/portal/auth-service")
+  try {
+    return await clientSpaceUrl(row.org_id, row.invited_email)
+  } catch (err) {
+    log.error({ err, actionId: row.id }, "client space of a client action not read")
+    return null
+  }
+}
+
 export const clientActionPublicRoutes = new Hono<AppEnv>()
 
 clientActionPublicRoutes.post(
@@ -267,14 +278,21 @@ clientActionPublicRoutes.post(
       if (frameOf(row, ctx.match.via) !== "signed") return dead.res
       const signedView = env.LIAISON_DEMO_MODE ? "down" : await viewOf(row)
       const said = signedView === "down" ? undefined : signedView.copyStates?.[row.id]
+      // The kernel's own rows say first when every signer answered: the app marks its version
+      // signed in a handler that runs after the last decision, so its "waits for the others"
+      // can lag behind the very signature that ended the wait.
+      const fromSend =
+        said === undefined || said === "waiting_for_others"
+          ? await inClientActionOrg(row, "client-action-copy-state", (tx) =>
+              copyStateFromSend(tx, row),
+            )
+          : null
       return caJson(200, {
         ...deadFrameBody(row, "signed"),
-        copy:
-          said ??
-          (await inClientActionOrg(row, "client-action-copy-state", (tx) =>
-            copyStateFromSend(tx, row),
-          )),
+        copy: said === undefined || said === "waiting_for_others" ? fromSend : said,
         copy_to: maskEmail(row.invited_email),
+        // The signer proved this address when they signed: the client space it may open.
+        client_space_url: await clientSpaceOf(row),
       })
     }
     if (row.kind === "join") {
@@ -655,7 +673,12 @@ clientActionPublicRoutes.post(
           userAgent: ctx.userAgent,
         })
         if (!out.ok) return caJson(out.status, out.body)
-        return caJson(200, { state: out.state, copy_to: out.copyTo })
+        return caJson(200, {
+          state: out.state,
+          copy_to: out.copyTo,
+          // The person just proved the address: where else they find what the org shares.
+          client_space_url: await clientSpaceOf(row),
+        })
       },
     )
   }),
@@ -737,7 +760,11 @@ clientActionPublicRoutes.post(
       ctx,
       { meta: text && text !== "invalid" ? { text } : {} },
       async (tx) => {
-        await queueClientActionEvent(tx, row, "requested", { what: type })
+        // A question's own words go to whoever hears of the request: they answer by mail.
+        await queueClientActionEvent(tx, row, "requested", {
+          what: type,
+          ...(text && text !== "invalid" ? { text } : {}),
+        })
       },
     )
     return accepted()

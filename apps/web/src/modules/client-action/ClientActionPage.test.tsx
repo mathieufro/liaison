@@ -274,29 +274,123 @@ describe("the token page", () => {
     await screen.findByTestId("token-frame-attempts")
   })
 
-  it("sign: shows the server's consent words, and Sign stays off until the typed name matches", async () => {
+  it("sign: shows the server's consent words and the name given once, and signs with no second typing", async () => {
     serve()
     renderAt(`#t=${TOKEN}`)
     await toConfirm()
     expect(screen.getByTestId("consent-words").textContent).toBe(
       "I sign it with a simple electronic signature.",
     )
+    expect(screen.queryByTestId("sign-name")).toBeNull()
+    expect(screen.getByTestId("sign-as").textContent).toBe("You sign as Jean Tessier.")
     const sign = screen.getByTestId("sign-confirm") as HTMLButtonElement
-    expect((screen.getByTestId("sign-name") as HTMLInputElement).value).toBe("")
-    expect(sign.disabled).toBe(true)
-    fireEvent.input(screen.getByTestId("sign-name"), { target: { value: "Jean Tesier" } })
-    expect(sign.disabled).toBe(true)
-    fireEvent.input(screen.getByTestId("sign-name"), { target: { value: " jean  TESSIER " } })
     expect(sign.disabled).toBe(false)
     fireEvent.click(sign)
     await screen.findByTestId("step-done-panel")
+    // The name proved with the code is the one recorded: the page sends no second copy of it.
     expect(of("decide")[0]?.body).toEqual({
       t: TOKEN,
       proof: "p".repeat(43),
       decision: "sign",
-      typed_name: "jean  TESSIER",
     })
     expect(screen.getByTestId("done-copy").textContent).toContain("j•••@client.example")
+  })
+
+  it("sign: once signed the header no longer asks, and the client space is offered when the server names it", async () => {
+    serve({
+      decide: () => ({
+        status: 200,
+        body: {
+          state: "signed",
+          copy_to: "j•••@client.example",
+          client_space_url: "https://app.example/portal/sign-in?org=alpha",
+        },
+      }),
+    })
+    renderAt(`#t=${TOKEN}`)
+    await toConfirm()
+    expect(screen.getByTestId("client-action-ask").textContent).toBe(
+      "Léa Roux at Maison Alpha asks you to sign this document.",
+    )
+    fireEvent.click(screen.getByTestId("sign-confirm"))
+    await screen.findByTestId("step-done-panel")
+    expect(screen.getByTestId("client-action-ask").textContent).toBe(
+      "From Léa Roux at Maison Alpha.",
+    )
+    const link = (await screen.findByTestId("client-space-link")) as HTMLAnchorElement
+    expect(link.getAttribute("href")).toBe("https://app.example/portal/sign-in?org=alpha")
+    expect(link.textContent).toBe("Open your client space at Maison Alpha")
+  })
+
+  it("sign: no client space is offered when the server names none, nor a non-web link", async () => {
+    serve({
+      decide: () => ({
+        status: 200,
+        body: { state: "signed", copy_to: "j", client_space_url: "javascript:alert(1)" },
+      }),
+    })
+    renderAt(`#t=${TOKEN}`)
+    await toConfirm()
+    fireEvent.click(screen.getByTestId("sign-confirm"))
+    await screen.findByTestId("step-done-panel")
+    expect(screen.queryByTestId("client-space")).toBeNull()
+  })
+
+  it("read: a question goes to the sender from the page, and says how the answer comes", async () => {
+    serve()
+    renderAt(`#t=${TOKEN}`)
+    await screen.findByTestId("doc-view")
+    expect(screen.getByTestId("step-read-panel").textContent).not.toMatch(/Reply to/)
+    fireEvent.click(screen.getByTestId("question-open"))
+    expect(screen.getByTestId("question-form").textContent).toContain(
+      "Léa Roux receives your question and answers you by email at j•••@client.example.",
+    )
+    const send = screen.getByTestId("question-send") as HTMLButtonElement
+    expect(send.disabled).toBe(true)
+    fireEvent.input(screen.getByTestId("question-text"), {
+      target: { value: " Can the invoice go to accounts? " },
+    })
+    fireEvent.click(send)
+    await screen.findByTestId("question-sent")
+    expect(of("request")[0]?.body).toEqual({
+      t: TOKEN,
+      type: "question",
+      text: "Can the invoice go to accounts?",
+    })
+  })
+
+  it("read: the reference is in the footer, saying what it is for", async () => {
+    serve()
+    renderAt(`#t=${TOKEN}`)
+    await screen.findByTestId("doc-view")
+    expect(screen.getByTestId("client-action-ref").textContent).toBe(
+      "If you write to Maison Alpha about this page, quote reference ab12cd34.",
+    )
+    expect(screen.getByTestId("client-action-title").parentElement?.textContent).not.toMatch(
+      /Reference/,
+    )
+  })
+
+  it("a signed link opened again offers the client space the server names", async () => {
+    serve({
+      open: () => ({
+        status: 200,
+        body: {
+          state: "signed",
+          sender: OPEN.sender,
+          next: "email_copy",
+          copy: "sent",
+          copy_to: "j•••@client.example",
+          client_space_url: "/portal/sign-in?org=alpha",
+        },
+      }),
+    })
+    renderAt(`#t=${TOKEN}`)
+    const link = (await screen.findByTestId("client-space-link")) as HTMLAnchorElement
+    expect(link.getAttribute("href")).toBe("/portal/sign-in?org=alpha")
+    expect(screen.getByTestId("client-space").textContent).toContain(
+      "Your invoices, documents and requests with Maison Alpha are in your client space.",
+    )
   })
 
   /** The first open shows the document; once signed, the link answers its signed frame. */
@@ -321,7 +415,6 @@ describe("the token page", () => {
 
   async function signIt() {
     await toConfirm()
-    fireEvent.input(screen.getByTestId("sign-name"), { target: { value: "Jean Tessier" } })
     fireEvent.click(screen.getByTestId("sign-confirm"))
     await screen.findByTestId("step-done-panel")
   }
@@ -378,12 +471,11 @@ describe("the token page", () => {
     fireEvent.input(screen.getByTestId("identity-capacity"), { target: { value: "Directeur" } })
     fireEvent.click(screen.getByTestId("identity-continue"))
     await screen.findByTestId("step-confirm-panel")
-    fireEvent.input(screen.getByTestId("sign-name"), { target: { value: "Jean Tessier" } })
     fireEvent.click(screen.getByTestId("sign-confirm"))
     await screen.findByTestId("step-done-panel")
     await waitFor(() =>
       expect(screen.getByTestId("done-copy").textContent).toBe(
-        "Tout le monde a signé. Le PDF signé et sa preuve de signature sont en route vers j•••@client.example. Gardez cet e-mail : c'est votre propre preuve, distincte des systèmes de Maison Alpha.",
+        "Tout le monde a signé. Le PDF signé et sa preuve de signature sont en préparation pour j•••@client.example, en général en quelques minutes ; cette page indique quand ils sont envoyés. Au-delà d'une heure, Maison Alpha est prévenu. Gardez cet e-mail : c'est votre propre preuve, distincte des systèmes de Maison Alpha.",
       ),
     )
   })
@@ -392,7 +484,6 @@ describe("the token page", () => {
     serve({ open: () => ({ status: 200, body: { ...OPEN, phrase: "Lu et approuvé" } }) })
     renderAt(`#t=${TOKEN}`)
     await toConfirm()
-    fireEvent.input(screen.getByTestId("sign-name"), { target: { value: "Jean Tessier" } })
     const sign = screen.getByTestId("sign-confirm") as HTMLButtonElement
     expect(sign.disabled).toBe(true)
     fireEvent.input(screen.getByTestId("sign-phrase"), { target: { value: "lu et approuve" } })
@@ -406,7 +497,6 @@ describe("the token page", () => {
     serve({ decide: () => ({ status: 401, body: { error: { code: "bad_proof" } } }) })
     renderAt(`#t=${TOKEN}`)
     await toConfirm()
-    fireEvent.input(screen.getByTestId("sign-name"), { target: { value: "Jean Tessier" } })
     fireEvent.click(screen.getByTestId("sign-confirm"))
     await screen.findByTestId("step-identity-panel")
     expect(screen.getByTestId("client-action-note")).toBeTruthy()
@@ -461,7 +551,6 @@ describe("the token page", () => {
     fireEvent.click(screen.getByTestId("identity-continue"))
     await screen.findByTestId("step-confirm-panel")
     expect(screen.getByTestId("step-confirm-panel").textContent).not.toMatch(/signs? /i)
-    fireEvent.input(screen.getByTestId("sign-name"), { target: { value: "Ana" } })
     fireEvent.click(screen.getByTestId("sign-confirm"))
     await screen.findByTestId("step-done-panel")
     expect(of("decide")[0]?.body.decision).toBe("accept")

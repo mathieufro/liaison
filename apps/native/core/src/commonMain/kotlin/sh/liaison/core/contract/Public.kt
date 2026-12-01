@@ -61,6 +61,7 @@ object DecideClientActionRequestDecisionSerializer : EnumFallbackSerializer<Deci
 
 @Serializable
 data class DecideClientActionResponse(
+    val client_space_url: String? = null,
     val copy_to: String,
     val state: DecideClientActionResponseState,
 )
@@ -239,6 +240,7 @@ data class OpenClientActionResponseReplaced(
 @Serializable
 @SerialName("signed")
 data class OpenClientActionResponseSigned(
+    val client_space_url: String? = null,
     val copy: OpenClientActionResponseSignedCopy,
     val copy_to: String,
     val next: SendClientActionCodeError410Next,

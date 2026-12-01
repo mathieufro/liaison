@@ -10,3 +10,7 @@ Erasure keeps what they signed, accepted or approved -> apps/api/src/modules/por
 No agent, chat or search on the portal -> apps/web/src/modules/portal/PortalShell.tsx
 DPA kind -> bundled-apps/agreements/app.manifest.json (agreements.kind)
 Starter data processing addendum in English and French, to review with a lawyer -> apps/api/src/modules/documents/legal-templates/services.ts (SERVICES_STARTER_KIND)
+Invoices incl. VAT, billing steps excl. VAT -> apps/web/src/modules/portal/Pages.tsx (InvoiceRows, UpcomingRows) ; apps/api/src/modules/portal/views.ts (billing_upcoming)
+A sent request says it went to the organization and that an email tells of the answer -> apps/web/src/modules/portal/Requests.tsx (portal.requests.sentTo) ; apps/api/src/modules/portal/auth-service.ts (sendPortalReplyNotice)
+A signed document without its signed PDF yet says it is being prepared -> apps/web/src/modules/portal/Approve.tsx (portal-signed-preparing)
+From a signing page, a link to the client space -> apps/web/src/modules/client-action/ClientSpaceLink.tsx ; apps/api/src/modules/portal/auth-service.ts (clientSpaceUrl)

@@ -110,8 +110,10 @@ export const InvoiceRows: Component<{ invoices: PortalInvoice[] }> = (props) => 
                 {invoiceLine(inv, props.invoices, i18n.t, locale())}
               </p>
             </div>
-            <span class="text-[14px] tabular-nums text-text">
-              {money(inv.grandTotalMinor, inv.currency, locale())}
+            <span data-testid="portal-invoice-total" class="text-[14px] tabular-nums text-text">
+              {i18n.t("portal.amount.inclVat", {
+                amount: money(inv.grandTotalMinor, inv.currency, locale()),
+              })}
             </span>
             <Show when={inv.hasPdf}>
               <button
@@ -141,8 +143,10 @@ const UpcomingRows: Component<{ rows: PortalUpcoming[] }> = (props) => {
             <span class="text-[13px] text-text-secondary">
               {u.dueOn ? day(u.dueOn, i18n.locale()) : ""}
             </span>
-            <span class="tabular-nums text-text">
-              {money(u.amountMinor, u.currency, i18n.locale())}
+            <span data-testid="portal-upcoming-amount" class="tabular-nums text-text">
+              {i18n.t("portal.amount.exclVat", {
+                amount: money(u.amountMinor, u.currency, i18n.locale()),
+              })}
             </span>
           </li>
         )}

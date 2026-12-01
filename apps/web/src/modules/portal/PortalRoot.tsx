@@ -166,7 +166,11 @@ const PortalRoot: Component = () => {
                       <InvoicesPage home={h()} />
                     </Match>
                     <Match when={page()[0] === "requests" && page().length === 1}>
-                      <RequestsPage home={h()} reload={() => void reloadHome()} />
+                      <RequestsPage
+                        home={h()}
+                        reload={() => void reloadHome()}
+                        org={branding()?.name ?? null}
+                      />
                     </Match>
                     <Match when={page()[0] === "documents" && page().length === 2}>
                       <DocumentPage id={page()[1] as string} />

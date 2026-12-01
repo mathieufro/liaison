@@ -26,9 +26,11 @@ import {
 import { createStore } from "solid-js/store"
 import { useI18n } from "~/modules/i18n/i18n-context"
 import { CallGuestEnded, type CallGuestOpen } from "./CallGuestPage"
+import { ClientSpaceLink } from "./ClientSpaceLink"
 import { type DocumentContent, DocumentView, type PageEntry } from "./DocumentView"
 import {
   type CopyState,
+  clientSpaceOf,
   copySettled,
   copyStateOf,
   type FrameAction,
@@ -71,7 +73,11 @@ interface PageState {
   code: string
   name: string
   capacity: string
-  typedName: string
+  /** The question form under the document: closed, open, or sent. */
+  question: "closed" | "open" | "sent"
+  questionText: string
+  /** The client space the server named once the person proved their address, else null. */
+  clientSpace: string | null
   typedPhrase: string
   reason: string
   proof: string | null
@@ -146,7 +152,9 @@ const ClientActionPage: Component<ClientActionPageProps> = (props) => {
     code: "",
     name: "",
     capacity: "",
-    typedName: "",
+    question: "closed",
+    questionText: "",
+    clientSpace: null,
     typedPhrase: "",
     reason: "",
     proof: null,
@@ -182,6 +190,8 @@ const ClientActionPage: Component<ClientActionPageProps> = (props) => {
       const copy = copyStateOf(a.body)
       if (copy) set("copy", copy)
       if (typeof a.body.copy_to === "string") set("copyTo", a.body.copy_to)
+      const space = clientSpaceOf(a.body)
+      if (space) set("clientSpace", space)
     }
     if (left > 0 && !copySettled(s.copy)) {
       copyTimer = setTimeout(() => void readCopy(t, left - 1), COPY_REFRESH_MS)
@@ -338,7 +348,6 @@ const ClientActionPage: Component<ClientActionPageProps> = (props) => {
         proof: a.body.proof,
         words: typeof a.body.words === "string" ? a.body.words : null,
         step: "confirm",
-        typedName: "",
       })
       return
     }
@@ -373,14 +382,17 @@ const ClientActionPage: Component<ClientActionPageProps> = (props) => {
         t,
         proof: s.proof,
         decision: kind(),
-        typed_name: s.typedName.trim(),
         ...(s.open?.phrase ? { typed_phrase: s.typedPhrase.trim() } : {}),
       },
       bearer(),
     )
     set("busy", false)
     if (a.status === 200) {
-      set({ step: "done", copyTo: typeof a.body?.copy_to === "string" ? a.body.copy_to : null })
+      set({
+        step: "done",
+        copyTo: typeof a.body?.copy_to === "string" ? a.body.copy_to : null,
+        clientSpace: clientSpaceOf(a.body),
+      })
       if (kind() === "sign") void readCopy(t, COPY_REFRESH_TIMES)
       return
     }
@@ -477,15 +489,23 @@ const ClientActionPage: Component<ClientActionPageProps> = (props) => {
     setTimeout(() => URL.revokeObjectURL(url), 10_000)
   }
 
+  // A question for the sender, from the page itself: the page answers the same whatever happens
+  // to it, and the sender is told with its words and answers by mail.
+  async function askQuestion() {
+    const t = token()
+    const text = s.questionText.trim()
+    if (!t || !text || s.busy) return
+    set({ busy: true })
+    await postPublic("request", { t, type: "question", text })
+    set({ busy: false, question: "sent", questionText: "" })
+  }
+
   const canIdentity = () =>
     s.code.replace(/\D/g, "").length === 6 &&
     s.name.trim() !== "" &&
     (kind() !== "sign" || s.capacity.trim() !== "")
   const canConfirm = () =>
-    !!s.proof &&
-    s.typedName.trim() !== "" &&
-    norm(s.typedName) === norm(s.name) &&
-    (!s.open?.phrase || fold(s.typedPhrase) === fold(s.open.phrase))
+    !!s.proof && (!s.open?.phrase || fold(s.typedPhrase) === fold(s.open.phrase))
 
   const stepState = (name: "read" | "identity" | "confirm") => {
     const order = ["read", "identity", "confirm"]
@@ -575,16 +595,17 @@ const ClientActionPage: Component<ClientActionPageProps> = (props) => {
             <main class="mx-auto w-full max-w-[1280px] px-4 py-6 sm:px-8">
               <div class="mb-5 flex flex-col gap-1">
                 <p data-testid="client-action-ask" class="text-[13px] text-text-secondary">
-                  {i18n.t(`client-action.page.${own() ? "askOwn" : "ask"}.${kind()}`, {
-                    sender: senderName(),
-                    org: org(),
-                  })}
+                  {closed() || s.step === "done" || s.step === "declined"
+                    ? i18n.t("client-action.page.from", { sender: senderName(), org: org() })
+                    : i18n.t(`client-action.page.${own() ? "askOwn" : "ask"}.${kind()}`, {
+                        sender: senderName(),
+                        org: org(),
+                      })}
                 </p>
                 <h1 data-testid="client-action-title" class="text-[22px] font-semibold break-words">
                   {open().title}
                 </h1>
                 <p class="flex flex-wrap gap-x-4 text-[12.5px] text-text-secondary">
-                  <span>{i18n.t("client-action.page.ref", { ref: open().ref })}</span>
                   <span>
                     {closed()
                       ? i18n.t("client-action.page.closed")
@@ -743,12 +764,75 @@ const ClientActionPage: Component<ClientActionPageProps> = (props) => {
                             {i18n.t("client-action.page.read.noPdf")}
                           </p>
                         </Show>
-                        <p class="text-[12.5px] text-text-secondary">
-                          {i18n.t("client-action.page.read.question", {
-                            sender: senderName(),
-                            date: until(),
-                          })}
-                        </p>
+                        <Switch>
+                          <Match when={s.question === "closed"}>
+                            <button
+                              type="button"
+                              data-testid="question-open"
+                              class={`${link} self-start`}
+                              onClick={() => set("question", "open")}
+                            >
+                              {i18n.t("client-action.page.question.open", {
+                                sender: senderName(),
+                              })}
+                            </button>
+                          </Match>
+                          <Match when={s.question === "open"}>
+                            <div data-testid="question-form" class="flex flex-col gap-2">
+                              <label class="flex flex-col gap-1 text-[13px]">
+                                {i18n.t("client-action.page.question.label", {
+                                  sender: senderName(),
+                                })}
+                                <textarea
+                                  data-testid="question-text"
+                                  class={input}
+                                  rows={3}
+                                  maxLength={2000}
+                                  value={s.questionText}
+                                  onInput={(e) => set("questionText", e.currentTarget.value)}
+                                />
+                              </label>
+                              <p class="text-[12.5px] text-text-secondary">
+                                {i18n.t("client-action.page.question.how", {
+                                  sender: senderName(),
+                                  email: open().invited_email_masked,
+                                })}
+                              </p>
+                              <div class="flex flex-wrap gap-2">
+                                <button
+                                  type="button"
+                                  data-testid="question-cancel"
+                                  class={secondary}
+                                  onClick={() => set({ question: "closed", questionText: "" })}
+                                >
+                                  {i18n.t("client-action.page.question.cancel")}
+                                </button>
+                                <button
+                                  type="button"
+                                  data-testid="question-send"
+                                  class={primary}
+                                  disabled={s.busy || s.questionText.trim() === ""}
+                                  onClick={() => void askQuestion()}
+                                >
+                                  {i18n.t("client-action.page.question.send")}
+                                </button>
+                              </div>
+                            </div>
+                          </Match>
+                          <Match when={s.question === "sent"}>
+                            <p
+                              data-testid="question-sent"
+                              role="status"
+                              class="text-[13px] text-text"
+                            >
+                              {i18n.t("client-action.page.question.sent", {
+                                sender: senderName(),
+                                email: open().invited_email_masked,
+                                date: until(),
+                              })}
+                            </p>
+                          </Match>
+                        </Switch>
                       </div>
                     </Match>
 
@@ -808,6 +892,11 @@ const ClientActionPage: Component<ClientActionPageProps> = (props) => {
                             value={s.name}
                             onInput={(e) => set("name", e.currentTarget.value)}
                           />
+                          <Show when={kind() === "sign"}>
+                            <span class="text-[12px] text-text-secondary">
+                              {i18n.t("client-action.page.identity.nameHint")}
+                            </span>
+                          </Show>
                         </label>
                         <Show when={kind() === "sign"}>
                           <label class="flex flex-col gap-1 text-[13px]">
@@ -883,22 +972,9 @@ const ClientActionPage: Component<ClientActionPageProps> = (props) => {
                             </label>
                           )}
                         </Show>
-                        <label class="flex flex-col gap-1 text-[13px]">
-                          {i18n.t(`client-action.page.${kind()}.typeName`)}
-                          <input
-                            data-testid="sign-name"
-                            class={input}
-                            autocomplete="off"
-                            maxLength={200}
-                            value={s.typedName}
-                            onInput={(e) => set("typedName", e.currentTarget.value)}
-                          />
-                          <Show when={kind() === "sign"}>
-                            <span class="text-[12px] text-text-secondary">
-                              {i18n.t("client-action.page.sign.nameHint")}
-                            </span>
-                          </Show>
-                        </label>
+                        <p data-testid="sign-as" class="text-[13.5px]">
+                          {i18n.t(`client-action.page.${kind()}.as`, { name: s.name.trim() })}
+                        </p>
                         <div class="flex flex-wrap gap-2">
                           <button
                             type="button"
@@ -1007,6 +1083,9 @@ const ClientActionPage: Component<ClientActionPageProps> = (props) => {
                             ? i18n.t("client-action.page.done.toldOwn")
                             : i18n.t("client-action.page.done.told", { sender: senderName() })}
                         </p>
+                        <Show when={s.clientSpace}>
+                          {(url) => <ClientSpaceLink url={url()} org={org()} />}
+                        </Show>
                       </div>
                     </Match>
 
@@ -1038,7 +1117,10 @@ const ClientActionPage: Component<ClientActionPageProps> = (props) => {
                 </aside>
               </div>
               <footer class="mt-10 border-t border-border pt-4 text-[12px] text-text-tertiary">
-                {i18n.t("client-action.page.foot", { org: org() })}
+                <p>{i18n.t("client-action.page.foot", { org: org() })}</p>
+                <p data-testid="client-action-ref">
+                  {i18n.t("client-action.page.refQuote", { org: org(), ref: open().ref })}
+                </p>
               </footer>
             </main>
           )}

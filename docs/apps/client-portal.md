@@ -21,4 +21,11 @@ Access is an access rule, not encryption: whoever runs the server can reach the 
 - **Ending access** signs everyone of the company out and closes their links and shares at once; invoices and signed documents are kept.
 - **Erasure** of a portal person keeps what they signed, accepted or approved, and their company's invoices, and says which records it kept.
 
+## What a client sees
+
+- **Amounts.** Issued invoices show their total incl. VAT; billing steps still to come show their amount excl. VAT.
+- **Requests.** After sending, the page says the request went to your organization, that the answer shows there, and that an email tells them when it does.
+- **Signed documents.** Until the signed PDF and its proof of signature are ready, the document says they are being prepared and are emailed once ready.
+- **From a signing page.** Once a client person signs on an emailed link, the page links to their client space.
+
 No agent, chat or search reaches a portal person.
