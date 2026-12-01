@@ -141,6 +141,50 @@ describe("ThreadView — prop-driven", () => {
     expect(screen.queryByText("Select a thread from the sidebar")).not.toBeInTheDocument()
   })
 
+  it("a wide message cannot widen the conversation: every column beside another lets its content shrink", async () => {
+    // A table keeps its natural width inside its own scroll wrapper (lib/markdown-tables.ts),
+    // which only scrolls if no column around it grows to fit the table. A flex item's default
+    // minimum width is its content's, so each column on the way up that sits in a row needs
+    // min-width 0, or the whole conversation (compose bar too) is cut off on the right.
+    const { addThread } = await import("~/modules/threads/thread-store")
+    addThread({
+      id: "test-thread-wide",
+      handle: "wide",
+      title: "Wide Thread",
+      isPinned: false,
+      participants: [{ id: "u1", name: "Test User", avatarUrl: null }],
+    })
+    render(() => (
+      <Router>
+        <Route
+          path="/*"
+          component={() => (
+            <WsProvider send={mockWsSend} status={mockWsStatus}>
+              <ApiProvider>
+                <ThreadView entityId="test-thread-wide" />
+              </ApiProvider>
+            </WsProvider>
+          )}
+        />
+      </Router>
+    ))
+    await waitFor(() => expect(screen.getByTestId("message-scroll-container")).toBeInTheDocument())
+    const unshrinkable: string[] = []
+    let el: HTMLElement | null = screen.getByTestId("message-scroll-container")
+    while (el?.parentElement && el.parentElement !== document.body) {
+      const parent: HTMLElement = el.parentElement
+      const inRow =
+        parent.classList.contains("flex") &&
+        !parent.classList.contains("flex-col") &&
+        !parent.classList.contains("hidden")
+      if (inRow && !el.classList.contains("min-w-0") && !el.classList.contains("shrink-0")) {
+        unshrinkable.push(el.className)
+      }
+      el = parent
+    }
+    expect(unshrinkable).toEqual([])
+  })
+
   it("renders an approval thread without a separate top approval-card section (approvals now render inline in the message stream)", async () => {
     // An approval thread is opened by id, never listed: the view reads its
     // detail from the server, and that detail does not make it a chat row.

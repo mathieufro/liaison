@@ -946,7 +946,7 @@ const ThreadView: Component<ThreadViewProps> = (props) => {
               </Show>
               <div
                 data-testid={callChat() ? "call-stage-chat-panel" : undefined}
-                class="relative flex min-h-0 flex-col"
+                class="relative flex min-h-0 min-w-0 flex-col"
                 classList={{
                   "flex-1": !callStage(),
                   hidden: callStage() && !callChat(),
