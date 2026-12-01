@@ -121,6 +121,20 @@ describe("GET /api/mentions/members (assignee directory)", () => {
     expect(body.data[0]?.name).toBe("Caller")
   })
 
+  it("answers only the members asked by id (names past the first page)", async () => {
+    const asked = [teammates[3]!.id, teammates[9]!.id, GONE]
+    const res = await app.request(`/api/mentions/members?ids=${asked.join(",")}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    expect(res.status).toBe(200)
+    const body = (await res.json()) as { data: { id: string }[] }
+    expect(body.data.map((m) => m.id).sort()).toEqual([teammates[3]!.id, teammates[9]!.id].sort())
+    const bad = await app.request("/api/mentions/members?ids=not-a-uuid", {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    expect(bad.status).toBe(400)
+  })
+
   it("filters by name or email", async () => {
     const res = await app.request("/api/mentions/members?q=teammate11", {
       headers: { Authorization: `Bearer ${token}` },

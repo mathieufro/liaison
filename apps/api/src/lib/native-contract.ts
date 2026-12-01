@@ -394,6 +394,10 @@ export async function assertNativeHttpResponse(
       `status ${res.status}, declared ${declared.join(", ")}`,
     ])
   }
+  // A replay (the same Idempotency-Key after a lost answer, lib/client-request-key.ts)
+  // answers only the first answer's ids and state word, never its body: the app
+  // re-reads what it needs. Its body is not the declared response.
+  if (res.headers.get("Idempotent-Replay") === "true") return
   // An event-stream route answers its events, each checked as it is written
   // (assertNativeStreamEvent); here only that it is a stream. Never read: the
   // body is open-ended and reading a clone would hold the stream.

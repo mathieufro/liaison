@@ -65,6 +65,7 @@ import sh.liaison.core.projects.ProjectBoard
 import sh.liaison.core.projects.ProjectRow
 import sh.liaison.core.projects.ProjectStatus
 import sh.liaison.core.projects.ProjectTask
+import sh.liaison.core.projects.ProjectsClient
 import sh.liaison.core.projects.TaskFilter
 import sh.liaison.core.projects.TaskTreeRow
 import sh.liaison.core.projects.isArchived
@@ -221,7 +222,10 @@ private fun androidx.compose.foundation.lazy.LazyListScope.involvedItems(state: 
         else -> {
             if (state.release != null) {
                 item(key = "inv-count") {
-                    Text(stringResource(R.string.projects_showingNofM, list.size.toString(), list.size.toString()), modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    // The server caps the list (no paging): at the cap, never claim it is all of them.
+                    val count = if (list.size >= ProjectsClient.INVOLVED_LIMIT) stringResource(R.string.native_projects_involvedCapped, list.size.toString())
+                    else stringResource(R.string.projects_showingNofM, list.size.toString(), list.size.toString())
+                    Text(count, modifier = Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             items(list, key = { "i-${it.id}" }) { t -> InvolvedRow(t, actions.onOpenTask) }

@@ -763,7 +763,11 @@
       "planned": "Planned",
       "spent": "Time spent",
       "billed": "Billed",
-      "amount": "Amount"
+      "amount": "Amount",
+      "plannedValue": "Planned: {{value}}",
+      "spentValue": "Time spent: {{value}}",
+      "billedValue": "Billed: {{value}}",
+      "amountValue": "Amount: {{value}}"
     },
     "deleteSubtasks": "Delete this task and its subtasks?",
     "lostReasonTitle": "Why was it lost?",
@@ -782,6 +786,7 @@
     "layout": "Layout",
     "offlineRead": "You are offline, and this is not saved on this device yet.",
     "taskActions": "Task actions",
-    "undoFailed": "Could not undo the move. Nothing was changed."
+    "undoFailed": "Could not undo the move. Nothing was changed.",
+    "involvedCapped": "Showing the first {{n}}"
   }
 }

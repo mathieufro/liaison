@@ -28,7 +28,7 @@ import sh.liaison.mobile.designsystem.assertKitSemantics
 
 internal val NO_HOME = ProjectsHomeActions({}, {}, {}, {}, {}, {}, {}, {})
 internal val NO_PROJECT = ProjectActions({}, {}, {}, {}, { _, _ -> }, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, {})
-internal val NO_TASK = TaskActions({}, {}, {}, {}, {}, {}, {}, {}, {}, { _, _, _, _ -> }, {})
+internal val NO_TASK = TaskActions({}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, { _, _, _, _, _ -> }, {})
 
 /**
  * The projects screens (home, board, list, deal board, task with its checklist, capacity,

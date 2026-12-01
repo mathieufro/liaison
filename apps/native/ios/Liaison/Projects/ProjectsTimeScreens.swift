@@ -262,8 +262,11 @@ final class TimesheetModel {
         month = calendar.date(from: calendar.dateComponents([.year, .month], from: now)) ?? now
     }
 
+    /// The month as the server reads it: Gregorian whatever the device's calendar is.
     var monthKey: String {
-        let c = calendar.dateComponents([.year, .month], from: month)
+        var gregorian = ProjectDates.gregorian
+        gregorian.timeZone = calendar.timeZone
+        let c = gregorian.dateComponents([.year, .month], from: month)
         return String(format: "%04d-%02d", c.year ?? 1970, c.month ?? 1)
     }
 

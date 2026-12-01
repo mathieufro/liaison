@@ -133,8 +133,8 @@ object Px {
     val ALL = ProjectPermissions(projectsRead = true, projectsWrite = true, tasksRead = true, tasksWrite = true, capacityRead = true, datedSheetRead = true, reconcileRead = true, dealsRead = true, dealsWrite = true)
 }
 
-/** A signed-in client on a fake server, and a scope to run models on. */
-class ProjectsWorld {
+/** A signed-in client on a fake server, and a scope to run models on; [scopes] go into the access token. */
+class ProjectsWorld(scopes: List<String> = emptyList()) {
     val server = FakeLiaison()
     private val thread = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
     val scope = CoroutineScope(SupervisorJob() + thread)
@@ -144,8 +144,16 @@ class ProjectsWorld {
     val notices = java.util.Collections.synchronizedList(mutableListOf<ProjectNotice>())
 
     init {
-        runBlocking { connection.auth.saveSession("A0", "R0") }
+        runBlocking { connection.auth.saveSession(if (scopes.isEmpty()) "A0" else jwt(scopes), "R0") }
     }
 
     fun close() = scope.cancel()
+}
+
+/** An unsigned access token carrying [scopes] (the apps read scopes from it to show what is allowed). */
+@OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class)
+private fun jwt(scopes: List<String>): String {
+    val b64 = kotlin.io.encoding.Base64.UrlSafe.withPadding(kotlin.io.encoding.Base64.PaddingOption.ABSENT)
+    val payload = """{"sub":"u1","scopes":[${scopes.joinToString(",") { "\"$it\"" }}]}"""
+    return "${b64.encode("{}".encodeToByteArray())}.${b64.encode(payload.encodeToByteArray())}.sig"
 }

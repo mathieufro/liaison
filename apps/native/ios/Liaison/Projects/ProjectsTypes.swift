@@ -281,6 +281,8 @@ struct DealBoard: Hashable, Sendable {
 enum ProjectsWriteOutcome: Hashable, Sendable {
     case done
     case pending
+    /// The server answered but kept nothing (a lost reason on a deal that is not lost).
+    case notSaved
 }
 
 /// Realtime changes the screens fold in.
@@ -324,6 +326,14 @@ struct ProjectsAbilities: Hashable, Sendable {
 
 /// Dates on the wire.
 enum ProjectDates {
+    /// The calendar of every date key sent to the server ("2026-12", ISO weeks): Gregorian, in
+    /// the device's time zone, whatever calendar the device shows (Buddhist, Japanese, ...).
+    static var gregorian: Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = .autoupdatingCurrent
+        return c
+    }
+
     nonisolated(unsafe) private static let fractional: ISO8601DateFormatter = {
         let f = ISO8601DateFormatter()
         f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]

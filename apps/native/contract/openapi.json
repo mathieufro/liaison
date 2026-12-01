@@ -82788,7 +82788,7 @@
             "bearer": []
           }
         ],
-        "summary": "Active members for a people picker, from the database (answers while search is down); `?q` (name or email), `?limit`."
+        "summary": "Active members for a people picker, from the database (answers while search is down); `?q` (name or email), `?limit`, `?ids` (comma-separated user ids: only those)."
       }
     },
     "/api/nodes/me": {

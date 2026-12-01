@@ -9,7 +9,7 @@
  * only its hard-coded "Assign to me": a teammate could not be picked at all.
  */
 import { IMPORT_PLACEHOLDER_EMAIL_LIKE } from "@liaison/shared"
-import { and, eq, ilike, not, or, sql } from "drizzle-orm"
+import { and, eq, ilike, inArray, not, or, sql } from "drizzle-orm"
 import type { RlsClient } from "~/db"
 import { users } from "~/db/schema/kernel"
 import { hasScope } from "~/modules/permissions/permissions"
@@ -44,7 +44,8 @@ function escapeLike(q: string): string {
 
 export async function listActiveMembers(
   db: RlsClient,
-  params: { orgId: string; q?: string; limit: number },
+  /** `ids`: only these members (a screen resolving the names it shows, past the first page). */
+  params: { orgId: string; q?: string; limit: number; ids?: string[] },
 ): Promise<{ items: MemberDirectoryEntry[]; total: number }> {
   const limit = Math.min(Math.max(params.limit, 1), MEMBER_DIRECTORY_MAX_LIMIT)
   const filters = [
@@ -55,6 +56,7 @@ export async function listActiveMembers(
     // Import placeholders author history but are not people anyone can work with.
     not(sql`lower(${users.email}) LIKE ${IMPORT_PLACEHOLDER_EMAIL_LIKE}`),
   ]
+  if (params.ids && params.ids.length > 0) filters.push(inArray(users.id, params.ids))
   const q = params.q?.trim()
   if (q) {
     const like = `%${escapeLike(q)}%`

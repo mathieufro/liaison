@@ -82,6 +82,21 @@ class ProjectsCoreTest {
     }
 
     @Test
+    fun aRefusedMovePutsBackOnlyTheMovedTaskAndKeepsNewerUpdates() {
+        val moved = ProjectBoard.applyMove(tasks, "b", ProjectBoard.moveToStatus("doing"))
+        // Meanwhile a refetch brought a colleague's new task and a rename of another one.
+        val newer = moved.map { if (it.id == "c") it.copy(title = "Renamed") else it } +
+            ContractJson.decodeFromString(ProjectTask.serializer(), task("n", "todo", 5.0))
+        val back = ProjectBoard.putBack(newer, tasks, "b")
+        assertEquals("todo", back.first { it.id == "b" }.statusId)
+        assertEquals(1.0, back.first { it.id == "b" }.position)
+        assertEquals("Renamed", back.first { it.id == "c" }.title)
+        assertTrue(back.any { it.id == "n" })
+        // A task the refetch removed stays removed.
+        assertEquals(newer.filter { it.id != "b" }, ProjectBoard.putBack(newer.filter { it.id != "b" }, tasks, "b"))
+    }
+
+    @Test
     fun filtersSendTheServersQueryAndKeepOneKeyPerFilter() {
         assertNull(TaskFilter().labelsQuery)
         val f = TaskFilter(release = "2.1", labels = mapOf("g2" to "v2", "g1" to "v1"))
@@ -253,5 +268,75 @@ class ProjectsCoreTest {
         val export = client.exportTimesheet("p1", "2026-11", "pdf", acceptPartial = false)
         assertEquals(TimesheetExport.NeedsConfirm("Covers 3 of 4 weeks."), export)
         assertNull(server.seen[2].json["params"]!!.jsonObject["acceptPartial"])
+    }
+
+    @Test
+    fun checklistWritesAndEditsCarryTheirRequestKey() = runTest {
+        val item = """{"id":"i1","taskId":"t1","title":"Check the invoice VAT","details":null,"position":1,"checked":false,"validations":{},"createdAt":"x","updatedAt":"x","createdBy":"u1"}"""
+        var replay = false
+        val server = FakeServer { seen ->
+            when (seen.path) {
+                "/api/projects/p1/tasks/t1/checklist", "/api/projects/p1/tasks/t1/checklist/validations" ->
+                    if (replay) json("""{"data":{}}""") else json("""{"data":{"items":[$item]}}""")
+                else -> json("""{"data":{"id":"t1"}}""")
+            }
+        }
+        val client = ProjectsClient(server.api(this).also { it.auth.saveSession("A0", "R0") })
+        assertEquals(1, client.addChecklistItem("p1", "t1", " Check the invoice VAT ", key = "k-add").size)
+        assertEquals("k-add", server.seen[0].header("Idempotency-Key"))
+        client.setValidation("p1", "t1", "i1", "QA", ChecklistState.FAIL, "Wrong rate on line 3", key = "k-fail")
+        assertEquals("k-fail", server.seen[1].header("Idempotency-Key"))
+        // A replay (the same key after a lost answer) answers no items: nothing to merge, re-read.
+        replay = true
+        assertEquals(emptyList(), client.addChecklistItem("p1", "t1", "Check the invoice VAT", key = "k-add"))
+        assertEquals(emptyList(), client.setValidation("p1", "t1", "i1", "QA", ChecklistState.FAIL, "Wrong rate on line 3", key = "k-fail"))
+        client.update("t1", TaskEdit(title = "T"), key = "k-edit")
+        assertEquals("k-edit", server.seen[4].header("Idempotency-Key"))
+    }
+
+    @Test
+    fun theSameContentKeepsItsKeyAndAnotherContentTakesANewOne() {
+        val keys = sh.liaison.core.api.RequestKeys()
+        val add = { title: String -> keys.key(ProjectsKeys.checklistAdd("t1"), ProjectsKeys.checklistAddPayload(title)) }
+        val first = add("Check the invoice VAT")
+        assertEquals(first, add(" Check the invoice VAT "))
+        assertTrue(first != add("Another"))
+        val fail = { note: String -> keys.key(ProjectsKeys.checklistState("i1", "QA"), ProjectsKeys.checklistStatePayload(ChecklistState.FAIL, note)) }
+        val f1 = fail("Wrong rate on line 3")
+        assertEquals(f1, fail("Wrong rate on line 3"))
+        assertTrue(f1 != keys.key(ProjectsKeys.checklistState("i1", "Beta"), ProjectsKeys.checklistStatePayload(ChecklistState.FAIL, "Wrong rate on line 3")))
+        val e1 = keys.key(ProjectsKeys.update("t1"), TaskEdit(title = "A").fingerprint)
+        assertEquals(e1, keys.key(ProjectsKeys.update("t1"), TaskEdit(title = "A").fingerprint))
+    }
+
+    @Test
+    fun aLostReasonIsSentWithOutcomeLostAndReadFromTheAnswer() = runTest {
+        var answer = """{"data":{"taskId":"t1","key":"D-1","outcome":"lost","closedAt":"x","statusId":"s9","stage":"Lost","message":"The reason it was lost is now: Went with a cheaper competitor."}}"""
+        val server = FakeServer { json(answer) }
+        val client = ProjectsClient(server.api(this).also { it.auth.saveSession("A0", "R0") })
+        assertEquals(LostReasonWrite.Saved, client.setLostReason("t1", " Went with a cheaper competitor ", key = "k-lost"))
+        val params = server.seen[0].json["params"]!!.jsonObject
+        assertEquals("/api/app-tools/projects/deals_update", server.seen[0].path)
+        assertEquals("lost", params["outcome"]!!.jsonPrimitive.content)
+        assertEquals("Went with a cheaper competitor", params["reason"]!!.jsonPrimitive.content)
+        assertEquals("k-lost", server.seen[0].header("Idempotency-Key"))
+
+        answer = """{"data":{"taskId":"t1","outcome":null,"message":"The reason was not saved: it is kept only with outcome lost."}}"""
+        assertEquals(
+            LostReasonWrite.NotSaved("The reason was not saved: it is kept only with outcome lost."),
+            client.setLostReason("t1", "x"),
+        )
+        answer = """{"data":{"blocked":{"approvalRequestId":"a1"}}}"""
+        assertEquals(LostReasonWrite.Pending("a1"), client.setLostReason("t1", "x"))
+    }
+
+    @Test
+    fun memberNamesPastTheFirstPageAreAskedByTheirIds() = runTest {
+        val server = FakeServer { json("""{"data":[{"id":"u9","name":"Zoe","email":"z@x"}],"meta":{"total":250,"limit":200}}""") }
+        val api = server.api(this).also { it.auth.saveSession("A0", "R0") }
+        api.listMembers(limit = 200, ids = listOf("u9", "u10"))
+        assertEquals("u9,u10", server.seen[0].data.url.parameters["ids"])
+        api.listMembers(q = "zo")
+        assertNull(server.seen[1].data.url.parameters["ids"])
     }
 }

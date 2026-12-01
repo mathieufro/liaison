@@ -763,7 +763,11 @@
       "planned": "Prévu",
       "spent": "Temps passé",
       "billed": "Facturé",
-      "amount": "Montant"
+      "amount": "Montant",
+      "plannedValue": "Prévu : {{value}}",
+      "spentValue": "Temps passé : {{value}}",
+      "billedValue": "Facturé : {{value}}",
+      "amountValue": "Montant : {{value}}"
     },
     "deleteSubtasks": "Supprimer cette tâche et ses sous-tâches ?",
     "lostReasonTitle": "Pourquoi a-t-elle été perdue ?",
@@ -782,6 +786,7 @@
     "layout": "Affichage",
     "offlineRead": "Vous êtes hors ligne, et ceci n'est pas encore enregistré sur cet appareil.",
     "taskActions": "Actions de la tâche",
-    "undoFailed": "Impossible d'annuler le déplacement. Rien n'a été modifié."
+    "undoFailed": "Impossible d'annuler le déplacement. Rien n'a été modifié.",
+    "involvedCapped": "Affichage des {{n}} premières"
   }
 }

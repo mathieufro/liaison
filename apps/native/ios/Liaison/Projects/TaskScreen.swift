@@ -60,9 +60,11 @@ struct TaskScreen: View {
                 }
             }
             .sheet(item: $failNote) { ask in
-                FailNoteSheet { note in
-                    failNote = nil
-                    Task { await model.set(ask.itemId, level: ask.level, state: .fail, note: note) }
+                // The note stays open until the server took it: a refusal keeps what was typed
+                // and says why inside the sheet.
+                FailNoteSheet(problem: model.toast?.text, busy: model.busy) { note in
+                    model.toast = nil
+                    Task { if await model.set(ask.itemId, level: ask.level, state: .fail, note: note) { failNote = nil } }
                 } cancel: { failNote = nil }
             }
             .sheet(isPresented: $editingDescription) {
@@ -313,10 +315,12 @@ struct TaskScreen: View {
         }
     }
 
+    /// The text clears only once the item was saved: a refusal (offline) keeps it to send again.
     private func addItem() {
         let text = newItem
-        newItem = ""
-        Task { await model.addItem(text) }
+        Task {
+            if await model.addItem(text), newItem == text { newItem = "" }
+        }
     }
 
     // ---- history, discussion -----------------------------------------------------------
@@ -513,6 +517,9 @@ struct DueDateRow: View {
 
 /// "Fail" needs its note, posted to the task discussion.
 struct FailNoteSheet: View {
+    /// Why the last send was refused (shown in the sheet, which stays open).
+    var problem: String? = nil
+    var busy = false
     let submit: (String) -> Void
     let cancel: () -> Void
     @State private var note = ""
@@ -527,6 +534,12 @@ struct FailNoteSheet: View {
                 } footer: {
                     Text("projects.checklist.detail.failNoteLabel")
                 }
+                if let problem {
+                    Section {
+                        Label(problem, systemImage: "exclamationmark.triangle")
+                            .accessibilityIdentifier("checklist-fail-problem")
+                    }
+                }
             }
             .navigationTitle("projects.checklist.detail.state.fail")
             .navigationBarTitleDisplayMode(.inline)
@@ -534,7 +547,7 @@ struct FailNoteSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button("native.kit.cancel", action: cancel) }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("projects.checklist.detail.failSubmit") { submit(note) }
-                        .disabled(note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        .disabled(busy || note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         .accessibilityIdentifier("checklist-fail-submit")
                 }
             }

@@ -71,6 +71,41 @@ final class ProjectsTests: XCTestCase {
         model.stop()
     }
 
+    func testARefusedMovePutsBackOnlyItsCardAndKeepsNewerTasks() async {
+        let client = stub()
+        let model = ProjectModel(client: client, projectId: "p-app")
+        await model.start()
+        let before = model.tasks.first { $0.id == "t2" }
+        // A colleague's task arrives by a realtime reload while the move is in flight.
+        var fresh = client.tasksById["t3"]!
+        fresh = TaskRow(
+            id: "t-new", projectId: "p-app", key: "APP-99", title: "Colleague's task", statusId: fresh.statusId,
+            parentTaskId: nil, depth: 0, childCount: 0, position: 99, assignee: nil, dueDate: nil, priority: .normal,
+            release: nil, blocked: false, labels: [], checklist: nil, threadId: nil, updatedAt: nil)
+        client.duringMove = { [weak model] in
+            client.tasksById["t-new"] = fresh
+            await model?.reload()
+        }
+        client.failNext = .rejected(status: 409, code: "conflict")
+        await model.move("t2", to: "s-done")
+        XCTAssertEqual(model.tasks.first { $0.id == "t2" }?.statusId, before?.statusId, "the card goes back")
+        XCTAssertTrue(model.tasks.contains { $0.id == "t-new" }, "the colleague's task stays")
+        model.stop()
+    }
+
+    func testAProjectThatBecomesGoneShowsItCannotBeOpened() async {
+        let client = stub()
+        let model = ProjectModel(client: client, projectId: "p-app")
+        await model.start()
+        XCTAssertNotNil(model.project)
+        client.projectsById["p-app"] = nil
+        await model.reload()
+        XCTAssertNil(model.project, "the last board is not shown any more")
+        XCTAssertTrue(model.tasks.isEmpty)
+        XCTAssertEqual(model.failure, .rejected(status: 404, code: "not_found"))
+        model.stop()
+    }
+
     func testAnArchivedProjectOffersNoEdits() async {
         let model = ProjectModel(client: stub(), projectId: "p-old")
         await model.start()
@@ -91,6 +126,36 @@ final class ProjectsTests: XCTestCase {
         XCTAssertNotNil(model.lastDealMove)
         await model.undoDealMove()
         XCTAssertEqual(client.tasksById["d1"]?.statusId, "d-lead", "Undo puts it back")
+        model.stop()
+    }
+
+    func testDealUndoExpiresAndEndsOnceSomeoneElseMovesTheDeal() async {
+        let client = stub()
+        let model = ProjectModel(client: client, projectId: "p-sales")
+        model.undoWindow = .milliseconds(100)
+        await model.start()
+        await model.moveDeal("d1", to: "d-proposal", lostReason: nil)
+        XCTAssertNotNil(model.lastDealMove)
+        try? await Task.sleep(for: .milliseconds(400))
+        XCTAssertNil(model.lastDealMove, "Undo lasts as long as its message")
+
+        model.undoWindow = .seconds(60)
+        await model.moveDeal("d1", to: "d-lead", lostReason: nil)
+        XCTAssertNotNil(model.lastDealMove)
+        // A colleague moves it to Won: Undo must not move the won deal back.
+        client.tasksById["d1"]?.statusId = "d-won"
+        await model.loadDeals()
+        XCTAssertNil(model.lastDealMove)
+        model.stop()
+    }
+
+    func testALostReasonTheServerDidNotKeepIsNeverSaidSaved() async {
+        let client = stub()
+        client.lostReasonAnswer = .notSaved
+        let model = ProjectModel(client: client, projectId: "p-sales")
+        await model.start()
+        await model.moveDeal("d1", to: "d-lost", lostReason: "Went with a cheaper competitor")
+        XCTAssertEqual(model.toast?.text, String(localized: "projects.deals.lostReasonFailed"))
         model.stop()
     }
 
@@ -132,6 +197,21 @@ final class ProjectsTests: XCTestCase {
         model.stop()
     }
 
+    func testTheNewItemAndTheFailNoteAreKeptUntilTheServerTookThem() async {
+        let client = stub()
+        let model = TaskModel(client: client, projectId: "p-app", taskId: "t1")
+        await model.start()
+        client.failNext = .server
+        let refused = await model.addItem("Check the invoice VAT")
+        XCTAssertFalse(refused, "a refusal keeps the text")
+        let added = await model.addItem("Check the invoice VAT")
+        XCTAssertTrue(added)
+        client.failNext = .offline
+        let failRefused = await model.set("c3", level: "l-qa", state: .fail, note: "Wrong rate on line 3")
+        XCTAssertFalse(failRefused, "the Fail note stays open")
+        model.stop()
+    }
+
     func testAgentAuthoredHistoryReadsAsTheAgentNeverTheHuman() {
         let line = TransitionActor.agent(name: "Amina Cherif's agent").display
         XCTAssertNotEqual(line, "Amina Cherif")
@@ -151,6 +231,17 @@ final class ProjectsTests: XCTestCase {
         XCTAssertEqual(client.capacityOwner[task.id], "u-tobias")
         await model.undo()
         XCTAssertEqual(client.capacityOwner[task.id], "u-amina")
+    }
+
+    func testMonthKeysAreGregorianWhateverTheDeviceCalendar() {
+        var buddhist = Calendar(identifier: .buddhist)
+        buddhist.timeZone = TimeZone(identifier: "UTC")!
+        let now = ISO8601DateFormatter().date(from: "2026-12-15T12:00:00Z")!
+        let model = TimesheetModel(client: stub(), projectId: "p-app", now: now, calendar: buddhist)
+        XCTAssertEqual(model.monthKey, "2026-12", "never the Buddhist year 2569")
+        var japanese = Calendar(identifier: .japanese)
+        japanese.timeZone = TimeZone(identifier: "UTC")!
+        XCTAssertEqual(TimesheetModel(client: stub(), projectId: "p-app", now: now, calendar: japanese).monthKey, "2026-12")
     }
 
     func testAPartialMonthAsksBeforeExporting() async {

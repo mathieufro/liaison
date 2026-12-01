@@ -18,6 +18,9 @@ final class LiveProjectsClient: ProjectsClient {
     /// Member names by id (checklist attributions, deal owners), read once per session.
     private var names: [String: String] = [:]
     private var namesLoaded = false
+    /// How many members the org has (the first page holds at most 200), and the ids already asked past it.
+    private var namesTotal = 0
+    private var namesAsked: Set<String> = []
 
     init(connection: ServerConnection, chat: ChatClient) {
         self.connection = connection
@@ -58,6 +61,8 @@ final class LiveProjectsClient: ProjectsClient {
         keys.clear()
         names = [:]
         namesLoaded = false
+        namesTotal = 0
+        namesAsked = []
     }
 
     func changes() -> AsyncStream<ProjectsChange> {
@@ -107,8 +112,25 @@ final class LiveProjectsClient: ProjectsClient {
     private func loadNames() async {
         guard !namesLoaded else { return }
         namesLoaded = true
-        guard let page = try? await connection.api.listMembers(q: nil, limit: KotlinInt(int: 200), traceId: TraceId.shared.next()) else { return }
+        guard let page = try? await connection.api.listMembers(q: nil, limit: KotlinInt(int: 200), ids: nil, traceId: TraceId.shared.next()) else { return }
         for case let m as ListMembersDataItem in (page.data as? [Any]) ?? [] { names[m.id] = m.name }
+        namesTotal = Int((page.meta as? ListMembersMeta)?.total ?? 0)
+    }
+
+    /// The names a screen shows that the first page did not hold (an org past 200 members):
+    /// asked by id, each once per session.
+    private func resolveNames(_ ids: [String]) async {
+        await loadNames()
+        guard namesTotal > names.count else { return }
+        let missing = Array(Set(ids).subtracting(names.keys).subtracting(namesAsked).subtracting([meId ?? ""]))
+        guard !missing.isEmpty else { return }
+        namesAsked.formUnion(missing)
+        for start in stride(from: 0, to: missing.count, by: 200) {
+            let chunk = Array(missing[start..<min(start + 200, missing.count)])
+            guard let page = try? await connection.api.listMembers(
+                q: nil, limit: KotlinInt(int: 200), ids: chunk, traceId: TraceId.shared.next()) else { continue }
+            for case let m as ListMembersDataItem in (page.data as? [Any]) ?? [] { names[m.id] = m.name }
+        }
     }
 
     // ---- directory -----------------------------------------------------------------
@@ -217,8 +239,8 @@ final class LiveProjectsClient: ProjectsClient {
 
     func dealBoard(projectId: String) async throws(CoreFailure) -> DealBoard {
         let core = core
-        await loadNames()
         let board = try await call { try await core.dealBoard(projectId: projectId) }
+        await resolveNames(board.columns.flatMap { $0.deals.compactMap(\.assigneeId) })
         return dealBoard(board)
     }
 
@@ -302,7 +324,10 @@ final class LiveProjectsClient: ProjectsClient {
             title: patch.title, description: patch.description, statusId: nil, priority: patch.priority?.rawValue,
             blocked: patch.blocked.map { KotlinBoolean(bool: $0) }, assigneeId: patch.assigneeId, clearAssignee: patch.unassign,
             dueDate: patch.dueDate, clearDueDate: patch.clearDueDate, release: patch.release, clearRelease: patch.clearRelease)
-        let answer = try await call { try await core.update(taskId: taskId, edit: edit) }
+        // A gated edit sent again after a lost answer parks one approval, not two.
+        let answer = try await keyed(ProjectsKeys.shared.update(taskId: taskId), edit.fingerprint) { key in
+            try await core.update(taskId: taskId, edit: edit, key: key)
+        }
         switch onEnum(of: answer) {
         case .done: return .done
         case .pending: return .pending
@@ -324,13 +349,20 @@ final class LiveProjectsClient: ProjectsClient {
 
     func checklist(projectId: String, taskId: String) async throws(CoreFailure) -> ChecklistView {
         let core = core
-        await loadNames()
-        return checklistView(try await call { try await core.checklist(projectId: projectId, taskId: taskId) })
+        let read = try await call { try await core.checklist(projectId: projectId, taskId: taskId) }
+        let by = Checklists.shared.items(checklist: read).flatMap { item in
+            Checklists.shared.cells(checklist: read, item: item).compactMap { $0.attribution?.userId }
+        }
+        await resolveNames(by)
+        return checklistView(read)
     }
 
     func addChecklistItem(projectId: String, taskId: String, title: String) async throws(CoreFailure) {
         let core = core
-        _ = try await call { try await core.addChecklistItem(projectId: projectId, taskId: taskId, title: title) }
+        // Sent again after a lost answer, the same add runs once (the server holds the key).
+        _ = try await keyed(ProjectsKeys.shared.checklistAdd(taskId: taskId), ProjectsKeys.shared.checklistAddPayload(title: title)) { key in
+            try await core.addChecklistItem(projectId: projectId, taskId: taskId, title: title, key: key)
+        }
     }
 
     func setValidation(projectId: String, taskId: String, itemId: String, level: String?, state: ValidationState, note: String?) async throws(CoreFailure) {
@@ -341,8 +373,12 @@ final class LiveProjectsClient: ProjectsClient {
         case .fail: .fail
         case .na: .na
         }
-        _ = try await call {
-            try await core.setValidation(projectId: projectId, taskId: taskId, itemId: itemId, levelId: level, state: coreState, note: note)
+        // A state with a note posts the note to the discussion: once per key.
+        _ = try await keyed(
+            ProjectsKeys.shared.checklistState(itemId: itemId, levelId: level),
+            ProjectsKeys.shared.checklistStatePayload(state: coreState, note: note)
+        ) { key in
+            try await core.setValidation(projectId: projectId, taskId: taskId, itemId: itemId, levelId: level, state: coreState, note: note, key: key)
         }
     }
 
@@ -359,15 +395,21 @@ final class LiveProjectsClient: ProjectsClient {
 
     func setLostReason(taskId: String, reason: String) async throws(CoreFailure) -> ProjectsWriteOutcome {
         let core = core
-        let answer = try await call { try await core.setLostReason(taskId: taskId, reason: reason) }
+        let answer = try await keyed(ProjectsKeys.shared.lostReason(taskId: taskId), ProjectsKeys.shared.lostReasonPayload(reason: reason)) { key in
+            try await core.setLostReason(taskId: taskId, reason: reason, key: key)
+        }
         switch onEnum(of: answer) {
-        case .done: return .done
+        case .saved: return .done
         case .pending: return .pending
+        // The tool kept no reason (the deal is not lost): never said as saved.
+        case .notSaved: return .notSaved
         }
     }
 
     private func week(_ next: Bool) -> String {
-        let c = Calendar.autoupdatingCurrent.dateComponents([.year, .month, .day], from: Date())
+        // The ISO week of today's civil date, read in the Gregorian calendar whatever the
+        // device's calendar is (a Buddhist or Japanese year would name the wrong week).
+        let c = ProjectDates.gregorian.dateComponents([.year, .month, .day], from: Date())
         let day = CivilDay(year: Int32(c.year ?? 1970), month: Int32(c.month ?? 1), day: Int32(c.day ?? 1))
         return next ? ProjectCalendar.shared.nextIsoWeek(day: day) : ProjectCalendar.shared.isoWeek(day: day)
     }

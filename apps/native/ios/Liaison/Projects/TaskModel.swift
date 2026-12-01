@@ -161,23 +161,31 @@ final class TaskModel {
         }
     }
 
-    func addItem(_ title: String) async {
+    /// Adds an item; true once the server took it (the field clears only then).
+    @discardableResult
+    func addItem(_ title: String) async -> Bool {
         let text = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return }
-        guard let projectId else { return }
-        if await write("projects.checklist.detail.saveFailed", {
+        guard !text.isEmpty else { return false }
+        guard let projectId else { return false }
+        let ok = await write("projects.checklist.detail.saveFailed", {
             try await client.addChecklistItem(projectId: projectId, taskId: taskId, title: text)
-        }) { await loadChecklist() }
+        })
+        if ok { await loadChecklist() }
+        return ok
     }
 
-    /// Sets an item's state for a level (nil in plain mode). Fail needs its note.
-    func set(_ itemId: String, level: String?, state: ValidationState, note: String? = nil) async {
-        if state == .fail, (note ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return }
-        guard let projectId else { return }
-        if await write("projects.checklist.detail.saveFailed", {
+    /// Sets an item's state for a level (nil in plain mode). Fail needs its note. True once the
+    /// server took it (the Fail note closes only then).
+    @discardableResult
+    func set(_ itemId: String, level: String?, state: ValidationState, note: String? = nil) async -> Bool {
+        if state == .fail, (note ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return false }
+        guard let projectId else { return false }
+        let ok = await write("projects.checklist.detail.saveFailed", {
             try await client.setValidation(
                 projectId: projectId, taskId: taskId, itemId: itemId, level: level, state: state, note: note)
-        }) { await loadChecklist() }
+        })
+        if ok { await loadChecklist() }
+        return ok
     }
 
     func removeItem(_ itemId: String) async {

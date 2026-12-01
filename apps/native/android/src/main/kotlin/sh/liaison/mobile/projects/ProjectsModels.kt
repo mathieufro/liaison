@@ -24,6 +24,7 @@ import sh.liaison.core.projects.Checklists
 import sh.liaison.core.projects.DealBoard
 import sh.liaison.core.projects.Deals
 import sh.liaison.core.projects.InvolvedTask
+import sh.liaison.core.projects.LostReasonWrite
 import sh.liaison.core.projects.Project
 import sh.liaison.core.projects.ProjectBoard
 import sh.liaison.core.projects.ProjectChange
@@ -33,8 +34,10 @@ import sh.liaison.core.projects.ProjectTask
 import sh.liaison.core.projects.ProjectWrite
 import sh.liaison.core.projects.ProjectsCache
 import sh.liaison.core.projects.ProjectsClient
+import sh.liaison.core.projects.ProjectsKeys
 import sh.liaison.core.projects.ProjectsHomeSnapshot
 import sh.liaison.core.projects.ReconcileCard
+import sh.liaison.core.projects.TaskChecklist
 import sh.liaison.core.projects.TaskEdit
 import sh.liaison.core.projects.TaskFilter
 import sh.liaison.core.projects.TaskSnapshot
@@ -358,7 +361,9 @@ class ProjectModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(board = it.board.copy(value = before)) }
+                // Only the moved task goes back: a realtime refetch during the move may
+                // already have brought newer tasks, which stay.
+                _state.update { s -> s.copy(board = s.board.copy(value = s.board.value?.let { it.copy(tasks = ProjectBoard.putBack(it.tasks, before.tasks, taskId)) })) }
                 notify(if (e.isUnreachable()) ProjectNotice.Offline else ProjectNotice.MoveFailed)
             } finally {
                 _state.update { it.copy(busy = false) }
@@ -383,7 +388,7 @@ class ProjectModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(deals = it.deals?.copy(value = board)) }
+                _state.update { s -> s.copy(deals = s.deals?.let { d -> d.copy(value = d.value?.let { Deals.putBack(it, taskId, from.statusId) }) }) }
                 notify(if (e.isUnreachable()) ProjectNotice.Offline else ProjectNotice.MoveFailed)
             } finally {
                 _state.update { it.copy(busy = false) }
@@ -402,13 +407,17 @@ class ProjectModel(
     fun saveLostReason(taskId: String, reason: String) {
         _state.update { it.copy(askLostReason = null) }
         if (reason.isBlank()) return
+        val action = ProjectsKeys.lostReason(taskId)
+        val key = keys.key(action, ProjectsKeys.lostReasonPayload(reason))
         scope.launch {
-            val w = runCatching { deps.client.setLostReason(taskId, reason) }.getOrNull()
+            val answer = runCatching { deps.client.setLostReason(taskId, reason, key) }
+            answer.exceptionOrNull()?.let { if (it is CancellationException) throw it; keys.failed(action, it) } ?: keys.answered(action)
             notify(
-                when (w) {
-                    is ProjectWrite.Done -> ProjectNotice.LostReasonSaved
-                    is ProjectWrite.Pending -> ProjectNotice.Pending
-                    null -> ProjectNotice.LostReasonFailed
+                when (answer.getOrNull()) {
+                    LostReasonWrite.Saved -> ProjectNotice.LostReasonSaved
+                    is LostReasonWrite.Pending -> ProjectNotice.Pending
+                    // Not kept (the deal is no longer lost) or no answer: never "saved".
+                    is LostReasonWrite.NotSaved, null -> ProjectNotice.LostReasonFailed
                 },
             )
         }
@@ -499,6 +508,8 @@ class ProjectModel(
 
 data class TaskState(
     val task: Loaded<TaskSnapshot> = Loaded(),
+    /** The checklist read failed: the previous list (if any) stays, with "could not load" and Retry. */
+    val checklistProblem: LoadProblem? = null,
     val permissions: ProjectPermissions = ProjectPermissions.NONE,
     val busy: Boolean = false,
     val deleted: Boolean = false,
@@ -520,6 +531,7 @@ class TaskModel(
     val state: StateFlow<TaskState> = _state.asStateFlow()
     private var seq = 0
     private val refetch = Refetcher(scope) { load() }
+    private val keys = RequestKeys()
 
     val projectId: String? get() = _state.value.task.value?.project?.id
 
@@ -545,10 +557,15 @@ class TaskModel(
             val projectId = this.projectId ?: deps.client.projectOfTask(taskId)
             val detail = deps.client.task(projectId, taskId)
             val project = deps.client.project(projectId)
-            val checklist = runCatching { deps.client.checklist(projectId, taskId) }.getOrNull()
+            val read = runCatching { deps.client.checklist(projectId, taskId) }
+            read.exceptionOrNull()?.let { if (it is CancellationException) throw it }
             if (mine != seq) return
-            val snap = TaskSnapshot(detail, project, checklist)
-            _state.update { it.copy(task = Loaded(snap, loading = false)) }
+            // A failed checklist read is not "no checklist": keep the list shown (or the
+            // offline copy), say it could not load, and never write it away from the cache.
+            val previous: TaskChecklist? = read.getOrNull() ?: (_state.value.task.value?.checklist ?: deps.cached { it.task(taskId) }?.value?.checklist)
+            if (mine != seq) return
+            val snap = TaskSnapshot(detail, project, read.getOrNull() ?: previous)
+            _state.update { it.copy(task = Loaded(snap, loading = false), checklistProblem = read.exceptionOrNull()?.problem()) }
             deps.store { it.putTask(snap) }
         } catch (e: CancellationException) {
             throw e
@@ -578,17 +595,22 @@ class TaskModel(
     /** One change of the task's meta (status, assignee, due date, priority, release, blocked, title, description). */
     fun edit(edit: TaskEdit) {
         if (!canWrite()) return
+        val action = ProjectsKeys.update(taskId)
+        // A gated edit sent again after a lost answer parks one approval, not two.
+        val key = keys.key(action, edit.fingerprint)
         _state.update { it.copy(busy = true) }
         scope.launch {
             try {
-                when (deps.client.update(taskId, edit)) {
+                when (deps.client.update(taskId, edit, key)) {
                     is ProjectWrite.Pending -> notify(ProjectNotice.Pending)
                     is ProjectWrite.Done -> Unit
                 }
+                keys.answered(action)
                 load()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                keys.failed(action, e)
                 notify(if (e.isUnreachable()) ProjectNotice.Offline else ProjectNotice.UpdateFailed)
             } finally {
                 _state.update { it.copy(busy = false) }
@@ -616,13 +638,26 @@ class TaskModel(
         }
     }
 
-    private fun checklistWrite(block: suspend (String) -> List<sh.liaison.core.projects.ChecklistItem>?) {
+    /**
+     * One checklist write. [action] (with [payload]) holds its request key until an answer, so a
+     * write sent again after a lost answer runs once; [onSaved] runs only on success (the screen
+     * keeps what was typed until then).
+     */
+    private fun checklistWrite(
+        action: String? = null,
+        payload: String = "",
+        onSaved: () -> Unit = {},
+        block: suspend (projectId: String, key: String?) -> List<sh.liaison.core.projects.ChecklistItem>?,
+    ) {
         if (!canWrite()) return
         val projectId = projectId ?: return
+        val key = action?.let { keys.key(it, payload) }
         _state.update { it.copy(busy = true) }
         scope.launch {
             try {
-                val echoed = block(projectId)
+                val echoed = block(projectId, key)
+                action?.let(keys::answered)
+                onSaved()
                 if (echoed != null) {
                     _state.update { s ->
                         val snap = s.task.value
@@ -635,6 +670,7 @@ class TaskModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                action?.let { keys.failed(it, e) }
                 notify(if (e.isUnreachable()) ProjectNotice.Offline else ProjectNotice.ChecklistFailed)
             } finally {
                 _state.update { it.copy(busy = false) }
@@ -642,18 +678,26 @@ class TaskModel(
         }
     }
 
-    fun addChecklistItem(title: String) {
+    /** Adds an item; [onSaved] (clear the field) only once the server took it. */
+    fun addChecklistItem(title: String, onSaved: () -> Unit = {}) {
         if (title.isBlank()) return
-        checklistWrite { p -> deps.client.addChecklistItem(p, taskId, title) }
+        checklistWrite(ProjectsKeys.checklistAdd(taskId), ProjectsKeys.checklistAddPayload(title), onSaved) { p, key ->
+            deps.client.addChecklistItem(p, taskId, title, key)
+        }
     }
 
-    /** A state at a level (null: plain checkbox mode); Fail needs [note], posted to the discussion. */
-    fun setState(itemId: String, levelId: String?, state: ChecklistState, note: String? = null) {
+    /**
+     * A state at a level (null: plain checkbox mode); Fail needs [note], posted to the
+     * discussion. [onSaved] (close the note) only once the server took it.
+     */
+    fun setState(itemId: String, levelId: String?, state: ChecklistState, note: String? = null, onSaved: () -> Unit = {}) {
         if (Checklists.needsNote(state) && note.isNullOrBlank()) return
-        checklistWrite { p -> deps.client.setValidation(p, taskId, itemId, levelId, state, note) }
+        checklistWrite(ProjectsKeys.checklistState(itemId, levelId), ProjectsKeys.checklistStatePayload(state, note), onSaved) { p, key ->
+            deps.client.setValidation(p, taskId, itemId, levelId, state, note, key)
+        }
     }
 
-    fun removeChecklistItem(itemId: String) = checklistWrite { p ->
+    fun removeChecklistItem(itemId: String) = checklistWrite { p, _ ->
         deps.client.removeChecklistItem(p, taskId, itemId)
         _state.update { s ->
             val snap = s.task.value

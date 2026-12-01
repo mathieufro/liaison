@@ -1,7 +1,24 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.core.projects
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import sh.liaison.core.contract.GetDealBoardDataColumnsItemDealOutcome
+
+/** What saving a lost reason answered. */
+sealed interface LostReasonWrite {
+    /** The deal is lost and carries the reason. */
+    data object Saved : LostReasonWrite
+
+    /** The reason was not kept (the deal is not lost); [message] is the tool's own words. */
+    data class NotSaved(val message: String?) : LostReasonWrite
+
+    /** Parked for approval: nothing ran yet. */
+    data class Pending(val approvalRequestId: String?) : LostReasonWrite
+}
 
 /** A sum of one currency, in minor units (currencies are never added together). */
 data class CurrencySum(val currency: String, val minor: Long)
@@ -65,6 +82,30 @@ object Deals {
 
     /** Whether moving a deal into [column] marks it lost (the reason is then asked, optional). */
     fun isLost(column: DealColumn): Boolean = column.dealOutcome == GetDealBoardDataColumnsItemDealOutcome.LOST
+
+    /**
+     * The `deals_update` answer to a lost reason: saved when the deal's outcome is lost. A
+     * replay of a call that already ran (the same request key) carries no outcome: it ran with
+     * `outcome: "lost"`, which saved the reason.
+     */
+    fun lostReasonAnswer(data: JsonElement): LostReasonWrite {
+        val obj = when (data) {
+            is JsonObject -> data
+            is JsonPrimitive -> data.contentOrNull?.let { runCatching { Json.parseToJsonElement(it) as? JsonObject }.getOrNull() }
+            else -> null
+        }
+        val outcome = (obj?.get("outcome") as? JsonPrimitive)?.contentOrNull
+        if (obj != null && "outcome" in obj && outcome != "lost") {
+            return LostReasonWrite.NotSaved((obj["message"] as? JsonPrimitive)?.contentOrNull)
+        }
+        return LostReasonWrite.Saved
+    }
+
+    /**
+     * A refused deal move put back: [taskId] returns to [fromStatusId] in [current], the board
+     * as it is now (a realtime refetch may have replaced it during the move); nothing else changes.
+     */
+    fun putBack(current: DealBoard, taskId: String, fromStatusId: String): DealBoard = applyMove(current, taskId, fromStatusId)
 
     /** The column a deal is in now. */
     fun columnOf(board: DealBoard, taskId: String): DealColumn? = board.columns.firstOrNull { c -> c.deals.any { it.taskId == taskId } }

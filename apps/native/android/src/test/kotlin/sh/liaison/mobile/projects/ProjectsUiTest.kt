@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.mobile.projects
 
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -51,7 +53,8 @@ class ProjectsUiTest {
     @Test
     fun failAsksForTheNotePostedToTheDiscussion() {
         val set = mutableListOf<List<Any?>>()
-        val actions = TaskActions({}, {}, {}, {}, {}, {}, {}, {}, {}, { i, l, s, n -> set += listOf(i, l, s, n) }, {})
+        var saved: (() -> Unit)? = null
+        val actions = TaskActions({}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, { i, l, s, n, done -> set += listOf(i, l, s, n); saved = done }, {})
         compose.setContent { LiaisonTheme(dynamicColor = false) { TaskScreen(TaskState(task = Loaded(Px.TASK_SNAPSHOT, loading = false), permissions = Px.ALL), Px.ME, false, actions) } }
         compose.onNodeWithTag(ProjectTags.TASK_LIST).performScrollToNode(hasTestTag(ProjectTags.checklistCell("i3", "l1")))
         compose.onNodeWithTag(ProjectTags.checklistCell("i3", "l1")).performClick()
@@ -63,12 +66,47 @@ class ProjectsUiTest {
         compose.onNodeWithTag(ProjectTags.TASK_LIST).performScrollToNode(hasTestTag("projects.task.checklist.failSubmit"))
         compose.onNodeWithTag("projects.task.checklist.failSubmit").performClick()
         assertEquals(listOf("i3", "l1", ChecklistState.FAIL, "Cut on small screens"), set.single())
+        // The note stays until the server took it (a refusal keeps it to send again)...
+        compose.onAllNodesWithTag("projects.task.checklist.failNote").assertCountEquals(1)
+        // ...and closes once saved.
+        compose.runOnIdle { saved!!() }
+        compose.onAllNodesWithTag("projects.task.checklist.failNote").assertCountEquals(0)
+    }
+
+    @Test
+    fun theNewItemTextClearsOnlyOnceSaved() {
+        val added = mutableListOf<String>()
+        var saved: (() -> Unit)? = null
+        val actions = TaskActions({}, {}, {}, {}, {}, {}, {}, {}, { t, done -> added += t; saved = done }, { _, _, _, _, _ -> }, {})
+        compose.setContent { LiaisonTheme(dynamicColor = false) { TaskScreen(TaskState(task = Loaded(Px.TASK_SNAPSHOT, loading = false), permissions = Px.ALL), Px.ME, false, actions) } }
+        compose.onNodeWithTag(ProjectTags.TASK_LIST).performScrollToNode(hasTestTag(ProjectTags.CHECKLIST_ADD))
+        compose.onNodeWithTag(ProjectTags.CHECKLIST_ADD).performTextInput("Check the invoice VAT")
+        compose.onNodeWithTag("${ProjectTags.CHECKLIST_ADD}.submit").performClick()
+        assertEquals(listOf("Check the invoice VAT"), added)
+        compose.onNodeWithTag(ProjectTags.CHECKLIST_ADD).assert(hasText("Check the invoice VAT"))
+        compose.runOnIdle { saved!!() }
+        compose.onNodeWithTag(ProjectTags.CHECKLIST_ADD).assert(!hasText("Check the invoice VAT"))
+    }
+
+    @Test
+    fun aChecklistThatDidNotLoadSaysSoWithRetry() {
+        var retried = 0
+        val actions = TaskActions({}, { retried++ }, {}, {}, {}, {}, {}, {}, { _, _ -> }, { _, _, _, _, _ -> }, {})
+        val snap = Px.TASK_SNAPSHOT.copy(checklist = null)
+        compose.setContent {
+            LiaisonTheme(dynamicColor = false) {
+                TaskScreen(TaskState(task = Loaded(snap, loading = false), checklistProblem = LoadProblem.FAILED, permissions = Px.ALL), Px.ME, false, actions)
+            }
+        }
+        compose.onNodeWithTag(ProjectTags.TASK_LIST).performScrollToNode(hasTestTag(ProjectTags.CHECKLIST_ERROR))
+        compose.onNodeWithTag("${ProjectTags.CHECKLIST_ERROR}.retry").performClick()
+        assertEquals(1, retried)
     }
 
     @Test
     fun removingAChecklistItemAsksFirst() {
         val removed = mutableListOf<String>()
-        val actions = TaskActions({}, {}, {}, {}, {}, {}, {}, {}, {}, { _, _, _, _ -> }, { removed += it })
+        val actions = TaskActions({}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, { _, _, _, _, _ -> }, { removed += it })
         compose.setContent { LiaisonTheme(dynamicColor = false) { TaskScreen(TaskState(task = Loaded(Px.TASK_SNAPSHOT, loading = false), permissions = Px.ALL), Px.ME, false, actions) } }
         compose.onNodeWithTag(ProjectTags.TASK_LIST).performScrollToNode(hasTestTag(ProjectTags.checklistRemove("i3")))
         compose.onNodeWithTag(ProjectTags.checklistRemove("i3")).performClick()

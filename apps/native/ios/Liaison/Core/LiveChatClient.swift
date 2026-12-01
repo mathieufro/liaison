@@ -295,7 +295,7 @@ final class LiveChatClient: ChatClient {
 
     func members(_ query: String?) async throws(CoreFailure) -> [MentionCandidate] {
         do {
-            let answer = try await api.listMembers(q: query, limit: KotlinInt(int: 50), traceId: trace())
+            let answer = try await api.listMembers(q: query, limit: KotlinInt(int: 50), ids: nil, traceId: trace())
             let items = (answer.data as? [ListMembersDataItem]) ?? []
             return items.map { MentionCandidate(id: $0.id, label: $0.name, secondaryLabel: $0.email, kind: .user) }
         } catch {

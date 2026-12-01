@@ -29,8 +29,12 @@ final class ProjectModel {
     private(set) var releases: [ReleaseOption] = []
     private(set) var labelGroups: [LabelGroupOption] = []
     var toast: ToastMessage?
-    /// The last deal move, for Undo ("{key} moved to {stage}.").
-    private(set) var lastDealMove: (taskId: String, from: String, key: String)?
+    /// The last deal move, for Undo ("{key} moved to {stage}."). It lasts as long as its
+    /// message (`undoWindow`), and ends as soon as the deal is seen elsewhere than where it
+    /// was moved (a colleague moved it since): Undo never reverses someone else's move.
+    private(set) var lastDealMove: (taskId: String, from: String, to: String, key: String)?
+    var undoWindow: Duration = .seconds(8)
+    private var undoExpiry: Task<Void, Never>?
     /// A deal waiting for its optional lost reason before it moves.
     var askLostReason: LostReasonAsk?
     /// One write at a time.
@@ -83,6 +87,7 @@ final class ProjectModel {
         eventsTask?.cancel()
         eventsTask = nil
         reloadTask?.cancel()
+        undoExpiry?.cancel()
     }
 
     func reload() async {
@@ -98,15 +103,29 @@ final class ProjectModel {
             if fresh.isPipeline { await loadDeals() }
         } catch {
             failure = error
-            if !(error == .offline && fromCache) && project == nil { tasks = [] }
+            if case .rejected(let status, _) = error, status == 403 || status == 404 {
+                // Gone, or no longer open to this person: the last board is not shown any more
+                // (moves would fail one by one); the screen says it cannot be opened.
+                project = nil
+                tasks = []
+                deals = nil
+                clearUndo()
+            } else if !(error == .offline && fromCache) && project == nil {
+                tasks = []
+            }
         }
         loaded = true
     }
 
     func loadDeals() async {
         do {
-            deals = try await client.dealBoard(projectId: projectId)
+            let board = try await client.dealBoard(projectId: projectId)
+            deals = board
             dealsFailure = nil
+            if let last = lastDealMove,
+               !board.columns.contains(where: { $0.statusId == last.to && $0.deals.contains { $0.taskId == last.taskId } }) {
+                clearUndo()
+            }
         } catch {
             dealsFailure = error
         }
@@ -130,8 +149,11 @@ final class ProjectModel {
             let moved = try await client.move(projectId: projectId, taskId: taskId, toStatus: statusId)
             if let i = tasks.firstIndex(where: { $0.id == taskId }) { tasks[i] = moved }
         } catch {
-            // The card goes back where it was, and the refusal is said (never silent).
-            tasks = previous
+            // Only the card goes back where it was: a realtime reload during the move may have
+            // brought newer tasks, which stay. The refusal is said (never silent).
+            if let before = previous.first(where: { $0.id == taskId }), let i = tasks.firstIndex(where: { $0.id == taskId }) {
+                tasks[i] = before
+            }
             toast = Self.failureToast(error, "projects.moveFailed")
         }
     }
@@ -156,12 +178,17 @@ final class ProjectModel {
         defer { busy = false }
         do {
             try await client.moveDeal(projectId: projectId, taskId: taskId, toStatus: statusId)
-            lastDealMove = (taskId, fromColumn.statusId, deal.key)
+            offerUndo((taskId, fromColumn.statusId, statusId, deal.key))
             toast = ToastMessage(text: String(format: String(localized: "projects.deals.movedTo"), deal.key, stage.label))
             if let reason = lostReason {
                 do {
-                    if try await client.setLostReason(taskId: taskId, reason: reason) == .pending {
+                    switch try await client.setLostReason(taskId: taskId, reason: reason) {
+                    case .pending:
                         toast = ToastMessage(text: String(localized: "native.projects.pending"), systemImage: "hourglass")
+                    case .notSaved:
+                        toast = ToastMessage(text: String(localized: "projects.deals.lostReasonFailed"), systemImage: "exclamationmark.triangle")
+                    case .done:
+                        break
                     }
                 } catch {
                     toast = Self.failureToast(error, "projects.deals.lostReasonFailed")
@@ -173,9 +200,26 @@ final class ProjectModel {
         await loadDeals()
     }
 
+    private func offerUndo(_ move: (taskId: String, from: String, to: String, key: String)) {
+        lastDealMove = move
+        undoExpiry?.cancel()
+        undoExpiry = Task { [weak self] in
+            guard let window = self?.undoWindow else { return }
+            try? await Task.sleep(for: window)
+            guard !Task.isCancelled else { return }
+            self?.lastDealMove = nil
+        }
+    }
+
+    private func clearUndo() {
+        undoExpiry?.cancel()
+        undoExpiry = nil
+        lastDealMove = nil
+    }
+
     func undoDealMove() async {
         guard let last = lastDealMove, !busy else { return }
-        lastDealMove = nil
+        clearUndo()
         busy = true
         defer { busy = false }
         do {
@@ -211,7 +255,10 @@ final class ProjectModel {
     }
 
     private func handle(_ change: ProjectsChange) {
-        if change.concerns(projectId: projectId) { scheduleReload() }
+        guard change.concerns(projectId: projectId) else { return }
+        scheduleReload()
+        // A change to the deal just moved: read the board now, so a colleague's move ends Undo.
+        if case .task(_, let taskId) = change, taskId == lastDealMove?.taskId { Task { await loadDeals() } }
     }
 
     private func scheduleReload() {

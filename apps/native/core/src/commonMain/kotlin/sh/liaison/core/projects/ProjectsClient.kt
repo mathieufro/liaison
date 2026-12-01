@@ -126,9 +126,10 @@ class ProjectsClient(private val api: LiaisonApi) {
 
     /**
      * Change a task's meta through the app's update tool, which takes null to clear
-     * (assignee, due date, release); [edit] names only what changes.
+     * (assignee, due date, release); [edit] names only what changes. [key] (ProjectsKeys.update)
+     * keeps a gated edit sent again after a lost answer from parking a second approval.
      */
-    suspend fun update(taskId: String, edit: TaskEdit): ProjectWrite = write(Routes.appToolProjectsUpdate, null) {
+    suspend fun update(taskId: String, edit: TaskEdit, key: String? = null): ProjectWrite = write(Routes.appToolProjectsUpdate, key) {
         put("taskId", taskId)
         edit.apply(this)
     }
@@ -145,11 +146,24 @@ class ProjectsClient(private val api: LiaisonApi) {
 
     suspend fun checklist(projectId: String, taskId: String): TaskChecklist = api.getTaskChecklist(projectId, taskId)
 
-    suspend fun addChecklistItem(projectId: String, taskId: String, title: String): List<ChecklistItem> =
-        api.addTaskChecklistItems(projectId, taskId, AddTaskChecklistItemsRequest(listOf(AddTaskChecklistItemsRequestItemsItem(title = title.trim())))).items
+    /**
+     * Adds one item. [key] (ProjectsKeys.checklistAdd) makes an add sent again after a lost
+     * answer add it once; a replayed answer carries no items (re-read the checklist).
+     */
+    suspend fun addChecklistItem(projectId: String, taskId: String, title: String, key: String? = null): List<ChecklistItem> =
+        api.addTaskChecklistItems(
+            projectId,
+            taskId,
+            AddTaskChecklistItemsRequest(listOf(AddTaskChecklistItemsRequestItemsItem(title = title.trim()))),
+            idempotencyKey = key,
+        ).items
 
-    suspend fun setValidation(projectId: String, taskId: String, itemId: String, levelId: String?, state: ChecklistState, note: String? = null): List<ChecklistItem> =
-        api.setTaskChecklistValidations(projectId, taskId, Checklists.validationBody(itemId, levelId, state, note)).items
+    /**
+     * A state at a level. A state with a note posts the note to the task's discussion, so
+     * [key] (ProjectsKeys.checklistState) makes it run once when sent again after a lost answer.
+     */
+    suspend fun setValidation(projectId: String, taskId: String, itemId: String, levelId: String?, state: ChecklistState, note: String? = null, key: String? = null): List<ChecklistItem> =
+        api.setTaskChecklistValidations(projectId, taskId, Checklists.validationBody(itemId, levelId, state, note), idempotencyKey = key).items
 
     suspend fun removeChecklistItem(projectId: String, taskId: String, itemId: String) {
         api.removeTaskChecklistItem(projectId, taskId, itemId)
@@ -157,11 +171,21 @@ class ProjectsClient(private val api: LiaisonApi) {
 
     // ---- deals ------------------------------------------------------------------------------
 
-    /** The reason a deal was lost (optional, after a move to a lost stage). */
-    suspend fun setLostReason(taskId: String, reason: String): ProjectWrite = write(Routes.appToolProjectsDealsUpdate, null) {
-        put("taskId", taskId)
-        put("reason", reason.trim())
-    }
+    /**
+     * The reason a deal was lost (optional, after a move to a lost stage). The tool keeps a
+     * reason only together with `outcome: "lost"` (the web sends both); the deal is already
+     * lost, so only the reason is saved. [LostReasonWrite.NotSaved] when the answer says the
+     * deal is not lost (the reason was not kept).
+     */
+    suspend fun setLostReason(taskId: String, reason: String, key: String? = null): LostReasonWrite =
+        when (val w = write(Routes.appToolProjectsDealsUpdate, key) {
+            put("taskId", taskId)
+            put("outcome", "lost")
+            put("reason", reason.trim())
+        }) {
+            is ProjectWrite.Pending -> LostReasonWrite.Pending(w.approvalRequestId)
+            is ProjectWrite.Done -> Deals.lostReasonAnswer(w.data)
+        }
 
     // ---- time and budgets ---------------------------------------------------------------------
 
@@ -271,3 +295,24 @@ data class TaskEdit(
 
 /** A value that may be cleared: [value] null clears it. */
 data class Clearable<T>(val value: T?)
+
+/**
+ * The request-key actions and payloads of the projects writes that may be sent again after a
+ * lost answer (`RequestKeys.key(action, payload)`): the same action with the same content keeps
+ * its key until an answer arrives, so the server runs it once.
+ */
+object ProjectsKeys {
+    fun update(taskId: String): String = "update:$taskId"
+
+    fun checklistAdd(taskId: String): String = "checklist-add:$taskId"
+
+    fun checklistAddPayload(title: String): String = title.trim()
+
+    fun checklistState(itemId: String, levelId: String?): String = "checklist-state:$itemId:${levelId.orEmpty()}"
+
+    fun checklistStatePayload(state: ChecklistState, note: String?): String = "${state.name}|${note?.trim().orEmpty()}"
+
+    fun lostReason(taskId: String): String = "lost-reason:$taskId"
+
+    fun lostReasonPayload(reason: String): String = reason.trim()
+}

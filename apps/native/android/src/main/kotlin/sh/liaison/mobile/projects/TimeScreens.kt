@@ -270,16 +270,17 @@ fun ReconcileScreen(state: Loaded<ReconcileCard>, offline: Boolean, onBack: () -
                 card.groups.forEachIndexed { gi, g ->
                     item(key = "g-$gi") { SectionHeader(g.label) }
                     items(g.rows, key = { "r-$gi-${it.id}" }) { r ->
-                        val cols = listOfNotNull(
-                            r.planned?.let { stringResource(R.string.native_projects_col_planned) to it },
-                            r.real?.let { stringResource(R.string.native_projects_col_spent) to it },
-                            r.bill?.let { stringResource(R.string.native_projects_col_billed) to it },
+                        // One localized line per value ("Planned: 4h"), never a sentence built here.
+                        val lines = listOfNotNull(
+                            r.planned?.let { stringResource(R.string.native_projects_col_plannedValue, it) },
+                            r.real?.let { stringResource(R.string.native_projects_col_spentValue, it) },
+                            r.bill?.let { stringResource(R.string.native_projects_col_billedValue, it) },
+                            r.amount?.let { stringResource(R.string.native_projects_col_amountValue, moneyText(it.minor, it.currency)) },
                         )
-                        val amount = r.amount?.let { moneyText(it.minor, it.currency) }
                         ListRow(
                             r.name,
                             overline = r.tag,
-                            supporting = (cols.map { "${it.first}: ${it.second}" } + listOfNotNull(amount?.let { "${stringResource(R.string.native_projects_col_amount)}: $it" })).joinToString(" · "),
+                            supporting = lines.joinToString("\n"),
                             meta = r.why,
                         )
                     }

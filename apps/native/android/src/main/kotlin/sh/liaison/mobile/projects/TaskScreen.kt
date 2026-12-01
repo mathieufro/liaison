@@ -78,8 +78,10 @@ class TaskActions(
     val onDiscussion: (String) -> Unit,
     val onCopyKey: (String) -> Unit,
     val onCopyLink: () -> Unit,
-    val onAddItem: (String) -> Unit,
-    val onSetState: (String, String?, ChecklistState, String?) -> Unit,
+    /** Adds an item; the callback runs once it was saved (the field clears only then). */
+    val onAddItem: (String, () -> Unit) -> Unit,
+    /** Item, level, state, note; the callback runs once it was saved (a Fail note closes only then). */
+    val onSetState: (String, String?, ChecklistState, String?, () -> Unit) -> Unit,
     val onRemoveItem: (String) -> Unit,
 )
 
@@ -125,7 +127,7 @@ fun TaskScreen(state: TaskState, me: String?, offline: Boolean, actions: TaskAct
             snap == null && state.task.problem == LoadProblem.GONE -> ErrorState(stringResource(R.string.projects_taskNotFound), testTag = ProjectTags.TASK_GONE)
             snap == null && state.task.problem != null -> ErrorState(stringResource(R.string.native_projects_taskFailed), onRetry = actions.onRetry, testTag = ProjectTags.TASK_FAILED)
             snap == null -> Loading(ProjectTags.TASK)
-            else -> TaskBody(snap.task, snap.project, snap.checklist, canWrite && !state.busy, me, actions)
+            else -> TaskBody(snap.task, snap.project, snap.checklist, state.checklistProblem, canWrite && !state.busy, me, actions)
         }
     }
     if (confirmDelete && snap != null) {
@@ -140,7 +142,7 @@ fun TaskScreen(state: TaskState, me: String?, offline: Boolean, actions: TaskAct
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TaskBody(task: TaskDetail, project: Project, checklist: TaskChecklist?, canWrite: Boolean, me: String?, actions: TaskActions) {
+private fun TaskBody(task: TaskDetail, project: Project, checklist: TaskChecklist?, checklistProblem: LoadProblem?, canWrite: Boolean, me: String?, actions: TaskActions) {
     var editing by remember { mutableStateOf(false) }
     // The checklist's dialogs live outside the list: an item scrolled away keeps its question.
     var confirmRemove by rememberSaveable { mutableStateOf<String?>(null) }
@@ -176,6 +178,12 @@ private fun TaskBody(task: TaskDetail, project: Project, checklist: TaskChecklis
             }
         }
         if (checklist != null) checklistItems(checklist, canWrite, me, actions, failNoteFor, onAskRemove = { confirmRemove = it }, onAskFail = { failNoteFor = it })
+        // A checklist that did not load is never drawn as "no checklist": say so, with Retry
+        // (the previous list, when there is one, stays above).
+        if (checklistProblem != null) {
+            if (checklist == null) item(key = "cl-h") { SectionHeader(stringResource(R.string.projects_checklist_detail_title)) }
+            item(key = "cl-error") { ChecklistLoadFailed(actions.onRetry) }
+        }
         item(key = "history-h") { SectionHeader(stringResource(R.string.projects_statusHistory_title)) }
         if (task.transitions.isEmpty()) {
             item(key = "history-empty") { Text(stringResource(R.string.projects_statusHistory_empty), modifier = Modifier.padding(horizontal = 16.dp)) }
@@ -402,7 +410,7 @@ private fun ChecklistRow(
             if (Checklists.isPlain(checklist)) {
                 Checkbox(
                     checked = item.checked,
-                    onCheckedChange = if (canWrite) ({ actions.onSetState(item.id, null, if (it) ChecklistState.SUCCESS else ChecklistState.NOT_DONE, null) }) else null,
+                    onCheckedChange = if (canWrite) ({ actions.onSetState(item.id, null, if (it) ChecklistState.SUCCESS else ChecklistState.NOT_DONE, null) {} }) else null,
                     modifier = Modifier.testTag(ProjectTags.checklistCell(item.id, "plain")),
                 )
             }
@@ -417,7 +425,7 @@ private fun ChecklistRow(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Checklists.cells(checklist, item).forEach { cell ->
                     StateChip(item.id, cell.level.id, cell.level.name, cell.state, canWrite) { next ->
-                        if (Checklists.needsNote(next)) onAskFail(listOf(item.id, cell.level.id)) else actions.onSetState(item.id, cell.level.id, next, null)
+                        if (Checklists.needsNote(next)) onAskFail(listOf(item.id, cell.level.id)) else actions.onSetState(item.id, cell.level.id, next, null) {}
                     }
                 }
             }
@@ -448,7 +456,8 @@ private fun FailNote(itemId: String, level: String, actions: TaskActions, onDone
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(onClick = onDone, modifier = Modifier.testTag("projects.task.checklist.failCancel")) { Text(stringResource(R.string.projects_checklist_detail_cancel)) }
             TextButton(
-                onClick = { onDone(); actions.onSetState(itemId, level, ChecklistState.FAIL, note) },
+                // The note stays open until the server took it: a refusal keeps what was typed.
+                onClick = { actions.onSetState(itemId, level, ChecklistState.FAIL, note, onDone) },
                 enabled = note.isNotBlank(),
                 modifier = Modifier.testTag("projects.task.checklist.failSubmit"),
             ) { Text(stringResource(R.string.projects_checklist_detail_failSubmit)) }
@@ -479,8 +488,18 @@ private fun AddItem(actions: TaskActions) {
     var text by rememberSaveable { mutableStateOf("") }
     Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(text, { text = it }, placeholder = { Text(stringResource(R.string.projects_checklist_detail_addItem)) }, singleLine = true, modifier = Modifier.weight(1f).testTag(ProjectTags.CHECKLIST_ADD))
-        TextButton(onClick = { actions.onAddItem(text); text = "" }, enabled = text.isNotBlank(), modifier = Modifier.testTag("${ProjectTags.CHECKLIST_ADD}.submit")) {
+        // The text clears only once the item was saved: a refusal (offline) keeps it to send again.
+        TextButton(onClick = { actions.onAddItem(text) { text = "" } }, enabled = text.isNotBlank(), modifier = Modifier.testTag("${ProjectTags.CHECKLIST_ADD}.submit")) {
             Text(stringResource(R.string.projects_checklist_detail_addItem))
         }
+    }
+}
+
+/** "Could not load the checklist." with Retry: the checklist read failed, not an empty one. */
+@Composable
+private fun ChecklistLoadFailed(onRetry: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag(ProjectTags.CHECKLIST_ERROR), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.projects_checklist_detail_loadFailed), modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        TextButton(onClick = onRetry, modifier = Modifier.testTag("${ProjectTags.CHECKLIST_ERROR}.retry")) { Text(stringResource(R.string.native_kit_retry)) }
     }
 }

@@ -621,6 +621,8 @@ export const projectsRoutes = new Hono<AppEnv>()
   .post(
     "/:projectId/tasks/:taskId/checklist",
     scopeTasksWrite,
+    // An add sent again after a lost answer must not add the items twice.
+    clientRequestKeyMiddleware,
     zValidator("json", addChecklistItemsBodySchema),
     async (c) => {
       const projectId = c.req.param("projectId")
@@ -639,6 +641,8 @@ export const projectsRoutes = new Hono<AppEnv>()
   .post(
     "/:projectId/tasks/:taskId/checklist/validations",
     scopeTasksWrite,
+    // A state given with a note posts the note to the task discussion: once per key.
+    clientRequestKeyMiddleware,
     zValidator("json", setValidationsBodySchema),
     async (c) => {
       const projectId = c.req.param("projectId")

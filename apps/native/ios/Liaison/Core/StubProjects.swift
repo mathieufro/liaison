@@ -11,6 +11,10 @@ final class StubProjectsClient: ProjectsClient {
     var empty = false
     /// The next write answers this failure (then the stub works again).
     var failNext: CoreFailure?
+    /// Runs inside a move before it answers (a realtime reload landing while the move is in flight).
+    var duringMove: (() async -> Void)?
+    /// What saving a lost reason answers.
+    var lostReasonAnswer: ProjectsWriteOutcome = .done
     var grants = ProjectsAbilities(
         projectsWrite: true, tasksWrite: true, dealsWrite: true, capacityRead: true, capacityMove: true, datedSheetRead: true)
     let meId: String? = "u-elodie"
@@ -338,6 +342,7 @@ final class StubProjectsClient: ProjectsClient {
     }
 
     func move(projectId: String, taskId: String, toStatus statusId: String) async throws(CoreFailure) -> TaskRow {
+        if let duringMove { await duringMove() }
         try checkWrite("move")
         tasksById[taskId]?.statusId = statusId
         emit(.task(projectId: projectId, taskId: taskId))
@@ -429,7 +434,7 @@ final class StubProjectsClient: ProjectsClient {
 
     func setLostReason(taskId: String, reason: String) async throws(CoreFailure) -> ProjectsWriteOutcome {
         try checkWrite("setLostReason")
-        return .done
+        return lostReasonAnswer
     }
 
     var capacityOwner: [String: String] = ["t1": "u-amina", "t2": "u-tobias", "t4": "u-amina"]

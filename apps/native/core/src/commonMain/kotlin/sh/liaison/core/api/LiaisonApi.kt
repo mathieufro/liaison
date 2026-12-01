@@ -969,9 +969,11 @@ class LiaisonApi(
     suspend fun listMembers(
         q: String? = null,
         limit: Int? = null,
+        /** Only these members (a screen resolving the names it shows, past the first page). */
+        ids: List<String>? = null,
         traceId: String = TraceId.next(),
     ): ListMembersResponse =
-        decode(send(Routes.listMembers, query = query("q" to q, "limit" to limit), traceId = traceId))
+        decode(send(Routes.listMembers, query = query("q" to q, "limit" to limit, "ids" to ids?.takeIf { it.isNotEmpty() }?.joinToString(",")), traceId = traceId))
 
     // ---- search ------------------------------------------------------------------------
 
@@ -1627,9 +1629,11 @@ class LiaisonApi(
         projectId: String,
         taskId: String,
         body: AddTaskChecklistItemsRequest,
+        /** A uuid kept until an answer arrives: a write sent again after a lost answer runs once. */
+        idempotencyKey: String? = null,
         traceId: String = TraceId.next(),
     ): AddTaskChecklistItemsData =
-        data(send(Routes.addTaskChecklistItems, path = mapOf("projectId" to projectId, "taskId" to taskId), body = encode(body), traceId = traceId))
+        AddTaskChecklistItemsData(data<ChecklistWriteAnswer>(send(Routes.addTaskChecklistItems, path = mapOf("projectId" to projectId, "taskId" to taskId), body = encode(body), headers = idempotencyHeaders(idempotencyKey), traceId = traceId)).items)
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun archiveProject(projectId: String, traceId: String = TraceId.next()): CreateProjectData =
@@ -1954,9 +1958,11 @@ class LiaisonApi(
         projectId: String,
         taskId: String,
         body: SetTaskChecklistValidationsRequest,
+        /** A uuid kept until an answer arrives: a write sent again after a lost answer runs once. */
+        idempotencyKey: String? = null,
         traceId: String = TraceId.next(),
     ): AddTaskChecklistItemsData =
-        data(send(Routes.setTaskChecklistValidations, path = mapOf("projectId" to projectId, "taskId" to taskId), body = encode(body), traceId = traceId))
+        AddTaskChecklistItemsData(data<ChecklistWriteAnswer>(send(Routes.setTaskChecklistValidations, path = mapOf("projectId" to projectId, "taskId" to taskId), body = encode(body), headers = idempotencyHeaders(idempotencyKey), traceId = traceId)).items)
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun showPortalPersonWholeCompany(
@@ -4007,3 +4013,10 @@ internal class SseParser {
  * served media type.
  */
 class BinaryAnswer(val status: Int, val bytes: ByteArray, val contentType: String?)
+
+/**
+ * A checklist write's answer. A replay (the same Idempotency-Key after a lost answer) carries
+ * no items, only `{}`: the write already ran, and the caller re-reads the checklist.
+ */
+@kotlinx.serialization.Serializable
+private data class ChecklistWriteAnswer(val items: List<GetTaskChecklistDataItemsItem> = emptyList())

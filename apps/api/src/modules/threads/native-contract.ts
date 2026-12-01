@@ -576,7 +576,7 @@ registerNativeRoute({
   path: "/api/mentions/members",
   operationId: "listMembers",
   summary:
-    "Active members for a people picker, from the database (answers while search is down); `?q` (name or email), `?limit`.",
+    "Active members for a people picker, from the database (answers while search is down); `?q` (name or email), `?limit`, `?ids` (comma-separated user ids: only those).",
   auth: "bearer",
   response: z.array(
     z.object({ id: z.string(), name: z.string(), email: z.string(), away: awaySchema.optional() }),

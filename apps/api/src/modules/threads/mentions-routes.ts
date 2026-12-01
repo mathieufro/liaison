@@ -55,6 +55,19 @@ mentions.get("/", zValidator("query", mentionQuerySchema), async (c) => {
 const membersQuerySchema = z.object({
   q: z.string().max(100).default(""),
   limit: z.coerce.number().int().min(1).max(MEMBER_DIRECTORY_MAX_LIMIT).default(50),
+  // Comma-separated user ids: only those members (the names a screen shows, past the first page).
+  ids: z
+    .string()
+    .optional()
+    .transform((v) =>
+      v
+        ? v
+            .split(",")
+            .map((x) => x.trim())
+            .filter(Boolean)
+        : undefined,
+    )
+    .pipe(z.array(z.string().uuid()).max(MEMBER_DIRECTORY_MAX_LIMIT).optional()),
 })
 
 /**
@@ -66,10 +79,10 @@ mentions.get("/members", zValidator("query", membersQuerySchema), async (c) => {
   if (!canReadMemberDirectory(c.get("scopes"))) {
     throw new PermissionDeniedError({ missingScope: MEMBER_DIRECTORY_SCOPES[0] })
   }
-  const { q, limit } = c.req.valid("query")
+  const { q, limit, ids } = c.req.valid("query")
   const orgId = c.get("orgId")
   const result = await withRequestRls(c, async (tx) => {
-    const page = await listActiveMembers(tx, { orgId, q, limit })
+    const page = await listActiveMembers(tx, { orgId, q, limit, ids })
     return { ...page, items: await withAway(tx, orgId, page.items) }
   })
   return c.json({ data: result.items, meta: { total: result.total, limit } })

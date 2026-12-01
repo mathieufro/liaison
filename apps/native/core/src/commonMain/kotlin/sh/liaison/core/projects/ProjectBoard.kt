@@ -93,6 +93,16 @@ object ProjectBoard {
     fun withTask(tasks: List<ProjectTask>, echo: ProjectTask): List<ProjectTask> =
         if (tasks.any { it.id == echo.id }) tasks.map { if (it.id == echo.id) echo else it } else tasks + echo
 
+    /**
+     * A refused move put back: only [taskId]'s status and position return to what [before]
+     * held. Everything else in [current] stays, so a task created, changed or removed by a
+     * realtime refetch during the move is kept as the server said.
+     */
+    fun putBack(current: List<ProjectTask>, before: List<ProjectTask>, taskId: String): List<ProjectTask> {
+        val was = before.firstOrNull { it.id == taskId } ?: return current
+        return current.map { if (it.id == taskId) it.copy(statusId = was.statusId, position = was.position) else it }
+    }
+
     /** The task's lane status, read for its card ("Move to…" lists the others). */
     fun otherStatuses(project: Project, task: ProjectTask): List<ProjectStatus> = statuses(project).filter { it.id != task.statusId }
 

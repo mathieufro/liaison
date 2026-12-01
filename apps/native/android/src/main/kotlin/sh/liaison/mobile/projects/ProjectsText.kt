@@ -81,6 +81,7 @@ object ProjectTags {
     const val TASK_EDIT = "projects.task.edit"
     const val TASK_PROJECT = "projects.task.project"
     const val CHECKLIST_ADD = "projects.task.checklist.add"
+    const val CHECKLIST_ERROR = "projects.task.checklist.error"
     fun checklistItem(id: String) = "projects.task.checklist.$id"
     fun checklistCell(id: String, level: String) = "projects.task.checklist.$id.$level"
     fun checklistRemove(id: String) = "projects.task.checklist.$id.remove"
