@@ -437,7 +437,11 @@ route({
   operationId: "removeRoleMember",
   summary: "Takes a role from a person.",
   pathParams: z.object({ roleId: z.uuid(), userId: z.uuid() }),
-  response: z.object({ deleted: z.literal(true) }),
+  response: z.object({
+    deleted: z.literal(true),
+    /** Present when the person now holds no role at all: they sign in to an empty workspace. */
+    noRoleLeft: z.literal(true).optional(),
+  }),
 })
 
 route({

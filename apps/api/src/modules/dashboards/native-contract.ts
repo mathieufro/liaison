@@ -388,6 +388,10 @@ export const tableInfoSchema = z.object({
       ...columnSchema.shape,
       /** A months column: its window, `YYYY-MM` in the org's timezone. */
       months: z.array(z.string()).optional(),
+      /** A backed choice column: each choice's colour, from its provider (a project's statuses). */
+      choiceColors: z.record(z.string(), z.string()).optional(),
+      /** A backed date column that is a deadline (a task's due date): past or near ones are tinted. */
+      deadline: z.boolean().optional(),
     }),
   ),
   droppedKeys: z.array(z.string()),

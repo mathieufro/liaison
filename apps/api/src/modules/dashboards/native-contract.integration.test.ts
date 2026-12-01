@@ -184,4 +184,40 @@ describe("dashboard and table routes answer their native contract", () => {
     await ok("DELETE", `/${copy.id}`)
     await ok("DELETE", `/tables/${t.id}`)
   })
+
+  it("a table backed by a project: its status colours and deadline column", async () => {
+    const res = await nativeRequest(app, "/api/projects", {
+      method: "POST",
+      token: admin.bearer,
+      json: {
+        name: "Returns",
+        statuses: [
+          { label: "Todo", color: "#3b82f6" },
+          { label: "Done", color: "#22c55e", terminal: true },
+        ],
+      },
+    })
+    const project = (await res.json()) as { data?: { id: string }; error?: unknown }
+    expect({ status: res.status, error: project.error }).toEqual({ status: 200, error: undefined })
+    const t = await ok(
+      "POST",
+      "/tables",
+      {
+        name: "Returns board",
+        columns: [],
+        backing: {
+          app: "projects",
+          entity: "task",
+          parentId: project.data?.id,
+          fields: ["title", "status", "due"],
+        },
+      },
+      201,
+    )
+    const byKey = Object.fromEntries((t.columns as Array<{ key: string }>).map((c) => [c.key, c]))
+    expect(byKey.status).toMatchObject({ choiceColors: { Todo: "#3b82f6", Done: "#22c55e" } })
+    expect(byKey.due).toMatchObject({ deadline: true })
+    await ok("GET", "/tables")
+    await ok("GET", `/tables/${t.id}`)
+  })
 })

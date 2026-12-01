@@ -491,7 +491,13 @@ data class ReactivateUserData(
 
 typealias ReactivateUserResponse = Envelope<ReactivateUserData>
 
-typealias RemoveRoleMemberResponse = Envelope<DeleteRoleData>
+@Serializable
+data class RemoveRoleMemberData(
+    val deleted: Boolean,
+    val noRoleLeft: Boolean? = null,
+)
+
+typealias RemoveRoleMemberResponse = Envelope<RemoveRoleMemberData>
 
 @Serializable
 data class RenameAdminUserRequest(

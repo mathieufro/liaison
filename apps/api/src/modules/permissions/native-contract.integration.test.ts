@@ -120,6 +120,16 @@ describe("admin routes answer their native contract", () => {
     await ok("GET", "/admin/version-check")
   })
 
+  it("taking a person's last role says they hold none (noRoleLeft)", async () => {
+    const lone = (await minimal.person(admin.orgId, { name: "Lone Member" })).id
+    const held = ((await ok("GET", `/admin/users/${lone}`)) as { roles: Array<{ id: string }> })
+      .roles
+    expect(held.length).toBeGreaterThan(0)
+    let last: { deleted: true; noRoleLeft?: true } | undefined
+    for (const r of held) last = await ok("DELETE", `/admin/roles/${r.id}/users/${lone}`)
+    expect(last).toEqual({ deleted: true, noRoleLeft: true })
+  })
+
   it("org fields, a person's name, linking an import placeholder, export, system", async () => {
     // PATCH answers the organization as GET does (never the raw row).
     const org = await ok("PATCH", "/org", { name: "Contract Org", timezone: "Europe/Paris" })

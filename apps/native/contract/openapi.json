@@ -4044,6 +4044,10 @@
                         "deleted": {
                           "const": true,
                           "type": "boolean"
+                        },
+                        "noRoleLeft": {
+                          "const": true,
+                          "type": "boolean"
                         }
                       },
                       "required": [
@@ -48356,6 +48360,15 @@
                               "columns": {
                                 "items": {
                                   "properties": {
+                                    "choiceColors": {
+                                      "additionalProperties": {
+                                        "type": "string"
+                                      },
+                                      "propertyNames": {
+                                        "type": "string"
+                                      },
+                                      "type": "object"
+                                    },
                                     "choices": {
                                       "items": {
                                         "maxLength": 80,
@@ -48369,6 +48382,9 @@
                                     "currency": {
                                       "pattern": "^[A-Z]{3}$",
                                       "type": "string"
+                                    },
+                                    "deadline": {
+                                      "type": "boolean"
                                     },
                                     "emphasis": {
                                       "enum": [
@@ -48820,6 +48836,15 @@
                         "columns": {
                           "items": {
                             "properties": {
+                              "choiceColors": {
+                                "additionalProperties": {
+                                  "type": "string"
+                                },
+                                "propertyNames": {
+                                  "type": "string"
+                                },
+                                "type": "object"
+                              },
                               "choices": {
                                 "items": {
                                   "maxLength": 80,
@@ -48833,6 +48858,9 @@
                               "currency": {
                                 "pattern": "^[A-Z]{3}$",
                                 "type": "string"
+                              },
+                              "deadline": {
+                                "type": "boolean"
                               },
                               "emphasis": {
                                 "enum": [
@@ -49581,6 +49609,15 @@
                         "columns": {
                           "items": {
                             "properties": {
+                              "choiceColors": {
+                                "additionalProperties": {
+                                  "type": "string"
+                                },
+                                "propertyNames": {
+                                  "type": "string"
+                                },
+                                "type": "object"
+                              },
                               "choices": {
                                 "items": {
                                   "maxLength": 80,
@@ -49594,6 +49631,9 @@
                               "currency": {
                                 "pattern": "^[A-Z]{3}$",
                                 "type": "string"
+                              },
+                              "deadline": {
+                                "type": "boolean"
                               },
                               "emphasis": {
                                 "enum": [
@@ -50377,6 +50417,15 @@
                         "columns": {
                           "items": {
                             "properties": {
+                              "choiceColors": {
+                                "additionalProperties": {
+                                  "type": "string"
+                                },
+                                "propertyNames": {
+                                  "type": "string"
+                                },
+                                "type": "object"
+                              },
                               "choices": {
                                 "items": {
                                   "maxLength": 80,
@@ -50390,6 +50439,9 @@
                               "currency": {
                                 "pattern": "^[A-Z]{3}$",
                                 "type": "string"
+                              },
+                              "deadline": {
+                                "type": "boolean"
                               },
                               "emphasis": {
                                 "enum": [

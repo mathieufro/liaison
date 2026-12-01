@@ -1099,8 +1099,10 @@ data class ListDashboardTablesDataTablesItemBacking(
 
 @Serializable
 data class ListDashboardTablesDataTablesItemColumnsItem(
+    val choiceColors: Map<String, String>? = null,
     val choices: List<String>? = null,
     val currency: String? = null,
+    val deadline: Boolean? = null,
     val emphasis: ListDashboardTablesDataTablesItemColumnsItemEmphasis? = null,
     val formula: ListDashboardTablesDataTablesItemColumnsItemFormula? = null,
     val fromOffset: JsonElement? = null,

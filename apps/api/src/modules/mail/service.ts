@@ -742,8 +742,11 @@ export async function getConversation(
     }
   }
 
+  // A full page may have older messages behind it; an empty one (`messageLimit=0`,
+  // the preview's header-only read) has no cursor to give.
   const oldestInBatch = messages[0]
-  const nextMessageCursor = messages.length === messageLimit ? oldestInBatch?.sentAt : null
+  const nextMessageCursor =
+    oldestInBatch && messages.length === messageLimit ? oldestInBatch.sentAt : null
 
   const discussionMarkers = await loadDiscussionMarkers(db, conv.internal_thread_id ?? null)
 

@@ -121,6 +121,23 @@ describe("mail api", () => {
     expect(res.status).toBe(200)
   })
 
+  it("GET /api/mail/conversations/:id pages: a header-only read has no cursor, a full page has one", async () => {
+    const page = async (limit: number) => {
+      const res = await app.request(
+        `/api/mail/conversations/${conversationId}?messageLimit=${limit}`,
+        { headers: { Authorization: `Bearer ${token}` } },
+      )
+      expect(res.status).toBe(200)
+      return ((await res.json()) as { data: { messages: unknown[]; nextMessageCursor: unknown } })
+        .data
+    }
+    // The entity preview reads the header only (messageLimit=0): an empty page, null cursor.
+    expect(await page(0)).toMatchObject({ messages: [], nextMessageCursor: null })
+    const one = await page(1)
+    expect(one.messages).toHaveLength(1)
+    expect(typeof one.nextMessageCursor).toBe("string")
+  })
+
   it("GET /api/mail/accounts/:id/sync-status returns sync status", async () => {
     const res = await app.request(`/api/mail/accounts/${accountId}/sync-status`, {
       headers: { Authorization: `Bearer ${token}` },

@@ -456,6 +456,7 @@ import sh.liaison.core.contract.RemoveFromKnowledgeCollectionRequest
 import sh.liaison.core.contract.RemoveMessageReactionResponse
 import sh.liaison.core.contract.RemoveOrgAppResponse
 import sh.liaison.core.contract.RemovePortalPersonData
+import sh.liaison.core.contract.RemoveRoleMemberData
 import sh.liaison.core.contract.RemoveTaskChecklistItemData
 import sh.liaison.core.contract.RemoveThreadParticipantResponse
 import sh.liaison.core.contract.RenameAdminUserRequest
@@ -3279,7 +3280,7 @@ class LiaisonApi(
         roleId: String,
         userId: String,
         traceId: String = TraceId.next(),
-    ): DeleteRoleData =
+    ): RemoveRoleMemberData =
         data(send(Routes.removeRoleMember, path = mapOf("roleId" to roleId, "userId" to userId), traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
