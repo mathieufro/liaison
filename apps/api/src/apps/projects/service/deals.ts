@@ -1329,7 +1329,43 @@ export interface FollowupCandidate {
   quietDays: number | null
   /** The deal owner's mailbox the caller can send from: the `accountId` to draft from. */
   accountId: string | null
+  /** The first reason not to draft now, or null when a follow-up may be drafted. */
   skip: FollowupSkip | null
+  /** Every reason that stands, `skip` first: a deal not quiet yet still names an opt-out. */
+  blockers: FollowupSkip[]
+  /** The blockers in plain words, for a person; null when nothing stands. */
+  why: string | null
+}
+
+/** One blocker in plain words, for the deal it is about. */
+function blockerWords(
+  b: FollowupSkip,
+  d: { quietDays: number | null; wanted: number; hasOwner: boolean },
+): string {
+  switch (b) {
+    case "not_quiet":
+      return `last heard from ${d.quietDays ?? 0} day${d.quietDays === 1 ? "" : "s"} ago, under ${d.wanted}`
+    case "no_contact":
+      return "no person with an email address on the deal"
+    case "mail_not_visible":
+      return "the mail is not readable for you, so how quiet it is is unknown"
+    case "opted_out":
+      return "the person opted out of sales mail"
+    case "no_basis":
+      return "no recorded reason to send the person sales mail"
+    case "consumer":
+      return "the person is a consumer, who needs consent first"
+    case "consumer_unknown":
+      return "the person is not known to be a business"
+    case "country_needs_consent":
+      return "the person's country needs consent first"
+    case "no_sender":
+      return d.hasOwner
+        ? "the deal's owner has no mailbox you can send from"
+        : "the deal has no owner to send it from"
+    case "draft_waiting":
+      return "a follow-up draft already waits for approval"
+  }
 }
 
 const BASIS_SKIPS = new Set<FollowupSkip>([
@@ -1456,30 +1492,49 @@ export async function followupCandidates(
   const senders = await senderMailboxes(tx, orgId, args.callerUserId ?? null, [
     ...new Set(deals.map((d) => d.assigneeId).filter((x): x is string => !!x)),
   ])
+  const addresses = [...new Set(emails.values())]
+  const suppressed = new Set(
+    addresses.length > 0
+      ? (await suppressions.suppressedAmong(orgId, addresses)).map((a) => a.toLowerCase())
+      : [],
+  )
   const out: FollowupCandidate[] = []
   for (const d of deals) {
     const q = quiet?.get(d.taskId) ?? null
     const contactIds = q?.contactIds ?? (d.contactId ? [d.contactId] : [])
     const recipient = d.contactId ?? contactIds[0] ?? null
-    let skip: FollowupSkip | null = null
-    if (!d.contactId && !d.companyId) skip = "no_contact"
-    else if (quiet === null) skip = "mail_not_visible"
-    else if (q === null || !recipient) skip = "no_contact"
-    else if (q.quietDays < args.quietDays) skip = "not_quiet"
+    // Every reason that stands, in the order the first one is reported: a deal not quiet yet
+    // still says it would be held for an opt-out or a missing sender (walk 2026-12-01).
+    const blockers: FollowupSkip[] = []
+    if (!d.contactId && !d.companyId) blockers.push("no_contact")
+    else if (quiet === null) blockers.push("mail_not_visible")
+    else if (q === null || !recipient) blockers.push("no_contact")
     else {
+      if (q.quietDays < args.quietDays) blockers.push("not_quiet")
       const address = emails.get(recipient)
-      if (!address) skip = "no_contact"
-      else if ((await suppressions.suppressedAmong(orgId, [address])).length > 0) skip = "opted_out"
+      if (!address) blockers.push("no_contact")
+      else if (suppressed.has(address.toLowerCase())) blockers.push("opted_out")
       else {
         const problem = await suppressions.lawfulBasisProblem(orgId, [recipient], [address])
         if (problem) {
-          skip = BASIS_SKIPS.has(problem.code as FollowupSkip)
-            ? (problem.code as FollowupSkip)
-            : "no_basis"
-        } else if (!d.assigneeId || !senders.has(d.assigneeId)) skip = "no_sender"
-        else if (waiting.has(d.taskId)) skip = "draft_waiting"
+          blockers.push(
+            BASIS_SKIPS.has(problem.code as FollowupSkip)
+              ? (problem.code as FollowupSkip)
+              : "no_basis",
+          )
+        }
       }
+      if (!d.assigneeId || !senders.has(d.assigneeId)) blockers.push("no_sender")
+      if (waiting.has(d.taskId)) blockers.push("draft_waiting")
     }
+    const skip = blockers[0] ?? null
+    const words = blockers.map((b) =>
+      blockerWords(b, {
+        quietDays: q?.quietDays ?? null,
+        wanted: args.quietDays,
+        hasOwner: !!d.assigneeId,
+      }),
+    )
     out.push({
       taskId: d.taskId,
       key: d.key,
@@ -1495,6 +1550,8 @@ export async function followupCandidates(
       quietDays: q?.quietDays ?? null,
       accountId: d.assigneeId ? (senders.get(d.assigneeId) ?? null) : null,
       skip,
+      blockers,
+      why: words.length > 0 ? words.join("; ") : null,
     })
   }
   return out

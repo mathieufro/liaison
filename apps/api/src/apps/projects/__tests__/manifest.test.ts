@@ -155,7 +155,8 @@ describe("projects.manifest", () => {
     // 1.47.2: the agent's guide says what time and budgets records (timebox, Took, the dated
     //   timesheet; no timer, no weekly grid).
     // 1.47.3: a task comment takes `mention` (person ids), so the people it is for are told.
-    expect(projectsManifest.version).toBe("1.47.3")
+    // 1.47.4: deals_followup_candidates says every reason a deal is held (blockers, why).
+    expect(projectsManifest.version).toBe("1.47.4")
   })
 
   it("puts deals and client reports behind admin switches, off until turned on", () => {

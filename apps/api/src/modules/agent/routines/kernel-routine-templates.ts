@@ -94,7 +94,7 @@ function dealFollowupsPrompt(o: DealFollowupOptions): string {
     `1. Call projects__deals_followup_candidates with ${args}.`,
     '2. For each row with skip null, write a short, friendly follow-up to the row\'s contact about the deal, in the language of their last message, signed as the deal\'s owner. Call mail__compose with the row\'s accountId, to the row\'s address, and followUp {"refs": [{"kind": "projects:deal", "id": <taskId>}]}. Never pass sendGuard. Then set the deal\'s next step with projects__deals_update {taskId, nextStep}.',
     "3. Never draft a row that has a skip, and never write to anyone else.",
-    "4. Reply with a short summary: the drafts made (deal and person), then the skipped deals counted by reason, with their titles.",
+    "4. Reply with a short summary: the drafts made (deal and person), then the skipped deals with their titles and each row's why.",
   ].join("\n")
 }
 

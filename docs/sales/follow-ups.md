@@ -7,9 +7,9 @@ The routine `deal-followups` writes the follow-ups you would otherwise forget. I
 
 ## Turn it on
 
-1. In your agent's routines, open **App templates** and find `deal-followups` (see [Routines](../agents/routines.md)), or ask the agent to enable it.
-2. Choose how many quiet days it waits (7 if you choose none) and one pipeline, or all of them.
-3. Approve the card. It names who approves the drafts, and lists the deals it would skip today and why.
+1. In your agent's routines, open **App templates** and click **Enable** on `deal-followups` (see [Routines](../agents/routines.md)), or ask the agent to enable it.
+2. Choose how many quiet days it waits (**Days with nothing from the client**, 7 if you choose none) and one **Pipeline**, or **Every pipeline**.
+3. Read what it would do: who approves the drafts, and the deals it would skip today and why. In **App templates** it shows under your choices and **Turn on** starts it; through the agent it is the approval card you approve.
 
 Every weekday at 08:00, in the owner's timezone, it drafts one mail for each open deal that has been quiet at least that long (see [Find deals that went quiet](quiet-deals.md)).
 
@@ -21,7 +21,7 @@ Every weekday at 08:00, in the owner's timezone, it drafts one mail for each ope
 
 ## Who it skips
 
-A deal gets no draft when it has no person on it, when the person opted out (see [Opt-outs](opt-outs.md)), when no lawful basis is recorded or their country needs consent, when a draft is already waiting for the deal, when the mail cannot be read, or when the owner has no mailbox the routine can send from. The run's summary names each skipped deal and its reason.
+A deal gets no draft when it has no person on it, when the person opted out (see [Opt-outs](opt-outs.md)), when no lawful basis is recorded or their country needs consent, when a draft is already waiting for the deal, when the mail cannot be read, or when the owner has no mailbox the routine can send from. The run's summary names each skipped deal and every reason that holds it, so a deal not quiet yet still says it would be held for an opt-out or a missing sender.
 
 ## What stops a draft
 

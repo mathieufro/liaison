@@ -12,11 +12,6 @@
  * pull requests never add lines next to each other in this table.
  */
 export const FR: Record<string, string> = {
-  "Filters on: {{filters}}.": "Filtres actifs : {{filters}}.",
-  "search “{{query}}”": "recherche « {{query}} »",
-  "release {{release}}": "version {{release}}",
-  labels: "étiquettes",
-  "Edited {{date}}": "Modifiée le {{date}}",
   "Send a new code in {{seconds}} s": "Envoyer un nouveau code dans {{seconds}} s",
   "We sent a new 6-digit code to {{email}}. It expires in 10 minutes.":
     "Nous avons envoy\u00e9 un nouveau code \u00e0 6 chiffres \u00e0 {{email}}. Il expire dans 10 minutes.",

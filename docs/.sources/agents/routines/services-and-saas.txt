@@ -9,3 +9,5 @@ deal closed cancels waiting drafts about it -> apps/api/src/modules/approvals/wi
 app switched off cancels drafts whose send check names its records -> apps/api/src/modules/approvals/cancel.ts (cancelApprovalsForSwitchedOffApp)
 pausing keeps waiting drafts: a disabled routine's tick is skipped -> apps/api/src/modules/agent/routines/routine-worker.ts (runRoutineTick)
 Link to the follow-ups page -> docs/sales/follow-ups.md
+Template setup in App templates (At, Days with nothing from the client, Pipeline, Turn on) -> apps/web/src/modules/agent/TemplateSetup.tsx (TemplateSetup) ; packages/shared/src/i18n/locales/en/kernel.json (agents.templateSetupTurnOn)
+No timezone and none set: the organization's timezone -> apps/api/src/modules/agent/tools/skills-routines-tools.ts (handleEnableRoutineTemplate)

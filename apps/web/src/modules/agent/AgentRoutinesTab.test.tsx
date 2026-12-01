@@ -167,6 +167,12 @@ describe("AgentRoutinesTab app templates", () => {
     const api = mount(true)
     const enable = await screen.findByTestId("routine-template-enable-agreements-scope-check")
     fireEvent.click(enable)
+    // Enable opens the setup in place; Turn on enables it.
+    const turnOn = await screen.findByTestId(
+      "routine-template-setup-turn-on-agreements-scope-check",
+    )
+    await waitFor(() => expect(turnOn).not.toBeDisabled())
+    fireEvent.click(turnOn)
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(
         "/agent/routines/templates/agreements/scope-check/enable",

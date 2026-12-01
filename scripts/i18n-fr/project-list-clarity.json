@@ -1,0 +1,10 @@
+{
+  "key": {
+    "projects.activeFiltersLine": "Filtres actifs : {{filters}}.",
+    "projects.filterSearch": "recherche « {{query}} »",
+    "projects.filterRelease": "version {{release}}",
+    "projects.filterLabels": "étiquettes",
+    "projects.editedOn": "Modifiée le {{date}}",
+    "projects.assigneeTitle": "Responsable"
+  }
+}

@@ -14,3 +14,5 @@ Pausing keeps waiting drafts -> apps/api/src/modules/agent/routines/routine-work
 IMAP mailbox read every 2 minutes -> packages/shared/src/imap-login-failures.ts (c)
 Private mailbox mail cannot be read by the server; its reply still stops the draft, no opt-out phrase read -> apps/api/src/modules/mail/page-write.ts (writeMailPage) ; apps/api/src/modules/mail/send-guard.ts (readMailInbound)
 No per-deal hold; a condition is a change to the routine -> apps/api/src/modules/agent/routines/kernel-routine-templates.ts (DealFollowupOptions)
+Enable opens the setup in place: Days with nothing from the client, Pipeline, the card's words, Turn on -> apps/web/src/modules/agent/TemplateSetup.tsx (TemplateSetup) ; apps/api/src/modules/agent/routines/routines-routes.ts (templates/:app/:key/preview)
+Every reason that holds a deal, in words -> apps/api/src/apps/projects/service/deals.ts (blockerWords) ; apps/api/src/apps/projects/service/deals.ts (followupCandidates)

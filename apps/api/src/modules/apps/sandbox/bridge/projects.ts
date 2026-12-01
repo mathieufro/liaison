@@ -1744,13 +1744,17 @@ export function createProjectsMethods(ctx: BridgeContext): Record<string, any> {
           ...(params.projectId ? { projectId: params.projectId } : {}),
         })
         const ready = items.filter((i) => i.skip === null).length
-        const bySkip = new Map<string, number>()
-        for (const i of items) if (i.skip) bySkip.set(i.skip, (bySkip.get(i.skip) ?? 0) + 1)
-        const skipped = [...bySkip.entries()].map(([k, n]) => `${n} ${k}`).join(", ")
+        // Every reason that stands, not only each deal's first: a deal not quiet yet that would
+        // also be held for an opt-out says so (walk 2026-12-01).
+        const byBlocker = new Map<string, number>()
+        for (const i of items) {
+          for (const b of i.blockers) byBlocker.set(b, (byBlocker.get(b) ?? 0) + 1)
+        }
+        const held = [...byBlocker.entries()].map(([k, n]) => `${n} ${k}`).join(", ")
         return JSON.stringify({
           items,
           ready,
-          message: `${ready} of ${items.length} open deal${items.length === 1 ? "" : "s"} can get a follow-up now (skip null)${ready > 0 ? ", each drafted to its address from its accountId" : ""}.${skipped ? ` Skipped: ${skipped}.` : ""}`,
+          message: `${ready} of ${items.length} open deal${items.length === 1 ? "" : "s"} can get a follow-up now (skip null)${ready > 0 ? ", each drafted to its address from its accountId" : ""}.${held ? ` Reasons that stand (a deal can have several; each row's why says them in words): ${held}.` : ""}`,
         })
       })
     },

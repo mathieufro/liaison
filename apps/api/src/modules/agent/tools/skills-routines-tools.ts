@@ -4961,9 +4961,13 @@ export async function handleEnableRoutineTemplate(
     }
   }
   // The owner's timezone when the template names none: a 07:30 brief is the
-  // owner's 07:30, not UTC's.
+  // owner's 07:30, not UTC's. An owner who set none gets the org's zone (walk
+  // 2026-12-01: a Paris org's follow-ups were stored at 08:00 UTC).
   const ownerTz =
-    params.timezone || tpl.timezone ? null : await loadUserTimezone(ctx.orgId, ownerUserId)
+    params.timezone || tpl.timezone
+      ? null
+      : ((await loadUserTimezone(ctx.orgId, ownerUserId)) ??
+        (await templateTimezone(ctx.orgId, ORG_TIMEZONE)))
   const tz =
     params.timezone ?? (await templateTimezone(ctx.orgId, tpl.timezone)) ?? ownerTz ?? "UTC"
   // A flow template (0303) is enabled for one project: its own routine per project.

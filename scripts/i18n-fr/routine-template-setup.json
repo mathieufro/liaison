@@ -1,0 +1,12 @@
+{
+  "key": {
+    "kernel.agents.templateSetupTime": "À",
+    "kernel.agents.templateSetupQuietDays": "Jours sans nouvelles du client",
+    "kernel.agents.templateSetupPipeline": "Pipeline",
+    "kernel.agents.templateSetupAllPipelines": "Tous les pipelines",
+    "kernel.agents.templateSetupTurnOn": "Activer",
+    "kernel.agents.templateSetupCancel": "Annuler",
+    "kernel.agents.templateSetupLoading": "Lecture de ce qu'elle ferait aujourd'hui…",
+    "kernel.agents.templateSetupFailed": "Elle n'a pas été activée : {{message}}"
+  }
+}

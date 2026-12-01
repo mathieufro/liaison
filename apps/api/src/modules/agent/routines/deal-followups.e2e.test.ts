@@ -46,6 +46,7 @@ import { ensureAppsForOrg } from "~/modules/apps/init"
 import { disableOrgApp, enableOrgApp } from "~/modules/apps/org-app-admin"
 import { SandboxBridgeTestAccess } from "~/modules/apps/sandbox/bridge/shared"
 import { initSandboxPool, shutdownSandboxPool } from "~/modules/apps/sandbox/pool"
+import { addSuppression } from "~/modules/mail/suppressions"
 import { seedContext } from "~/seed/context"
 import * as minimal from "~/seed/tiers/minimal"
 import { bootstrapAdminCtx } from "~/tests/helpers/agent-ctx"
@@ -544,6 +545,32 @@ describe("the sender is the deal owner's own mailbox", () => {
     ).then((rows) => rows.filter((r) => r.content.includes("Someone else's deal")).slice(-1))
     expect(summary?.content).toContain("Someone else's deal (no_sender)")
   }, 120_000)
+})
+
+describe("every reason a deal is held is said", () => {
+  it("a deal not quiet yet still names its opt-out and its missing sender, in words", async () => {
+    // 30 days old: not quiet at 60. Its person opted out, and its owner's mailbox is personal.
+    const held = await makeDeal("Held twice", otherSeller)
+    await addSuppression(null, { orgId, email: held.email, reason: "person" })
+    const read = await executeTool({
+      toolName: "projects:deals_followup_candidates",
+      orgId,
+      actor: owner,
+      params: { quietDays: 60, projectId: pipelineId },
+      origin: "in-app-agent",
+    })
+    const data = read.data as {
+      items: Array<{ taskId: string; skip: string; blockers: string[]; why: string }>
+      message: string
+    }
+    const row = data.items.find((r) => r.taskId === held.taskId)!
+    expect(row.skip).toBe("not_quiet")
+    expect(row.blockers).toEqual(["not_quiet", "opted_out", "no_sender"])
+    expect(row.why).toContain("under 60")
+    expect(row.why).toContain("opted out")
+    expect(row.why).toContain("the deal's owner has no mailbox you can send from")
+    expect(data.message).toMatch(/opted_out/)
+  }, 60_000)
 })
 
 describe("switching projects off", () => {

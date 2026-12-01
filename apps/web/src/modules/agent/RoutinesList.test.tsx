@@ -109,11 +109,91 @@ describe("RoutinesList", () => {
     expect(screen.getByTestId("routine-template-title-kernel-morning-brief")).toHaveTextContent(
       "Morning brief",
     )
+    ;(
+      api.post as unknown as { mockImplementation: (f: (p: string, b: unknown) => unknown) => void }
+    ).mockImplementation(async (path: string) =>
+      path.endsWith("/preview")
+        ? {
+            card: { title: "Enable kernel routine", lines: [] },
+            setup: [{ key: "time", default: "08:00" }],
+          }
+        : { id: "new-id" },
+    )
     fireEvent.click(screen.getByTestId("routine-template-enable-kernel-morning-brief"))
+    await screen.findByTestId("routine-template-setup-time-kernel-morning-brief")
+    fireEvent.click(screen.getByTestId("routine-template-setup-turn-on-kernel-morning-brief"))
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(
         "/agent/routines/templates/kernel/morning-brief/enable",
-        {},
+        expect.objectContaining({ time: "08:00" }),
+      ),
+    )
+  })
+
+  it("a template with choices opens its setup with the card's words, and turns on with them", async () => {
+    const api = setup()
+    ;(
+      api.get as unknown as { mockImplementation: (f: (p: string) => unknown) => void }
+    ).mockImplementation(async (path: string) =>
+      path === "/agent/routines/templates"
+        ? [
+            {
+              appName: "kernel",
+              templateKey: "deal-followups",
+              description: "Deal follow-ups",
+              kind: "recurring",
+              enabled: false,
+            },
+          ]
+        : [],
+    )
+    ;(
+      api.post as unknown as { mockImplementation: (f: (p: string, b: unknown) => unknown) => void }
+    ).mockImplementation(async (path: string) =>
+      path.endsWith("/preview")
+        ? {
+            card: {
+              title: "Create routine: Deal follow-ups",
+              lines: ["Who approves: the deal's owner"],
+            },
+            setup: [
+              { key: "time", default: "08:00" },
+              { key: "quietDays", default: 7 },
+              { key: "pipelineId" },
+            ],
+            pipelines: [{ id: "p-sales", name: "Sales" }],
+          }
+        : { id: "new-id" },
+    )
+    resetRoutinesStore()
+    cleanupAndRender(api)
+    fireEvent.click(await screen.findByTestId("routine-template-enable-kernel-deal-followups"))
+    // Nothing is turned on by the Enable click itself.
+    expect(api.post).not.toHaveBeenCalledWith(
+      "/agent/routines/templates/kernel/deal-followups/enable",
+      expect.anything(),
+    )
+    const card = await screen.findByTestId("routine-template-setup-card-kernel-deal-followups")
+    await screen.findByTestId("routine-template-setup-quiet-days-kernel-deal-followups")
+    expect(card).toHaveTextContent("Who approves: the deal's owner")
+    fireEvent.change(
+      screen.getByTestId("routine-template-setup-quiet-days-kernel-deal-followups"),
+      {
+        target: { value: "10" },
+      },
+    )
+    await screen.findByRole("option", { name: "Sales" })
+    fireEvent.change(screen.getByTestId("routine-template-setup-pipeline-kernel-deal-followups"), {
+      target: { value: "p-sales" },
+    })
+    const turnOn = screen.getByTestId("routine-template-setup-turn-on-kernel-deal-followups")
+    // A changed choice reads the card again; Turn on waits for it.
+    await waitFor(() => expect(turnOn).not.toBeDisabled())
+    fireEvent.click(turnOn)
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(
+        "/agent/routines/templates/kernel/deal-followups/enable",
+        expect.objectContaining({ time: "08:00", quietDays: 10, pipelineId: "p-sales" }),
       ),
     )
   })

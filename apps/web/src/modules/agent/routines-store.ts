@@ -368,13 +368,48 @@ export async function loadRoutineEvents(
   }
 }
 
+/** One choice a template's setup offers: its time of day, or a template option. */
+export type TemplateSetupField =
+  | { key: "time"; default: string | null }
+  | { key: "quietDays"; default: number }
+  | { key: "pipelineId" }
+
+/** The choices a setup made, as the enable call takes them. */
+export interface TemplateChoices {
+  time?: string
+  timezone?: string
+  quietDays?: number
+  pipelineId?: string
+}
+
+/** What enabling a template with these choices would do: the agent's approval card, in words. */
+export interface TemplatePreview {
+  card: { title: string; subtitle?: string; lines: string[] }
+  /** The choices its setup offers. */
+  setup: TemplateSetupField[]
+  pipelines?: Array<{ id: string; name: string }>
+}
+
+export async function previewRoutineTemplate(
+  api: ApiClient,
+  appName: string,
+  templateKey: string,
+  choices: TemplateChoices,
+): Promise<TemplatePreview | null> {
+  return api.post<TemplatePreview>(
+    `/agent/routines/templates/${appName}/${templateKey}/preview`,
+    choices,
+  )
+}
+
 /** Enable (instantiate) an app routine template; refreshes routines + templates. */
 export async function enableRoutineTemplate(
   api: ApiClient,
   appName: string,
   templateKey: string,
+  choices: TemplateChoices = {},
 ): Promise<void> {
-  await api.post(`/agent/routines/templates/${appName}/${templateKey}/enable`, {})
+  await api.post(`/agent/routines/templates/${appName}/${templateKey}/enable`, choices)
   // Reflect the new instance + flip the template's enabled flag.
   await Promise.all([loadRoutines(api, { visibility: "all" }), loadRoutineTemplates(api)])
 }

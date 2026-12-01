@@ -27,6 +27,8 @@ import { type Context, Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
 import { z } from "zod"
 import type { AppEnv } from "~/app"
+import { projectsRel } from "~/apps/projects/schema-refs"
+import { extractRows } from "~/db"
 import { withPrivilegedDb } from "~/db/privileged"
 import { withRlsContext } from "~/db/rls"
 import {
@@ -56,12 +58,18 @@ import {
   handleListRoutineEvents,
   handleRunRoutineNow,
   handleUpdateRoutine,
+  summarizeEnableRoutineTemplate,
 } from "~/modules/agent/tools/skills-routines-tools"
 import { routineTemplateRegistry } from "~/modules/apps/app-registries"
 import { getScopeCatalog } from "~/modules/permissions/scope-catalog"
 import { listMessages } from "~/modules/threads/message"
 import { flowRecordSource, readFlowRecords } from "./flow-records"
-import { isAppRunRoutine, MORNING_BRIEF_TEMPLATE_KEY } from "./kernel-routine-templates"
+import {
+  DEAL_FOLLOWUPS_DEFAULT_QUIET_DAYS,
+  isAppRunRoutine,
+  MORNING_BRIEF_TEMPLATE_KEY,
+  timeOfCron,
+} from "./kernel-routine-templates"
 import { firstMessageAfter, readRunSlices, runWindow } from "./routine-run-window"
 
 /**
@@ -585,21 +593,86 @@ routinesRoutes.get("/templates", async (c) => {
   return c.json({ data: templates })
 })
 
+/** One choice a template's setup offers: its time of day, or a template option. */
+type TemplateSetupField =
+  | { key: "time"; default: string | null }
+  | { key: "quietDays"; default: number }
+  | { key: "pipelineId" }
+
+/** What a person picks before a template is enabled, the same choices the agent's tool takes. */
+function templateSetupFields(tpl: {
+  kind: string
+  cron?: string
+  renderPrompt?: unknown
+}): TemplateSetupField[] {
+  const out: TemplateSetupField[] = []
+  if (tpl.kind === "recurring") out.push({ key: "time", default: timeOfCron(tpl.cron) })
+  if (tpl.renderPrompt) {
+    out.push({ key: "quietDays", default: DEAL_FOLLOWUPS_DEFAULT_QUIET_DAYS })
+    out.push({ key: "pipelineId" })
+  }
+  return out
+}
+
+/** A setup body's choices, as the enable call takes them; anything else is dropped. */
+function templateChoices(body: Record<string, unknown>): {
+  time?: string
+  timezone?: string
+  quietDays?: number
+  pipelineId?: string
+} {
+  return {
+    ...(typeof body.time === "string" ? { time: body.time } : {}),
+    ...(typeof body.timezone === "string" ? { timezone: body.timezone } : {}),
+    ...(typeof body.quietDays === "number" ? { quietDays: body.quietDays } : {}),
+    ...(typeof body.pipelineId === "string" && body.pipelineId !== ""
+      ? { pipelineId: body.pipelineId }
+      : {}),
+  }
+}
+
+// ---- POST /api/agent/routines/templates/:app/:key/preview ----------------
+// What enabling it with these choices would do, in the words of the approval card the agent's
+// `enable_routine_template` shows (who approves, what it skips today and why), and the
+// choices its setup offers, and the pipelines the caller reads, for a template that covers
+// one. Changes nothing.
+routinesRoutes.post("/templates/:app/:key/preview", async (c) => {
+  const appName = c.req.param("app")
+  const templateKey = c.req.param("key")
+  const actor = extractRlsContext(c)
+  const body = ((await c.req.json().catch(() => ({}))) ?? {}) as Record<string, unknown>
+  const tpl = routineTemplateRegistry.get([actor.orgId, appName, templateKey])
+  if (!tpl) throw new HTTPException(404, { message: "Routine template not found" })
+  const params = { appName, templateKey, ...templateChoices(body) }
+  const card = await withRlsContext(actor, (tx) =>
+    summarizeEnableRoutineTemplate(params, { tx, orgId: actor.orgId, userId: actor.userId, actor }),
+  )
+  // The pipelines the caller reads (row security), for a template that covers one; none when
+  // the projects app is off (its own transaction, so a missing table spoils nothing).
+  const pipelines = tpl.renderPrompt
+    ? await withRlsContext(actor, async (tx) =>
+        extractRows<{ id: string; name: string }>(
+          await tx.execute(sql`
+            SELECT id::text AS id, name FROM ${projectsRel("projects")}
+             WHERE org_id = ${actor.orgId}::uuid AND kind = 'pipeline'
+             ORDER BY name`),
+        ),
+      ).catch(() => [])
+    : undefined
+  const data = { card, setup: templateSetupFields(tpl), ...(pipelines ? { pipelines } : {}) }
+  return c.json({ data })
+})
+
 // ---- POST /api/agent/routines/templates/:app/:key/enable -----------------
-// Instantiate an app routine template as one of the caller's routines.
+// Instantiate an app routine template as one of the caller's routines, with the choices its
+// setup made: { time?: "HH:MM", timezone?: IANA, quietDays?, pipelineId? }.
 routinesRoutes.post("/templates/:app/:key/enable", async (c) => {
   const appName = c.req.param("app")
   const templateKey = c.req.param("key")
   const ctx = buildAppContext(c)
-  // Optional body: { time?: "HH:MM", timezone?: IANA } (a kernel template's time, S28).
-  const body = (await c.req.json().catch(() => ({}))) as { time?: unknown; timezone?: unknown }
+  const body = ((await c.req.json().catch(() => ({}))) ?? {}) as Record<string, unknown>
   const result = await handleEnableRoutineTemplate(
-    {
-      appName,
-      templateKey,
-      ...(typeof body.time === "string" ? { time: body.time } : {}),
-      ...(typeof body.timezone === "string" ? { timezone: body.timezone } : {}),
-    },
+    { appName, templateKey, ...templateChoices(body) },
     ctx,
   )
   const r = handlerResult<{ routine: unknown }>(result)

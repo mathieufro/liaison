@@ -139,7 +139,7 @@
       }
     ]
   },
-  "version": "1.47.3",
+  "version": "1.47.4",
   "description": "Projects + tasks (Phase 8)",
   "license": "FSL-1.1-ALv2",
   "listing": {
@@ -1764,7 +1764,7 @@
       "feature": "deals",
       "deferLoading": true,
       "readOnly": true,
-      "description": "Open deals quiet for at least quietDays, each with skip: null means a follow-up may be drafted, otherwise the reason not to.",
+      "description": "Open deals quiet for at least quietDays, each with skip: null means a follow-up may be drafted, otherwise the first reason not to; blockers lists every reason that stands and why says them in words.",
       "searchKeywords": [
         "relance",
         "follow-up",

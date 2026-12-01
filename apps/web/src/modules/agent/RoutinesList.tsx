@@ -15,15 +15,16 @@ import { openRoutineOnAgentPage } from "./open-routine"
 import { routineStatusLabel, routineStoppedReason, runStatusLabel } from "./routine-status-copy"
 import {
   describeSchedule,
-  enableRoutineTemplate,
   loadRoutines,
   loadRoutineTemplates,
   type RoutineRow,
+  type RoutineTemplateRow,
   routineLabel,
   routinesForAgent,
   routinesStore,
   updateRoutine,
 } from "./routines-store"
+import TemplateSetup from "./TemplateSetup"
 
 function formatNextFire(date: Date, locale: string, imminent: string): string {
   if (date.getTime() <= Date.now()) return imminent
@@ -87,14 +88,19 @@ const RoutinesList: Component<Props> = (props) => {
     else openCreateRoutine(i18n.t("kernel.agentUi.newRoutineTab"))
   }
 
-  async function onEnableTemplate(appName: string, templateKey: string) {
-    try {
-      await enableRoutineTemplate(api, appName, templateKey)
-      const owner = scoped()
-      if (owner) await loadRoutines(api, { ownerAgentId: owner })
-    } catch (err) {
-      console.error("Enable routine template failed", err)
-    }
+  // The template whose setup is open: Enable opens it in place, with its choices (its time,
+  // its options) and what it would do, before anything is turned on (walk 2026-12-01).
+  const [setupOpen, setSetupOpen] = createSignal<string | null>(null)
+  const templateId = (t: RoutineTemplateRow) => `${t.appName}\0${t.templateKey}`
+
+  async function afterEnable() {
+    setSetupOpen(null)
+    const owner = scoped()
+    if (owner) await loadRoutines(api, { ownerAgentId: owner })
+  }
+
+  function onEnableTemplate(t: RoutineTemplateRow) {
+    setSetupOpen(templateId(t))
   }
 
   function switchSubTab(tab: RoutinesSubTab) {
@@ -391,52 +397,61 @@ const RoutinesList: Component<Props> = (props) => {
             </div>
             <For each={routinesStore.templates}>
               {(t) => (
-                <div
-                  data-testid={`routine-template-${t.appName}-${t.templateKey}`}
-                  class="flex items-center gap-3 border-b border-border-subtle px-4 py-3"
-                >
-                  <div class="min-w-0 flex-1">
-                    {/* Same shape as a routine row: the title truncates on one line and
+                <>
+                  <div
+                    data-testid={`routine-template-${t.appName}-${t.templateKey}`}
+                    class="flex items-center gap-3 border-b border-border-subtle px-4 py-3"
+                  >
+                    <div class="min-w-0 flex-1">
+                      {/* Same shape as a routine row: the title truncates on one line and
                         the chips sit on their own row, so a narrow list never breaks the
                         title mid-word or a chip over two lines. */}
-                    <div
-                      data-testid={`routine-template-title-${t.appName}-${t.templateKey}`}
-                      class="truncate text-[13px] font-medium text-text"
-                    >
-                      {templateTitle(i18n.t, t)}
-                    </div>
-                    <div class="mt-1 flex flex-wrap items-center gap-2">
-                      {/* A kernel template is the platform's own, not an app's (S28). */}
-                      <Chip class="whitespace-nowrap">
-                        {t.appName === "kernel"
-                          ? i18n.t("kernel.agents.builtInTemplate")
-                          : appLabel(t.appName, i18n.t)}
-                      </Chip>
-                      <Chip
-                        class="whitespace-nowrap"
-                        data-testid={`routine-template-kind-${t.appName}-${t.templateKey}`}
+                      <div
+                        data-testid={`routine-template-title-${t.appName}-${t.templateKey}`}
+                        class="truncate text-[13px] font-medium text-text"
                       >
-                        {templateKindLabel(i18n.t, t.kind)}
-                      </Chip>
+                        {templateTitle(i18n.t, t)}
+                      </div>
+                      <div class="mt-1 flex flex-wrap items-center gap-2">
+                        {/* A kernel template is the platform's own, not an app's (S28). */}
+                        <Chip class="whitespace-nowrap">
+                          {t.appName === "kernel"
+                            ? i18n.t("kernel.agents.builtInTemplate")
+                            : appLabel(t.appName, i18n.t)}
+                        </Chip>
+                        <Chip
+                          class="whitespace-nowrap"
+                          data-testid={`routine-template-kind-${t.appName}-${t.templateKey}`}
+                        >
+                          {templateKindLabel(i18n.t, t.kind)}
+                        </Chip>
+                      </div>
+                      <p class="mt-1 truncate text-[12px] text-text-tertiary">
+                        {templateDescription(i18n.t, t)}
+                      </p>
                     </div>
-                    <p class="mt-1 truncate text-[12px] text-text-tertiary">
-                      {templateDescription(i18n.t, t)}
-                    </p>
+                    <button
+                      type="button"
+                      data-testid={`routine-template-enable-${t.appName}-${t.templateKey}`}
+                      disabled={t.enabled}
+                      onClick={() => onEnableTemplate(t)}
+                      class={`shrink-0 rounded-md border px-2 py-1 text-[11px] transition-colors ${
+                        t.enabled
+                          ? "cursor-default border-border-subtle bg-surface text-text-tertiary"
+                          : "border-accent bg-accent-glow text-accent hover:opacity-80"
+                      }`}
+                    >
+                      {t.enabled ? i18n.t("kernel.agents.enabled") : i18n.t("kernel.agents.enable")}
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    data-testid={`routine-template-enable-${t.appName}-${t.templateKey}`}
-                    disabled={t.enabled}
-                    onClick={() => void onEnableTemplate(t.appName, t.templateKey)}
-                    class={`shrink-0 rounded-md border px-2 py-1 text-[11px] transition-colors ${
-                      t.enabled
-                        ? "cursor-default border-border-subtle bg-surface text-text-tertiary"
-                        : "border-accent bg-accent-glow text-accent hover:opacity-80"
-                    }`}
-                  >
-                    {t.enabled ? i18n.t("kernel.agents.enabled") : i18n.t("kernel.agents.enable")}
-                  </button>
-                </div>
+                  <Show when={!t.enabled && setupOpen() === templateId(t)}>
+                    <TemplateSetup
+                      template={t}
+                      onDone={() => void afterEnable()}
+                      onCancel={() => setSetupOpen(null)}
+                    />
+                  </Show>
+                </>
               )}
             </For>
           </div>
