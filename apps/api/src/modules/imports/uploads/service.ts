@@ -20,6 +20,7 @@
  * ordinary `fileSizeLimitMb` goes through the existing relay PUT, a larger one
  * is refused with a message naming that setting.
  */
+
 import { and, eq, gt, lt, sql, sum } from "drizzle-orm"
 import type { PrivilegedDb, RlsClient } from "~/db"
 import { withSystemDb } from "~/db/privileged"
@@ -48,6 +49,7 @@ import {
   signFileToken,
   wouldExceedOrgQuota,
 } from "~/modules/files/service"
+import { IMPORT_SIGN_BATCH } from "~/modules/imports/native-contract"
 import {
   SKIPPED_MOVING,
   sweepSkippingMoving,
@@ -56,8 +58,8 @@ import {
 
 /** Default import cap, in MB, when the org sets no `importFileSizeLimitMb`. */
 export const IMPORT_FILE_SIZE_LIMIT_MB_DEFAULT = 5120
-/** Part URLs signed at once (create returns this many; `sign` takes at most this many). */
-export const IMPORT_SIGN_BATCH = 1000
+export { IMPORT_SIGN_BATCH }
+
 const PART_URL_TTL_SECONDS = 3600
 /** How long an upload stays open without activity before the reaper aborts it. */
 const UPLOAD_TTL_MS = 24 * 3600 * 1000

@@ -70,12 +70,7 @@ data class CreateMailDraftRequestCcItem(
 
 typealias CreateMailDraftResponse = Envelope<ListMailDraftsDataItem>
 
-@Serializable
-data class DeleteMailDraftData(
-    val deleted: Boolean,
-)
-
-typealias DeleteMailDraftResponse = Envelope<DeleteMailDraftData>
+typealias DeleteMailDraftResponse = Envelope<DeleteRoleData>
 
 @Serializable
 data class GetMailAccountSyncStatusData(
@@ -279,7 +274,7 @@ data class ListMailAccountsDataItem(
     val messagesSynced: Double,
     val nextRetryAt: String? = null,
     val ownerId: String? = null,
-    val ownerType: ListMailAccountsDataItemOwnerType,
+    val ownerType: ToggleAppSkillRequestScope,
     val provider: String,
     val serverSync: ListMailAccountsDataItemServerSync? = null,
     val syncStatus: String,
@@ -338,20 +333,6 @@ object ListMailAccountsDataItemEncryptionStateSerializer : EnumFallbackSerialize
     ListMailAccountsDataItemEncryptionState.entries.toTypedArray(),
     { it.wire },
     ListMailAccountsDataItemEncryptionState.UNKNOWN,
-)
-
-@Serializable(with = ListMailAccountsDataItemOwnerTypeSerializer::class)
-enum class ListMailAccountsDataItemOwnerType(val wire: String) {
-    @SerialName("user") USER("user"),
-    @SerialName("org") ORG("org"),
-    UNKNOWN(""),
-}
-
-object ListMailAccountsDataItemOwnerTypeSerializer : EnumFallbackSerializer<ListMailAccountsDataItemOwnerType>(
-    "sh.liaison.core.contract.ListMailAccountsDataItemOwnerType",
-    ListMailAccountsDataItemOwnerType.entries.toTypedArray(),
-    { it.wire },
-    ListMailAccountsDataItemOwnerType.UNKNOWN,
 )
 
 @Serializable
@@ -453,7 +434,7 @@ data class ListMailProvidersDataItem(
     val integrationConfigured: Boolean,
     val kind: String,
     val label: String,
-    val supportedOwnerTypes: List<ListMailAccountsDataItemOwnerType>,
+    val supportedOwnerTypes: List<ToggleAppSkillRequestScope>,
 )
 
 @Serializable(with = ListMailProvidersDataItemConfigurationSourceSerializer::class)
@@ -538,27 +519,13 @@ typealias SendMailDraftResponse = Envelope<SendMailDraftData>
 @Serializable
 data class SetMailAccountVisibilityData(
     val id: String,
-    val owner_type: ListMailAccountsDataItemOwnerType,
-    val visibility: SetMailAccountVisibilityRequestVisibility,
+    val owner_type: ToggleAppSkillRequestScope,
+    val visibility: CreateRoutineRequestVisibility,
 )
 
 @Serializable
 data class SetMailAccountVisibilityRequest(
-    val visibility: SetMailAccountVisibilityRequestVisibility,
-)
-
-@Serializable(with = SetMailAccountVisibilityRequestVisibilitySerializer::class)
-enum class SetMailAccountVisibilityRequestVisibility(val wire: String) {
-    @SerialName("personal") PERSONAL("personal"),
-    @SerialName("shared") SHARED("shared"),
-    UNKNOWN(""),
-}
-
-object SetMailAccountVisibilityRequestVisibilitySerializer : EnumFallbackSerializer<SetMailAccountVisibilityRequestVisibility>(
-    "sh.liaison.core.contract.SetMailAccountVisibilityRequestVisibility",
-    SetMailAccountVisibilityRequestVisibility.entries.toTypedArray(),
-    { it.wire },
-    SetMailAccountVisibilityRequestVisibility.UNKNOWN,
+    val visibility: CreateRoutineRequestVisibility,
 )
 
 typealias SetMailAccountVisibilityResponse = Envelope<SetMailAccountVisibilityData>
@@ -599,7 +566,7 @@ data class UpdateMailConversationData(
     val message_count: Long,
     val org_id: String,
     val owner_id: String? = null,
-    val owner_type: ListMailAccountsDataItemOwnerType,
+    val owner_type: ToggleAppSkillRequestScope,
     val snippet: String? = null,
     val snippet_ciphertext: UpdateMailConversationDataContentKeyEpk? = null,
     val snippet_source_message_id: String? = null,

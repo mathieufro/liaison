@@ -108,15 +108,9 @@ data class DeleteCompanyData(
 
 typealias DeleteCompanyResponse = Envelope<DeleteCompanyData>
 
-@Serializable
-data class DeleteContactGroupData(
-    val id: String,
-    val name: String,
-)
+typealias DeleteContactGroupResponse = Envelope<ListAdminUsersDataItemRolesItem>
 
-typealias DeleteContactGroupResponse = Envelope<DeleteContactGroupData>
-
-typealias DeleteContactResponse = Envelope<ListApprovalsDataItemRequestedBy>
+typealias DeleteContactResponse = Envelope<RevokeUserDimensionData>
 
 @Serializable
 data class EndPortalAccessData(
@@ -352,7 +346,7 @@ object ListCompaniesDataItemOrgAccessSerializer : EnumFallbackSerializer<ListCom
     ListCompaniesDataItemOrgAccess.UNKNOWN,
 )
 
-typealias ListCompaniesResponse = PagedEnvelope<List<ListCompaniesDataItem>, ListContactsMeta>
+typealias ListCompaniesResponse = PagedEnvelope<List<ListCompaniesDataItem>, ListAdminUsersMeta>
 
 @Serializable
 data class ListCompanyWaitingApprovalsData(
@@ -492,7 +486,7 @@ object ListContactGroupMembersDataItemDataSourceSerializer : EnumFallbackSeriali
     ListContactGroupMembersDataItemDataSource.UNKNOWN,
 )
 
-typealias ListContactGroupMembersResponse = PagedEnvelope<List<ListContactGroupMembersDataItem>, ListContactsMeta>
+typealias ListContactGroupMembersResponse = PagedEnvelope<List<ListContactGroupMembersDataItem>, ListAdminUsersMeta>
 
 @Serializable
 data class ListContactGroupsDataItem(
@@ -525,16 +519,9 @@ data class ListContactsDataItem(
     val updatedAt: String,
 )
 
-@Serializable
-data class ListContactsMeta(
-    val limit: Long,
-    val page: Long,
-    val total: Long,
-)
+typealias ListContactsResponse = PagedEnvelope<List<ListContactsDataItem>, ListAdminUsersMeta>
 
-typealias ListContactsResponse = PagedEnvelope<List<ListContactsDataItem>, ListContactsMeta>
-
-typealias ListGroupsOfContactResponse = Envelope<List<DeleteContactGroupData>>
+typealias ListGroupsOfContactResponse = Envelope<List<ListAdminUsersDataItemRolesItem>>
 
 @Serializable
 data class ListPortalAccessLogDataItem(

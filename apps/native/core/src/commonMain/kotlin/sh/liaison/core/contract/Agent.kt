@@ -69,4 +69,455 @@ data class AnswerMailboxSearchRequestRequest(
 
 typealias AnswerMailboxSearchRequestResponse = Envelope<JsonElement>
 
+@Serializable
+data class CreateMemoryRequest(
+    val content: String,
+    val description: String,
+    val name: String,
+    val type: ListMemoriesDataItemType,
+)
+
+typealias CreateMemoryResponse = Envelope<ListMemoriesDataItem>
+
+@Serializable
+data class CreateRoutineData(
+    val agentModelId: String? = null,
+    val agentReasoningLevel: String? = null,
+    val appName: String? = null,
+    val approver: String,
+    val createdAt: String,
+    val createdByActorType: String,
+    val createdByUserId: String? = null,
+    val cron: String? = null,
+    val description: String,
+    val editedAt: String? = null,
+    val editedByUserId: String? = null,
+    val enabled: Boolean,
+    val event: String? = null,
+    val eventFilter: Map<String, JsonElement>? = null,
+    val flow: Map<String, JsonElement>? = null,
+    val folder: String? = null,
+    val followUp: Boolean,
+    val hardTokenLimit: Long? = null,
+    val id: String,
+    val inferredScopes: List<String>? = null,
+    val kind: String,
+    val lastRunAt: String? = null,
+    val lastRunError: String? = null,
+    val lastRunStatus: String? = null,
+    val model: String? = null,
+    val name: String,
+    val orgId: String,
+    val outputThreadId: String? = null,
+    val ownerAgentId: String? = null,
+    val ownerUserId: String,
+    val prompt: String,
+    val repo: String? = null,
+    val reportThreadId: String? = null,
+    val runAt: String? = null,
+    val runsOn: String,
+    val scopes: List<String>,
+    val sourceKind: String,
+    val status: String,
+    val templateKey: String? = null,
+    val timezone: String? = null,
+    val title: String? = null,
+    val tokenBudget: Long? = null,
+    val updatedAt: String,
+    val visibility: String,
+)
+
+@Serializable
+data class CreateRoutineRequest(
+    val agentModelId: String? = null,
+    val agentReasoningLevel: CreateRoutineRequestAgentReasoningLevel? = null,
+    val approver: CreateRoutineRequestApprover? = null,
+    val cron: String? = null,
+    val description: String,
+    val enabled: Boolean? = null,
+    val event: String? = null,
+    val eventFilter: Map<String, JsonElement>? = null,
+    val flow: Map<String, JsonElement>? = null,
+    val followUp: Boolean? = null,
+    val hardTokenLimit: Long? = null,
+    val kind: CreateRoutineRequestKind? = null,
+    val name: String,
+    val ownerAgentId: String? = null,
+    val ownerUserId: String? = null,
+    val prompt: String,
+    val reportThreadId: String? = null,
+    val runAt: String? = null,
+    val runsOn: String? = null,
+    val scopes: List<String>? = null,
+    val timezone: String? = null,
+    val title: String? = null,
+    val tokenBudget: Long? = null,
+    val visibility: CreateRoutineRequestVisibility? = null,
+)
+
+@Serializable(with = CreateRoutineRequestAgentReasoningLevelSerializer::class)
+enum class CreateRoutineRequestAgentReasoningLevel(val wire: String) {
+    @SerialName("off") OFF("off"),
+    @SerialName("low") LOW("low"),
+    @SerialName("medium") MEDIUM("medium"),
+    @SerialName("high") HIGH("high"),
+    UNKNOWN(""),
+}
+
+object CreateRoutineRequestAgentReasoningLevelSerializer : EnumFallbackSerializer<CreateRoutineRequestAgentReasoningLevel>(
+    "sh.liaison.core.contract.CreateRoutineRequestAgentReasoningLevel",
+    CreateRoutineRequestAgentReasoningLevel.entries.toTypedArray(),
+    { it.wire },
+    CreateRoutineRequestAgentReasoningLevel.UNKNOWN,
+)
+
+@Serializable(with = CreateRoutineRequestApproverSerializer::class)
+enum class CreateRoutineRequestApprover(val wire: String) {
+    @SerialName("default") DEFAULT("default"),
+    @SerialName("owner") OWNER("owner"),
+    UNKNOWN(""),
+}
+
+object CreateRoutineRequestApproverSerializer : EnumFallbackSerializer<CreateRoutineRequestApprover>(
+    "sh.liaison.core.contract.CreateRoutineRequestApprover",
+    CreateRoutineRequestApprover.entries.toTypedArray(),
+    { it.wire },
+    CreateRoutineRequestApprover.UNKNOWN,
+)
+
+@Serializable(with = CreateRoutineRequestKindSerializer::class)
+enum class CreateRoutineRequestKind(val wire: String) {
+    @SerialName("recurring") RECURRING("recurring"),
+    @SerialName("scheduled") SCHEDULED("scheduled"),
+    @SerialName("event") EVENT("event"),
+    UNKNOWN(""),
+}
+
+object CreateRoutineRequestKindSerializer : EnumFallbackSerializer<CreateRoutineRequestKind>(
+    "sh.liaison.core.contract.CreateRoutineRequestKind",
+    CreateRoutineRequestKind.entries.toTypedArray(),
+    { it.wire },
+    CreateRoutineRequestKind.UNKNOWN,
+)
+
+@Serializable(with = CreateRoutineRequestVisibilitySerializer::class)
+enum class CreateRoutineRequestVisibility(val wire: String) {
+    @SerialName("personal") PERSONAL("personal"),
+    @SerialName("shared") SHARED("shared"),
+    UNKNOWN(""),
+}
+
+object CreateRoutineRequestVisibilitySerializer : EnumFallbackSerializer<CreateRoutineRequestVisibility>(
+    "sh.liaison.core.contract.CreateRoutineRequestVisibility",
+    CreateRoutineRequestVisibility.entries.toTypedArray(),
+    { it.wire },
+    CreateRoutineRequestVisibility.UNKNOWN,
+)
+
+typealias CreateRoutineResponse = Envelope<CreateRoutineData>
+
+@Serializable
+data class CreateSkillData(
+    val authorUserId: String? = null,
+    val autoAttach: Map<String, JsonElement>? = null,
+    val body: String,
+    val createdAt: String,
+    val createdByActorType: String,
+    val createdByUserId: String? = null,
+    val description: String,
+    val domain: String? = null,
+    val enabled: Boolean,
+    val forkedFrom: String? = null,
+    val id: String,
+    val name: String,
+    val orgId: String,
+    val ownerAgentId: String? = null,
+    val requiredScopes: List<String>,
+    val updatedAt: String,
+)
+
+@Serializable
+data class CreateSkillRequest(
+    val autoAttach: CreateSkillRequestAutoAttach? = null,
+    val body: String,
+    val description: String,
+    val domain: String? = null,
+    val name: String,
+    val ownerAgentId: String? = null,
+    val requiredScopes: List<String>? = null,
+    val visibility: CreateSkillRequestVisibility,
+)
+
+@Serializable
+data class CreateSkillRequestAutoAttach(
+    val apps: List<String>? = null,
+    val keywords: List<String>? = null,
+    val owner: Boolean? = null,
+)
+
+@Serializable(with = CreateSkillRequestVisibilitySerializer::class)
+enum class CreateSkillRequestVisibility(val wire: String) {
+    @SerialName("personal") PERSONAL("personal"),
+    @SerialName("org") ORG("org"),
+    UNKNOWN(""),
+}
+
+object CreateSkillRequestVisibilitySerializer : EnumFallbackSerializer<CreateSkillRequestVisibility>(
+    "sh.liaison.core.contract.CreateSkillRequestVisibility",
+    CreateSkillRequestVisibility.entries.toTypedArray(),
+    { it.wire },
+    CreateSkillRequestVisibility.UNKNOWN,
+)
+
+typealias CreateSkillResponse = Envelope<CreateSkillData>
+
+@Serializable
+data class ForkSkillRequest(
+    val name: String? = null,
+)
+
+typealias ForkSkillResponse = Envelope<CreateSkillData>
+
 typealias GetAgentStreamStateResponse = Envelope<JsonElement>
+
+@Serializable
+data class GetAppSkillData(
+    val appName: String,
+    val body: String,
+    val description: String,
+    val enabled: Boolean,
+    val name: String,
+    val requiredScopes: List<String>,
+)
+
+typealias GetAppSkillResponse = Envelope<GetAppSkillData>
+
+@Serializable
+data class ListAppSkillsDataItem(
+    val appName: String,
+    val description: String,
+    val enabled: Boolean,
+    val name: String,
+)
+
+typealias ListAppSkillsResponse = Envelope<List<ListAppSkillsDataItem>>
+
+@Serializable
+data class ListMemoriesDataItem(
+    val content: String,
+    val description: String,
+    val name: String,
+    val type: ListMemoriesDataItemType,
+    val updatedAt: String,
+)
+
+@Serializable(with = ListMemoriesDataItemTypeSerializer::class)
+enum class ListMemoriesDataItemType(val wire: String) {
+    @SerialName("user") USER("user"),
+    @SerialName("feedback") FEEDBACK("feedback"),
+    @SerialName("project") PROJECT("project"),
+    @SerialName("reference") REFERENCE("reference"),
+    UNKNOWN(""),
+}
+
+object ListMemoriesDataItemTypeSerializer : EnumFallbackSerializer<ListMemoriesDataItemType>(
+    "sh.liaison.core.contract.ListMemoriesDataItemType",
+    ListMemoriesDataItemType.entries.toTypedArray(),
+    { it.wire },
+    ListMemoriesDataItemType.UNKNOWN,
+)
+
+typealias ListMemoriesResponse = Envelope<List<ListMemoriesDataItem>>
+
+@Serializable
+data class ListRoutineEventsDataItem(
+    val action: String,
+    val app: String,
+    val entity: String,
+    val event: String,
+)
+
+typealias ListRoutineEventsResponse = Envelope<List<ListRoutineEventsDataItem>>
+
+typealias ListRoutineScopeOptionsResponse = Envelope<List<GetScopeCatalogDataItem>>
+
+@Serializable
+data class ListRoutinesDataItem(
+    val agentModelId: String? = null,
+    val agentReasoningLevel: String? = null,
+    val appName: String? = null,
+    val approver: String,
+    val canWrite: Boolean,
+    val createdAt: String,
+    val createdByActorType: String,
+    val createdByUserId: String? = null,
+    val cron: String? = null,
+    val description: String,
+    val editedAt: String? = null,
+    val editedByUserId: String? = null,
+    val enabled: Boolean,
+    val event: String? = null,
+    val eventFilter: Map<String, JsonElement>? = null,
+    val flow: Map<String, JsonElement>? = null,
+    val folder: String? = null,
+    val followUp: Boolean,
+    val hardTokenLimit: Long? = null,
+    val id: String,
+    val inferredScopes: List<String>? = null,
+    val kind: String,
+    val lastRun: ListRoutinesDataItemLastRun? = null,
+    val lastRunAt: String? = null,
+    val lastRunError: String? = null,
+    val lastRunStatus: String? = null,
+    val model: String? = null,
+    val name: String,
+    val orgId: String,
+    val outputThreadId: String? = null,
+    val ownerAgentId: String? = null,
+    val ownerUserId: String,
+    val prompt: String,
+    val repo: String? = null,
+    val reportThreadId: String? = null,
+    val runAt: String? = null,
+    val runsOn: String,
+    val scopes: List<String>,
+    val sourceKind: String,
+    val status: String,
+    val templateKey: String? = null,
+    val timezone: String? = null,
+    val title: String? = null,
+    val tokenBudget: Long? = null,
+    val updatedAt: String,
+    val visibility: String,
+)
+
+@Serializable
+data class ListRoutinesDataItemLastRun(
+    val id: String,
+    val ranAt: String,
+    val status: String,
+    val steps: List<ListRoutinesDataItemLastRunStepsItem>? = null,
+)
+
+@Serializable
+data class ListRoutinesDataItemLastRunStepsItem(
+    val endedAt: String? = null,
+    val id: String,
+    val startedAt: String? = null,
+    val state: String,
+    val type: String? = null,
+)
+
+typealias ListRoutinesResponse = Envelope<List<ListRoutinesDataItem>>
+
+@Serializable
+data class ListRoutineTemplatesDataItem(
+    val appName: String,
+    val description: String,
+    val enabled: Boolean,
+    val event: String? = null,
+    val eventFilter: Map<String, JsonElement>? = null,
+    val flow: Map<String, JsonElement>? = null,
+    val kind: String,
+    val prompt: String? = null,
+    val scopes: List<String>? = null,
+    val templateKey: String,
+)
+
+typealias ListRoutineTemplatesResponse = Envelope<List<ListRoutineTemplatesDataItem>>
+
+@Serializable
+data class ListSkillsDataItem(
+    val appName: String? = null,
+    val body: String,
+    val canWrite: Boolean,
+    val createdByActorType: String? = null,
+    val description: String,
+    val domain: String? = null,
+    val forkedFrom: String? = null,
+    val id: String? = null,
+    val name: String,
+    val ownerAgentId: String? = null,
+    val requiredScopes: List<String>,
+    val source: String,
+)
+
+typealias ListSkillsResponse = Envelope<List<ListSkillsDataItem>>
+
+@Serializable
+data class ToggleAppSkillData(
+    val appName: String,
+    val enabled: Boolean,
+    val skillName: String,
+)
+
+@Serializable
+data class ToggleAppSkillRequest(
+    val scope: ToggleAppSkillRequestScope,
+)
+
+@Serializable(with = ToggleAppSkillRequestScopeSerializer::class)
+enum class ToggleAppSkillRequestScope(val wire: String) {
+    @SerialName("user") USER("user"),
+    @SerialName("org") ORG("org"),
+    UNKNOWN(""),
+}
+
+object ToggleAppSkillRequestScopeSerializer : EnumFallbackSerializer<ToggleAppSkillRequestScope>(
+    "sh.liaison.core.contract.ToggleAppSkillRequestScope",
+    ToggleAppSkillRequestScope.entries.toTypedArray(),
+    { it.wire },
+    ToggleAppSkillRequestScope.UNKNOWN,
+)
+
+typealias ToggleAppSkillResponse = Envelope<ToggleAppSkillData>
+
+@Serializable
+data class UpdateMemoryRequest(
+    val content: String? = null,
+    val description: String? = null,
+)
+
+typealias UpdateMemoryResponse = Envelope<ListMemoriesDataItem>
+
+@Serializable
+data class UpdateRoutineRequest(
+    val agentModelId: String? = null,
+    val agentReasoningLevel: CreateRoutineRequestAgentReasoningLevel? = null,
+    val approver: CreateRoutineRequestApprover? = null,
+    val cron: String? = null,
+    val description: String? = null,
+    val enabled: Boolean? = null,
+    val event: String? = null,
+    val eventFilter: Map<String, JsonElement>? = null,
+    val flow: Map<String, JsonElement>? = null,
+    val followUp: Boolean? = null,
+    val hardTokenLimit: Long? = null,
+    val kind: CreateRoutineRequestKind? = null,
+    val name: String? = null,
+    val ownerAgentId: String? = null,
+    val ownerUserId: String? = null,
+    val prompt: String? = null,
+    val reportThreadId: String? = null,
+    val runAt: String? = null,
+    val runsOn: String? = null,
+    val scopes: List<String>? = null,
+    val timezone: String? = null,
+    val title: String? = null,
+    val tokenBudget: Long? = null,
+    val visibility: CreateRoutineRequestVisibility? = null,
+)
+
+typealias UpdateRoutineResponse = Envelope<CreateRoutineData>
+
+@Serializable
+data class UpdateSkillRequest(
+    val autoAttach: CreateSkillRequestAutoAttach? = null,
+    val body: String? = null,
+    val description: String? = null,
+    val domain: String? = null,
+    val name: String? = null,
+    val requiredScopes: List<String>? = null,
+)
+
+typealias UpdateSkillResponse = Envelope<CreateSkillData>

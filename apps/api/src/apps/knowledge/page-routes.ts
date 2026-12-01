@@ -5,8 +5,15 @@ import type { Context, Hono } from "hono"
 import { z } from "zod"
 import type { AppEnv } from "~/app"
 import { ensureIndexDocument, readFolderPage } from "~/apps/knowledge/folder-pages"
-import { MAX_RESOLVE_IDS, pageBacklinks, pickPages, readablePages } from "~/apps/knowledge/links"
+import { pageBacklinks, pickPages, readablePages } from "~/apps/knowledge/links"
 import { moveDocument } from "~/apps/knowledge/move"
+import {
+  folderPageStartSchema,
+  pickPagesQuerySchema,
+  resolvePagesSchema,
+  unappliedVersionSchema,
+  versionRestoreSchema,
+} from "~/apps/knowledge/native-contract"
 import {
   archiveKnowledgeDocument,
   assertCanReadDocumentRow,
@@ -47,19 +54,8 @@ export interface PageRouteHelpers {
 
 const idParamSchema = z.object({ id: z.uuid() })
 const versionParamSchema = z.object({ id: z.uuid(), vid: z.uuid() })
-const restoreSchema = z.object({ revision: z.number().int().nonnegative() })
-/** A text that could not be saved (a conflict left open, another tab's draft). */
-const unappliedSchema = z.object({
-  title: z.string().max(240),
-  body: z.string().max(1_000_000),
-  baseRevision: z.number().int().nonnegative(),
-  session: z.uuid().nullable().optional(),
-})
 
-const resolveSchema = z.object({ ids: z.array(z.uuid()).max(MAX_RESOLVE_IDS) })
-const pickQuerySchema = z.object({ q: z.string().max(200).optional() })
 /** The first text of a folder's page, written when the page is made. */
-const folderPageStartSchema = z.object({ body: z.string().max(1_000_000).optional() }).strict()
 
 const notFound = () => new KnowledgeError("NOT_FOUND", "Knowledge item not found")
 
@@ -181,7 +177,7 @@ export function mountPageRoutes(routes: Hono<AppEnv>, helpers: PageRouteHelpers)
 
   // Titles of the pages a text links to, for this reader: live pages they may read only;
   // any other id is absent from the answer (the reader then shows "Page you cannot open").
-  routes.post("/documents/resolve", zValidator("json", resolveSchema), async (c) => {
+  routes.post("/documents/resolve", zValidator("json", resolvePagesSchema), async (c) => {
     const actor = helpers.getActor(c)
     const { ids } = c.req.valid("json")
     const pages = await withRequestRls(c, (tx) => readablePages(tx, actor, ids))
@@ -189,7 +185,7 @@ export function mountPageRoutes(routes: Hono<AppEnv>, helpers: PageRouteHelpers)
   })
 
   // The link picker: pages whose title holds `q`, that the writer may read.
-  routes.get("/documents/pick", zValidator("query", pickQuerySchema), async (c) => {
+  routes.get("/documents/pick", zValidator("query", pickPagesQuerySchema), async (c) => {
     const actor = helpers.getActor(c)
     const { q } = c.req.valid("query")
     const pages = await withRequestRls(c, (tx) => pickPages(tx, actor, q ?? ""))
@@ -272,7 +268,7 @@ export function mountPageRoutes(routes: Hono<AppEnv>, helpers: PageRouteHelpers)
   routes.post(
     "/documents/:id/versions/:vid/restore",
     zValidator("param", versionParamSchema),
-    zValidator("json", restoreSchema),
+    zValidator("json", versionRestoreSchema),
     async (c) => {
       try {
         const actor = helpers.getActor(c)
@@ -301,7 +297,7 @@ export function mountPageRoutes(routes: Hono<AppEnv>, helpers: PageRouteHelpers)
   routes.post(
     "/documents/:id/versions",
     zValidator("param", idParamSchema),
-    zValidator("json", unappliedSchema),
+    zValidator("json", unappliedVersionSchema),
     async (c) => {
       try {
         const actor = helpers.getActor(c)

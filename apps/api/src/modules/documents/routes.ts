@@ -5,6 +5,7 @@
 // requireScope({ GET: kernel:files:read, *: kernel:org:admin }): every member
 // who reads files reads the templates, only an org admin changes them.
 
+import "~/modules/documents/native-contract"
 import type { Context } from "hono"
 import { Hono } from "hono"
 import { z } from "zod"

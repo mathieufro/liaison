@@ -30,6 +30,7 @@ import { rootLogger } from "~/lib/logger"
 import { extractRlsContext } from "~/lib/request-rls"
 import { UUID_RE } from "~/lib/uuid"
 import { zValidator } from "~/lib/validate"
+import { appSkillToggleBody } from "~/modules/agent/directory/native-contract"
 import {
   ReassignAssetNotFoundError,
   ReassignForbiddenError,
@@ -483,10 +484,8 @@ agentDebugRoutes.get("/system-prompt", async (c) => {
   return c.json({ data: { systemText: parts.join("\n\n"), parts } })
 })
 
-const toggleBodySchema = z.object({ scope: z.enum(["user", "org"]) })
-
 // POST /api/agent/app-skills/:app/:name/toggle
-appSkillsRoutes.post("/:app/:name/toggle", zValidator("json", toggleBodySchema), async (c) => {
+appSkillsRoutes.post("/:app/:name/toggle", zValidator("json", appSkillToggleBody), async (c) => {
   const appName = c.req.param("app")
   const skillName = c.req.param("name")
   const { scope } = c.req.valid("json")

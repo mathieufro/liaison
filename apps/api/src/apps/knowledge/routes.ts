@@ -35,6 +35,7 @@ import {
 } from "~/apps/knowledge/federated-search"
 import { requestForceOnOpenSync } from "~/apps/knowledge/force-on-open"
 import { searchLocalKnowledge } from "~/apps/knowledge/local-search"
+import { syncedSourcePatchSchema } from "~/apps/knowledge/native-contract"
 import { autosaveOptions, mountPageRoutes } from "~/apps/knowledge/page-routes"
 import { knowledgeRel } from "~/apps/knowledge/schema-refs"
 import { SNIPPET_SOURCE_CHARS, snippetOf } from "~/apps/knowledge/search-snippet"
@@ -913,11 +914,6 @@ const syncedSourceCreateSchema = z
   .refine((v) => Boolean(v.sourceKind) !== Boolean(v.folderRef), {
     message: "give either folderRef (a folder source) or sourceKind (an app source)",
   })
-
-const syncedSourcePatchSchema = z.object({
-  displayName: z.string().min(1).optional(),
-  syncIntervalSeconds: z.number().int().min(60).optional(),
-})
 
 knowledgeRoutes.get("/synced-sources", async (c) => {
   try {

@@ -17,6 +17,7 @@
  *   Paths live in kernel.node_capabilities (owner-only, written privileged) and
  *   are never answered; GET /me shows folder names, models and pins.
  */
+import "~/modules/nodes/native-contract"
 import {
   cleanFolderName,
   currentNodeModels,

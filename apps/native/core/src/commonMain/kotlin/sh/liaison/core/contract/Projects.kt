@@ -68,9 +68,9 @@ data class CreateProjectData(
     val taskCount: Long,
     val timeBudgets: Boolean? = null,
     val timeBudgetsChangedAt: String? = null,
-    val timeBudgetsChangedBy: DeleteContactGroupData? = null,
+    val timeBudgetsChangedBy: ListAdminUsersDataItemRolesItem? = null,
     val updatedAt: String,
-    val validationLevels: List<DeleteContactGroupData>,
+    val validationLevels: List<ListAdminUsersDataItemRolesItem>,
 )
 
 @Serializable
@@ -79,7 +79,7 @@ data class CreateProjectDataFieldsItem(
     val choices: List<String>? = null,
     val currency: String? = null,
     val deadline: Boolean? = null,
-    val emphasis: CreateProjectDataFieldsItemEmphasis? = null,
+    val emphasis: ListDashboardTablesDataTablesItemColumnsItemEmphasis? = null,
     val formula: CreateProjectDataFieldsItemFormula? = null,
     val fromOffset: JsonElement? = null,
     val horizon: Double? = null,
@@ -90,20 +90,6 @@ data class CreateProjectDataFieldsItem(
     val required: Boolean? = null,
     val rollup: CreateProjectDataFieldsItemRollup? = null,
     val type: CreateProjectDataFieldsItemType,
-)
-
-@Serializable(with = CreateProjectDataFieldsItemEmphasisSerializer::class)
-enum class CreateProjectDataFieldsItemEmphasis(val wire: String) {
-    @SerialName("nonzero") NONZERO("nonzero"),
-    @SerialName("negative") NEGATIVE("negative"),
-    UNKNOWN(""),
-}
-
-object CreateProjectDataFieldsItemEmphasisSerializer : EnumFallbackSerializer<CreateProjectDataFieldsItemEmphasis>(
-    "sh.liaison.core.contract.CreateProjectDataFieldsItemEmphasis",
-    CreateProjectDataFieldsItemEmphasis.entries.toTypedArray(),
-    { it.wire },
-    CreateProjectDataFieldsItemEmphasis.UNKNOWN,
 )
 
 @Serializable
@@ -123,7 +109,7 @@ data class CreateProjectDataFieldsItemLookup(
     val match: CreateProjectDataFieldsItemLookupMatch,
     val source: CreateProjectDataFieldsItemLookupSource,
     val value: String,
-    val valueType: CreateProjectDataFieldsItemLookupValueType,
+    val valueType: ListDashboardTablesDataTablesItemColumnsItemLookupValueType,
 )
 
 @Serializable
@@ -139,42 +125,14 @@ data class CreateProjectDataFieldsItemLookupSource(
     val tool: String,
 )
 
-@Serializable(with = CreateProjectDataFieldsItemLookupValueTypeSerializer::class)
-enum class CreateProjectDataFieldsItemLookupValueType(val wire: String) {
-    @SerialName("number") NUMBER("number"),
-    @SerialName("text") TEXT("text"),
-    UNKNOWN(""),
-}
-
-object CreateProjectDataFieldsItemLookupValueTypeSerializer : EnumFallbackSerializer<CreateProjectDataFieldsItemLookupValueType>(
-    "sh.liaison.core.contract.CreateProjectDataFieldsItemLookupValueType",
-    CreateProjectDataFieldsItemLookupValueType.entries.toTypedArray(),
-    { it.wire },
-    CreateProjectDataFieldsItemLookupValueType.UNKNOWN,
-)
-
 @Serializable
 data class CreateProjectDataFieldsItemRollup(
-    val agg: CreateProjectDataFieldsItemRollupAgg,
+    val agg: ListDashboardTablesDataTablesItemColumnsItemRollupAgg,
     val byMonth: String? = null,
     val link: String,
     val table: String,
     val value: String? = null,
     val where: Map<String, JsonElement>? = null,
-)
-
-@Serializable(with = CreateProjectDataFieldsItemRollupAggSerializer::class)
-enum class CreateProjectDataFieldsItemRollupAgg(val wire: String) {
-    @SerialName("sum") SUM("sum"),
-    @SerialName("count") COUNT("count"),
-    UNKNOWN(""),
-}
-
-object CreateProjectDataFieldsItemRollupAggSerializer : EnumFallbackSerializer<CreateProjectDataFieldsItemRollupAgg>(
-    "sh.liaison.core.contract.CreateProjectDataFieldsItemRollupAgg",
-    CreateProjectDataFieldsItemRollupAgg.entries.toTypedArray(),
-    { it.wire },
-    CreateProjectDataFieldsItemRollupAgg.UNKNOWN,
 )
 
 @Serializable(with = CreateProjectDataFieldsItemTypeSerializer::class)
@@ -267,9 +225,9 @@ data class CreateTaskRequest(
 
 typealias CreateTaskResponse = Envelope<ListProjectTasksDataItemsItem>
 
-typealias DeleteProjectStatusResponse = Envelope<DeleteMailDraftData>
+typealias DeleteProjectStatusResponse = Envelope<DeleteRoleData>
 
-typealias DeleteTaskResponse = Envelope<DeleteMailDraftData>
+typealias DeleteTaskResponse = Envelope<DeleteRoleData>
 
 @Serializable
 data class GetDealBoardData(
@@ -377,7 +335,7 @@ typealias GetProjectTimePlanResponse = Envelope<GetProjectTimePlanData>
 @Serializable
 data class GetTaskChecklistData(
     val items: List<GetTaskChecklistDataItemsItem>,
-    val levels: List<DeleteContactGroupData>,
+    val levels: List<ListAdminUsersDataItemRolesItem>,
     val status: ListProjectTasksDataItemsItemChecklist,
 )
 
@@ -752,7 +710,7 @@ typealias SetProjectFieldsResponse = Envelope<GetProjectFieldsData>
 
 @Serializable
 data class SetProjectValidationLevelsData(
-    val levels: List<DeleteContactGroupData>,
+    val levels: List<ListAdminUsersDataItemRolesItem>,
 )
 
 @Serializable

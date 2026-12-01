@@ -125,7 +125,7 @@ data class ListApprovalsDataItem(
     val originatingThreadId: String,
     val payloadHash: String,
     val reason: String? = null,
-    val requestedBy: ListApprovalsDataItemRequestedBy,
+    val requestedBy: RevokeUserDimensionData,
     val requester: ListApprovalsDataItemRequester,
     val resourceOwnerId: String? = null,
     val sendGuard: ListApprovalsDataItemSendGuard? = null,
@@ -197,11 +197,6 @@ data class ListApprovalsDataItemLastFailure(
     val at: String,
     val code: String,
     val message: String,
-)
-
-@Serializable
-data class ListApprovalsDataItemRequestedBy(
-    val id: String,
 )
 
 @Serializable

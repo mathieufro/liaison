@@ -14,8 +14,12 @@ import { extractRlsContext } from "~/lib/request-rls"
 import { success } from "~/lib/response"
 import { zValidator } from "~/lib/validate"
 import { restToolCall } from "~/modules/apps/rest-tool-call"
-import { backingSchema } from "~/modules/dashboards/tables/backing"
-import { columnOptionsOpSchema } from "~/modules/dashboards/tables/columns"
+import {
+  resourceSharingBody,
+  tableCreateBody,
+  tableRowsBody,
+  tableUpdateBody,
+} from "~/modules/dashboards/native-contract"
 import { searchLinkTargets } from "~/modules/dashboards/tables/link-search"
 import {
   createTable,
@@ -25,7 +29,6 @@ import {
   listChanges,
   listRows,
   listTables,
-  MAX_OPS_PER_WRITE,
   setTableSharing,
   TABLE_ERROR_STATUS,
   TableError,
@@ -38,68 +41,6 @@ export const tablesRoutes = new Hono<AppEnv>()
 
 const idParam = z.object({ id: z.string().uuid() })
 const changeParam = z.object({ id: z.string().uuid(), changeId: z.string().uuid() })
-const orgAccess = z.enum(["none", "viewer", "editor"])
-const shareRole = z.enum(["viewer", "editor"])
-
-const createBody = z
-  .object({
-    name: z.string().trim().min(1).max(120),
-    description: z.string().max(2000).optional(),
-    columns: z.array(z.unknown()).max(40),
-    agentWritesNeedApproval: z.boolean().optional(),
-    fromDashboardId: z.string().uuid().optional(),
-    backing: backingSchema.optional(),
-  })
-  .strict()
-
-const updateBody = z
-  .object({
-    ifVersion: z.number().int().min(1),
-    name: z.string().trim().min(1).max(120).optional(),
-    description: z.string().max(2000).nullable().optional(),
-    agentWritesNeedApproval: z.boolean().optional(),
-    columns: z
-      .object({
-        add: z.array(z.unknown()).max(40).optional(),
-        rename: z
-          .array(z.object({ key: z.string(), label: z.string() }).strict())
-          .max(40)
-          .optional(),
-        setChoices: z
-          .array(z.object({ key: z.string(), choices: z.array(z.string()).max(100) }).strict())
-          .max(40)
-          .optional(),
-        setOptions: z.array(columnOptionsOpSchema).max(40).optional(),
-        drop: z.array(z.string()).max(40).optional(),
-      })
-      .strict()
-      .optional(),
-    backing: backingSchema.nullable().optional(),
-  })
-  .strict()
-
-const cells = z.record(z.string(), z.unknown())
-const rowOp = z.discriminatedUnion("op", [
-  z.object({ op: z.literal("add"), cells }).strict(),
-  z
-    .object({
-      op: z.literal("update"),
-      id: z.string().min(1).max(200),
-      // 0: a backed table's row whose own cells were never written (tables/backing.ts).
-      ifVersion: z.number().int().min(0),
-      cells,
-      ifRecordVersion: z.string().min(1).max(200).optional(),
-    })
-    .strict(),
-  z
-    .object({
-      op: z.literal("delete"),
-      id: z.string().min(1).max(200),
-      ifVersion: z.number().int().min(1),
-    })
-    .strict(),
-])
-const rowsBody = z.object({ ops: z.array(rowOp).min(1).max(MAX_OPS_PER_WRITE) }).strict()
 
 const limitParam = z
   .string()
@@ -128,20 +69,6 @@ const linkQuery = z.object({
   table: z.string().uuid().optional(),
   q: z.string().max(100).default(""),
 })
-
-const sharingBody = z
-  .object({
-    orgAccess: orgAccess.optional(),
-    users: z
-      .array(z.object({ userId: z.string().uuid(), role: shareRole }).strict())
-      .max(200)
-      .optional(),
-    roles: z
-      .array(z.object({ roleId: z.string().uuid(), role: shareRole }).strict())
-      .max(100)
-      .optional(),
-  })
-  .strict()
 
 /** A refusal as the contract's error body; anything else goes to the error handler. */
 export function tableFailure(c: Context<AppEnv>, err: unknown) {
@@ -176,7 +103,7 @@ async function run<T>(c: Context<AppEnv>, fn: () => Promise<T>, status?: 201) {
 
 tablesRoutes
   .get("/", (c) => run(c, async () => ({ tables: await listTables(extractRlsContext(c)) })))
-  .post("/", clientRequestKeyMiddleware, zValidator("json", createBody), (c) =>
+  .post("/", clientRequestKeyMiddleware, zValidator("json", tableCreateBody), (c) =>
     run(c, () => createTable(extractRlsContext(c), c.req.valid("json")), 201),
   )
   // Link picking (A18): records of an app's entity, as the person sees them.
@@ -195,7 +122,7 @@ tablesRoutes
   .get("/:id", zValidator("param", idParam), (c) =>
     run(c, () => getTable(extractRlsContext(c), c.req.valid("param").id)),
   )
-  .patch("/:id", zValidator("param", idParam), zValidator("json", updateBody), (c) =>
+  .patch("/:id", zValidator("param", idParam), zValidator("json", tableUpdateBody), (c) =>
     run(c, () => updateTable(extractRlsContext(c), c.req.valid("param").id, c.req.valid("json"))),
   )
   .delete("/:id", zValidator("param", idParam), (c) =>
@@ -211,7 +138,7 @@ tablesRoutes
     "/:id/rows",
     clientRequestKeyMiddleware,
     zValidator("param", idParam),
-    zValidator("json", rowsBody),
+    zValidator("json", tableRowsBody),
     (c) =>
       run(c, async () => ({
         rows: await writeRows(
@@ -233,7 +160,7 @@ tablesRoutes
   .get("/:id/sharing", zValidator("param", idParam), (c) =>
     run(c, () => getTableSharing(extractRlsContext(c), c.req.valid("param").id)),
   )
-  .put("/:id/sharing", zValidator("param", idParam), zValidator("json", sharingBody), (c) =>
+  .put("/:id/sharing", zValidator("param", idParam), zValidator("json", resourceSharingBody), (c) =>
     run(c, () =>
       setTableSharing(extractRlsContext(c), c.req.valid("param").id, c.req.valid("json")),
     ),

@@ -62,3 +62,11 @@ data class ListMyNodesDataNodesItemQueue(
 )
 
 typealias ListMyNodesResponse = Envelope<ListMyNodesData>
+
+@Serializable
+data class RevokeComputerData(
+    val id: String,
+    val revoked: Boolean,
+)
+
+typealias RevokeComputerResponse = Envelope<RevokeComputerData>

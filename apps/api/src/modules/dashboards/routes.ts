@@ -13,7 +13,6 @@ import { extractRlsContext } from "~/lib/request-rls"
 import { success } from "~/lib/response"
 import { zValidator } from "~/lib/validate"
 import { getRequestSignal } from "~/middleware/request-timeout"
-import { editOperationSchema, MAX_CARD_CHANGES } from "~/modules/dashboards/edit"
 import {
   blockDataCsv,
   computeDashboard,
@@ -21,6 +20,14 @@ import {
   renderDashboardPdf,
   rowsCsv,
 } from "~/modules/dashboards/export"
+import {
+  dashboardCreateBody,
+  dashboardDuplicateBody,
+  dashboardEditBody,
+  dashboardUpdateBody,
+  resourceSharingBody,
+  viewerStateBody,
+} from "~/modules/dashboards/native-contract"
 import { COMPARE_MODES, TIME_PRESETS } from "~/modules/dashboards/relative-dates"
 import {
   clearViewerRange,
@@ -48,46 +55,7 @@ export const dashboardsRoutes = new Hono<AppEnv>()
 
 const idParam = z.object({ id: z.string().uuid() })
 const blockParam = z.object({ id: z.string().uuid(), blockId: z.string().min(1).max(40) })
-const title = z.string().trim().min(1).max(200)
-const visibility = z.enum(["personal", "org"])
 
-const shareRole = z.enum(["viewer", "editor"])
-const sharingBody = z
-  .object({
-    orgAccess: z.enum(["none", "viewer", "editor"]).optional(),
-    users: z
-      .array(z.object({ userId: z.string().uuid(), role: shareRole }).strict())
-      .max(200)
-      .optional(),
-    roles: z
-      .array(z.object({ roleId: z.string().uuid(), role: shareRole }).strict())
-      .max(100)
-      .optional(),
-  })
-  .strict()
-
-const createBody = z.object({
-  title,
-  visibility: visibility.default("personal"),
-  spec: z.unknown(),
-})
-const updateBody = z
-  .object({
-    title: title.optional(),
-    visibility: visibility.optional(),
-    spec: z.unknown().optional(),
-    ifVersion: z.number().int().min(1).optional(),
-  })
-  .refine((b) => b.title !== undefined || b.visibility !== undefined || b.spec !== undefined, {
-    message: "nothing to change",
-  })
-
-/** A person's edit: the same ordered operations as the agent's dashboards_edit. */
-const editBody = z.object({
-  ifVersion: z.number().int().min(1),
-  operations: z.array(editOperationSchema).min(1).max(MAX_CARD_CHANGES),
-})
-const duplicateBody = z.object({ title: title.optional() })
 const versionParam = z.object({
   id: z.string().uuid(),
   version: z
@@ -126,17 +94,6 @@ const blockDataQuery = z
       timeRange = parsed.data
     }
     return { refresh: q.refresh === "1", timeRange, compare: q.compare }
-  })
-
-const filterValuesBody = z.record(z.string().max(40), z.array(z.string().max(200)).max(50))
-const viewerStateBody = z
-  .object({
-    timeRange: timeRangeSchema.optional(),
-    compare: z.enum(COMPARE_MODES).optional(),
-    filters: filterValuesBody.optional(),
-  })
-  .refine((b) => b.timeRange !== undefined || b.compare !== undefined || b.filters !== undefined, {
-    message: "nothing to remember",
   })
 
 /** The range part of a query (`range`, `from`/`to`), checked, as a TimeRange or undefined. */
@@ -242,7 +199,7 @@ dashboardsRoutes
       return failure(c, err)
     }
   })
-  .post("/", zValidator("json", createBody), async (c) => {
+  .post("/", zValidator("json", dashboardCreateBody), async (c) => {
     const body = c.req.valid("json")
     try {
       const row = await createDashboard(extractRlsContext(c), body)
@@ -258,36 +215,46 @@ dashboardsRoutes
       return failure(c, err)
     }
   })
-  .patch("/:id", zValidator("param", idParam), zValidator("json", updateBody), async (c) => {
-    try {
-      const row = await updateDashboard(
-        extractRlsContext(c),
-        c.req.valid("param").id,
-        c.req.valid("json"),
-      )
-      return success(c, row)
-    } catch (err) {
-      return failure(c, err)
-    }
-  })
+  .patch(
+    "/:id",
+    zValidator("param", idParam),
+    zValidator("json", dashboardUpdateBody),
+    async (c) => {
+      try {
+        const row = await updateDashboard(
+          extractRlsContext(c),
+          c.req.valid("param").id,
+          c.req.valid("json"),
+        )
+        return success(c, row)
+      } catch (err) {
+        return failure(c, err)
+      }
+    },
+  )
   // A person's edit by operations (reorder, resize, rename, duplicate, remove, revert...):
   // their scopes decide, never an approval. Answers the dashboard as GET /:id does.
-  .post("/:id/edit", zValidator("param", idParam), zValidator("json", editBody), async (c) => {
-    const viewer = extractRlsContext(c)
-    const { id } = c.req.valid("param")
-    try {
-      await editDashboard(viewer, id, c.req.valid("json"))
-      return success(c, await getDashboard(viewer, id))
-    } catch (err) {
-      return failure(c, err)
-    }
-  })
+  .post(
+    "/:id/edit",
+    zValidator("param", idParam),
+    zValidator("json", dashboardEditBody),
+    async (c) => {
+      const viewer = extractRlsContext(c)
+      const { id } = c.req.valid("param")
+      try {
+        await editDashboard(viewer, id, c.req.valid("json"))
+        return success(c, await getDashboard(viewer, id))
+      } catch (err) {
+        return failure(c, err)
+      }
+    },
+  )
   // A copy as the caller's own personal dashboard.
   .post(
     "/:id/duplicate",
     clientRequestKeyMiddleware,
     zValidator("param", idParam),
-    zValidator("json", duplicateBody),
+    zValidator("json", dashboardDuplicateBody),
     async (c) => {
       try {
         const row = await duplicateDashboard(
@@ -326,20 +293,25 @@ dashboardsRoutes
       return failure(c, err)
     }
   })
-  .put("/:id/sharing", zValidator("param", idParam), zValidator("json", sharingBody), async (c) => {
-    try {
-      return success(
-        c,
-        await setDashboardSharing(
-          extractRlsContext(c),
-          c.req.valid("param").id,
-          c.req.valid("json"),
-        ),
-      )
-    } catch (err) {
-      return failure(c, err)
-    }
-  })
+  .put(
+    "/:id/sharing",
+    zValidator("param", idParam),
+    zValidator("json", resourceSharingBody),
+    async (c) => {
+      try {
+        return success(
+          c,
+          await setDashboardSharing(
+            extractRlsContext(c),
+            c.req.valid("param").id,
+            c.req.valid("json"),
+          ),
+        )
+      } catch (err) {
+        return failure(c, err)
+      }
+    },
+  )
   .delete("/:id", zValidator("param", idParam), async (c) => {
     try {
       await deleteDashboard(extractRlsContext(c), c.req.valid("param").id)

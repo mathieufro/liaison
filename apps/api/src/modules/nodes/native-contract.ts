@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
-// The native apps' contract for the owner's own computers (routes.ts `GET
-// /api/nodes/me`): which computers they have, whether each is online, and what
-// each offers a new session (folder names and models; never a folder path).
-// Read off nodeView and capabilityView.
+// The native apps' contract for the owner's own computers (routes.ts): `GET
+// /api/nodes/me` says which computers they have, whether each is online, and what
+// each offers a new session (folder names and models; never a folder path), read
+// off nodeView and capabilityView; `DELETE /api/nodes/:id` revokes one (D15:
+// pairing, folder sharing and scans stay on the desktop). Also the address an MCP
+// client connects to (mcp/settings-routes.ts).
 import { EFFORT_LEVELS, NODE_LEVELS } from "@liaison/shared"
 import { z } from "zod"
 import { registerNativeRoute } from "~/lib/native-contract"
@@ -49,4 +51,23 @@ registerNativeRoute({
     nodes: z.array(nodeSummarySchema),
     queuedJobs: z.number().int(),
   }),
+})
+
+registerNativeRoute({
+  method: "DELETE",
+  path: "/api/nodes/:id",
+  operationId: "revokeComputer",
+  summary: "Forgets one of the person's computers and revokes its credential.",
+  auth: "bearer",
+  pathParams: z.object({ id: z.uuid() }),
+  response: z.object({ id: z.string(), revoked: z.literal(true) }),
+})
+
+registerNativeRoute({
+  method: "GET",
+  path: "/api/mcp/connect-info",
+  operationId: "getMcpConnectInfo",
+  summary: "The address an MCP client connects to this workspace at.",
+  auth: "bearer",
+  response: z.object({ baseUrl: z.string() }),
 })

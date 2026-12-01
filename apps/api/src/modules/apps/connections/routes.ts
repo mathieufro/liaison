@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
-
+import "~/modules/apps/connections/native-contract"
 import { resolveLocale } from "@liaison/shared"
 import { and, eq } from "drizzle-orm"
 import type { Context } from "hono"

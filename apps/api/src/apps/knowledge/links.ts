@@ -24,8 +24,6 @@ import { withPrivilegedDb, withSystemDb } from "~/db/privileged"
 import { knowledgeLogger as log } from "~/lib/logger"
 import { sweepSkippingMoving, writeUnlessMoving } from "~/modules/org/transfer-state/skip-moving"
 
-/** Ids one resolve answers at most. */
-export const MAX_RESOLVE_IDS = 200
 /** Pages the picker offers at most. */
 export const PICK_LIMIT = 20
 /** Pages the backfill normalises per transaction. */

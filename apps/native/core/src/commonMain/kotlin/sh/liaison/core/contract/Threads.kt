@@ -589,11 +589,6 @@ data class StartCallRequest(
 typealias StartCallResponse = Envelope<StartCallData>
 
 @Serializable
-data class UpdateThreadStateData(
-    val ok: Boolean,
-)
-
-@Serializable
 data class UpdateThreadStateRequest(
     val isArchived: Boolean? = null,
     val isMuted: Boolean? = null,
@@ -601,4 +596,4 @@ data class UpdateThreadStateRequest(
     val notifyAllPosts: Boolean? = null,
 )
 
-typealias UpdateThreadStateResponse = Envelope<UpdateThreadStateData>
+typealias UpdateThreadStateResponse = Envelope<DeleteKnowledgeSyncedSourceData>

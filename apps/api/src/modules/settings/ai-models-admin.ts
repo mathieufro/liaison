@@ -9,17 +9,17 @@
 //
 // A refusal is a value, not an exception: the routes turn it into a response
 // and the tools into `{ error, code }`.
+
 import {
   type AddedModel,
   type AiModelsSettings,
-  blockedHostsPatchSchema,
   getReasoningCapability,
   type OrgKernelSettings,
   orgKernelSettingsSchema,
   reasoningLevelSchema,
 } from "@liaison/shared"
 import { asc } from "drizzle-orm"
-import { z } from "zod"
+import type { z } from "zod"
 import type { PrivilegedDb } from "~/db"
 import { withPrivilegedDb, withSystemDb } from "~/db/privileged"
 import { modelPricing } from "~/db/schema/kernel"
@@ -61,6 +61,7 @@ import {
 import { resolveModel } from "~/modules/agent/providers/provider"
 import { loadDemoOrg } from "~/modules/demo/demo-org"
 import { demoSpendMessage, isVisitorDemoOrg, reservedDemoModelId } from "~/modules/demo/demo-spend"
+import { aiModelsPatchSchema } from "~/modules/settings/native-contract"
 
 const log = rootLogger.child({ module: "ai-models-admin" })
 
@@ -84,16 +85,7 @@ function refusal(
   return { ok: false, status, message, code }
 }
 
-export const aiModelsPatchSchema = z.strictObject({
-  enable: z.array(z.string().min(1).max(200)).max(500).optional(),
-  disable: z.array(z.string().min(1).max(200)).max(500).optional(),
-  autoModelKey: z.string().min(1).max(200).nullable().optional(),
-  // The level of a turn that asks for none; null restores the built-in default.
-  defaultReasoningLevel: reasoningLevelSchema.nullable().optional(),
-  // The OpenRouter hosts this org's requests never reach; null restores
-  // the instance default (LIAISON_OPENROUTER_IGNORE_HOSTS).
-  blockedHosts: blockedHostsPatchSchema.optional(),
-})
+export { aiModelsPatchSchema }
 export type AiModelsPatch = z.infer<typeof aiModelsPatchSchema>
 
 /**

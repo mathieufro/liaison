@@ -16,6 +16,70 @@ import kotlinx.serialization.json.JsonClassDiscriminator
 import kotlinx.serialization.json.JsonElement
 
 @Serializable
+data class GetAiModelsData(
+    val auto: GetAiModelsDataAuto,
+    val blockedHosts: GetAiModelsDataBlockedHosts,
+    val defaultReasoningLevel: CreateRoutineRequestAgentReasoningLevel? = null,
+    val models: List<GetAiModelsDataModelsItem>,
+    val providers: List<GetAiModelsDataProvidersItem>,
+    val servers: List<GetAiModelsDataServersItem>,
+)
+
+@Serializable
+data class GetAiModelsDataAuto(
+    val modelKey: String? = null,
+    val resolvedKey: String? = null,
+)
+
+@Serializable
+data class GetAiModelsDataBlockedHosts(
+    val defaultHosts: List<String>,
+    val hosts: List<String>,
+    val isDefault: Boolean,
+)
+
+@Serializable
+data class GetAiModelsDataModelsItem(
+    val available: Boolean,
+    val contextWindow: Long? = null,
+    val displayName: String,
+    val enabled: Boolean,
+    val inputCostPerM: String? = null,
+    val key: String,
+    val multiplier: Double? = null,
+    val native: Boolean,
+    val outputCostPerM: String? = null,
+    val priceUpdatedAt: String? = null,
+    val provider: String,
+    val providerLabel: String,
+    val reasoning: ListAvailableModelsDataModelsItemReasoning,
+    val serverId: String? = null,
+    val tools: Boolean,
+    val unavailableSince: String? = null,
+    val upstreamId: String? = null,
+)
+
+@Serializable
+data class GetAiModelsDataProvidersItem(
+    val keySet: Boolean,
+    val label: String,
+    val maskedHint: String? = null,
+    val provider: String,
+    val usable: Boolean,
+)
+
+@Serializable
+data class GetAiModelsDataServersItem(
+    val addedAt: String,
+    val baseURL: String,
+    val id: String,
+    val keySet: Boolean,
+    val name: String,
+)
+
+typealias GetAiModelsResponse = Envelope<GetAiModelsData>
+
+@Serializable
 data class GetCallSettingsData(
     val available: Boolean,
     val healthReason: String? = null,
@@ -59,6 +123,79 @@ object GetCallSettingsDataTranscriptionReasonsItemSerializer : EnumFallbackSeria
 )
 
 typealias GetCallSettingsResponse = Envelope<GetCallSettingsData>
+
+@Serializable
+data class GetHistorySettingsData(
+    val budgetTokens: Long? = null,
+    val defaultBudgetTokens: Long,
+    val maxBudgetTokens: Long,
+    val minBudgetTokens: Long,
+    val warmCompaction: Boolean,
+)
+
+typealias GetHistorySettingsResponse = Envelope<GetHistorySettingsData>
+
+@Serializable
+data class GetTranscriptionSettingsData(
+    val available: List<GetTranscriptionSettingsDataAvailableItem>,
+    val current: String? = null,
+    val default: String,
+)
+
+@Serializable
+data class GetTranscriptionSettingsDataAvailableItem(
+    val creditsPerMinute: Double? = null,
+    val key: String,
+    val label: String,
+    val pricePerMinuteUsd: Double? = null,
+    val provider: String,
+)
+
+typealias GetTranscriptionSettingsResponse = Envelope<GetTranscriptionSettingsData>
+
+@Serializable
+data class ListAiKeysDataItem(
+    val maskedHint: String,
+    val provider: String,
+    val validatedAt: String,
+)
+
+typealias ListAiKeysResponse = Envelope<List<ListAiKeysDataItem>>
+
+@Serializable
+data class SetHistorySettingsRequest(
+    val budgetTokens: Long? = null,
+    val warmCompaction: Boolean? = null,
+)
+
+typealias SetHistorySettingsResponse = Envelope<GetHistorySettingsData>
+
+@Serializable
+data class SetTranscriptionModelRequest(
+    val modelKey: String? = null,
+)
+
+typealias SetTranscriptionModelResponse = Envelope<GetTranscriptionSettingsData>
+
+@Serializable
+data class UpdateAiModelsData(
+    val autoModelKey: String? = null,
+    val blockedHosts: GetAiModelsDataBlockedHosts,
+    val defaultReasoningLevel: CreateRoutineRequestAgentReasoningLevel? = null,
+    val disabled: List<String>,
+    val resolvedKey: String? = null,
+)
+
+@Serializable
+data class UpdateAiModelsRequest(
+    val autoModelKey: String? = null,
+    val blockedHosts: List<String>? = null,
+    val defaultReasoningLevel: CreateRoutineRequestAgentReasoningLevel? = null,
+    val disable: List<String>? = null,
+    val enable: List<String>? = null,
+)
+
+typealias UpdateAiModelsResponse = Envelope<UpdateAiModelsData>
 
 @Serializable
 data class UpdateCallSettingsRequest(

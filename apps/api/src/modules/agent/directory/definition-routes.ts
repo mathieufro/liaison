@@ -4,7 +4,7 @@
 // starting a local SDK session, composed by the SAME function the in-app turn
 // goes through, so a Local-model session and a Liaison-model session get the
 // same definition (S14).
-
+import "~/modules/agent/directory/native-contract"
 import {
   AGENT_AVATAR_COLOR_COUNT,
   agentAvatarColorSchema,

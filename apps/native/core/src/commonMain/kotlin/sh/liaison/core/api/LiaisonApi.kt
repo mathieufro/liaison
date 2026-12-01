@@ -42,6 +42,7 @@ import kotlinx.serialization.json.jsonObject
 import sh.liaison.core.auth.AuthStore
 import sh.liaison.core.auth.RefreshOutcome
 import sh.liaison.core.auth.Refresher
+import sh.liaison.core.contract.AbortImportUploadData
 import sh.liaison.core.contract.AddContactAddressRequest
 import sh.liaison.core.contract.AddContactGroupMembersData
 import sh.liaison.core.contract.AddContactGroupMembersRequest
@@ -53,6 +54,7 @@ import sh.liaison.core.contract.AddTaskChecklistItemsData
 import sh.liaison.core.contract.AddTaskChecklistItemsRequest
 import sh.liaison.core.contract.AddThreadParticipantRequest
 import sh.liaison.core.contract.AddThreadParticipantResponse
+import sh.liaison.core.contract.AddToKnowledgeCollectionRequest
 import sh.liaison.core.contract.AddTrustedSenderRequest
 import sh.liaison.core.contract.AllowMailSenderImagesData
 import sh.liaison.core.contract.AllowMailSenderImagesRequest
@@ -60,7 +62,10 @@ import sh.liaison.core.contract.AnswerMailboxPlaintextRequestRequest
 import sh.liaison.core.contract.AnswerMailboxSearchRequestRequest
 import sh.liaison.core.contract.ApplyCallFollowupData
 import sh.liaison.core.contract.ApplyCallFollowupRequest
+import sh.liaison.core.contract.ArchiveAgentData
 import sh.liaison.core.contract.ArmMailboxesResponse
+import sh.liaison.core.contract.AssignRoleData
+import sh.liaison.core.contract.AssignRoleRequest
 import sh.liaison.core.contract.AuthorizeSecretRequestRequest
 import sh.liaison.core.contract.AuthorizeSecretRequestResponse
 import sh.liaison.core.contract.CancelSecretRequestResponse
@@ -68,27 +73,51 @@ import sh.liaison.core.contract.CheckMailComposeData
 import sh.liaison.core.contract.CheckMailComposeRequest
 import sh.liaison.core.contract.CleanDictationRequest
 import sh.liaison.core.contract.CleanDictationResponse
+import sh.liaison.core.contract.ClearDashboardViewerStateData
 import sh.liaison.core.contract.CompleteSecretRequestResponse
 import sh.liaison.core.contract.ConfirmFileUploadData
 import sh.liaison.core.contract.ConfirmFileUploadRequest
 import sh.liaison.core.contract.ContractJson
+import sh.liaison.core.contract.CreateAgentData
 import sh.liaison.core.contract.CreateAgentDmData
 import sh.liaison.core.contract.CreateAgentDmRequest
+import sh.liaison.core.contract.CreateAgentRequest
 import sh.liaison.core.contract.CreateCompanyRequest
 import sh.liaison.core.contract.CreateCompanyResponse
 import sh.liaison.core.contract.CreateContactGroupRequest
+import sh.liaison.core.contract.CreateDashboardData
+import sh.liaison.core.contract.CreateDashboardRequest
+import sh.liaison.core.contract.CreateDashboardTableRequest
+import sh.liaison.core.contract.CreateDocumentTemplateRuleRequest
+import sh.liaison.core.contract.CreateImportUploadData
+import sh.liaison.core.contract.CreateImportUploadRequest
+import sh.liaison.core.contract.CreateInviteData
+import sh.liaison.core.contract.CreateInviteRequest
+import sh.liaison.core.contract.CreateKnowledgeCollectionRequest
+import sh.liaison.core.contract.CreateKnowledgeDocumentData
+import sh.liaison.core.contract.CreateKnowledgeDocumentRequest
+import sh.liaison.core.contract.CreateKnowledgeTagRequest
 import sh.liaison.core.contract.CreateMailDraftRequest
+import sh.liaison.core.contract.CreateMemoryRequest
 import sh.liaison.core.contract.CreateNodeSessionRequest
 import sh.liaison.core.contract.CreateNodeSessionResponse
 import sh.liaison.core.contract.CreateProjectData
 import sh.liaison.core.contract.CreateProjectDataStatusesItem
 import sh.liaison.core.contract.CreateProjectRequest
+import sh.liaison.core.contract.CreateRoleData
+import sh.liaison.core.contract.CreateRoleRequest
+import sh.liaison.core.contract.CreateRoutineData
+import sh.liaison.core.contract.CreateRoutineRequest
+import sh.liaison.core.contract.CreateSkillData
+import sh.liaison.core.contract.CreateSkillRequest
 import sh.liaison.core.contract.CreateTaskRequest
 import sh.liaison.core.contract.CreateThreadRequest
 import sh.liaison.core.contract.CreateThreadResponse
 import sh.liaison.core.contract.CreateUploadSessionData
 import sh.liaison.core.contract.CreateUploadSessionRequest
 import sh.liaison.core.contract.CreateWsTicketData
+import sh.liaison.core.contract.DeactivateUserData
+import sh.liaison.core.contract.DeactivateUserRequest
 import sh.liaison.core.contract.DecideApprovalData
 import sh.liaison.core.contract.DecideApprovalRequest
 import sh.liaison.core.contract.DecideClientActionRequest
@@ -99,12 +128,16 @@ import sh.liaison.core.contract.DeclineCallData
 import sh.liaison.core.contract.DeleteAccountData
 import sh.liaison.core.contract.DeleteAccountRequest
 import sh.liaison.core.contract.DeleteCompanyData
-import sh.liaison.core.contract.DeleteContactGroupData
-import sh.liaison.core.contract.DeleteMailDraftData
+import sh.liaison.core.contract.DeleteKnowledgeDocumentData
+import sh.liaison.core.contract.DeleteKnowledgeSyncedSourceData
 import sh.liaison.core.contract.DeletePushTokenRequest
+import sh.liaison.core.contract.DeleteRoleData
 import sh.liaison.core.contract.DeleteThreadMessageResponse
 import sh.liaison.core.contract.DeleteWorkspaceAndAccountData
 import sh.liaison.core.contract.DiscardBugReportDraftResponse
+import sh.liaison.core.contract.DiscardUntouchedKnowledgeDocumentData
+import sh.liaison.core.contract.DisconnectConnectionAccountData
+import sh.liaison.core.contract.DuplicateDashboardRequest
 import sh.liaison.core.contract.EditApprovalPayloadData
 import sh.liaison.core.contract.EditApprovalPayloadRequest
 import sh.liaison.core.contract.EditThreadMessageRequest
@@ -122,7 +155,16 @@ import sh.liaison.core.contract.ErrorEnvelopeErrorWorkspaceDeletionDeferred
 import sh.liaison.core.contract.ErrorEnvelopeErrorWorkspaceDeletionImmediate
 import sh.liaison.core.contract.FileBugReportRequest
 import sh.liaison.core.contract.FileBugReportResponse
+import sh.liaison.core.contract.ForkSkillRequest
+import sh.liaison.core.contract.GetAdminUserData
+import sh.liaison.core.contract.GetAgentActivityDataItem
+import sh.liaison.core.contract.GetAgentData
+import sh.liaison.core.contract.GetAgentDefinitionData
+import sh.liaison.core.contract.GetAgentKnowledgeDataItem
+import sh.liaison.core.contract.GetAgentMemoryTreeData
+import sh.liaison.core.contract.GetAiModelsData
 import sh.liaison.core.contract.GetAppSettingsOrgData
+import sh.liaison.core.contract.GetAppSkillData
 import sh.liaison.core.contract.GetApprovalResultData
 import sh.liaison.core.contract.GetAssistCapabilitiesResponse
 import sh.liaison.core.contract.GetBadgeData
@@ -139,10 +181,34 @@ import sh.liaison.core.contract.GetClientPolicyData
 import sh.liaison.core.contract.GetCompanyActivityData
 import sh.liaison.core.contract.GetCompanySharingData
 import sh.liaison.core.contract.GetContactSharingData
+import sh.liaison.core.contract.GetCreditBalanceData
+import sh.liaison.core.contract.GetCreditUsageData
+import sh.liaison.core.contract.GetDashboardBlockDataData
+import sh.liaison.core.contract.GetDashboardBlockRowsData
+import sh.liaison.core.contract.GetDashboardData
+import sh.liaison.core.contract.GetDashboardFilterOptionsData
+import sh.liaison.core.contract.GetDashboardTableSharingData
+import sh.liaison.core.contract.GetDashboardVersionData
+import sh.liaison.core.contract.GetDashboardViewerStateData
 import sh.liaison.core.contract.GetDealBoardData
+import sh.liaison.core.contract.GetDimensionCatalogDataItem
+import sh.liaison.core.contract.GetDocumentTemplateData
 import sh.liaison.core.contract.GetFileDownloadUrlData
 import sh.liaison.core.contract.GetFileMetadataData
+import sh.liaison.core.contract.GetHistorySettingsData
 import sh.liaison.core.contract.GetHomeBriefResponse
+import sh.liaison.core.contract.GetImportUploadConfigData
+import sh.liaison.core.contract.GetImportUploadData
+import sh.liaison.core.contract.GetKnowledgeBacklinksData
+import sh.liaison.core.contract.GetKnowledgeDocumentResponse
+import sh.liaison.core.contract.GetKnowledgeDocumentSharingData
+import sh.liaison.core.contract.GetKnowledgeFolderPageData
+import sh.liaison.core.contract.GetKnowledgeFolderPageDataPagesItem
+import sh.liaison.core.contract.GetKnowledgeHomeData
+import sh.liaison.core.contract.GetKnowledgeSourceLinkData
+import sh.liaison.core.contract.GetKnowledgeSourcePolicyData
+import sh.liaison.core.contract.GetKnowledgeTreeDataItem
+import sh.liaison.core.contract.GetKnowledgeVersionData
 import sh.liaison.core.contract.GetMailAccountSyncStatusData
 import sh.liaison.core.contract.GetMailConversationData
 import sh.liaison.core.contract.GetMailboxEncryptionSettingsData
@@ -150,14 +216,21 @@ import sh.liaison.core.contract.GetMailboxKeyringData
 import sh.liaison.core.contract.GetMailboxMigrationStateData
 import sh.liaison.core.contract.GetMailboxTransparentProgressData
 import sh.liaison.core.contract.GetMailboxWrapBlobData
+import sh.liaison.core.contract.GetMcpConnectInfoData
+import sh.liaison.core.contract.GetMediaAnalysisSettingsData
 import sh.liaison.core.contract.GetMyCallRingData
 import sh.liaison.core.contract.GetMyClientActionLinkData
 import sh.liaison.core.contract.GetNodeSessionResponse
+import sh.liaison.core.contract.GetOrgData
+import sh.liaison.core.contract.GetOrgExportDownloadData
+import sh.liaison.core.contract.GetOrgUsageData
 import sh.liaison.core.contract.GetOwnProfileData
 import sh.liaison.core.contract.GetPortalSettingsData
 import sh.liaison.core.contract.GetPortalSignInData
 import sh.liaison.core.contract.GetProjectFieldsData
 import sh.liaison.core.contract.GetProjectTimePlanData
+import sh.liaison.core.contract.GetRoleData
+import sh.liaison.core.contract.GetScopeCatalogDataItem
 import sh.liaison.core.contract.GetScopeRequestResponse
 import sh.liaison.core.contract.GetSecretRequestResponse
 import sh.liaison.core.contract.GetTaskChecklistData
@@ -165,6 +238,18 @@ import sh.liaison.core.contract.GetTaskChecklistDataItemsItem
 import sh.liaison.core.contract.GetTaskData
 import sh.liaison.core.contract.GetThreadData
 import sh.liaison.core.contract.GetThreadsUnreadCountResponse
+import sh.liaison.core.contract.GetTranscriptionSettingsData
+import sh.liaison.core.contract.GetUserDimensionGrantsData
+import sh.liaison.core.contract.GetUserHiddenAppsData
+import sh.liaison.core.contract.GetVersionCheckData
+import sh.liaison.core.contract.GrantRoleDimensionData
+import sh.liaison.core.contract.GrantRoleDimensionRequest
+import sh.liaison.core.contract.GrantRoleScopeData
+import sh.liaison.core.contract.GrantRoleScopeRequest
+import sh.liaison.core.contract.GrantUserDimensionData
+import sh.liaison.core.contract.GrantUserDimensionRequest
+import sh.liaison.core.contract.GrantUserScopeData
+import sh.liaison.core.contract.GrantUserScopeRequest
 import sh.liaison.core.contract.InviteCallGuestData
 import sh.liaison.core.contract.InviteCallGuestRequest
 import sh.liaison.core.contract.InvitePortalPersonData
@@ -177,31 +262,63 @@ import sh.liaison.core.contract.LeaveCallByBeaconRequest
 import sh.liaison.core.contract.LeaveCallRequest
 import sh.liaison.core.contract.LinkCompanyContactsData
 import sh.liaison.core.contract.LinkCompanyContactsRequest
+import sh.liaison.core.contract.ListAdminUsersDataItemRolesItem
+import sh.liaison.core.contract.ListAdminUsersResponse
+import sh.liaison.core.contract.ListAgentsDataItem
+import sh.liaison.core.contract.ListAiKeysDataItem
+import sh.liaison.core.contract.ListAppSkillsDataItem
 import sh.liaison.core.contract.ListApprovalsDataItem
 import sh.liaison.core.contract.ListAttentionItemsData
+import sh.liaison.core.contract.ListAvailableModelsData
 import sh.liaison.core.contract.ListBugReportDraftsResponse
 import sh.liaison.core.contract.ListCallGuestsDataItem
 import sh.liaison.core.contract.ListCompaniesDataItem
 import sh.liaison.core.contract.ListCompaniesResponse
 import sh.liaison.core.contract.ListCompanyWaitingApprovalsData
+import sh.liaison.core.contract.ListConnectionAccountsDataItem
 import sh.liaison.core.contract.ListContactAddressesDataItem
 import sh.liaison.core.contract.ListContactAddressesResponse
 import sh.liaison.core.contract.ListContactGroupMembersDataItem
 import sh.liaison.core.contract.ListContactGroupMembersResponse
 import sh.liaison.core.contract.ListContactGroupsDataItem
 import sh.liaison.core.contract.ListContactsResponse
+import sh.liaison.core.contract.ListCreditTransactionsData
+import sh.liaison.core.contract.ListDashboardTableChangesData
+import sh.liaison.core.contract.ListDashboardTableRowsData
+import sh.liaison.core.contract.ListDashboardTablesData
+import sh.liaison.core.contract.ListDashboardTablesDataTablesItem
+import sh.liaison.core.contract.ListDashboardVersionsData
+import sh.liaison.core.contract.ListDashboardsDataItem
+import sh.liaison.core.contract.ListDocumentRecordTypesDataItem
+import sh.liaison.core.contract.ListDocumentTemplateRulesDataItem
+import sh.liaison.core.contract.ListDocumentTemplatesDataItem
+import sh.liaison.core.contract.ListImportKindsDataItem
+import sh.liaison.core.contract.ListImportTransformsDataItem
+import sh.liaison.core.contract.ListImportsDataItem
 import sh.liaison.core.contract.ListInvolvedTasksData
+import sh.liaison.core.contract.ListKnowledgeCollectionsDataItem
+import sh.liaison.core.contract.ListKnowledgeDocumentsDataItem
+import sh.liaison.core.contract.ListKnowledgeShareMembersDataItem
+import sh.liaison.core.contract.ListKnowledgeShareRolesDataItem
+import sh.liaison.core.contract.ListKnowledgeSourceKindsDataItem
+import sh.liaison.core.contract.ListKnowledgeSyncedSourcesDataItem
+import sh.liaison.core.contract.ListKnowledgeTagsDataItem
+import sh.liaison.core.contract.ListKnowledgeTrashDataItem
+import sh.liaison.core.contract.ListKnowledgeVersionsDataItem
 import sh.liaison.core.contract.ListMailAccountAssigneesDataItem
 import sh.liaison.core.contract.ListMailAccountsDataItem
 import sh.liaison.core.contract.ListMailConversationsDataItem
 import sh.liaison.core.contract.ListMailConversationsResponse
 import sh.liaison.core.contract.ListMailDraftsDataItem
 import sh.liaison.core.contract.ListMailProvidersDataItem
+import sh.liaison.core.contract.ListMcpClientConnectionsDataItem
 import sh.liaison.core.contract.ListMembersResponse
+import sh.liaison.core.contract.ListMemoriesDataItem
 import sh.liaison.core.contract.ListMessageRepliesResponse
 import sh.liaison.core.contract.ListMyNodesResponse
 import sh.liaison.core.contract.ListNodeSessionEventsResponse
 import sh.liaison.core.contract.ListNodeSessionsResponse
+import sh.liaison.core.contract.ListOrgExportsDataItem
 import sh.liaison.core.contract.ListPortalAccessLogDataItem
 import sh.liaison.core.contract.ListPortalLogReadersData
 import sh.liaison.core.contract.ListPortalPeopleDataItem
@@ -210,10 +327,13 @@ import sh.liaison.core.contract.ListProjectReleasesDataItem
 import sh.liaison.core.contract.ListProjectTasksData
 import sh.liaison.core.contract.ListProjectTasksDataItemsItem
 import sh.liaison.core.contract.ListProjectsData
+import sh.liaison.core.contract.ListRolesDataItem
+import sh.liaison.core.contract.ListRoutineEventsDataItem
+import sh.liaison.core.contract.ListRoutineTemplatesDataItem
+import sh.liaison.core.contract.ListRoutinesDataItem
 import sh.liaison.core.contract.ListScopeRequestsResponse
-import sh.liaison.core.contract.ListShareMembersDataItem
-import sh.liaison.core.contract.ListShareRolesDataItem
 import sh.liaison.core.contract.ListSimilarCompaniesDataItem
+import sh.liaison.core.contract.ListSkillsDataItem
 import sh.liaison.core.contract.ListThreadMessagesResponse
 import sh.liaison.core.contract.ListThreadsResponse
 import sh.liaison.core.contract.ListTrustedSendersDataItem
@@ -235,6 +355,7 @@ import sh.liaison.core.contract.MergeContactsData
 import sh.liaison.core.contract.MergeContactsRequest
 import sh.liaison.core.contract.MigrateProjectStatusTasksData
 import sh.liaison.core.contract.MigrateProjectStatusTasksRequest
+import sh.liaison.core.contract.MoveKnowledgeDocumentRequest
 import sh.liaison.core.contract.MoveTaskRequest
 import sh.liaison.core.contract.OpenClientActionResponse
 import sh.liaison.core.contract.OpenCompanyDiscussionData
@@ -244,15 +365,22 @@ import sh.liaison.core.contract.PostThreadMessageData
 import sh.liaison.core.contract.PostThreadMessageRequest
 import sh.liaison.core.contract.PreviewBugReportForwardRequest
 import sh.liaison.core.contract.PreviewBugReportForwardResponse
+import sh.liaison.core.contract.PreviewDocumentTemplateData
+import sh.liaison.core.contract.PreviewDocumentTemplateRequest
+import sh.liaison.core.contract.PreviewImportData
+import sh.liaison.core.contract.PreviewImportRequest
 import sh.liaison.core.contract.PreviewPortalPersonData
 import sh.liaison.core.contract.ProofreadTextRequest
 import sh.liaison.core.contract.ProofreadTextResponse
+import sh.liaison.core.contract.ReactivateUserData
 import sh.liaison.core.contract.RecordMailboxIntegrityAlarmClearedData
 import sh.liaison.core.contract.RecordMailboxIntegrityAlarmClearedRequest
 import sh.liaison.core.contract.RefreshSessionData
 import sh.liaison.core.contract.RefreshSessionRequest
 import sh.liaison.core.contract.RegisterPushTokenData
 import sh.liaison.core.contract.RegisterPushTokenRequest
+import sh.liaison.core.contract.RemoveFromKnowledgeCollectionData
+import sh.liaison.core.contract.RemoveFromKnowledgeCollectionRequest
 import sh.liaison.core.contract.RemoveMessageReactionResponse
 import sh.liaison.core.contract.RemovePortalPersonData
 import sh.liaison.core.contract.RemoveTaskChecklistItemData
@@ -271,13 +399,25 @@ import sh.liaison.core.contract.ResetMailboxData
 import sh.liaison.core.contract.ResetMailboxRequest
 import sh.liaison.core.contract.ResetPortalPersonTotpData
 import sh.liaison.core.contract.ResolveContactRequest
+import sh.liaison.core.contract.ResolveKnowledgePagesRequest
+import sh.liaison.core.contract.RestoreKnowledgeVersionRequest
 import sh.liaison.core.contract.RestorePortalAccessData
+import sh.liaison.core.contract.RevokeComputerData
+import sh.liaison.core.contract.RevokeMcpClientConnectionData
+import sh.liaison.core.contract.RevokeUserDimensionData
 import sh.liaison.core.contract.RingCallMembersData
 import sh.liaison.core.contract.RingCallMembersRequest
 import sh.liaison.core.contract.RouteAuth
 import sh.liaison.core.contract.RouteSpec
 import sh.liaison.core.contract.Routes
+import sh.liaison.core.contract.SaveConnectionCredentialsData
+import sh.liaison.core.contract.SaveConnectionCredentialsRequest
+import sh.liaison.core.contract.SaveUnappliedKnowledgeVersionRequest
+import sh.liaison.core.contract.SearchAgentsData
 import sh.liaison.core.contract.SearchAllResponse
+import sh.liaison.core.contract.SearchDashboardTableLinksData
+import sh.liaison.core.contract.SearchKnowledgeData
+import sh.liaison.core.contract.SearchKnowledgeRequest
 import sh.liaison.core.contract.SearchMailConversationsRequest
 import sh.liaison.core.contract.SearchMentionsResponse
 import sh.liaison.core.contract.SearchPageResponse
@@ -291,12 +431,18 @@ import sh.liaison.core.contract.SendNodeSessionCommandRequest
 import sh.liaison.core.contract.SendNodeSessionCommandResponse
 import sh.liaison.core.contract.SetCompanySharingRequest
 import sh.liaison.core.contract.SetContactSharingRequest
+import sh.liaison.core.contract.SetDashboardSharingRequest
+import sh.liaison.core.contract.SetDashboardTableSharingRequest
+import sh.liaison.core.contract.SetDashboardViewerStateRequest
+import sh.liaison.core.contract.SetHistorySettingsRequest
+import sh.liaison.core.contract.SetKnowledgeDocumentSharingRequest
 import sh.liaison.core.contract.SetMailAccountVisibilityData
 import sh.liaison.core.contract.SetMailAccountVisibilityRequest
 import sh.liaison.core.contract.SetMailProviderEnabledRequest
 import sh.liaison.core.contract.SetMailboxEncryptionPolicyData
 import sh.liaison.core.contract.SetMailboxEncryptionPolicyRequest
 import sh.liaison.core.contract.SetMailboxEncryptionPreferenceRequest
+import sh.liaison.core.contract.SetMediaAnalysisSettingsRequest
 import sh.liaison.core.contract.SetPortalSettingsRequest
 import sh.liaison.core.contract.SetPortalShareData
 import sh.liaison.core.contract.SetPortalShareRequest
@@ -305,29 +451,54 @@ import sh.liaison.core.contract.SetProjectFieldsRequest
 import sh.liaison.core.contract.SetProjectValidationLevelsData
 import sh.liaison.core.contract.SetProjectValidationLevelsRequest
 import sh.liaison.core.contract.SetTaskChecklistValidationsRequest
+import sh.liaison.core.contract.SetTranscriptionModelRequest
+import sh.liaison.core.contract.SetUserHiddenAppsRequest
 import sh.liaison.core.contract.ShareCallSummaryData
 import sh.liaison.core.contract.ShowPortalPersonWholeCompanyData
+import sh.liaison.core.contract.SignImportUploadPartsData
+import sh.liaison.core.contract.SignImportUploadPartsRequest
 import sh.liaison.core.contract.StartCallData
 import sh.liaison.core.contract.StartCallRequest
+import sh.liaison.core.contract.StartImportPreviewData
+import sh.liaison.core.contract.StartImportRequest
+import sh.liaison.core.contract.StartKnowledgeFolderPageData
+import sh.liaison.core.contract.StartKnowledgeFolderPageRequest
 import sh.liaison.core.contract.StartMailboxTransparentRequest
+import sh.liaison.core.contract.StartOrgExportData
 import sh.liaison.core.contract.StopCallTranscriptionRequest
 import sh.liaison.core.contract.SubmitSecretRequestRequest
 import sh.liaison.core.contract.SubmitSecretRequestResponse
 import sh.liaison.core.contract.SyncBadgeData
 import sh.liaison.core.contract.SyncBadgeRequest
 import sh.liaison.core.contract.SyncMailAccountData
+import sh.liaison.core.contract.ToggleAppSkillData
+import sh.liaison.core.contract.ToggleAppSkillRequest
 import sh.liaison.core.contract.TranscribeAudioResponse
+import sh.liaison.core.contract.UndoDashboardTableChangeData
+import sh.liaison.core.contract.UndoImportData
 import sh.liaison.core.contract.UnlinkCompanyContactsData
+import sh.liaison.core.contract.UpdateAgentRequest
+import sh.liaison.core.contract.UpdateAiModelsData
+import sh.liaison.core.contract.UpdateAiModelsRequest
 import sh.liaison.core.contract.UpdateCallSettingsRequest
 import sh.liaison.core.contract.UpdateCompanyRequest
 import sh.liaison.core.contract.UpdateCompanyResponse
 import sh.liaison.core.contract.UpdateContactAddressRequest
 import sh.liaison.core.contract.UpdateContactRequest
+import sh.liaison.core.contract.UpdateDashboardRequest
+import sh.liaison.core.contract.UpdateDashboardTableRequest
+import sh.liaison.core.contract.UpdateDocumentTemplateRuleRequest
+import sh.liaison.core.contract.UpdateKnowledgeCollectionRequest
+import sh.liaison.core.contract.UpdateKnowledgeDocumentRequest
+import sh.liaison.core.contract.UpdateKnowledgeSyncedSourceRequest
 import sh.liaison.core.contract.UpdateMailConversationData
 import sh.liaison.core.contract.UpdateMailConversationRequest
 import sh.liaison.core.contract.UpdateMailDraftRequest
+import sh.liaison.core.contract.UpdateMemoryRequest
 import sh.liaison.core.contract.UpdateProjectRequest
 import sh.liaison.core.contract.UpdateProjectStatusRequest
+import sh.liaison.core.contract.UpdateRoutineRequest
+import sh.liaison.core.contract.UpdateSkillRequest
 import sh.liaison.core.contract.UpdateTaskChecklistItemRequest
 import sh.liaison.core.contract.UpdateTaskRequest
 import sh.liaison.core.contract.UpdateThreadStateRequest
@@ -335,9 +506,12 @@ import sh.liaison.core.contract.UpdateThreadStateResponse
 import sh.liaison.core.contract.UploadCallChunkData
 import sh.liaison.core.contract.VerifyClientActionCodeRequest
 import sh.liaison.core.contract.VerifyContactAddressRequest
+import sh.liaison.core.contract.VerifyKnowledgeDocumentRequest
 import sh.liaison.core.contract.VerifyMagicLinkRequest
 import sh.liaison.core.contract.VerifyTotpRequest
 import sh.liaison.core.contract.WithdrawCallGuestData
+import sh.liaison.core.contract.WriteDashboardTableRowsData
+import sh.liaison.core.contract.WriteDashboardTableRowsRequest
 import sh.liaison.core.log.LogLevel
 import sh.liaison.core.log.Logger
 import sh.liaison.core.log.NoopLogger
@@ -1237,7 +1411,7 @@ class LiaisonApi(
         data(send(Routes.openContactDiscussion, path = mapOf("id" to id), traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
-    suspend fun listGroupsOfContact(id: String, traceId: String = TraceId.next()): List<DeleteContactGroupData> =
+    suspend fun listGroupsOfContact(id: String, traceId: String = TraceId.next()): List<ListAdminUsersDataItemRolesItem> =
         data(send(Routes.listGroupsOfContact, path = mapOf("id" to id), traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
@@ -1425,7 +1599,7 @@ class LiaisonApi(
         data(send(Routes.createTask, path = mapOf("projectId" to projectId), body = encode(body), traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
-    suspend fun deleteContactGroup(id: String, traceId: String = TraceId.next()): DeleteContactGroupData =
+    suspend fun deleteContactGroup(id: String, traceId: String = TraceId.next()): ListAdminUsersDataItemRolesItem =
         data(send(Routes.deleteContactGroup, path = mapOf("id" to id), traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
@@ -1433,11 +1607,11 @@ class LiaisonApi(
         projectId: String,
         statusId: String,
         traceId: String = TraceId.next(),
-    ): DeleteMailDraftData =
+    ): DeleteRoleData =
         data(send(Routes.deleteProjectStatus, path = mapOf("projectId" to projectId, "statusId" to statusId), traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
-    suspend fun deleteTask(projectId: String, taskId: String, traceId: String = TraceId.next()): DeleteMailDraftData =
+    suspend fun deleteTask(projectId: String, taskId: String, traceId: String = TraceId.next()): DeleteRoleData =
         data(send(Routes.deleteTask, path = mapOf("projectId" to projectId, "taskId" to taskId), traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
@@ -1520,11 +1694,11 @@ class LiaisonApi(
         data(send(Routes.listProjects, traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
-    suspend fun listShareMembers(traceId: String = TraceId.next()): List<ListShareMembersDataItem> =
+    suspend fun listShareMembers(traceId: String = TraceId.next()): List<ListKnowledgeShareMembersDataItem> =
         data(send(Routes.listShareMembers, traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
-    suspend fun listShareRoles(traceId: String = TraceId.next()): List<ListShareRolesDataItem> =
+    suspend fun listShareRoles(traceId: String = TraceId.next()): List<ListKnowledgeShareRolesDataItem> =
         data(send(Routes.listShareRoles, traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
@@ -1938,7 +2112,7 @@ class LiaisonApi(
     suspend fun deleteMailDraft(
         id: String,
         traceId: String = TraceId.next(),
-    ): DeleteMailDraftData =
+    ): DeleteRoleData =
         data(send(Routes.deleteMailDraft, path = mapOf("id" to id), traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
@@ -2029,7 +2203,7 @@ class LiaisonApi(
     suspend fun deleteMailboxWrap(
         id: String,
         traceId: String = TraceId.next(),
-    ): DeleteMailDraftData =
+    ): DeleteRoleData =
         data(send(Routes.deleteMailboxWrap, path = mapOf("id" to id), traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
@@ -2117,6 +2291,1325 @@ class LiaisonApi(
         val bytes: ByteArray? = null,
         val contentType: String? = null,
     )
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun addToKnowledgeCollection(
+        id: String,
+        body: AddToKnowledgeCollectionRequest,
+        traceId: String = TraceId.next(),
+    ): RevokeUserDimensionData =
+        data(send(Routes.addToKnowledgeCollection, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun archiveKnowledgeCollection(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): ListKnowledgeCollectionsDataItem =
+        data(send(Routes.archiveKnowledgeCollection, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun archiveKnowledgeDocument(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): ListKnowledgeDocumentsDataItem =
+        data(send(Routes.archiveKnowledgeDocument, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun archiveKnowledgeSourceLink(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): GetKnowledgeSourceLinkData =
+        data(send(Routes.archiveKnowledgeSourceLink, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun clearDashboardViewerState(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): ClearDashboardViewerStateData =
+        data(send(Routes.clearDashboardViewerState, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun createDashboard(
+        body: CreateDashboardRequest,
+        traceId: String = TraceId.next(),
+    ): CreateDashboardData =
+        data(send(Routes.createDashboard, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun createDashboardTable(
+        body: CreateDashboardTableRequest,
+        traceId: String = TraceId.next(),
+    ): ListDashboardTablesDataTablesItem =
+        data(send(Routes.createDashboardTable, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun createKnowledgeCollection(
+        body: CreateKnowledgeCollectionRequest,
+        traceId: String = TraceId.next(),
+    ): ListKnowledgeCollectionsDataItem =
+        data(send(Routes.createKnowledgeCollection, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun createKnowledgeDocument(
+        body: CreateKnowledgeDocumentRequest,
+        traceId: String = TraceId.next(),
+    ): CreateKnowledgeDocumentData =
+        data(send(Routes.createKnowledgeDocument, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun createKnowledgeTag(
+        body: CreateKnowledgeTagRequest,
+        traceId: String = TraceId.next(),
+    ): ListKnowledgeTagsDataItem =
+        data(send(Routes.createKnowledgeTag, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun deleteDashboard(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): DeleteRoleData =
+        data(send(Routes.deleteDashboard, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun deleteDashboardTable(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): DeleteRoleData =
+        data(send(Routes.deleteDashboardTable, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun deleteKnowledgeDocument(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): DeleteKnowledgeDocumentData =
+        data(send(Routes.deleteKnowledgeDocument, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun deleteKnowledgeSyncedSource(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): DeleteKnowledgeSyncedSourceData =
+        data(send(Routes.deleteKnowledgeSyncedSource, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun discardUntouchedKnowledgeDocument(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): DiscardUntouchedKnowledgeDocumentData =
+        data(send(Routes.discardUntouchedKnowledgeDocument, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun duplicateDashboard(
+        id: String,
+        body: DuplicateDashboardRequest,
+        traceId: String = TraceId.next(),
+    ): CreateDashboardData =
+        data(send(Routes.duplicateDashboard, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getDashboard(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): GetDashboardData =
+        data(send(Routes.getDashboard, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getDashboardBlockCsv(
+        id: String,
+        blockId: String,
+        traceId: String = TraceId.next(),
+    ): BinaryAnswer =
+        binary(send(Routes.getDashboardBlockCsv, path = mapOf("id" to id, "blockId" to blockId), binary = true, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getDashboardBlockData(
+        id: String,
+        blockId: String,
+        range: String? = null,
+        from: String? = null,
+        to: String? = null,
+        compare: String? = null,
+        refresh: String? = null,
+        traceId: String = TraceId.next(),
+    ): GetDashboardBlockDataData =
+        data(send(Routes.getDashboardBlockData, path = mapOf("id" to id, "blockId" to blockId), query = query("range" to range, "from" to from, "to" to to, "compare" to compare, "refresh" to refresh), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getDashboardBlockRows(
+        id: String,
+        blockId: String,
+        range: String? = null,
+        from: String? = null,
+        to: String? = null,
+        category: String? = null,
+        series: String? = null,
+        layer: String? = null,
+        row: String? = null,
+        offset: String? = null,
+        limit: String? = null,
+        traceId: String = TraceId.next(),
+    ): GetDashboardBlockRowsData =
+        data(send(Routes.getDashboardBlockRows, path = mapOf("id" to id, "blockId" to blockId), query = query("range" to range, "from" to from, "to" to to, "category" to category, "series" to series, "layer" to layer, "row" to row, "offset" to offset, "limit" to limit), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getDashboardBlockRowsCsv(
+        id: String,
+        blockId: String,
+        traceId: String = TraceId.next(),
+    ): BinaryAnswer =
+        binary(send(Routes.getDashboardBlockRowsCsv, path = mapOf("id" to id, "blockId" to blockId), binary = true, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getDashboardFilterOptions(
+        id: String,
+        filterId: String,
+        range: String? = null,
+        from: String? = null,
+        to: String? = null,
+        q: String? = null,
+        traceId: String = TraceId.next(),
+    ): GetDashboardFilterOptionsData =
+        data(send(Routes.getDashboardFilterOptions, path = mapOf("id" to id, "filterId" to filterId), query = query("range" to range, "from" to from, "to" to to, "q" to q), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getDashboardPdf(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): BinaryAnswer =
+        binary(send(Routes.getDashboardPdf, path = mapOf("id" to id), binary = true, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getDashboardSharing(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): GetDashboardTableSharingData =
+        data(send(Routes.getDashboardSharing, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getDashboardTable(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): ListDashboardTablesDataTablesItem =
+        data(send(Routes.getDashboardTable, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getDashboardTableSharing(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): GetDashboardTableSharingData =
+        data(send(Routes.getDashboardTableSharing, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getDashboardVersion(
+        id: String,
+        version: String,
+        traceId: String = TraceId.next(),
+    ): GetDashboardVersionData =
+        data(send(Routes.getDashboardVersion, path = mapOf("id" to id, "version" to version), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getDashboardViewerState(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): GetDashboardViewerStateData? =
+        data(send(Routes.getDashboardViewerState, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getKnowledgeBacklinks(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): GetKnowledgeBacklinksData =
+        data(send(Routes.getKnowledgeBacklinks, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getKnowledgeDocument(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): GetKnowledgeDocumentResponse =
+        decode(send(Routes.getKnowledgeDocument, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getKnowledgeDocumentSharing(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): GetKnowledgeDocumentSharingData =
+        data(send(Routes.getKnowledgeDocumentSharing, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getKnowledgeFolderPage(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): GetKnowledgeFolderPageData =
+        data(send(Routes.getKnowledgeFolderPage, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getKnowledgeHome(
+        traceId: String = TraceId.next(),
+    ): GetKnowledgeHomeData =
+        data(send(Routes.getKnowledgeHome, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getKnowledgeSourceLink(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): GetKnowledgeSourceLinkData =
+        data(send(Routes.getKnowledgeSourceLink, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getKnowledgeSourcePolicy(
+        source: String,
+        traceId: String = TraceId.next(),
+    ): GetKnowledgeSourcePolicyData =
+        data(send(Routes.getKnowledgeSourcePolicy, path = mapOf("source" to source), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getKnowledgeTrashEntry(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): ListKnowledgeTrashDataItem =
+        data(send(Routes.getKnowledgeTrashEntry, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getKnowledgeTree(
+        traceId: String = TraceId.next(),
+    ): List<GetKnowledgeTreeDataItem> =
+        data(send(Routes.getKnowledgeTree, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getKnowledgeVersion(
+        id: String,
+        vid: String,
+        traceId: String = TraceId.next(),
+    ): GetKnowledgeVersionData =
+        data(send(Routes.getKnowledgeVersion, path = mapOf("id" to id, "vid" to vid), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listDashboardTableChanges(
+        id: String,
+        rowId: String? = null,
+        limit: String? = null,
+        cursor: String? = null,
+        traceId: String = TraceId.next(),
+    ): ListDashboardTableChangesData =
+        data(send(Routes.listDashboardTableChanges, path = mapOf("id" to id), query = query("rowId" to rowId, "limit" to limit, "cursor" to cursor), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listDashboardTableRows(
+        id: String,
+        limit: String? = null,
+        cursor: String? = null,
+        sort: String? = null,
+        dir: String? = null,
+        q: String? = null,
+        traceId: String = TraceId.next(),
+    ): ListDashboardTableRowsData =
+        data(send(Routes.listDashboardTableRows, path = mapOf("id" to id), query = query("limit" to limit, "cursor" to cursor, "sort" to sort, "dir" to dir, "q" to q), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listDashboardTables(
+        traceId: String = TraceId.next(),
+    ): ListDashboardTablesData =
+        data(send(Routes.listDashboardTables, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listDashboardVersions(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): ListDashboardVersionsData =
+        data(send(Routes.listDashboardVersions, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listDashboards(
+        traceId: String = TraceId.next(),
+    ): List<ListDashboardsDataItem> =
+        data(send(Routes.listDashboards, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listKnowledgeCollections(
+        traceId: String = TraceId.next(),
+    ): List<ListKnowledgeCollectionsDataItem> =
+        data(send(Routes.listKnowledgeCollections, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listKnowledgeDocuments(
+        filter: String? = null,
+        traceId: String = TraceId.next(),
+    ): List<ListKnowledgeDocumentsDataItem> =
+        data(send(Routes.listKnowledgeDocuments, query = query("filter" to filter), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listKnowledgeShareMembers(
+        traceId: String = TraceId.next(),
+    ): List<ListKnowledgeShareMembersDataItem> =
+        data(send(Routes.listKnowledgeShareMembers, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listKnowledgeShareRoles(
+        traceId: String = TraceId.next(),
+    ): List<ListKnowledgeShareRolesDataItem> =
+        data(send(Routes.listKnowledgeShareRoles, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listKnowledgeSourceKinds(
+        traceId: String = TraceId.next(),
+    ): List<ListKnowledgeSourceKindsDataItem> =
+        data(send(Routes.listKnowledgeSourceKinds, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listKnowledgeSyncedSources(
+        traceId: String = TraceId.next(),
+    ): List<ListKnowledgeSyncedSourcesDataItem> =
+        data(send(Routes.listKnowledgeSyncedSources, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listKnowledgeTags(
+        traceId: String = TraceId.next(),
+    ): List<ListKnowledgeTagsDataItem> =
+        data(send(Routes.listKnowledgeTags, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listKnowledgeTrash(
+        traceId: String = TraceId.next(),
+    ): List<ListKnowledgeTrashDataItem> =
+        data(send(Routes.listKnowledgeTrash, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listKnowledgeVersions(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): List<ListKnowledgeVersionsDataItem> =
+        data(send(Routes.listKnowledgeVersions, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun moveKnowledgeDocument(
+        id: String,
+        body: MoveKnowledgeDocumentRequest,
+        traceId: String = TraceId.next(),
+    ): RevokeUserDimensionData =
+        data(send(Routes.moveKnowledgeDocument, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun pickKnowledgePages(
+        q: String? = null,
+        traceId: String = TraceId.next(),
+    ): List<GetKnowledgeFolderPageDataPagesItem> =
+        data(send(Routes.pickKnowledgePages, query = query("q" to q), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun removeFromKnowledgeCollection(
+        id: String,
+        body: RemoveFromKnowledgeCollectionRequest,
+        traceId: String = TraceId.next(),
+    ): RemoveFromKnowledgeCollectionData =
+        data(send(Routes.removeFromKnowledgeCollection, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun resolveKnowledgePages(
+        body: ResolveKnowledgePagesRequest,
+        traceId: String = TraceId.next(),
+    ): List<GetKnowledgeFolderPageDataPagesItem> =
+        data(send(Routes.resolveKnowledgePages, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun restoreKnowledgeDocument(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): ListKnowledgeDocumentsDataItem =
+        data(send(Routes.restoreKnowledgeDocument, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun restoreKnowledgeVersion(
+        id: String,
+        vid: String,
+        body: RestoreKnowledgeVersionRequest,
+        traceId: String = TraceId.next(),
+    ): CreateKnowledgeDocumentData =
+        data(send(Routes.restoreKnowledgeVersion, path = mapOf("id" to id, "vid" to vid), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun saveUnappliedKnowledgeVersion(
+        id: String,
+        body: SaveUnappliedKnowledgeVersionRequest,
+        traceId: String = TraceId.next(),
+    ): RevokeUserDimensionData =
+        data(send(Routes.saveUnappliedKnowledgeVersion, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun searchDashboardTableLinks(
+        app: String? = null,
+        entityType: String? = null,
+        table: String? = null,
+        q: String? = null,
+        traceId: String = TraceId.next(),
+    ): SearchDashboardTableLinksData =
+        data(send(Routes.searchDashboardTableLinks, query = query("app" to app, "entityType" to entityType, "table" to table, "q" to q), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun searchKnowledge(
+        body: SearchKnowledgeRequest,
+        traceId: String = TraceId.next(),
+    ): SearchKnowledgeData =
+        data(send(Routes.searchKnowledge, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun setDashboardSharing(
+        id: String,
+        body: SetDashboardSharingRequest,
+        traceId: String = TraceId.next(),
+    ): GetDashboardTableSharingData =
+        data(send(Routes.setDashboardSharing, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun setDashboardTableSharing(
+        id: String,
+        body: SetDashboardTableSharingRequest,
+        traceId: String = TraceId.next(),
+    ): GetDashboardTableSharingData =
+        data(send(Routes.setDashboardTableSharing, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun setDashboardViewerState(
+        id: String,
+        body: SetDashboardViewerStateRequest,
+        traceId: String = TraceId.next(),
+    ): GetDashboardViewerStateData =
+        data(send(Routes.setDashboardViewerState, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun setKnowledgeDocumentSharing(
+        id: String,
+        body: SetKnowledgeDocumentSharingRequest,
+        traceId: String = TraceId.next(),
+    ): GetKnowledgeDocumentSharingData =
+        data(send(Routes.setKnowledgeDocumentSharing, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun startKnowledgeFolderPage(
+        id: String,
+        body: StartKnowledgeFolderPageRequest,
+        traceId: String = TraceId.next(),
+    ): StartKnowledgeFolderPageData =
+        data(send(Routes.startKnowledgeFolderPage, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun trashKnowledgeDocument(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): ListKnowledgeDocumentsDataItem =
+        data(send(Routes.trashKnowledgeDocument, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun undoDashboardTableChange(
+        id: String,
+        changeId: String,
+        traceId: String = TraceId.next(),
+    ): UndoDashboardTableChangeData =
+        data(send(Routes.undoDashboardTableChange, path = mapOf("id" to id, "changeId" to changeId), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun updateDashboard(
+        id: String,
+        body: UpdateDashboardRequest,
+        traceId: String = TraceId.next(),
+    ): CreateDashboardData =
+        data(send(Routes.updateDashboard, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun updateDashboardTable(
+        id: String,
+        body: UpdateDashboardTableRequest,
+        traceId: String = TraceId.next(),
+    ): ListDashboardTablesDataTablesItem =
+        data(send(Routes.updateDashboardTable, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun updateKnowledgeCollection(
+        id: String,
+        body: UpdateKnowledgeCollectionRequest,
+        traceId: String = TraceId.next(),
+    ): ListKnowledgeCollectionsDataItem =
+        data(send(Routes.updateKnowledgeCollection, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun updateKnowledgeDocument(
+        id: String,
+        body: UpdateKnowledgeDocumentRequest,
+        autosave: String? = null,
+        session: String? = null,
+        fresh: String? = null,
+        traceId: String = TraceId.next(),
+    ): CreateKnowledgeDocumentData =
+        data(send(Routes.updateKnowledgeDocument, path = mapOf("id" to id), query = query("autosave" to autosave, "session" to session, "fresh" to fresh), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun updateKnowledgeSyncedSource(
+        id: String,
+        body: UpdateKnowledgeSyncedSourceRequest,
+        traceId: String = TraceId.next(),
+    ): ListKnowledgeSyncedSourcesDataItem =
+        data(send(Routes.updateKnowledgeSyncedSource, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun verifyKnowledgeDocument(
+        id: String,
+        body: VerifyKnowledgeDocumentRequest,
+        traceId: String = TraceId.next(),
+    ): ListKnowledgeDocumentsDataItem =
+        data(send(Routes.verifyKnowledgeDocument, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun writeDashboardTableRows(
+        id: String,
+        body: WriteDashboardTableRowsRequest,
+        traceId: String = TraceId.next(),
+    ): WriteDashboardTableRowsData =
+        data(send(Routes.writeDashboardTableRows, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun assignRole(
+        roleId: String,
+        body: AssignRoleRequest,
+        traceId: String = TraceId.next(),
+    ): AssignRoleData =
+        data(send(Routes.assignRole, path = mapOf("roleId" to roleId), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun createInvite(
+        body: CreateInviteRequest,
+        traceId: String = TraceId.next(),
+    ): CreateInviteData =
+        data(send(Routes.createInvite, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun createRole(
+        body: CreateRoleRequest,
+        traceId: String = TraceId.next(),
+    ): CreateRoleData =
+        data(send(Routes.createRole, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun deactivateUser(
+        id: String,
+        body: DeactivateUserRequest,
+        traceId: String = TraceId.next(),
+    ): DeactivateUserData =
+        data(send(Routes.deactivateUser, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun deleteRole(
+        roleId: String,
+        traceId: String = TraceId.next(),
+    ): DeleteRoleData =
+        data(send(Routes.deleteRole, path = mapOf("roleId" to roleId), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getAdminUser(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): GetAdminUserData =
+        data(send(Routes.getAdminUser, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getDimensionCatalog(
+        traceId: String = TraceId.next(),
+    ): List<GetDimensionCatalogDataItem> =
+        data(send(Routes.getDimensionCatalog, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getMediaAnalysisSettings(
+        traceId: String = TraceId.next(),
+    ): GetMediaAnalysisSettingsData =
+        data(send(Routes.getMediaAnalysisSettings, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getOrg(
+        traceId: String = TraceId.next(),
+    ): GetOrgData =
+        data(send(Routes.getOrg, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getRole(
+        roleId: String,
+        traceId: String = TraceId.next(),
+    ): GetRoleData =
+        data(send(Routes.getRole, path = mapOf("roleId" to roleId), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getScopeCatalog(
+        traceId: String = TraceId.next(),
+    ): List<GetScopeCatalogDataItem> =
+        data(send(Routes.getScopeCatalog, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getUserDimensionGrants(
+        userId: String,
+        traceId: String = TraceId.next(),
+    ): GetUserDimensionGrantsData =
+        data(send(Routes.getUserDimensionGrants, path = mapOf("userId" to userId), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getUserHiddenApps(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): GetUserHiddenAppsData =
+        data(send(Routes.getUserHiddenApps, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getVersionCheck(
+        traceId: String = TraceId.next(),
+    ): GetVersionCheckData =
+        data(send(Routes.getVersionCheck, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun grantRoleDimension(
+        roleId: String,
+        body: GrantRoleDimensionRequest,
+        traceId: String = TraceId.next(),
+    ): GrantRoleDimensionData =
+        data(send(Routes.grantRoleDimension, path = mapOf("roleId" to roleId), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun grantRoleScope(
+        roleId: String,
+        body: GrantRoleScopeRequest,
+        traceId: String = TraceId.next(),
+    ): GrantRoleScopeData =
+        data(send(Routes.grantRoleScope, path = mapOf("roleId" to roleId), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun grantUserDimension(
+        userId: String,
+        body: GrantUserDimensionRequest,
+        traceId: String = TraceId.next(),
+    ): GrantUserDimensionData =
+        data(send(Routes.grantUserDimension, path = mapOf("userId" to userId), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun grantUserScope(
+        userId: String,
+        body: GrantUserScopeRequest,
+        traceId: String = TraceId.next(),
+    ): GrantUserScopeData =
+        data(send(Routes.grantUserScope, path = mapOf("userId" to userId), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listAdminUsers(
+        page: String? = null,
+        limit: String? = null,
+        kind: String? = null,
+        traceId: String = TraceId.next(),
+    ): ListAdminUsersResponse =
+        decode(send(Routes.listAdminUsers, query = query("page" to page, "limit" to limit, "kind" to kind), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listRoles(
+        traceId: String = TraceId.next(),
+    ): List<ListRolesDataItem> =
+        data(send(Routes.listRoles, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun reactivateUser(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): ReactivateUserData =
+        data(send(Routes.reactivateUser, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun removeRoleMember(
+        roleId: String,
+        userId: String,
+        traceId: String = TraceId.next(),
+    ): DeleteRoleData =
+        data(send(Routes.removeRoleMember, path = mapOf("roleId" to roleId, "userId" to userId), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun revokeRoleDimension(
+        roleId: String,
+        dimension: String,
+        traceId: String = TraceId.next(),
+    ): RevokeUserDimensionData =
+        data(send(Routes.revokeRoleDimension, path = mapOf("roleId" to roleId, "dimension" to dimension), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun revokeRoleScope(
+        roleId: String,
+        scope: String,
+        traceId: String = TraceId.next(),
+    ): DeleteRoleData =
+        data(send(Routes.revokeRoleScope, path = mapOf("roleId" to roleId, "scope" to scope), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun revokeUserDimension(
+        userId: String,
+        dimension: String,
+        traceId: String = TraceId.next(),
+    ): RevokeUserDimensionData =
+        data(send(Routes.revokeUserDimension, path = mapOf("userId" to userId, "dimension" to dimension), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun revokeUserScope(
+        userId: String,
+        scope: String,
+        traceId: String = TraceId.next(),
+    ): RevokeUserDimensionData =
+        data(send(Routes.revokeUserScope, path = mapOf("userId" to userId, "scope" to scope), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun setUserHiddenApps(
+        id: String,
+        body: SetUserHiddenAppsRequest,
+        traceId: String = TraceId.next(),
+    ): GetUserHiddenAppsData =
+        data(send(Routes.setUserHiddenApps, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getAiModels(
+        traceId: String = TraceId.next(),
+    ): GetAiModelsData =
+        data(send(Routes.getAiModels, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getCreditBalance(
+        traceId: String = TraceId.next(),
+    ): GetCreditBalanceData =
+        data(send(Routes.getCreditBalance, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getCreditUsage(
+        period: String,
+        from: String,
+        to: String,
+        userId: String? = null,
+        traceId: String = TraceId.next(),
+    ): GetCreditUsageData =
+        data(send(Routes.getCreditUsage, query = query("period" to period, "from" to from, "to" to to, "userId" to userId), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getHistorySettings(
+        traceId: String = TraceId.next(),
+    ): GetHistorySettingsData =
+        data(send(Routes.getHistorySettings, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getTranscriptionSettings(
+        traceId: String = TraceId.next(),
+    ): GetTranscriptionSettingsData =
+        data(send(Routes.getTranscriptionSettings, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listAiKeys(
+        traceId: String = TraceId.next(),
+    ): List<ListAiKeysDataItem> =
+        data(send(Routes.listAiKeys, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listAvailableModels(
+        traceId: String = TraceId.next(),
+    ): ListAvailableModelsData =
+        data(send(Routes.listAvailableModels, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listCreditTransactions(
+        cursor: String? = null,
+        limit: String? = null,
+        userId: String? = null,
+        model: String? = null,
+        type: String? = null,
+        dateFrom: String? = null,
+        dateTo: String? = null,
+        traceId: String = TraceId.next(),
+    ): ListCreditTransactionsData =
+        data(send(Routes.listCreditTransactions, query = query("cursor" to cursor, "limit" to limit, "userId" to userId, "model" to model, "type" to type, "dateFrom" to dateFrom, "dateTo" to dateTo), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun setHistorySettings(
+        body: SetHistorySettingsRequest,
+        traceId: String = TraceId.next(),
+    ): GetHistorySettingsData =
+        data(send(Routes.setHistorySettings, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun setTranscriptionModel(
+        body: SetTranscriptionModelRequest,
+        traceId: String = TraceId.next(),
+    ): GetTranscriptionSettingsData =
+        data(send(Routes.setTranscriptionModel, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun updateAiModels(
+        body: UpdateAiModelsRequest,
+        traceId: String = TraceId.next(),
+    ): UpdateAiModelsData =
+        data(send(Routes.updateAiModels, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun archiveAgent(
+        agentId: String,
+        traceId: String = TraceId.next(),
+    ): ArchiveAgentData =
+        data(send(Routes.archiveAgent, path = mapOf("agentId" to agentId), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun createAgent(
+        body: CreateAgentRequest,
+        traceId: String = TraceId.next(),
+    ): CreateAgentData =
+        data(send(Routes.createAgent, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun createMemory(
+        body: CreateMemoryRequest,
+        traceId: String = TraceId.next(),
+    ): ListMemoriesDataItem =
+        data(send(Routes.createMemory, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun createRoutine(
+        body: CreateRoutineRequest,
+        traceId: String = TraceId.next(),
+    ): CreateRoutineData =
+        data(send(Routes.createRoutine, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun createSkill(
+        body: CreateSkillRequest,
+        traceId: String = TraceId.next(),
+    ): CreateSkillData =
+        data(send(Routes.createSkill, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun deleteMemory(
+        type: String,
+        name: String,
+        traceId: String = TraceId.next(),
+    ): Unit =
+        send(Routes.deleteMemory, path = mapOf("type" to type, "name" to name), traceId = traceId).let { }
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun deleteRoutine(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): Unit =
+        send(Routes.deleteRoutine, path = mapOf("id" to id), traceId = traceId).let { }
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun deleteSkill(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): Unit =
+        send(Routes.deleteSkill, path = mapOf("id" to id), traceId = traceId).let { }
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun forkSkill(
+        id: String,
+        body: ForkSkillRequest,
+        traceId: String = TraceId.next(),
+    ): CreateSkillData =
+        data(send(Routes.forkSkill, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getAgent(
+        agentId: String,
+        traceId: String = TraceId.next(),
+    ): GetAgentData =
+        data(send(Routes.getAgent, path = mapOf("agentId" to agentId), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getAgentActivity(
+        agentId: String,
+        before: String? = null,
+        limit: String? = null,
+        traceId: String = TraceId.next(),
+    ): List<GetAgentActivityDataItem> =
+        data(send(Routes.getAgentActivity, path = mapOf("agentId" to agentId), query = query("before" to before, "limit" to limit), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getAgentDefinition(
+        agentId: String,
+        traceId: String = TraceId.next(),
+    ): GetAgentDefinitionData =
+        data(send(Routes.getAgentDefinition, path = mapOf("agentId" to agentId), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getAgentKnowledge(
+        agentId: String,
+        traceId: String = TraceId.next(),
+    ): List<GetAgentKnowledgeDataItem> =
+        data(send(Routes.getAgentKnowledge, path = mapOf("agentId" to agentId), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getAgentMemoryTree(
+        agentId: String,
+        traceId: String = TraceId.next(),
+    ): GetAgentMemoryTreeData =
+        data(send(Routes.getAgentMemoryTree, path = mapOf("agentId" to agentId), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getAgentSettings(
+        agentId: String,
+        traceId: String = TraceId.next(),
+    ): CreateAgentData =
+        data(send(Routes.getAgentSettings, path = mapOf("agentId" to agentId), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getAppSkill(
+        app: String,
+        name: String,
+        traceId: String = TraceId.next(),
+    ): GetAppSkillData =
+        data(send(Routes.getAppSkill, path = mapOf("app" to app, "name" to name), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listAgents(
+        traceId: String = TraceId.next(),
+    ): List<ListAgentsDataItem> =
+        data(send(Routes.listAgents, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listAppSkills(
+        traceId: String = TraceId.next(),
+    ): List<ListAppSkillsDataItem> =
+        data(send(Routes.listAppSkills, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listMemories(
+        traceId: String = TraceId.next(),
+    ): List<ListMemoriesDataItem> =
+        data(send(Routes.listMemories, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listRoutineEvents(
+        traceId: String = TraceId.next(),
+    ): List<ListRoutineEventsDataItem> =
+        data(send(Routes.listRoutineEvents, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listRoutineScopeOptions(
+        traceId: String = TraceId.next(),
+    ): List<GetScopeCatalogDataItem> =
+        data(send(Routes.listRoutineScopeOptions, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listRoutineTemplates(
+        traceId: String = TraceId.next(),
+    ): List<ListRoutineTemplatesDataItem> =
+        data(send(Routes.listRoutineTemplates, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listRoutines(
+        visibility: String? = null,
+        ownerAgentId: String? = null,
+        includeLastRun: String? = null,
+        traceId: String = TraceId.next(),
+    ): List<ListRoutinesDataItem> =
+        data(send(Routes.listRoutines, query = query("visibility" to visibility, "ownerAgentId" to ownerAgentId, "includeLastRun" to includeLastRun), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listSkills(
+        ownerAgentId: String? = null,
+        traceId: String = TraceId.next(),
+    ): List<ListSkillsDataItem> =
+        data(send(Routes.listSkills, query = query("ownerAgentId" to ownerAgentId), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun searchAgents(
+        q: String? = null,
+        traceId: String = TraceId.next(),
+    ): SearchAgentsData =
+        data(send(Routes.searchAgents, query = query("q" to q), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun toggleAppSkill(
+        app: String,
+        name: String,
+        body: ToggleAppSkillRequest,
+        traceId: String = TraceId.next(),
+    ): ToggleAppSkillData =
+        data(send(Routes.toggleAppSkill, path = mapOf("app" to app, "name" to name), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun updateAgent(
+        agentId: String,
+        body: UpdateAgentRequest,
+        traceId: String = TraceId.next(),
+    ): CreateAgentData =
+        data(send(Routes.updateAgent, path = mapOf("agentId" to agentId), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun updateMemory(
+        type: String,
+        name: String,
+        body: UpdateMemoryRequest,
+        traceId: String = TraceId.next(),
+    ): ListMemoriesDataItem =
+        data(send(Routes.updateMemory, path = mapOf("type" to type, "name" to name), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun updateRoutine(
+        id: String,
+        body: UpdateRoutineRequest,
+        traceId: String = TraceId.next(),
+    ): CreateRoutineData =
+        data(send(Routes.updateRoutine, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun updateSkill(
+        id: String,
+        body: UpdateSkillRequest,
+        traceId: String = TraceId.next(),
+    ): CreateSkillData =
+        data(send(Routes.updateSkill, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun abortImportUpload(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): AbortImportUploadData =
+        data(send(Routes.abortImportUpload, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun completeImportUpload(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): AbortImportUploadData =
+        data(send(Routes.completeImportUpload, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun createImportUpload(
+        body: CreateImportUploadRequest,
+        traceId: String = TraceId.next(),
+    ): CreateImportUploadData =
+        data(send(Routes.createImportUpload, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getImport(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): ListImportsDataItem =
+        data(send(Routes.getImport, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getImportUpload(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): GetImportUploadData =
+        data(send(Routes.getImportUpload, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getImportUploadConfig(
+        traceId: String = TraceId.next(),
+    ): GetImportUploadConfigData =
+        data(send(Routes.getImportUploadConfig, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getOrgExportDownload(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): GetOrgExportDownloadData =
+        data(send(Routes.getOrgExportDownload, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listImportKinds(
+        traceId: String = TraceId.next(),
+    ): List<ListImportKindsDataItem> =
+        data(send(Routes.listImportKinds, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listImportTransforms(
+        traceId: String = TraceId.next(),
+    ): List<ListImportTransformsDataItem> =
+        data(send(Routes.listImportTransforms, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listImports(
+        previews: String? = null,
+        approvalRequestId: String? = null,
+        traceId: String = TraceId.next(),
+    ): List<ListImportsDataItem> =
+        data(send(Routes.listImports, query = query("previews" to previews, "approvalRequestId" to approvalRequestId), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listOrgExports(
+        traceId: String = TraceId.next(),
+    ): List<ListOrgExportsDataItem> =
+        data(send(Routes.listOrgExports, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun previewImport(
+        body: PreviewImportRequest,
+        traceId: String = TraceId.next(),
+    ): PreviewImportData =
+        data(send(Routes.previewImport, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun signImportUploadParts(
+        id: String,
+        body: SignImportUploadPartsRequest,
+        traceId: String = TraceId.next(),
+    ): SignImportUploadPartsData =
+        data(send(Routes.signImportUploadParts, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun startImport(
+        body: StartImportRequest,
+        traceId: String = TraceId.next(),
+    ): ListImportsDataItem =
+        data(send(Routes.startImport, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun startImportPreview(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): StartImportPreviewData =
+        data(send(Routes.startImportPreview, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun startOrgExport(
+        traceId: String = TraceId.next(),
+    ): StartOrgExportData =
+        data(send(Routes.startOrgExport, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun undoImport(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): UndoImportData =
+        data(send(Routes.undoImport, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun archiveDocumentTemplate(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): GetDocumentTemplateData =
+        data(send(Routes.archiveDocumentTemplate, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun createDocumentTemplateRule(
+        body: CreateDocumentTemplateRuleRequest,
+        traceId: String = TraceId.next(),
+    ): ListDocumentTemplateRulesDataItem =
+        data(send(Routes.createDocumentTemplateRule, body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun deleteDocumentTemplateRule(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): ListDocumentTemplateRulesDataItem =
+        data(send(Routes.deleteDocumentTemplateRule, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getDocumentTemplate(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): GetDocumentTemplateData =
+        data(send(Routes.getDocumentTemplate, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getDocumentTemplateRule(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): ListDocumentTemplateRulesDataItem =
+        data(send(Routes.getDocumentTemplateRule, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getMcpConnectInfo(
+        traceId: String = TraceId.next(),
+    ): GetMcpConnectInfoData =
+        data(send(Routes.getMcpConnectInfo, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listDocumentRecordTypes(
+        traceId: String = TraceId.next(),
+    ): List<ListDocumentRecordTypesDataItem> =
+        data(send(Routes.listDocumentRecordTypes, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listDocumentTemplateRules(
+        recordType: String? = null,
+        traceId: String = TraceId.next(),
+    ): List<ListDocumentTemplateRulesDataItem> =
+        data(send(Routes.listDocumentTemplateRules, query = query("recordType" to recordType), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listDocumentTemplates(
+        recordType: String? = null,
+        kind: String? = null,
+        traceId: String = TraceId.next(),
+    ): List<ListDocumentTemplatesDataItem> =
+        data(send(Routes.listDocumentTemplates, query = query("recordType" to recordType, "kind" to kind), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun previewDocumentTemplate(
+        id: String,
+        body: PreviewDocumentTemplateRequest,
+        traceId: String = TraceId.next(),
+    ): PreviewDocumentTemplateData =
+        data(send(Routes.previewDocumentTemplate, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun revokeComputer(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): RevokeComputerData =
+        data(send(Routes.revokeComputer, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun updateDocumentTemplateRule(
+        id: String,
+        body: UpdateDocumentTemplateRuleRequest,
+        traceId: String = TraceId.next(),
+    ): ListDocumentTemplateRulesDataItem =
+        data(send(Routes.updateDocumentTemplateRule, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun disconnectConnectionAccount(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): DisconnectConnectionAccountData =
+        data(send(Routes.disconnectConnectionAccount, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getOrgUsage(
+        traceId: String = TraceId.next(),
+    ): GetOrgUsageData =
+        data(send(Routes.getOrgUsage, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listConnectionAccounts(
+        appName: String,
+        connectionName: String,
+        traceId: String = TraceId.next(),
+    ): List<ListConnectionAccountsDataItem> =
+        data(send(Routes.listConnectionAccounts, path = mapOf("appName" to appName, "connectionName" to connectionName), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listMcpClientConnections(
+        traceId: String = TraceId.next(),
+    ): List<ListMcpClientConnectionsDataItem> =
+        data(send(Routes.listMcpClientConnections, traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun revokeMcpClientConnection(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): RevokeMcpClientConnectionData =
+        data(send(Routes.revokeMcpClientConnection, path = mapOf("id" to id), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun saveConnectionCredentials(
+        appName: String,
+        connectionName: String,
+        body: SaveConnectionCredentialsRequest,
+        traceId: String = TraceId.next(),
+    ): SaveConnectionCredentialsData =
+        data(send(Routes.saveConnectionCredentials, path = mapOf("appName" to appName, "connectionName" to connectionName), body = encode(body), traceId = traceId))
+
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun setMediaAnalysisSettings(
+        body: SetMediaAnalysisSettingsRequest,
+        traceId: String = TraceId.next(),
+    ): GetMediaAnalysisSettingsData =
+        data(send(Routes.setMediaAnalysisSettings, body = encode(body), traceId = traceId))
 
     /** One logical call: bearer (refresh on 401, once), 426, 429 (once), typed errors. */
     private suspend fun send(

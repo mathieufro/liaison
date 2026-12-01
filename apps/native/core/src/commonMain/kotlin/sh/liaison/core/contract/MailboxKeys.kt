@@ -31,7 +31,7 @@ data class ArmMailboxesMeta(
 
 typealias ArmMailboxesResponse = PagedEnvelope<ArmMailboxesData, ArmMailboxesMeta>
 
-typealias DeleteMailboxWrapResponse = Envelope<DeleteMailDraftData>
+typealias DeleteMailboxWrapResponse = Envelope<DeleteRoleData>
 
 @Serializable
 data class EnrollMailboxKeyringData(

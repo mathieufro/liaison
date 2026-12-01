@@ -28,10 +28,65 @@ data class RouteSpec(
 )
 
 object Routes {
+    val getDimensionCatalog = RouteSpec("getDimensionCatalog", "GET", "/api/admin/dimension-catalog", RouteAuth.BEARER, listOf(200))
+    val createInvite = RouteSpec("createInvite", "POST", "/api/admin/invites", RouteAuth.BEARER, listOf(201))
+    val listRoles = RouteSpec("listRoles", "GET", "/api/admin/roles", RouteAuth.BEARER, listOf(200))
+    val createRole = RouteSpec("createRole", "POST", "/api/admin/roles", RouteAuth.BEARER, listOf(201))
+    val getUserDimensionGrants = RouteSpec("getUserDimensionGrants", "GET", "/api/admin/roles/users/{userId}/dimensions", RouteAuth.BEARER, listOf(200))
+    val grantUserDimension = RouteSpec("grantUserDimension", "POST", "/api/admin/roles/users/{userId}/dimensions", RouteAuth.BEARER, listOf(201))
+    val revokeUserDimension = RouteSpec("revokeUserDimension", "DELETE", "/api/admin/roles/users/{userId}/dimensions/{dimension}", RouteAuth.BEARER, listOf(200))
+    val grantUserScope = RouteSpec("grantUserScope", "POST", "/api/admin/roles/users/{userId}/scopes", RouteAuth.BEARER, listOf(201))
+    val revokeUserScope = RouteSpec("revokeUserScope", "DELETE", "/api/admin/roles/users/{userId}/scopes/{scope}", RouteAuth.BEARER, listOf(200))
+    val deleteRole = RouteSpec("deleteRole", "DELETE", "/api/admin/roles/{roleId}", RouteAuth.BEARER, listOf(200))
+    val getRole = RouteSpec("getRole", "GET", "/api/admin/roles/{roleId}", RouteAuth.BEARER, listOf(200))
+    val grantRoleDimension = RouteSpec("grantRoleDimension", "POST", "/api/admin/roles/{roleId}/dimensions", RouteAuth.BEARER, listOf(201))
+    val revokeRoleDimension = RouteSpec("revokeRoleDimension", "DELETE", "/api/admin/roles/{roleId}/dimensions/{dimension}", RouteAuth.BEARER, listOf(200))
+    val grantRoleScope = RouteSpec("grantRoleScope", "POST", "/api/admin/roles/{roleId}/scopes", RouteAuth.BEARER, listOf(201))
+    val revokeRoleScope = RouteSpec("revokeRoleScope", "DELETE", "/api/admin/roles/{roleId}/scopes/{scope}", RouteAuth.BEARER, listOf(200))
+    val assignRole = RouteSpec("assignRole", "POST", "/api/admin/roles/{roleId}/users", RouteAuth.BEARER, listOf(201))
+    val removeRoleMember = RouteSpec("removeRoleMember", "DELETE", "/api/admin/roles/{roleId}/users/{userId}", RouteAuth.BEARER, listOf(200))
+    val getScopeCatalog = RouteSpec("getScopeCatalog", "GET", "/api/admin/scope-catalog", RouteAuth.BEARER, listOf(200))
+    val listAdminUsers = RouteSpec("listAdminUsers", "GET", "/api/admin/users", RouteAuth.BEARER, listOf(200))
+    val getAdminUser = RouteSpec("getAdminUser", "GET", "/api/admin/users/{id}", RouteAuth.BEARER, listOf(200))
+    val deactivateUser = RouteSpec("deactivateUser", "POST", "/api/admin/users/{id}/deactivate", RouteAuth.BEARER, listOf(200))
+    val getUserHiddenApps = RouteSpec("getUserHiddenApps", "GET", "/api/admin/users/{id}/hidden-apps", RouteAuth.BEARER, listOf(200))
+    val setUserHiddenApps = RouteSpec("setUserHiddenApps", "PUT", "/api/admin/users/{id}/hidden-apps", RouteAuth.BEARER, listOf(200))
+    val reactivateUser = RouteSpec("reactivateUser", "POST", "/api/admin/users/{id}/reactivate", RouteAuth.BEARER, listOf(200))
+    val getVersionCheck = RouteSpec("getVersionCheck", "GET", "/api/admin/version-check", RouteAuth.BEARER, listOf(200))
+    val listAppSkills = RouteSpec("listAppSkills", "GET", "/api/agent/app-skills", RouteAuth.BEARER, listOf(200))
+    val getAppSkill = RouteSpec("getAppSkill", "GET", "/api/agent/app-skills/{app}/{name}", RouteAuth.BEARER, listOf(200))
+    val toggleAppSkill = RouteSpec("toggleAppSkill", "POST", "/api/agent/app-skills/{app}/{name}/toggle", RouteAuth.BEARER, listOf(200))
     val answerMailboxPlaintextRequest = RouteSpec("answerMailboxPlaintextRequest", "POST", "/api/agent/mailbox-plaintext/{requestId}", RouteAuth.BEARER, listOf(200))
     val answerMailboxSearchRequest = RouteSpec("answerMailboxSearchRequest", "POST", "/api/agent/mailbox-search/{requestId}", RouteAuth.BEARER, listOf(200))
+    val listMemories = RouteSpec("listMemories", "GET", "/api/agent/memories", RouteAuth.BEARER, listOf(200))
+    val createMemory = RouteSpec("createMemory", "POST", "/api/agent/memories", RouteAuth.BEARER, listOf(201))
+    val deleteMemory = RouteSpec("deleteMemory", "DELETE", "/api/agent/memories/{type}/{name}", RouteAuth.BEARER, listOf(204))
+    val updateMemory = RouteSpec("updateMemory", "PATCH", "/api/agent/memories/{type}/{name}", RouteAuth.BEARER, listOf(200))
+    val listRoutines = RouteSpec("listRoutines", "GET", "/api/agent/routines", RouteAuth.BEARER, listOf(200))
+    val createRoutine = RouteSpec("createRoutine", "POST", "/api/agent/routines", RouteAuth.BEARER, listOf(201))
+    val listRoutineEvents = RouteSpec("listRoutineEvents", "GET", "/api/agent/routines/events", RouteAuth.BEARER, listOf(200))
+    val listRoutineScopeOptions = RouteSpec("listRoutineScopeOptions", "GET", "/api/agent/routines/scope-options", RouteAuth.BEARER, listOf(200))
+    val listRoutineTemplates = RouteSpec("listRoutineTemplates", "GET", "/api/agent/routines/templates", RouteAuth.BEARER, listOf(200))
+    val deleteRoutine = RouteSpec("deleteRoutine", "DELETE", "/api/agent/routines/{id}", RouteAuth.BEARER, listOf(204))
+    val updateRoutine = RouteSpec("updateRoutine", "PUT", "/api/agent/routines/{id}", RouteAuth.BEARER, listOf(200))
+    val listSkills = RouteSpec("listSkills", "GET", "/api/agent/skills", RouteAuth.BEARER, listOf(200))
+    val createSkill = RouteSpec("createSkill", "POST", "/api/agent/skills", RouteAuth.BEARER, listOf(201))
+    val deleteSkill = RouteSpec("deleteSkill", "DELETE", "/api/agent/skills/{id}", RouteAuth.BEARER, listOf(204))
+    val updateSkill = RouteSpec("updateSkill", "PUT", "/api/agent/skills/{id}", RouteAuth.BEARER, listOf(200))
+    val forkSkill = RouteSpec("forkSkill", "POST", "/api/agent/skills/{id}/fork", RouteAuth.BEARER, listOf(201))
     val getAgentStreamState = RouteSpec("getAgentStreamState", "GET", "/api/agent/stream-state/{threadId}", RouteAuth.BEARER, listOf(200))
     val followAgentTurn = RouteSpec("followAgentTurn", "GET", "/api/agent/turns/{turnId}/events", RouteAuth.BEARER, listOf(200))
+    val listAgents = RouteSpec("listAgents", "GET", "/api/agents", RouteAuth.BEARER, listOf(200))
+    val createAgent = RouteSpec("createAgent", "POST", "/api/agents", RouteAuth.BEARER, listOf(201))
+    val searchAgents = RouteSpec("searchAgents", "GET", "/api/agents/search", RouteAuth.BEARER, listOf(200))
+    val getAgent = RouteSpec("getAgent", "GET", "/api/agents/{agentId}", RouteAuth.BEARER, listOf(200))
+    val updateAgent = RouteSpec("updateAgent", "PATCH", "/api/agents/{agentId}", RouteAuth.BEARER, listOf(200))
+    val getAgentActivity = RouteSpec("getAgentActivity", "GET", "/api/agents/{agentId}/activity", RouteAuth.BEARER, listOf(200))
+    val archiveAgent = RouteSpec("archiveAgent", "POST", "/api/agents/{agentId}/archive", RouteAuth.BEARER, listOf(200))
+    val getAgentDefinition = RouteSpec("getAgentDefinition", "GET", "/api/agents/{agentId}/definition", RouteAuth.BEARER, listOf(200))
+    val getAgentKnowledge = RouteSpec("getAgentKnowledge", "GET", "/api/agents/{agentId}/knowledge", RouteAuth.BEARER, listOf(200))
+    val getAgentMemoryTree = RouteSpec("getAgentMemoryTree", "GET", "/api/agents/{agentId}/memory/tree", RouteAuth.BEARER, listOf(200))
+    val getAgentSettings = RouteSpec("getAgentSettings", "GET", "/api/agents/{agentId}/settings", RouteAuth.BEARER, listOf(200))
     val getAppSettingsOrg = RouteSpec("getAppSettingsOrg", "GET", "/api/app-settings/{app}/org", RouteAuth.BEARER, listOf(200))
     val patchAppSettingsOrg = RouteSpec("patchAppSettingsOrg", "PATCH", "/api/app-settings/{app}/org", RouteAuth.BEARER, listOf(200, 202))
     val getAppSettingsUser = RouteSpec("getAppSettingsUser", "GET", "/api/app-settings/{app}/user", RouteAuth.BEARER, listOf(200))
@@ -174,6 +229,9 @@ object Routes {
     val getClientActionSigning = RouteSpec("getClientActionSigning", "GET", "/api/client-actions/signing", RouteAuth.BEARER, listOf(200))
     val getMyClientActionLink = RouteSpec("getMyClientActionLink", "POST", "/api/client-actions/{id}/my-link", RouteAuth.BEARER, listOf(200))
     val getClientPolicy = RouteSpec("getClientPolicy", "GET", "/api/client-policy", RouteAuth.NONE, listOf(200))
+    val listConnectionAccounts = RouteSpec("listConnectionAccounts", "GET", "/api/connections/{appName}/{connectionName}/accounts", RouteAuth.BEARER, listOf(200))
+    val saveConnectionCredentials = RouteSpec("saveConnectionCredentials", "POST", "/api/connections/{appName}/{connectionName}/credentials", RouteAuth.BEARER, listOf(201))
+    val disconnectConnectionAccount = RouteSpec("disconnectConnectionAccount", "DELETE", "/api/connections/{id}", RouteAuth.BEARER, listOf(200))
     val listContacts = RouteSpec("listContacts", "GET", "/api/contacts", RouteAuth.BEARER, listOf(200))
     val listCompanies = RouteSpec("listCompanies", "GET", "/api/contacts/companies", RouteAuth.BEARER, listOf(200))
     val createCompany = RouteSpec("createCompany", "POST", "/api/contacts/companies", RouteAuth.BEARER, listOf(201))
@@ -227,6 +285,51 @@ object Routes {
     val listGroupsOfContact = RouteSpec("listGroupsOfContact", "GET", "/api/contacts/{id}/groups", RouteAuth.BEARER, listOf(200))
     val getContactSharing = RouteSpec("getContactSharing", "GET", "/api/contacts/{id}/sharing", RouteAuth.BEARER, listOf(200))
     val setContactSharing = RouteSpec("setContactSharing", "PUT", "/api/contacts/{id}/sharing", RouteAuth.BEARER, listOf(200))
+    val getCreditBalance = RouteSpec("getCreditBalance", "GET", "/api/credits/balance", RouteAuth.BEARER, listOf(200))
+    val listAvailableModels = RouteSpec("listAvailableModels", "GET", "/api/credits/models", RouteAuth.BEARER, listOf(200))
+    val listCreditTransactions = RouteSpec("listCreditTransactions", "GET", "/api/credits/transactions", RouteAuth.BEARER, listOf(200))
+    val getCreditUsage = RouteSpec("getCreditUsage", "GET", "/api/credits/usage", RouteAuth.BEARER, listOf(200))
+    val listDashboards = RouteSpec("listDashboards", "GET", "/api/dashboards", RouteAuth.BEARER, listOf(200))
+    val createDashboard = RouteSpec("createDashboard", "POST", "/api/dashboards", RouteAuth.BEARER, listOf(201))
+    val listDashboardTables = RouteSpec("listDashboardTables", "GET", "/api/dashboards/tables", RouteAuth.BEARER, listOf(200))
+    val createDashboardTable = RouteSpec("createDashboardTable", "POST", "/api/dashboards/tables", RouteAuth.BEARER, listOf(201))
+    val searchDashboardTableLinks = RouteSpec("searchDashboardTableLinks", "GET", "/api/dashboards/tables/link-search", RouteAuth.BEARER, listOf(200))
+    val deleteDashboardTable = RouteSpec("deleteDashboardTable", "DELETE", "/api/dashboards/tables/{id}", RouteAuth.BEARER, listOf(200))
+    val getDashboardTable = RouteSpec("getDashboardTable", "GET", "/api/dashboards/tables/{id}", RouteAuth.BEARER, listOf(200))
+    val updateDashboardTable = RouteSpec("updateDashboardTable", "PATCH", "/api/dashboards/tables/{id}", RouteAuth.BEARER, listOf(200))
+    val listDashboardTableChanges = RouteSpec("listDashboardTableChanges", "GET", "/api/dashboards/tables/{id}/changes", RouteAuth.BEARER, listOf(200))
+    val undoDashboardTableChange = RouteSpec("undoDashboardTableChange", "POST", "/api/dashboards/tables/{id}/changes/{changeId}/undo", RouteAuth.BEARER, listOf(200))
+    val listDashboardTableRows = RouteSpec("listDashboardTableRows", "GET", "/api/dashboards/tables/{id}/rows", RouteAuth.BEARER, listOf(200))
+    val writeDashboardTableRows = RouteSpec("writeDashboardTableRows", "POST", "/api/dashboards/tables/{id}/rows", RouteAuth.BEARER, listOf(200))
+    val getDashboardTableSharing = RouteSpec("getDashboardTableSharing", "GET", "/api/dashboards/tables/{id}/sharing", RouteAuth.BEARER, listOf(200))
+    val setDashboardTableSharing = RouteSpec("setDashboardTableSharing", "PUT", "/api/dashboards/tables/{id}/sharing", RouteAuth.BEARER, listOf(200))
+    val deleteDashboard = RouteSpec("deleteDashboard", "DELETE", "/api/dashboards/{id}", RouteAuth.BEARER, listOf(200))
+    val getDashboard = RouteSpec("getDashboard", "GET", "/api/dashboards/{id}", RouteAuth.BEARER, listOf(200))
+    val updateDashboard = RouteSpec("updateDashboard", "PATCH", "/api/dashboards/{id}", RouteAuth.BEARER, listOf(200))
+    val getDashboardBlockData = RouteSpec("getDashboardBlockData", "GET", "/api/dashboards/{id}/blocks/{blockId}/data", RouteAuth.BEARER, listOf(200))
+    val getDashboardBlockCsv = RouteSpec("getDashboardBlockCsv", "GET", "/api/dashboards/{id}/blocks/{blockId}/data.csv", RouteAuth.BEARER, listOf(200))
+    val getDashboardBlockRows = RouteSpec("getDashboardBlockRows", "GET", "/api/dashboards/{id}/blocks/{blockId}/rows", RouteAuth.BEARER, listOf(200))
+    val getDashboardBlockRowsCsv = RouteSpec("getDashboardBlockRowsCsv", "GET", "/api/dashboards/{id}/blocks/{blockId}/rows.csv", RouteAuth.BEARER, listOf(200))
+    val duplicateDashboard = RouteSpec("duplicateDashboard", "POST", "/api/dashboards/{id}/duplicate", RouteAuth.BEARER, listOf(201))
+    val getDashboardPdf = RouteSpec("getDashboardPdf", "GET", "/api/dashboards/{id}/export.pdf", RouteAuth.BEARER, listOf(200))
+    val getDashboardFilterOptions = RouteSpec("getDashboardFilterOptions", "GET", "/api/dashboards/{id}/filters/{filterId}/options", RouteAuth.BEARER, listOf(200))
+    val getDashboardSharing = RouteSpec("getDashboardSharing", "GET", "/api/dashboards/{id}/sharing", RouteAuth.BEARER, listOf(200))
+    val setDashboardSharing = RouteSpec("setDashboardSharing", "PUT", "/api/dashboards/{id}/sharing", RouteAuth.BEARER, listOf(200))
+    val listDashboardVersions = RouteSpec("listDashboardVersions", "GET", "/api/dashboards/{id}/versions", RouteAuth.BEARER, listOf(200))
+    val getDashboardVersion = RouteSpec("getDashboardVersion", "GET", "/api/dashboards/{id}/versions/{version}", RouteAuth.BEARER, listOf(200))
+    val clearDashboardViewerState = RouteSpec("clearDashboardViewerState", "DELETE", "/api/dashboards/{id}/viewer-state", RouteAuth.BEARER, listOf(200))
+    val getDashboardViewerState = RouteSpec("getDashboardViewerState", "GET", "/api/dashboards/{id}/viewer-state", RouteAuth.BEARER, listOf(200))
+    val setDashboardViewerState = RouteSpec("setDashboardViewerState", "PUT", "/api/dashboards/{id}/viewer-state", RouteAuth.BEARER, listOf(200))
+    val listDocumentTemplateRules = RouteSpec("listDocumentTemplateRules", "GET", "/api/document-template-rules", RouteAuth.BEARER, listOf(200))
+    val createDocumentTemplateRule = RouteSpec("createDocumentTemplateRule", "POST", "/api/document-template-rules", RouteAuth.BEARER, listOf(201))
+    val deleteDocumentTemplateRule = RouteSpec("deleteDocumentTemplateRule", "DELETE", "/api/document-template-rules/{id}", RouteAuth.BEARER, listOf(200))
+    val getDocumentTemplateRule = RouteSpec("getDocumentTemplateRule", "GET", "/api/document-template-rules/{id}", RouteAuth.BEARER, listOf(200))
+    val updateDocumentTemplateRule = RouteSpec("updateDocumentTemplateRule", "PATCH", "/api/document-template-rules/{id}", RouteAuth.BEARER, listOf(200))
+    val listDocumentTemplates = RouteSpec("listDocumentTemplates", "GET", "/api/document-templates", RouteAuth.BEARER, listOf(200))
+    val getDocumentTemplate = RouteSpec("getDocumentTemplate", "GET", "/api/document-templates/{id}", RouteAuth.BEARER, listOf(200))
+    val archiveDocumentTemplate = RouteSpec("archiveDocumentTemplate", "POST", "/api/document-templates/{id}/archive", RouteAuth.BEARER, listOf(200))
+    val previewDocumentTemplate = RouteSpec("previewDocumentTemplate", "POST", "/api/document-templates/{id}/preview", RouteAuth.BEARER, listOf(200))
+    val listDocumentRecordTypes = RouteSpec("listDocumentRecordTypes", "GET", "/api/documents/record-types", RouteAuth.BEARER, listOf(200))
     val confirmFileUpload = RouteSpec("confirmFileUpload", "POST", "/api/files/confirm", RouteAuth.BEARER, listOf(200))
     val createUploadSession = RouteSpec("createUploadSession", "POST", "/api/files/upload-sessions", RouteAuth.BEARER, listOf(200))
     val requestFileUpload = RouteSpec("requestFileUpload", "POST", "/api/files/upload-url", RouteAuth.BEARER, listOf(200))
@@ -235,6 +338,64 @@ object Routes {
     val getFileInline = RouteSpec("getFileInline", "GET", "/api/files/{id}/inline", RouteAuth.BEARER, listOf(200, 206))
     val getFileMetadata = RouteSpec("getFileMetadata", "GET", "/api/files/{id}/metadata", RouteAuth.BEARER, listOf(200))
     val getHomeBrief = RouteSpec("getHomeBrief", "GET", "/api/home/brief", RouteAuth.BEARER, listOf(200))
+    val listImports = RouteSpec("listImports", "GET", "/api/imports", RouteAuth.BEARER, listOf(200))
+    val startImport = RouteSpec("startImport", "POST", "/api/imports", RouteAuth.BEARER, listOf(202))
+    val listImportKinds = RouteSpec("listImportKinds", "GET", "/api/imports/kinds", RouteAuth.BEARER, listOf(200))
+    val previewImport = RouteSpec("previewImport", "POST", "/api/imports/previews", RouteAuth.BEARER, listOf(200))
+    val startImportPreview = RouteSpec("startImportPreview", "POST", "/api/imports/previews/{id}/start", RouteAuth.BEARER, listOf(202))
+    val listImportTransforms = RouteSpec("listImportTransforms", "GET", "/api/imports/transforms", RouteAuth.BEARER, listOf(200))
+    val createImportUpload = RouteSpec("createImportUpload", "POST", "/api/imports/uploads", RouteAuth.BEARER, listOf(200))
+    val getImportUploadConfig = RouteSpec("getImportUploadConfig", "GET", "/api/imports/uploads/config", RouteAuth.BEARER, listOf(200))
+    val getImportUpload = RouteSpec("getImportUpload", "GET", "/api/imports/uploads/{id}", RouteAuth.BEARER, listOf(200))
+    val abortImportUpload = RouteSpec("abortImportUpload", "POST", "/api/imports/uploads/{id}/abort", RouteAuth.BEARER, listOf(200))
+    val completeImportUpload = RouteSpec("completeImportUpload", "POST", "/api/imports/uploads/{id}/complete", RouteAuth.BEARER, listOf(200))
+    val signImportUploadParts = RouteSpec("signImportUploadParts", "POST", "/api/imports/uploads/{id}/sign", RouteAuth.BEARER, listOf(200))
+    val getImport = RouteSpec("getImport", "GET", "/api/imports/{id}", RouteAuth.BEARER, listOf(200))
+    val undoImport = RouteSpec("undoImport", "POST", "/api/imports/{id}/undo", RouteAuth.BEARER, listOf(200))
+    val listKnowledgeCollections = RouteSpec("listKnowledgeCollections", "GET", "/api/knowledge/collections", RouteAuth.BEARER, listOf(200))
+    val createKnowledgeCollection = RouteSpec("createKnowledgeCollection", "POST", "/api/knowledge/collections", RouteAuth.BEARER, listOf(201))
+    val getKnowledgeTree = RouteSpec("getKnowledgeTree", "GET", "/api/knowledge/collections/tree", RouteAuth.BEARER, listOf(200))
+    val updateKnowledgeCollection = RouteSpec("updateKnowledgeCollection", "PATCH", "/api/knowledge/collections/{id}", RouteAuth.BEARER, listOf(200))
+    val archiveKnowledgeCollection = RouteSpec("archiveKnowledgeCollection", "POST", "/api/knowledge/collections/{id}/archive", RouteAuth.BEARER, listOf(200))
+    val removeFromKnowledgeCollection = RouteSpec("removeFromKnowledgeCollection", "DELETE", "/api/knowledge/collections/{id}/members", RouteAuth.BEARER, listOf(200))
+    val addToKnowledgeCollection = RouteSpec("addToKnowledgeCollection", "POST", "/api/knowledge/collections/{id}/members", RouteAuth.BEARER, listOf(201))
+    val getKnowledgeFolderPage = RouteSpec("getKnowledgeFolderPage", "GET", "/api/knowledge/collections/{id}/page", RouteAuth.BEARER, listOf(200))
+    val startKnowledgeFolderPage = RouteSpec("startKnowledgeFolderPage", "POST", "/api/knowledge/collections/{id}/page", RouteAuth.BEARER, listOf(200, 201))
+    val listKnowledgeDocuments = RouteSpec("listKnowledgeDocuments", "GET", "/api/knowledge/documents", RouteAuth.BEARER, listOf(200))
+    val createKnowledgeDocument = RouteSpec("createKnowledgeDocument", "POST", "/api/knowledge/documents", RouteAuth.BEARER, listOf(201))
+    val pickKnowledgePages = RouteSpec("pickKnowledgePages", "GET", "/api/knowledge/documents/pick", RouteAuth.BEARER, listOf(200))
+    val resolveKnowledgePages = RouteSpec("resolveKnowledgePages", "POST", "/api/knowledge/documents/resolve", RouteAuth.BEARER, listOf(200))
+    val deleteKnowledgeDocument = RouteSpec("deleteKnowledgeDocument", "DELETE", "/api/knowledge/documents/{id}", RouteAuth.BEARER, listOf(200))
+    val getKnowledgeDocument = RouteSpec("getKnowledgeDocument", "GET", "/api/knowledge/documents/{id}", RouteAuth.BEARER, listOf(200))
+    val updateKnowledgeDocument = RouteSpec("updateKnowledgeDocument", "PATCH", "/api/knowledge/documents/{id}", RouteAuth.BEARER, listOf(200))
+    val archiveKnowledgeDocument = RouteSpec("archiveKnowledgeDocument", "POST", "/api/knowledge/documents/{id}/archive", RouteAuth.BEARER, listOf(200))
+    val getKnowledgeBacklinks = RouteSpec("getKnowledgeBacklinks", "GET", "/api/knowledge/documents/{id}/backlinks", RouteAuth.BEARER, listOf(200))
+    val discardUntouchedKnowledgeDocument = RouteSpec("discardUntouchedKnowledgeDocument", "POST", "/api/knowledge/documents/{id}/discard-untouched", RouteAuth.BEARER, listOf(200))
+    val moveKnowledgeDocument = RouteSpec("moveKnowledgeDocument", "POST", "/api/knowledge/documents/{id}/move", RouteAuth.BEARER, listOf(200))
+    val restoreKnowledgeDocument = RouteSpec("restoreKnowledgeDocument", "POST", "/api/knowledge/documents/{id}/restore", RouteAuth.BEARER, listOf(200))
+    val getKnowledgeDocumentSharing = RouteSpec("getKnowledgeDocumentSharing", "GET", "/api/knowledge/documents/{id}/sharing", RouteAuth.BEARER, listOf(200))
+    val setKnowledgeDocumentSharing = RouteSpec("setKnowledgeDocumentSharing", "PUT", "/api/knowledge/documents/{id}/sharing", RouteAuth.BEARER, listOf(200))
+    val trashKnowledgeDocument = RouteSpec("trashKnowledgeDocument", "POST", "/api/knowledge/documents/{id}/trash", RouteAuth.BEARER, listOf(200))
+    val verifyKnowledgeDocument = RouteSpec("verifyKnowledgeDocument", "POST", "/api/knowledge/documents/{id}/verify", RouteAuth.BEARER, listOf(200))
+    val listKnowledgeVersions = RouteSpec("listKnowledgeVersions", "GET", "/api/knowledge/documents/{id}/versions", RouteAuth.BEARER, listOf(200))
+    val saveUnappliedKnowledgeVersion = RouteSpec("saveUnappliedKnowledgeVersion", "POST", "/api/knowledge/documents/{id}/versions", RouteAuth.BEARER, listOf(201))
+    val getKnowledgeVersion = RouteSpec("getKnowledgeVersion", "GET", "/api/knowledge/documents/{id}/versions/{vid}", RouteAuth.BEARER, listOf(200))
+    val restoreKnowledgeVersion = RouteSpec("restoreKnowledgeVersion", "POST", "/api/knowledge/documents/{id}/versions/{vid}/restore", RouteAuth.BEARER, listOf(200))
+    val getKnowledgeHome = RouteSpec("getKnowledgeHome", "GET", "/api/knowledge/home", RouteAuth.BEARER, listOf(200))
+    val listKnowledgeShareMembers = RouteSpec("listKnowledgeShareMembers", "GET", "/api/knowledge/members", RouteAuth.BEARER, listOf(200))
+    val listKnowledgeShareRoles = RouteSpec("listKnowledgeShareRoles", "GET", "/api/knowledge/roles", RouteAuth.BEARER, listOf(200))
+    val searchKnowledge = RouteSpec("searchKnowledge", "POST", "/api/knowledge/search", RouteAuth.BEARER, listOf(200))
+    val getKnowledgeSourceLink = RouteSpec("getKnowledgeSourceLink", "GET", "/api/knowledge/source-links/{id}", RouteAuth.BEARER, listOf(200))
+    val archiveKnowledgeSourceLink = RouteSpec("archiveKnowledgeSourceLink", "POST", "/api/knowledge/source-links/{id}/archive", RouteAuth.BEARER, listOf(200))
+    val getKnowledgeSourcePolicy = RouteSpec("getKnowledgeSourcePolicy", "GET", "/api/knowledge/sources/{source}", RouteAuth.BEARER, listOf(200))
+    val listKnowledgeSyncedSources = RouteSpec("listKnowledgeSyncedSources", "GET", "/api/knowledge/synced-sources", RouteAuth.BEARER, listOf(200))
+    val listKnowledgeSourceKinds = RouteSpec("listKnowledgeSourceKinds", "GET", "/api/knowledge/synced-sources/kinds", RouteAuth.BEARER, listOf(200))
+    val deleteKnowledgeSyncedSource = RouteSpec("deleteKnowledgeSyncedSource", "DELETE", "/api/knowledge/synced-sources/{id}", RouteAuth.BEARER, listOf(200))
+    val updateKnowledgeSyncedSource = RouteSpec("updateKnowledgeSyncedSource", "PATCH", "/api/knowledge/synced-sources/{id}", RouteAuth.BEARER, listOf(200))
+    val listKnowledgeTags = RouteSpec("listKnowledgeTags", "GET", "/api/knowledge/tags", RouteAuth.BEARER, listOf(200))
+    val createKnowledgeTag = RouteSpec("createKnowledgeTag", "POST", "/api/knowledge/tags", RouteAuth.BEARER, listOf(201))
+    val listKnowledgeTrash = RouteSpec("listKnowledgeTrash", "GET", "/api/knowledge/trash", RouteAuth.BEARER, listOf(200))
+    val getKnowledgeTrashEntry = RouteSpec("getKnowledgeTrashEntry", "GET", "/api/knowledge/trash/{id}", RouteAuth.BEARER, listOf(200))
     val listMailAccounts = RouteSpec("listMailAccounts", "GET", "/api/mail/accounts", RouteAuth.BEARER, listOf(200))
     val setMailAccountVisibility = RouteSpec("setMailAccountVisibility", "PATCH", "/api/mail/accounts/{id}", RouteAuth.BEARER, listOf(200))
     val listMailAccountAssignees = RouteSpec("listMailAccountAssignees", "GET", "/api/mail/accounts/{id}/assignees", RouteAuth.BEARER, listOf(200))
@@ -271,6 +432,9 @@ object Routes {
     val setMailboxEncryptionPreference = RouteSpec("setMailboxEncryptionPreference", "PUT", "/api/mailbox/encryption/preference", RouteAuth.BEARER, listOf(200))
     val getMailboxMigrationState = RouteSpec("getMailboxMigrationState", "GET", "/api/mailbox/migration-state", RouteAuth.BEARER, listOf(200))
     val issueMailboxVerifyNonce = RouteSpec("issueMailboxVerifyNonce", "POST", "/api/mailbox/verify-nonce", RouteAuth.BEARER, listOf(200))
+    val getMcpConnectInfo = RouteSpec("getMcpConnectInfo", "GET", "/api/mcp/connect-info", RouteAuth.BEARER, listOf(200))
+    val listMcpClientConnections = RouteSpec("listMcpClientConnections", "GET", "/api/mcp/connections", RouteAuth.BEARER, listOf(200))
+    val revokeMcpClientConnection = RouteSpec("revokeMcpClientConnection", "DELETE", "/api/mcp/connections/{id}", RouteAuth.BEARER, listOf(200))
     val listNodeSessions = RouteSpec("listNodeSessions", "GET", "/api/me/node-sessions", RouteAuth.BEARER, listOf(200))
     val createNodeSession = RouteSpec("createNodeSession", "POST", "/api/me/node-sessions", RouteAuth.BEARER, listOf(201))
     val getNodeSession = RouteSpec("getNodeSession", "GET", "/api/me/node-sessions/{id}", RouteAuth.BEARER, listOf(200))
@@ -279,9 +443,17 @@ object Routes {
     val searchMentions = RouteSpec("searchMentions", "GET", "/api/mentions", RouteAuth.BEARER, listOf(200))
     val listMembers = RouteSpec("listMembers", "GET", "/api/mentions/members", RouteAuth.BEARER, listOf(200))
     val listMyNodes = RouteSpec("listMyNodes", "GET", "/api/nodes/me", RouteAuth.BEARER, listOf(200))
+    val revokeComputer = RouteSpec("revokeComputer", "DELETE", "/api/nodes/{id}", RouteAuth.BEARER, listOf(200))
     val getBadge = RouteSpec("getBadge", "GET", "/api/notifications/badge", RouteAuth.BEARER, listOf(200))
     val syncBadge = RouteSpec("syncBadge", "POST", "/api/notifications/badge", RouteAuth.BEARER, listOf(200))
     val postNotificationReceipt = RouteSpec("postNotificationReceipt", "POST", "/api/notifications/receipts", RouteAuth.RECEIPT, listOf(200))
+    val getOrg = RouteSpec("getOrg", "GET", "/api/org", RouteAuth.BEARER, listOf(200))
+    val listOrgExports = RouteSpec("listOrgExports", "GET", "/api/org/export", RouteAuth.BEARER, listOf(200))
+    val startOrgExport = RouteSpec("startOrgExport", "POST", "/api/org/export", RouteAuth.BEARER, listOf(202))
+    val getOrgExportDownload = RouteSpec("getOrgExportDownload", "GET", "/api/org/export/{id}/download", RouteAuth.BEARER, listOf(200))
+    val getMediaAnalysisSettings = RouteSpec("getMediaAnalysisSettings", "GET", "/api/org/settings/media-analysis", RouteAuth.BEARER, listOf(200))
+    val setMediaAnalysisSettings = RouteSpec("setMediaAnalysisSettings", "PUT", "/api/org/settings/media-analysis", RouteAuth.BEARER, listOf(200))
+    val getOrgUsage = RouteSpec("getOrgUsage", "GET", "/api/org/usage", RouteAuth.BEARER, listOf(200))
     val listProjects = RouteSpec("listProjects", "GET", "/api/projects", RouteAuth.BEARER, listOf(200))
     val createProject = RouteSpec("createProject", "POST", "/api/projects", RouteAuth.BEARER, listOf(200))
     val listInvolvedTasks = RouteSpec("listInvolvedTasks", "GET", "/api/projects/involved", RouteAuth.BEARER, listOf(200))
@@ -332,6 +504,13 @@ object Routes {
     val cancelSecretRequest = RouteSpec("cancelSecretRequest", "POST", "/api/secret-requests/{id}/cancel", RouteAuth.BEARER, listOf(200))
     val completeSecretRequest = RouteSpec("completeSecretRequest", "POST", "/api/secret-requests/{id}/complete", RouteAuth.BEARER, listOf(200))
     val submitSecretRequest = RouteSpec("submitSecretRequest", "POST", "/api/secret-requests/{id}/submit", RouteAuth.BEARER, listOf(200))
+    val getHistorySettings = RouteSpec("getHistorySettings", "GET", "/api/settings/ai/history", RouteAuth.BEARER, listOf(200))
+    val setHistorySettings = RouteSpec("setHistorySettings", "PATCH", "/api/settings/ai/history", RouteAuth.BEARER, listOf(200))
+    val listAiKeys = RouteSpec("listAiKeys", "GET", "/api/settings/ai/keys", RouteAuth.BEARER, listOf(200))
+    val getAiModels = RouteSpec("getAiModels", "GET", "/api/settings/ai/models", RouteAuth.BEARER, listOf(200))
+    val updateAiModels = RouteSpec("updateAiModels", "PATCH", "/api/settings/ai/models", RouteAuth.BEARER, listOf(200))
+    val getTranscriptionSettings = RouteSpec("getTranscriptionSettings", "GET", "/api/settings/ai/transcription", RouteAuth.BEARER, listOf(200))
+    val setTranscriptionModel = RouteSpec("setTranscriptionModel", "PATCH", "/api/settings/ai/transcription", RouteAuth.BEARER, listOf(200))
     val getCallSettings = RouteSpec("getCallSettings", "GET", "/api/settings/calls", RouteAuth.BEARER, listOf(200))
     val updateCallSettings = RouteSpec("updateCallSettings", "PATCH", "/api/settings/calls", RouteAuth.BEARER, listOf(200))
     val listShareMembers = RouteSpec("listShareMembers", "GET", "/api/sharing/members", RouteAuth.BEARER, listOf(200))
@@ -360,10 +539,65 @@ object Routes {
     val getOwnProfile = RouteSpec("getOwnProfile", "GET", "/api/users/me", RouteAuth.BEARER, listOf(200))
 
     val all: List<RouteSpec> = listOf(
+        getDimensionCatalog,
+        createInvite,
+        listRoles,
+        createRole,
+        getUserDimensionGrants,
+        grantUserDimension,
+        revokeUserDimension,
+        grantUserScope,
+        revokeUserScope,
+        deleteRole,
+        getRole,
+        grantRoleDimension,
+        revokeRoleDimension,
+        grantRoleScope,
+        revokeRoleScope,
+        assignRole,
+        removeRoleMember,
+        getScopeCatalog,
+        listAdminUsers,
+        getAdminUser,
+        deactivateUser,
+        getUserHiddenApps,
+        setUserHiddenApps,
+        reactivateUser,
+        getVersionCheck,
+        listAppSkills,
+        getAppSkill,
+        toggleAppSkill,
         answerMailboxPlaintextRequest,
         answerMailboxSearchRequest,
+        listMemories,
+        createMemory,
+        deleteMemory,
+        updateMemory,
+        listRoutines,
+        createRoutine,
+        listRoutineEvents,
+        listRoutineScopeOptions,
+        listRoutineTemplates,
+        deleteRoutine,
+        updateRoutine,
+        listSkills,
+        createSkill,
+        deleteSkill,
+        updateSkill,
+        forkSkill,
         getAgentStreamState,
         followAgentTurn,
+        listAgents,
+        createAgent,
+        searchAgents,
+        getAgent,
+        updateAgent,
+        getAgentActivity,
+        archiveAgent,
+        getAgentDefinition,
+        getAgentKnowledge,
+        getAgentMemoryTree,
+        getAgentSettings,
         getAppSettingsOrg,
         patchAppSettingsOrg,
         getAppSettingsUser,
@@ -506,6 +740,9 @@ object Routes {
         getClientActionSigning,
         getMyClientActionLink,
         getClientPolicy,
+        listConnectionAccounts,
+        saveConnectionCredentials,
+        disconnectConnectionAccount,
         listContacts,
         listCompanies,
         createCompany,
@@ -559,6 +796,51 @@ object Routes {
         listGroupsOfContact,
         getContactSharing,
         setContactSharing,
+        getCreditBalance,
+        listAvailableModels,
+        listCreditTransactions,
+        getCreditUsage,
+        listDashboards,
+        createDashboard,
+        listDashboardTables,
+        createDashboardTable,
+        searchDashboardTableLinks,
+        deleteDashboardTable,
+        getDashboardTable,
+        updateDashboardTable,
+        listDashboardTableChanges,
+        undoDashboardTableChange,
+        listDashboardTableRows,
+        writeDashboardTableRows,
+        getDashboardTableSharing,
+        setDashboardTableSharing,
+        deleteDashboard,
+        getDashboard,
+        updateDashboard,
+        getDashboardBlockData,
+        getDashboardBlockCsv,
+        getDashboardBlockRows,
+        getDashboardBlockRowsCsv,
+        duplicateDashboard,
+        getDashboardPdf,
+        getDashboardFilterOptions,
+        getDashboardSharing,
+        setDashboardSharing,
+        listDashboardVersions,
+        getDashboardVersion,
+        clearDashboardViewerState,
+        getDashboardViewerState,
+        setDashboardViewerState,
+        listDocumentTemplateRules,
+        createDocumentTemplateRule,
+        deleteDocumentTemplateRule,
+        getDocumentTemplateRule,
+        updateDocumentTemplateRule,
+        listDocumentTemplates,
+        getDocumentTemplate,
+        archiveDocumentTemplate,
+        previewDocumentTemplate,
+        listDocumentRecordTypes,
         confirmFileUpload,
         createUploadSession,
         requestFileUpload,
@@ -567,6 +849,64 @@ object Routes {
         getFileInline,
         getFileMetadata,
         getHomeBrief,
+        listImports,
+        startImport,
+        listImportKinds,
+        previewImport,
+        startImportPreview,
+        listImportTransforms,
+        createImportUpload,
+        getImportUploadConfig,
+        getImportUpload,
+        abortImportUpload,
+        completeImportUpload,
+        signImportUploadParts,
+        getImport,
+        undoImport,
+        listKnowledgeCollections,
+        createKnowledgeCollection,
+        getKnowledgeTree,
+        updateKnowledgeCollection,
+        archiveKnowledgeCollection,
+        removeFromKnowledgeCollection,
+        addToKnowledgeCollection,
+        getKnowledgeFolderPage,
+        startKnowledgeFolderPage,
+        listKnowledgeDocuments,
+        createKnowledgeDocument,
+        pickKnowledgePages,
+        resolveKnowledgePages,
+        deleteKnowledgeDocument,
+        getKnowledgeDocument,
+        updateKnowledgeDocument,
+        archiveKnowledgeDocument,
+        getKnowledgeBacklinks,
+        discardUntouchedKnowledgeDocument,
+        moveKnowledgeDocument,
+        restoreKnowledgeDocument,
+        getKnowledgeDocumentSharing,
+        setKnowledgeDocumentSharing,
+        trashKnowledgeDocument,
+        verifyKnowledgeDocument,
+        listKnowledgeVersions,
+        saveUnappliedKnowledgeVersion,
+        getKnowledgeVersion,
+        restoreKnowledgeVersion,
+        getKnowledgeHome,
+        listKnowledgeShareMembers,
+        listKnowledgeShareRoles,
+        searchKnowledge,
+        getKnowledgeSourceLink,
+        archiveKnowledgeSourceLink,
+        getKnowledgeSourcePolicy,
+        listKnowledgeSyncedSources,
+        listKnowledgeSourceKinds,
+        deleteKnowledgeSyncedSource,
+        updateKnowledgeSyncedSource,
+        listKnowledgeTags,
+        createKnowledgeTag,
+        listKnowledgeTrash,
+        getKnowledgeTrashEntry,
         listMailAccounts,
         setMailAccountVisibility,
         listMailAccountAssignees,
@@ -603,6 +943,9 @@ object Routes {
         setMailboxEncryptionPreference,
         getMailboxMigrationState,
         issueMailboxVerifyNonce,
+        getMcpConnectInfo,
+        listMcpClientConnections,
+        revokeMcpClientConnection,
         listNodeSessions,
         createNodeSession,
         getNodeSession,
@@ -611,9 +954,17 @@ object Routes {
         searchMentions,
         listMembers,
         listMyNodes,
+        revokeComputer,
         getBadge,
         syncBadge,
         postNotificationReceipt,
+        getOrg,
+        listOrgExports,
+        startOrgExport,
+        getOrgExportDownload,
+        getMediaAnalysisSettings,
+        setMediaAnalysisSettings,
+        getOrgUsage,
         listProjects,
         createProject,
         listInvolvedTasks,
@@ -664,6 +1015,13 @@ object Routes {
         cancelSecretRequest,
         completeSecretRequest,
         submitSecretRequest,
+        getHistorySettings,
+        setHistorySettings,
+        listAiKeys,
+        getAiModels,
+        updateAiModels,
+        getTranscriptionSettings,
+        setTranscriptionModel,
         getCallSettings,
         updateCallSettings,
         listShareMembers,

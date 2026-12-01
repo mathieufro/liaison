@@ -15,20 +15,6 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonClassDiscriminator
 import kotlinx.serialization.json.JsonElement
 
-@Serializable
-data class ListShareMembersDataItem(
-    val email: String,
-    val name: String,
-    val userId: String,
-)
+typealias ListShareMembersResponse = Envelope<List<ListKnowledgeShareMembersDataItem>>
 
-typealias ListShareMembersResponse = Envelope<List<ListShareMembersDataItem>>
-
-@Serializable
-data class ListShareRolesDataItem(
-    val memberCount: Long,
-    val name: String,
-    val roleId: String,
-)
-
-typealias ListShareRolesResponse = Envelope<List<ListShareRolesDataItem>>
+typealias ListShareRolesResponse = Envelope<List<ListKnowledgeShareRolesDataItem>>

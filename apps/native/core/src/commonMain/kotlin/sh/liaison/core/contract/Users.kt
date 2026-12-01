@@ -24,25 +24,10 @@ data class GetOwnProfileData(
     val locale: String? = null,
     val name: String,
     val orgId: String,
-    val status: GetOwnProfileDataStatus,
+    val status: GetRoleDataMembersItemStatus,
     val timezone: String? = null,
     val totpEnabled: Boolean,
     val updatedAt: String,
-)
-
-@Serializable(with = GetOwnProfileDataStatusSerializer::class)
-enum class GetOwnProfileDataStatus(val wire: String) {
-    @SerialName("active") ACTIVE("active"),
-    @SerialName("suspended") SUSPENDED("suspended"),
-    @SerialName("deactivated") DEACTIVATED("deactivated"),
-    UNKNOWN(""),
-}
-
-object GetOwnProfileDataStatusSerializer : EnumFallbackSerializer<GetOwnProfileDataStatus>(
-    "sh.liaison.core.contract.GetOwnProfileDataStatus",
-    GetOwnProfileDataStatus.entries.toTypedArray(),
-    { it.wire },
-    GetOwnProfileDataStatus.UNKNOWN,
 )
 
 typealias GetOwnProfileResponse = Envelope<GetOwnProfileData>

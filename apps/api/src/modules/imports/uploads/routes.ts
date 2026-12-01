@@ -23,27 +23,17 @@ import { withRequestRls } from "~/lib/request-rls"
 import { success } from "~/lib/response"
 import { zValidator } from "~/lib/validate"
 import { loadOrgSettings } from "~/modules/files/service"
+import { importUploadCreateBody, importUploadSignBody } from "~/modules/imports/native-contract"
 import { importUploadCorsStatus } from "./cors-check"
 import {
   abortImportUpload,
   completeImportUpload,
   createImportUpload,
   getImportUpload,
-  IMPORT_SIGN_BATCH,
   ImportUploadError,
   loadImportFileSizeLimitMb,
   signImportUploadParts,
 } from "./service"
-
-const createSchema = z.object({
-  filename: z.string().min(1).max(1024),
-  mimeType: z.string().min(1).max(255),
-  size: z.number().int().positive(),
-})
-
-const signSchema = z.object({
-  partNumbers: z.array(z.number().int().positive()).min(1).max(IMPORT_SIGN_BATCH),
-})
 
 const idParam = z.object({ id: z.string().uuid() })
 
@@ -75,7 +65,7 @@ export const importUploadRoutes = new Hono<AppEnv>()
       ...(mode === "direct" ? { storageCors: await importUploadCorsStatus() } : {}),
     })
   })
-  .post("/", clientRequestKeyMiddleware, zValidator("json", createSchema), async (c) => {
+  .post("/", clientRequestKeyMiddleware, zValidator("json", importUploadCreateBody), async (c) => {
     const body = c.req.valid("json")
     const { orgId, userId, privileged } = caller(c)
     try {
@@ -101,20 +91,25 @@ export const importUploadRoutes = new Hono<AppEnv>()
       throw err
     }
   })
-  .post("/:id/sign", zValidator("param", idParam), zValidator("json", signSchema), async (c) => {
-    const { id } = c.req.valid("param")
-    const { partNumbers } = c.req.valid("json")
-    const { orgId, userId, privileged } = caller(c)
-    try {
-      const parts = await withRequestRls(c, (rlsTx) =>
-        signImportUploadParts({ orgId, userId, id, partNumbers }, { rlsTx, privileged }),
-      )
-      return success(c, { parts })
-    } catch (err) {
-      if (err instanceof ImportUploadError) return uploadError(err)
-      throw err
-    }
-  })
+  .post(
+    "/:id/sign",
+    zValidator("param", idParam),
+    zValidator("json", importUploadSignBody),
+    async (c) => {
+      const { id } = c.req.valid("param")
+      const { partNumbers } = c.req.valid("json")
+      const { orgId, userId, privileged } = caller(c)
+      try {
+        const parts = await withRequestRls(c, (rlsTx) =>
+          signImportUploadParts({ orgId, userId, id, partNumbers }, { rlsTx, privileged }),
+        )
+        return success(c, { parts })
+      } catch (err) {
+        if (err instanceof ImportUploadError) return uploadError(err)
+        throw err
+      }
+    },
+  )
   .post("/:id/complete", zValidator("param", idParam), async (c) => {
     const { id } = c.req.valid("param")
     const { orgId, userId, privileged } = caller(c)

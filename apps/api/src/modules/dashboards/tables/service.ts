@@ -40,6 +40,7 @@ import { schemaRef } from "~/db/schema-ref"
 import { quoteIdent } from "~/lib/sql-utils"
 import { routineDisplayName } from "~/modules/agent/routines/routine-label"
 import { currentRunContext } from "~/modules/agent/runtime/run-context"
+import { MAX_OPS_PER_WRITE } from "~/modules/dashboards/native-contract"
 import { checkToolSource } from "~/modules/dashboards/sources"
 import {
   type BackedDocument,
@@ -108,7 +109,7 @@ export const SHARE_SCOPE = "kernel:dashboards:share"
 export const ADMIN_SCOPE = "kernel:dashboards:admin"
 
 /** Ops one rows write takes (all or none). */
-export const MAX_OPS_PER_WRITE = 50
+export { MAX_OPS_PER_WRITE }
 export const DEFAULT_ROWS_PAGE = 50
 /** Changes kept per row (older ones are pruned on write). */
 export const KEPT_CHANGES_PER_ROW = 200

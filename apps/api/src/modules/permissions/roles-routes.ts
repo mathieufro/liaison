@@ -13,6 +13,13 @@ import { success } from "~/lib/response"
 import { zValidator } from "~/lib/validate"
 import { requireScope } from "~/middleware/require-scope"
 import {
+  roleCreateBody,
+  roleDimensionGrantBody,
+  roleUserBody,
+  scopeGrantBody,
+  userDimensionGrantBody,
+} from "~/modules/permissions/native-contract"
+import {
   assignRole,
   createRole,
   deleteRole,
@@ -64,26 +71,15 @@ adminRoles.get(
   },
 )
 
-adminRoles.post(
-  "/",
-  clientRequestKeyMiddleware,
-  zValidator(
-    "json",
-    z.object({
-      name: z.string().min(1).max(100),
-      description: z.string().max(500).optional(),
-    }),
-  ),
-  async (c) => {
-    const orgId = c.get("orgId")
-    const actorId = c.get("userId")
-    const { name, description } = c.req.valid("json")
-    const role = await withRequestRls(c, (tx) =>
-      createRole(tx, { orgId, name, description, actorId }),
-    )
-    return success(c, role, undefined, 201)
-  },
-)
+adminRoles.post("/", clientRequestKeyMiddleware, zValidator("json", roleCreateBody), async (c) => {
+  const orgId = c.get("orgId")
+  const actorId = c.get("userId")
+  const { name, description } = c.req.valid("json")
+  const role = await withRequestRls(c, (tx) =>
+    createRole(tx, { orgId, name, description, actorId }),
+  )
+  return success(c, role, undefined, 201)
+})
 
 adminRoles.delete("/:roleId", async (c) => {
   const orgId = c.get("orgId")
@@ -100,31 +96,15 @@ adminRoles.delete("/:roleId", async (c) => {
   }
 })
 
-adminRoles.post(
-  "/:roleId/scopes",
-  zValidator(
-    "json",
-    z.object({
-      scope: z
-        .string()
-        .min(1)
-        .max(200)
-        .regex(
-          /^[a-z0-9_:*-]+$/i,
-          "Scope may only contain letters, digits, underscores, colons, hyphens, and wildcards",
-        ),
-    }),
-  ),
-  async (c) => {
-    const roleId = c.req.param("roleId")
-    const { scope } = c.req.valid("json")
-    const result = await withRequestRls(c, (tx) =>
-      grantScope(tx, { roleId, scope, ...actorContext(c) }),
-    )
-    if (result === null) throw new HTTPException(404, { message: "Role not found" })
-    return success(c, result, undefined, 201)
-  },
-)
+adminRoles.post("/:roleId/scopes", zValidator("json", scopeGrantBody), async (c) => {
+  const roleId = c.req.param("roleId")
+  const { scope } = c.req.valid("json")
+  const result = await withRequestRls(c, (tx) =>
+    grantScope(tx, { roleId, scope, ...actorContext(c) }),
+  )
+  if (result === null) throw new HTTPException(404, { message: "Role not found" })
+  return success(c, result, undefined, 201)
+})
 
 adminRoles.delete(
   "/:roleId/scopes/:scope",
@@ -152,52 +132,33 @@ adminRoles.delete(
   },
 )
 
-adminRoles.post(
-  "/:roleId/dimensions",
-  zValidator(
-    "json",
-    z.object({
-      dimension: z.string().min(1),
-      values: z.array(z.string()).min(1).max(1000),
-    }),
-  ),
-  async (c) => {
-    const roleId = c.req.param("roleId")
-    const { dimension, values } = c.req.valid("json")
-    const result = await withRequestRls(c, (tx) =>
-      grantDimension(tx, { roleId, dimension, values, ...actorContext(c) }),
-    )
-    if (result === null) throw new HTTPException(404, { message: "Role not found" })
-    return success(c, result, undefined, 201)
-  },
-)
+adminRoles.post("/:roleId/dimensions", zValidator("json", roleDimensionGrantBody), async (c) => {
+  const roleId = c.req.param("roleId")
+  const { dimension, values } = c.req.valid("json")
+  const result = await withRequestRls(c, (tx) =>
+    grantDimension(tx, { roleId, dimension, values, ...actorContext(c) }),
+  )
+  if (result === null) throw new HTTPException(404, { message: "Role not found" })
+  return success(c, result, undefined, 201)
+})
 
-adminRoles.post(
-  "/:roleId/users",
-  zValidator(
-    "json",
-    z.object({
-      userId: z.string().uuid(),
-    }),
-  ),
-  async (c) => {
-    const roleId = c.req.param("roleId")
-    const { userId } = c.req.valid("json")
-    const result = await withRequestRls(c, (tx) =>
-      assignRole(tx, { userId, roleId, ...actorContext(c) }),
-    )
-    if (result === null) throw new HTTPException(404, { message: "Role not found in this org" })
-    if (result && "error" in result && result.error === "SCOPE_ESCALATION") {
-      throw new HTTPException(403, { message: "Cannot assign a role with scopes you do not hold" })
-    }
-    if (result && "error" in result && result.error === "DIMENSION_ESCALATION") {
-      throw new HTTPException(403, {
-        message: "Cannot assign a role with dimension values you do not hold",
-      })
-    }
-    return success(c, result, undefined, 201)
-  },
-)
+adminRoles.post("/:roleId/users", zValidator("json", roleUserBody), async (c) => {
+  const roleId = c.req.param("roleId")
+  const { userId } = c.req.valid("json")
+  const result = await withRequestRls(c, (tx) =>
+    assignRole(tx, { userId, roleId, ...actorContext(c) }),
+  )
+  if (result === null) throw new HTTPException(404, { message: "Role not found in this org" })
+  if (result && "error" in result && result.error === "SCOPE_ESCALATION") {
+    throw new HTTPException(403, { message: "Cannot assign a role with scopes you do not hold" })
+  }
+  if (result && "error" in result && result.error === "DIMENSION_ESCALATION") {
+    throw new HTTPException(403, {
+      message: "Cannot assign a role with dimension values you do not hold",
+    })
+  }
+  return success(c, result, undefined, 201)
+})
 
 adminRoles.delete("/:roleId/users/:userId", async (c) => {
   const roleId = c.req.param("roleId")
@@ -281,19 +242,7 @@ adminRoles.get(
 adminRoles.post(
   "/users/:userId/scopes",
   zValidator("param", z.object({ userId: z.string().uuid() })),
-  zValidator(
-    "json",
-    z.object({
-      scope: z
-        .string()
-        .min(1)
-        .max(200)
-        .regex(
-          /^[a-z0-9_:*-]+$/i,
-          "Scope may only contain letters, digits, underscores, colons, hyphens, and wildcards",
-        ),
-    }),
-  ),
+  zValidator("json", scopeGrantBody),
   async (c) => {
     const userId = c.req.param("userId")
     const { scope } = c.req.valid("json")
@@ -336,10 +285,7 @@ adminRoles.delete(
 adminRoles.post(
   "/users/:userId/dimensions",
   zValidator("param", z.object({ userId: z.string().uuid() })),
-  zValidator(
-    "json",
-    z.object({ dimension: z.string(), values: z.array(z.string()).min(1).max(1000) }),
-  ),
+  zValidator("json", userDimensionGrantBody),
   async (c) => {
     const userId = c.req.param("userId")
     const { dimension, values } = c.req.valid("json")

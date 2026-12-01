@@ -36,6 +36,7 @@ import { requireScope } from "~/middleware/require-scope"
 import { assertRunAuthority } from "~/modules/imports/authority"
 import { enqueueImportRun } from "~/modules/imports/job"
 import { getImportKind, type ImportKindInfo, listImportKinds } from "~/modules/imports/kinds"
+import { importStartBody } from "~/modules/imports/native-contract"
 import { loadAnyPreview, previewImport, startFromPreview } from "~/modules/imports/preview"
 import { missingWriteScopes } from "~/modules/imports/runner"
 import { createImportRun, failRun, getImportRun, requestRunCancel } from "~/modules/imports/runs"
@@ -45,21 +46,6 @@ import { TransformSourceError } from "~/modules/imports/transforms/source"
 import { TransformStoreError } from "~/modules/imports/transforms/store"
 import { ImportError } from "~/modules/imports/types"
 import { undoImportRun } from "~/modules/imports/undo"
-
-const startSchema = z
-  .object({
-    fileId: z.string().uuid(),
-    kinds: z.array(z.string().min(1)).min(1).max(20),
-    sourceLabel: z
-      .string()
-      .regex(/^[a-z0-9][a-z0-9_-]{0,31}$/, "lowercase letters, digits, - and _ (max 32)"),
-    placeholders: z.boolean().optional(),
-    dryRun: z.boolean().optional(),
-    // The file's format: canonical NDJSON (default), or a standard export
-    // read into its one kind's records (`ics` → `calendar.event`).
-    format: z.enum(["ndjson", "ics"]).optional(),
-  })
-  .strict()
 
 const idSchema = z.object({ id: z.string().uuid() })
 
@@ -198,7 +184,7 @@ export const importRoutes = new Hono<AppEnv>()
     "/",
     requireScope("kernel:imports:run"),
     clientRequestKeyMiddleware,
-    zValidator("json", startSchema),
+    zValidator("json", importStartBody),
     async (c) => {
       const actor = extractRlsContext(c)
       const body = c.req.valid("json")
