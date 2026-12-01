@@ -1,14 +1,20 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { describe, expect, it } from "bun:test"
 import {
+  entryCost,
   failedBunTestFiles,
   headroomMb,
   NIGHTLY_EXCLUDED,
   nightlyBudgetMb,
+  nightlyEntries,
+  nightlyEntryQueue,
+  nightlyPlaywrightWorkers,
   nightlyQueue,
   nightlySuites,
   parseDockerHeadroomMb,
+  parseNightlySplits,
   pickNext,
+  playwrightCostMb,
   poolSize,
   shouldPauseBatch,
   suiteCost,
@@ -145,5 +151,49 @@ describe("the files a bun test run failed", () => {
       "✗ bound > answers at once [2619ms]",
     ].join("\n")
     expect(failedBunTestFiles(out)).toEqual(["src/tests/integration/b.integration.test.ts"])
+  })
+})
+
+describe("a long suite split into shards", () => {
+  it("runs each shard as its own entry, the rest whole", () => {
+    const e = nightlyEntries(["unit", "cell", "root"], { cell: 2 })
+    expect(e.map((x) => x.label)).toEqual(["unit", "cell.1of2", "cell.2of2", "root"])
+    expect(e[2]).toEqual({ label: "cell.2of2", suite: "cell", shard: { index: 2, total: 2 } })
+  })
+
+  it("reads an override over the defaults, n=1 running a suite whole", () => {
+    expect(parseNightlySplits("cell=1, demo-seed=4,junk", { cell: 2, "demo-seed": 3 })).toEqual({
+      cell: 1,
+      "demo-seed": 4,
+    })
+    expect(nightlyEntries(["cell"], { cell: 1 }).map((x) => x.label)).toEqual(["cell"])
+  })
+
+  it("prices a shard at the suite's peak for its share of the time, and queues by it", () => {
+    const [one] = nightlyEntries(["demo-seed"], { "demo-seed": 3 })
+    const whole = entryCost({ label: "demo-seed", suite: "demo-seed", shard: null }, 4)
+    const shard = entryCost(one as never, 4)
+    expect(shard.mb).toBe(whole.mb)
+    expect(shard.seconds).toBe(Math.ceil(whole.seconds / 3))
+    const q = nightlyEntryQueue(
+      nightlyEntries(["root", "demo-seed"], { "demo-seed": 3 }),
+      (x) => entryCost(x, 4).seconds,
+    )
+    expect(q.map((x) => x.label)).toEqual([
+      "demo-seed.1of3",
+      "demo-seed.2of3",
+      "demo-seed.3of3",
+      "root",
+    ])
+  })
+
+  it("prices playwright by its lanes and gives it as many as half the budget and a third of the CPUs hold, 2..6", () => {
+    expect(entryCost({ label: "playwright", suite: "playwright", shard: null }, 4, 3).mb).toBe(
+      playwrightCostMb(3),
+    )
+    expect(nightlyPlaywrightWorkers(2_000, 16)).toBe(2)
+    expect(nightlyPlaywrightWorkers(11_000, 16)).toBe(3)
+    expect(nightlyPlaywrightWorkers(40_000, 10)).toBe(3)
+    expect(nightlyPlaywrightWorkers(40_000, 32)).toBe(6)
   })
 })

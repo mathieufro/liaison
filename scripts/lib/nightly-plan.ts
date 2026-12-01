@@ -83,6 +83,90 @@ export function suiteCost(suite: string, unitShardCount: number): SuiteCost {
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n))
 
 /**
+ * Suites the nightly runs as several entries, each `test-run.ts <suite> --shard i/n`
+ * in its own worker (namespace, database, port block): alone, any of them is
+ * longer than the run's target and would be the run's wall clock. Their files
+ * seed and boot their own orgs, so a shard needs nothing from another.
+ * TEST_NIGHTLY_SPLITS=demo-seed=3,cell=1 overrides.
+ */
+export const NIGHTLY_SPLITS: Readonly<Record<string, number>> = {
+  "demo-seed": 3,
+  cell: 2,
+}
+
+export interface NightlyEntry {
+  /** What the run calls it: the suite, or `<suite>.<i>of<n>` for a shard. */
+  label: string
+  suite: string
+  shard: { index: number; total: number } | null
+}
+
+/** `demo-seed=3,cell=2` into a split table over the defaults (n=1: whole). */
+export function parseNightlySplits(
+  text: string | undefined,
+  defaults: Readonly<Record<string, number>> = NIGHTLY_SPLITS,
+): Record<string, number> {
+  const out: Record<string, number> = { ...defaults }
+  for (const part of (text ?? "").split(",")) {
+    const m = /^\s*([\w-]+)\s*=\s*(\d+)\s*$/.exec(part)
+    if (m) out[m[1] as string] = Math.max(1, Number(m[2]))
+  }
+  return out
+}
+
+/** The run's entries: each suite whole, or its shards. */
+export function nightlyEntries(
+  suites: readonly string[],
+  splits: Readonly<Record<string, number>> = NIGHTLY_SPLITS,
+): NightlyEntry[] {
+  return suites.flatMap((suite): NightlyEntry[] => {
+    const n = splits[suite] ?? 1
+    if (n <= 1) return [{ label: suite, suite, shard: null }]
+    return Array.from({ length: n }, (_, i) => ({
+      label: `${suite}.${i + 1}of${n}`,
+      suite,
+      shard: { index: i + 1, total: n },
+    }))
+  })
+}
+
+/** One entry's cost: a shard holds the suite's peak (one process alike) for its share of the time. */
+export function entryCost(
+  e: NightlyEntry,
+  unitShardCount: number,
+  playwrightWorkers = 2,
+): SuiteCost {
+  const c =
+    e.suite === "playwright"
+      ? { ...suiteCost(e.suite, unitShardCount), mb: playwrightCostMb(playwrightWorkers) }
+      : suiteCost(e.suite, unitShardCount)
+  return e.shard ? { mb: c.mb, seconds: Math.ceil(c.seconds / e.shard.total) } : c
+}
+
+/**
+ * Playwright: one runner plus, per worker, a lane (an API server serving the
+ * built web app) and its Chromium. Measured on the nightly: the runner, the
+ * mock OIDC and the stubs about 900 MB, each lane about 1300 MB at peak.
+ */
+export const PLAYWRIGHT_BASE_MB = 900
+export const PLAYWRIGHT_LANE_MB = 1300
+
+export function playwrightCostMb(workers: number): number {
+  return PLAYWRIGHT_BASE_MB + workers * PLAYWRIGHT_LANE_MB
+}
+
+/**
+ * Playwright's workers in the nightly: as many lanes as half the budget holds
+ * (the suite is the run's longest) and one per three CPUs (a lane is an API
+ * server, a browser and the test: four lanes on 8 vCPUs took 2730 s where two
+ * took 2310 s beside three other suites), 2..6.
+ */
+export function nightlyPlaywrightWorkers(budgetMb: number, cpus: number): number {
+  const byMemory = Math.floor((budgetMb * 0.5 - PLAYWRIGHT_BASE_MB) / PLAYWRIGHT_LANE_MB)
+  return clamp(Math.min(byMemory, Math.floor(cpus / 3)), 2, 6)
+}
+
+/**
  * The run's budget (MiB) from what the machine has when it starts: available
  * memory, less what the substrate's containers may still grow into (their limits
  * less their use: memory a lazily filled VM or cgroup has not taken yet), less
@@ -117,6 +201,17 @@ export function nightlyQueue(suites: readonly string[], unitShardCount: number):
     .map((s, i) => ({ s, i, sec: suiteCost(s, unitShardCount).seconds }))
     .sort((a, b) => b.sec - a.sec || a.i - b.i)
     .map((x) => x.s)
+}
+
+/** The entries' queue: longest first, ties in the given order. */
+export function nightlyEntryQueue(
+  entries: readonly NightlyEntry[],
+  seconds: (e: NightlyEntry) => number,
+): NightlyEntry[] {
+  return entries
+    .map((e, i) => ({ e, i, sec: seconds(e) }))
+    .sort((a, b) => b.sec - a.sec || a.i - b.i)
+    .map((x) => x.e)
 }
 
 export interface RunningSuite {

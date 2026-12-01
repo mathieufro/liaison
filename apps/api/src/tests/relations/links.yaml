@@ -1471,9 +1471,9 @@ links:
       Pm: cancelling a ring when its person leaves the thread is not built yet
 
   - name: call-document
-    what: a call to the knowledge document its transcript is written to
-    storedIn: kernel.calls.document_id
-    columns: [kernel.calls.document_id]
+    what: a call to the knowledge documents its transcript and its summary are written to
+    storedIn: kernel.calls.document_id, kernel.calls.summary_document_id
+    columns: [kernel.calls.document_id, kernel.calls.summary_document_id]
     paths:
       - apps/api/src/db/schema/kernel/calls.ts
       - apps/api/src/modules/calls/

@@ -41,18 +41,22 @@ import {
   sumRss,
 } from "./lib/mem-guard"
 import {
+  entryCost,
   failedBunTestFiles,
   NIGHTLY_MARGIN_MB,
   NIGHTLY_RESERVE_MB,
+  type NightlyEntry,
   nightlyBudgetMb,
-  nightlyQueue,
+  nightlyEntries,
+  nightlyEntryQueue,
+  nightlyPlaywrightWorkers,
   nightlySuites,
   parseDockerHeadroomMb,
+  parseNightlySplits,
   pickNext,
   poolSize,
   QUIET_RETRY_MAX_FILES,
   QUIET_RETRY_SUITES,
-  suiteCost,
   unitShards,
   unknownNightlySuites,
   vitestWorkers,
@@ -2556,19 +2560,25 @@ if (suite === "nightly") {
   })
   const shards = Number(process.env.TEST_UNIT_SHARDS ?? unitShards(cpus, budgetMb))
   const workers = Math.min(
-    suites.length,
+    nightlyEntries(suites, parseNightlySplits(process.env.TEST_NIGHTLY_SPLITS)).length,
     Number(process.env.TEST_NIGHTLY_WORKERS ?? poolSize(cpus, budgetMb)),
   )
-  const queue = nightlyQueue(suites, shards)
-  const costMb = (s: string) => suiteCost(s, shards).mb
+  const pwWorkers = Number(
+    process.env.TEST_NIGHTLY_PLAYWRIGHT_WORKERS ?? nightlyPlaywrightWorkers(budgetMb, cpus),
+  )
+  const entries = nightlyEntries(suites, parseNightlySplits(process.env.TEST_NIGHTLY_SPLITS))
+  const byLabel = new Map(entries.map((e) => [e.label, e]))
+  const cost = (e: NightlyEntry) => entryCost(e, shards, pwWorkers)
+  const queue = nightlyEntryQueue(entries, (e) => cost(e).seconds).map((e) => e.label)
+  const costMb = (label: string) => cost(byLabel.get(label) as NightlyEntry).mb
   const stamp = new Date().toISOString().replace(/[T:]/g, "-").replace(/\..+/, "").slice(0, 19)
   const runDir = path.join(LOGS, `${stamp}_nightly`)
   mkdirSync(runDir, { recursive: true })
   console.log(
-    `▸ nightly: ${suites.length} suite(s), up to ${workers} at once on ${cpus} CPUs → ${runDir}/`,
+    `▸ nightly: ${suites.length} suite(s) in ${entries.length} run(s), up to ${workers} at once on ${cpus} CPUs → ${runDir}/`,
   )
   console.log(
-    `  memory at start: ${availableAtStartMb} MB available, substrate may still take ${substrateHeadroomMb} MB, reserve ${reserveMb} MB → budget ${budgetMb} MB; a suite starts only while ${marginMb} MB above the reserve stays free after it; unit ${shards} shard(s)`,
+    `  memory at start: ${availableAtStartMb} MB available, substrate may still take ${substrateHeadroomMb} MB, reserve ${reserveMb} MB → budget ${budgetMb} MB; a suite starts only while ${marginMb} MB above the reserve stays free after it; unit ${shards} shard(s), playwright ${pwWorkers} worker(s)`,
   )
   // The template once, here: the workers then only clone it.
   await prepareDb(false)
@@ -2623,6 +2633,10 @@ if (suite === "nightly") {
       TEST_BACKOFF_FLOOR_MB: String(backoffFloorMb),
       LIAISON_TEST_LOCK_HELD: "1",
       LIAISON_TEST_NS: `${NS}_n${w}`,
+      // The cell's first-touch latency bounds are for a dedicated machine; the
+      // nightly runs suites side by side, as the hosted gate's shared runners
+      // did, so it takes the gate's allowance. Every flatness check stays exact.
+      BOOT_FLAT_LATENCY_FACTOR: process.env.BOOT_FLAT_LATENCY_FACTOR ?? "3",
     }
     // The worker takes its own namespace lock and port block, and its own database.
     for (const k of [
@@ -2643,17 +2657,32 @@ if (suite === "nightly") {
     out.write(
       `\n▸▸ ${name}${files.length ? `, failing files alone: ${files.join(" ")}` : ""} (worker ${w})\n`,
     )
+    const entry = byLabel.get(name) as NightlyEntry
+    // A rerun names its files, which belong to the shard: no --shard then.
+    const shardArgs =
+      entry.shard && files.length === 0
+        ? ["--shard", `${entry.shard.index}/${entry.shard.total}`]
+        : []
+    const env = workerEnv(w)
+    if (entry.suite === "playwright") env.PLAYWRIGHT_WORKERS = String(pwWorkers)
     const proc = Bun.spawn({
-      cmd: ["bun", "run", import.meta.path, name, ...files.flatMap((f) => ["--file", f])],
+      cmd: [
+        "bun",
+        "run",
+        import.meta.path,
+        entry.suite,
+        ...shardArgs,
+        ...files.flatMap((f) => ["--file", f]),
+      ],
       cwd: ROOT,
-      env: workerEnv(w),
+      env,
       stdout: "pipe",
       stderr: "pipe",
     })
     nightlyChildPids.add(proc.pid)
     running.set(name, { pid: proc.pid, estMb: costMb(name), rssMb: 0, peakMb: 0 })
     // Kept as text only for a suite whose failing files may be rerun alone.
-    const keep = files.length === 0 && QUIET_RETRY_SUITES.has(name)
+    const keep = files.length === 0 && QUIET_RETRY_SUITES.has(entry.suite)
     const decoder = new TextDecoder()
     let text = ""
     const pump = async (stream: ReadableStream<Uint8Array>) => {
@@ -2740,7 +2769,7 @@ if (suite === "nightly") {
     }
     if (infra) {
       const done = new Set(results.map((r) => r.suite))
-      const notRun = suites.filter((s) => !done.has(s))
+      const notRun = entries.map((e) => e.label).filter((s) => !done.has(s))
       if (notRun.length) console.log(`  not run or killed: ${notRun.join(", ")}`)
     }
     console.log(

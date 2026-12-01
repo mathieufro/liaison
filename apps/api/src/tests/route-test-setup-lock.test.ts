@@ -15,8 +15,9 @@
  * cannot interfere with other files' beforeAll/afterAll serialisation.
  */
 import { afterAll, describe, expect, it } from "bun:test"
-import { sql } from "~/db"
+import postgres from "postgres"
 import { DbAcquireTimeoutError } from "~/db/acquire-timeout"
+import { env } from "~/lib/env"
 import { acquireAdvisoryLock } from "~/tests/route-test-setup"
 
 // Distinct from ROUTE_TEST_LOCK_ID in route-test-setup.ts and from any other
@@ -28,27 +29,39 @@ import { acquireAdvisoryLock } from "~/tests/route-test-setup"
 const TEST_LOCK_ID_HELD = 9_381_274_999
 const TEST_LOCK_ID_FREE = 9_381_275_000
 
+/**
+ * A session of its own, never a connection reserved from the main pool. The
+ * poisoned waiter can never be queried or released again, and the holder must
+ * keep its lock while that waiter's query is in flight, so reserved from the
+ * pool they were lost to it for the rest of the bun process: every file after
+ * this one in the same process ran on two connections fewer and queued for the
+ * rest. Ending the session (below) is what releases both: Postgres drops a
+ * session's advisory locks and its in-flight query with the connection.
+ */
+const session = () => postgres(env.DATABASE_URL, { max: 1, idle_timeout: 0, onnotice: () => {} })
+
 describe("acquireAdvisoryLock", () => {
-  const reserved: Array<Awaited<ReturnType<typeof sql.reserve>>> = []
+  const sessions: ReturnType<typeof session>[] = []
+  const open = () => {
+    const s = session()
+    sessions.push(s)
+    return s
+  }
 
   afterAll(async () => {
-    // Best-effort cleanup: unlock + release every connection we reserved
-    // that is still usable (the one that timed out is deliberately never
-    // queried again, per acquireAdvisoryLock's contract, so skip it here by
-    // only cleaning up the holder connection explicitly in each test).
-    for (const conn of reserved) {
-      conn.release()
-    }
+    // Closing each session (not unlocking) drops the held lock and the
+    // poisoned waiter's in-flight query together, server side.
+    await Promise.all(sessions.map((s) => s.end({ timeout: 0 }).catch(() => {})))
   })
 
   it("rejects with DbAcquireTimeoutError instead of hanging when another session already holds the lock", async () => {
-    // Deliberately NOT pushed to `reserved`: it holds the lock for the rest
-    // of the test run and must never be released back to the pool for
-    // reuse while still holding it (see the no-unlock rationale below).
-    const holder = await sql.reserve()
+    // Holds the lock until afterAll ends its session: unlocking it here would
+    // hand TEST_LOCK_ID_HELD to the abandoned waiter's still-pending query
+    // (exactly the pathology this fix defends against).
+    const holder = open()
     await holder`SELECT pg_advisory_lock(${TEST_LOCK_ID_HELD})`
 
-    const waiter = await sql.reserve()
+    const waiter = open()
     const start = Date.now()
     await expect(acquireAdvisoryLock(waiter, TEST_LOCK_ID_HELD, 300)).rejects.toThrow(
       DbAcquireTimeoutError,
@@ -58,19 +71,12 @@ describe("acquireAdvisoryLock", () => {
     // here that is forever (the holder never unlocks during this test), so
     // any bound well under bun's 60s test timeout proves the fix is live.
     expect(elapsed).toBeLessThan(5_000)
-
-    // `waiter` is poisoned per acquireAdvisoryLock's contract: never query or
-    // release it again -- its pg_advisory_lock call may still be in flight
-    // server-side. Deliberately do NOT unlock `holder` here: doing so would
-    // hand TEST_LOCK_ID_HELD to that still-pending, abandoned waiter query
-    // (exactly the pathology this fix defends against), wedging the id for
-    // the rest of the process. Leave it locked; Postgres releases session
-    // locks automatically when `holder`'s connection eventually closes.
+    // `waiter` is poisoned per acquireAdvisoryLock's contract: never query it
+    // again; afterAll ends its session.
   })
 
   it("resolves normally when the lock is free", async () => {
-    const conn = await sql.reserve()
-    reserved.push(conn)
+    const conn = open()
     await expect(acquireAdvisoryLock(conn, TEST_LOCK_ID_FREE, 5_000)).resolves.toBeUndefined()
     await conn`SELECT pg_advisory_unlock(${TEST_LOCK_ID_FREE})`
   })
