@@ -226,7 +226,7 @@
       }
     ]
   },
-  "version": "0.24.19",
+  "version": "0.24.20",
   "iconName": "box",
   "description": "Boxtal shipping integration: carrier quotes, tracking, shipments, customs documents",
   "listing": {
@@ -1800,6 +1800,27 @@
             "type": "string",
             "description": "An existing shipment draft id (from shipment_draft_create). When set, the destination route, parcels and content default from the draft — quote the draft directly instead of rebuilding the address."
           },
+          "lines": {
+            "type": "array",
+            "description": "PARTIAL shipment batch, with draft_id: quote only these invoice lines/quantities, so the parcels and their weight are the batch's, not the whole invoice's. Pass the SAME lines you will pass to create_shipment. Omit for a full-invoice quote. An explicit package set on the draft (shipment_draft_set_package) still wins.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "line_id": {
+                  "type": "string",
+                  "description": "Invoice line id (from invoicing documents_get lines[].id)."
+                },
+                "quantity": {
+                  "type": "number",
+                  "description": "Units of that line to ship in this batch."
+                }
+              },
+              "required": [
+                "line_id",
+                "quantity"
+              ]
+            }
+          },
           "from": {
             "type": "object",
             "additionalProperties": true,
@@ -2081,6 +2102,31 @@
           "draft_id": {
             "type": "string",
             "description": "The draft id (the invoice's document ref the draft was opened from)."
+          },
+          "lines": {
+            "type": "array",
+            "description": "PARTIAL shipment batch: read the draft of only these invoice lines/quantities (its parcels, weight and customs articles). Omit for the whole invoice.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "line_id": {
+                  "type": "string",
+                  "description": "Invoice line id (from invoicing documents_get lines[].id)."
+                },
+                "quantity": {
+                  "type": "number",
+                  "description": "Units of that line to ship in this batch."
+                }
+              },
+              "required": [
+                "line_id",
+                "quantity"
+              ]
+            }
+          },
+          "is_return": {
+            "type": "boolean",
+            "description": "A return leg: `lines` is ignored, as create_shipment ignores it on a return."
           }
         },
         "required": [
@@ -2147,7 +2193,9 @@
       "summarizerContext": {
         "tool": "shipment_draft_get",
         "params": {
-          "draft_id": "draft_id"
+          "draft_id": "draft_id",
+          "lines": "lines",
+          "is_return": "is_return"
         }
       },
       "preflight": "create_shipment_preflight",

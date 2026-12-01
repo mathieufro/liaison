@@ -3672,3 +3672,106 @@ describe("create_shipment: a kill after the paid POST keeps the reservation (D12
     ).toHaveLength(0)
   })
 })
+
+// A PARTIAL batch (create_shipment `lines`) ships only some units of the invoice. The parcel
+// weight the approval card shows, the weight the quote prices and the weight the label is bought
+// with must all be the batch's own, never the whole invoice's.
+describe("partial batch weight: card, quote and create use the batch's lines", () => {
+  // 5 units at 0.5 kg each: the whole invoice weighs 2.5 kg, a 2-unit batch 1 kg.
+  const BULK = { ...INVOICE, lines: [{ ...INVOICE.lines[0]!, quantity: 5 }] }
+  const BATCH = [{ line_id: "line-1", quantity: 2 }]
+  const bulkTool = async (target: string, _args: unknown) => {
+    if (target === "invoicing:documents_search") return { status: "completed", result: [BULK] }
+    if (target === "invoicing:documents_get") return { status: "completed", result: BULK }
+    return { status: "error", error: { code: "unmocked", message: target } }
+  }
+  const cotationWeight = (url: string) =>
+    [...url.matchAll(/colis_\d+\.poids=([\d.]+)/g)].reduce((s, m) => s + Number(m[1]), 0)
+
+  it("quote with draft_id + lines prices the batch's weight", async () => {
+    const { ctx, fetchCalls } = makeCtx({ executeTool: bulkTool })
+    await quote(ctx, { draft_id: "doc-1", lines: BATCH } as never)
+    const url = fetchCalls.find((c) => c.url.includes("/cotation"))!.url
+    expect(cotationWeight(url)).toBeCloseTo(1, 5)
+  })
+
+  it("quote without lines still prices the whole invoice", async () => {
+    const { ctx, fetchCalls } = makeCtx({ executeTool: bulkTool })
+    await quote(ctx, { draft_id: "doc-1" } as never)
+    const url = fetchCalls.find((c) => c.url.includes("/cotation"))!.url
+    expect(cotationWeight(url)).toBeCloseTo(2.5, 5)
+  })
+
+  it("the card's hydration (shipment_draft_get with the call's lines) reads the batch's parcels", async () => {
+    const { shipmentDraftGetHandler } = await import("./handlers")
+    const { ctx } = makeCtx({ executeTool: bulkTool })
+    const draft = await shipmentDraftGetHandler({ draft_id: "doc-1", lines: BATCH }, ctx)
+    expect(draft.parcels.reduce((s, p) => s + p.weight, 0)).toBeCloseTo(1, 5)
+    // The card renders that hydrated draft: the batch's weight, not the invoice's 2.50 kg.
+    const { summarizeCreateShipment } = await import("./summarizers")
+    const card = await summarizeCreateShipment(
+      { draft_id: "doc-1", offer_code: "CHRP-Chrono18", lines: BATCH },
+      undefined,
+      { context: draft } as never,
+    )
+    const pkg = card.lines.find((l) => l.startsWith("Package:"))
+    expect(pkg).toContain("1.00 kg total")
+    // A return ignores `lines` (create_shipment does too), so its card reads the whole draft.
+    const ret = await shipmentDraftGetHandler(
+      { draft_id: "doc-1", lines: BATCH, is_return: true },
+      ctx,
+    )
+    expect(ret.parcels.reduce((s, p) => s + p.weight, 0)).toBeCloseTo(2.5, 5)
+  })
+
+  it("create_shipment's summarizerContext passes the call's lines and is_return to the draft read", async () => {
+    const manifest = (await import("../app.manifest.json")).default as {
+      tools: Record<
+        string,
+        { summarizerContext?: { tool: string; params: Record<string, string> } }
+      >
+    }
+    const sc = manifest.tools.create_shipment!.summarizerContext!
+    expect(sc.tool).toBe("shipment_draft_get")
+    expect(sc.params).toMatchObject({
+      draft_id: "draft_id",
+      lines: "lines",
+      is_return: "is_return",
+    })
+  })
+
+  it("create_shipment's stage-time and buy-time re-quotes and the label body carry the batch's weight", async () => {
+    const { ctx, fetchCalls } = makeCtx({ executeTool: bulkTool })
+    const call = {
+      draft_id: "doc-1",
+      offer_code: "CHRP-Chrono18",
+      recipient_phone: "+12125550100",
+      recipient_address: RECIPIENT_ADDRESS,
+      quoted_price_ttc: 9.36,
+      lines: BATCH,
+    }
+    const pre = await createShipmentPreflight(ctx, call)
+    expect(pre).toEqual({ ok: true })
+    await createShipment(ctx, call)
+    const cotations = fetchCalls.filter((c) => c.url.includes("/cotation"))
+    expect(cotations.length).toBeGreaterThanOrEqual(2)
+    for (const c of cotations) expect(cotationWeight(c.url)).toBeCloseTo(1, 5)
+    const post = fetchCalls.find((c) => c.url.endsWith("/shipping-order") && c.method === "POST")!
+    const body = JSON.parse(post.body!) as { shipment: { packages: Array<{ weight: number }> } }
+    expect(body.shipment.packages.reduce((s, p) => s + p.weight, 0)).toBeCloseTo(1, 5)
+  })
+
+  it("an explicit package (shipment_draft_set_package) still wins over the batch's computed weight", async () => {
+    const { ctx, fetchCalls } = makeCtx({ executeTool: bulkTool })
+    await shipmentDraftSetPackagePersist(ctx, {
+      draft_id: "doc-1",
+      override: { length: 40, width: 30, height: 20, weight: 7 },
+    })
+    await quote(ctx, { draft_id: "doc-1", lines: BATCH } as never)
+    const url = fetchCalls.find((c) => c.url.includes("/cotation"))!.url
+    expect(cotationWeight(url)).toBeCloseTo(7, 5)
+    const { shipmentDraftGetHandler } = await import("./handlers")
+    const draft = await shipmentDraftGetHandler({ draft_id: "doc-1", lines: BATCH }, ctx)
+    expect(draft.parcels.map((p) => p.weight)).toEqual([7])
+  })
+})

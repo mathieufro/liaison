@@ -189,8 +189,23 @@ export const shipmentDraftCreateHandler = (
 // explicitly-named READ tool so the agent can VERIFY per-line customs codes from a tool result instead
 // of fabricating "all lines set" from memory (BL-254 — the agent had only get_shipment, which returns
 // live order/tracking and NO customsArticles, so it polled it pointlessly and bluffed).
-export const shipmentDraftGetHandler = (params: { draft_id: string }, ctx: Ctx) =>
-  shipmentDraftCreate(ctx, { document_ref: params.draft_id })
+// `lines` reads a PARTIAL batch's draft (its parcels, weight and customs), which is how the
+// create_shipment card shows the batch it buys (manifest summarizerContext). A return ignores
+// `lines`, as create_shipment does.
+export const shipmentDraftGetHandler = (
+  params: {
+    draft_id: string
+    lines?: Array<{ line_id: string; quantity: number }>
+    is_return?: boolean
+  },
+  ctx: Ctx,
+) =>
+  shipmentDraftCreate(ctx, {
+    document_ref: params.draft_id,
+    ...(params.lines && params.lines.length > 0 && params.is_return !== true
+      ? { lines: params.lines }
+      : {}),
+  })
 export const shipmentDraftSetPackageHandler = (
   params: { draft_id: string; override: SetPackageOverride },
   ctx: Ctx,

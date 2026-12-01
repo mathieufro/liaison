@@ -423,7 +423,14 @@ async function enrichFromDraft(ctx: ShipmentCtx, input: CotationInput): Promise<
   if (!input.draft_id) return input
   // A quote prices the route (country, postal code, city), which the invoice's address gives;
   // the order's ship-to (the phone a label buy needs) is not read for it.
-  const draft = await shipmentDraftCreate(ctx, { document_ref: input.draft_id, orderShipTo: false })
+  // A partial batch prices its own lines (the same subset create_shipment buys the label with);
+  // a return ignores `lines`, as create_shipment does.
+  const batch = input.lines && input.lines.length > 0 && !input.is_return ? input.lines : null
+  const draft = await shipmentDraftCreate(ctx, {
+    document_ref: input.draft_id,
+    orderShipTo: false,
+    ...(batch ? { lines: batch } : {}),
+  })
   const addr = draft.recipient_address
   const to = (input.to ?? {}) as Partial<CotationParty>
   const filledTo: CotationParty = {
@@ -2647,6 +2654,8 @@ export async function createShipment(
     const quoted = await quote(ctx, {
       draft_id: input.draft_id,
       is_return: input.is_return,
+      // A partial batch is priced at its own weight, the one the label is bought with.
+      ...(input.lines && !input.is_return ? { lines: input.lines } : {}),
       ...(to ? { to } : {}),
       ...(includePickupPoint ? { include_pickup_point: true } : {}),
       // The carrier allowlist is an advisory GUIDELINE for routine quoting, not a
@@ -3411,6 +3420,8 @@ export async function createShipmentPreflight(
     const quoted = await quote(ctx, {
       draft_id: input.draft_id,
       is_return: input.is_return,
+      // A partial batch is priced at its own weight, the one the label is bought with.
+      ...(input.lines && !input.is_return ? { lines: input.lines } : {}),
       ...(preflightTo ? { to: preflightTo } : {}),
       // A deliberately-chosen relay offer must survive the org pickup-point policy at
       // stage-time validation too, or the human never gets to approve it (execution

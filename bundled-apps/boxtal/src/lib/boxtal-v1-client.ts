@@ -60,6 +60,14 @@ export interface CotationInput {
    */
   is_return?: boolean
   /**
+   * A PARTIAL batch of the draft's invoice (create_shipment `lines`): with `draft_id`, the default
+   * parcels and declared value derive from these lines at these quantities only, so the quote
+   * prices the batch, not the whole invoice. An explicit package on the draft
+   * (shipment_draft_set_package) still wins. Ignored on a return (`is_return`), as create_shipment
+   * ignores it there. Never sent to the Boxtal API.
+   */
+  lines?: Array<{ line_id: string; quantity: number }>
+  /**
    * Bypass the org's relay / pickup-point exclusion policy for THIS quote only:
    * when the org excludes pickup-point services (the default), set true to include
    * them anyway (the "customer explicitly wants a relay" case). Has no effect when
