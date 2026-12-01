@@ -109,6 +109,7 @@ A step on your computer shows what it acts on next to its name -> apps/web/src/m
 agents_ask: the answer is posted under the question -> apps/api/src/modules/agent/tools/coordination-tools.ts:416
 agents_ask: an asked agent that cannot answer still replies and says why -> apps/api/src/modules/agent/tools/coordination-tools.ts:350
 agents_ask: an answer slower than the wait is handed over and posted later -> apps/api/src/modules/agent/tools/coordination-tools.ts:148
+agents_ask: an ask around access the person lacks is refused before posting, and the agent says what is missing -> apps/api/src/modules/agent/tools/coordination-tools.ts:615-646 ; apps/api/src/modules/agent/tools/coordination-tools.ts:163 ; apps/api/src/modules/agent/scopes/missing-access.ts:41-55
 text written before a tool answer that the result contradicts is dropped from the stored reply -> apps/api/src/modules/agent/runtime/false-approval-guard.ts:160
 Failed turn shows a short line then the error itself, no stack or key -> packages/shared/src/threads/agent-notice.ts:87
 Failed turn text stored with its detail -> packages/shared/src/threads/agent-notice.ts:103

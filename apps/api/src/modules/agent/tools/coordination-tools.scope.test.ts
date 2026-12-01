@@ -18,8 +18,12 @@ import {
   type TurnCoordination,
 } from "~/modules/agent/runtime/agent-service"
 import { type RunContext, runContextStore } from "~/modules/agent/runtime/run-context"
+import { ASKER_LACKS_ACCESS_REASON } from "~/modules/agent/scopes/missing-access"
 import { createTurnScopeAccumulator } from "~/modules/agent/scopes/turn-scope-accumulator"
-import { handleAgentsAsk } from "~/modules/agent/tools/coordination-tools"
+import {
+  ASKER_LACKS_ACCESS_INSTRUCTION,
+  handleAgentsAsk,
+} from "~/modules/agent/tools/coordination-tools"
 import { acquireTestLock, releaseTestLock } from "~/tests/route-test-setup"
 
 const ORG = crypto.randomUUID()
@@ -150,6 +154,8 @@ async function ask(
     requesterScopes?: string[]
     routineId?: string
     thread?: string
+    /** Scopes the caller's turn was already told it lacks. */
+    missingScopes?: string[]
   },
 ) {
   const runId = crypto.randomUUID()
@@ -167,6 +173,7 @@ async function ask(
     turnScopeAccumulator: accumulator,
     turnMessageId: opts.turnMessageId,
     ...(opts.routineId ? { routineId: opts.routineId } : {}),
+    ...(opts.missingScopes ? { missingScopes: new Set(opts.missingScopes) } : {}),
   }
   return withRlsContext(actor, (tx) =>
     runContextStore.run(frame, () =>
@@ -394,5 +401,67 @@ describe("what an ask delegates", () => {
       WHERE thread_id = ${THREAD} AND author_agent_id = ${CALLEE}
       ORDER BY created_at DESC LIMIT 1`
     expect(reply.required_scopes).toContain(B)
+  })
+
+  describe("an ask around access the person lacks", () => {
+    // Bench (P8B-4): a person with no payment access asked about card
+    // payments; the search showed the payment tools locked and the agent asked
+    // the finance agent instead, every run. The asked agent runs at its ceiling
+    // INTERSECTED with the person's grants, so it can never read what the person
+    // may not: the ask is refused before anything is posted.
+    it("is refused before posting when the callee's area covers access the person lacks", async () => {
+      stubRun()
+      captured = null
+      const question = "which card payments failed this week"
+      const trigger = await seed(question)
+      const res = await ask(question, {
+        turnMessageId: trigger,
+        // The person lacks C; the callee's ceiling holds it.
+        requesterScopes: [A, B],
+        missingScopes: [C],
+      })
+      expect(res.asked).toBe(false)
+      expect(res.reason).toBe(ASKER_LACKS_ACCESS_REASON)
+      expect(res.missingAccess).toBeDefined()
+      expect(res.missingAccess).not.toContain(C)
+      expect(res.missingAccess).toContain("request it for them")
+      expect(res.instruction).toBe(ASKER_LACKS_ACCESS_INSTRUCTION)
+      // The request-access route: the exact scope for kernel__request_scope, and the offer to file it.
+      expect(res.requestScopes).toEqual([C])
+      expect(res.instruction).toContain("kernel__request_scope")
+      expect(res.instruction).toContain("request it for them")
+      // No colleague turn ran and no question reached the room.
+      expect(captured).toBeNull()
+      const posted = await sql<{ id: string }[]>`
+        SELECT id FROM kernel.messages WHERE thread_id = ${THREAD} AND parent_message_id = ${trigger}`
+      expect(posted).toHaveLength(0)
+    })
+
+    it("still asks when the person holds the access (only the caller's own ceiling lacked it)", async () => {
+      stubRun()
+      captured = null
+      const trigger = await seed("what do the files say about the contract")
+      const res = await ask("what do the files say about the contract", {
+        turnMessageId: trigger,
+        requesterScopes: ["*"],
+        missingScopes: [C],
+      })
+      expect(res.reason).not.toBe(ASKER_LACKS_ACCESS_REASON)
+      expect(captured).not.toBeNull()
+    })
+
+    it("still asks a colleague whose area does not cover the missing access", async () => {
+      stubRun()
+      captured = null
+      const trigger = await seed("an unrelated question")
+      const res = await ask("an unrelated question", {
+        turnMessageId: trigger,
+        requesterScopes: [B, C],
+        // A is missing for the person, but the callee's ceiling (B, C) has no A.
+        missingScopes: [A],
+      })
+      expect(res.reason).not.toBe(ASKER_LACKS_ACCESS_REASON)
+      expect(captured).not.toBeNull()
+    })
   })
 })

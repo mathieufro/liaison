@@ -31,6 +31,7 @@ import {
 } from "~/lib/transient-db-error"
 import { checkReadOnlyRun, isReadOnlyTool } from "~/modules/agent/runtime/read-only-run"
 import { captureReadOnlyRun } from "~/modules/agent/runtime/run-context"
+import { noteMissingScopes } from "~/modules/agent/scopes/missing-access"
 import { resolveHeldToolName } from "~/modules/agent/tools/tool-name-resolve"
 import { alreadyPendingMessage } from "~/modules/approvals/already-pending"
 import {
@@ -5222,6 +5223,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
           `(Edit > Scopes in the routine, or ask the agent to add it with kernel__update_routine), ` +
           `then run it again.`
         : ""
+    noteMissingScopes(scopeCheck.missing)
     return {
       error: markRefusedBeforeRun(
         {

@@ -7,6 +7,7 @@ import {
 } from "~/modules/agent/context/connected-systems"
 import { currentRunContext } from "~/modules/agent/runtime/run-context"
 import { turnToolScopes } from "~/modules/agent/scopes/effective-scope"
+import { noteMissingScopes } from "~/modules/agent/scopes/missing-access"
 import { listDeferredTools } from "~/modules/agent/tools/tool-bridge"
 import { toolMeaningIndex } from "~/modules/agent/tools/tool-meaning"
 import {
@@ -424,6 +425,8 @@ export async function handleToolSearch(
   // cut so they always survive intact.
   const toMatch = (t: (typeof allDeferred)[number]) => {
     const short = toolSynopsis(t.description, t.synopsisChars)
+    // A locked tool shown to the turn is access it was told it lacks.
+    if (t.locked && t.requiredScope) noteMissingScopes([t.requiredScope])
     return {
       name: t.sdkName,
       appName: t.appName,

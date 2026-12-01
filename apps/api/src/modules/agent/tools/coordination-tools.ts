@@ -20,6 +20,11 @@ import { rootLogger } from "~/lib/logger"
 import { EXTERNAL_CLIENT_POST_KEY } from "~/modules/agent/context/agent-attribution"
 import { capabilityCategories } from "~/modules/agent/context/context"
 import { currentRunContext } from "~/modules/agent/runtime/run-context"
+import {
+  ASKER_LACKS_ACCESS_REASON,
+  accessAnAskCannotReach,
+  askerLacksAccessNote,
+} from "~/modules/agent/scopes/missing-access"
 import { redactAgentsAskResult } from "~/modules/agent/scopes/tool-identifier-redaction"
 import { agentPostRequiredScopes } from "~/modules/agent/tools/chat-tools"
 import { DemoSpendHttpError } from "~/modules/demo/demo-spend"
@@ -79,6 +84,10 @@ export interface AgentsAskResult {
   /** Present with `reason: "insufficient_scope"`: the capability categories
    *  the callee's turn ran without, in a sentence the caller can act on. */
   missingAccess?: string
+  /** Present when the ask was not made because the PERSON lacks the access: the exact scopes to
+   *  pass to kernel__request_scope, which asks the workspace admins for them on the person's
+   *  behalf (never shown to the person as scope strings). */
+  requestScopes?: string[]
   /** On an unknown handle: the handles that do exist, so the caller can ask
    *  the one the person meant instead of reporting that nobody exists. */
   availableAgents?: string[]
@@ -149,6 +158,14 @@ export const PENDING_INSTRUCTION =
   "Your colleague is still working on it: its answer will be posted in this conversation when it is done. Tell the person you handed the question over and that the answer will appear here. Do not ask again, do not say no answer came, and never state a result you did not receive."
 
 const NO_LIVE_AGENT = "no live agent with that handle"
+
+/**
+ * The sentence an ask refused for access the PERSON lacks carries. Asking
+ * cannot get that access (the colleague answers with the person's own), so
+ * what is left is the person's: say what is missing and who grants it.
+ */
+export const ASKER_LACKS_ACCESS_INSTRUCTION =
+  "No colleague can answer this: every agent answers with the asking person's access. Tell the person plainly that they have no access to what `missingAccess` names (in ordinary words, never a scope string), that a workspace admin grants it, and ask whether you should request it for them; on yes, call kernel__request_scope with the scopes in `requestScopes`. Never state a value you did not receive."
 
 /** An unknown handle is a wrong address, not an unanswerable question. */
 export const UNKNOWN_HANDLE_INSTRUCTION =
@@ -528,9 +545,11 @@ export async function handleAgentsAsk(
               ? PERSON_NOT_AGENT_INSTRUCTION
               : scrubbed.reason === SELF_ASK_REFUSAL
                 ? SELF_ASK_INSTRUCTION
-                : scrubbed.availableAgents?.length
-                  ? UNKNOWN_HANDLE_INSTRUCTION
-                  : NO_ANSWER_INSTRUCTION,
+                : scrubbed.reason === ASKER_LACKS_ACCESS_REASON
+                  ? ASKER_LACKS_ACCESS_INSTRUCTION
+                  : scrubbed.availableAgents?.length
+                    ? UNKNOWN_HANDLE_INSTRUCTION
+                    : NO_ANSWER_INSTRUCTION,
   }
 }
 
@@ -593,6 +612,39 @@ async function askAgent(
         asked: false,
         reason: colleaguePersonalAgentRefusal(person),
         ...(person ? { person } : {}),
+      }
+    }
+  }
+
+  // AN ASK AROUND ACCESS THE PERSON LACKS. This turn was already told the
+  // person lacks some access (a locked tool, a refused call) and the colleague
+  // asked owns that area. The colleague runs at its ceiling intersected with
+  // the same delegation bound the dispatch below states, so it cannot read it
+  // either: refused before anything is posted or any colleague turn is spent.
+  const askFrame = currentRunContext()
+  const delegationBound =
+    askFrame?.routineId && askFrame.effectiveScope
+      ? askFrame.effectiveScope
+      : askFrame?.effectiveScope || humanCaller
+        ? (ctx.scopes ?? [])
+        : null
+  if (delegationBound && askFrame?.missingScopes?.size) {
+    const [ceilingRow] = await ctx.db
+      .select({ scopeCeiling: agents.scopeCeiling })
+      .from(agents)
+      .where(and(eq(agents.id, callee.id), eq(agents.orgId, ctx.orgId)))
+      .limit(1)
+    const unreachable = accessAnAskCannotReach({
+      missing: askFrame.missingScopes,
+      bound: delegationBound,
+      calleeCeiling: ceilingRow?.scopeCeiling ?? [],
+    })
+    if (unreachable.length > 0) {
+      return {
+        asked: false,
+        reason: ASKER_LACKS_ACCESS_REASON,
+        missingAccess: askerLacksAccessNote(callee.handle, unreachable),
+        requestScopes: unreachable,
       }
     }
   }

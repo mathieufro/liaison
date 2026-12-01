@@ -407,6 +407,12 @@ export interface RunContext {
    */
   agentAskInFlight?: boolean
   /**
+   * Scopes this turn was told it lacks: a tool search flagged a tool locked,
+   * or a call was refused for a missing scope (scopes/missing-access.ts).
+   * `agents_ask` reads it to refuse an ask that cannot reach that access.
+   */
+  missingScopes?: Set<string>
+  /**
    * Set by the tool bridge the first time a tool call is refused by scope
    * taint (`E_SCOPE_TAINT_BLOCKED`). It is what the requester's withheld card
    * reads to decide that "Share anyway" must not be offered: a rerun of this
