@@ -370,6 +370,19 @@ data class AppToolMailConvertToTicketRequestParams(
 typealias AppToolMailConvertToTicketResponse = Envelope<JsonElement>
 
 @Serializable
+data class AppToolMailListAccountsRequest(
+    val params: AppToolMailListAccountsRequestParams? = null,
+    val threadId: String? = null,
+)
+
+@Serializable
+data class AppToolMailListAccountsRequestParams(
+    val includeDisconnected: Boolean? = null,
+)
+
+typealias AppToolMailListAccountsResponse = Envelope<JsonElement>
+
+@Serializable
 data class AppToolMailSuppressionCheckRequest(
     val params: AppToolMailSuppressionCheckRequestParams? = null,
     val threadId: String? = null,
@@ -1473,6 +1486,21 @@ data class AppToolTicketsMarkReadRequestParams(
 typealias AppToolTicketsMarkReadResponse = Envelope<JsonElement>
 
 @Serializable
+data class AppToolTicketsMergeRequest(
+    val params: AppToolTicketsMergeRequestParams? = null,
+    val threadId: String? = null,
+)
+
+@Serializable
+data class AppToolTicketsMergeRequestParams(
+    val note: String? = null,
+    val sourceTicketIds: List<String>,
+    val targetTicketId: String,
+)
+
+typealias AppToolTicketsMergeResponse = Envelope<JsonElement>
+
+@Serializable
 data class AppToolTicketsNudgeRequest(
     val params: AppToolTicketsNudgeRequestParams? = null,
     val threadId: String? = null,
@@ -1644,6 +1672,20 @@ object AppToolTicketsSearchRequestParamsSortSerializer : EnumFallbackSerializer<
 typealias AppToolTicketsSearchResponse = Envelope<JsonElement>
 
 @Serializable
+data class AppToolTicketsSetAudienceRequest(
+    val params: AppToolTicketsSetAudienceRequestParams? = null,
+    val threadId: String? = null,
+)
+
+@Serializable
+data class AppToolTicketsSetAudienceRequestParams(
+    val audience: JsonElement? = null,
+    val ticketId: String,
+)
+
+typealias AppToolTicketsSetAudienceResponse = Envelope<JsonElement>
+
+@Serializable
 data class AppToolTicketsSetCategoryRequest(
     val params: AppToolTicketsSetCategoryRequestParams? = null,
     val threadId: String? = null,
@@ -1702,6 +1744,20 @@ data class AppToolTicketsSetStatusRequestParams(
 typealias AppToolTicketsSetStatusResponse = Envelope<JsonElement>
 
 @Serializable
+data class AppToolTicketsSetTeamRequest(
+    val params: AppToolTicketsSetTeamRequestParams? = null,
+    val threadId: String? = null,
+)
+
+@Serializable
+data class AppToolTicketsSetTeamRequestParams(
+    val team: String? = null,
+    val ticketId: String,
+)
+
+typealias AppToolTicketsSetTeamResponse = Envelope<JsonElement>
+
+@Serializable
 data class AppToolTicketsTeamsListRequest(
     val params: Map<String, JsonElement>? = null,
     val threadId: String? = null,
@@ -1721,3 +1777,18 @@ data class AppToolTicketsTemplatesListRequestParams(
 )
 
 typealias AppToolTicketsTemplatesListResponse = Envelope<JsonElement>
+
+@Serializable
+data class AppToolTicketsTicketsMoveRequest(
+    val params: AppToolTicketsTicketsMoveRequestParams? = null,
+    val threadId: String? = null,
+)
+
+@Serializable
+data class AppToolTicketsTicketsMoveRequestParams(
+    val ticketId: String? = null,
+    val ticketIds: List<String>? = null,
+    val toInboxId: String,
+)
+
+typealias AppToolTicketsTicketsMoveResponse = Envelope<JsonElement>

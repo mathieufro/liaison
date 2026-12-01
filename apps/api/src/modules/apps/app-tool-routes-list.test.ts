@@ -39,7 +39,18 @@ describe("the native app-tool list", () => {
   it("lists each tool once", () => {
     const paths = nativeAppToolRoutes().map((r) => r.path)
     expect(new Set(paths).size).toBe(paths.length)
-    expect(paths.length).toBe(87)
+    expect(paths.length).toBe(92)
+  })
+
+  it("serves the ticket screen's merge, move, team and audience actions (the web's bulk toolbar runs them)", () => {
+    const paths = new Set(nativeAppToolRoutes().map((r) => r.path))
+    expect(paths.has("/api/app-tools/mail/listAccounts")).toBe(true)
+    for (const tool of ["merge", "ticketsMove", "setTeam", "setAudience"]) {
+      expect(paths.has(`/api/app-tools/tickets/${tool}`)).toBe(true)
+      expect(nativeRouteContract("POST", `/api/app-tools/tickets/${tool}`)?.operationId).toBe(
+        `appToolTickets${tool[0]?.toUpperCase()}${tool.slice(1)}`,
+      )
+    }
   })
 
   it("has only built-in apps (no bundled or custom app)", () => {

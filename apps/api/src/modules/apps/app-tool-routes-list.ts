@@ -51,17 +51,24 @@ export const NATIVE_APP_TOOLS = {
       "inboxes.list",
       "inboxes.update",
       "markRead",
+      // The ticket's More sheet: merge this ticket into another, move it to an inbox
+      // (the web reaches both through its bulk toolbar, /api/apps/tickets/bulk/*).
+      "merge",
       "nudge",
       "pullMailReplyFromBanner",
       "regenerateSummary",
       "reopen",
       "reply",
       "search",
+      // The inbox's bulk "Set B2B / B2C…" (the web's bulk toolbar runs it per ticket).
+      "setAudience",
       "setCategory",
       "setFollowup",
       "setPriority",
       "setStatus",
+      "setTeam",
       "teams.list",
+      "ticketsMove",
       "templates.list",
       // Settings: inbox routing and ID segment blocks, API keys and categories lists.
       "apiKeys.create",
@@ -147,7 +154,8 @@ export const NATIVE_APP_TOOLS = {
   mail: {
     toolApp: "mail",
     stateApp: "mail",
-    tools: ["convertToTicket", "suppression_check"],
+    // listAccounts: the person's own mailboxes, for a ticket's "Convert to Mail".
+    tools: ["convertToTicket", "listAccounts", "suppression_check"],
   },
 } as const satisfies Record<string, NativeAppToolFamily>
 

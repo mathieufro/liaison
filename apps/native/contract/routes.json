@@ -2547,6 +2547,31 @@
       "method": "PUT",
       "path": "/api/org/settings/media-analysis",
       "source": "apps/api/src/modules/permissions/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/merge",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/setAudience",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/setTeam",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/ticketsMove",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/mail/listAccounts",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
     }
   ]
 }

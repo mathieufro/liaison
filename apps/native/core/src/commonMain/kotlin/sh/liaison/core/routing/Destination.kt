@@ -61,6 +61,12 @@ sealed interface Destination {
      */
     data class AppView(val path: String) : Destination
 
+    /** The tickets inbox (web `/tickets`): its smart views, inboxes and search. */
+    data object TicketsInbox : Destination
+
+    /** One ticket (web `/tickets/<id>`, attention `tickets/ticket/<id>`, a ticket push). */
+    data class Ticket(val ticketId: String) : Destination
+
     /**
      * An invitation to the link's workspace (web `/register?token=<token>`, S13a): the
      * invited person accepts it in that server's join flow, then signs in. [token] is the

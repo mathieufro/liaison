@@ -95,6 +95,10 @@ class ThreadFiles(private val connection: ServerConnection, private val transpor
     suspend fun createSession(): String =
         api.createUploadSession(CreateUploadSessionRequest(targetApp = "kernel", targetEntityType = "message")).id
 
+    /** A staging parent bound to one entity (a ticket: its reply or note carries the files). */
+    suspend fun createSessionFor(targetApp: String, targetEntityType: String, targetEntityId: String): String =
+        api.createUploadSession(CreateUploadSessionRequest(targetApp = targetApp, targetEntityId = targetEntityId, targetEntityType = targetEntityType)).id
+
     suspend fun upload(sessionId: String, file: PickedFile, ordinal: Long, onProgress: (Float) -> Unit): ConfirmFileUploadData {
         val presign = try {
             api.requestFileUpload(

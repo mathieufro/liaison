@@ -1,0 +1,11 @@
+{
+  "text": {},
+  "key": {
+    "native.tickets.setAudience": "Définir B2B / B2C…",
+    "native.tickets.clearAudience": "Effacer l'audience",
+    "native.tickets.partialFailed_one": "{{count}} ticket n'a pas pu être modifié ; les autres l'ont été.",
+    "native.tickets.partialFailed_other": "{{count}} tickets n'ont pas pu être modifiés ; les autres l'ont été.",
+    "native.tickets.findPerson": "Trouver une personne",
+    "native.tickets.mergeKeepTitle": "Quel ticket reste ouvert ?"
+  }
+}

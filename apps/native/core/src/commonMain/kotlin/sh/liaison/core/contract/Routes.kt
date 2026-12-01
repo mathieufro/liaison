@@ -108,6 +108,7 @@ object Routes {
     val appToolContactsCompaniesProposeFromContacts = RouteSpec("appToolContactsCompaniesProposeFromContacts", "POST", "/api/app-tools/contacts/companies_propose_from_contacts", RouteAuth.BEARER, listOf(200))
     val appToolContactsCompaniesRead = RouteSpec("appToolContactsCompaniesRead", "POST", "/api/app-tools/contacts/companies_read", RouteAuth.BEARER, listOf(200))
     val appToolMailConvertToTicket = RouteSpec("appToolMailConvertToTicket", "POST", "/api/app-tools/mail/convertToTicket", RouteAuth.BEARER, listOf(200))
+    val appToolMailListAccounts = RouteSpec("appToolMailListAccounts", "POST", "/api/app-tools/mail/listAccounts", RouteAuth.BEARER, listOf(200))
     val appToolMailSuppressionCheck = RouteSpec("appToolMailSuppressionCheck", "POST", "/api/app-tools/mail/suppression_check", RouteAuth.BEARER, listOf(200))
     val appToolProjectsBillingTermsSet = RouteSpec("appToolProjectsBillingTermsSet", "POST", "/api/app-tools/projects/billing_terms_set", RouteAuth.BEARER, listOf(200))
     val appToolProjectsBudgetGet = RouteSpec("appToolProjectsBudgetGet", "POST", "/api/app-tools/projects/budget_get", RouteAuth.BEARER, listOf(200))
@@ -166,18 +167,22 @@ object Routes {
     val appToolTicketsInboxesList = RouteSpec("appToolTicketsInboxesList", "POST", "/api/app-tools/tickets/inboxes.list", RouteAuth.BEARER, listOf(200))
     val appToolTicketsInboxesUpdate = RouteSpec("appToolTicketsInboxesUpdate", "POST", "/api/app-tools/tickets/inboxes.update", RouteAuth.BEARER, listOf(200))
     val appToolTicketsMarkRead = RouteSpec("appToolTicketsMarkRead", "POST", "/api/app-tools/tickets/markRead", RouteAuth.BEARER, listOf(200))
+    val appToolTicketsMerge = RouteSpec("appToolTicketsMerge", "POST", "/api/app-tools/tickets/merge", RouteAuth.BEARER, listOf(200))
     val appToolTicketsNudge = RouteSpec("appToolTicketsNudge", "POST", "/api/app-tools/tickets/nudge", RouteAuth.BEARER, listOf(200))
     val appToolTicketsPullMailReplyFromBanner = RouteSpec("appToolTicketsPullMailReplyFromBanner", "POST", "/api/app-tools/tickets/pullMailReplyFromBanner", RouteAuth.BEARER, listOf(200))
     val appToolTicketsRegenerateSummary = RouteSpec("appToolTicketsRegenerateSummary", "POST", "/api/app-tools/tickets/regenerateSummary", RouteAuth.BEARER, listOf(200))
     val appToolTicketsReopen = RouteSpec("appToolTicketsReopen", "POST", "/api/app-tools/tickets/reopen", RouteAuth.BEARER, listOf(200))
     val appToolTicketsReply = RouteSpec("appToolTicketsReply", "POST", "/api/app-tools/tickets/reply", RouteAuth.BEARER, listOf(200))
     val appToolTicketsSearch = RouteSpec("appToolTicketsSearch", "POST", "/api/app-tools/tickets/search", RouteAuth.BEARER, listOf(200))
+    val appToolTicketsSetAudience = RouteSpec("appToolTicketsSetAudience", "POST", "/api/app-tools/tickets/setAudience", RouteAuth.BEARER, listOf(200))
     val appToolTicketsSetCategory = RouteSpec("appToolTicketsSetCategory", "POST", "/api/app-tools/tickets/setCategory", RouteAuth.BEARER, listOf(200))
     val appToolTicketsSetFollowup = RouteSpec("appToolTicketsSetFollowup", "POST", "/api/app-tools/tickets/setFollowup", RouteAuth.BEARER, listOf(200))
     val appToolTicketsSetPriority = RouteSpec("appToolTicketsSetPriority", "POST", "/api/app-tools/tickets/setPriority", RouteAuth.BEARER, listOf(200))
     val appToolTicketsSetStatus = RouteSpec("appToolTicketsSetStatus", "POST", "/api/app-tools/tickets/setStatus", RouteAuth.BEARER, listOf(200))
+    val appToolTicketsSetTeam = RouteSpec("appToolTicketsSetTeam", "POST", "/api/app-tools/tickets/setTeam", RouteAuth.BEARER, listOf(200))
     val appToolTicketsTeamsList = RouteSpec("appToolTicketsTeamsList", "POST", "/api/app-tools/tickets/teams.list", RouteAuth.BEARER, listOf(200))
     val appToolTicketsTemplatesList = RouteSpec("appToolTicketsTemplatesList", "POST", "/api/app-tools/tickets/templates.list", RouteAuth.BEARER, listOf(200))
+    val appToolTicketsTicketsMove = RouteSpec("appToolTicketsTicketsMove", "POST", "/api/app-tools/tickets/ticketsMove", RouteAuth.BEARER, listOf(200))
     val listApprovals = RouteSpec("listApprovals", "GET", "/api/approvals", RouteAuth.BEARER, listOf(200))
     val getApproval = RouteSpec("getApproval", "GET", "/api/approvals/{id}", RouteAuth.BEARER, listOf(200))
     val decideApproval = RouteSpec("decideApproval", "POST", "/api/approvals/{id}/decide", RouteAuth.BEARER, listOf(200))
@@ -619,6 +624,7 @@ object Routes {
         appToolContactsCompaniesProposeFromContacts,
         appToolContactsCompaniesRead,
         appToolMailConvertToTicket,
+        appToolMailListAccounts,
         appToolMailSuppressionCheck,
         appToolProjectsBillingTermsSet,
         appToolProjectsBudgetGet,
@@ -677,18 +683,22 @@ object Routes {
         appToolTicketsInboxesList,
         appToolTicketsInboxesUpdate,
         appToolTicketsMarkRead,
+        appToolTicketsMerge,
         appToolTicketsNudge,
         appToolTicketsPullMailReplyFromBanner,
         appToolTicketsRegenerateSummary,
         appToolTicketsReopen,
         appToolTicketsReply,
         appToolTicketsSearch,
+        appToolTicketsSetAudience,
         appToolTicketsSetCategory,
         appToolTicketsSetFollowup,
         appToolTicketsSetPriority,
         appToolTicketsSetStatus,
+        appToolTicketsSetTeam,
         appToolTicketsTeamsList,
         appToolTicketsTemplatesList,
+        appToolTicketsTicketsMove,
         listApprovals,
         getApproval,
         decideApproval,

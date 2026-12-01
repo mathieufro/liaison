@@ -4655,6 +4655,20 @@
       }
     },
     {
+      "id": "api:POST /api/app-tools/mail/listAccounts",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2571",
+      "phase": "P4",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "TicketsClient.ownMailAccounts",
+        "testId": "ticket.more.convert"
+      }
+    },
+    {
       "id": "api:POST /api/app-tools/mail/suppression_check",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:1631",
@@ -5023,7 +5037,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TicketsClient.addNote",
+        "testId": "ticket.composer.send"
       }
     },
     {
@@ -5071,7 +5087,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TicketsClient.assign",
+        "testId": "ticket.more.assign"
       }
     },
     {
@@ -5107,7 +5125,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TicketsClient.categories",
+        "testId": "ticket.more.category"
       }
     },
     {
@@ -5155,7 +5175,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TicketsClient.clearFollowup",
+        "testId": "ticket.more.followup.clear"
       }
     },
     {
@@ -5167,7 +5189,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TicketsClient.close",
+        "testId": "ticket.more.close"
       }
     },
     {
@@ -5191,7 +5215,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TicketsClient.convertToMail",
+        "testId": "ticket.more.convert"
       }
     },
     {
@@ -5203,7 +5229,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TicketsClient.create",
+        "testId": "tickets.newTicket.create"
       }
     },
     {
@@ -5215,7 +5243,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TicketsClient.deleteNote",
+        "testId": "ticket.message.<id>.delete"
       }
     },
     {
@@ -5227,7 +5257,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TicketsClient.editNote",
+        "testId": "ticket.message.<id>.edit"
       }
     },
     {
@@ -5239,7 +5271,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TicketsClient.summary",
+        "testId": "ticket.summary.run"
       }
     },
     {
@@ -5251,7 +5285,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TicketsClient.get",
+        "testId": "ticket.stream"
       }
     },
     {
@@ -5287,7 +5323,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TicketsClient.inboxCounts",
+        "testId": "tickets.navigator"
       }
     },
     {
@@ -5323,7 +5361,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TicketsClient.inboxes",
+        "testId": "tickets.navigator"
       }
     },
     {
@@ -5347,7 +5387,23 @@
         "status": "planned"
       },
       "android": {
+        "status": "implemented",
+        "symbol": "TicketsClient.markRead",
+        "testId": "ticket.screen"
+      }
+    },
+    {
+      "id": "api:POST /api/app-tools/tickets/merge",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2551",
+      "phase": "P4",
+      "ios": {
         "status": "planned"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "TicketsClient.mergeInto",
+        "testId": "ticket.more.merge"
       }
     },
     {
@@ -5359,7 +5415,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TicketsClient.nudge",
+        "testId": "ticket.more.nudge"
       }
     },
     {
@@ -5383,7 +5441,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TicketsClient.summary",
+        "testId": "ticket.summary.run"
       }
     },
     {
@@ -5395,7 +5455,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TicketsClient.reopen",
+        "testId": "ticket.more.reopen"
       }
     },
     {
@@ -5407,7 +5469,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TicketsClient.reply",
+        "testId": "ticket.composer.send"
       }
     },
     {
@@ -5419,7 +5483,23 @@
         "status": "planned"
       },
       "android": {
+        "status": "implemented",
+        "symbol": "TicketsClient.search",
+        "testId": "tickets.inbox"
+      }
+    },
+    {
+      "id": "api:POST /api/app-tools/tickets/setAudience",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2556",
+      "phase": "P4",
+      "ios": {
         "status": "planned"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "TicketsClient.setAudience",
+        "testId": "tickets.bulk.audience"
       }
     },
     {
@@ -5431,7 +5511,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TicketsClient.setCategory",
+        "testId": "ticket.more.category"
       }
     },
     {
@@ -5443,7 +5525,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TicketsClient.setFollowup",
+        "testId": "ticket.more.followup"
       }
     },
     {
@@ -5455,7 +5539,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TicketsClient.setPriority",
+        "testId": "ticket.more.priority"
       }
     },
     {
@@ -5467,7 +5553,23 @@
         "status": "planned"
       },
       "android": {
+        "status": "implemented",
+        "symbol": "TicketsClient.setStatus",
+        "testId": "ticket.more.status"
+      }
+    },
+    {
+      "id": "api:POST /api/app-tools/tickets/setTeam",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2561",
+      "phase": "P4",
+      "ios": {
         "status": "planned"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "TicketsClient.setTeam",
+        "testId": "ticket.more.team"
       }
     },
     {
@@ -5479,7 +5581,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TicketsClient.teams",
+        "testId": "ticket.more.team"
       }
     },
     {
@@ -5491,7 +5595,23 @@
         "status": "planned"
       },
       "android": {
+        "status": "implemented",
+        "symbol": "TicketsClient.templates",
+        "testId": "ticket.composer.templates"
+      }
+    },
+    {
+      "id": "api:POST /api/app-tools/tickets/ticketsMove",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2566",
+      "phase": "P4",
+      "ios": {
         "status": "planned"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "TicketsClient.moveToInbox",
+        "testId": "ticket.more.move"
       }
     },
     {
@@ -8742,7 +8862,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TicketsInboxScreen",
+        "testId": "tickets.inbox"
       },
       "charter": {
         "mustShow": [
@@ -8784,7 +8906,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TicketScreen",
+        "testId": "ticket.screen"
       },
       "charter": {
         "mustShow": [

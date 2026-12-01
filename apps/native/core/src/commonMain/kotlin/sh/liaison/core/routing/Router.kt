@@ -22,7 +22,7 @@ import sh.liaison.core.server.ServerOrigin
  * - `https://<label>.liaison.sh/<web path>` (A3): `/threads/<id>`, `/sessions[/<id>]`,
  *   `/chats`, `/approvals`, `/work`, `/settings`, `/search`, `/help`, `/` and
  *   `/?route=attention/...`, an invitation `/register?token=<token>` as
- *   [Destination.Join], and any other view path as [Destination.AppView]. The paths the
+ *   [Destination.Join], `/tickets[/<id>]`, and any other view path as [Destination.AppView]. The paths the
  *   server keeps in the browser (API, socket, sign-in, signup, payment, assets) are
  *   refused, as its app link files exclude them. A host
  *   other than the current server's asks first ([RouteResult.ConfirmServerSwitch]).
@@ -81,6 +81,8 @@ object Router {
             Destination.Home, Destination.ThreadsList, Destination.Work, Destination.Settings, is Destination.Join -> listOf(destination)
             is Destination.Thread -> listOf(Destination.ThreadsList, destination)
             is Destination.Session -> listOf(Destination.SessionsList, destination)
+            Destination.TicketsInbox -> listOf(destination)
+            is Destination.Ticket -> listOf(Destination.TicketsInbox, destination)
             Destination.ContactsList -> listOf(Destination.Work, destination)
             is Destination.Contact -> listOf(Destination.Work, Destination.ContactsList, destination)
             Destination.CompaniesList -> listOf(Destination.Work, Destination.ContactsList, destination)
@@ -117,6 +119,7 @@ object Router {
         val match = ATTENTION_PATH.matchEntire(path) ?: return null
         val (app, type, rawId) = match.destructured
         val entityId = safeEntityId(rawId) ?: return null
+        if (app == "tickets" && type == "ticket" && threadId == null && LINK_ID.matches(entityId)) return Destination.Ticket(entityId)
         if ((app == "kernel" || app == "contacts") && threadId == null) {
             // The contacts app names its own rows too (`contacts/contact/<id>`); approvals and
             // Read and sign are the kernel's only.
@@ -196,6 +199,13 @@ object Router {
         if (query.isNotEmpty() || !path.startsWith("/")) return null
         val segments = path.substring(1).split('/')
         val first = segments.first()
+        if (first == "tickets") {
+            return when {
+                segments.size == 1 -> Destination.TicketsInbox
+                segments.size == 2 && LINK_ID.matches(segments[1]) -> Destination.Ticket(segments[1])
+                else -> null
+            }
+        }
         if (first == "detail") return parseDetail(segments.drop(1))
         if (first == "sign") return if (segments.size == 2 && LINK_ID.matches(segments[1])) Destination.ClientAction(segments[1]) else null
         if (first == "contacts") return parseContacts(segments.drop(1))

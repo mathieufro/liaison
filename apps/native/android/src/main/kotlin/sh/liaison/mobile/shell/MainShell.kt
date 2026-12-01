@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Alignment
 import sh.liaison.mobile.agent.DecisionToasts
 import sh.liaison.mobile.agent.LocalAgentDesk
+import sh.liaison.mobile.tickets.ticketsGraph
 import sh.liaison.mobile.agent.LocalEditApproval
 import sh.liaison.mobile.agent.agentGraph
 import androidx.compose.material3.Icon
@@ -110,7 +111,8 @@ fun tabOf(entry: NavBackStackEntry?): AppTab {
         d.hasRoute(ThreadsRoute::class) || d.hasRoute(ThreadRoute::class) || d.hasRoute(RepliesRoute::class) ||
             d.hasRoute(NewConversationRoute::class) || d.hasRoute(ArchivedThreadsRoute::class) ||
             d.hasRoute(CallTranscriptRoute::class) || d.hasRoute(CallRoute::class) -> AppTab.THREADS
-        d.hasRoute(WorkRoute::class) || d.hasRoute(SessionsRoute::class) || d.hasRoute(NewSessionRoute::class) || d.hasRoute(SessionRoute::class) -> AppTab.WORK
+        d.hasRoute(WorkRoute::class) || d.hasRoute(SessionsRoute::class) || d.hasRoute(NewSessionRoute::class) || d.hasRoute(SessionRoute::class) ||
+            d.hasRoute(TicketsRoute::class) || d.hasRoute(TicketRoute::class) || d.hasRoute(NewTicketRoute::class) -> AppTab.WORK
         d.hasRoute(SearchRoute::class) -> AppTab.SEARCH
         d.hasRoute(YouRoute::class) || d.hasRoute(YouSectionRoute::class) || d.hasRoute(BugReportRoute::class) -> AppTab.YOU
         d.hasRoute(ElsewhereRoute::class) -> entry.toRoute<ElsewhereRoute>().tab
@@ -271,12 +273,29 @@ fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, of
     val desk = LocalAgentDesk.current
     val threadsDeps = rememberThreadsDeps(workspace)
     val offlineNow by rememberUpdatedState(offline)
+    val ticketsDeps = sh.liaison.mobile.tickets.rememberTicketsDeps(workspace) { offlineNow }
     val open: (Destination) -> Unit = { d -> navController.applyPlan(Routes.plan(RouteResult.Open(null, d, Router.backStackFor(d)))) }
     NavHost(navController, startDestination = HomeRoute) {
         composable<HomeRoute> { HomeHost(workspace, offline, open, onElsewhere = { navController.navigate(it) }) }
         threadsGraph(navController, threadsDeps) { offlineNow }
-        composable<WorkRoute> { WorkScreen(offline, onSessions = { navController.navigate(SessionsRoute) }, onContacts = { navController.navigate(sh.liaison.mobile.contacts.ContactsRoute) }) }
+        composable<WorkRoute> { WorkScreen(offline, onSessions = { navController.navigate(SessionsRoute) }, onContacts = { navController.navigate(sh.liaison.mobile.contacts.ContactsRoute) }, onTickets = { navController.navigate(TicketsRoute) }) }
         contactsGraph(navController, workspace) { offlineNow }
+        ticketsGraph(navController, { ticketsDeps }) { offlineNow }
+        composable<NewTicketRoute> {
+            val inbox by ticketsDeps.inbox.state.collectAsStateWithLifecycle()
+            sh.liaison.mobile.tickets.NewTicketScreen(
+                inboxes = inbox.inboxes,
+                offline = offline,
+                create = { subject, email, name, message, inboxId, key ->
+                    ticketsDeps.client.create(subject, key, contactEmail = email, contactName = name, sourceInboxId = inboxId, initialMessage = message)
+                },
+                onCreated = { id ->
+                    ticketsDeps.inbox.reload()
+                    if (id != null) navController.navigate(TicketRoute(id)) { popUpTo(TicketsRoute) } else navController.popBackStack()
+                },
+                onBack = { navController.popBackStack() },
+            )
+        }
         composable<SessionsRoute> {
             val groups by workspace.sessions.groups.collectAsStateWithLifecycle()
             val nodes by workspace.sessions.nodes.collectAsStateWithLifecycle()
