@@ -1,0 +1,8 @@
+{
+  "xslt3": "2.7.0",
+  "stylesheets": {
+    "cen-en16931": "0757f07909938b1b297b8356ab7b66406c89f1b342325385d6a2def998c817f0",
+    "fnfe-facturx": "67f03050e3add4c83dc93de36e4501f6a11aae1ac790b3f9558feb0581019bcb",
+    "fnfe-br-fr": "02c9b97965438c1f587269a07daa5191b15efd3408f913b57bd35570f439ef10"
+  }
+}

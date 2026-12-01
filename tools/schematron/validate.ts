@@ -10,34 +10,29 @@
 //        - `fnfe-br-fr`   FNFE-MPE BR-FR-Flux2-Schematron-CII (France_RFE v1.4.0.04, fatal variant)
 //      plus `liaison-profile`, a few named TS asserts for choices of this profile that no official
 //      rule enforces (BAR note always B2B, BT-3 consistent with BT-25, no BT-7).
-//      Each XSLT is compiled once to a SEF (SaxonJS's executable form) by the `xslt3` CLI into a
-//      cache directory next to this file (git-ignored), keyed by the XSLT's content hash AND the
-//      absolute rules directory: a SEF bakes the absolute base URI its companions (the codedb) are
-//      resolved from, so a moved checkout must recompile rather than read a file that is gone.
+//      Each XSLT is precompiled to a relocatable SEF (SaxonJS's executable form) by
+//      `compile-sef.ts`, committed gzipped under `sef/` with the source hashes it was built from:
+//      compiling them takes seconds on a laptop but minutes on a shared CI runner, too long to redo
+//      in every fresh checkout. A SEF whose XSLT hash or compiler version no longer matches is
+//      refused. At run time SaxonJS gets the vendored XSLT's location as the base URI, so its
+//      companions (the codedb) resolve next to it wherever the checkout lives.
 //
 // A document passes when the XSD validates AND no `svrl:failed-assert` has a flag other than
 // `warning` (an absent flag counts as blocking). Never imported by product code.
 
 import { spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
-import {
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs"
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { createRequire } from "node:module"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
-import { fileURLToPath } from "node:url"
+import { fileURLToPath, pathToFileURL } from "node:url"
+import { gunzipSync } from "node:zlib"
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-const RULES = join(HERE, "rules")
-const SEF_CACHE = join(HERE, ".sef")
+export const RULES = join(HERE, "rules")
+export const SEF_DIR = join(HERE, "sef")
+export const SEF_MANIFEST = join(SEF_DIR, "manifest.json")
 
 export const XSD_PATH = join(HERE, "xsd", "facturx-1.09.2-en16931", "Factur-X_EN16931.xsd")
 
@@ -45,23 +40,20 @@ export type SchematronName = "cen-en16931" | "fnfe-facturx" | "fnfe-br-fr" | "li
 
 export type XsltSchematron = Exclude<SchematronName, "liaison-profile">
 
-const STYLESHEETS: Record<XsltSchematron, { dir: string; xslt: string; companions: string[] }> = {
+export const STYLESHEETS: Record<XsltSchematron, { dir: string; xslt: string }> = {
   "cen-en16931": {
     dir: "cen-en16931-cii-1.3.17",
     xslt: "EN16931-CII-validation.xslt",
-    companions: [],
   },
   "fnfe-facturx": {
     dir: "fnfe-france-rfe-1.4.0.04",
+    // Reads `document('FACTUR-X_EN16931_codedb.xml')` relative to the stylesheet's base URI, which
+    // is why the SEF runs with the vendored XSLT's location as its base (a missing codedb throws).
     xslt: "FACTUR-X_EN16931.xslt",
-    // Resolved by `document('FACTUR-X_EN16931_codedb.xml')` relative to the stylesheet: it must sit
-    // next to the compiled SEF, or every code-list rule silently evaluates against an empty list.
-    companions: ["FACTUR-X_EN16931_codedb.xml"],
   },
   "fnfe-br-fr": {
     dir: "fnfe-france-rfe-1.4.0.04",
     xslt: "BR-FR-Flux2-Schematron-CII.xslt",
-    companions: [],
   },
 }
 
@@ -88,13 +80,19 @@ export interface ValidationReport {
 
 const requireHere = createRequire(import.meta.url)
 
-function xslt3Cli(): string {
+export function xslt3Cli(): string {
   return requireHere.resolve("xslt3/xslt3.js")
 }
 
-// biome-ignore lint/suspicious/noExplicitAny: SaxonJS ships no types.
+export function xslt3Version(): string {
+  return (
+    JSON.parse(readFileSync(join(dirname(xslt3Cli()), "package.json"), "utf8")) as {
+      version: string
+    }
+  ).version
+}
+
 let saxon: any = null
-// biome-ignore lint/suspicious/noExplicitAny: SaxonJS ships no types.
 function saxonJs(): any {
   if (saxon) return saxon
   // `saxon-js` is the engine `xslt3` depends on; resolve it from there so the pinned pair is used.
@@ -103,50 +101,62 @@ function saxonJs(): any {
   return saxon
 }
 
-/** Cache key of a compiled stylesheet: its content and where its rules live (see the header). */
-export function sefCacheKey(name: XsltSchematron, rulesDir: string = RULES): string {
-  const def = STYLESHEETS[name]
-  const hash = createHash("sha256")
-    .update(readFileSync(join(rulesDir, def.dir, def.xslt)))
-    .update("\0")
-    .update(rulesDir)
-    .digest("hex")
-    .slice(0, 16)
-  return `${name}-${hash}`
+/** What `sef/` was compiled from: the xslt3 version and each XSLT's sha256. */
+export interface SefManifest {
+  xslt3: string
+  stylesheets: Partial<Record<XsltSchematron, string>>
 }
 
-function sefPathFor(name: XsltSchematron): string {
-  const def = STYLESHEETS[name]
-  const src = join(RULES, def.dir, def.xslt)
-  const key = sefCacheKey(name)
-  const dir = join(SEF_CACHE, key)
-  const sef = join(dir, `${def.xslt}.sef.json`)
-  if (existsSync(sef)) return sef
-  // Stale compilations of this stylesheet (an older XSLT, or another checkout location) are dropped.
-  if (existsSync(SEF_CACHE)) {
-    for (const entry of readdirSync(SEF_CACHE)) {
-      if (
-        entry !== key &&
-        entry.startsWith(`${name}-`) &&
-        /^[0-9a-f]{16}$/.test(entry.slice(name.length + 1))
-      ) {
-        rmSync(join(SEF_CACHE, entry), { recursive: true, force: true })
-      }
-    }
-  }
-  mkdirSync(dir, { recursive: true })
-  for (const c of def.companions) copyFileSync(join(RULES, def.dir, c), join(dir, c))
-  const run = spawnSync(process.execPath, [xslt3Cli(), `-xsl:${src}`, `-export:${sef}`, "-nogo"], {
-    encoding: "utf8",
-    maxBuffer: 64 * 1024 * 1024,
-  })
-  if (run.status !== 0 || !existsSync(sef)) {
-    throw new Error(`SEF compilation failed for ${name}: ${run.stderr || run.stdout}`)
-  }
-  return sef
+export function sha256File(path: string): string {
+  return createHash("sha256").update(readFileSync(path)).digest("hex")
 }
 
-const loadedSef = new Map<XsltSchematron, string>()
+export function sefFileFor(name: XsltSchematron): string {
+  return join(SEF_DIR, `${name}.sef.json.gz`)
+}
+
+/** Why the committed SEF of `name` cannot be used, or null when it matches its sources. */
+export function staleSefReason(name: XsltSchematron): string | null {
+  const def = STYLESHEETS[name]
+  let manifest: SefManifest
+  try {
+    manifest = JSON.parse(readFileSync(SEF_MANIFEST, "utf8")) as SefManifest
+  } catch {
+    return `${SEF_MANIFEST} is missing or unreadable`
+  }
+  if (manifest.xslt3 !== xslt3Version()) {
+    return `compiled with xslt3 ${manifest.xslt3}, installed ${xslt3Version()}`
+  }
+  if (manifest.stylesheets[name] !== sha256File(join(RULES, def.dir, def.xslt))) {
+    return `${def.xslt} changed since its SEF was compiled`
+  }
+  return null
+}
+
+interface LoadedSef {
+  internal: any
+  baseUri: string
+}
+
+const loadedSef = new Map<XsltSchematron, LoadedSef>()
+
+function loadSef(name: XsltSchematron): LoadedSef {
+  const cached = loadedSef.get(name)
+  if (cached) return cached
+  const stale = staleSefReason(name)
+  if (stale) {
+    throw new Error(
+      `Precompiled SEF for ${name} is stale (${stale}): run \`bun tools/schematron/compile-sef.ts\` and commit tools/schematron/sef/.`,
+    )
+  }
+  const def = STYLESHEETS[name]
+  const loaded: LoadedSef = {
+    internal: JSON.parse(gunzipSync(readFileSync(sefFileFor(name))).toString("utf8")),
+    baseUri: pathToFileURL(join(RULES, def.dir, def.xslt)).href,
+  }
+  loadedSef.set(name, loaded)
+  return loaded
+}
 
 /**
  * Rules the official schematrons cannot enforce because they are choices of this profile, not of
@@ -190,13 +200,14 @@ export function profileAsserts(xml: string): FailedAssert[] {
 /** Run one schematron and return every failed-assert it reports. */
 export function runSchematron(name: SchematronName, xml: string): FailedAssert[] {
   if (name === "liaison-profile") return profileAsserts(xml)
-  let sef = loadedSef.get(name)
-  if (!sef) {
-    sef = sefPathFor(name)
-    loadedSef.set(name, sef)
-  }
+  const sef = loadSef(name)
   const out = saxonJs().transform(
-    { stylesheetFileName: sef, sourceText: xml, destination: "serialized" },
+    {
+      stylesheetInternal: sef.internal,
+      stylesheetBaseURI: sef.baseUri,
+      sourceText: xml,
+      destination: "serialized",
+    },
     "sync",
   ) as { principalResult: string }
   return parseFailedAsserts(name, out.principalResult)

@@ -112,8 +112,7 @@ BLOCKED.md
 *-linux.png
 !apps/web/src/tests/e2e/**/*-linux.png
 
-# Test-only validator caches (compiled schematron SEFs, Rust build output)
-/tools/schematron/.sef/
+# Test-only validator caches (Rust build output)
 /tools/pdfa-check/target/
 
 # Agent worktrees (the repo convention puts them under .claude/worktrees/)

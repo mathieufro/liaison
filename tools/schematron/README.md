@@ -13,11 +13,13 @@ Validates a Factur-X `factur-x.xml` (UN/CEFACT CII D22B, profile EN 16931) witho
 (Apache-2.0), used as the known-good input.
 
 SaxonJS comes from the exact-pinned root devDependency `xslt3@2.7.0` (its `saxon-js` engine, Saxonica's
-SaxonJS licence: free to use and redistribute, not open source). The `xslt3` CLI compiles each XSLT to a
-SEF on first use into `.sef/` (git-ignored, keyed by the XSLT's content hash). Nothing here is shipped in
-a runtime image or imported by product code.
+SaxonJS licence: free to use and redistribute, not open source). Each XSLT is precompiled by the `xslt3` CLI
+to a relocatable SEF, committed gzipped in `sef/` with `sef/manifest.json` (the xslt3 version and each XSLT's
+sha256): compiling the three takes seconds on a laptop but one to two minutes each on a shared CI runner, so
+a fresh checkout must not redo it. The validator refuses a SEF whose manifest no longer matches, and
+`validate.test.ts` fails on one. Nothing here is shipped in a runtime image or imported by product code.
 
 Pass rule: XSD valid and no `svrl:failed-assert` whose `flag` is absent or anything but `warning`.
 
-Updating: replace the files from a newer release, keep the directory name in step with the version, and
-re-run `tools/schematron/validate.test.ts` plus the invoicing conformance suite.
+Updating: replace the files from a newer release, keep the directory name in step with the version, run
+`bun tools/schematron/compile-sef.ts` (also after bumping `xslt3`), commit `sef/`, and re-run `tools/schematron/validate.test.ts` plus the invoicing conformance suite.
