@@ -6,8 +6,13 @@
 // its final seq can never be met, and waiting for it held the call card and
 // summary until the 2-min cap (160 s instead of < 60 s).
 import { describe, expect, it } from "bun:test"
-import { chunksSettled } from "~/modules/calls/finalise"
-import type { TranscriptChunk } from "~/modules/calls/transcript"
+import {
+  chunksSettled,
+  FINALISE_CAP_MS,
+  FINALISE_PENDING_CAP_MS,
+  finaliseWaitUntil,
+} from "~/modules/calls/finalise"
+import { type TranscriptChunk, transcriptLines } from "~/modules/calls/transcript"
 
 const at = (s: number) => new Date(Date.UTC(2026, 10, 29, 18, 0, s))
 const member = (userId: string, device: string, joinedS: number, finalSeq: number | null) => ({
@@ -61,6 +66,58 @@ describe("chunksSettled", () => {
   it("ignores a participant that never joined", () => {
     const parts = [member("u1", "a", 0, 0), { ...member("u2", "b", 0, null), joinedAt: null }]
     expect(chunksSettled(parts, [chunk("u1:a", 0)])).toBe(true)
+  })
+})
+
+describe("finaliseWaitUntil (S11, D63)", () => {
+  // Measured on the walk box: two 30-minute calls ending together left 52
+  // chunks still queued at the 2-min cap, and the finaliser wrote them as
+  // [inaudible]. A queued chunk now holds the finaliser (up to the pending
+  // ceiling); only a final that never came is bounded by the 2-min cap.
+  const endedAt = Date.UTC(2026, 10, 30, 18, 54, 38)
+  it("a chunk still pending holds the finaliser past the 2-min cap, up to the pending ceiling", () => {
+    const until = finaliseWaitUntil(endedAt, [chunk("u1:a", 0), chunk("u1:a", 1, "pending")])
+    expect(until).toBe(endedAt + FINALISE_PENDING_CAP_MS)
+    expect(until).toBeGreaterThan(endedAt + FINALISE_CAP_MS)
+    // S10: the finaliser's purge still runs before the 10-minute mark.
+    expect(FINALISE_PENDING_CAP_MS).toBeLessThan(10 * 60_000)
+  })
+
+  it("with nothing pending (a final that never came), the 2-min cap applies", () => {
+    expect(finaliseWaitUntil(endedAt, [chunk("u1:a", 0), chunk("u2:b", 0, "failed")])).toBe(
+      endedAt + FINALISE_CAP_MS,
+    )
+    expect(finaliseWaitUntil(endedAt, [])).toBe(endedAt + FINALISE_CAP_MS)
+  })
+})
+
+describe("chunks settled in any order (the calls lane runs several at once)", () => {
+  it("the transcript keeps each speaker's seq order and the capture order across speakers", () => {
+    const c = (key: string, seq: number, at: number, text: string): TranscriptChunk => ({
+      participantKey: key,
+      seq,
+      capturedAtMs: at,
+      durationMs: 30_000,
+      status: "done",
+      text,
+    })
+    // settled (and read back) out of order
+    const settled = [
+      c("u2:b", 1, 45_000, "four"),
+      c("u1:a", 1, 30_000, "three"),
+      c("u2:b", 0, 15_000, "two"),
+      c("u1:a", 0, 0, "one"),
+    ]
+    const speakers = new Map([
+      ["u1:a", { name: "Ana", guest: false }],
+      ["u2:b", { name: "Ben", guest: false }],
+    ])
+    expect(transcriptLines(settled, speakers, 0).map((l) => l.text)).toEqual([
+      "one",
+      "two",
+      "three",
+      "four",
+    ])
   })
 })
 

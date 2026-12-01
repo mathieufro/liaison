@@ -123,6 +123,7 @@ describe("org job cap", () => {
       ["kernel-media", "files-thumbnail", { orgId }], // an upload's thumbnail
       ["kernel-media", "files-link-ingest", { orgId }], // a pasted link's preview
       ["kernel-media", "files-media-analysis", { orgId }], // an upload's analysis
+      ["kernel-calls", "call-chunk-transcribe", { orgId }], // a call's transcript (S11)
       ["app-mail", "gmail-write-back", { orgId }],
       ["kernel-agent", "agent-reinvoke", { orgId }],
     ]

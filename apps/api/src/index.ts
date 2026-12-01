@@ -31,6 +31,7 @@ import { registerKernelJobs } from "~/infra/jobs/kernel-jobs"
 import { registerLegacyKernelQueueSingleton } from "~/infra/jobs/legacy-kernel-queue"
 import { registerLoadSyntheticWorker } from "~/infra/jobs/load-synthetic"
 import {
+  budgetedKernelClasses,
   kernelSlotsWanted,
   LEGACY_DRAIN_CONCURRENCY,
   parseConcurrencyOverrides,
@@ -100,9 +101,10 @@ rootLogger.info({ role, instanceId: INSTANCE_ID }, "Process role")
   const overrides = parseConcurrencyOverrides(env.JOB_QUEUE_CONCURRENCY)
   const kernelSlots = hostsJobs(role)
     ? {
-        planned: Object.values(planKernelSlots(overrides, poolPlan.pools.privileged).slots).reduce(
-          (n, c) => n + c,
-          LEGACY_DRAIN_CONCURRENCY,
+        // the classes counted against the privileged pool (calls is not: queue-classes.ts)
+        planned: ((slots) =>
+          budgetedKernelClasses().reduce((n, c) => n + slots[c], LEGACY_DRAIN_CONCURRENCY))(
+          planKernelSlots(overrides, poolPlan.pools.privileged).slots,
         ),
         wanted: kernelSlotsWanted(overrides).total,
       }

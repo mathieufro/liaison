@@ -565,7 +565,7 @@ let kernelSlotPlan: ReturnType<typeof planKernelSlots> | null = null
 
 function kernelClassConcurrency(cls: KernelQueueClass): number {
   if (!kernelSlotPlan) {
-    const overrides = parseConcurrencyOverrides(env.JOB_QUEUE_CONCURRENCY)
+    const overrides = kernelConcurrencyOverrides()
     // The privileged pool's planned size (db/pool-plan.ts), the one source.
     kernelSlotPlan = planKernelSlots(overrides, poolPlan.pools.privileged)
     if (kernelSlotPlan.scaledDown) {
@@ -581,6 +581,17 @@ function kernelClassConcurrency(cls: KernelQueueClass): number {
     }
   }
   return kernelSlotPlan.slots[cls]
+}
+
+/**
+ * The per-class slot settings: `JOB_QUEUE_CONCURRENCY` for the classes in the
+ * privileged budget, `CALLS_TRANSCRIBE_CONCURRENCY` for the calls lane.
+ */
+function kernelConcurrencyOverrides(): Partial<Record<KernelQueueClass, number>> {
+  return {
+    ...parseConcurrencyOverrides(env.JOB_QUEUE_CONCURRENCY),
+    calls: env.CALLS_TRANSCRIBE_CONCURRENCY,
+  }
 }
 
 function bindQueue(queueName: string, appName: string, concurrency: number): void {
@@ -2357,9 +2368,7 @@ export const JobsTestAccess = {
    */
   setKernelSlotPool(poolMax: number | undefined): void {
     kernelSlotPlan =
-      poolMax === undefined
-        ? null
-        : planKernelSlots(parseConcurrencyOverrides(env.JOB_QUEUE_CONCURRENCY), poolMax)
+      poolMax === undefined ? null : planKernelSlots(kernelConcurrencyOverrides(), poolMax)
   },
 
   /** Forget one queue binding, as a process that never bound it (no Worker is closed). */

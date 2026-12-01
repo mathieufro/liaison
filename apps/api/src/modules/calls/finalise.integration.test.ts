@@ -6,7 +6,9 @@
 //            the card says what there is and never carries summary text;
 //   S10      every object under the call's prefix is gone, an orphan included;
 //   ordering lines across speakers by capture time, seam repeats dropped,
-//            "[inaudible]" for failed spans and for chunks pending at the cap;
+//            "[inaudible]" for failed spans; a chunk still pending holds the
+//            finaliser past the 2-minute cap (its words land), and is
+//            "[inaudible]" only past the pending ceiling (D63);
 //   S12      a follow-up becomes a task once, as the clicking member, linked
 //            to the call document; a thread member who was not in the call
 //            gets 403; an email follow-up is a draft;
@@ -31,8 +33,10 @@ import {
   CallFinaliseTestAccess,
   callDocumentCreatorId,
   FINALISE_CAP_MS,
+  FINALISE_PENDING_CAP_MS,
   type FinaliseDeps,
   finaliseCall,
+  finaliseDeps,
   sweepCallObjects,
 } from "~/modules/calls/finalise"
 import type { LiveKitApi } from "~/modules/calls/livekit"
@@ -428,7 +432,7 @@ describe("after a call", () => {
     expect(modelCalls).toBe(1)
   })
 
-  it("S11/S27: a participant whose final never comes holds the finaliser until the 2-minute cap; a chunk pending then is [inaudible]", async () => {
+  it("S11/S27/D63: a final that never comes holds the finaliser to the 2-minute cap; a chunk still pending holds it to the pending ceiling, then is [inaudible]", async () => {
     const id = await runCall(orgId, group, ana, [[ben, "b1"]])
     const started = ms((await callRow(id))?.started_at)
     await addChunk(orgId, id, `${ana.userId}:a1`, 0, started, "first words")
@@ -446,7 +450,12 @@ describe("after a call", () => {
     expect((await callRow(id))?.finalised_at).toBeNull()
     expect((await cardOf(id))?.metadata.transcript).toBe("pending")
 
+    // Past the 2-min cap Ben's chunk is still pending: no words are given up yet.
     now = () => endedAt + FINALISE_CAP_MS + 1
+    expect(await finaliseCall({ orgId, callId: id })).toBe("waiting")
+    expect((await callRow(id))?.finalised_at).toBeNull()
+
+    now = () => endedAt + FINALISE_PENDING_CAP_MS + 1
     expect(await finaliseCall({ orgId, callId: id })).toBe("finalised")
     const docId = (await callRow(id))?.document_id ?? ""
     const [doc] = await sql<Array<{ body: string }>>`
@@ -457,6 +466,29 @@ describe("after a call", () => {
       hasSummary: true,
       transcript: "available",
     })
+  })
+
+  it("S11/D63: a chunk queued behind a backlog at the 2-minute cap is waited for, and its words land", async () => {
+    const id = await runCall(orgId, group, ana, [[ben, "b1"]])
+    const started = ms((await callRow(id))?.started_at)
+    await addChunk(orgId, id, `${ana.userId}:a1`, 0, started, "first words")
+    await addChunk(orgId, id, `${ben.userId}:b1`, 0, started + 1_000, null, "pending")
+    await leaveAll(orgId, id, [
+      [ben, "b1", 0],
+      [ana, "a1", 0],
+    ])
+    const endedAt = ms((await callRow(id))?.ended_at)
+    now = () => endedAt + FINALISE_CAP_MS + 30_000
+    expect(await finaliseCall({ orgId, callId: id })).toBe("waiting")
+    // The lane reaches Ben's chunk.
+    await sql`UPDATE kernel.call_chunks SET status = 'done', text = 'late but heard'
+      WHERE call_id = ${id} AND seq = 0 AND participant_key = ${`${ben.userId}:b1`}`
+    expect(await finaliseCall({ orgId, callId: id })).toBe("finalised")
+    const docId = (await callRow(id))?.document_id ?? ""
+    const [doc] = await sql<Array<{ body: string }>>`
+      SELECT body FROM app_knowledge.documents WHERE id = ${docId}`
+    expect(doc?.body).toContain("late but heard")
+    expect(doc?.body).not.toContain("[inaudible]")
   })
 
   it("S11: while another finaliser holds the call, a second one writes nothing (one summary)", async () => {
@@ -527,6 +559,38 @@ describe("after a call", () => {
     expect(
       [...objects.keys()].filter((k) => k.startsWith(callObjectPrefix(orgId, callId))),
     ).toEqual([])
+  })
+
+  it("S10/D63: the orphan sweep keeps a not yet finalised call's audio and looks again after the pending ceiling", async () => {
+    const id = await runCall(orgId, group, ana, [[ben, "b1"]])
+    const started = ms((await callRow(id))?.started_at)
+    await addChunk(orgId, id, `${ben.userId}:b1`, 0, started, null, "pending")
+    await leaveAll(orgId, id, [
+      [ben, "b1", 0],
+      [ana, "a1", null],
+    ])
+    const endedAt = ms((await callRow(id))?.ended_at)
+    const queued = `${callObjectPrefix(orgId, id)}${ben.userId}_b1/0.webm`
+    objects.set(queued, new Uint8Array(5)) // a chunk still waiting for its transcription
+    const later: Array<{ delayMs: number; key?: string }> = []
+    const deps: FinaliseDeps = {
+      ...finaliseDeps(),
+      now: () => endedAt + 5 * 60_000,
+      enqueueOrphanSweep: async (_job, delayMs, key) => {
+        later.push({ delayMs, ...(key ? { key } : {}) })
+      },
+    }
+    expect(await sweepCallObjects({ orgId, callId: id }, deps)).toBe(0)
+    expect(objects.has(queued)).toBe(true)
+    expect(later).toEqual([{ delayMs: FINALISE_PENDING_CAP_MS + 30_000 - 5 * 60_000, key: "late" }])
+    // After the ceiling the sweep deletes everything, finalised or not.
+    expect(
+      await sweepCallObjects(
+        { orgId, callId: id },
+        { ...deps, now: () => endedAt + FINALISE_PENDING_CAP_MS + 30_001 },
+      ),
+    ).toBe(1)
+    objects.delete(queued)
   })
 
   it("S13: the content reads for exactly the call members, across REST, Knowledge reads, search and the thread", async () => {

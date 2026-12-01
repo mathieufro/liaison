@@ -7,11 +7,17 @@
 // identity gave its final seq, every seq up to it arrived, and none is still
 // pending. A participant whose final never comes (a crashed browser) holds the
 // finaliser until FINALISE_CAP_MS after the end, then the call is written with
-// what exists: a chunk still pending then (its object never landed, or its
-// job is late) is "[inaudible]" for its span. The end arms a `call-finalise`
-// job (re-armed every FINALISE_RETRY_MS while it waits) and a
-// `call-orphan-sweep` job ORPHAN_SWEEP_DELAY_MS after the end; the minute
-// `calls-finalise-sweep` runs whatever a lost job left.
+// what exists. A chunk still PENDING (stored, queued or being transcribed)
+// holds it longer, up to FINALISE_PENDING_CAP_MS after the end (S11, D63): a
+// transcription backlog delays the card, it never costs words. "[inaudible]"
+// is a chunk whose transcription failed for good (its retries spent, or its
+// audio never arrived: the chunk sweep fails a row whose object is missing
+// once its window closed), and, past that ceiling only, a chunk still pending
+// (no worker took it for 8 minutes: an outage). The end arms a
+// `call-finalise` job (re-armed every FINALISE_RETRY_MS while it waits) and a
+// `call-orphan-sweep` job ORPHAN_SWEEP_DELAY_MS after the end (it waits for
+// the finaliser while chunks are pending); the minute `calls-finalise-sweep`
+// runs whatever a lost job left.
 //
 // WHAT, once per call (`finalised_at`):
 //   1. every object under the call's prefix is deleted (S10), whatever its row;
@@ -98,6 +104,15 @@ async function recomputeDocumentAcl(
 /** The finaliser waits this long after the end for participants' final chunks (D17). */
 export const FINALISE_CAP_MS = 2 * 60_000
 /**
+ * While a chunk is still pending (stored and queued, or being transcribed) the
+ * finaliser waits up to this long after the end (S11, D63). A chunk's own
+ * retries (CHUNK_MAX_ATTEMPTS, each request with a timeout and one backup)
+ * settle it well within this; past it a worker outage is the only cause, and
+ * the call is written with what exists. Below S10's 10 minutes, so the
+ * finaliser's purge still leaves nothing under the call's prefix by then.
+ */
+export const FINALISE_PENDING_CAP_MS = 8 * 60_000
+/**
  * While it waits, it looks again this often: the backstop, since a chunk of an
  * ended call that settles runs it at once (kickFinalise).
  */
@@ -106,6 +121,8 @@ export const FINALISE_RETRY_MS = 10_000
 export const FINALISE_LEASE_MS = 3 * 60_000
 /** Everything left under the call's prefix is deleted this long after the end (S10). */
 export const ORPHAN_SWEEP_DELAY_MS = 5 * 60_000
+/** An unfinalised call's orphan sweep comes back this long after the pending ceiling. */
+const ORPHAN_SWEEP_SLACK_MS = 30_000
 /** The minute sweep looks back this far for calls a lost job never finalised. */
 const SWEEP_LOOKBACK_MS = 24 * 60 * 60_000
 
@@ -135,7 +152,8 @@ export interface FinaliseDeps {
    * function, or null when another holds it.
    */
   claim: (callId: string) => Promise<(() => Promise<void>) | null>
-  enqueueOrphanSweep: (job: FinaliseJob, delayMs: number) => Promise<void>
+  /** `key` names a later look (the job id of the first one is still taken while it runs). */
+  enqueueOrphanSweep: (job: FinaliseJob, delayMs: number, key?: string) => Promise<void>
   now: () => number
 }
 
@@ -159,10 +177,10 @@ export const defaultFinaliseDeps: FinaliseDeps = {
       backoff: { type: "exponential", delay: 5_000 },
     })
   },
-  enqueueOrphanSweep: async (job, delayMs) => {
+  enqueueOrphanSweep: async (job, delayMs, key) => {
     const { enqueueAppJob } = await import("~/infra/jobs/jobs")
     await enqueueAppJob("kernel", "call-orphan-sweep", job, {
-      jobId: `call-orphan-sweep:${job.callId}`,
+      jobId: key ? `call-orphan-sweep:${job.callId}:${key}` : `call-orphan-sweep:${job.callId}`,
       delay: delayMs,
       attempts: 3,
       backoff: { type: "exponential", delay: 30_000 },
@@ -250,6 +268,16 @@ function transcribedIdentities(participants: Participant[]): Set<string> {
     if (later) newest.set(p.userId, p)
   }
   return new Set([...newest.values()].map((p) => p.identity))
+}
+
+/**
+ * Until when the finaliser waits for this call's chunks (epoch ms): the 2-min
+ * cap for finals that never came, longer while a stored chunk is still pending
+ * (FINALISE_PENDING_CAP_MS).
+ */
+export function finaliseWaitUntil(endedAtMs: number, chunks: TranscriptChunk[]): number {
+  const pending = chunks.some((c) => c.status === "pending")
+  return endedAtMs + (pending ? FINALISE_PENDING_CAP_MS : FINALISE_CAP_MS)
 }
 
 /** Every identity said its last seq, and every chunk up to it is in and settled. */
@@ -515,7 +543,7 @@ export async function finaliseCall(
   if (call.finalisedAt) return "already"
   if (!ENDED.has(call.status) || !call.endedAt) return "not_ended"
 
-  const capAt = call.endedAt.getTime() + FINALISE_CAP_MS
+  const capAt = finaliseWaitUntil(call.endedAt.getTime(), chunks)
   const now = deps.now()
   if (call.transcription && now < capAt && !chunksSettled(participants, chunks)) {
     if (job.rearm !== false) {
@@ -527,6 +555,13 @@ export async function finaliseCall(
     return "waiting"
   }
 
+  const stillPending = chunks.filter((c) => c.status === "pending").length
+  if (call.transcription && stillPending > 0) {
+    log.warn(
+      { callId: job.callId, pending: stillPending },
+      "call finalised with chunks still pending past the ceiling: their spans are [inaudible]",
+    )
+  }
   const release = await deps.claim(job.callId)
   if (!release) return "busy"
   try {
@@ -640,11 +675,31 @@ async function writeFinal(
 // The orphan sweep (S10) and the minute sweep.
 // ---------------------------------------------------------------------------
 
-/** Delete whatever is left under an ended call's prefix (an upload that crashed, a retried one). */
+/**
+ * Delete whatever is left under an ended call's prefix (an upload that crashed,
+ * a retried one). While the call is not finalised and its chunks may still be
+ * pending (FINALISE_PENDING_CAP_MS), their audio is still needed: the sweep
+ * comes back just after that ceiling instead (the finaliser purges first).
+ */
 export async function sweepCallObjects(
   job: FinaliseJob,
   deps: FinaliseDeps = finaliseDeps(),
 ): Promise<number> {
+  const [row] = await withPrivilegedDb(job.orgId, "calls:orphan-sweep-read", (tx) =>
+    tx
+      .select({ endedAt: calls.endedAt, finalisedAt: calls.finalisedAt })
+      .from(calls)
+      .where(and(eq(calls.id, job.callId), eq(calls.orgId, job.orgId)))
+      .limit(1),
+  )
+  if (row?.endedAt && !row.finalisedAt) {
+    const after =
+      row.endedAt.getTime() + FINALISE_PENDING_CAP_MS + ORPHAN_SWEEP_SLACK_MS - deps.now()
+    if (after > 0) {
+      await deps.enqueueOrphanSweep({ orgId: job.orgId, callId: job.callId }, after, "late")
+      return 0
+    }
+  }
   const removed = await deps.purge(job.orgId, job.callId)
   if (removed > 0) {
     log.info(

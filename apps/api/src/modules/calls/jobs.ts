@@ -3,7 +3,7 @@
 // The calls module's background work (PS5: KERNEL_JOBS entries, no queue of
 // its own): the per-ring expiry timer, the minute stale-call sweep, the
 // leader's media-server health probe (health.ts), and the chunks' transcription
-// worker with its minute re-enqueue sweep (chunks.ts), the finaliser, the
+// worker (its own lane, `calls`) with its minute re-enqueue sweep (chunks.ts), the finaliser, the
 // orphan sweep and the minute finalise sweep (finalise.ts).
 //
 // DARK WITHOUT LIVEKIT_*: none of it registers on a deployment with no media
@@ -46,11 +46,24 @@ export async function registerCallJobs(): Promise<boolean> {
   await registerScheduledJob("kernel", "calls-stale-sweep", "* * * * *", async () => {
     await sweepStaleCalls()
   })
-  // One call chunk to text; a passing failure throws for BullMQ's retry, the
-  // attempts are counted on the row (chunks.ts).
-  registerJobWorker<ChunkJob>("kernel", "call-chunk-transcribe", async (payload) => {
-    await transcribeCallChunk(payload)
-  })
+  // One call chunk to text, on the calls lane (queue-classes.ts); a passing
+  // failure throws for BullMQ's retry, the attempts are counted on the row
+  // (chunks.ts). Session mode: the handler opens its own short privileged
+  // transactions, so a slot waiting on the upstream request holds no
+  // connection (an ambient transaction would pin one for the whole request).
+  registerJobWorker<ChunkJob>(
+    "kernel",
+    "call-chunk-transcribe",
+    async (payload) => {
+      await transcribeCallChunk({
+        orgId: payload.orgId,
+        callId: payload.callId,
+        participantKey: payload.participantKey,
+        seq: payload.seq,
+      })
+    },
+    { txMode: "session" },
+  )
   await registerScheduledJob("kernel", "call-chunks-sweep", "* * * * *", async () => {
     await sweepPendingChunks()
   })

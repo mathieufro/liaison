@@ -18,6 +18,10 @@
 //   bulk   background volume (search indexing, reindex, backfills, purges)
 //   webhook  the webhook inbox: replays of stored deliveries, their sweep and
 //          retention (a burst of replays must not hold the cron lane)
+//   calls  call chunk transcription (modules/calls/chunks.ts): a live call's
+//          speech to text, which the call card's summary waits on; network
+//          bound (an upstream speech-to-text request per chunk), so it holds
+//          no connection while it waits and sits outside THE SLOT BUDGET
 //
 // Within a class, BullMQ `priority` orders the jobs: a job without a priority
 // runs before any prioritized one, and a larger number runs later. It is used
@@ -41,7 +45,7 @@
 // each job by its name, and `legacy-kernel-queue.ts` moves its schedulers and
 // delayed jobs to their class queues at boot.
 
-export type KernelQueueClass = "cron" | "agent" | "media" | "bulk" | "webhook"
+export type KernelQueueClass = "cron" | "agent" | "media" | "bulk" | "webhook" | "calls"
 
 export interface QueueClassSpec {
   /** Physical BullMQ queue name. Not `app-` prefixed, so it can never collide with an app's queue. */
@@ -52,6 +56,14 @@ export interface QueueClassSpec {
   alertAfterSec: number
   /** Enqueues refused once Redis memory crosses the SOFT ratio (bulk) or only the HARD one. */
   shedAtSoftMemory: boolean
+  /**
+   * The class's handlers hold no database connection across their slow part
+   * (session-mode jobs, short privileged transactions around a network call),
+   * so its slots are not counted against the privileged pool (THE SLOT
+   * BUDGET below) and `JOB_QUEUE_CONCURRENCY` does not size it: it has its own
+   * setting (calls: `CALLS_TRANSCRIBE_CONCURRENCY`).
+   */
+  outsideSlotBudget?: true
 }
 
 export const KERNEL_QUEUE_CLASSES: Readonly<Record<KernelQueueClass, QueueClassSpec>> = {
@@ -79,6 +91,25 @@ export const KERNEL_QUEUE_CLASSES: Readonly<Record<KernelQueueClass, QueueClassS
     alertAfterSec: 600,
     shedAtSoftMemory: false,
   },
+  // calls: one call chunk (~30 s of one speaker) to text per job (S11). Its
+  // own lane so a burst of uploads' media work cannot hold a live call's
+  // transcript back, nor a call's chunks hold back thumbnails. Slots: the
+  // `CALLS_TRANSCRIBE_CONCURRENCY` setting (default 8, see lib/env.ts for the
+  // sizing); the number here is what a job host that publishes none counts.
+  calls: {
+    queueName: "kernel-calls",
+    concurrency: 8,
+    alertAfterSec: 120,
+    shedAtSoftMemory: false,
+    outsideSlotBudget: true,
+  },
+}
+
+/** The classes whose slots count against the privileged pool (THE SLOT BUDGET). */
+export function budgetedKernelClasses(): KernelQueueClass[] {
+  return (Object.keys(KERNEL_QUEUE_CLASSES) as KernelQueueClass[]).filter(
+    (c) => !KERNEL_QUEUE_CLASSES[c].outsideSlotBudget,
+  )
 }
 
 /** Slots of the legacy `app-kernel` drain worker: leftovers only, one at a time. */
@@ -215,8 +246,6 @@ export const KERNEL_JOBS: Readonly<Record<string, KernelJobSpec>> = {
   "files-delete-object": { queueClass: "media" },
   "files-link-ingest": { queueClass: "media" },
   "files-media-analysis": { queueClass: "media", priority: 5 },
-  // One call chunk to text (modules/calls/chunks.ts), its object deleted after.
-  "call-chunk-transcribe": { queueClass: "media" },
 
   // bulk: background volume. The live search flusher has its own queue
   // (`app-search-index`); these are the per-entity names it superseded, which
@@ -248,6 +277,9 @@ export const KERNEL_JOBS: Readonly<Record<string, KernelJobSpec>> = {
   "webhook-inbox-replay": { queueClass: "webhook" },
   "webhook-inbox-sweep": { queueClass: "webhook" },
   "webhook-inbox-retention": { queueClass: "webhook", priority: YIELD },
+
+  // calls: one call chunk to text (modules/calls/chunks.ts), its object deleted after.
+  "call-chunk-transcribe": { queueClass: "calls" },
 }
 
 /** Thrown when a kernel job is registered or enqueued without a class. */
@@ -304,7 +336,10 @@ export function kernelQueueClassOf(queueName: string): KernelQueueClass | undefi
   return undefined
 }
 
-/** Parse `JOB_QUEUE_CONCURRENCY` ("agent=8,bulk=2"); unknown classes and bad numbers are ignored. */
+/**
+ * Parse `JOB_QUEUE_CONCURRENCY` ("agent=8,bulk=2"); unknown classes, classes
+ * with a setting of their own (`outsideSlotBudget`) and bad numbers are ignored.
+ */
 export function parseConcurrencyOverrides(
   raw: string | undefined,
 ): Partial<Record<KernelQueueClass, number>> {
@@ -313,7 +348,14 @@ export function parseConcurrencyOverrides(
   for (const part of raw.split(",")) {
     const [name, value] = part.split("=").map((s) => s.trim())
     const n = Number(value)
-    if (name && name in KERNEL_QUEUE_CLASSES && Number.isInteger(n) && n >= 1 && n <= 64) {
+    if (
+      name &&
+      name in KERNEL_QUEUE_CLASSES &&
+      !KERNEL_QUEUE_CLASSES[name as KernelQueueClass].outsideSlotBudget &&
+      Number.isInteger(n) &&
+      n >= 1 &&
+      n <= 64
+    ) {
       out[name as KernelQueueClass] = n
     }
   }
@@ -332,7 +374,10 @@ export function parseConcurrencyOverrides(
 // connections left over are the request path's. (The one shared queue this
 // replaces had 5 slots, and a single search burst took all of them.) An override
 // that asks for more is scaled down, the biggest classes first, never below
-// one slot, with a warning.
+// one slot, with a warning. A class marked `outsideSlotBudget` (calls) is not
+// counted: its handlers open only short privileged transactions around a
+// network call and run in session mode (no ambient transaction), so a slot of
+// it holds a connection for milliseconds, not for its run.
 export const PRIVILEGED_POOL_HEADROOM = 4
 
 /**
@@ -345,7 +390,7 @@ export function kernelSlotsWanted(overrides: Partial<Record<KernelQueueClass, nu
   requestSlots: number
 } {
   const slot = (c: KernelQueueClass) => overrides[c] ?? KERNEL_QUEUE_CLASSES[c].concurrency
-  const classes = Object.keys(KERNEL_QUEUE_CLASSES) as KernelQueueClass[]
+  const classes = budgetedKernelClasses()
   return {
     total: classes.reduce((n, c) => n + slot(c), LEGACY_DRAIN_CONCURRENCY),
     // webhook counts as cron did when the replays ran there (its slot came
@@ -356,17 +401,21 @@ export function kernelSlotsWanted(overrides: Partial<Record<KernelQueueClass, nu
 
 /**
  * Slots per kernel class after overrides, capped so the whole kernel (classes
- * plus the legacy drain) fits in `poolMax - PRIVILEGED_POOL_HEADROOM`.
+ * plus the legacy drain) fits in `poolMax - PRIVILEGED_POOL_HEADROOM`. A class
+ * outside the budget keeps its override or default, uncounted and never scaled.
  */
 export function planKernelSlots(
   overrides: Partial<Record<KernelQueueClass, number>>,
   poolMax: number,
 ): { slots: Record<KernelQueueClass, number>; budget: number; scaledDown: boolean } {
-  const classes = Object.keys(KERNEL_QUEUE_CLASSES) as KernelQueueClass[]
+  const classes = budgetedKernelClasses()
   const minimum = classes.length + LEGACY_DRAIN_CONCURRENCY
   const budget = Math.max(minimum, poolMax - PRIVILEGED_POOL_HEADROOM)
   const slots = Object.fromEntries(
-    classes.map((c) => [c, overrides[c] ?? KERNEL_QUEUE_CLASSES[c].concurrency]),
+    (Object.keys(KERNEL_QUEUE_CLASSES) as KernelQueueClass[]).map((c) => [
+      c,
+      overrides[c] ?? KERNEL_QUEUE_CLASSES[c].concurrency,
+    ]),
   ) as Record<KernelQueueClass, number>
   const total = () => classes.reduce((sum, c) => sum + slots[c], LEGACY_DRAIN_CONCURRENCY)
   let scaledDown = false

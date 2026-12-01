@@ -147,7 +147,9 @@ Every variable the server reads at boot is a key of its environment schema. A mi
 | `LIVEKIT_PUBLIC_URL` | `string (URL)` |  | no |  |
 | `LIVEKIT_API_KEY` | `string` |  | no |  |
 | `LIVEKIT_API_SECRET` | `string` |  | no |  |
-| `CALLS_CHUNK_BACKUP_AFTER_MS` | `number` | `15000` | no | Once a call has ended, a chunk whose transcription has not answered after this many milliseconds (or failed) gets one backup request, so one slow answer does not hold the call's summary. 0 turns the backup off. Chunks of a live call never get one. |
+| `CALLS_CHUNK_BACKUP_AFTER_MS` | `number` | `15000` | no | A call chunk whose transcription has not answered after this many milliseconds (or failed) gets one backup request, on the hedge model when the plan has one, else the same model, so one slow answer neither holds the call's summary nor turns a span of the call into "[inaudible]". 0 turns the backup off. |
+| `CALLS_CHUNK_TIMEOUT_MS` | `number` | `20000` | no | Each upstream speech-to-text request of a call chunk is cut off after this many milliseconds (dictation keeps 60 s). A 30 s chunk answers in 1 to 3 s; a provider stall otherwise held a transcription slot for the full 60 s. The chunk's backup request and the job's own retries follow. |
+| `CALLS_TRANSCRIBE_CONCURRENCY` | `number` | `8` | no | Worker slots of the call transcription lane (kernel-calls queue), per job host. Network bound: a slot waits on one upstream request and holds no database connection meanwhile. 8 on a 4 vCPU / 8 GB box: one speaker sends a chunk every 30 s, so 8 slots at a normal 1 to 3 s per chunk serve some 40 speakers at once, and still about 13 (four 3-person calls) when every request stalls to its timeout plus a backup (35 s); a slot holds one chunk in memory (2 MB at most, about 5 MB with its base64 copy). |
 | `MAILBOX_ENCRYPTION_DEFAULT` | `"managed" \| "private"` |  | no | How a new personal mailbox is encrypted at rest when its owner has not chosen. `managed`: encrypted with a per-mailbox key the server holds, so the owner and the owner's agent read it with no mailbox password. `private`: zero-access, sealed to a key only the owner's browser holds (mailbox password + passkey). A default, not a lock: people may still pick the other mode for themselves. Unset: decided once, on first use, and stored: `private` when anyone on the deployment had set up a private mailbox by then, else `managed`, so an upgraded zero-access deployment keeps behaving exactly as before. |
 | `MAILBOX_ENCRYPTION_ALLOW_MANAGED` | `boolean` | `true` | no | `false` LOCKS personal mailboxes to private (zero-access): no mailbox is ever made transparent, nobody can pick transparent, and the default above is private whatever it says. Default `true`. |
 | `LEGAL_ARCHIVE_RECIPIENT` | `string` |  | no | Org deletion (`liaison org delete`, modules/org/delete): before an org is deleted, its legal records (the rows of issued invoices and credit notes and their lines, their PDFs, legal originals, e-invoicing transmissions, its audit log; never drafts or quotes) are written to one archive encrypted to this age recipient (a public key, `age1...`) and stored at `legal-archives/<org id>/`. The server can write such an archive but never read it: the matching identity stays with the operator. Unset: a deletion refuses unless `--no-legal-archive` waives the archive. Checked at boot. |
@@ -328,7 +330,7 @@ Variables the code under `apps/` and `bundled-apps/` reads directly (`process.en
 | `LIAISON_DB_ALLOW_PLAINTEXT_LOCAL` | `apps/api/src/modules/apps/connections/sql/credentials.ts:145`, `apps/api/src/modules/apps/connections/sql/credentials.ts:165` |
 | `LIAISON_DB_ALLOW_PRIVILEGED_SESSION` | `apps/api/src/modules/apps/connections/sql/credentials.ts:154` |
 | `LIAISON_DEBUG_GEMINI_REQ` | `apps/api/src/modules/agent/providers/provider.ts:157` |
-| `LIAISON_OFFLINE_SIDE_CALLS` | `apps/api/src/lib/env.ts:1975` |
+| `LIAISON_OFFLINE_SIDE_CALLS` | `apps/api/src/lib/env.ts:1996` |
 | `LIAISON_ONESHOT` | `apps/api/src/db/process-pool-plan.ts:17` |
 | `LIAISON_PUBLIC_DIR` | `apps/api/src/lib/web-shell-builds.ts:27`, `apps/api/src/modules/apps/app-frame.ts:35` |
 | `LIAISON_PUBLIC_NATIVE_DIR` | `apps/api/src/lib/web-shell-builds.ts:34` |
@@ -360,7 +362,7 @@ Variables the code under `apps/` and `bundled-apps/` reads directly (`process.en
 | `ROUTINE_EVENT_RECONCILE_MAX_RETRIES` | `apps/api/src/modules/agent/routines/routine-event-reconciler.ts:74` |
 | `ROUTINE_OVERLAP_DEFER_DELAY_MS` | `apps/api/src/infra/jobs/kernel-jobs.ts:71` |
 | `ROUTINE_OVERLAP_MAX_DEFERRALS` | `apps/api/src/infra/jobs/kernel-jobs.ts:75` |
-| `SANDBOX_BOOT_RAMP_MS` | `apps/api/src/index.ts:467` |
+| `SANDBOX_BOOT_RAMP_MS` | `apps/api/src/index.ts:469` |
 | `SANDBOX_POOL_REPORT_INTERVAL_MS` | `apps/api/src/modules/apps/sandbox/worker-pool.ts:100` |
 | `SANDBOX_QUEUE_WAIT_WARN_MS` | `apps/api/src/modules/apps/sandbox/worker-pool.ts:97` |
 | `SANDBOX_WORKER_HOLD_WARN_MS` | `apps/api/src/modules/apps/sandbox/worker-pool.ts:98` |

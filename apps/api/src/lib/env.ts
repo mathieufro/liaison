@@ -1121,13 +1121,34 @@ export const envSchema = z
     LIVEKIT_PUBLIC_URL: z.preprocess(unsetIfEmpty, z.string().url().optional()),
     LIVEKIT_API_KEY: z.preprocess(unsetIfEmpty, z.string().min(1).optional()),
     LIVEKIT_API_SECRET: z.preprocess(unsetIfEmpty, z.string().min(1).optional()),
-    // Once a call has ended, a chunk whose transcription has not answered
-    // after this many milliseconds (or failed) gets one backup request, so one
-    // slow answer does not hold the call's summary. 0 turns the backup off.
-    // Chunks of a live call never get one.
+    // A call chunk whose transcription has not answered after this many
+    // milliseconds (or failed) gets one backup request, on the hedge model
+    // when the plan has one, else the same model, so one slow answer neither
+    // holds the call's summary nor turns a span of the call into
+    // "[inaudible]". 0 turns the backup off.
     CALLS_CHUNK_BACKUP_AFTER_MS: z.preprocess(
       unsetIfEmpty,
       z.coerce.number().int().min(0).max(120_000).default(15_000),
+    ),
+    // Each upstream speech-to-text request of a call chunk is cut off after
+    // this many milliseconds (dictation keeps 60 s). A 30 s chunk answers in
+    // 1 to 3 s; a provider stall otherwise held a transcription slot for the
+    // full 60 s. The chunk's backup request and the job's own retries follow.
+    CALLS_CHUNK_TIMEOUT_MS: z.preprocess(
+      unsetIfEmpty,
+      z.coerce.number().int().min(5_000).max(60_000).default(20_000),
+    ),
+    // Worker slots of the call transcription lane (kernel-calls queue), per
+    // job host. Network bound: a slot waits on one upstream request and holds
+    // no database connection meanwhile. 8 on a 4 vCPU / 8 GB box: one speaker
+    // sends a chunk every 30 s, so 8 slots at a normal 1 to 3 s per chunk
+    // serve some 40 speakers at once, and still about 13 (four 3-person
+    // calls) when every request stalls to its timeout plus a backup (35 s);
+    // a slot holds one chunk in memory (2 MB at most, about 5 MB with its
+    // base64 copy).
+    CALLS_TRANSCRIBE_CONCURRENCY: z.preprocess(
+      unsetIfEmpty,
+      z.coerce.number().int().min(1).max(64).default(8),
     ),
     // How a new personal mailbox is encrypted at rest when its owner has not
     // chosen. `managed`: encrypted with a per-mailbox key the server holds, so

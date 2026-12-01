@@ -75,6 +75,9 @@ export const ORG_JOB_CAP_EXEMPT: ReadonlySet<string> = new Set([
   "kernel:files-thumbnail", // the thumbnail of a file just uploaded
   "kernel:files-link-ingest", // the preview of a link just pasted
   "kernel:files-media-analysis", // the description of an image or audio just uploaded
+  // A call's transcript and summary, shown on its card right after the call
+  // (S11): a delayed chunk would hold the card or lose its words.
+  "kernel:call-chunk-transcribe",
 ])
 
 /**

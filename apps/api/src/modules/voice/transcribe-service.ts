@@ -14,10 +14,9 @@
 // storage from its upload until a background worker has transcribed it, and is
 // deleted then. This file only ever sees its bytes in memory; it never logs
 // them and the usage row holds its seconds, not its audio. A chunk runs on one
-// model (no hedge: nobody is waiting on it during the call), and only in a
-// container the model is known to accept (CHUNK_CONTAINERS). Once the call has
-// ended the finaliser waits on its outstanding chunks, so a slow one gets one
-// backup request (ChunkBackup, S11).
+// model (no hedge beside it), only in a container the model is known to
+// accept (CHUNK_CONTAINERS), each request cut off at the chunk's upstream
+// timeout, and a slow or failed one gets ONE backup request (ChunkBackup, S11).
 //
 // The order is the money order. Model and key first (a visitor org on a demo
 // box without a key of its own gets 503 with nothing sent upstream), then the
@@ -524,10 +523,9 @@ function graceDelay(ms: number, stop: AbortSignal): Promise<void> {
 }
 
 /**
- * Wait while `primary` runs; once it is slow (past `backup.afterMs`) or failed,
- * start the backup if the call has ended. Returns when the backup started,
- * when the first request answered, or when it failed on a live call (the
- * job's own retry then applies, as before).
+ * Wait while `primary` runs; once it is slow (past `backup.afterMs`) or failed
+ * (its upstream timeout included), start the one backup. Returns when the
+ * backup started or when the first request answered.
  */
 async function backUpWhenSlow(
   primary: Attempt,
@@ -542,33 +540,22 @@ async function backUpWhenSlow(
     answered = r.ok
     primaryDone.abort()
   })
-  const stop = AbortSignal.any([primaryDone.signal, signal])
-  let waitMs = backup.afterMs - (Date.now() - primary.startedAt)
-  for (;;) {
-    await graceDelay(Math.max(0, waitMs), stop)
-    // settle the `then` above before reading `answered`
-    if (!primary.running) await primary.settled.then(() => undefined)
-    if (signal.aborted || answered) return
-    let ended = false
-    try {
-      ended = await backup.eligible()
-    } catch (err) {
-      deps.log.warn({ err }, "call chunk backup: could not read whether the call ended")
-    }
-    if (ended) {
-      deps.log.warn(
-        {
-          model: primary.model.key,
-          waitedMs: Date.now() - primary.startedAt,
-          failed: !primary.running,
-        },
-        "call chunk slow after the call ended: backup request started",
-      )
-      return startBackup()
-    }
-    if (!primary.running) return
-    waitMs = backup.recheckMs ?? BACKUP_RECHECK_MS
-  }
+  await graceDelay(
+    Math.max(0, backup.afterMs - (Date.now() - primary.startedAt)),
+    AbortSignal.any([primaryDone.signal, signal]),
+  )
+  // settle the `then` above before reading `answered`
+  if (!primary.running) await primary.settled.then(() => undefined)
+  if (signal.aborted || answered) return
+  deps.log.warn(
+    {
+      model: primary.model.key,
+      waitedMs: Date.now() - primary.startedAt,
+      failed: !primary.running,
+    },
+    "call chunk slow or failed: backup request started",
+  )
+  await startBackup()
 }
 
 /** A call chunk's container the org's transcription model does not take: nothing was sent or spent. */
@@ -583,27 +570,22 @@ class ChunkContainerUnsupportedError extends Error {
 }
 
 /**
- * A call chunk's backup request (S11). Once the call has ended, the finaliser
- * and the call card wait on the call's outstanding chunks, so one slow answer
- * (a 48 s stall on a 30-minute call, against 1 to 3 s for the others) sets
- * when the summary shows. A chunk whose request is still unanswered `afterMs`
- * after it started, or that failed, gets ONE backup request when `eligible()`
- * says the call has ended: on the plan's hedge model when there is one, else
- * on the same model again (an admin's choice stays the only model used). The
- * first transcript wins and the other request is cut off (metered as a billed
- * loser). While the call is live nobody waits on a chunk, so it keeps its one
- * request: `eligible()` is asked again every `recheckMs` while the first
- * request runs, so a chunk still slow when the call ends is backed up then.
- * A backup costs only when a transcription is slow.
+ * A call chunk's backup request (S11, D63). The call card's summary waits on
+ * the call's outstanding chunks, and a provider stall (up to the 60 s upstream
+ * timeout on a 30-minute call, against 1 to 3 s for the others) held a
+ * transcription slot while the chunks behind it queued: two calls ending
+ * together left 52 chunks queued at the finaliser's cap. So a chunk whose
+ * request is still unanswered `afterMs` after it started, or that failed (its
+ * upstream timeout included), gets ONE backup request, during the call as
+ * after it: on the plan's hedge model when there is one, else on the same
+ * model again (an admin's choice stays the only model used). The first
+ * transcript wins and the other request is cut off (metered as a billed
+ * loser). A backup costs only when a transcription is slow; if both fail, the
+ * job's own retries follow.
  */
 export interface ChunkBackup {
   afterMs: number
-  recheckMs?: number
-  eligible: () => Promise<boolean>
 }
-
-/** How often a slow chunk asks again whether its call has ended (ChunkBackup). */
-const BACKUP_RECHECK_MS = 5_000
 
 /** One transcription, whatever it is for: what the shared path below needs. */
 interface TranscriptionRun {
@@ -626,6 +608,8 @@ interface TranscriptionRun {
   wireFormatOf?: (model: TranscriptionModel) => string | null
   /** A call chunk's backup request (ChunkBackup); never for dictation. */
   backup?: ChunkBackup
+  /** Cut each upstream request off after this long (call chunks); absent, the provider's 60 s. */
+  upstreamTimeoutMs?: number
   signal: AbortSignal
 }
 
@@ -785,7 +769,11 @@ async function runTranscription(
         contentType: input.contentType,
         ...(wireFormat !== undefined ? { wireFormat } : {}),
         ...(input.language ? { language: input.language } : {}),
-        signal: AbortSignal.any([input.signal, abort.signal]),
+        signal: AbortSignal.any([
+          input.signal,
+          abort.signal,
+          ...(input.upstreamTimeoutMs ? [AbortSignal.timeout(input.upstreamTimeoutMs)] : []),
+        ]),
       })
       .then(
         (transcript) => ({ ok: true as const, transcript }),
@@ -814,15 +802,14 @@ async function runTranscription(
   // PRIMARY_GRACE_MS of its start; past that, or once it failed (whatever the
   // failure), the first transcript there is, normally the 0.6B's, already done.
   // Not for a demo visitor on the box key: the hedge would double its spend.
-  // Not for a call chunk: a background worker waits on it, nobody is, so the
-  // second paid request would buy nothing (an ended call's slow chunk gets a
-  // backup instead, below).
+  // Not for a call chunk: most answer in 1 to 3 s, so a second paid request
+  // beside each would buy nothing (a slow one gets a backup instead, below).
   if (plan.hedge && input.purpose !== "call" && !visitorBoxKey && !input.signal.aborted) {
     await start(plan.hedge)
   }
 
-  // The backup of a call chunk (ChunkBackup): not for a demo visitor on the
-  // box key (it would double their spend).
+  // The backup of a slow call chunk (ChunkBackup): not for a demo visitor on
+  // the box key (it would double their spend).
   // The first transcript there is wins (no PRIMARY_GRACE_MS: the first request
   // already had its `afterMs`).
   if (input.backup && input.purpose === "call" && !visitorBoxKey) {
@@ -1102,8 +1089,10 @@ export async function transcribeChunk(
     contentType: string
     language?: string
     purpose?: TranscriptionPurpose
-    /** Once the call has ended, a slow chunk's backup request (ChunkBackup). */
+    /** A slow or failed chunk's backup request (ChunkBackup). */
     backup?: ChunkBackup
+    /** Each upstream request is cut off after this long (CALLS_CHUNK_TIMEOUT_MS). */
+    upstreamTimeoutMs?: number
     signal?: AbortSignal
   },
   deps: TranscribeDeps = defaultTranscribeDeps,
@@ -1125,6 +1114,7 @@ export async function transcribeChunk(
         maxSeconds: CALL_CHUNK_MAX_SECONDS,
         wireFormatOf: (m) => chunkWireFormat(m.key, contentType),
         ...(input.backup ? { backup: input.backup } : {}),
+        ...(input.upstreamTimeoutMs ? { upstreamTimeoutMs: input.upstreamTimeoutMs } : {}),
         signal: input.signal ?? AbortSignal.timeout(TRANSCRIBE_REQUEST_TIMEOUT_MS),
       },
       deps,

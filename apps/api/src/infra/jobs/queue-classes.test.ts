@@ -15,6 +15,7 @@ import {
   registerJobWorker,
 } from "./jobs"
 import {
+  budgetedKernelClasses,
   KERNEL_JOBS,
   KERNEL_QUEUE_CLASSES,
   LEGACY_DRAIN_CONCURRENCY,
@@ -127,7 +128,7 @@ describe("kernel queue classes: the table", () => {
   // kernel's slots, legacy drain included, must leave that pool headroom.
   it("keeps every kernel slot within the privileged pool minus headroom", () => {
     const total = (slots: Record<string, number>) =>
-      Object.values(slots).reduce((a, b) => a + b, LEGACY_DRAIN_CONCURRENCY)
+      budgetedKernelClasses().reduce((a, c) => a + (slots[c] ?? 0), LEGACY_DRAIN_CONCURRENCY)
     const prod = planKernelSlots({}, 15)
     expect(prod.scaledDown).toBe(false)
     expect(total(prod.slots)).toBeLessThanOrEqual(15 - PRIVILEGED_POOL_HEADROOM)
@@ -140,7 +141,26 @@ describe("kernel queue classes: the table", () => {
 
     // A tiny pool still gives every class one slot.
     const tiny = planKernelSlots({}, 3)
-    expect(Object.values(tiny.slots).every((n) => n === 1)).toBe(true)
+    expect(budgetedKernelClasses().every((c) => tiny.slots[c] === 1)).toBe(true)
+  })
+
+  // S11: call chunk transcription has a lane of its own. It shared `media`
+  // (two slots) with thumbnails and media analysis, and two 30-minute calls
+  // ending together left 52 chunks queued at the finaliser's cap.
+  it("runs call chunk transcription on its own lane, outside the privileged slot budget", () => {
+    const route = resolveJobQueue("kernel", "call-chunk-transcribe")
+    expect(route.queueName).toBe("kernel-calls")
+    expect(route.queueName).not.toBe(KERNEL_QUEUE_CLASSES.media.queueName)
+    expect(KERNEL_QUEUE_CLASSES.calls.concurrency).toBe(8)
+    // Nothing else shares the lane.
+    const onCalls = Object.entries(KERNEL_JOBS).filter(([, s]) => s.queueClass === "calls")
+    expect(onCalls.map(([name]) => name)).toEqual(["call-chunk-transcribe"])
+    // Not counted against (nor scaled down by) the privileged pool, and not
+    // sized by JOB_QUEUE_CONCURRENCY (CALLS_TRANSCRIBE_CONCURRENCY is its knob).
+    expect(budgetedKernelClasses()).not.toContain("calls")
+    expect(planKernelSlots({ calls: 12 }, 3).slots.calls).toBe(12)
+    expect(planKernelSlots({}, 15).scaledDown).toBe(false)
+    expect(parseConcurrencyOverrides("calls=20,agent=5")).toEqual({ agent: 5 })
   })
 
   it("parses per-class concurrency overrides and ignores junk", () => {
@@ -201,5 +221,46 @@ describe("kernel queue classes: isolation", () => {
     await JobsTestAccess.getWorkerForQueue("kernel-bulk")?.close(true)
     await bulkQueue.obliterate({ force: true })
     await cronQueue.obliterate({ force: true })
+  }, 30_000)
+
+  // S11: a burst of media work (uploads' thumbnails and analyses) used to
+  // queue in front of a live call's chunks on the shared media lane.
+  it("a call chunk runs at once while the media lane is saturated", async () => {
+    const MEDIA = 60
+    const MEDIA_MS = 60
+    const mediaQueue = getJobQueue("kernel", "files-thumbnail")
+    const callsQueue = getJobQueue("kernel", "call-chunk-transcribe")
+    await mediaQueue.obliterate({ force: true })
+    await callsQueue.obliterate({ force: true })
+    let mediaDone = 0
+    registerJobWorker("kernel", "files-thumbnail", async () => {
+      await new Promise((r) => setTimeout(r, MEDIA_MS))
+      mediaDone++
+    })
+    const token = crypto.randomUUID()
+    let chunkWaitMs = -1
+    let mediaDoneAtChunk = -1
+    const chunkRan = new Promise<void>((resolve) => {
+      registerJobWorker(
+        "kernel",
+        "call-chunk-transcribe",
+        async (p: { t?: number; token?: string } | undefined) => {
+          if (p?.token !== token || typeof p.t !== "number") return
+          chunkWaitMs = Date.now() - p.t
+          mediaDoneAtChunk = mediaDone
+          resolve()
+        },
+      )
+    })
+    for (let i = 0; i < MEDIA; i++) await enqueueAppJob("kernel", "files-thumbnail", { i })
+    await enqueueAppJob("kernel", "call-chunk-transcribe", { t: Date.now(), token })
+    await chunkRan
+    // On the shared lane the chunk waited for the whole backlog
+    // (60 x 60 ms / 2 slots = 1.8 s); on its own it starts at once.
+    expect(mediaDoneAtChunk).toBeLessThan(MEDIA / 2)
+    expect(chunkWaitMs).toBeLessThan(500)
+    await JobsTestAccess.getWorkerForQueue("kernel-media")?.close(true)
+    await mediaQueue.obliterate({ force: true })
+    await callsQueue.obliterate({ force: true })
   }, 30_000)
 })

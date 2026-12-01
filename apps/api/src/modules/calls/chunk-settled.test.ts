@@ -2,16 +2,16 @@
 //
 // After a call has ended (S11): a chunk that settles runs the finaliser at
 // once (it may be the one the finaliser waits on) instead of leaving the card
-// to the finaliser's next 10 s look, and a chunk's transcription carries the
-// backup that asks whether the call has ended. During the call a settled
-// chunk kicks nothing.
+// to the finaliser's next 10 s look. During the call a settled chunk kicks
+// nothing. Every chunk's transcription, live or ended, carries its upstream
+// timeout and its one backup (D63).
 import { describe, expect, it } from "bun:test"
 import {
   afterChunkSettled,
   type ChunkDeps,
   type ChunkJob,
   capturedAfterLeaving,
-  chunkBackup,
+  chunkRequestPolicy,
   defaultChunkDeps,
   LEAVE_SLACK_MS,
 } from "~/modules/calls/chunks"
@@ -38,6 +38,7 @@ function deps(ended: boolean | Error, kick?: () => Promise<void>) {
       await kick?.()
     },
     backupAfterMs: 15_000,
+    upstreamTimeoutMs: 20_000,
   }
   return { d, kicks, asked }
 }
@@ -67,17 +68,24 @@ describe("afterChunkSettled", () => {
   })
 })
 
-describe("chunkBackup", () => {
-  it("waits the configured time and asks whether this chunk's call has ended", async () => {
-    const { d, asked } = deps(true)
-    const b = chunkBackup(job, d)
-    expect(b.afterMs).toBe(15_000)
-    expect(await b.eligible()).toBe(true)
-    expect(asked).toEqual([job.callId])
+describe("chunkRequestPolicy", () => {
+  it("a live call's chunk gets the upstream timeout and one backup too, without asking about the call", async () => {
+    const { d, asked } = deps(false)
+    expect(chunkRequestPolicy(d)).toEqual({
+      upstreamTimeoutMs: 20_000,
+      backup: { afterMs: 15_000 },
+    })
+    expect(asked).toEqual([])
   })
 
-  it("the default waits 15 s", () => {
+  it("0 turns the backup off; the timeout stays", () => {
+    const { d } = deps(false)
+    expect(chunkRequestPolicy({ ...d, backupAfterMs: 0 })).toEqual({ upstreamTimeoutMs: 20_000 })
+  })
+
+  it("the defaults: backup after 15 s, each request cut off at 20 s", () => {
     expect(defaultChunkDeps.backupAfterMs).toBe(15_000)
+    expect(defaultChunkDeps.upstreamTimeoutMs).toBe(20_000)
   })
 })
 

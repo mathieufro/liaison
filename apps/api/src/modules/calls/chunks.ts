@@ -27,10 +27,12 @@
 // pending rows older than 2 min whose object exists, and a client's retry of
 // the same seq writes the missing object under the same key.
 //
-// WORKER (`transcribeCallChunk`, kernel job `call-chunk-transcribe`, the media
-// class). The voice layer's `transcribeChunk` (purpose `call`: one model, no
-// hedge; once the call has ended, a slow chunk gets one backup request and a
-// settled chunk runs the finaliser at once, S11). Up to CHUNK_MAX_ATTEMPTS
+// WORKER (`transcribeCallChunk`, kernel job `call-chunk-transcribe`, the calls
+// lane: its own queue and slots, CALLS_TRANSCRIBE_CONCURRENCY). The voice
+// layer's `transcribeChunk` (purpose `call`: one model, each request cut off at
+// CALLS_CHUNK_TIMEOUT_MS, and a slow or failed one gets ONE backup request,
+// D63; once the call has ended a settled chunk runs the finaliser at once,
+// S11). Up to CHUNK_MAX_ATTEMPTS
 // attempts, counted on the row: a passing failure (provider down, rate limited) is retried, then the chunk is
 // `failed` (the transcript shows "[inaudible]" there). A demo visitor whose
 // transcription reservation is spent switches transcription off for the call
@@ -118,8 +120,10 @@ export interface ChunkDeps {
   callEnded: (orgId: string, callId: string) => Promise<boolean>
   /** Run the finaliser now (finalise.ts `kickFinalise`); `key` names this kick. */
   kickFinalise: (orgId: string, callId: string, key: string) => Promise<void>
-  /** An ended call's slow chunk gets a backup request after this long; 0: never (ChunkBackup). */
+  /** A slow chunk gets a backup request after this long; 0: never (ChunkBackup). */
   backupAfterMs: number
+  /** Each upstream request of a chunk is cut off after this long (CALLS_CHUNK_TIMEOUT_MS). */
+  upstreamTimeoutMs: number
   now: () => number
 }
 
@@ -188,6 +192,9 @@ export const defaultChunkDeps: ChunkDeps = {
   },
   get backupAfterMs() {
     return env.CALLS_CHUNK_BACKUP_AFTER_MS
+  },
+  get upstreamTimeoutMs() {
+    return env.CALLS_CHUNK_TIMEOUT_MS
   },
   now: () => Date.now(),
 }
@@ -616,11 +623,14 @@ export async function afterChunkSettled(job: ChunkJob, deps: ChunkDeps): Promise
   }
 }
 
-/** The backup of a chunk whose call has ended (ChunkBackup); asked while the chunk's request runs. */
-export function chunkBackup(job: ChunkJob, deps: ChunkDeps): ChunkBackup {
+/** How a chunk's transcription guards against a slow provider: timeout per request, one backup. */
+export function chunkRequestPolicy(deps: ChunkDeps): {
+  backup?: ChunkBackup
+  upstreamTimeoutMs: number
+} {
   return {
-    afterMs: deps.backupAfterMs,
-    eligible: () => deps.callEnded(job.orgId, job.callId),
+    upstreamTimeoutMs: deps.upstreamTimeoutMs,
+    ...(deps.backupAfterMs > 0 ? { backup: { afterMs: deps.backupAfterMs } } : {}),
   }
 }
 
@@ -680,13 +690,14 @@ export async function transcribeCallChunk(
   let result: ChunkTranscript
   try {
     result = await deps.transcribe({
+      // The policy first: the request's own fields below are the last writers.
+      ...chunkRequestPolicy(deps),
       orgId: job.orgId,
       userId: claimed.userId,
       ...(claimed.userId === null && claimed.inviter ? { inviterUserId: claimed.inviter } : {}),
       audio,
       contentType,
       purpose: "call",
-      ...(deps.backupAfterMs > 0 ? { backup: chunkBackup(job, deps) } : {}),
     })
   } catch (err) {
     if (isPassing(err) && claimed.attempts < CHUNK_MAX_ATTEMPTS) throw err
@@ -721,7 +732,11 @@ export async function transcribeCallChunk(
 // ---------------------------------------------------------------------------
 // The minute sweep: pending rows whose job was lost (a crash between object
 // and enqueue, a Redis loss) and whose object exists go back on the queue.
-// The job id deduplicates against a job still waiting or retrying.
+// The job id deduplicates against a job still waiting or retrying. A pending
+// row whose object never landed, once its call ended more than
+// CHUNK_LATE_WINDOW_MS ago (no retry of that upload can be accepted any more),
+// is failed: its audio never arrived, so the finaliser stops waiting for it
+// (finalise.ts holds pending chunks up to FINALISE_PENDING_CAP_MS).
 // ---------------------------------------------------------------------------
 
 export async function sweepPendingChunks(
@@ -736,8 +751,10 @@ export async function sweepPendingChunks(
           participantKey: callChunks.participantKey,
           seq: callChunks.seq,
           objectKey: callChunks.objectKey,
+          callEndedAt: calls.endedAt,
         })
         .from(callChunks)
+        .leftJoin(calls, eq(calls.id, callChunks.callId))
         .where(
           and(
             eq(callChunks.status, "pending"),
@@ -751,7 +768,21 @@ export async function sweepPendingChunks(
   let requeued = 0
   for (const row of stale) {
     try {
-      if (!(await deps.store.exists(row.objectKey))) continue
+      if (!(await deps.store.exists(row.objectKey))) {
+        const windowClosed =
+          row.callEndedAt !== null && deps.now() > row.callEndedAt.getTime() + CHUNK_LATE_WINDOW_MS
+        if (windowClosed) {
+          const job = {
+            orgId: row.orgId,
+            callId: row.callId,
+            participantKey: row.participantKey,
+            seq: row.seq,
+          }
+          log.warn({ callId: row.callId, seq: row.seq }, "call chunk audio never arrived; failed")
+          await settle(job, row.objectKey, "failed", null, deps)
+        }
+        continue
+      }
       await deps.enqueue({
         orgId: row.orgId,
         callId: row.callId,
