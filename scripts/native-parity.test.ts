@@ -80,7 +80,16 @@ export function createIframeBridge() {
     {
       name: "shop",
       views: { tabTypes: { home: {} }, detail: { order: {} } },
-      settings: { sections: [{ id: "connection" }] },
+      settings: {
+        sections: [
+          { id: "connection", blocks: [{ block: "custom", component: "ShopDiagnostics" }] },
+        ],
+      },
+      slots: {
+        contact_detail: { panels: [{ id: "shop-orders", component: "ContactOrders" }] },
+        invoicing: { document_detail: { tabs: [{ id: "shipment", component: "ShipmentTab" }] } },
+      },
+      contributions: { "ticket:detail:panel": { label: "Orders", component: "TicketOrders" } },
     },
     null,
     2,
@@ -89,7 +98,11 @@ export function createIframeBridge() {
 
 const EXPECTED_IDS = [
   "addon-detail:shop:order",
+  "addon-settings-custom:shop:ShopDiagnostics",
   "addon-settings:shop:connection",
+  "addon-slot:shop:contact_detail:shop-orders",
+  "addon-slot:shop:invoicing.document_detail:shipment",
+  "addon-slot:shop:ticket:detail:panel:TicketOrders",
   "addon-tab:shop:home",
   "app-settings:mail:accounts",
   "app-tab:mail:inbox",

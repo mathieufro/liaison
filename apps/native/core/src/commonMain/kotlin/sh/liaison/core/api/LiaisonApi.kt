@@ -164,6 +164,14 @@ import sh.liaison.core.contract.GetAgentMemoryTreeData
 import sh.liaison.core.contract.GetAiModelsData
 import sh.liaison.core.contract.GetAppSettingsOrgData
 import sh.liaison.core.contract.GetAppSettingsSectionsData
+import sh.liaison.core.contract.ApplyAppStoreUpgradeRequest
+import sh.liaison.core.contract.GetAppStoreInstallPermissionData
+import sh.liaison.core.contract.ListAddonManifestsResponse
+import sh.liaison.core.contract.ListAppStoreCatalogData
+import sh.liaison.core.contract.RunAppSettingsToolRequest
+import sh.liaison.core.contract.SetAppStoreOutboundRequest
+import sh.liaison.core.contract.SetAppStoreUiApprovalData
+import sh.liaison.core.contract.SetAppStoreUiApprovalRequest
 import sh.liaison.core.contract.GetAppSkillData
 import sh.liaison.core.contract.GetApprovalResultData
 import sh.liaison.core.contract.GetAssistCapabilitiesResponse
@@ -3911,6 +3919,140 @@ class LiaisonApi(
         val headers = if (idempotencyKey != null) mapOf(IDEMPOTENCY_KEY_HEADER to idempotencyKey) else emptyMap()
         return data(send(route, path = mapOf("app" to app), body = body, headers = headers, traceId = traceId))
     }
+
+    /**
+     * Runs [tool], one of the tools [app]'s settings page names (a list, tree, options or
+     * status tool, or a field's get/set), as a person's click: the web's run-tool path, the
+     * person's scopes and approvals. Any other tool answers 404. [idempotencyKey] (a uuid
+     * kept until an answer arrives) makes a write sent again after a lost answer answer the
+     * first one; a tool the app declares read-only takes none.
+     */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun runAppSettingsTool(
+        app: String,
+        tool: String,
+        body: RunAppSettingsToolRequest = RunAppSettingsToolRequest(),
+        idempotencyKey: String? = null,
+        traceId: String = TraceId.next(),
+    ): AppToolAnswer {
+        val answer = send(
+            Routes.runAppSettingsTool,
+            path = mapOf("app" to app, "tool" to tool),
+            body = encode(body),
+            headers = idempotencyHeaders(idempotencyKey),
+            traceId = traceId,
+        )
+        return AppToolAnswer.of(decode<Envelope<JsonElement>>(answer).data)
+    }
+
+    // ---- add-ons and the App store (`/api/app-catalog`) -------------------------------------
+
+    /**
+     * The apps the caller sees with their manifests and interface bundle URLs (`ui.js`, with
+     * its `?t=` token when not first-party): the add-on list. The bundle itself is fetched
+     * by URL, never through this client.
+     */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listAddonManifests(
+        traceId: String = TraceId.next(),
+    ): ListAddonManifestsResponse = decode(send(Routes.listAddonManifests, traceId = traceId))
+
+    /** The App store listings with their installed state (admins; the Android store only). */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listAppStoreCatalog(
+        traceId: String = TraceId.next(),
+    ): ListAppStoreCatalogData = data(send(Routes.listAppStoreCatalog, traceId = traceId))
+
+    /** Whether this workspace may install, upgrade and remove apps (admins). */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getAppStoreInstallPermission(
+        traceId: String = TraceId.next(),
+    ): GetAppStoreInstallPermissionData = data(send(Routes.getAppStoreInstallPermission, traceId = traceId))
+
+    /** Installs the first-party catalogue app [name] in one click. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun installAppStoreApp(
+        name: String,
+        idempotencyKey: String? = null,
+        traceId: String = TraceId.next(),
+    ): Map<String, JsonElement> = data(
+        send(Routes.installAppStoreApp, path = mapOf("name" to name), headers = idempotencyHeaders(idempotencyKey), traceId = traceId),
+    )
+
+    /** Reads [name]'s update channel: up to date, or the new version and what it adds. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun previewAppStoreUpgrade(
+        name: String,
+        traceId: String = TraceId.next(),
+    ): Map<String, JsonElement> = data(send(Routes.previewAppStoreUpgrade, path = mapOf("name" to name), traceId = traceId))
+
+    /** Upgrades [name] from its update channel with the grants the admin consented to. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun applyAppStoreUpgrade(
+        name: String,
+        grants: ApplyAppStoreUpgradeRequest,
+        idempotencyKey: String? = null,
+        traceId: String = TraceId.next(),
+    ): Map<String, JsonElement> = data(
+        send(
+            Routes.applyAppStoreUpgrade,
+            path = mapOf("name" to name),
+            body = encode(grants),
+            headers = idempotencyHeaders(idempotencyKey),
+            traceId = traceId,
+        ),
+    )
+
+    /** Makes [name]'s previous version the active one again. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun rollbackAppStoreApp(
+        name: String,
+        idempotencyKey: String? = null,
+        traceId: String = TraceId.next(),
+    ): Map<String, JsonElement> = data(
+        send(Routes.rollbackAppStoreApp, path = mapOf("name" to name), headers = idempotencyHeaders(idempotencyKey), traceId = traceId),
+    )
+
+    /** The hosts [name] may reach: declared, granted and waiting for consent. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getAppStoreOutbound(
+        name: String,
+        traceId: String = TraceId.next(),
+    ): Map<String, JsonElement> = data(send(Routes.getAppStoreOutbound, path = mapOf("name" to name), traceId = traceId))
+
+    /** Grants hosts waiting for consent, or revokes granted ones, for [name]. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun setAppStoreOutbound(
+        name: String,
+        change: SetAppStoreOutboundRequest,
+        idempotencyKey: String? = null,
+        traceId: String = TraceId.next(),
+    ): Map<String, JsonElement> = data(
+        send(
+            Routes.setAppStoreOutbound,
+            path = mapOf("name" to name),
+            body = encode(change),
+            headers = idempotencyHeaders(idempotencyKey),
+            traceId = traceId,
+        ),
+    )
+
+    /** Records or withdraws the admin's approval that [name]'s interface runs with their session. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun setAppStoreUiApproval(
+        name: String,
+        approval: SetAppStoreUiApprovalRequest,
+        idempotencyKey: String? = null,
+        traceId: String = TraceId.next(),
+    ): SetAppStoreUiApprovalData = data(
+        send(
+            Routes.setAppStoreUiApproval,
+            path = mapOf("name" to name),
+            body = encode(approval),
+            headers = idempotencyHeaders(idempotencyKey),
+            traceId = traceId,
+        ),
+    )
 
     private fun idempotencyHeaders(key: String?): Map<String, String> =
         if (key != null) mapOf(IDEMPOTENCY_KEY_HEADER to key) else emptyMap()

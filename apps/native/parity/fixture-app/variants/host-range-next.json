@@ -1,0 +1,4 @@
+{
+  "$comment": "Test-only overlay on app.manifest.json: needs the next host API major. The frame still loads; unknown calls are answered unsupported, and the chrome shows the update row.",
+  "host": "^2"
+}

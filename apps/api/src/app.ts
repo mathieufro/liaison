@@ -48,6 +48,7 @@ import {
 import { authMiddleware } from "~/middleware/auth"
 import { errorHandler } from "~/middleware/error-handler"
 import { maintenanceMiddleware } from "~/middleware/maintenance"
+import { nativeAppsRefusalMiddleware } from "~/middleware/native-apps-refusal"
 import { nativeContractErrorCheck } from "~/middleware/native-contract-check"
 import { publicSurfaceBodyLimit, publicSurfaceRateLimit } from "~/middleware/public-surface-limits"
 import { orgRateLimiter, rateLimiter, userRateLimiter } from "~/middleware/rate-limiter"
@@ -77,7 +78,9 @@ import { APPROVAL_DECIDE_BODY_MAX_BYTES } from "~/modules/approvals/mailbox-fulf
 import { approvals } from "~/modules/approvals/routes"
 import { initAppActivationSync } from "~/modules/apps/activation"
 import {
+  APP_STORE_MIRROR_PREFIX,
   appCatalogRoutes,
+  appStoreMirrorGuard,
   MCP_MANAGER_MIRROR_PREFIX,
   mcpManagerMirrorGuard,
 } from "~/modules/apps/app-catalog-routes"
@@ -698,6 +701,9 @@ app.use("/api/*", apiRequestTimeoutMiddleware)
 // A native app below this server's minimum gets 426 before any auth runs
 // (modules/client-policy/minimum.ts); everyone else passes untouched.
 app.use("/api/*", clientMinimumMiddleware)
+// The native apps' marker on /api/apps/* (an app's own surface, its frame's only)
+// gets 403 native_mode_refused before any auth runs (middleware/native-apps-refusal.ts).
+app.use("/api/*", nativeAppsRefusalMiddleware)
 
 // Error handler
 app.onError(errorHandler)
@@ -1244,6 +1250,14 @@ app.route("/api/app-settings", appSettingsAliasRoutes)
 app.use("/api/app-catalog", authMw, orgLimiter)
 app.use("/api/app-catalog/*", authMw, orgLimiter, appCatalogStateGate)
 app.route("/api/app-catalog", appCatalogRoutes)
+// The App store's install routes again under /api/app-catalog (the Android store), behind
+// a literal-list guard; a write may be sent again after a lost answer with the same
+// Idempotency-Key (app-catalog-routes.ts `APP_STORE_MIRRORED_ROUTES`).
+app.on("POST", "/api/app-catalog/*", clientRequestKeyMiddleware)
+app.route(
+  APP_STORE_MIRROR_PREFIX,
+  new Hono<AppEnv>().use("*", appStoreMirrorGuard).route("/", installRoutes),
+)
 app.use(MCP_MANAGER_MIRROR_PREFIX, authMw, orgLimiter, mcpManagerMirrorGuard)
 app.use(
   `${MCP_MANAGER_MIRROR_PREFIX}/*`,

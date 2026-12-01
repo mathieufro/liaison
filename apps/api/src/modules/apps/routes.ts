@@ -465,7 +465,11 @@ function withoutActivityBar(views: unknown): unknown {
   return rest
 }
 
-appRoutes.get("/manifests", async (c) => {
+/**
+ * `GET /api/apps/manifests`, also `GET /api/app-catalog/manifests` (the native apps'
+ * add-on list, app-catalog-routes.ts): the same answer, per user and scope-filtered.
+ */
+export async function listAppManifestsHandler(c: Context<AppEnv>) {
   const orgId = c.get("orgId")
   await ensureAppsForOrg(orgId)
   // An app turned Off or removed for the workspace (S19), or restricted away
@@ -599,7 +603,8 @@ appRoutes.get("/manifests", async (c) => {
     })
   }
   return c.json({ data, unavailableApps: unavailableAppsFor(orgId, userId) })
-})
+}
+appRoutes.get("/manifests", listAppManifestsHandler)
 
 // GET /api/apps/connections
 // Every app's connection views in ONE request, for Settings > Apps (which used

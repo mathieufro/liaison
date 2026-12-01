@@ -10,10 +10,13 @@ import { mcpManagerAuditRoutes } from "~/apps/mcp-manager/audit-routes"
 import { mcpManagerOAuthRoutes } from "~/apps/mcp-manager/oauth-routes"
 import { mcpManagerRoutes } from "~/apps/mcp-manager/routes"
 import {
+  APP_STORE_MIRRORED_ROUTES,
+  isMirroredAppStoreRoute,
   isMirroredMcpManagerRoute,
   MCP_MANAGER_LANDINGS,
   MCP_MANAGER_MIRRORED_ROUTES,
 } from "~/modules/apps/app-catalog-routes"
+import { installRoutes } from "~/modules/apps/install-routes"
 import { setOrgAppStatus } from "~/modules/apps/org-app-service"
 import { createSession } from "~/modules/auth/auth"
 import * as minimal from "~/seed/tiers/minimal"
@@ -128,8 +131,9 @@ describe("/api/app-catalog: the catalogue reads of /api/apps", () => {
   }, 60_000)
 
   it("serves no other /api/apps route", async () => {
+    // `/manifests` is served (D27, addon-settings-routes.test.ts); what hangs below it is not.
     for (const path of [
-      "/api/app-catalog/manifests",
+      "/api/app-catalog/manifests/attention-axes",
       "/api/app-catalog/tickets/config",
       "/api/app-catalog/tickets/settings/org",
     ]) {
@@ -312,5 +316,183 @@ describe("Idempotency-Key on the P5 creates", () => {
       headers,
     })
     expect(other.status).toBe(422)
+  }, 60_000)
+})
+
+/** The web store's calls (apps-store.ts) and their `/api/app-catalog` mirrors. */
+const STORE: ReadonlyArray<{ method: string; original: string; mirror: string; body?: unknown }> = [
+  { method: "GET", original: "/api/apps/catalog", mirror: "/api/app-catalog/catalog" },
+  {
+    method: "GET",
+    original: "/api/apps/install-permission",
+    mirror: "/api/app-catalog/install-permission",
+  },
+  {
+    method: "POST",
+    original: "/api/apps/catalog/no-such-app/install",
+    mirror: "/api/app-catalog/catalog/no-such-app/install",
+  },
+  {
+    method: "POST",
+    original: "/api/apps/no-such-app/upgrade/preview",
+    mirror: "/api/app-catalog/no-such-app/upgrade/preview",
+  },
+  {
+    method: "POST",
+    original: "/api/apps/no-such-app/upgrade/apply",
+    mirror: "/api/app-catalog/no-such-app/upgrade/apply",
+    body: {},
+  },
+  {
+    method: "POST",
+    original: "/api/apps/no-such-app/rollback",
+    mirror: "/api/app-catalog/no-such-app/rollback",
+  },
+  {
+    method: "GET",
+    original: "/api/apps/no-such-app/outbound",
+    mirror: "/api/app-catalog/no-such-app/outbound",
+  },
+  {
+    method: "POST",
+    original: "/api/apps/no-such-app/outbound",
+    mirror: "/api/app-catalog/no-such-app/outbound",
+    body: { grant: ["example.com"] },
+  },
+  {
+    method: "POST",
+    original: "/api/apps/no-such-app/ui-approval",
+    mirror: "/api/app-catalog/no-such-app/ui-approval",
+    body: { approved: false },
+  },
+]
+
+describe("/api/app-catalog: the App store's routes for the Android store", () => {
+  it("every mirrored route is an /api/apps install route, and the test covers each one", () => {
+    const originals = new Set(installRoutes.routes.map((r) => `${r.method} ${r.path}`))
+    for (const r of APP_STORE_MIRRORED_ROUTES) {
+      expect({ route: r, twin: originals.has(`${r.method} ${r.path}`) }).toEqual({
+        route: r,
+        twin: true,
+      })
+      const covered = STORE.some(
+        (s) =>
+          s.method === r.method &&
+          isMirroredAppStoreRoute(s.method, s.mirror.slice("/api/app-catalog".length)) &&
+          new RegExp(`^${r.path.replace(/:[A-Za-z]+/g, "[^/]+")}$`).test(
+            s.mirror.slice("/api/app-catalog".length),
+          ),
+      )
+      expect({ route: r, covered }).toEqual({ route: r, covered: true })
+    }
+  })
+
+  it("answers an admin and a member exactly as /api/apps does", async () => {
+    for (const bearer of [admin.bearer, member.bearer]) {
+      for (const s of STORE) {
+        await expectSame(s.original, s.mirror, bearer, {
+          method: s.method,
+          ...(s.body !== undefined ? { body: s.body } : {}),
+        })
+      }
+    }
+    // The catalogue is an admin read: 200 to the admin, 403 to a member, on both.
+    expect((await call("/api/app-catalog/catalog", admin.bearer)).status).toBe(200)
+    expect((await call("/api/app-catalog/catalog", member.bearer)).status).toBe(403)
+  }, 120_000)
+
+  it("an Off app: its per-app store actions follow the /api/apps state gate", async () => {
+    await setOrgAppStatus(admin.orgId, "tickets", "disabled")
+    await remint()
+    for (const bearer of [admin.bearer, member.bearer]) {
+      for (const [method, rest, body] of [
+        ["POST", "rollback", undefined],
+        ["GET", "outbound", undefined],
+        ["POST", "ui-approval", { approved: false }],
+      ] as const) {
+        await expectSame(`/api/apps/tickets/${rest}`, `/api/app-catalog/tickets/${rest}`, bearer, {
+          method,
+          ...(body ? { body } : {}),
+        })
+      }
+    }
+    const m = await answer(
+      await call("/api/app-catalog/tickets/rollback", member.bearer, { method: "POST" }),
+    )
+    expect(m.status).toBe(410)
+  }, 60_000)
+
+  it("serves nothing else of the install routes", async () => {
+    for (const [method, path] of [
+      ["POST", "/api/app-catalog/install"],
+      ["POST", "/api/app-catalog/preflight"],
+      ["POST", "/api/app-catalog/custom/install"],
+      ["GET", "/api/app-catalog/custom/namespace"],
+      ["DELETE", "/api/app-catalog/tickets"],
+      ["POST", "/api/app-catalog/tickets/upgrade/nope"],
+    ] as const) {
+      const res = await answer(await call(path, admin.bearer, { method, body: {} }))
+      expect({ method, path, status: res.status }).toEqual({ method, path, status: 404 })
+    }
+  }, 60_000)
+
+  it("the store's writes read an Idempotency-Key before anything runs", async () => {
+    for (const s of STORE.filter((x) => x.method === "POST")) {
+      const res = await answer(
+        await call(s.mirror, admin.bearer, {
+          method: "POST",
+          body: s.body ?? {},
+          headers: { "Idempotency-Key": "not-a-uuid" },
+        }),
+      )
+      expect({ path: s.mirror, status: res.status, code: (res.body as any)?.error?.code }).toEqual({
+        path: s.mirror,
+        status: 400,
+        code: "invalid_idempotency_key",
+      })
+    }
+  }, 60_000)
+})
+
+describe("the native apps' marker on /api/apps/* (S29)", () => {
+  const MARKED = { "X-Liaison-Native": "1" }
+  const PATHS = [
+    "/api/apps/manifests",
+    "/api/apps/x/tools/y",
+    "/api/apps/tickets/1.0.0/ui.js",
+    "/api/apps",
+    "/api/APPS/manifests",
+    "/api//apps/manifests",
+  ]
+
+  it("is refused 403 native_mode_refused before any auth, with or without a bearer", async () => {
+    for (const path of PATHS) {
+      for (const headers of [
+        { ...MARKED, Authorization: `Bearer ${admin.bearer}` },
+        MARKED,
+        // The marker with a browser signal (refused native mode) is refused all the same.
+        { ...MARKED, Origin: "https://example.com", Authorization: `Bearer ${admin.bearer}` },
+        { "X-Liaison-Native": "0" },
+      ]) {
+        const res = await app.request(path, { method: "GET", headers })
+        const body = (await res.json().catch(() => null)) as { error?: { code?: string } } | null
+        expect({ path, headers, status: res.status, code: body?.error?.code }).toEqual({
+          path,
+          headers,
+          status: 403,
+          code: "native_mode_refused",
+        })
+      }
+    }
+  }, 60_000)
+
+  it("without the marker the same calls pass; the marker passes outside /api/apps", async () => {
+    expect((await call("/api/apps/manifests", admin.bearer)).status).toBe(200)
+    expect(
+      (await call("/api/app-catalog/manifests", admin.bearer, { headers: MARKED })).status,
+    ).toBe(200)
+    expect(
+      (await call("/api/app-catalog/features", admin.bearer, { headers: MARKED })).status,
+    ).toBe(200)
   }, 60_000)
 })

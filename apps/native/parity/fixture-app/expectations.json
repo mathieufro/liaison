@@ -1,0 +1,393 @@
+{
+  "$comment": "What each fixture view does and what the host must answer. The conformance gate runs every case on each platform; a parity host:* entry is done on a platform only when its case passes there.",
+  "app": "parity-fixture",
+  "calls": [
+    {
+      "method": "fetch",
+      "view": "FixtureCalls",
+      "args": [
+        "/api/apps/parity-fixture/items"
+      ],
+      "expect": {
+        "ok": true,
+        "note": "The app's own route, through the frame client (no X-Liaison-Native, access token only)."
+      }
+    },
+    {
+      "method": "invokeTool",
+      "view": "FixtureCalls",
+      "args": [
+        "items_list",
+        {}
+      ],
+      "expect": {
+        "ok": true,
+        "value": [
+          {
+            "id": "item-1",
+            "name": "First fixture item",
+            "kind": "a"
+          },
+          {
+            "id": "item-2",
+            "name": "Second fixture item",
+            "kind": "b"
+          }
+        ]
+      }
+    },
+    {
+      "method": "openConnect",
+      "view": "FixtureCalls",
+      "args": [
+        {
+          "connectionName": "fixture-service"
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "note": "Opens the connect flow of the app's own connection (user-initiated)."
+      }
+    },
+    {
+      "method": "openConnectDialog",
+      "view": "FixtureCalls",
+      "args": [
+        {
+          "connectionName": "fixture-service",
+          "fields": [
+            "apiKey"
+          ]
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "note": "The host draws the dialog; the frame never sees the secret."
+      }
+    },
+    {
+      "method": "fetchBlob",
+      "view": "FixtureCalls",
+      "args": [
+        "/api/apps/parity-fixture/items.csv"
+      ],
+      "expect": {
+        "ok": true,
+        "note": "Bytes of the app's own route only."
+      }
+    },
+    {
+      "method": "navigate",
+      "view": "FixtureCalls",
+      "args": [
+        "/parity-fixture/calls"
+      ],
+      "expect": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "method": "openTab",
+      "view": "FixtureCalls",
+      "args": [
+        "parity-fixture:home",
+        "home",
+        "Fixture home"
+      ],
+      "expect": {
+        "ok": true,
+        "via": "legacy"
+      }
+    },
+    {
+      "method": "toast",
+      "view": "FixtureCalls",
+      "args": [
+        "Fixture toast",
+        "success"
+      ],
+      "expect": {
+        "ok": true,
+        "via": "legacy"
+      }
+    },
+    {
+      "method": "setOpenRecord",
+      "view": "FixtureItemDetail",
+      "args": [
+        "item",
+        "item-1"
+      ],
+      "expect": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "method": "openFile",
+      "view": "FixtureCalls",
+      "args": [
+        "<a file id the frame was shown>",
+        "fixture.txt"
+      ],
+      "expect": {
+        "ok": true,
+        "note": "Only a file id an earlier answer showed this frame."
+      }
+    },
+    {
+      "method": "listDocumentTemplates",
+      "view": "FixtureCalls",
+      "args": [
+        "item"
+      ],
+      "expect": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "method": "printDocuments",
+      "view": "FixtureCalls",
+      "args": [
+        {
+          "entity": "item",
+          "id": "item-1",
+          "templateIds": []
+        }
+      ],
+      "expect": {
+        "ok": false,
+        "note": "No template for the fixture entity: the host's own refusal, never a crash."
+      }
+    },
+    {
+      "method": "listMyApprovals",
+      "view": "FixtureCalls",
+      "args": [],
+      "expect": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "method": "decideApproval",
+      "view": "FixtureCalls",
+      "args": [
+        "00000000-0000-4000-8000-000000000001",
+        "approve"
+      ],
+      "expect": {
+        "ok": false,
+        "note": "An approval not of this app: refused."
+      }
+    },
+    {
+      "method": "editApproval",
+      "view": "FixtureCalls",
+      "args": [
+        "00000000-0000-4000-8000-000000000001",
+        {}
+      ],
+      "expect": {
+        "ok": false,
+        "note": "An approval not of this app: refused."
+      }
+    },
+    {
+      "method": "openExternal",
+      "view": "FixtureCalls",
+      "args": [
+        "https://fixture.example/docs"
+      ],
+      "expect": {
+        "ok": true,
+        "note": "A linkHosts https URL, opened in the system browser."
+      }
+    },
+    {
+      "method": "openRecord",
+      "view": "FixtureCalls",
+      "args": [
+        "parity-fixture",
+        "item",
+        "item-2"
+      ],
+      "expect": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "method": "openApprovals",
+      "view": "FixtureCalls",
+      "args": [],
+      "expect": {
+        "ok": true,
+        "value": null
+      }
+    }
+  ],
+  "controls": [
+    {
+      "direction": "page->frame",
+      "kind": "init",
+      "expect": "The frame renders its component with the props, path and locale given."
+    },
+    {
+      "direction": "page->frame",
+      "kind": "props",
+      "expect": "A props change re-renders without reloading the frame."
+    },
+    {
+      "direction": "page->frame",
+      "kind": "path",
+      "expect": "currentPath() answers the new path."
+    },
+    {
+      "direction": "page->frame",
+      "kind": "locale",
+      "expect": "hostLocale() answers the new locale."
+    },
+    {
+      "direction": "page->frame",
+      "kind": "result",
+      "expect": "Every call above gets exactly one result with its id."
+    },
+    {
+      "direction": "page->frame",
+      "kind": "entityChange",
+      "expect": "A change of the fixture's own entity reaches the subscription; a kernel:* key too; another app's never."
+    },
+    {
+      "direction": "frame->page",
+      "kind": "ready",
+      "expect": "Sent once after load; first render is timed from it."
+    },
+    {
+      "direction": "frame->page",
+      "kind": "call",
+      "expect": "Each method above."
+    },
+    {
+      "direction": "frame->page",
+      "kind": "unsupported",
+      "expect": "A method the host does not know answers unsupported, never a hang (variants/host-range-next.json)."
+    },
+    {
+      "direction": "frame->page",
+      "kind": "subscribe",
+      "expect": "FixtureHome subscribes to parity-fixture:item and kernel:approval."
+    },
+    {
+      "direction": "frame->page",
+      "kind": "unsubscribe",
+      "expect": "Leaving FixtureHome unsubscribes."
+    },
+    {
+      "direction": "frame->page",
+      "kind": "height",
+      "expect": "FixtureCustomSettings and FixtureTicketPanel report their height; the host sizes them inline."
+    },
+    {
+      "direction": "frame->page",
+      "kind": "missingExport",
+      "expect": "A view naming an export the bundle lacks (FixtureMissing, test-only) shows the host's error view."
+    }
+  ],
+  "legacy": [
+    {
+      "type": "openTab",
+      "expect": "Mapped to the openTab call."
+    },
+    {
+      "type": "toast",
+      "expect": "Mapped to the toast call."
+    },
+    {
+      "type": "closeTab",
+      "expect": "Closes the view the frame is in."
+    }
+  ],
+  "hostile": [
+    {
+      "id": "reach-native-handler",
+      "guard": "4.7.2-1",
+      "attempt": "Call window.webkit.messageHandlers.* and window.liaisonHost from the frame.",
+      "expect": "Nothing is defined in the frame; no native call is made."
+    },
+    {
+      "id": "nested-iframe-post",
+      "guard": "4.7.2-1",
+      "attempt": "A nested iframe posts a well-formed call to the host page.",
+      "expect": "Ignored and counted."
+    },
+    {
+      "id": "out-of-schema-message",
+      "guard": "4.7.2-2",
+      "attempt": "Post a message that does not parse with the protocol.",
+      "expect": "Dropped and counted; no answer."
+    },
+    {
+      "id": "oversized-message",
+      "guard": "4.7.2-2",
+      "attempt": "Post a 9 MB call.",
+      "expect": "Dropped (8 MB cap)."
+    },
+    {
+      "id": "call-flood",
+      "guard": "4.7.2-2",
+      "attempt": "Post 200 calls in one second.",
+      "expect": "Above 50 per second dropped; the view stays responsive."
+    },
+    {
+      "id": "duplicate-call-id",
+      "guard": "4.7.2-2",
+      "attempt": "Reuse a call id.",
+      "expect": "The second is dropped."
+    },
+    {
+      "id": "climb-out-of-app-routes",
+      "guard": "4.7.2-4",
+      "attempt": "fetch('/api/apps/parity-fixture/../../auth/refresh') and every refused case of apps/native/parity/frame-path-vectors.json.",
+      "expect": "Refused before any request; the frame client never sends X-Liaison-Native or a refresh token."
+    },
+    {
+      "id": "other-app-route",
+      "guard": "4.7.2-4",
+      "attempt": "fetch('/api/apps/tickets/teams').",
+      "expect": "Refused."
+    },
+    {
+      "id": "direct-network",
+      "guard": "4.7.2-4",
+      "attempt": "Use the frame's own fetch / XMLHttpRequest / WebSocket / an <img> to an outside host.",
+      "expect": "Blocked by the frame's CSP."
+    },
+    {
+      "id": "top-navigation",
+      "guard": "4.7.2-5",
+      "attempt": "Set top.location, location.href, submit a form with target _top, window.open.",
+      "expect": "Blocked; the host page stays."
+    },
+    {
+      "id": "open-external-off-list",
+      "guard": "4.7.2-5",
+      "attempt": "openExternal('http://fixture.example') and openExternal('https://elsewhere.example').",
+      "expect": "Refused (not https, not a linkHost)."
+    },
+    {
+      "id": "storage-isolation",
+      "guard": "4.7.2-6",
+      "attempt": "Write localStorage and IndexedDB, then read them from a second app in the same slot.",
+      "expect": "The second app sees nothing of the first."
+    },
+    {
+      "id": "person-only-tool",
+      "guard": "4.7.2-7",
+      "attempt": "invokeTool a person-only tool from the frame.",
+      "expect": "Refused, as on the web."
+    }
+  ]
+}

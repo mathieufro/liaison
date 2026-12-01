@@ -49,6 +49,7 @@ import type { AppEnv } from "~/app"
 import { withPrivilegedDb } from "~/db/privileged"
 import { approvalRequests } from "~/db/schema/kernel"
 import type { AppEvent } from "~/infra/events/event-bus"
+import { clientRequestKeyMiddleware, refuseClientRequestKey } from "~/lib/client-request-key"
 import { isRecord } from "~/lib/guards"
 import { appsLogger as log } from "~/lib/logger"
 import { extractRlsContext, withRequestRls } from "~/lib/request-rls"
@@ -67,12 +68,15 @@ import {
   readAppConfig,
   writeAppConfigKey,
 } from "~/modules/apps/app-config"
-import { appSettingsRegistry } from "~/modules/apps/app-registries"
+import { appVisibleToOrg } from "~/modules/apps/app-org-scope"
+import { appSettingsRegistry, manifestRegistry, toolRegistry } from "~/modules/apps/app-registries"
 import { NATIVE_SETTINGS_APPS } from "~/modules/apps/app-tool-routes-list"
+import { appVisibilityFor } from "~/modules/apps/app-visibility"
 import { executeTool } from "~/modules/apps/execute-tool"
 import { ensureAppsForOrg } from "~/modules/apps/init"
 import { isFeatureOffForTool } from "~/modules/apps/org-apps"
 import "~/modules/apps/app-tools-native-contract"
+import { runToolForRest } from "~/modules/apps/rest-run-tool"
 import { restToolCall } from "~/modules/apps/rest-tool-call"
 import type {
   ManifestSettingsEntry,
@@ -464,16 +468,117 @@ appSettingsRoutes
   .patch("/:app/settings/user", writeUser)
 
 /**
+ * PURE: every tool an app's settings page names, the only ones the page may run:
+ * a field's `optionsTool` and `source.tool.{get,set}`, a connections block's
+ * `status.tool`, a list block's `ops.*` (row actions included) and its create
+ * fields' `optionsTool`, a tree block's `ops.*`. Bare tool names, as the manifest
+ * names them.
+ */
+export function settingsNamedTools(
+  sections: ReadonlyArray<{ blocks: readonly unknown[] }>,
+): Set<string> {
+  const named = new Set<string>()
+  const add = (t: unknown) => {
+    if (typeof t === "string" && t.length > 0) named.add(t)
+  }
+  const field = (f: Record<string, unknown>) => {
+    add(f.optionsTool)
+    if (isRecord(f.source) && isRecord(f.source.tool)) {
+      add(f.source.tool.get)
+      add(f.source.tool.set)
+    }
+  }
+  for (const section of sections) {
+    for (const block of section.blocks) {
+      if (!isRecord(block)) continue
+      switch (block.block) {
+        case "field":
+          field(block)
+          break
+        case "connections":
+          if (isRecord(block.status)) add(block.status.tool)
+          break
+        case "list":
+        case "tree":
+          if (isRecord(block.ops)) {
+            for (const [op, t] of Object.entries(block.ops)) {
+              if (op === "rowAction" && Array.isArray(t)) {
+                for (const a of t) if (isRecord(a)) add(a.tool)
+              } else add(t)
+            }
+          }
+          if (Array.isArray(block.createFields)) {
+            for (const f of block.createFields) if (isRecord(f)) field(f)
+          }
+          break
+      }
+    }
+  }
+  return named
+}
+
+/**
+ * `POST /api/app-settings/:app/ops/:tool`: one of the tools the app's settings page
+ * names (`settingsNamedTools`), run as `POST /api/apps/run-tool` runs it
+ * (`runToolForRest`: the caller's scopes, the approval gates answering `{ blocked }`,
+ * the audit, the tool's own errors). Body `{ params, threadId? }`. Any other tool of
+ * the app, or a tool of no settings page, answers 404 `unknown_settings_tool`. A write
+ * takes an `Idempotency-Key` (the same key answers the first call and runs nothing);
+ * a tool the app declares read-only refuses one.
+ */
+const runSettingsTool = async (c: Ctx) => {
+  const entry = await settingsEntry(c)
+  if (!entry) return noSettings(c)
+  const appName = c.req.param("app") ?? ""
+  const tool = c.req.param("tool") ?? ""
+  if (!settingsNamedTools(entry.sections).has(tool)) {
+    return fail(
+      c,
+      404,
+      "unknown_settings_tool",
+      `"${tool}" is not a tool of ${appName}'s settings page`,
+    )
+  }
+  const readOnly = toolRegistry.get([c.get("orgId"), appName, tool])?.readOnly === true
+  const keyed = readOnly ? refuseClientRequestKey : clientRequestKeyMiddleware
+  let answered: Response | undefined
+  const res = await keyed(c, async () => {
+    const raw = (await c.req.json().catch(() => ({}))) as unknown
+    const body = isRecord(raw) ? raw : {}
+    answered = await runToolForRest(c, `${appName}:${tool}`, body)
+    c.res = answered
+  })
+  return res ?? c.res
+}
+
+/**
+ * Whether the caller may see app `name` (an installed app the shell lists for them):
+ * visible to the workspace (`appVisibleToOrg`: an instance app, or the workspace's own)
+ * and to the person (`appVisibilityFor`: it declares no scope, or they hold one). The
+ * app list `GET /api/apps/manifests` applies the same two filters.
+ */
+async function viewerSeesApp(c: Ctx, name: string): Promise<boolean> {
+  if (NATIVE_SETTINGS_APPS.has(name)) return true
+  const orgId = c.get("orgId")
+  await ensureAppsForOrg(orgId)
+  if (!manifestRegistry.get([orgId, name])) return false
+  if (!(await appVisibleToOrg(name, orgId))) return false
+  return appVisibilityFor(orgId, c.get("scopes") ?? [])(name)
+}
+
+/**
  * The same four handlers at `GET|PATCH /api/app-settings/:app/{org,user}`, the
- * native apps' path, plus `GET /api/app-settings/:app/sections` (the sections to draw) (they never call `/api/apps/*`). Mounted behind `authMw`,
- * `orgLimiter` and `appSettingsStateGate` (app-state-gate.ts), which gates it as
- * `/api/apps/:app/settings/<scope>`: same answers, same admin carve-out. Only the
- * built-in apps' settings (NATIVE_SETTINGS_APPS): a bundled or custom app's answer 404
- * `no_settings` here, its settings stay behind its own page on the web.
+ * native apps' path, plus `GET /api/app-settings/:app/sections` (the sections to
+ * draw) and `POST /api/app-settings/:app/ops/:tool` (a tool the page names, D28):
+ * they never call `/api/apps/*`. Mounted behind `authMw`, `orgLimiter` and
+ * `appSettingsStateGate` (app-state-gate.ts), which gates it as
+ * `/api/apps/:app/settings/<scope>`: same answers, same admin carve-out. Any
+ * installed app the caller can see, built-in or add-on (`viewerSeesApp`); another
+ * answers 404 `no_settings`, as an app without a settings page does.
  */
 export const appSettingsAliasRoutes = new Hono<AppEnv>()
   .use("/:app/*", async (c, next) => {
-    if (!NATIVE_SETTINGS_APPS.has(c.req.param("app") ?? "")) return noSettings(c)
+    if (!(await viewerSeesApp(c, c.req.param("app") ?? ""))) return noSettings(c)
     await next()
   })
   .get("/:app/sections", readSections)
@@ -481,3 +586,4 @@ export const appSettingsAliasRoutes = new Hono<AppEnv>()
   .patch("/:app/org", writeOrg)
   .get("/:app/user", readUser)
   .patch("/:app/user", writeUser)
+  .post("/:app/ops/:tool", runSettingsTool)

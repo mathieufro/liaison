@@ -1654,6 +1654,61 @@
       "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
     },
     {
+      "method": "POST",
+      "path": "/api/app-settings/:app/ops/:tool",
+      "source": "apps/api/src/modules/apps/app-catalog-native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/app-catalog/manifests",
+      "source": "apps/api/src/modules/apps/app-catalog-native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/app-catalog/catalog",
+      "source": "apps/api/src/modules/apps/app-catalog-native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/app-catalog/install-permission",
+      "source": "apps/api/src/modules/apps/app-catalog-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-catalog/catalog/:name/install",
+      "source": "apps/api/src/modules/apps/app-catalog-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-catalog/:name/upgrade/preview",
+      "source": "apps/api/src/modules/apps/app-catalog-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-catalog/:name/upgrade/apply",
+      "source": "apps/api/src/modules/apps/app-catalog-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-catalog/:name/rollback",
+      "source": "apps/api/src/modules/apps/app-catalog-native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/app-catalog/:name/outbound",
+      "source": "apps/api/src/modules/apps/app-catalog-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-catalog/:name/outbound",
+      "source": "apps/api/src/modules/apps/app-catalog-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-catalog/:name/ui-approval",
+      "source": "apps/api/src/modules/apps/app-catalog-native-contract.ts"
+    },
+    {
       "method": "GET",
       "path": "/api/knowledge/home",
       "source": "apps/api/src/apps/knowledge/native-contract.ts"

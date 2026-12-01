@@ -258,8 +258,9 @@ describe("settings: the same handlers as /api/apps/:app/settings", () => {
     expect((await json(unknown)).error?.code).toBe("unknown_field")
     const noApp = await call("/api/app-settings/no-such-app/user", member.bearer, { method: "GET" })
     expect(noApp.status).toBe(404)
-    // Only the built-in apps' settings: a bundled app's or another in-tree app's answer 404.
-    for (const other of ["invoicing", "shopify", "knowledge"]) {
+    // An app not installed in this workspace answers 404 (an installed add-on the
+    // caller can see is served: addon-settings-routes.test.ts).
+    for (const other of ["invoicing", "shopify"]) {
       for (const method of ["GET", "PATCH"]) {
         const res = await call(`/api/app-settings/${other}/org`, admin.bearer, {
           method,
@@ -299,7 +300,7 @@ describe("settings sections: what the native page draws", () => {
     ])
   }, 60_000)
 
-  it("another built-in app's page; a bundled or unknown app's sections answer 404", async () => {
+  it("another built-in app's page; an uninstalled or unknown app's sections answer 404", async () => {
     const res = await call("/api/app-settings/projects/sections", admin.bearer, { method: "GET" })
     expect(res.status).toBe(200)
     const sections = ((await json(res)).data as { sections: Array<{ id: string }> }).sections

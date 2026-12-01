@@ -9845,6 +9845,1026 @@
         "summary": "The agent's settings: name, purpose, avatar, prompt, model, scope ceiling (admins)."
       }
     },
+    "/api/app-catalog/catalog": {
+      "get": {
+        "operationId": "listAppStoreCatalog",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "apps": {
+                          "items": {
+                            "additionalProperties": {},
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "notice": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "apps"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The App store listings (baked first-party apps, then a configured registry's), with their installed state; admins only."
+      }
+    },
+    "/api/app-catalog/catalog/{name}/install": {
+      "post": {
+        "operationId": "installAppStoreApp",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {},
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Install a first-party catalogue app in one click; admins of the operator workspace only."
+      }
+    },
+    "/api/app-catalog/install-permission": {
+      "get": {
+        "operationId": "getAppStoreInstallPermission",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "canManageInstalls": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "canManageInstalls"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Whether this workspace may install, upgrade and remove apps; admins only."
+      }
+    },
+    "/api/app-catalog/manifests": {
+      "get": {
+        "operationId": "listAddonManifests",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "properties": {
+                          "externalHosts": {
+                            "items": {
+                              "type": "string"
+                            },
+                            "type": "array"
+                          },
+                          "firstParty": {
+                            "const": true,
+                            "type": "boolean"
+                          },
+                          "frameUrl": {
+                            "type": "string"
+                          },
+                          "manifest": {
+                            "properties": {
+                              "attention": {},
+                              "author": {
+                                "type": "string"
+                              },
+                              "bulk": {},
+                              "contributions": {},
+                              "description": {
+                                "type": "string"
+                              },
+                              "displayName": {
+                                "type": "string"
+                              },
+                              "entities": {},
+                              "homepage": {
+                                "type": "string"
+                              },
+                              "iconName": {
+                                "type": "string"
+                              },
+                              "iconSvg": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "license": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "savedViews": {},
+                              "settings": {},
+                              "slots": {},
+                              "tools": {},
+                              "version": {
+                                "type": "string"
+                              },
+                              "views": {}
+                            },
+                            "required": [
+                              "name"
+                            ],
+                            "type": "object"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "pageUnavailable": {
+                            "enum": [
+                              "no_org_hosts",
+                              "not_approved",
+                              "wrong_host"
+                            ],
+                            "type": "string"
+                          },
+                          "signed": {
+                            "const": true,
+                            "type": "boolean"
+                          },
+                          "uiBundleUrl": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "manifest",
+                          "uiBundleUrl"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "unavailableApps": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "unavailableApps"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success, the bare JSON body",
+            "x-liaison-bare": true
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The apps the caller sees, with their manifests and interface bundle URLs (the handler of GET /api/apps/manifests): the native add-on list."
+      }
+    },
+    "/api/app-catalog/{name}/outbound": {
+      "get": {
+        "operationId": "getAppStoreOutbound",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {},
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "app_disabled"
+                          ],
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "minimum": {
+                          "type": "string"
+                        },
+                        "workspaceDeletion": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "afterDays": {
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991,
+                                  "type": "integer"
+                                },
+                                "timing": {
+                                  "const": "deferred",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "timing",
+                                "afterDays"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "properties": {
+                                "timing": {
+                                  "const": "immediate",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "timing"
+                              ],
+                              "type": "object"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "code"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Error envelope, error.code one of: app_disabled"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The hosts an installed app may reach: declared, granted and waiting for consent."
+      },
+      "post": {
+        "operationId": "setAppStoreOutbound",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "grant": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "revoke": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {},
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "app_disabled"
+                          ],
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "minimum": {
+                          "type": "string"
+                        },
+                        "workspaceDeletion": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "afterDays": {
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991,
+                                  "type": "integer"
+                                },
+                                "timing": {
+                                  "const": "deferred",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "timing",
+                                "afterDays"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "properties": {
+                                "timing": {
+                                  "const": "immediate",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "timing"
+                              ],
+                              "type": "object"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "code"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Error envelope, error.code one of: app_disabled"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Grant declared hosts waiting for consent, or revoke granted ones."
+      }
+    },
+    "/api/app-catalog/{name}/rollback": {
+      "post": {
+        "operationId": "rollbackAppStoreApp",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {},
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "app_disabled"
+                          ],
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "minimum": {
+                          "type": "string"
+                        },
+                        "workspaceDeletion": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "afterDays": {
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991,
+                                  "type": "integer"
+                                },
+                                "timing": {
+                                  "const": "deferred",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "timing",
+                                "afterDays"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "properties": {
+                                "timing": {
+                                  "const": "immediate",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "timing"
+                              ],
+                              "type": "object"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "code"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Error envelope, error.code one of: app_disabled"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Make an installed app's previous version the active one again."
+      }
+    },
+    "/api/app-catalog/{name}/ui-approval": {
+      "post": {
+        "operationId": "setAppStoreUiApproval",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "approved": {
+                    "type": "boolean"
+                  },
+                  "confirm": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "approved"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "uiFullAccessApproved": {
+                          "type": "boolean"
+                        },
+                        "version": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "version",
+                        "uiFullAccessApproved"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record or withdraw the admin's approval that an installed app's interface runs with their session."
+      }
+    },
+    "/api/app-catalog/{name}/upgrade/apply": {
+      "post": {
+        "operationId": "applyAppStoreUpgrade",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "allowDowngrade": {
+                    "type": "boolean"
+                  },
+                  "approveUiFullAccess": {
+                    "type": "boolean"
+                  },
+                  "grantedCapabilities": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "grantedConnections": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "grantedCrossAppCalls": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "grantedDomains": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "grantedScopes": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {},
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Upgrade an installed app from its update channel with the grants the admin consented to."
+      }
+    },
+    "/api/app-catalog/{name}/upgrade/preview": {
+      "post": {
+        "operationId": "previewAppStoreUpgrade",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {},
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Read an installed app's update channel: up to date, or the new version with the scopes, capabilities and hosts it adds."
+      }
+    },
+    "/api/app-settings/{app}/ops/{tool}": {
+      "post": {
+        "operationId": "runAppSettingsTool",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "tool",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "params": {
+                    "additionalProperties": {},
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "type": "object"
+                  },
+                  "threadId": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "description": "The tool's own answer (its data), or { blocked } when the call parked for approval and nothing ran yet."
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "app_disabled"
+                          ],
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "minimum": {
+                          "type": "string"
+                        },
+                        "workspaceDeletion": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "afterDays": {
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991,
+                                  "type": "integer"
+                                },
+                                "timing": {
+                                  "const": "deferred",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "timing",
+                                "afterDays"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "properties": {
+                                "timing": {
+                                  "const": "immediate",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "timing"
+                              ],
+                              "type": "object"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "code"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Error envelope, error.code one of: app_disabled"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Run one of the tools an app's settings page names (list, tree, options, status or a field's get/set), as a person's click: same scopes, approvals and audit as the web's run-tool. Any other tool answers 404."
+      }
+    },
     "/api/app-settings/{app}/org": {
       "get": {
         "operationId": "getAppSettingsOrg",

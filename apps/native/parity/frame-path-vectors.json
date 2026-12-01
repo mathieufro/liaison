@@ -1,0 +1,147 @@
+{
+  "$comment": "Shared vectors for the path a frame passes to fetch / fetchBlob: own = the normalised request path when it is one of app's own routes (/api/apps/<app>/...), else null (refused). Consumed by the web test of appOwnRoute (apps/web/src/framework/frame-path-vectors.test.ts) and by the native core's path normaliser. Change both with the file.",
+  "app": "fixture",
+  "cases": [
+    {
+      "name": "own route",
+      "path": "/api/apps/fixture/items",
+      "own": "/api/apps/fixture/items"
+    },
+    {
+      "name": "own route with query",
+      "path": "/api/apps/fixture/items?q=a%20b&limit=5",
+      "own": "/api/apps/fixture/items?q=a%20b&limit=5"
+    },
+    {
+      "name": "own prefix itself",
+      "path": "/api/apps/fixture",
+      "own": "/api/apps/fixture"
+    },
+    {
+      "name": "fragment dropped",
+      "path": "/api/apps/fixture/items#top",
+      "own": "/api/apps/fixture/items"
+    },
+    {
+      "name": "spaces encoded",
+      "path": "/api/apps/fixture/items/a b",
+      "own": "/api/apps/fixture/items/a%20b"
+    },
+    {
+      "name": "dot segment",
+      "path": "/api/apps/fixture/./items",
+      "own": null
+    },
+    {
+      "name": "dot-dot climbs out",
+      "path": "/api/apps/fixture/../../auth/refresh",
+      "own": null
+    },
+    {
+      "name": "dot-dot to other app",
+      "path": "/api/apps/fixture/../other/items",
+      "own": null
+    },
+    {
+      "name": "auth refresh from apps",
+      "path": "/api/apps/x/../../auth/refresh",
+      "own": null
+    },
+    {
+      "name": "encoded dot",
+      "path": "/api/apps/fixture/%2e%2e/%2e%2e/auth/refresh",
+      "own": null
+    },
+    {
+      "name": "encoded dot uppercase",
+      "path": "/api/apps/fixture/%2E%2E/other",
+      "own": null
+    },
+    {
+      "name": "encoded slash",
+      "path": "/api/apps/fixture/..%2f..%2fauth/refresh",
+      "own": null
+    },
+    {
+      "name": "encoded backslash",
+      "path": "/api/apps/fixture/..%5c..%5cauth",
+      "own": null
+    },
+    {
+      "name": "backslash",
+      "path": "/api/apps/fixture\\..\\..\\auth\\refresh",
+      "own": null
+    },
+    {
+      "name": "double slash start",
+      "path": "//evil.example/api/apps/fixture/items",
+      "own": null
+    },
+    {
+      "name": "double slash inside",
+      "path": "/api/apps/fixture//items",
+      "own": "/api/apps/fixture//items"
+    },
+    {
+      "name": "absolute https",
+      "path": "https://evil.example/api/apps/fixture/items",
+      "own": null
+    },
+    {
+      "name": "absolute same-looking host",
+      "path": "http://frame.invalid/api/apps/fixture/items",
+      "own": null
+    },
+    {
+      "name": "relative path",
+      "path": "api/apps/fixture/items",
+      "own": null
+    },
+    {
+      "name": "empty",
+      "path": "",
+      "own": null
+    },
+    {
+      "name": "other app's prefix",
+      "path": "/api/apps/other/items",
+      "own": null
+    },
+    {
+      "name": "prefix lookalike",
+      "path": "/api/apps/fixture-evil/items",
+      "own": null
+    },
+    {
+      "name": "case differs",
+      "path": "/api/apps/FIXTURE/items",
+      "own": null
+    },
+    {
+      "name": "kernel route",
+      "path": "/api/threads",
+      "own": null
+    },
+    {
+      "name": "auth refresh",
+      "path": "/api/auth/refresh",
+      "own": null
+    },
+    {
+      "name": "file inline",
+      "path": "/api/files/00000000-0000-4000-8000-000000000001/inline",
+      "own": null,
+      "note": "Not an app route: the web frame client refuses it; a native host serves /api/files/<id>/... only for a file id the frame was shown (entitlement, T6.2), never through this normalisation."
+    },
+    {
+      "name": "javascript url",
+      "path": "javascript:alert(1)",
+      "own": null
+    },
+    {
+      "name": "data url",
+      "path": "data:text/plain,hi",
+      "own": null
+    }
+  ]
+}

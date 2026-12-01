@@ -87,6 +87,17 @@ object Routes {
     val getAgentKnowledge = RouteSpec("getAgentKnowledge", "GET", "/api/agents/{agentId}/knowledge", RouteAuth.BEARER, listOf(200))
     val getAgentMemoryTree = RouteSpec("getAgentMemoryTree", "GET", "/api/agents/{agentId}/memory/tree", RouteAuth.BEARER, listOf(200))
     val getAgentSettings = RouteSpec("getAgentSettings", "GET", "/api/agents/{agentId}/settings", RouteAuth.BEARER, listOf(200))
+    val listAppStoreCatalog = RouteSpec("listAppStoreCatalog", "GET", "/api/app-catalog/catalog", RouteAuth.BEARER, listOf(200))
+    val installAppStoreApp = RouteSpec("installAppStoreApp", "POST", "/api/app-catalog/catalog/{name}/install", RouteAuth.BEARER, listOf(200))
+    val getAppStoreInstallPermission = RouteSpec("getAppStoreInstallPermission", "GET", "/api/app-catalog/install-permission", RouteAuth.BEARER, listOf(200))
+    val listAddonManifests = RouteSpec("listAddonManifests", "GET", "/api/app-catalog/manifests", RouteAuth.BEARER, listOf(200))
+    val getAppStoreOutbound = RouteSpec("getAppStoreOutbound", "GET", "/api/app-catalog/{name}/outbound", RouteAuth.BEARER, listOf(200))
+    val setAppStoreOutbound = RouteSpec("setAppStoreOutbound", "POST", "/api/app-catalog/{name}/outbound", RouteAuth.BEARER, listOf(200))
+    val rollbackAppStoreApp = RouteSpec("rollbackAppStoreApp", "POST", "/api/app-catalog/{name}/rollback", RouteAuth.BEARER, listOf(200))
+    val setAppStoreUiApproval = RouteSpec("setAppStoreUiApproval", "POST", "/api/app-catalog/{name}/ui-approval", RouteAuth.BEARER, listOf(200))
+    val applyAppStoreUpgrade = RouteSpec("applyAppStoreUpgrade", "POST", "/api/app-catalog/{name}/upgrade/apply", RouteAuth.BEARER, listOf(200))
+    val previewAppStoreUpgrade = RouteSpec("previewAppStoreUpgrade", "POST", "/api/app-catalog/{name}/upgrade/preview", RouteAuth.BEARER, listOf(200))
+    val runAppSettingsTool = RouteSpec("runAppSettingsTool", "POST", "/api/app-settings/{app}/ops/{tool}", RouteAuth.BEARER, listOf(200))
     val getAppSettingsOrg = RouteSpec("getAppSettingsOrg", "GET", "/api/app-settings/{app}/org", RouteAuth.BEARER, listOf(200))
     val patchAppSettingsOrg = RouteSpec("patchAppSettingsOrg", "PATCH", "/api/app-settings/{app}/org", RouteAuth.BEARER, listOf(200, 202))
     val getAppSettingsSections = RouteSpec("getAppSettingsSections", "GET", "/api/app-settings/{app}/sections", RouteAuth.BEARER, listOf(200))
@@ -603,6 +614,17 @@ object Routes {
         getAgentKnowledge,
         getAgentMemoryTree,
         getAgentSettings,
+        listAppStoreCatalog,
+        installAppStoreApp,
+        getAppStoreInstallPermission,
+        listAddonManifests,
+        getAppStoreOutbound,
+        setAppStoreOutbound,
+        rollbackAppStoreApp,
+        setAppStoreUiApproval,
+        applyAppStoreUpgrade,
+        previewAppStoreUpgrade,
+        runAppSettingsTool,
         getAppSettingsOrg,
         patchAppSettingsOrg,
         getAppSettingsSections,

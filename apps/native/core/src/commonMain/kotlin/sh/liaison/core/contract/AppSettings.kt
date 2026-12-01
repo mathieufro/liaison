@@ -58,3 +58,11 @@ typealias PatchAppSettingsOrgResponse = Envelope<JsonElement>
 typealias PatchAppSettingsUserRequest = JsonElement
 
 typealias PatchAppSettingsUserResponse = Envelope<JsonElement>
+
+@Serializable
+data class RunAppSettingsToolRequest(
+    val params: Map<String, JsonElement>? = null,
+    val threadId: String? = null,
+)
+
+typealias RunAppSettingsToolResponse = Envelope<JsonElement>

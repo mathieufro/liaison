@@ -146,6 +146,162 @@
       }
     },
     {
+      "id": "addon-settings-custom:ads:AdsAccountStatus",
+      "kind": "addon-settings-custom",
+      "source": "bundled-apps/ads/app.manifest.json:3182",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings-custom:api-connector:ApiConnectorAdapters",
+      "kind": "addon-settings-custom",
+      "source": "bundled-apps/api-connector/app.manifest.json:571",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings-custom:database:DatabaseReportAccess",
+      "kind": "addon-settings-custom",
+      "source": "bundled-apps/database/app.manifest.json:404",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings-custom:google-drive:DrivePickedFiles",
+      "kind": "addon-settings-custom",
+      "source": "bundled-apps/google-drive/app.manifest.json:565",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings-custom:google-drive:DriveSharedDrives",
+      "kind": "addon-settings-custom",
+      "source": "bundled-apps/google-drive/app.manifest.json:581",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings-custom:invoicing:EinvoicingRegistration",
+      "kind": "addon-settings-custom",
+      "source": "bundled-apps/invoicing/app.manifest.json:8871",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings-custom:invoicing:InvoicingIssuerProfiles",
+      "kind": "addon-settings-custom",
+      "source": "bundled-apps/invoicing/app.manifest.json:8635",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings-custom:invoicing:InvoicingIssuerStreams",
+      "kind": "addon-settings-custom",
+      "source": "bundled-apps/invoicing/app.manifest.json:8640",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings-custom:invoicing:InvoicingWebsiteAccess",
+      "kind": "addon-settings-custom",
+      "source": "bundled-apps/invoicing/app.manifest.json:8645",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings-custom:monitoring:MonitoringSources",
+      "kind": "addon-settings-custom",
+      "source": "bundled-apps/monitoring/app.manifest.json:358",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings-custom:shopify:ShopifyDiagnostics",
+      "kind": "addon-settings-custom",
+      "source": "bundled-apps/shopify/app.manifest.json:905",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings-custom:social:SocialQuota",
+      "kind": "addon-settings-custom",
+      "source": "bundled-apps/social/app.manifest.json:925",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-settings-custom:stripe:StripeWebhookSettings",
+      "kind": "addon-settings-custom",
+      "source": "bundled-apps/stripe/app.manifest.json:156",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "addon-settings:ads:connections",
       "kind": "addon-settings-section",
       "source": "bundled-apps/ads/app.manifest.json:3159",
@@ -304,7 +460,7 @@
     {
       "id": "addon-settings:invoicing:einvoicing",
       "kind": "addon-settings-section",
-      "source": "bundled-apps/invoicing/app.manifest.json:8802",
+      "source": "bundled-apps/invoicing/app.manifest.json:8807",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -316,7 +472,7 @@
     {
       "id": "addon-settings:invoicing:hs-codes",
       "kind": "addon-settings-section",
-      "source": "bundled-apps/invoicing/app.manifest.json:8769",
+      "source": "bundled-apps/invoicing/app.manifest.json:8774",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -328,7 +484,7 @@
     {
       "id": "addon-settings:invoicing:issuers",
       "kind": "addon-settings-section",
-      "source": "bundled-apps/invoicing/app.manifest.json:8621",
+      "source": "bundled-apps/invoicing/app.manifest.json:8626",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -340,7 +496,7 @@
     {
       "id": "addon-settings:invoicing:shop-mappings",
       "kind": "addon-settings-section",
-      "source": "bundled-apps/invoicing/app.manifest.json:8647",
+      "source": "bundled-apps/invoicing/app.manifest.json:8652",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -352,7 +508,7 @@
     {
       "id": "addon-settings:invoicing:tax-regimes",
       "kind": "addon-settings-section",
-      "source": "bundled-apps/invoicing/app.manifest.json:8676",
+      "source": "bundled-apps/invoicing/app.manifest.json:8681",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -497,6 +653,162 @@
       "id": "addon-settings:stripe:webhook",
       "kind": "addon-settings-section",
       "source": "bundled-apps/stripe/app.manifest.json:148",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-slot:agreements:company_detail:agreements-company",
+      "kind": "addon-slot",
+      "source": "bundled-apps/agreements/app.manifest.json:2701",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-slot:agreements:project:detail:panel:agreements-project",
+      "kind": "addon-slot",
+      "source": "bundled-apps/agreements/app.manifest.json:2713",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-slot:agreements:project:task:actions:agreements-deal",
+      "kind": "addon-slot",
+      "source": "bundled-apps/agreements/app.manifest.json:2724",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-slot:api-connector:mail:conversation:banner:MailCustomerCard",
+      "kind": "addon-slot",
+      "source": "bundled-apps/api-connector/app.manifest.json:585",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-slot:api-connector:ticket:detail:panel:TicketCustomerCard",
+      "kind": "addon-slot",
+      "source": "bundled-apps/api-connector/app.manifest.json:581",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-slot:boxtal:invoicing.document_detail:shipment",
+      "kind": "addon-slot",
+      "source": "bundled-apps/boxtal/app.manifest.json:644",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-slot:invoicing:approval:detail:panel:MonthEndRunPanel",
+      "kind": "addon-slot",
+      "source": "bundled-apps/invoicing/app.manifest.json:8606",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-slot:invoicing:company_detail:invoicing-money",
+      "kind": "addon-slot",
+      "source": "bundled-apps/invoicing/app.manifest.json:8578",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-slot:invoicing:contact_detail:invoicing-documents",
+      "kind": "addon-slot",
+      "source": "bundled-apps/invoicing/app.manifest.json:8590",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-slot:social:contact_detail:social-history",
+      "kind": "addon-slot",
+      "source": "bundled-apps/social/app.manifest.json:982",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-slot:stripe:company_detail:stripe-money",
+      "kind": "addon-slot",
+      "source": "bundled-apps/stripe/app.manifest.json:2067",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-slot:stripe:contact_detail:stripe-customer",
+      "kind": "addon-slot",
+      "source": "bundled-apps/stripe/app.manifest.json:2055",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "addon-slot:stripe:ticket:detail:panel:TicketStripeCard",
+      "kind": "addon-slot",
+      "source": "bundled-apps/stripe/app.manifest.json:2079",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -700,7 +1012,7 @@
     {
       "id": "addon-tab:invoicing:billing_plan",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:8954",
+      "source": "bundled-apps/invoicing/app.manifest.json:8959",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -712,7 +1024,7 @@
     {
       "id": "addon-tab:invoicing:dashboard",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:8896",
+      "source": "bundled-apps/invoicing/app.manifest.json:8901",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -724,7 +1036,7 @@
     {
       "id": "addon-tab:invoicing:deferred",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:8935",
+      "source": "bundled-apps/invoicing/app.manifest.json:8940",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -736,7 +1048,7 @@
     {
       "id": "addon-tab:invoicing:detail",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:8924",
+      "source": "bundled-apps/invoicing/app.manifest.json:8929",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -748,7 +1060,7 @@
     {
       "id": "addon-tab:invoicing:documents",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:8905",
+      "source": "bundled-apps/invoicing/app.manifest.json:8910",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -760,7 +1072,7 @@
     {
       "id": "addon-tab:invoicing:editor",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:8914",
+      "source": "bundled-apps/invoicing/app.manifest.json:8919",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -772,7 +1084,7 @@
     {
       "id": "addon-tab:invoicing:home",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:8887",
+      "source": "bundled-apps/invoicing/app.manifest.json:8892",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -784,7 +1096,7 @@
     {
       "id": "addon-tab:invoicing:identity",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:8944",
+      "source": "bundled-apps/invoicing/app.manifest.json:8949",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -796,7 +1108,7 @@
     {
       "id": "addon-tab:invoicing:pending",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:8965",
+      "source": "bundled-apps/invoicing/app.manifest.json:8970",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -808,7 +1120,7 @@
     {
       "id": "addon-tab:invoicing:readiness",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:8993",
+      "source": "bundled-apps/invoicing/app.manifest.json:8998",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -820,7 +1132,7 @@
     {
       "id": "addon-tab:invoicing:received",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:8974",
+      "source": "bundled-apps/invoicing/app.manifest.json:8979",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -832,7 +1144,7 @@
     {
       "id": "addon-tab:invoicing:received_detail",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:8983",
+      "source": "bundled-apps/invoicing/app.manifest.json:8988",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -844,7 +1156,7 @@
     {
       "id": "addon-tab:invoicing:recurring",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:9002",
+      "source": "bundled-apps/invoicing/app.manifest.json:9007",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -856,7 +1168,7 @@
     {
       "id": "addon-tab:invoicing:recurring_run",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:9023",
+      "source": "bundled-apps/invoicing/app.manifest.json:9028",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -868,7 +1180,7 @@
     {
       "id": "addon-tab:invoicing:schedule",
       "kind": "addon-tab-type",
-      "source": "bundled-apps/invoicing/app.manifest.json:9012",
+      "source": "bundled-apps/invoicing/app.manifest.json:9017",
       "phase": "P6",
       "ios": {
         "status": "planned"
@@ -1060,7 +1372,7 @@
     {
       "id": "api:DELETE /api/admin/roles/:roleId",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2096",
+      "source": "apps/native/contract/routes.json:2146",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1072,7 +1384,7 @@
     {
       "id": "api:DELETE /api/admin/roles/:roleId/dimensions/:dimension",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2116",
+      "source": "apps/native/contract/routes.json:2166",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1084,7 +1396,7 @@
     {
       "id": "api:DELETE /api/admin/roles/:roleId/scopes/:scope",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2106",
+      "source": "apps/native/contract/routes.json:2156",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1096,7 +1408,7 @@
     {
       "id": "api:DELETE /api/admin/roles/:roleId/users/:userId",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2126",
+      "source": "apps/native/contract/routes.json:2176",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1108,7 +1420,7 @@
     {
       "id": "api:DELETE /api/admin/roles/users/:userId/dimensions/:dimension",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2151",
+      "source": "apps/native/contract/routes.json:2201",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1120,7 +1432,7 @@
     {
       "id": "api:DELETE /api/admin/roles/users/:userId/scopes/:scope",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2141",
+      "source": "apps/native/contract/routes.json:2191",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1132,7 +1444,7 @@
     {
       "id": "api:DELETE /api/agent/memories/:type/:name",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2371",
+      "source": "apps/native/contract/routes.json:2421",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1144,7 +1456,7 @@
     {
       "id": "api:DELETE /api/agent/routines/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2336",
+      "source": "apps/native/contract/routes.json:2386",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1156,7 +1468,7 @@
     {
       "id": "api:DELETE /api/agent/skills/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2296",
+      "source": "apps/native/contract/routes.json:2346",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1168,7 +1480,7 @@
     {
       "id": "api:DELETE /api/bug-reports/drafts/:draftId",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:446",
+      "source": "apps/native/contract/routes.json:441",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -1184,7 +1496,7 @@
     {
       "id": "api:DELETE /api/calls/:id/guests/:linkId",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:281",
+      "source": "apps/native/contract/routes.json:276",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -1198,7 +1510,7 @@
     {
       "id": "api:DELETE /api/connections/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2531",
+      "source": "apps/native/contract/routes.json:2581",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1210,7 +1522,7 @@
     {
       "id": "api:DELETE /api/contacts/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:546",
+      "source": "apps/native/contract/routes.json:541",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -1226,7 +1538,7 @@
     {
       "id": "api:DELETE /api/contacts/companies/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:666",
+      "source": "apps/native/contract/routes.json:661",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -1242,7 +1554,7 @@
     {
       "id": "api:DELETE /api/contacts/groups/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:586",
+      "source": "apps/native/contract/routes.json:581",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -1254,7 +1566,7 @@
     {
       "id": "api:DELETE /api/dashboards/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1901",
+      "source": "apps/native/contract/routes.json:1951",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1266,7 +1578,7 @@
     {
       "id": "api:DELETE /api/dashboards/:id/viewer-state",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1941",
+      "source": "apps/native/contract/routes.json:1991",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1278,7 +1590,7 @@
     {
       "id": "api:DELETE /api/dashboards/tables/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1991",
+      "source": "apps/native/contract/routes.json:2041",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1290,7 +1602,7 @@
     {
       "id": "api:DELETE /api/document-template-rules/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2501",
+      "source": "apps/native/contract/routes.json:2551",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1319,7 +1631,7 @@
     {
       "id": "api:DELETE /api/knowledge/collections/:id/members",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1761",
+      "source": "apps/native/contract/routes.json:1811",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1331,7 +1643,7 @@
     {
       "id": "api:DELETE /api/knowledge/documents/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1866",
+      "source": "apps/native/contract/routes.json:1916",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1343,7 +1655,7 @@
     {
       "id": "api:DELETE /api/knowledge/synced-sources/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1791",
+      "source": "apps/native/contract/routes.json:1841",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1355,7 +1667,7 @@
     {
       "id": "api:DELETE /api/mail/drafts/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1051",
+      "source": "apps/native/contract/routes.json:1046",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -1367,7 +1679,7 @@
     {
       "id": "api:DELETE /api/mailbox-keys/wraps/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1101",
+      "source": "apps/native/contract/routes.json:1096",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -1379,7 +1691,7 @@
     {
       "id": "api:DELETE /api/mcp/connections/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2541",
+      "source": "apps/native/contract/routes.json:2591",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1391,7 +1703,7 @@
     {
       "id": "api:DELETE /api/nodes/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2511",
+      "source": "apps/native/contract/routes.json:2561",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1403,7 +1715,7 @@
     {
       "id": "api:DELETE /api/projects/:projectId/statuses/:statusId",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:881",
+      "source": "apps/native/contract/routes.json:876",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -1415,7 +1727,7 @@
     {
       "id": "api:DELETE /api/projects/:projectId/tasks/:taskId",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:921",
+      "source": "apps/native/contract/routes.json:916",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -1431,7 +1743,7 @@
     {
       "id": "api:DELETE /api/projects/:projectId/tasks/:taskId/checklist/:itemId",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:956",
+      "source": "apps/native/contract/routes.json:951",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -1460,7 +1772,7 @@
     {
       "id": "api:DELETE /api/threads/:threadId/messages/:messageId",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:316",
+      "source": "apps/native/contract/routes.json:311",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -1476,7 +1788,7 @@
     {
       "id": "api:DELETE /api/threads/:threadId/messages/:messageId/reactions/:emoji",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:326",
+      "source": "apps/native/contract/routes.json:321",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -1492,7 +1804,7 @@
     {
       "id": "api:DELETE /api/threads/:threadId/participants/:userId",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:346",
+      "source": "apps/native/contract/routes.json:341",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -1508,7 +1820,7 @@
     {
       "id": "api:DELETE /api/trusted-senders/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:716",
+      "source": "apps/native/contract/routes.json:711",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -1524,7 +1836,7 @@
     {
       "id": "api:GET /api/admin/dimension-catalog",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2076",
+      "source": "apps/native/contract/routes.json:2126",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1536,7 +1848,7 @@
     {
       "id": "api:GET /api/admin/roles",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2081",
+      "source": "apps/native/contract/routes.json:2131",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1548,7 +1860,7 @@
     {
       "id": "api:GET /api/admin/roles/:roleId",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2091",
+      "source": "apps/native/contract/routes.json:2141",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1560,7 +1872,7 @@
     {
       "id": "api:GET /api/admin/roles/users/:userId/dimensions",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2131",
+      "source": "apps/native/contract/routes.json:2181",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1572,7 +1884,7 @@
     {
       "id": "api:GET /api/admin/scope-catalog",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2071",
+      "source": "apps/native/contract/routes.json:2121",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1584,7 +1896,7 @@
     {
       "id": "api:GET /api/admin/users",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2036",
+      "source": "apps/native/contract/routes.json:2086",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1596,7 +1908,7 @@
     {
       "id": "api:GET /api/admin/users/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2041",
+      "source": "apps/native/contract/routes.json:2091",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1608,7 +1920,7 @@
     {
       "id": "api:GET /api/admin/users/:id/hidden-apps",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2056",
+      "source": "apps/native/contract/routes.json:2106",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1620,7 +1932,7 @@
     {
       "id": "api:GET /api/admin/version-check",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2166",
+      "source": "apps/native/contract/routes.json:2216",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1632,7 +1944,7 @@
     {
       "id": "api:GET /api/agent/app-skills",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2306",
+      "source": "apps/native/contract/routes.json:2356",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1644,7 +1956,7 @@
     {
       "id": "api:GET /api/agent/app-skills/:app/:name",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2311",
+      "source": "apps/native/contract/routes.json:2361",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1656,7 +1968,7 @@
     {
       "id": "api:GET /api/agent/memories",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2356",
+      "source": "apps/native/contract/routes.json:2406",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1668,7 +1980,7 @@
     {
       "id": "api:GET /api/agent/routines",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2321",
+      "source": "apps/native/contract/routes.json:2371",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1680,7 +1992,7 @@
     {
       "id": "api:GET /api/agent/routines/events",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2351",
+      "source": "apps/native/contract/routes.json:2401",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1692,7 +2004,7 @@
     {
       "id": "api:GET /api/agent/routines/scope-options",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2341",
+      "source": "apps/native/contract/routes.json:2391",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1704,7 +2016,7 @@
     {
       "id": "api:GET /api/agent/routines/templates",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2346",
+      "source": "apps/native/contract/routes.json:2396",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1716,7 +2028,7 @@
     {
       "id": "api:GET /api/agent/skills",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2281",
+      "source": "apps/native/contract/routes.json:2331",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1758,7 +2070,7 @@
     {
       "id": "api:GET /api/agents",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2226",
+      "source": "apps/native/contract/routes.json:2276",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1770,7 +2082,7 @@
     {
       "id": "api:GET /api/agents/:agentId",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2241",
+      "source": "apps/native/contract/routes.json:2291",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1782,7 +2094,7 @@
     {
       "id": "api:GET /api/agents/:agentId/activity",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2256",
+      "source": "apps/native/contract/routes.json:2306",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1794,7 +2106,7 @@
     {
       "id": "api:GET /api/agents/:agentId/definition",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2246",
+      "source": "apps/native/contract/routes.json:2296",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1806,7 +2118,7 @@
     {
       "id": "api:GET /api/agents/:agentId/knowledge",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2251",
+      "source": "apps/native/contract/routes.json:2301",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1818,7 +2130,7 @@
     {
       "id": "api:GET /api/agents/:agentId/memory/tree",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2276",
+      "source": "apps/native/contract/routes.json:2326",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1830,7 +2142,7 @@
     {
       "id": "api:GET /api/agents/:agentId/settings",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2261",
+      "source": "apps/native/contract/routes.json:2311",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -1842,8 +2154,68 @@
     {
       "id": "api:GET /api/agents/search",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2231",
+      "source": "apps/native/contract/routes.json:2281",
       "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/app-catalog/:name/outbound",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:1696",
+      "phase": "P6",
+      "ios": {
+        "status": "planned",
+        "excluded": {
+          "reason": "The App store (install, upgrade, rollback, outbound hosts, interface approval) is Android only; the iOS app never calls these routes.",
+          "decision": "D2"
+        }
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/app-catalog/catalog",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:1666",
+      "phase": "P6",
+      "ios": {
+        "status": "planned",
+        "excluded": {
+          "reason": "The App store (install, upgrade, rollback, outbound hosts, interface approval) is Android only; the iOS app never calls these routes.",
+          "decision": "D2"
+        }
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/app-catalog/install-permission",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:1671",
+      "phase": "P6",
+      "ios": {
+        "status": "planned",
+        "excluded": {
+          "reason": "The App store (install, upgrade, rollback, outbound hosts, interface approval) is Android only; the iOS app never calls these routes.",
+          "decision": "D2"
+        }
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/app-catalog/manifests",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:1661",
+      "phase": "P6",
       "ios": {
         "status": "planned"
       },
@@ -1854,7 +2226,7 @@
     {
       "id": "api:GET /api/app-settings/:app/org",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1641",
+      "source": "apps/native/contract/routes.json:1636",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -1868,7 +2240,7 @@
     {
       "id": "api:GET /api/app-settings/:app/sections",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1636",
+      "source": "apps/native/contract/routes.json:1631",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -1882,7 +2254,7 @@
     {
       "id": "api:GET /api/app-settings/:app/user",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1651",
+      "source": "apps/native/contract/routes.json:1646",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -1943,7 +2315,7 @@
     {
       "id": "api:GET /api/assist/capabilities",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:456",
+      "source": "apps/native/contract/routes.json:451",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -1974,7 +2346,7 @@
     {
       "id": "api:GET /api/bug-reports/drafts",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:436",
+      "source": "apps/native/contract/routes.json:431",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -1988,7 +2360,7 @@
     {
       "id": "api:GET /api/bug-reports/drafts/:draftId",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:441",
+      "source": "apps/native/contract/routes.json:436",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -2004,7 +2376,7 @@
     {
       "id": "api:GET /api/bug-reports/forwarding",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:426",
+      "source": "apps/native/contract/routes.json:421",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -2032,7 +2404,7 @@
     {
       "id": "api:GET /api/calls/:id/guests",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:276",
+      "source": "apps/native/contract/routes.json:271",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -2106,7 +2478,7 @@
     {
       "id": "api:GET /api/client-actions/signing",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:961",
+      "source": "apps/native/contract/routes.json:956",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -2131,7 +2503,7 @@
     {
       "id": "api:GET /api/connections/:appName/:connectionName/accounts",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2521",
+      "source": "apps/native/contract/routes.json:2571",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2143,7 +2515,7 @@
     {
       "id": "api:GET /api/contacts",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:521",
+      "source": "apps/native/contract/routes.json:516",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -2159,7 +2531,7 @@
     {
       "id": "api:GET /api/contacts/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:536",
+      "source": "apps/native/contract/routes.json:531",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -2175,7 +2547,7 @@
     {
       "id": "api:GET /api/contacts/:id/activity",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:566",
+      "source": "apps/native/contract/routes.json:561",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -2191,7 +2563,7 @@
     {
       "id": "api:GET /api/contacts/:id/addresses",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:611",
+      "source": "apps/native/contract/routes.json:606",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -2207,7 +2579,7 @@
     {
       "id": "api:GET /api/contacts/:id/groups",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:606",
+      "source": "apps/native/contract/routes.json:601",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -2223,7 +2595,7 @@
     {
       "id": "api:GET /api/contacts/:id/sharing",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:551",
+      "source": "apps/native/contract/routes.json:546",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -2237,7 +2609,7 @@
     {
       "id": "api:GET /api/contacts/companies",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:641",
+      "source": "apps/native/contract/routes.json:636",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -2253,7 +2625,7 @@
     {
       "id": "api:GET /api/contacts/companies/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:656",
+      "source": "apps/native/contract/routes.json:651",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -2269,7 +2641,7 @@
     {
       "id": "api:GET /api/contacts/companies/:id/activity",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:671",
+      "source": "apps/native/contract/routes.json:666",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -2285,7 +2657,7 @@
     {
       "id": "api:GET /api/contacts/companies/:id/portal/log",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:781",
+      "source": "apps/native/contract/routes.json:776",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -2301,7 +2673,7 @@
     {
       "id": "api:GET /api/contacts/companies/:id/portal/log/readers",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:776",
+      "source": "apps/native/contract/routes.json:771",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -2313,7 +2685,7 @@
     {
       "id": "api:GET /api/contacts/companies/:id/portal/people",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:721",
+      "source": "apps/native/contract/routes.json:716",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -2329,7 +2701,7 @@
     {
       "id": "api:GET /api/contacts/companies/:id/portal/preview/:userId",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:786",
+      "source": "apps/native/contract/routes.json:781",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -2341,7 +2713,7 @@
     {
       "id": "api:GET /api/contacts/companies/:id/portal/shares",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:761",
+      "source": "apps/native/contract/routes.json:756",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -2353,7 +2725,7 @@
     {
       "id": "api:GET /api/contacts/companies/:id/portal/sign-in",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:746",
+      "source": "apps/native/contract/routes.json:741",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -2365,7 +2737,7 @@
     {
       "id": "api:GET /api/contacts/companies/:id/sharing",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:696",
+      "source": "apps/native/contract/routes.json:691",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -2377,7 +2749,7 @@
     {
       "id": "api:GET /api/contacts/companies/:id/waiting",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:676",
+      "source": "apps/native/contract/routes.json:671",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -2389,7 +2761,7 @@
     {
       "id": "api:GET /api/contacts/companies/similar",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:646",
+      "source": "apps/native/contract/routes.json:641",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -2403,7 +2775,7 @@
     {
       "id": "api:GET /api/contacts/groups",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:571",
+      "source": "apps/native/contract/routes.json:566",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -2419,7 +2791,7 @@
     {
       "id": "api:GET /api/contacts/groups/:id/members",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:591",
+      "source": "apps/native/contract/routes.json:586",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -2431,7 +2803,7 @@
     {
       "id": "api:GET /api/contacts/portal-settings",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:791",
+      "source": "apps/native/contract/routes.json:786",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -2443,7 +2815,7 @@
     {
       "id": "api:GET /api/credits/balance",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2211",
+      "source": "apps/native/contract/routes.json:2261",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2455,7 +2827,7 @@
     {
       "id": "api:GET /api/credits/models",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2206",
+      "source": "apps/native/contract/routes.json:2256",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2467,7 +2839,7 @@
     {
       "id": "api:GET /api/credits/transactions",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2216",
+      "source": "apps/native/contract/routes.json:2266",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2479,7 +2851,7 @@
     {
       "id": "api:GET /api/credits/usage",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2221",
+      "source": "apps/native/contract/routes.json:2271",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2491,7 +2863,7 @@
     {
       "id": "api:GET /api/dashboards",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1881",
+      "source": "apps/native/contract/routes.json:1931",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2503,7 +2875,7 @@
     {
       "id": "api:GET /api/dashboards/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1891",
+      "source": "apps/native/contract/routes.json:1941",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2515,7 +2887,7 @@
     {
       "id": "api:GET /api/dashboards/:id/blocks/:blockId/data",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1946",
+      "source": "apps/native/contract/routes.json:1996",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2527,7 +2899,7 @@
     {
       "id": "api:GET /api/dashboards/:id/blocks/:blockId/data.csv",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2026",
+      "source": "apps/native/contract/routes.json:2076",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2539,7 +2911,7 @@
     {
       "id": "api:GET /api/dashboards/:id/blocks/:blockId/rows",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1951",
+      "source": "apps/native/contract/routes.json:2001",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2551,7 +2923,7 @@
     {
       "id": "api:GET /api/dashboards/:id/blocks/:blockId/rows.csv",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2031",
+      "source": "apps/native/contract/routes.json:2081",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2563,7 +2935,7 @@
     {
       "id": "api:GET /api/dashboards/:id/export.pdf",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1961",
+      "source": "apps/native/contract/routes.json:2011",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2575,7 +2947,7 @@
     {
       "id": "api:GET /api/dashboards/:id/filters/:filterId/options",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1956",
+      "source": "apps/native/contract/routes.json:2006",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2587,7 +2959,7 @@
     {
       "id": "api:GET /api/dashboards/:id/sharing",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1921",
+      "source": "apps/native/contract/routes.json:1971",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2599,7 +2971,7 @@
     {
       "id": "api:GET /api/dashboards/:id/versions",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1911",
+      "source": "apps/native/contract/routes.json:1961",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2611,7 +2983,7 @@
     {
       "id": "api:GET /api/dashboards/:id/versions/:version",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1916",
+      "source": "apps/native/contract/routes.json:1966",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2623,7 +2995,7 @@
     {
       "id": "api:GET /api/dashboards/:id/viewer-state",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1931",
+      "source": "apps/native/contract/routes.json:1981",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2635,7 +3007,7 @@
     {
       "id": "api:GET /api/dashboards/tables",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1966",
+      "source": "apps/native/contract/routes.json:2016",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2647,7 +3019,7 @@
     {
       "id": "api:GET /api/dashboards/tables/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1981",
+      "source": "apps/native/contract/routes.json:2031",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2659,7 +3031,7 @@
     {
       "id": "api:GET /api/dashboards/tables/:id/changes",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2006",
+      "source": "apps/native/contract/routes.json:2056",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2671,7 +3043,7 @@
     {
       "id": "api:GET /api/dashboards/tables/:id/rows",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1996",
+      "source": "apps/native/contract/routes.json:2046",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2683,7 +3055,7 @@
     {
       "id": "api:GET /api/dashboards/tables/:id/sharing",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2016",
+      "source": "apps/native/contract/routes.json:2066",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2695,7 +3067,7 @@
     {
       "id": "api:GET /api/dashboards/tables/link-search",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1976",
+      "source": "apps/native/contract/routes.json:2026",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2707,7 +3079,7 @@
     {
       "id": "api:GET /api/document-template-rules",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2481",
+      "source": "apps/native/contract/routes.json:2531",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2719,7 +3091,7 @@
     {
       "id": "api:GET /api/document-template-rules/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2486",
+      "source": "apps/native/contract/routes.json:2536",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2731,7 +3103,7 @@
     {
       "id": "api:GET /api/document-templates",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2461",
+      "source": "apps/native/contract/routes.json:2511",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2743,7 +3115,7 @@
     {
       "id": "api:GET /api/document-templates/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2466",
+      "source": "apps/native/contract/routes.json:2516",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2755,7 +3127,7 @@
     {
       "id": "api:GET /api/documents/record-types",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2506",
+      "source": "apps/native/contract/routes.json:2556",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2784,7 +3156,7 @@
     {
       "id": "api:GET /api/files/:id/inline",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1151",
+      "source": "apps/native/contract/routes.json:1146",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -2809,7 +3181,7 @@
     {
       "id": "api:GET /api/home/brief",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:476",
+      "source": "apps/native/contract/routes.json:471",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -2825,7 +3197,7 @@
     {
       "id": "api:GET /api/imports",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2381",
+      "source": "apps/native/contract/routes.json:2431",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2837,7 +3209,7 @@
     {
       "id": "api:GET /api/imports/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2401",
+      "source": "apps/native/contract/routes.json:2451",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2849,7 +3221,7 @@
     {
       "id": "api:GET /api/imports/kinds",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2376",
+      "source": "apps/native/contract/routes.json:2426",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2861,7 +3233,7 @@
     {
       "id": "api:GET /api/imports/transforms",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2386",
+      "source": "apps/native/contract/routes.json:2436",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2873,7 +3245,7 @@
     {
       "id": "api:GET /api/imports/uploads/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2426",
+      "source": "apps/native/contract/routes.json:2476",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2885,7 +3257,7 @@
     {
       "id": "api:GET /api/imports/uploads/config",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2416",
+      "source": "apps/native/contract/routes.json:2466",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2897,7 +3269,7 @@
     {
       "id": "api:GET /api/knowledge/collections",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1736",
+      "source": "apps/native/contract/routes.json:1786",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2909,7 +3281,7 @@
     {
       "id": "api:GET /api/knowledge/collections/:id/page",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1796",
+      "source": "apps/native/contract/routes.json:1846",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2921,7 +3293,7 @@
     {
       "id": "api:GET /api/knowledge/collections/tree",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1731",
+      "source": "apps/native/contract/routes.json:1781",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2933,7 +3305,7 @@
     {
       "id": "api:GET /api/knowledge/documents",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1666",
+      "source": "apps/native/contract/routes.json:1716",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2945,7 +3317,7 @@
     {
       "id": "api:GET /api/knowledge/documents/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1676",
+      "source": "apps/native/contract/routes.json:1726",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2957,7 +3329,7 @@
     {
       "id": "api:GET /api/knowledge/documents/:id/backlinks",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1816",
+      "source": "apps/native/contract/routes.json:1866",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2969,7 +3341,7 @@
     {
       "id": "api:GET /api/knowledge/documents/:id/sharing",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1691",
+      "source": "apps/native/contract/routes.json:1741",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2981,7 +3353,7 @@
     {
       "id": "api:GET /api/knowledge/documents/:id/versions",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1826",
+      "source": "apps/native/contract/routes.json:1876",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -2993,7 +3365,7 @@
     {
       "id": "api:GET /api/knowledge/documents/:id/versions/:vid",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1831",
+      "source": "apps/native/contract/routes.json:1881",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3005,7 +3377,7 @@
     {
       "id": "api:GET /api/knowledge/documents/pick",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1811",
+      "source": "apps/native/contract/routes.json:1861",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3017,7 +3389,7 @@
     {
       "id": "api:GET /api/knowledge/home",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1661",
+      "source": "apps/native/contract/routes.json:1711",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3029,7 +3401,7 @@
     {
       "id": "api:GET /api/knowledge/members",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1701",
+      "source": "apps/native/contract/routes.json:1751",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3041,7 +3413,7 @@
     {
       "id": "api:GET /api/knowledge/roles",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1706",
+      "source": "apps/native/contract/routes.json:1756",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3053,7 +3425,7 @@
     {
       "id": "api:GET /api/knowledge/source-links/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1716",
+      "source": "apps/native/contract/routes.json:1766",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3065,7 +3437,7 @@
     {
       "id": "api:GET /api/knowledge/sources/:source",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1726",
+      "source": "apps/native/contract/routes.json:1776",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3077,7 +3449,7 @@
     {
       "id": "api:GET /api/knowledge/synced-sources",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1776",
+      "source": "apps/native/contract/routes.json:1826",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3089,7 +3461,7 @@
     {
       "id": "api:GET /api/knowledge/synced-sources/kinds",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1781",
+      "source": "apps/native/contract/routes.json:1831",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3101,7 +3473,7 @@
     {
       "id": "api:GET /api/knowledge/tags",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1766",
+      "source": "apps/native/contract/routes.json:1816",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3113,7 +3485,7 @@
     {
       "id": "api:GET /api/knowledge/trash",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1846",
+      "source": "apps/native/contract/routes.json:1896",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3125,7 +3497,7 @@
     {
       "id": "api:GET /api/knowledge/trash/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1851",
+      "source": "apps/native/contract/routes.json:1901",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3137,7 +3509,7 @@
     {
       "id": "api:GET /api/mail/accounts",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1016",
+      "source": "apps/native/contract/routes.json:1011",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -3149,7 +3521,7 @@
     {
       "id": "api:GET /api/mail/accounts/:id/assignees",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1021",
+      "source": "apps/native/contract/routes.json:1016",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -3161,7 +3533,7 @@
     {
       "id": "api:GET /api/mail/accounts/:id/sync-status",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1006",
+      "source": "apps/native/contract/routes.json:1001",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -3173,7 +3545,7 @@
     {
       "id": "api:GET /api/mail/conversations",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:981",
+      "source": "apps/native/contract/routes.json:976",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -3185,7 +3557,7 @@
     {
       "id": "api:GET /api/mail/conversations/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:991",
+      "source": "apps/native/contract/routes.json:986",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -3197,7 +3569,7 @@
     {
       "id": "api:GET /api/mail/drafts",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1031",
+      "source": "apps/native/contract/routes.json:1026",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -3209,7 +3581,7 @@
     {
       "id": "api:GET /api/mail/drafts/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1036",
+      "source": "apps/native/contract/routes.json:1031",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -3221,7 +3593,7 @@
     {
       "id": "api:GET /api/mail/image-proxy",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1066",
+      "source": "apps/native/contract/routes.json:1061",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -3233,7 +3605,7 @@
     {
       "id": "api:GET /api/mail/providers",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:971",
+      "source": "apps/native/contract/routes.json:966",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -3245,7 +3617,7 @@
     {
       "id": "api:GET /api/mailbox-keys/me",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1071",
+      "source": "apps/native/contract/routes.json:1066",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -3257,7 +3629,7 @@
     {
       "id": "api:GET /api/mailbox-keys/wraps/:id/blob",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1091",
+      "source": "apps/native/contract/routes.json:1086",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -3269,7 +3641,7 @@
     {
       "id": "api:GET /api/mailbox/encryption",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1121",
+      "source": "apps/native/contract/routes.json:1116",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -3281,7 +3653,7 @@
     {
       "id": "api:GET /api/mailbox/encryption/accounts/:accountId/make-transparent",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1146",
+      "source": "apps/native/contract/routes.json:1141",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -3293,7 +3665,7 @@
     {
       "id": "api:GET /api/mailbox/migration-state",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1111",
+      "source": "apps/native/contract/routes.json:1106",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -3305,7 +3677,7 @@
     {
       "id": "api:GET /api/mcp/connect-info",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2516",
+      "source": "apps/native/contract/routes.json:2566",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3317,7 +3689,7 @@
     {
       "id": "api:GET /api/mcp/connections",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2536",
+      "source": "apps/native/contract/routes.json:2586",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3329,7 +3701,7 @@
     {
       "id": "api:GET /api/me/node-sessions",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:391",
+      "source": "apps/native/contract/routes.json:386",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -3345,7 +3717,7 @@
     {
       "id": "api:GET /api/me/node-sessions/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:396",
+      "source": "apps/native/contract/routes.json:391",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -3361,7 +3733,7 @@
     {
       "id": "api:GET /api/me/node-sessions/:id/events",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:401",
+      "source": "apps/native/contract/routes.json:396",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -3377,7 +3749,7 @@
     {
       "id": "api:GET /api/mentions",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:361",
+      "source": "apps/native/contract/routes.json:356",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -3393,7 +3765,7 @@
     {
       "id": "api:GET /api/mentions/members",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:366",
+      "source": "apps/native/contract/routes.json:361",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -3407,7 +3779,7 @@
     {
       "id": "api:GET /api/nodes/me",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:416",
+      "source": "apps/native/contract/routes.json:411",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -3435,7 +3807,7 @@
     {
       "id": "api:GET /api/org",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2156",
+      "source": "apps/native/contract/routes.json:2206",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3447,7 +3819,7 @@
     {
       "id": "api:GET /api/org/export",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2451",
+      "source": "apps/native/contract/routes.json:2501",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3459,7 +3831,7 @@
     {
       "id": "api:GET /api/org/export/:id/download",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2456",
+      "source": "apps/native/contract/routes.json:2506",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3471,7 +3843,7 @@
     {
       "id": "api:GET /api/org/settings/media-analysis",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2161",
+      "source": "apps/native/contract/routes.json:2211",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3483,7 +3855,7 @@
     {
       "id": "api:GET /api/org/usage",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2546",
+      "source": "apps/native/contract/routes.json:2596",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3495,7 +3867,7 @@
     {
       "id": "api:GET /api/projects",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:811",
+      "source": "apps/native/contract/routes.json:806",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -3511,7 +3883,7 @@
     {
       "id": "api:GET /api/projects/:projectId",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:831",
+      "source": "apps/native/contract/routes.json:826",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -3527,7 +3899,7 @@
     {
       "id": "api:GET /api/projects/:projectId/deals/board",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:856",
+      "source": "apps/native/contract/routes.json:851",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -3543,7 +3915,7 @@
     {
       "id": "api:GET /api/projects/:projectId/fields",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:886",
+      "source": "apps/native/contract/routes.json:881",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -3555,7 +3927,7 @@
     {
       "id": "api:GET /api/projects/:projectId/tasks",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:901",
+      "source": "apps/native/contract/routes.json:896",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -3571,7 +3943,7 @@
     {
       "id": "api:GET /api/projects/:projectId/tasks/:taskId",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:911",
+      "source": "apps/native/contract/routes.json:906",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -3587,7 +3959,7 @@
     {
       "id": "api:GET /api/projects/:projectId/tasks/:taskId/checklist",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:936",
+      "source": "apps/native/contract/routes.json:931",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -3603,7 +3975,7 @@
     {
       "id": "api:GET /api/projects/:projectId/time-plan",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:851",
+      "source": "apps/native/contract/routes.json:846",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -3615,7 +3987,7 @@
     {
       "id": "api:GET /api/projects/involved",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:821",
+      "source": "apps/native/contract/routes.json:816",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -3631,7 +4003,7 @@
     {
       "id": "api:GET /api/projects/releases",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:816",
+      "source": "apps/native/contract/routes.json:811",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -3647,7 +4019,7 @@
     {
       "id": "api:GET /api/scope-requests",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:481",
+      "source": "apps/native/contract/routes.json:476",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -3663,7 +4035,7 @@
     {
       "id": "api:GET /api/scope-requests/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:486",
+      "source": "apps/native/contract/routes.json:481",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -3675,7 +4047,7 @@
     {
       "id": "api:GET /api/search",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:371",
+      "source": "apps/native/contract/routes.json:366",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -3687,7 +4059,7 @@
     {
       "id": "api:GET /api/search/page",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:376",
+      "source": "apps/native/contract/routes.json:371",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -3703,7 +4075,7 @@
     {
       "id": "api:GET /api/secret-requests/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:496",
+      "source": "apps/native/contract/routes.json:491",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -3719,7 +4091,7 @@
     {
       "id": "api:GET /api/settings/ai/history",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2196",
+      "source": "apps/native/contract/routes.json:2246",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3731,7 +4103,7 @@
     {
       "id": "api:GET /api/settings/ai/keys",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2181",
+      "source": "apps/native/contract/routes.json:2231",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3743,7 +4115,7 @@
     {
       "id": "api:GET /api/settings/ai/models",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2171",
+      "source": "apps/native/contract/routes.json:2221",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3755,7 +4127,7 @@
     {
       "id": "api:GET /api/settings/ai/transcription",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2186",
+      "source": "apps/native/contract/routes.json:2236",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3767,7 +4139,7 @@
     {
       "id": "api:GET /api/settings/calls",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:291",
+      "source": "apps/native/contract/routes.json:286",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -3781,7 +4153,7 @@
     {
       "id": "api:GET /api/sharing/members",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:801",
+      "source": "apps/native/contract/routes.json:796",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -3793,7 +4165,7 @@
     {
       "id": "api:GET /api/sharing/roles",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:806",
+      "source": "apps/native/contract/routes.json:801",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -3856,7 +4228,7 @@
     {
       "id": "api:GET /api/threads/:threadId/messages/:messageId/replies",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:331",
+      "source": "apps/native/contract/routes.json:326",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -3872,7 +4244,7 @@
     {
       "id": "api:GET /api/threads/unread-count",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:306",
+      "source": "apps/native/contract/routes.json:301",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -3884,7 +4256,7 @@
     {
       "id": "api:GET /api/trusted-senders",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:706",
+      "source": "apps/native/contract/routes.json:701",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -3913,7 +4285,7 @@
     {
       "id": "api:PATCH /api/agent/memories/:type/:name",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2366",
+      "source": "apps/native/contract/routes.json:2416",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3925,7 +4297,7 @@
     {
       "id": "api:PATCH /api/agents/:agentId",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2266",
+      "source": "apps/native/contract/routes.json:2316",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -3937,7 +4309,7 @@
     {
       "id": "api:PATCH /api/app-settings/:app/org",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1646",
+      "source": "apps/native/contract/routes.json:1641",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -3951,7 +4323,7 @@
     {
       "id": "api:PATCH /api/app-settings/:app/user",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1656",
+      "source": "apps/native/contract/routes.json:1651",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -3981,7 +4353,7 @@
     {
       "id": "api:PATCH /api/contacts/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:541",
+      "source": "apps/native/contract/routes.json:536",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -3997,7 +4369,7 @@
     {
       "id": "api:PATCH /api/contacts/:id/addresses/:aid",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:621",
+      "source": "apps/native/contract/routes.json:616",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -4009,7 +4381,7 @@
     {
       "id": "api:PATCH /api/contacts/companies/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:661",
+      "source": "apps/native/contract/routes.json:656",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -4021,7 +4393,7 @@
     {
       "id": "api:PATCH /api/contacts/groups/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:581",
+      "source": "apps/native/contract/routes.json:576",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -4033,7 +4405,7 @@
     {
       "id": "api:PATCH /api/dashboards/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1896",
+      "source": "apps/native/contract/routes.json:1946",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -4045,7 +4417,7 @@
     {
       "id": "api:PATCH /api/dashboards/tables/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1986",
+      "source": "apps/native/contract/routes.json:2036",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -4057,7 +4429,7 @@
     {
       "id": "api:PATCH /api/document-template-rules/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2496",
+      "source": "apps/native/contract/routes.json:2546",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -4069,7 +4441,7 @@
     {
       "id": "api:PATCH /api/knowledge/collections/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1746",
+      "source": "apps/native/contract/routes.json:1796",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -4081,7 +4453,7 @@
     {
       "id": "api:PATCH /api/knowledge/documents/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1681",
+      "source": "apps/native/contract/routes.json:1731",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -4093,7 +4465,7 @@
     {
       "id": "api:PATCH /api/knowledge/synced-sources/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1786",
+      "source": "apps/native/contract/routes.json:1836",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -4105,7 +4477,7 @@
     {
       "id": "api:PATCH /api/mail/accounts/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1011",
+      "source": "apps/native/contract/routes.json:1006",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -4117,7 +4489,7 @@
     {
       "id": "api:PATCH /api/mail/conversations/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:996",
+      "source": "apps/native/contract/routes.json:991",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -4129,7 +4501,7 @@
     {
       "id": "api:PATCH /api/mail/drafts/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1046",
+      "source": "apps/native/contract/routes.json:1041",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -4141,7 +4513,7 @@
     {
       "id": "api:PATCH /api/mail/providers/:providerId",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:976",
+      "source": "apps/native/contract/routes.json:971",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -4153,7 +4525,7 @@
     {
       "id": "api:PATCH /api/projects/:projectId",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:836",
+      "source": "apps/native/contract/routes.json:831",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -4167,7 +4539,7 @@
     {
       "id": "api:PATCH /api/projects/:projectId/statuses/:statusId",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:866",
+      "source": "apps/native/contract/routes.json:861",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -4179,7 +4551,7 @@
     {
       "id": "api:PATCH /api/projects/:projectId/tasks/:taskId",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:916",
+      "source": "apps/native/contract/routes.json:911",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -4191,7 +4563,7 @@
     {
       "id": "api:PATCH /api/projects/:projectId/tasks/:taskId/checklist/:itemId",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:951",
+      "source": "apps/native/contract/routes.json:946",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -4203,7 +4575,7 @@
     {
       "id": "api:PATCH /api/settings/ai/history",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2201",
+      "source": "apps/native/contract/routes.json:2251",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -4215,7 +4587,7 @@
     {
       "id": "api:PATCH /api/settings/ai/models",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2176",
+      "source": "apps/native/contract/routes.json:2226",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -4227,7 +4599,7 @@
     {
       "id": "api:PATCH /api/settings/ai/transcription",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2191",
+      "source": "apps/native/contract/routes.json:2241",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -4239,7 +4611,7 @@
     {
       "id": "api:PATCH /api/settings/calls",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:296",
+      "source": "apps/native/contract/routes.json:291",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -4253,7 +4625,7 @@
     {
       "id": "api:PATCH /api/threads/:threadId/messages/:messageId",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:311",
+      "source": "apps/native/contract/routes.json:306",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -4269,7 +4641,7 @@
     {
       "id": "api:PATCH /api/threads/:threadId/read",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:351",
+      "source": "apps/native/contract/routes.json:346",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -4285,7 +4657,7 @@
     {
       "id": "api:PATCH /api/threads/:threadId/state",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:356",
+      "source": "apps/native/contract/routes.json:351",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -4301,7 +4673,7 @@
     {
       "id": "api:POST /api/admin/invites",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2066",
+      "source": "apps/native/contract/routes.json:2116",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -4313,7 +4685,7 @@
     {
       "id": "api:POST /api/admin/roles",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2086",
+      "source": "apps/native/contract/routes.json:2136",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -4325,7 +4697,7 @@
     {
       "id": "api:POST /api/admin/roles/:roleId/dimensions",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2111",
+      "source": "apps/native/contract/routes.json:2161",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -4337,7 +4709,7 @@
     {
       "id": "api:POST /api/admin/roles/:roleId/scopes",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2101",
+      "source": "apps/native/contract/routes.json:2151",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -4349,7 +4721,7 @@
     {
       "id": "api:POST /api/admin/roles/:roleId/users",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2121",
+      "source": "apps/native/contract/routes.json:2171",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -4361,7 +4733,7 @@
     {
       "id": "api:POST /api/admin/roles/users/:userId/dimensions",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2146",
+      "source": "apps/native/contract/routes.json:2196",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -4373,7 +4745,7 @@
     {
       "id": "api:POST /api/admin/roles/users/:userId/scopes",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2136",
+      "source": "apps/native/contract/routes.json:2186",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -4385,7 +4757,7 @@
     {
       "id": "api:POST /api/admin/users/:id/deactivate",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2046",
+      "source": "apps/native/contract/routes.json:2096",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -4397,7 +4769,7 @@
     {
       "id": "api:POST /api/admin/users/:id/reactivate",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2051",
+      "source": "apps/native/contract/routes.json:2101",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -4409,7 +4781,7 @@
     {
       "id": "api:POST /api/agent/app-skills/:app/:name/toggle",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2316",
+      "source": "apps/native/contract/routes.json:2366",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -4421,7 +4793,7 @@
     {
       "id": "api:POST /api/agent/mailbox-plaintext/:requestId",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1156",
+      "source": "apps/native/contract/routes.json:1151",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -4433,7 +4805,7 @@
     {
       "id": "api:POST /api/agent/mailbox-search/:requestId",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1161",
+      "source": "apps/native/contract/routes.json:1156",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -4445,7 +4817,7 @@
     {
       "id": "api:POST /api/agent/memories",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2361",
+      "source": "apps/native/contract/routes.json:2411",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -4457,7 +4829,7 @@
     {
       "id": "api:POST /api/agent/routines",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2326",
+      "source": "apps/native/contract/routes.json:2376",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -4469,7 +4841,7 @@
     {
       "id": "api:POST /api/agent/skills",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2286",
+      "source": "apps/native/contract/routes.json:2336",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -4481,7 +4853,7 @@
     {
       "id": "api:POST /api/agent/skills/:id/fork",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2301",
+      "source": "apps/native/contract/routes.json:2351",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -4493,7 +4865,7 @@
     {
       "id": "api:POST /api/agents",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2236",
+      "source": "apps/native/contract/routes.json:2286",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -4505,8 +4877,116 @@
     {
       "id": "api:POST /api/agents/:agentId/archive",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2271",
+      "source": "apps/native/contract/routes.json:2321",
       "phase": "P5",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/app-catalog/:name/outbound",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:1701",
+      "phase": "P6",
+      "ios": {
+        "status": "planned",
+        "excluded": {
+          "reason": "The App store (install, upgrade, rollback, outbound hosts, interface approval) is Android only; the iOS app never calls these routes.",
+          "decision": "D2"
+        }
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/app-catalog/:name/rollback",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:1691",
+      "phase": "P6",
+      "ios": {
+        "status": "planned",
+        "excluded": {
+          "reason": "The App store (install, upgrade, rollback, outbound hosts, interface approval) is Android only; the iOS app never calls these routes.",
+          "decision": "D2"
+        }
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/app-catalog/:name/ui-approval",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:1706",
+      "phase": "P6",
+      "ios": {
+        "status": "planned",
+        "excluded": {
+          "reason": "The App store (install, upgrade, rollback, outbound hosts, interface approval) is Android only; the iOS app never calls these routes.",
+          "decision": "D2"
+        }
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/app-catalog/:name/upgrade/apply",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:1686",
+      "phase": "P6",
+      "ios": {
+        "status": "planned",
+        "excluded": {
+          "reason": "The App store (install, upgrade, rollback, outbound hosts, interface approval) is Android only; the iOS app never calls these routes.",
+          "decision": "D2"
+        }
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/app-catalog/:name/upgrade/preview",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:1681",
+      "phase": "P6",
+      "ios": {
+        "status": "planned",
+        "excluded": {
+          "reason": "The App store (install, upgrade, rollback, outbound hosts, interface approval) is Android only; the iOS app never calls these routes.",
+          "decision": "D2"
+        }
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/app-catalog/catalog/:name/install",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:1676",
+      "phase": "P6",
+      "ios": {
+        "status": "planned",
+        "excluded": {
+          "reason": "The App store (install, upgrade, rollback, outbound hosts, interface approval) is Android only; the iOS app never calls these routes.",
+          "decision": "D2"
+        }
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/app-settings/:app/ops/:tool",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:1656",
+      "phase": "P6",
       "ios": {
         "status": "planned"
       },
@@ -4517,7 +4997,7 @@
     {
       "id": "api:POST /api/app-tools/calendar/create_event",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1401",
+      "source": "apps/native/contract/routes.json:1396",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -4533,7 +5013,7 @@
     {
       "id": "api:POST /api/app-tools/calendar/delete_event",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1406",
+      "source": "apps/native/contract/routes.json:1401",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -4549,7 +5029,7 @@
     {
       "id": "api:POST /api/app-tools/calendar/find_free_slots",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1411",
+      "source": "apps/native/contract/routes.json:1406",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -4565,7 +5045,7 @@
     {
       "id": "api:POST /api/app-tools/calendar/get_event",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1416",
+      "source": "apps/native/contract/routes.json:1411",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -4581,7 +5061,7 @@
     {
       "id": "api:POST /api/app-tools/calendar/list_accounts",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1421",
+      "source": "apps/native/contract/routes.json:1416",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -4597,7 +5077,7 @@
     {
       "id": "api:POST /api/app-tools/calendar/list_calendars",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1426",
+      "source": "apps/native/contract/routes.json:1421",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -4613,7 +5093,7 @@
     {
       "id": "api:POST /api/app-tools/calendar/list_events",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1431",
+      "source": "apps/native/contract/routes.json:1426",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -4629,7 +5109,7 @@
     {
       "id": "api:POST /api/app-tools/calendar/respond_to_invitation",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1436",
+      "source": "apps/native/contract/routes.json:1431",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -4645,7 +5125,7 @@
     {
       "id": "api:POST /api/app-tools/calendar/retry_import",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1441",
+      "source": "apps/native/contract/routes.json:1436",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -4661,7 +5141,7 @@
     {
       "id": "api:POST /api/app-tools/calendar/set_selected",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1446",
+      "source": "apps/native/contract/routes.json:1441",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -4677,7 +5157,7 @@
     {
       "id": "api:POST /api/app-tools/calendar/update_event",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1451",
+      "source": "apps/native/contract/routes.json:1446",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -4693,7 +5173,7 @@
     {
       "id": "api:POST /api/app-tools/contacts/companies_find_duplicates",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1601",
+      "source": "apps/native/contract/routes.json:1596",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -4705,7 +5185,7 @@
     {
       "id": "api:POST /api/app-tools/contacts/companies_mark_not_same",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1606",
+      "source": "apps/native/contract/routes.json:1601",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -4717,7 +5197,7 @@
     {
       "id": "api:POST /api/app-tools/contacts/companies_merge",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1611",
+      "source": "apps/native/contract/routes.json:1606",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -4729,7 +5209,7 @@
     {
       "id": "api:POST /api/app-tools/contacts/companies_propose_from_contacts",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1616",
+      "source": "apps/native/contract/routes.json:1611",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -4741,7 +5221,7 @@
     {
       "id": "api:POST /api/app-tools/contacts/companies_read",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1621",
+      "source": "apps/native/contract/routes.json:1616",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -4753,7 +5233,7 @@
     {
       "id": "api:POST /api/app-tools/mail/convertToTicket",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1626",
+      "source": "apps/native/contract/routes.json:1621",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -4765,7 +5245,7 @@
     {
       "id": "api:POST /api/app-tools/mail/listAccounts",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2576",
+      "source": "apps/native/contract/routes.json:2626",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -4781,7 +5261,7 @@
     {
       "id": "api:POST /api/app-tools/mail/suppression_check",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1631",
+      "source": "apps/native/contract/routes.json:1626",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -4793,7 +5273,7 @@
     {
       "id": "api:POST /api/app-tools/projects/billing_terms_set",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1456",
+      "source": "apps/native/contract/routes.json:1451",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -4805,7 +5285,7 @@
     {
       "id": "api:POST /api/app-tools/projects/budget_get",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1461",
+      "source": "apps/native/contract/routes.json:1456",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -4817,7 +5297,7 @@
     {
       "id": "api:POST /api/app-tools/projects/capacity_get",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1466",
+      "source": "apps/native/contract/routes.json:1461",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -4833,7 +5313,7 @@
     {
       "id": "api:POST /api/app-tools/projects/capacity_move",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1471",
+      "source": "apps/native/contract/routes.json:1466",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -4849,7 +5329,7 @@
     {
       "id": "api:POST /api/app-tools/projects/client_report_get",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1476",
+      "source": "apps/native/contract/routes.json:1471",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -4861,7 +5341,7 @@
     {
       "id": "api:POST /api/app-tools/projects/client_report_save_draft",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1481",
+      "source": "apps/native/contract/routes.json:1476",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -4873,7 +5353,7 @@
     {
       "id": "api:POST /api/app-tools/projects/client_report_send",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1486",
+      "source": "apps/native/contract/routes.json:1481",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -4885,7 +5365,7 @@
     {
       "id": "api:POST /api/app-tools/projects/client_reports_list",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1491",
+      "source": "apps/native/contract/routes.json:1486",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -4897,7 +5377,7 @@
     {
       "id": "api:POST /api/app-tools/projects/company_work",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1496",
+      "source": "apps/native/contract/routes.json:1491",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -4909,7 +5389,7 @@
     {
       "id": "api:POST /api/app-tools/projects/days_off_list",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1561",
+      "source": "apps/native/contract/routes.json:1556",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -4921,7 +5401,7 @@
     {
       "id": "api:POST /api/app-tools/projects/days_off_remove",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1566",
+      "source": "apps/native/contract/routes.json:1561",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -4933,7 +5413,7 @@
     {
       "id": "api:POST /api/app-tools/projects/days_off_set",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1571",
+      "source": "apps/native/contract/routes.json:1566",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -4945,7 +5425,7 @@
     {
       "id": "api:POST /api/app-tools/projects/deals_search",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1501",
+      "source": "apps/native/contract/routes.json:1496",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -4957,7 +5437,7 @@
     {
       "id": "api:POST /api/app-tools/projects/deals_update",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1506",
+      "source": "apps/native/contract/routes.json:1501",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -4973,7 +5453,7 @@
     {
       "id": "api:POST /api/app-tools/projects/get",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1511",
+      "source": "apps/native/contract/routes.json:1506",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -4989,7 +5469,7 @@
     {
       "id": "api:POST /api/app-tools/projects/labels.archive",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1576",
+      "source": "apps/native/contract/routes.json:1571",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -5001,7 +5481,7 @@
     {
       "id": "api:POST /api/app-tools/projects/labels.create",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1581",
+      "source": "apps/native/contract/routes.json:1576",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -5013,7 +5493,7 @@
     {
       "id": "api:POST /api/app-tools/projects/labels.list",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1516",
+      "source": "apps/native/contract/routes.json:1511",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -5029,7 +5509,7 @@
     {
       "id": "api:POST /api/app-tools/projects/labels.reorder",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1586",
+      "source": "apps/native/contract/routes.json:1581",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -5041,7 +5521,7 @@
     {
       "id": "api:POST /api/app-tools/projects/labels.tree",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1591",
+      "source": "apps/native/contract/routes.json:1586",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -5053,7 +5533,7 @@
     {
       "id": "api:POST /api/app-tools/projects/labels.update",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1596",
+      "source": "apps/native/contract/routes.json:1591",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -5065,7 +5545,7 @@
     {
       "id": "api:POST /api/app-tools/projects/reconcile_get",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1521",
+      "source": "apps/native/contract/routes.json:1516",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -5081,7 +5561,7 @@
     {
       "id": "api:POST /api/app-tools/projects/task_time_get",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1526",
+      "source": "apps/native/contract/routes.json:1521",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -5093,7 +5573,7 @@
     {
       "id": "api:POST /api/app-tools/projects/task_time_set",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1531",
+      "source": "apps/native/contract/routes.json:1526",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -5105,7 +5585,7 @@
     {
       "id": "api:POST /api/app-tools/projects/time_plan_set",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1536",
+      "source": "apps/native/contract/routes.json:1531",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -5117,7 +5597,7 @@
     {
       "id": "api:POST /api/app-tools/projects/time_settings_get",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1541",
+      "source": "apps/native/contract/routes.json:1536",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -5129,7 +5609,7 @@
     {
       "id": "api:POST /api/app-tools/projects/timesheet_export",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1546",
+      "source": "apps/native/contract/routes.json:1541",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -5145,7 +5625,7 @@
     {
       "id": "api:POST /api/app-tools/projects/timesheet_get",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1551",
+      "source": "apps/native/contract/routes.json:1546",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -5161,7 +5641,7 @@
     {
       "id": "api:POST /api/app-tools/projects/update",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1556",
+      "source": "apps/native/contract/routes.json:1551",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -5177,7 +5657,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/addNote",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1201",
+      "source": "apps/native/contract/routes.json:1196",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -5193,7 +5673,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/apiKeys.create",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1341",
+      "source": "apps/native/contract/routes.json:1336",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -5205,7 +5685,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/apiKeys.list",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1346",
+      "source": "apps/native/contract/routes.json:1341",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -5217,7 +5697,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/apiKeys.revoke",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1351",
+      "source": "apps/native/contract/routes.json:1346",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -5229,7 +5709,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/assign",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1206",
+      "source": "apps/native/contract/routes.json:1201",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -5245,7 +5725,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/categories.archive",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1356",
+      "source": "apps/native/contract/routes.json:1351",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -5257,7 +5737,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/categories.create",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1361",
+      "source": "apps/native/contract/routes.json:1356",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -5269,7 +5749,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/categories.list",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1211",
+      "source": "apps/native/contract/routes.json:1206",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -5285,7 +5765,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/categories.reorder",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1366",
+      "source": "apps/native/contract/routes.json:1361",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -5297,7 +5777,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/categories.tree",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1371",
+      "source": "apps/native/contract/routes.json:1366",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -5309,7 +5789,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/categories.update",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1376",
+      "source": "apps/native/contract/routes.json:1371",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -5321,7 +5801,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/clearFollowup",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1216",
+      "source": "apps/native/contract/routes.json:1211",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -5337,7 +5817,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/close",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1221",
+      "source": "apps/native/contract/routes.json:1216",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -5353,7 +5833,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/company_tickets",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1226",
+      "source": "apps/native/contract/routes.json:1221",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -5365,7 +5845,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/convertToMail",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1231",
+      "source": "apps/native/contract/routes.json:1226",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -5381,7 +5861,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/create",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1236",
+      "source": "apps/native/contract/routes.json:1231",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -5397,7 +5877,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/deleteNote",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1241",
+      "source": "apps/native/contract/routes.json:1236",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -5413,7 +5893,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/editNote",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1246",
+      "source": "apps/native/contract/routes.json:1241",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -5429,7 +5909,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/ensureSummary",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1251",
+      "source": "apps/native/contract/routes.json:1246",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -5445,7 +5925,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/get",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1256",
+      "source": "apps/native/contract/routes.json:1251",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -5461,7 +5941,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/idSegment.get",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1381",
+      "source": "apps/native/contract/routes.json:1376",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -5473,7 +5953,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/idSegment.set",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1386",
+      "source": "apps/native/contract/routes.json:1381",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -5485,7 +5965,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/inboxCounts",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1261",
+      "source": "apps/native/contract/routes.json:1256",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -5501,7 +5981,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/inboxes.create",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1391",
+      "source": "apps/native/contract/routes.json:1386",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -5513,7 +5993,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/inboxes.disconnect",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1396",
+      "source": "apps/native/contract/routes.json:1391",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -5525,7 +6005,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/inboxes.list",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1266",
+      "source": "apps/native/contract/routes.json:1261",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -5541,7 +6021,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/inboxes.update",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1271",
+      "source": "apps/native/contract/routes.json:1266",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -5553,7 +6033,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/markRead",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1276",
+      "source": "apps/native/contract/routes.json:1271",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -5569,7 +6049,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/merge",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2556",
+      "source": "apps/native/contract/routes.json:2606",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -5585,7 +6065,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/nudge",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1281",
+      "source": "apps/native/contract/routes.json:1276",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -5601,7 +6081,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/pullMailReplyFromBanner",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1286",
+      "source": "apps/native/contract/routes.json:1281",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -5613,7 +6093,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/regenerateSummary",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1291",
+      "source": "apps/native/contract/routes.json:1286",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -5629,7 +6109,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/reopen",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1296",
+      "source": "apps/native/contract/routes.json:1291",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -5645,7 +6125,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/reply",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1301",
+      "source": "apps/native/contract/routes.json:1296",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -5661,7 +6141,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/search",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1306",
+      "source": "apps/native/contract/routes.json:1301",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -5677,7 +6157,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/setAudience",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2561",
+      "source": "apps/native/contract/routes.json:2611",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -5693,7 +6173,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/setCategory",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1311",
+      "source": "apps/native/contract/routes.json:1306",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -5709,7 +6189,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/setFollowup",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1316",
+      "source": "apps/native/contract/routes.json:1311",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -5725,7 +6205,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/setPriority",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1321",
+      "source": "apps/native/contract/routes.json:1316",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -5741,7 +6221,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/setStatus",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1326",
+      "source": "apps/native/contract/routes.json:1321",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -5757,7 +6237,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/setTeam",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2566",
+      "source": "apps/native/contract/routes.json:2616",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -5771,7 +6251,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/teams.list",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1331",
+      "source": "apps/native/contract/routes.json:1326",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -5785,7 +6265,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/templates.list",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1336",
+      "source": "apps/native/contract/routes.json:1331",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -5801,7 +6281,7 @@
     {
       "id": "api:POST /api/app-tools/tickets/ticketsMove",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2571",
+      "source": "apps/native/contract/routes.json:2621",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -5851,7 +6331,7 @@
     {
       "id": "api:POST /api/assist/clean-dictation",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:466",
+      "source": "apps/native/contract/routes.json:461",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -5867,7 +6347,7 @@
     {
       "id": "api:POST /api/assist/proofread",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:471",
+      "source": "apps/native/contract/routes.json:466",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -5883,7 +6363,7 @@
     {
       "id": "api:POST /api/assist/transcribe",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:461",
+      "source": "apps/native/contract/routes.json:456",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -5916,7 +6396,7 @@
     {
       "id": "api:POST /api/attention-items/mark-read-bulk",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:381",
+      "source": "apps/native/contract/routes.json:376",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -5932,7 +6412,7 @@
     {
       "id": "api:POST /api/attention-items/mark-unread",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:386",
+      "source": "apps/native/contract/routes.json:381",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -6087,7 +6567,7 @@
     {
       "id": "api:POST /api/bug-reports",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:421",
+      "source": "apps/native/contract/routes.json:416",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -6103,7 +6583,7 @@
     {
       "id": "api:POST /api/bug-reports/drafts/:draftId/send",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:451",
+      "source": "apps/native/contract/routes.json:446",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -6119,7 +6599,7 @@
     {
       "id": "api:POST /api/bug-reports/forward-preview",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:431",
+      "source": "apps/native/contract/routes.json:426",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -6135,7 +6615,7 @@
     {
       "id": "api:POST /api/call-beacon/leave",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:286",
+      "source": "apps/native/contract/routes.json:281",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -6191,7 +6671,7 @@
     {
       "id": "api:POST /api/calls/:id/guests",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:271",
+      "source": "apps/native/contract/routes.json:266",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -6255,7 +6735,7 @@
     {
       "id": "api:POST /api/calls/:id/summary/share",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:266",
+      "source": "apps/native/contract/routes.json:261",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -6269,7 +6749,7 @@
     {
       "id": "api:POST /api/client-actions/:id/my-link",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:966",
+      "source": "apps/native/contract/routes.json:961",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -6285,7 +6765,7 @@
     {
       "id": "api:POST /api/connections/:appName/:connectionName/credentials",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2526",
+      "source": "apps/native/contract/routes.json:2576",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -6297,7 +6777,7 @@
     {
       "id": "api:POST /api/contacts/:id/addresses",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:616",
+      "source": "apps/native/contract/routes.json:611",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -6309,7 +6789,7 @@
     {
       "id": "api:POST /api/contacts/:id/addresses/:aid/archive",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:626",
+      "source": "apps/native/contract/routes.json:621",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -6325,7 +6805,7 @@
     {
       "id": "api:POST /api/contacts/:id/addresses/:aid/stale",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:631",
+      "source": "apps/native/contract/routes.json:626",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -6341,7 +6821,7 @@
     {
       "id": "api:POST /api/contacts/:id/addresses/:aid/verify",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:636",
+      "source": "apps/native/contract/routes.json:631",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -6357,7 +6837,7 @@
     {
       "id": "api:POST /api/contacts/:id/discussion",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:561",
+      "source": "apps/native/contract/routes.json:556",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -6373,7 +6853,7 @@
     {
       "id": "api:POST /api/contacts/companies",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:651",
+      "source": "apps/native/contract/routes.json:646",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -6387,7 +6867,7 @@
     {
       "id": "api:POST /api/contacts/companies/:id/contacts",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:681",
+      "source": "apps/native/contract/routes.json:676",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -6403,7 +6883,7 @@
     {
       "id": "api:POST /api/contacts/companies/:id/contacts/remove",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:686",
+      "source": "apps/native/contract/routes.json:681",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -6415,7 +6895,7 @@
     {
       "id": "api:POST /api/contacts/companies/:id/discussion",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:691",
+      "source": "apps/native/contract/routes.json:686",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -6431,7 +6911,7 @@
     {
       "id": "api:POST /api/contacts/companies/:id/portal/end",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:766",
+      "source": "apps/native/contract/routes.json:761",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -6445,7 +6925,7 @@
     {
       "id": "api:POST /api/contacts/companies/:id/portal/invite",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:726",
+      "source": "apps/native/contract/routes.json:721",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -6459,7 +6939,7 @@
     {
       "id": "api:POST /api/contacts/companies/:id/portal/people/:userId/remove",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:731",
+      "source": "apps/native/contract/routes.json:726",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -6473,7 +6953,7 @@
     {
       "id": "api:POST /api/contacts/companies/:id/portal/people/:userId/show-whole-company",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:736",
+      "source": "apps/native/contract/routes.json:731",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -6485,7 +6965,7 @@
     {
       "id": "api:POST /api/contacts/companies/:id/portal/people/:userId/totp-reset",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:741",
+      "source": "apps/native/contract/routes.json:736",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -6497,7 +6977,7 @@
     {
       "id": "api:POST /api/contacts/companies/:id/portal/restore",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:771",
+      "source": "apps/native/contract/routes.json:766",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -6509,7 +6989,7 @@
     {
       "id": "api:POST /api/contacts/companies/:id/portal/shares",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:756",
+      "source": "apps/native/contract/routes.json:751",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -6521,7 +7001,7 @@
     {
       "id": "api:POST /api/contacts/companies/:id/portal/sign-in",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:751",
+      "source": "apps/native/contract/routes.json:746",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -6533,7 +7013,7 @@
     {
       "id": "api:POST /api/contacts/groups",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:576",
+      "source": "apps/native/contract/routes.json:571",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -6549,7 +7029,7 @@
     {
       "id": "api:POST /api/contacts/groups/:id/members",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:596",
+      "source": "apps/native/contract/routes.json:591",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -6565,7 +7045,7 @@
     {
       "id": "api:POST /api/contacts/groups/:id/members/remove",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:601",
+      "source": "apps/native/contract/routes.json:596",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -6577,7 +7057,7 @@
     {
       "id": "api:POST /api/contacts/merge",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:531",
+      "source": "apps/native/contract/routes.json:526",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -6593,7 +7073,7 @@
     {
       "id": "api:POST /api/contacts/resolve",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:526",
+      "source": "apps/native/contract/routes.json:521",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -6605,7 +7085,7 @@
     {
       "id": "api:POST /api/dashboards",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1886",
+      "source": "apps/native/contract/routes.json:1936",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -6617,7 +7097,7 @@
     {
       "id": "api:POST /api/dashboards/:id/duplicate",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1906",
+      "source": "apps/native/contract/routes.json:1956",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -6629,7 +7109,7 @@
     {
       "id": "api:POST /api/dashboards/tables",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1971",
+      "source": "apps/native/contract/routes.json:2021",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -6641,7 +7121,7 @@
     {
       "id": "api:POST /api/dashboards/tables/:id/changes/:changeId/undo",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2011",
+      "source": "apps/native/contract/routes.json:2061",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -6653,7 +7133,7 @@
     {
       "id": "api:POST /api/dashboards/tables/:id/rows",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2001",
+      "source": "apps/native/contract/routes.json:2051",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -6665,7 +7145,7 @@
     {
       "id": "api:POST /api/document-template-rules",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2491",
+      "source": "apps/native/contract/routes.json:2541",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -6677,7 +7157,7 @@
     {
       "id": "api:POST /api/document-templates/:id/archive",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2471",
+      "source": "apps/native/contract/routes.json:2521",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -6689,7 +7169,7 @@
     {
       "id": "api:POST /api/document-templates/:id/preview",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2476",
+      "source": "apps/native/contract/routes.json:2526",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -6752,7 +7232,7 @@
     {
       "id": "api:POST /api/imports",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2406",
+      "source": "apps/native/contract/routes.json:2456",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -6764,7 +7244,7 @@
     {
       "id": "api:POST /api/imports/:id/undo",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2411",
+      "source": "apps/native/contract/routes.json:2461",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -6776,7 +7256,7 @@
     {
       "id": "api:POST /api/imports/previews",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2391",
+      "source": "apps/native/contract/routes.json:2441",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -6788,7 +7268,7 @@
     {
       "id": "api:POST /api/imports/previews/:id/start",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2396",
+      "source": "apps/native/contract/routes.json:2446",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -6800,7 +7280,7 @@
     {
       "id": "api:POST /api/imports/uploads",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2421",
+      "source": "apps/native/contract/routes.json:2471",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -6812,7 +7292,7 @@
     {
       "id": "api:POST /api/imports/uploads/:id/abort",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2441",
+      "source": "apps/native/contract/routes.json:2491",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -6824,7 +7304,7 @@
     {
       "id": "api:POST /api/imports/uploads/:id/complete",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2436",
+      "source": "apps/native/contract/routes.json:2486",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -6836,7 +7316,7 @@
     {
       "id": "api:POST /api/imports/uploads/:id/sign",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2431",
+      "source": "apps/native/contract/routes.json:2481",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -6848,7 +7328,7 @@
     {
       "id": "api:POST /api/knowledge/collections",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1741",
+      "source": "apps/native/contract/routes.json:1791",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -6860,7 +7340,7 @@
     {
       "id": "api:POST /api/knowledge/collections/:id/archive",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1751",
+      "source": "apps/native/contract/routes.json:1801",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -6872,7 +7352,7 @@
     {
       "id": "api:POST /api/knowledge/collections/:id/members",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1756",
+      "source": "apps/native/contract/routes.json:1806",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -6884,7 +7364,7 @@
     {
       "id": "api:POST /api/knowledge/collections/:id/page",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1801",
+      "source": "apps/native/contract/routes.json:1851",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -6896,7 +7376,7 @@
     {
       "id": "api:POST /api/knowledge/documents",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1671",
+      "source": "apps/native/contract/routes.json:1721",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -6908,7 +7388,7 @@
     {
       "id": "api:POST /api/knowledge/documents/:id/archive",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1871",
+      "source": "apps/native/contract/routes.json:1921",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -6920,7 +7400,7 @@
     {
       "id": "api:POST /api/knowledge/documents/:id/discard-untouched",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1861",
+      "source": "apps/native/contract/routes.json:1911",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -6932,7 +7412,7 @@
     {
       "id": "api:POST /api/knowledge/documents/:id/move",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1821",
+      "source": "apps/native/contract/routes.json:1871",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -6944,7 +7424,7 @@
     {
       "id": "api:POST /api/knowledge/documents/:id/restore",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1876",
+      "source": "apps/native/contract/routes.json:1926",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -6956,7 +7436,7 @@
     {
       "id": "api:POST /api/knowledge/documents/:id/trash",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1856",
+      "source": "apps/native/contract/routes.json:1906",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -6968,7 +7448,7 @@
     {
       "id": "api:POST /api/knowledge/documents/:id/verify",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1686",
+      "source": "apps/native/contract/routes.json:1736",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -6980,7 +7460,7 @@
     {
       "id": "api:POST /api/knowledge/documents/:id/versions",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1841",
+      "source": "apps/native/contract/routes.json:1891",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -6992,7 +7472,7 @@
     {
       "id": "api:POST /api/knowledge/documents/:id/versions/:vid/restore",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1836",
+      "source": "apps/native/contract/routes.json:1886",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -7004,7 +7484,7 @@
     {
       "id": "api:POST /api/knowledge/documents/resolve",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1806",
+      "source": "apps/native/contract/routes.json:1856",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -7016,7 +7496,7 @@
     {
       "id": "api:POST /api/knowledge/search",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1711",
+      "source": "apps/native/contract/routes.json:1761",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -7028,7 +7508,7 @@
     {
       "id": "api:POST /api/knowledge/source-links/:id/archive",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1721",
+      "source": "apps/native/contract/routes.json:1771",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -7040,7 +7520,7 @@
     {
       "id": "api:POST /api/knowledge/tags",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1771",
+      "source": "apps/native/contract/routes.json:1821",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -7052,7 +7532,7 @@
     {
       "id": "api:POST /api/mail/accounts/:id/image-preferences",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1026",
+      "source": "apps/native/contract/routes.json:1021",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -7064,7 +7544,7 @@
     {
       "id": "api:POST /api/mail/accounts/:id/sync",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1001",
+      "source": "apps/native/contract/routes.json:996",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -7076,7 +7556,7 @@
     {
       "id": "api:POST /api/mail/compose-check",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1061",
+      "source": "apps/native/contract/routes.json:1056",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -7088,7 +7568,7 @@
     {
       "id": "api:POST /api/mail/conversations/search",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:986",
+      "source": "apps/native/contract/routes.json:981",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -7100,7 +7580,7 @@
     {
       "id": "api:POST /api/mail/drafts",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1041",
+      "source": "apps/native/contract/routes.json:1036",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -7112,7 +7592,7 @@
     {
       "id": "api:POST /api/mail/drafts/:id/send",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1056",
+      "source": "apps/native/contract/routes.json:1051",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -7124,7 +7604,7 @@
     {
       "id": "api:POST /api/mailbox-keys/arm",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1081",
+      "source": "apps/native/contract/routes.json:1076",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -7136,7 +7616,7 @@
     {
       "id": "api:POST /api/mailbox-keys/enroll",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1076",
+      "source": "apps/native/contract/routes.json:1071",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -7148,7 +7628,7 @@
     {
       "id": "api:POST /api/mailbox-keys/integrity-alarm-cleared",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1106",
+      "source": "apps/native/contract/routes.json:1101",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -7160,7 +7640,7 @@
     {
       "id": "api:POST /api/mailbox-keys/reset",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1086",
+      "source": "apps/native/contract/routes.json:1081",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -7172,7 +7652,7 @@
     {
       "id": "api:POST /api/mailbox-keys/wraps",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1096",
+      "source": "apps/native/contract/routes.json:1091",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -7184,7 +7664,7 @@
     {
       "id": "api:POST /api/mailbox/encryption/accounts/:accountId/make-private",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1136",
+      "source": "apps/native/contract/routes.json:1131",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -7196,7 +7676,7 @@
     {
       "id": "api:POST /api/mailbox/encryption/accounts/:accountId/make-transparent",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1141",
+      "source": "apps/native/contract/routes.json:1136",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -7208,7 +7688,7 @@
     {
       "id": "api:POST /api/mailbox/verify-nonce",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1116",
+      "source": "apps/native/contract/routes.json:1111",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -7220,7 +7700,7 @@
     {
       "id": "api:POST /api/me/node-sessions",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:411",
+      "source": "apps/native/contract/routes.json:406",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -7236,7 +7716,7 @@
     {
       "id": "api:POST /api/me/node-sessions/:id/commands",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:406",
+      "source": "apps/native/contract/routes.json:401",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -7276,7 +7756,7 @@
     {
       "id": "api:POST /api/org/export",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2446",
+      "source": "apps/native/contract/routes.json:2496",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -7288,7 +7768,7 @@
     {
       "id": "api:POST /api/projects",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:826",
+      "source": "apps/native/contract/routes.json:821",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -7304,7 +7784,7 @@
     {
       "id": "api:POST /api/projects/:projectId/archive",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:841",
+      "source": "apps/native/contract/routes.json:836",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -7320,7 +7800,7 @@
     {
       "id": "api:POST /api/projects/:projectId/restore",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:846",
+      "source": "apps/native/contract/routes.json:841",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -7336,7 +7816,7 @@
     {
       "id": "api:POST /api/projects/:projectId/statuses",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:861",
+      "source": "apps/native/contract/routes.json:856",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -7348,7 +7828,7 @@
     {
       "id": "api:POST /api/projects/:projectId/statuses/:statusId/migrate",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:876",
+      "source": "apps/native/contract/routes.json:871",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -7360,7 +7840,7 @@
     {
       "id": "api:POST /api/projects/:projectId/statuses/reorder",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:871",
+      "source": "apps/native/contract/routes.json:866",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -7372,7 +7852,7 @@
     {
       "id": "api:POST /api/projects/:projectId/tasks",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:906",
+      "source": "apps/native/contract/routes.json:901",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -7388,7 +7868,7 @@
     {
       "id": "api:POST /api/projects/:projectId/tasks/:taskId/checklist",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:941",
+      "source": "apps/native/contract/routes.json:936",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -7404,7 +7884,7 @@
     {
       "id": "api:POST /api/projects/:projectId/tasks/:taskId/checklist/validations",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:946",
+      "source": "apps/native/contract/routes.json:941",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -7420,7 +7900,7 @@
     {
       "id": "api:POST /api/projects/:projectId/tasks/:taskId/move",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:931",
+      "source": "apps/native/contract/routes.json:926",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -7436,7 +7916,7 @@
     {
       "id": "api:POST /api/projects/:projectId/tasks/:taskId/restore",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:926",
+      "source": "apps/native/contract/routes.json:921",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -7452,7 +7932,7 @@
     {
       "id": "api:POST /api/public/client-actions/code",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1181",
+      "source": "apps/native/contract/routes.json:1176",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -7468,7 +7948,7 @@
     {
       "id": "api:POST /api/public/client-actions/decide",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1191",
+      "source": "apps/native/contract/routes.json:1186",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -7484,7 +7964,7 @@
     {
       "id": "api:POST /api/public/client-actions/document",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1176",
+      "source": "apps/native/contract/routes.json:1171",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -7500,7 +7980,7 @@
     {
       "id": "api:POST /api/public/client-actions/open",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1166",
+      "source": "apps/native/contract/routes.json:1161",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -7516,7 +7996,7 @@
     {
       "id": "api:POST /api/public/client-actions/request",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1196",
+      "source": "apps/native/contract/routes.json:1191",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -7530,7 +8010,7 @@
     {
       "id": "api:POST /api/public/client-actions/seen",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1171",
+      "source": "apps/native/contract/routes.json:1166",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -7546,7 +8026,7 @@
     {
       "id": "api:POST /api/public/client-actions/verify",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1186",
+      "source": "apps/native/contract/routes.json:1181",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -7592,7 +8072,7 @@
     {
       "id": "api:POST /api/scope-requests/:id/decide",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:491",
+      "source": "apps/native/contract/routes.json:486",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -7608,7 +8088,7 @@
     {
       "id": "api:POST /api/secret-requests/:id/authorize",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:511",
+      "source": "apps/native/contract/routes.json:506",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -7624,7 +8104,7 @@
     {
       "id": "api:POST /api/secret-requests/:id/cancel",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:516",
+      "source": "apps/native/contract/routes.json:511",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -7640,7 +8120,7 @@
     {
       "id": "api:POST /api/secret-requests/:id/complete",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:501",
+      "source": "apps/native/contract/routes.json:496",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -7652,7 +8132,7 @@
     {
       "id": "api:POST /api/secret-requests/:id/submit",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:506",
+      "source": "apps/native/contract/routes.json:501",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -7664,7 +8144,7 @@
     {
       "id": "api:POST /api/threads",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:301",
+      "source": "apps/native/contract/routes.json:296",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -7713,7 +8193,7 @@
     {
       "id": "api:POST /api/threads/:threadId/messages/:messageId/reactions",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:321",
+      "source": "apps/native/contract/routes.json:316",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -7729,7 +8209,7 @@
     {
       "id": "api:POST /api/threads/:threadId/messages/:messageId/replies/read",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:336",
+      "source": "apps/native/contract/routes.json:331",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -7745,7 +8225,7 @@
     {
       "id": "api:POST /api/threads/:threadId/participants",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:341",
+      "source": "apps/native/contract/routes.json:336",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -7774,7 +8254,7 @@
     {
       "id": "api:POST /api/trusted-senders",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:711",
+      "source": "apps/native/contract/routes.json:706",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -7790,7 +8270,7 @@
     {
       "id": "api:PUT /api/admin/users/:id/hidden-apps",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2061",
+      "source": "apps/native/contract/routes.json:2111",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -7802,7 +8282,7 @@
     {
       "id": "api:PUT /api/agent/routines/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2331",
+      "source": "apps/native/contract/routes.json:2381",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -7814,7 +8294,7 @@
     {
       "id": "api:PUT /api/agent/skills/:id",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2291",
+      "source": "apps/native/contract/routes.json:2341",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -7826,7 +8306,7 @@
     {
       "id": "api:PUT /api/contacts/:id/sharing",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:556",
+      "source": "apps/native/contract/routes.json:551",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -7840,7 +8320,7 @@
     {
       "id": "api:PUT /api/contacts/companies/:id/sharing",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:701",
+      "source": "apps/native/contract/routes.json:696",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -7852,7 +8332,7 @@
     {
       "id": "api:PUT /api/contacts/portal-settings",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:796",
+      "source": "apps/native/contract/routes.json:791",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -7864,7 +8344,7 @@
     {
       "id": "api:PUT /api/dashboards/:id/sharing",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1926",
+      "source": "apps/native/contract/routes.json:1976",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -7876,7 +8356,7 @@
     {
       "id": "api:PUT /api/dashboards/:id/viewer-state",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1936",
+      "source": "apps/native/contract/routes.json:1986",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -7888,7 +8368,7 @@
     {
       "id": "api:PUT /api/dashboards/tables/:id/sharing",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2021",
+      "source": "apps/native/contract/routes.json:2071",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -7900,7 +8380,7 @@
     {
       "id": "api:PUT /api/knowledge/documents/:id/sharing",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1696",
+      "source": "apps/native/contract/routes.json:1746",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -7912,7 +8392,7 @@
     {
       "id": "api:PUT /api/mailbox/encryption/policy",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1131",
+      "source": "apps/native/contract/routes.json:1126",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -7924,7 +8404,7 @@
     {
       "id": "api:PUT /api/mailbox/encryption/preference",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:1126",
+      "source": "apps/native/contract/routes.json:1121",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -7936,7 +8416,7 @@
     {
       "id": "api:PUT /api/org/settings/media-analysis",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:2551",
+      "source": "apps/native/contract/routes.json:2601",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -7948,7 +8428,7 @@
     {
       "id": "api:PUT /api/projects/:projectId/fields",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:891",
+      "source": "apps/native/contract/routes.json:886",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -7960,7 +8440,7 @@
     {
       "id": "api:PUT /api/projects/:projectId/validation-levels",
       "kind": "api-route",
-      "source": "apps/native/contract/routes.json:896",
+      "source": "apps/native/contract/routes.json:891",
       "phase": "P4",
       "ios": {
         "status": "planned"
@@ -8152,7 +8632,7 @@
     {
       "id": "app-settings:projects:ci",
       "kind": "app-settings-section",
-      "source": "apps/api/src/apps/projects/app.manifest.json:6615",
+      "source": "apps/api/src/apps/projects/app.manifest.json:6622",
       "phase": "P4",
       "ios": {
         "status": "stubbed",
@@ -8185,7 +8665,7 @@
     {
       "id": "app-settings:projects:labels",
       "kind": "app-settings-section",
-      "source": "apps/api/src/apps/projects/app.manifest.json:6632",
+      "source": "apps/api/src/apps/projects/app.manifest.json:6639",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -8218,7 +8698,7 @@
     {
       "id": "app-settings:projects:time",
       "kind": "app-settings-section",
-      "source": "apps/api/src/apps/projects/app.manifest.json:6654",
+      "source": "apps/api/src/apps/projects/app.manifest.json:6661",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -8252,7 +8732,7 @@
     {
       "id": "app-settings:tickets:api-keys",
       "kind": "app-settings-section",
-      "source": "apps/api/src/apps/tickets/app.manifest.json:4018",
+      "source": "apps/api/src/apps/tickets/app.manifest.json:4028",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -8288,7 +8768,7 @@
     {
       "id": "app-settings:tickets:categories",
       "kind": "app-settings-section",
-      "source": "apps/api/src/apps/tickets/app.manifest.json:3813",
+      "source": "apps/api/src/apps/tickets/app.manifest.json:3823",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -8320,7 +8800,7 @@
     {
       "id": "app-settings:tickets:id-segments",
       "kind": "app-settings-section",
-      "source": "apps/api/src/apps/tickets/app.manifest.json:4002",
+      "source": "apps/api/src/apps/tickets/app.manifest.json:4012",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -8355,7 +8835,7 @@
     {
       "id": "app-settings:tickets:inboxes",
       "kind": "app-settings-section",
-      "source": "apps/api/src/apps/tickets/app.manifest.json:3790",
+      "source": "apps/api/src/apps/tickets/app.manifest.json:3800",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -8396,7 +8876,7 @@
     {
       "id": "app-settings:tickets:response-times",
       "kind": "app-settings-section",
-      "source": "apps/api/src/apps/tickets/app.manifest.json:3835",
+      "source": "apps/api/src/apps/tickets/app.manifest.json:3845",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -8431,7 +8911,7 @@
     {
       "id": "app-settings:tickets:signature",
       "kind": "app-settings-section",
-      "source": "apps/api/src/apps/tickets/app.manifest.json:3773",
+      "source": "apps/api/src/apps/tickets/app.manifest.json:3783",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -8914,7 +9394,7 @@
     {
       "id": "app-tab:projects:automations",
       "kind": "app-tab-type",
-      "source": "apps/api/src/apps/projects/app.manifest.json:6833",
+      "source": "apps/api/src/apps/projects/app.manifest.json:6840",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -8946,7 +9426,7 @@
     {
       "id": "app-tab:projects:capacity",
       "kind": "app-tab-type",
-      "source": "apps/api/src/apps/projects/app.manifest.json:6810",
+      "source": "apps/api/src/apps/projects/app.manifest.json:6817",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -8981,7 +9461,7 @@
     {
       "id": "app-tab:projects:home",
       "kind": "app-tab-type",
-      "source": "apps/api/src/apps/projects/app.manifest.json:6782",
+      "source": "apps/api/src/apps/projects/app.manifest.json:6789",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -9017,7 +9497,7 @@
     {
       "id": "app-tab:projects:project",
       "kind": "app-tab-type",
-      "source": "apps/api/src/apps/projects/app.manifest.json:6792",
+      "source": "apps/api/src/apps/projects/app.manifest.json:6799",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -9060,7 +9540,7 @@
     {
       "id": "app-tab:projects:reconcile",
       "kind": "app-tab-type",
-      "source": "apps/api/src/apps/projects/app.manifest.json:6821",
+      "source": "apps/api/src/apps/projects/app.manifest.json:6828",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -9093,7 +9573,7 @@
     {
       "id": "app-tab:projects:task",
       "kind": "app-tab-type",
-      "source": "apps/api/src/apps/projects/app.manifest.json:6801",
+      "source": "apps/api/src/apps/projects/app.manifest.json:6808",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -9132,7 +9612,7 @@
     {
       "id": "app-tab:projects:timesheet",
       "kind": "app-tab-type",
-      "source": "apps/api/src/apps/projects/app.manifest.json:6822",
+      "source": "apps/api/src/apps/projects/app.manifest.json:6829",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -9166,7 +9646,7 @@
     {
       "id": "app-tab:tickets:inbox",
       "kind": "app-tab-type",
-      "source": "apps/api/src/apps/tickets/app.manifest.json:4087",
+      "source": "apps/api/src/apps/tickets/app.manifest.json:4097",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -9212,7 +9692,7 @@
     {
       "id": "app-tab:tickets:ticket",
       "kind": "app-tab-type",
-      "source": "apps/api/src/apps/tickets/app.manifest.json:4098",
+      "source": "apps/api/src/apps/tickets/app.manifest.json:4108",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -10097,7 +10577,7 @@
     {
       "id": "settings:kernel:agent-behavior",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:764",
+      "source": "apps/web/src/framework/bootstrap.ts:751",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -10109,7 +10589,7 @@
     {
       "id": "settings:kernel:ai-models",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:752",
+      "source": "apps/web/src/framework/bootstrap.ts:739",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -10121,7 +10601,7 @@
     {
       "id": "settings:kernel:billing",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:802",
+      "source": "apps/web/src/framework/bootstrap.ts:789",
       "phase": "triage",
       "ios": {
         "status": "planned"
@@ -10137,7 +10617,7 @@
     {
       "id": "settings:kernel:calls",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:827",
+      "source": "apps/web/src/framework/bootstrap.ts:814",
       "phase": "P3",
       "ios": {
         "status": "planned"
@@ -10174,7 +10654,7 @@
     {
       "id": "settings:kernel:computers",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:693",
+      "source": "apps/web/src/framework/bootstrap.ts:680",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -10186,7 +10666,7 @@
     {
       "id": "settings:kernel:connected-tools",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:741",
+      "source": "apps/web/src/framework/bootstrap.ts:728",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -10198,7 +10678,7 @@
     {
       "id": "settings:kernel:connectors",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:925",
+      "source": "apps/web/src/framework/bootstrap.ts:912",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -10210,7 +10690,7 @@
     {
       "id": "settings:kernel:documents",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:839",
+      "source": "apps/web/src/framework/bootstrap.ts:826",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -10222,7 +10702,7 @@
     {
       "id": "settings:kernel:nodes",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:711",
+      "source": "apps/web/src/framework/bootstrap.ts:698",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -10234,7 +10714,7 @@
     {
       "id": "settings:kernel:notifications",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:671",
+      "source": "apps/web/src/framework/bootstrap.ts:658",
       "phase": "P2",
       "ios": {
         "status": "stubbed",
@@ -10263,7 +10743,7 @@
     {
       "id": "settings:kernel:org",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:816",
+      "source": "apps/web/src/framework/bootstrap.ts:803",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -10275,7 +10755,7 @@
     {
       "id": "settings:kernel:plan",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:791",
+      "source": "apps/web/src/framework/bootstrap.ts:778",
       "phase": "triage",
       "ios": {
         "status": "planned"
@@ -10291,7 +10771,7 @@
     {
       "id": "settings:kernel:profile",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:650",
+      "source": "apps/web/src/framework/bootstrap.ts:637",
       "phase": "P2",
       "ios": {
         "status": "implemented",
@@ -10319,7 +10799,7 @@
     {
       "id": "settings:kernel:roles",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:875",
+      "source": "apps/web/src/framework/bootstrap.ts:862",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -10331,7 +10811,7 @@
     {
       "id": "settings:kernel:security",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:659",
+      "source": "apps/web/src/framework/bootstrap.ts:646",
       "phase": "P2",
       "ios": {
         "status": "implemented",
@@ -10363,7 +10843,7 @@
     {
       "id": "settings:kernel:sidebar",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:682",
+      "source": "apps/web/src/framework/bootstrap.ts:669",
       "phase": "P2",
       "ios": {
         "status": "planned"
@@ -10375,7 +10855,7 @@
     {
       "id": "settings:kernel:store",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:899",
+      "source": "apps/web/src/framework/bootstrap.ts:886",
       "phase": "P6",
       "ios": {
         "status": "planned",
@@ -10391,7 +10871,7 @@
     {
       "id": "settings:kernel:system",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:915",
+      "source": "apps/web/src/framework/bootstrap.ts:902",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -10403,7 +10883,7 @@
     {
       "id": "settings:kernel:this-computer",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:726",
+      "source": "apps/web/src/framework/bootstrap.ts:713",
       "phase": "triage",
       "ios": {
         "status": "planned"
@@ -10419,7 +10899,7 @@
     {
       "id": "settings:kernel:usage",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:775",
+      "source": "apps/web/src/framework/bootstrap.ts:762",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -10431,7 +10911,7 @@
     {
       "id": "settings:kernel:users",
       "kind": "settings-section",
-      "source": "apps/web/src/framework/bootstrap.ts:858",
+      "source": "apps/web/src/framework/bootstrap.ts:845",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -10455,7 +10935,7 @@
     {
       "id": "tab:kernel:app-builder",
       "kind": "tab-type",
-      "source": "apps/web/src/framework/bootstrap.ts:628",
+      "source": "apps/web/src/framework/bootstrap.ts:615",
       "phase": "triage",
       "ios": {
         "status": "planned"
@@ -10471,7 +10951,7 @@
     {
       "id": "tab:kernel:approvals",
       "kind": "tab-type",
-      "source": "apps/web/src/framework/bootstrap.ts:526",
+      "source": "apps/web/src/framework/bootstrap.ts:513",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -10521,7 +11001,7 @@
     {
       "id": "tab:kernel:chats",
       "kind": "tab-type",
-      "source": "apps/web/src/framework/bootstrap.ts:505",
+      "source": "apps/web/src/framework/bootstrap.ts:492",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -10567,7 +11047,7 @@
     {
       "id": "tab:kernel:client_action",
       "kind": "tab-type",
-      "source": "apps/web/src/framework/bootstrap.ts:618",
+      "source": "apps/web/src/framework/bootstrap.ts:605",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -10606,7 +11086,7 @@
     {
       "id": "tab:kernel:dashboard",
       "kind": "tab-type",
-      "source": "apps/web/src/framework/bootstrap.ts:588",
+      "source": "apps/web/src/framework/bootstrap.ts:575",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -10618,7 +11098,7 @@
     {
       "id": "tab:kernel:dashboard-table",
       "kind": "tab-type",
-      "source": "apps/web/src/framework/bootstrap.ts:604",
+      "source": "apps/web/src/framework/bootstrap.ts:591",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -10630,7 +11110,7 @@
     {
       "id": "tab:kernel:dashboards",
       "kind": "tab-type",
-      "source": "apps/web/src/framework/bootstrap.ts:576",
+      "source": "apps/web/src/framework/bootstrap.ts:563",
       "phase": "P5",
       "ios": {
         "status": "planned"
@@ -10642,7 +11122,7 @@
     {
       "id": "tab:kernel:detail",
       "kind": "tab-type",
-      "source": "apps/web/src/framework/bootstrap.ts:565",
+      "source": "apps/web/src/framework/bootstrap.ts:552",
       "phase": "P4",
       "ios": {
         "status": "implemented",
@@ -10678,7 +11158,7 @@
     {
       "id": "tab:kernel:help",
       "kind": "tab-type",
-      "source": "apps/web/src/framework/bootstrap.ts:539",
+      "source": "apps/web/src/framework/bootstrap.ts:526",
       "phase": "P2",
       "ios": {
         "status": "planned"
@@ -10690,7 +11170,7 @@
     {
       "id": "tab:kernel:home",
       "kind": "tab-type",
-      "source": "apps/web/src/framework/bootstrap.ts:369",
+      "source": "apps/web/src/framework/bootstrap.ts:368",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -10740,7 +11220,7 @@
     {
       "id": "tab:kernel:search",
       "kind": "tab-type",
-      "source": "apps/web/src/framework/bootstrap.ts:549",
+      "source": "apps/web/src/framework/bootstrap.ts:536",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -10781,7 +11261,7 @@
     {
       "id": "tab:kernel:session",
       "kind": "tab-type",
-      "source": "apps/web/src/framework/bootstrap.ts:417",
+      "source": "apps/web/src/framework/bootstrap.ts:416",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -10827,7 +11307,7 @@
     {
       "id": "tab:kernel:session-import",
       "kind": "tab-type",
-      "source": "apps/web/src/framework/bootstrap.ts:454",
+      "source": "apps/web/src/framework/bootstrap.ts:441",
       "phase": "triage",
       "ios": {
         "status": "planned"
@@ -10843,7 +11323,7 @@
     {
       "id": "tab:kernel:sessions",
       "kind": "tab-type",
-      "source": "apps/web/src/framework/bootstrap.ts:442",
+      "source": "apps/web/src/framework/bootstrap.ts:429",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -10886,7 +11366,7 @@
     {
       "id": "tab:kernel:settings",
       "kind": "tab-type",
-      "source": "apps/web/src/framework/bootstrap.ts:469",
+      "source": "apps/web/src/framework/bootstrap.ts:456",
       "phase": "P2",
       "ios": {
         "status": "implemented",
@@ -10919,7 +11399,7 @@
     {
       "id": "tab:kernel:thread",
       "kind": "tab-type",
-      "source": "apps/web/src/framework/bootstrap.ts:379",
+      "source": "apps/web/src/framework/bootstrap.ts:378",
       "phase": "P3",
       "ios": {
         "status": "implemented",
@@ -10973,7 +11453,7 @@
     {
       "id": "tab:kernel:work",
       "kind": "tab-type",
-      "source": "apps/web/src/framework/bootstrap.ts:489",
+      "source": "apps/web/src/framework/bootstrap.ts:476",
       "phase": "P2",
       "ios": {
         "status": "planned"

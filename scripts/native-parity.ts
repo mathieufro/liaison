@@ -17,7 +17,10 @@
 //   - pre-auth routes: `<Route path>` in apps/web/src/App.tsx
 //   - in-tree apps (apps/api/src/apps/*) and bundled add-on apps
 //     (bundled-apps/*): `views.tabTypes`, `views.detail`, `settings.sections`
-//     of each app.manifest.json
+//     of each app.manifest.json; for an add-on also its slot panels and tabs
+//     (`slots.<slot>.<list>[].id`, `slots.<host>.<slot>.<list>[].id`), its
+//     contributions (`contributions.<slot>.component`), as `addon-slot:*`, and
+//     its custom settings blocks (`addon-settings-custom:<app>:<component>`)
 //   - host calls: `FRAME_METHODS`, the `FrameToHost` / `HostToFrame` unions
 //     (apps/web/src/app-frame/protocol.ts), the `answerFrameCall` switch
 //     (apps/web/src/framework/isolated-app.tsx) and the legacy JSON bridge
@@ -61,6 +64,8 @@ export const KINDS = [
   "addon-tab-type",
   "addon-detail-view",
   "addon-settings-section",
+  "addon-slot",
+  "addon-settings-custom",
   "host-call",
   "api-route",
   // Hand-listed: UI no registry holds (dialogs, cards, gates). Never stale.
@@ -387,6 +392,109 @@ function discoverManifests(root: string, dir: string, addon: boolean): Discovere
   return nonEmpty(out, `app manifest views under ${dir}`)
 }
 
+/** The arrays of an object literal's properties (a slot's `panels`, `tabs`...). */
+function listProps(obj: ts.ObjectLiteralExpression): ts.ArrayLiteralExpression[] {
+  const out: ts.ArrayLiteralExpression[] = []
+  for (const p of obj.properties) {
+    if (ts.isPropertyAssignment(p) && ts.isArrayLiteralExpression(p.initializer)) {
+      out.push(p.initializer)
+    }
+  }
+  return out
+}
+
+/**
+ * An add-on's slot panels and tabs, its contributions and its custom settings blocks
+ * (D29): every frame an add-on draws inside another screen or a settings section.
+ */
+function discoverAddonEmbeds(root: string, dir: string): Discovered[] {
+  const out: Discovered[] = []
+  const abs = join(root, dir)
+  for (const name of readdirSync(abs).sort()) {
+    const rel = `${dir}/${name}/app.manifest.json`
+    if (!existsSync(join(root, rel))) continue
+    const sf = parseJson(root, rel)
+    const obj = jsonObject(sf)
+    if (!obj) continue
+    const app = stringValue(prop(obj, "name")) ?? name
+    const items = (slot: string, value: ts.ObjectLiteralExpression) => {
+      for (const list of listProps(value)) {
+        for (const el of list.elements) {
+          if (!ts.isObjectLiteralExpression(el)) continue
+          const id = stringValue(prop(el, "id"))
+          if (id)
+            out.push({
+              id: `addon-slot:${app}:${slot}:${id}`,
+              kind: "addon-slot",
+              source: at(sf, el),
+            })
+        }
+      }
+    }
+    const slots = prop(obj, "slots")
+    if (slots && ts.isObjectLiteralExpression(slots)) {
+      for (const p of slots.properties) {
+        const key = p.name && propName(p.name as ts.PropertyName)
+        if (!key || !ts.isPropertyAssignment(p) || !ts.isObjectLiteralExpression(p.initializer)) {
+          continue
+        }
+        items(key, p.initializer)
+        // `slots.<host>.<slot>.<list>`: a slot inside another app's screen.
+        for (const inner of p.initializer.properties) {
+          const sub = inner.name && propName(inner.name as ts.PropertyName)
+          if (
+            sub &&
+            ts.isPropertyAssignment(inner) &&
+            ts.isObjectLiteralExpression(inner.initializer)
+          ) {
+            items(`${key}.${sub}`, inner.initializer)
+          }
+        }
+      }
+    }
+    const contributions = prop(obj, "contributions")
+    if (contributions && ts.isObjectLiteralExpression(contributions)) {
+      for (const p of contributions.properties) {
+        const slot = p.name && propName(p.name as ts.PropertyName)
+        if (!slot || !ts.isPropertyAssignment(p) || !ts.isObjectLiteralExpression(p.initializer)) {
+          continue
+        }
+        const component = stringValue(prop(p.initializer, "component"))
+        if (component) {
+          out.push({
+            id: `addon-slot:${app}:${slot}:${component}`,
+            kind: "addon-slot",
+            source: at(sf, p),
+          })
+        }
+      }
+    }
+    const settings = prop(obj, "settings")
+    const sections =
+      settings && ts.isObjectLiteralExpression(settings) ? prop(settings, "sections") : null
+    if (sections && ts.isArrayLiteralExpression(sections)) {
+      for (const section of sections.elements) {
+        if (!ts.isObjectLiteralExpression(section)) continue
+        const blocks = prop(section, "blocks")
+        if (!blocks || !ts.isArrayLiteralExpression(blocks)) continue
+        for (const b of blocks.elements) {
+          if (!ts.isObjectLiteralExpression(b) || stringValue(prop(b, "block")) !== "custom")
+            continue
+          const component = stringValue(prop(b, "component"))
+          if (component) {
+            out.push({
+              id: `addon-settings-custom:${app}:${component}`,
+              kind: "addon-settings-custom",
+              source: at(sf, b),
+            })
+          }
+        }
+      }
+    }
+  }
+  return nonEmpty(out, `add-on slots and custom settings blocks under ${dir}`)
+}
+
 /** The native API routes (T0.3's list), tolerated absent until it lands. */
 function discoverContractRoutes(root: string): Discovered[] {
   if (!existsSync(join(root, CONTRACT_ROUTES_FILE))) return []
@@ -421,6 +529,7 @@ export function discover(root: string): Discovered[] {
     ...discoverManifests(root, IN_TREE_APPS_DIR, false),
     ...discoverManifests(root, BUNDLED_APPS_DIR, true),
     ...discoverHostCalls(root),
+    ...discoverAddonEmbeds(root, BUNDLED_APPS_DIR),
     ...discoverContractRoutes(root),
   ]
   const byId = new Map<string, Discovered>()

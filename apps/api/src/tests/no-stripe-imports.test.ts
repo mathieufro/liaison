@@ -375,8 +375,19 @@ function connectorDeclaredNames(): { bare: string[]; quoted: string[] } {
     }
   }
   if (existsSync(path.join(appDir, "src"))) walk(path.join(appDir, "src"))
+  // The components its views, slots, contributions and settings blocks name, and its
+  // slot panels' ids: what the native parity manifest lists the bundle by.
+  const embeds: string[] = []
+  const collect = (v: unknown, key = ""): void => {
+    if (Array.isArray(v)) for (const x of v) collect(x, key)
+    else if (v !== null && typeof v === "object")
+      for (const [k, x] of Object.entries(v)) collect(x, k)
+    else if ((key === "component" || key === "id") && named(v)) embeds.push(v)
+  }
+  const raw = manifest as Record<string, unknown>
+  for (const part of [raw.views, raw.slots, raw.contributions, raw.settings]) collect(part)
   return {
-    bare: [...new Set([...schemaNames, ...hosts])],
+    bare: [...new Set([...schemaNames, ...hosts, ...embeds])],
     quoted: [...new Set([...views, ...testIds])],
   }
 }

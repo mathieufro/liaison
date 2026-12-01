@@ -864,6 +864,17 @@ class LiaisonApiTest {
             "getAppSettingsSections" to { api.getAppSettingsSections("tickets") },
             "patchAppSettingsOrg" to { api.patchAppSettings("tickets", AppSettingsScope.ORG, j.parseToJsonElement("""{"path":"a","value":1}""")) },
             "patchAppSettingsUser" to { api.patchAppSettings("tickets", AppSettingsScope.USER, j.parseToJsonElement("""{"path":"a","value":1}""")) },
+            "runAppSettingsTool" to { api.runAppSettingsTool("tickets", "categories.list") },
+            "listAddonManifests" to { api.listAddonManifests() },
+            "listAppStoreCatalog" to { api.listAppStoreCatalog() },
+            "getAppStoreInstallPermission" to { api.getAppStoreInstallPermission() },
+            "installAppStoreApp" to { api.installAppStoreApp("ex1") },
+            "previewAppStoreUpgrade" to { api.previewAppStoreUpgrade("ex1") },
+            "applyAppStoreUpgrade" to { api.applyAppStoreUpgrade("ex1", j.decodeFromString(request("ApplyAppStoreUpgradeRequest"))) },
+            "rollbackAppStoreApp" to { api.rollbackAppStoreApp("ex1") },
+            "getAppStoreOutbound" to { api.getAppStoreOutbound("ex1") },
+            "setAppStoreOutbound" to { api.setAppStoreOutbound("ex1", j.decodeFromString(request("SetAppStoreOutboundRequest"))) },
+            "setAppStoreUiApproval" to { api.setAppStoreUiApproval("ex1", j.decodeFromString(request("SetAppStoreUiApprovalRequest"))) },
         ) + Routes.all.filter { it.path.startsWith("/api/app-tools/") }.associate<RouteSpec, String, suspend () -> Unit> { r ->
             r.operationId to { api.runAppTool(r) }
         }

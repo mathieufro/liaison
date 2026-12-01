@@ -95,6 +95,8 @@ const ANY_MEMBER: Record<string, string> = {
     "sharing pickers: member names and role names, by design for any member",
   "GET /api/apps/mcp-manager/oauth/done": "public route, see route-auth-invariant.test.ts",
   "GET /api/apps/manifests": "app manifests and connection type definitions, no org data",
+  "GET /api/app-catalog/manifests":
+    "the same handler as GET /api/apps/manifests (app-catalog-routes.ts): the apps this caller sees, no org data",
   "GET /api/apps/connections": "app manifests and connection type definitions, no org data",
   "GET /api/app-catalog/connections":
     "the same handler as GET /api/apps/connections (app-catalog-routes.ts), no org data",

@@ -9,7 +9,12 @@
 // are mounted under its `/api/apps/<app>` prefix. They are served again here, with
 // the SAME handlers, scopes, state gate and audit, and no behaviour of their own:
 //
-//  - `/api/app-catalog/*`: one route per catalogue read (`appCatalogRoutes`);
+//  - `/api/app-catalog/*`: one route per catalogue read (`appCatalogRoutes`), and
+//    the add-on list (`/manifests`, the handler of `GET /api/apps/manifests`, D27);
+//  - `/api/app-catalog/*` again: the App store's install routes (install-routes.ts)
+//    mounted a second time behind a guard that answers 404 for every path not in
+//    `APP_STORE_MIRRORED_ROUTES` (a literal list: the web store's calls in
+//    apps-store.ts). The Android store calls them; the iOS app never does;
 //  - `/api/mcp-manager/*`: mcp-manager's own routers mounted again, behind a guard
 //    that answers 404 for every path not in `MCP_MANAGER_MIRRORED_ROUTES` (a literal
 //    list). The OAuth landings (callback, done, client metadata) are not on it: they
@@ -21,12 +26,14 @@
 import { Hono } from "hono"
 import { createMiddleware } from "hono/factory"
 import type { AppEnv } from "~/app"
+import "~/modules/apps/app-catalog-native-contract"
 import { requireScope } from "~/middleware/require-scope"
 import { listAppRegistryHandler } from "~/modules/apps/install-routes"
 import {
   listAllConnectionViewsHandler,
   listAppConnectionViewsHandler,
   listAppFeaturesHandler,
+  listAppManifestsHandler,
   listDimensionsHandler,
   listDimensionValuesHandler,
   listEnabledFeaturesHandler,
@@ -36,6 +43,7 @@ import {
 export const appCatalogRoutes = new Hono<AppEnv>()
   .get("/", requireScope("kernel:apps:admin"), listAppRegistryHandler)
   .get("/connections", listAllConnectionViewsHandler)
+  .get("/manifests", listAppManifestsHandler)
   .get("/features", listEnabledFeaturesHandler)
   .get("/dimensions", requireScope("kernel:users:admin"), listDimensionsHandler)
   .get(
@@ -102,6 +110,53 @@ export function isMirroredMcpManagerRoute(method: string, relativePath: string):
 export const mcpManagerMirrorGuard = createMiddleware<AppEnv>(async (c, next) => {
   const rel = c.req.path.slice(MCP_MANAGER_MIRROR_PREFIX.length)
   if (!isMirroredMcpManagerRoute(c.req.method, rel)) {
+    return c.json({ error: { message: "Not found", code: "not_found" } }, 404)
+  }
+  await next()
+})
+
+/**
+ * The App store's routes (install-routes.ts) served at `/api/app-catalog` as well as
+ * at `/api/apps`, paths relative to the mount: the calls of the web's store
+ * (apps/web/src/modules/settings/apps-store.ts), for the Android store. The same
+ * routers run them, so the scopes (`kernel:apps:admin`), the instance-operator and
+ * app-manager checks, the audit and the errors are the originals'. Not mirrored:
+ * install from a URL, preflight, custom apps and uninstall.
+ */
+export const APP_STORE_MIRRORED_ROUTES: ReadonlyArray<{ method: string; path: string }> = [
+  { method: "GET", path: "/catalog" },
+  { method: "GET", path: "/install-permission" },
+  { method: "POST", path: "/catalog/:name/install" },
+  { method: "POST", path: "/:name/upgrade/preview" },
+  { method: "POST", path: "/:name/upgrade/apply" },
+  { method: "POST", path: "/:name/rollback" },
+  { method: "GET", path: "/:name/outbound" },
+  { method: "POST", path: "/:name/outbound" },
+  { method: "POST", path: "/:name/ui-approval" },
+]
+
+/** Where the App store's mirrored routes are mounted. */
+export const APP_STORE_MIRROR_PREFIX = "/api/app-catalog"
+
+const storeMirrored = APP_STORE_MIRRORED_ROUTES.map((r) => ({
+  method: r.method,
+  re: new RegExp(`^${r.path.replace(/:[A-Za-z]+/g, "[^/]+")}$`),
+}))
+
+/** True when `method path` (relative to `/api/app-catalog`) is a mirrored App store route. */
+export function isMirroredAppStoreRoute(method: string, relativePath: string): boolean {
+  const m = method === "HEAD" ? "GET" : method
+  return storeMirrored.some((r) => r.method === m && r.re.test(relativePath))
+}
+
+/**
+ * In front of the install routes at `/api/app-catalog` (mounted after
+ * `appCatalogRoutes`, so the catalogue reads answer first): any path not on the
+ * literal list is 404 `not_found`, before any handler runs.
+ */
+export const appStoreMirrorGuard = createMiddleware<AppEnv>(async (c, next) => {
+  const rel = c.req.path.slice(APP_STORE_MIRROR_PREFIX.length)
+  if (!isMirroredAppStoreRoute(c.req.method, rel)) {
     return c.json({ error: { message: "Not found", code: "not_found" } }, 404)
   }
   await next()

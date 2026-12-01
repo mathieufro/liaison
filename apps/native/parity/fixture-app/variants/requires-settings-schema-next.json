@@ -1,0 +1,6 @@
+{
+  "$comment": "Test-only overlay on app.manifest.json: needs the settings page format one above what this server knows (SETTINGS_SCHEMA_VERSION + 1). A client that knows less draws what it knows and a calm update row.",
+  "requires": {
+    "settingsSchema": 2
+  }
+}

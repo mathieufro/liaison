@@ -1,0 +1,525 @@
+{
+  "name": "parity-fixture",
+  "version": "0.1.0",
+  "displayName": "Parity fixture",
+  "description": "Test-only app the native apps' conformance gate runs: every view, host call, control message and settings block kind, plus a hostile view. Never in the catalogue.",
+  "license": "FSL-1.1-ALv2",
+  "iconName": "gauge",
+  "packageFormat": 1,
+  "host": "^1",
+  "requires": {
+    "settingsSchema": 1
+  },
+  "scopes": [
+    "parity-fixture:items:read",
+    "parity-fixture:items:write",
+    "parity-fixture:admin"
+  ],
+  "connections": {
+    "fixture-service": {
+      "type": "credentials",
+      "purpose": "Fixture service",
+      "optional": true,
+      "allowedDomains": [
+        "fixture.example"
+      ],
+      "adminScope": "parity-fixture:admin",
+      "credentialFields": [
+        {
+          "name": "apiKey",
+          "type": "password",
+          "label": "API key",
+          "required": true
+        }
+      ],
+      "appSecretConfigKeys": [
+        "fixtureWebhookSecret"
+      ],
+      "appSecretFields": [
+        {
+          "key": "fixtureWebhookSecret",
+          "label": "Webhook signing secret",
+          "help": "The signing secret of the fixture webhook."
+        }
+      ]
+    }
+  },
+  "configKeys": [
+    {
+      "key": "fixtureMode",
+      "type": "string",
+      "label": "Mode"
+    },
+    {
+      "key": "fixtureWebhookSecret",
+      "type": "string",
+      "label": "Webhook signing secret"
+    }
+  ],
+  "tools": {
+    "items_list": {
+      "description": "List the fixture's items (fixed rows).",
+      "handler": "itemsListHandler",
+      "requiredScopes": [
+        "parity-fixture:items:read"
+      ],
+      "params": {
+        "type": "object",
+        "properties": {}
+      },
+      "readOnly": true
+    },
+    "items_get": {
+      "description": "Read one fixture item by id.",
+      "handler": "itemsGetHandler",
+      "requiredScopes": [
+        "parity-fixture:items:read"
+      ],
+      "params": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "readOnly": true
+    },
+    "item_create": {
+      "description": "Create a fixture item (echoes it back).",
+      "handler": "itemCreateHandler",
+      "requiredScopes": [
+        "parity-fixture:items:write"
+      ],
+      "params": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    },
+    "item_archive": {
+      "description": "Archive a fixture item (echoes the id).",
+      "handler": "itemArchiveHandler",
+      "requiredScopes": [
+        "parity-fixture:items:write"
+      ],
+      "params": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "kind_options": {
+      "description": "The kinds a fixture item may have.",
+      "handler": "kindOptionsHandler",
+      "requiredScopes": [
+        "parity-fixture:items:read"
+      ],
+      "params": {
+        "type": "object",
+        "properties": {}
+      },
+      "readOnly": true
+    },
+    "profile_get": {
+      "description": "The fixture's tool-backed settings values.",
+      "handler": "profileGetHandler",
+      "requiredScopes": [
+        "parity-fixture:admin"
+      ],
+      "params": {
+        "type": "object",
+        "properties": {}
+      },
+      "readOnly": true
+    },
+    "profile_set": {
+      "description": "Save the fixture's tool-backed settings values (echoes them).",
+      "handler": "profileSetHandler",
+      "requiredScopes": [
+        "parity-fixture:admin"
+      ],
+      "params": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "threshold": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "service_status": {
+      "description": "Whether the fixture service connection works (a cheap read).",
+      "handler": "serviceStatusHandler",
+      "requiredScopes": [
+        "parity-fixture:items:read"
+      ],
+      "params": {
+        "type": "object",
+        "properties": {}
+      },
+      "readOnly": true
+    },
+    "folders_tree": {
+      "description": "The fixture's folder tree.",
+      "handler": "foldersTreeHandler",
+      "requiredScopes": [
+        "parity-fixture:items:read"
+      ],
+      "params": {
+        "type": "object",
+        "properties": {}
+      },
+      "readOnly": true
+    },
+    "folder_create": {
+      "description": "Create a folder (echoes it).",
+      "handler": "folderCreateHandler",
+      "requiredScopes": [
+        "parity-fixture:admin"
+      ],
+      "params": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "parentId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    },
+    "folder_update": {
+      "description": "Rename a folder (echoes it).",
+      "handler": "folderUpdateHandler",
+      "requiredScopes": [
+        "parity-fixture:admin"
+      ],
+      "params": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "folders_reorder": {
+      "description": "Reorder folders (echoes the order).",
+      "handler": "foldersReorderHandler",
+      "requiredScopes": [
+        "parity-fixture:admin"
+      ],
+      "params": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "folder_archive": {
+      "description": "Archive a folder (echoes the id).",
+      "handler": "folderArchiveHandler",
+      "requiredScopes": [
+        "parity-fixture:admin"
+      ],
+      "params": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "page_ping": {
+      "description": "The fixture page's route: answers pong.",
+      "handler": "pagePingHandler",
+      "requiredScopes": [
+        "parity-fixture:items:read"
+      ],
+      "params": {
+        "type": "object",
+        "properties": {}
+      },
+      "readOnly": true
+    }
+  },
+  "pageRoutes": {
+    "ping": {
+      "handler": "pagePingHandler",
+      "scope": "parity-fixture:items:read"
+    }
+  },
+  "pages": {
+    "notes": {
+      "source": "pages/notes.ts",
+      "title": "Fixture notes",
+      "scope": "parity-fixture:items:read",
+      "routes": [
+        "ping"
+      ]
+    }
+  },
+  "views": {
+    "activityBar": {
+      "icon": "FixtureIcon",
+      "label": "Parity fixture",
+      "order": 990,
+      "tabAction": {
+        "type": "home",
+        "entityId": "home",
+        "label": "Parity fixture"
+      }
+    },
+    "tabTypes": {
+      "home": {
+        "component": "FixtureHome",
+        "icon": "FixtureIcon",
+        "label": "Fixture home",
+        "singleton": true,
+        "urlPattern": "/parity-fixture",
+        "referenceable": false
+      },
+      "calls": {
+        "component": "FixtureCalls",
+        "icon": "FixtureIcon",
+        "label": "Host calls",
+        "singleton": true,
+        "urlPattern": "/parity-fixture/calls",
+        "referenceable": false
+      },
+      "hostile": {
+        "component": "FixtureHostile",
+        "icon": "FixtureIcon",
+        "label": "Hostile",
+        "singleton": true,
+        "urlPattern": "/parity-fixture/hostile",
+        "referenceable": false
+      }
+    },
+    "detail": {
+      "item": {
+        "component": "FixtureItemDetail"
+      }
+    }
+  },
+  "contributions": {
+    "ticket:detail:panel": {
+      "label": "Fixture",
+      "component": "FixtureTicketPanel",
+      "visibility_scope": "parity-fixture:items:read"
+    }
+  },
+  "settings": {
+    "sections": [
+      {
+        "id": "preferences",
+        "title": "Your fixture preferences",
+        "scope": "user",
+        "blocks": [
+          {
+            "block": "field",
+            "key": "density",
+            "type": "select",
+            "label": "Density",
+            "options": [
+              {
+                "value": "compact",
+                "label": "Compact"
+              },
+              {
+                "value": "comfortable",
+                "label": "Comfortable"
+              }
+            ],
+            "default": "comfortable"
+          },
+          {
+            "block": "field",
+            "key": "kind",
+            "type": "select",
+            "label": "Default kind",
+            "optionsTool": "kind_options"
+          }
+        ]
+      },
+      {
+        "id": "workspace",
+        "title": "Workspace",
+        "scope": "org",
+        "adminScope": "parity-fixture:admin",
+        "blocks": [
+          {
+            "block": "field",
+            "key": "fixtureMode",
+            "type": "text",
+            "label": "Mode",
+            "source": "config"
+          },
+          {
+            "block": "field",
+            "key": "label",
+            "type": "text",
+            "label": "Label",
+            "source": {
+              "tool": {
+                "get": "profile_get",
+                "set": "profile_set"
+              }
+            }
+          },
+          {
+            "block": "field",
+            "key": "threshold",
+            "type": "number",
+            "label": "Threshold",
+            "source": {
+              "tool": {
+                "get": "profile_get",
+                "set": "profile_set"
+              }
+            }
+          },
+          {
+            "block": "list",
+            "title": "Items",
+            "ops": {
+              "list": "items_list",
+              "create": "item_create",
+              "archive": "item_archive",
+              "rowAction": [
+                {
+                  "label": "Open",
+                  "tool": "items_get"
+                }
+              ]
+            },
+            "columns": [
+              {
+                "key": "name",
+                "label": "Name"
+              },
+              {
+                "key": "kind",
+                "label": "Kind",
+                "format": "enum",
+                "options": [
+                  {
+                    "value": "a",
+                    "label": "Kind A"
+                  },
+                  {
+                    "value": "b",
+                    "label": "Kind B"
+                  }
+                ]
+              }
+            ],
+            "createFields": [
+              {
+                "key": "name",
+                "type": "text",
+                "label": "Name"
+              },
+              {
+                "key": "kind",
+                "type": "select",
+                "label": "Kind",
+                "optionsTool": "kind_options"
+              }
+            ]
+          },
+          {
+            "block": "tree",
+            "ops": {
+              "list": "folders_tree",
+              "create": "folder_create",
+              "update": "folder_update",
+              "reorder": "folders_reorder",
+              "archive": "folder_archive"
+            },
+            "maxDepth": 2
+          },
+          {
+            "block": "custom",
+            "component": "FixtureCustomSettings",
+            "reason": "The conformance gate needs one custom block: it draws in a frame inline and reports its height.",
+            "fallback": {
+              "text": "Open the fixture's settings on the web."
+            }
+          }
+        ]
+      },
+      {
+        "id": "service",
+        "title": "Fixture service",
+        "scope": "org",
+        "adminScope": "parity-fixture:admin",
+        "blocks": [
+          {
+            "block": "connections",
+            "names": [
+              "fixture-service"
+            ],
+            "status": {
+              "tool": "service_status"
+            }
+          },
+          {
+            "block": "appSecrets",
+            "connection": "fixture-service"
+          }
+        ]
+      }
+    ]
+  }
+}
