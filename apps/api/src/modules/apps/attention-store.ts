@@ -31,7 +31,10 @@
 //     since, whose list was left out of the refreshes): that read shows nothing
 //     for the app until then, never a list that may no longer be true (a dated
 //     line past its day, a task done since). The refresh tells their devices to
-//     reload the feed, even when the list came out the same.
+//     reload the feed, even when the list came out the same. That refresh is
+//     the reader's own (`scheduleReaderAttentionRefresh`): due now and run for
+//     them alone, so a person back from away waits on one provider run per app,
+//     never on the end of an interval and a run for every person around.
 //
 // A wake never runs a provider where it happens (a request, a tool call): it
 // queues a refresh job on the attention queue (`app-attention-refresh`, its
@@ -51,7 +54,11 @@
 // When a person's list changed, their devices are told to reload the feed
 // (an `attention` read-state frame, the one the feed already reloads on).
 
-import type { AttentionItem, AttentionProviderError } from "@liaison/shared"
+import {
+  ATTENTION_SOURCE_REFRESHING_MESSAGE,
+  type AttentionItem,
+  type AttentionProviderError,
+} from "@liaison/shared"
 import { and, eq, inArray, sql } from "drizzle-orm"
 import type { RlsClient } from "~/db"
 import { withPrivilegedDb } from "~/db/privileged"
@@ -105,7 +112,7 @@ export const STORED_LIST_MAX_AGE_MS = SEEN_WINDOW_MS
  * until the refresh lands, and the app reads as out of date rather than as nothing to do (a
  * stalled refresh queue never empties the feed in silence).
  */
-export const STALE_LIST_MESSAGE = "This list is out of date and is being refreshed."
+export const STALE_LIST_MESSAGE = ATTENTION_SOURCE_REFRESHING_MESSAGE
 /** How long a feed read or a refresh waits on Redis for the audience. */
 const REDIS_ANSWER_MS = 2_000
 const seenKey = (orgId: string) => `attention:seen:${orgId}`
@@ -586,6 +593,8 @@ export async function refreshAllAppAttention(
 export interface AttentionRefreshPayload {
   org: string
   app: string
+  /** A reader's own refresh (their feed found their list missing or too old): run for them alone. */
+  user?: string
 }
 export interface AttentionRefreshJob {
   jobId: string
@@ -706,6 +715,32 @@ export function scheduleAttentionRefresh(orgId: string, appName: string): void {
   )
 }
 
+/** Reads of one reader within this window share one refresh of their list (a reload, two tabs). */
+export const READER_REFRESH_WINDOW_MS = 10_000
+
+/**
+ * Recompute one reader's stored list of one app, now, for them alone: their
+ * feed found it missing or too old (or them back from away), and their Home
+ * waits on it. Due at once, not at the end of an interval, and one provider
+ * run, not one per person around: the people around have lists that are
+ * fresh. Reads within READER_REFRESH_WINDOW_MS share the job. Synchronous and
+ * cheap; runs no app code.
+ */
+export function scheduleReaderAttentionRefresh(
+  orgId: string,
+  userId: string,
+  appName: string,
+): void {
+  if (!providerOf(orgId, appName) || !userId) return
+  const now = (wakeDeps.now ?? Date.now)()
+  const window = Math.floor(now / READER_REFRESH_WINDOW_MS)
+  enqueueRefresh({
+    jobId: jobIdOf(orgId, appName, `u${userId}:${window}`),
+    delay: 0,
+    payload: { org: orgId, app: appName, user: userId },
+  })
+}
+
 /**
  * The minute tick's refresh of every app provider of the org: one job per
  * app, due now, at most once a minute per (org, app).
@@ -738,6 +773,7 @@ export async function processAttentionRefreshJob(
 ): Promise<void> {
   const deps: WakeDeps = { ...wakeDeps, ...partial }
   const { org: orgId, app: appName } = payload
+  if (payload.user) return processReaderRefresh(orgId, appName, payload.user, deps)
   // A wake from now on falls after this run started: it queues a new job.
   queuedInterval.delete(keyOf(orgId, appName))
   const now = (deps.now ?? Date.now)()
@@ -764,6 +800,38 @@ export async function processAttentionRefreshJob(
   // An org being moved is left alone (the transfer hold keys on `orgId`, which
   // this payload does not carry): its new home recomputes on its first read.
   await writeUnlessMoving(orgId, () => refreshAppAttention(orgId, appName, { ...deps, userIds }))
+}
+
+/**
+ * A reader's own refresh: one provider run, counted against the org's provider
+ * runs of the minute (past it, the job moves to the next minute), never against
+ * its refreshes, which bound the wakes that run for everyone around.
+ */
+async function processReaderRefresh(
+  orgId: string,
+  appName: string,
+  userId: string,
+  deps: WakeDeps,
+): Promise<void> {
+  const now = (deps.now ?? Date.now)()
+  if (!(await (deps.takeOrgRunBudget ?? defaultTakeOrgRunBudget)(orgId, 1, now))) {
+    const minute = Math.floor(now / 60_000) + 1
+    await (deps.enqueue ?? defaultEnqueue)({
+      jobId: jobIdOf(orgId, appName, `u${userId}:m${minute}`),
+      delay: minute * 60_000 - now,
+      payload: { org: orgId, app: appName, user: userId },
+    })
+    return
+  }
+  if (deps.ensureOrgApps) await deps.ensureOrgApps(orgId)
+  else {
+    const { awaitOrgApps } = await import("~/modules/apps/init")
+    await awaitOrgApps(orgId)
+  }
+  if (!providerOf(orgId, appName)) return
+  await writeUnlessMoving(orgId, () =>
+    refreshAppAttention(orgId, appName, { ...deps, userIds: [userId] }),
+  )
 }
 
 /** Resolves once no enqueue (or, under a test double, no refresh) is in flight. */
@@ -902,12 +970,13 @@ export async function readStoredAttention(
     })
   }
   // Queued, never run here: the read runs no app code. A reader back from
-  // away was left out of the refreshes meanwhile: every app is recomputed.
+  // away was left out of the refreshes meanwhile: every app is recomputed, for
+  // them alone and at once (the people around have fresh lists).
   // The mark is not awaited here: the read may hold a transaction.
-  for (const app of apps) if (!fresh.has(app)) scheduleAttentionRefresh(orgId, app)
+  for (const app of apps) if (!fresh.has(app)) scheduleReaderAttentionRefresh(orgId, userId, app)
   track(
     (wakeDeps.markReader ?? markAttentionReader)(orgId, userId).then((returning) => {
-      if (returning) for (const app of fresh) scheduleAttentionRefresh(orgId, app)
+      if (returning) for (const app of fresh) scheduleReaderAttentionRefresh(orgId, userId, app)
     }),
   )
   return out

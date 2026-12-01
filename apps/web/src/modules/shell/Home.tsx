@@ -367,7 +367,16 @@ const AttentionFeedView: Component<AttentionFeedViewProps> = (props) => {
             fallback={
               <Show
                 when={attentionStore.errors.length > 0}
-                fallback={<span>{i18n.t("kernel.allClear")}</span>}
+                fallback={
+                  <Show
+                    when={attentionStore.updating.length > 0}
+                    fallback={<span>{i18n.t("kernel.allClear")}</span>}
+                  >
+                    <span data-testid="home-status-updating">
+                      {i18n.t("kernel.homeStatusUpdating")}
+                    </span>
+                  </Show>
+                }
               >
                 <span>{i18n.t("kernel.couldnTLoad")}</span>
               </Show>
@@ -424,7 +433,13 @@ const AttentionFeedView: Component<AttentionFeedViewProps> = (props) => {
             all, unless a source did not answer or the feed has not loaded yet. */}
         <Show when={isOverview() && nothingNeedsYou()}>
           <div data-testid={hasAnyContent() ? undefined : "home-empty-state"}>
-            <HomeNeedsNone complete={!attentionStore.loading && failedSources().length === 0} />
+            <HomeNeedsNone
+              complete={
+                !attentionStore.loading &&
+                failedSources().length === 0 &&
+                attentionStore.updating.length === 0
+              }
+            />
           </div>
         </Show>
         <Show when={isOverview() && hasAnyContent()}>

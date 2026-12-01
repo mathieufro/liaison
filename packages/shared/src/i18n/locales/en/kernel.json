@@ -1911,6 +1911,7 @@
   "homeStatusNeedYouNowMany": "need you now",
   "homeStatusNeedYouNowOne": "needs you now",
   "homeStatusNothingUrgent": "Nothing needs you now",
+  "homeStatusUpdating": "Updating",
   "homeStatusQueuedIn": "QUEUED IN",
   "homeStatusUpdated": "updated",
   "homeTimeJustNow": "just now",

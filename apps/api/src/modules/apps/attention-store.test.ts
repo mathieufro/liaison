@@ -478,12 +478,14 @@ describe("stored app attention", () => {
 
   it("a reader back from away has every app recomputed on their feed read; a reader around does not", async () => {
     const queued: string[] = []
+    const jobs: AttentionRefreshJob[] = []
     AttentionStoreTestAccess.setWakeDeps({
       ...deps,
       ensureOrgApps: async () => {},
       now: () => Date.UTC(2026, 0, 1, 12, 0, 1),
       enqueue: async (job) => {
         queued.push(job.payload.app)
+        jobs.push(job)
       },
     })
     try {
@@ -494,10 +496,12 @@ describe("stored app attention", () => {
           { actorType: "user", userId, orgId, scopes: ["*"], dimensionGrants: {} },
           (tx) => readStoredAttention(tx, orgId, userId, [APP]),
         )
-      // Their list is stored, but they were away: it is recomputed.
+      // Their list is stored, but they were away: it is recomputed, for them alone and at once.
       expect((await read()).has(APP)).toBe(true)
       await attentionRefreshesSettled()
       expect(queued).toEqual([APP])
+      expect(jobs[0]?.payload).toEqual({ org: orgId, app: APP, user: userId })
+      expect(jobs[0]?.delay).toBe(0)
       // Around now: the stored list is read as it is.
       AttentionStoreTestAccess.setWakeDeps({
         ...deps,
@@ -519,6 +523,87 @@ describe("stored app attention", () => {
         markReader: async () => false,
       })
     }
+  })
+
+  it("a list too old to serve is recomputed at once for its reader alone: 50 people around, 1 run", async () => {
+    const people = fiftyPeople()
+    const jobs: AttentionRefreshJob[] = []
+    try {
+      listed = [item("mine")]
+      await refreshAppAttention(orgId, APP, { ...deps, userIds: [userId] })
+      await ageList(STORED_LIST_MAX_AGE_MS + 60_000)
+      notified.length = 0
+      AttentionStoreTestAccess.setWakeDeps({
+        ...deps,
+        ensureOrgApps: async () => {},
+        markReader: async () => false,
+        enqueue: async (job) => {
+          jobs.push(job)
+        },
+      })
+      const res = await feed()
+      expect(res.items.filter((i) => i.app === APP)).toEqual([])
+      await attentionRefreshesSettled()
+      // Due now, not at the end of an interval, and naming the reader.
+      expect(jobs.map((j) => [j.delay, j.payload])).toEqual([
+        [0, { org: orgId, app: APP, user: userId }],
+      ])
+      // The run is the reader's only, however many people are around; no refresh budget taken.
+      const ran: string[] = []
+      let refreshBudgetTaken = false
+      await processAttentionRefreshJob(jobs[0]!.payload, {
+        ...deps,
+        ensureOrgApps: async () => {},
+        takeOrgBudget: async () => {
+          refreshBudgetTaken = true
+          return true
+        },
+        takeOrgRunBudget: async (_o, runs) => runs === 1,
+        listActiveUsers: async () => people,
+        invoke: async (_reg: unknown, appName: string, actor) => {
+          if (appName === APP && actor.actorType === "user") ran.push(actor.userId)
+          return listed
+        },
+      })
+      expect(ran).toEqual([userId])
+      expect(refreshBudgetTaken).toBe(false)
+      expect(notified).toEqual([userId])
+      // Served again on the reload the reader's devices were told to make.
+      expect((await feed()).items.filter((i) => i.app === APP).map((i) => i.id)).toEqual(["mine"])
+    } finally {
+      AttentionStoreTestAccess.setWakeDeps({
+        ...deps,
+        ensureOrgApps: async () => {},
+        enqueue: (job) => processAttentionRefreshJob(job.payload),
+        markReader: async () => false,
+      })
+    }
+  })
+
+  it("a reader's refresh past the org's provider runs of the minute moves to the next minute", async () => {
+    const jobs: AttentionRefreshJob[] = []
+    let runs = 0
+    const now = Date.UTC(2026, 0, 1, 12, 0, 20)
+    await processAttentionRefreshJob(
+      { org: orgId, app: APP, user: userId },
+      {
+        ...deps,
+        now: () => now,
+        ensureOrgApps: async () => {},
+        takeOrgRunBudget: async () => false,
+        enqueue: async (job) => {
+          jobs.push(job)
+        },
+        invoke: async () => {
+          runs++
+          return []
+        },
+      },
+    )
+    expect(runs).toBe(0)
+    expect(jobs.map((j) => [j.delay, j.payload])).toEqual([
+      [40_000, { org: orgId, app: APP, user: userId }],
+    ])
   })
 
   it("an org runs at most its per-minute cap of provider runs; the rest move to the next minute", async () => {

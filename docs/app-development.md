@@ -1180,11 +1180,14 @@ replaced by an older run that finished later.
 
 A refresh runs the provider only for the people who are around: online now, or
 who read their feed in the last 30 minutes. When someone comes back, their
-first feed read recomputes their lists. A stored list older than 30 minutes is
-not shown meanwhile, since it may no longer be true (a dated item past its day,
-a task done since): the feed lists the app as out of date ("This list is out of
-date and is being refreshed.") instead of showing nothing, shows the app's items
-once the new list is stored, and the person's devices reload it then.
+first feed read recomputes their lists, at once and for them alone: one provider
+run per app, not a wait for the next refresh of everyone around. A stored list
+older than 30 minutes is not shown meanwhile, since it may no longer be true (a
+dated item past its day, a task done since): the feed lists the app as out of
+date ("This list is out of date and is being refreshed.") instead of showing
+nothing, shows the app's items once the new list is stored, and the person's
+devices reload it then. Home shows such an app as updating, not as an app that
+did not answer, unless it is still out of date 20 seconds later.
 
 Each run replaces the person's whole list, so an item the provider no longer
 returns is cleared. A person without the provider's scope gets an empty list. A

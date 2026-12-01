@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 
-import type { AttentionFeedResponse, AttentionItem, AttentionProviderError } from "@liaison/shared"
+import {
+  type AttentionFeedResponse,
+  type AttentionItem,
+  type AttentionProviderError,
+  isAttentionSourceRefreshing,
+} from "@liaison/shared"
 import { createStore, reconcile } from "solid-js/store"
 import type { ApiClient } from "~/lib/api-client"
 import { announceApiReady } from "~/lib/api-ready"
@@ -8,7 +13,10 @@ import { purchaseSurfacesHidden } from "~/lib/native-bridge"
 
 type AttentionState = {
   items: AttentionItem[]
+  /** Sources that did not answer. A source being recomputed is in `updating` instead, for a while. */
   errors: AttentionProviderError[]
+  /** Sources whose list is being recomputed for the reader (back from away): not failed, updating. */
+  updating: string[]
   loading: boolean
   /** Epoch ms of the last successful fetch — drives the "UPDATED Xm AGO" meta-line. */
   lastFetchedAt: number | null
@@ -17,6 +25,7 @@ type AttentionState = {
 const [state, setState] = createStore<AttentionState>({
   items: [],
   errors: [],
+  updating: [],
   loading: false,
   lastFetchedAt: null,
 })
@@ -63,6 +72,37 @@ export function isBillingRow(item: Pick<AttentionItem, "app" | "entity">): boole
   return item.app === "kernel" && item.entity === "billing"
 }
 
+/**
+ * How long a source being recomputed (ATTENTION_SOURCE_REFRESHING_MESSAGE: its stored list was
+ * too old to serve) reads as updating rather than failed. Its refresh is one provider run, due at
+ * once, and the reader's devices are told to reload when it lands: a second or two. Past this it
+ * reads as a source that did not answer, so a stalled refresh is never hidden.
+ */
+export const UPDATING_GRACE_MS = 20_000
+/** While a source is updating, the feed is read again this often (in case the reload frame is missed). */
+const UPDATING_RECHECK_MS = 3_000
+/** When each source was first seen updating, in this stretch of updates. */
+const updatingSince = new Map<string, number>()
+let updatingRecheck: ReturnType<typeof setTimeout> | null = null
+
+/** Split the feed's errors into sources that failed and sources still updating within their grace. */
+export function splitUpdating(
+  errors: AttentionProviderError[],
+  since: Map<string, number>,
+  now: number,
+): { errors: AttentionProviderError[]; updating: string[] } {
+  const refreshing = new Set(errors.filter(isAttentionSourceRefreshing).map((e) => e.app))
+  for (const app of [...since.keys()]) if (!refreshing.has(app)) since.delete(app)
+  for (const app of refreshing) if (!since.has(app)) since.set(app, now)
+  const updating = [...refreshing].filter(
+    (app) => now - (since.get(app) ?? now) < UPDATING_GRACE_MS,
+  )
+  return {
+    errors: errors.filter((e) => !(isAttentionSourceRefreshing(e) && updating.includes(e.app))),
+    updating,
+  }
+}
+
 async function load(api: ApiClient): Promise<void> {
   setState("loading", true)
   const seq = ++loadSeq
@@ -87,11 +127,21 @@ async function load(api: ApiClient): Promise<void> {
     // Reconcile patches matching rows in place, so an untouched row keeps its
     // identity and its component state survives the refresh.
     setState("items", reconcile(res.data.items, { key: "id" }))
+    const { errors, updating } = splitUpdating(res.data.errors, updatingSince, Date.now())
     setState({
-      errors: res.data.errors,
+      errors,
+      updating,
       loading: false,
       lastFetchedAt: Date.now(),
     })
+    if (updatingRecheck) clearTimeout(updatingRecheck)
+    updatingRecheck =
+      updating.length > 0
+        ? setTimeout(() => {
+            updatingRecheck = null
+            void load(api)
+          }, UPDATING_RECHECK_MS)
+        : null
   } catch (err) {
     setState("loading", false)
     setState("errors", [
@@ -158,6 +208,9 @@ export const attentionStore = {
   get errors() {
     return state.errors
   },
+  get updating() {
+    return state.updating
+  },
   get loading() {
     return state.loading
   },
@@ -208,7 +261,10 @@ export const attentionStore = {
       visibilityHandler = null
     }
     apiRef = null
-    setState({ items: [], errors: [], loading: false, lastFetchedAt: null })
+    if (updatingRecheck) clearTimeout(updatingRecheck)
+    updatingRecheck = null
+    updatingSince.clear()
+    setState({ items: [], errors: [], updating: [], loading: false, lastFetchedAt: null })
   },
   _setForTest(s: Partial<AttentionState>) {
     setState(s)

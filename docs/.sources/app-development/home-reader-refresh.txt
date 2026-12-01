@@ -1,0 +1,2 @@
+A returning reader's lists are recomputed at once, for them alone -> apps/api/src/modules/apps/attention-store.ts (scheduleReaderAttentionRefresh, processReaderRefresh)
+Home shows an app being recomputed as updating, failed after 20 seconds -> apps/web/src/modules/shell/attention-store.ts (UPDATING_GRACE_MS, splitUpdating)

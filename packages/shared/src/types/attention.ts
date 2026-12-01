@@ -84,6 +84,21 @@ export type AttentionProviderError = {
   message: string
 }
 
+/**
+ * The message of a source whose stored list was too old to serve (its reader was away): its items
+ * are hidden while it is recomputed for the reader, which takes a moment. A client shows that
+ * source as updating, not as failed, unless it stays that way.
+ */
+export const ATTENTION_SOURCE_REFRESHING_MESSAGE =
+  "This list is out of date and is being refreshed."
+
+/** Is this source error a list being recomputed (ATTENTION_SOURCE_REFRESHING_MESSAGE)? */
+export function isAttentionSourceRefreshing(
+  error: Pick<AttentionProviderError, "message">,
+): boolean {
+  return error.message === ATTENTION_SOURCE_REFRESHING_MESSAGE
+}
+
 export type AttentionFeedResponse = {
   items: AttentionItem[]
   errors: AttentionProviderError[]

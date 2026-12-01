@@ -713,6 +713,7 @@ export const FR: Record<string, string> = {
   Type: "Type",
   Unassigned: "Non attribué",
   Upgrade: "Mettre à niveau",
+  Updating: "Mise à jour",
   "Upgrade to change model": "Mettez à niveau pour changer de modèle",
   Urgent: "Urgent",
   Usage: "Utilisation",

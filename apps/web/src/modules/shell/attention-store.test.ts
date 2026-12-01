@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
+
+import { ATTENTION_SOURCE_REFRESHING_MESSAGE } from "@liaison/shared"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { ApiClient } from "~/lib/api-client"
-import { ATTENTION_POLL_MS, attentionStore } from "./attention-store"
+import {
+  ATTENTION_POLL_MS,
+  attentionStore,
+  splitUpdating,
+  UPDATING_GRACE_MS,
+} from "./attention-store"
 
 function makeFakeApi(opts: { getEnvelope: ReturnType<typeof vi.fn> }): ApiClient {
   return {
@@ -167,6 +174,50 @@ describe("attention-store", () => {
 // approval card expanded in place lost both its expansion and the draft being
 // typed into it. Reconciling by id keeps untouched rows referentially stable so
 // their component state survives.
+describe("a source being recomputed for a reader back from away", () => {
+  const refreshing = (app: string) => ({
+    app,
+    reason: "error" as const,
+    message: ATTENTION_SOURCE_REFRESHING_MESSAGE,
+  })
+
+  it("reads as updating, not as a source that did not answer, and the feed is read again", async () => {
+    vi.useFakeTimers()
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        data: {
+          items: [],
+          errors: [refreshing("knowledge"), { app: "social", reason: "timeout", message: "x" }],
+        },
+      })
+      .mockResolvedValue({ data: { items: [], errors: [] } })
+    const api = makeFakeApi({ getEnvelope: fetchMock })
+    await attentionStore.load(api)
+    expect(attentionStore.updating).toEqual(["knowledge"])
+    expect(attentionStore.errors.map((e) => e.app)).toEqual(["social"])
+    // Read again on its own, even when the reload frame is missed: the list is back.
+    await vi.advanceTimersByTimeAsync(3_000)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(attentionStore.updating).toEqual([])
+    expect(attentionStore.errors).toEqual([])
+  })
+
+  it("a source still being recomputed past its grace reads as failed: a stalled refresh is never hidden", () => {
+    const since = new Map<string, number>()
+    const errs = [refreshing("projects")]
+    expect(splitUpdating(errs, since, 1_000)).toEqual({ errors: [], updating: ["projects"] })
+    expect(splitUpdating(errs, since, 1_000 + UPDATING_GRACE_MS - 1).updating).toEqual(["projects"])
+    expect(splitUpdating(errs, since, 1_000 + UPDATING_GRACE_MS)).toEqual({
+      errors: errs,
+      updating: [],
+    })
+    // Served again, then out of date again later: a new grace.
+    splitUpdating([], since, 50_000)
+    expect(splitUpdating(errs, since, 60_000).updating).toEqual(["projects"])
+  })
+})
+
 describe("attention feed row identity across reloads", () => {
   function feed(items: unknown[]) {
     return { data: { items, errors: [] } }
