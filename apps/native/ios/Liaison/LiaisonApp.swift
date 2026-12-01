@@ -50,6 +50,8 @@ enum AppEnvironment {
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments
         if args.contains("-LiaisonStub") {
+            // Screenshots are the same in every time zone (CI runs in UTC).
+            NSTimeZone.default = TimeZone(identifier: "UTC")!
             let defaults = UserDefaults(suiteName: "liaison.stub") ?? .standard
             defaults.removePersistentDomain(forName: "liaison.stub")
             let store = StubServerStore(signedIn: args.contains("-LiaisonStubSignedIn"), offline: args.contains("-LiaisonStubOffline"))
@@ -128,10 +130,14 @@ enum AppEnvironment {
         #endif
     }
 
-    #if DEBUG
     /// A UI-test or screenshot launch on the stand-in core.
-    static var isStub: Bool { ProcessInfo.processInfo.arguments.contains("-LiaisonStub") }
-    #endif
+    static var isStub: Bool {
+        #if DEBUG
+        return ProcessInfo.processInfo.arguments.contains("-LiaisonStub")
+        #else
+        return false
+        #endif
+    }
 
     /// Stub launches can force dark mode (`-LiaisonStubDark`, screenshots).
     static var forcedColorScheme: ColorScheme? {

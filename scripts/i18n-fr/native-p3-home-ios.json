@@ -30,6 +30,15 @@
     "native.bugReport.iosVersion": "Version d'iOS",
     "native.bugReport.server": "Serveur",
     "native.dictation.micLost": "Le micro s'est arrêté : un appel ou une autre app l'a pris. Ce qui était enregistré avant a été inséré.",
-    "native.sessions.computer": "Ordinateur"
+    "native.sessions.computer": "Ordinateur",
+    "native.sessions.authReason": "Confirmez que c'est bien vous avant que cela s'exécute sur votre ordinateur.",
+    "native.sessions.authRequired": "Non envoyé : il faut Face ID, Touch ID ou votre code. Sans code sur l'appareil, lancez et approuvez les sessions depuis votre ordinateur.",
+    "native.sessions.startUncertain": "La réponse n'est pas arrivée : la session a peut-être démarré. Vérifiez Sessions avant de la relancer.",
+    "native.sessions.sendUncertain": "La réponse n'est pas arrivée : votre message a peut-être été remis. Vérifiez la session avant de le renvoyer.",
+    "native.sessions.allowSessionScope": "Autoriser pour cette session : {{tool}} s'exécute ensuite sans redemander jusqu'à la fin de cette session.",
+    "native.sessions.moreLines_one": "{{count}} ligne de plus",
+    "native.sessions.moreLines_other": "{{count}} lignes de plus",
+    "native.sessions.showLess": "Afficher moins",
+    "native.sessions.nodeState": "{{node}} · {{state}}"
   }
 }

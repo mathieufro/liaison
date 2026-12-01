@@ -12,6 +12,8 @@ class FakeServerClient: ServerClient {
     private(set) var isRealtimeOpen = false
     let fakeChat = FakeChatClient()
     var chat: ChatClient { fakeChat }
+    let fakeWorkspace = FakeWorkspaceClient()
+    var workspace: WorkspaceClient { fakeWorkspace }
     let fakeContacts = StubContactsClient()
     var contacts: ContactsClient { fakeContacts }
     let fakeSigning = StubSigningClient()

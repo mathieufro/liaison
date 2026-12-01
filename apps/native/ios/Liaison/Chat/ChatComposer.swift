@@ -15,7 +15,10 @@ struct ChatComposer: View {
     let onSaveEdit: () -> Void
     let onCancelEdit: () -> Void
     var focus: FocusState<Bool>.Binding
+    /// Dictation and the magic wand (nil: none in this composer).
+    var assist: ComposerAssist? = nil
 
+    @State private var fieldSelection: TextSelection?
     @State private var photoItems: [PhotosPickerItem] = []
     @State private var showPhotos = false
     @State private var showFiles = false
@@ -29,21 +32,49 @@ struct ChatComposer: View {
             if !composer.mentionCandidates.isEmpty { mentionPicker }
             if !composer.attachments.isEmpty { attachmentStrip }
             if editing != nil { editBar }
+            if let assist, assist.wandFailed {
+                Text("kernel.magicWandFailed")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 8)
+                    .accessibilityIdentifier("composer.wandFailed")
+            }
             GlassEffectContainer(spacing: 8) {
-                if typeSize.isAccessibilitySize {
+                if let assist, assist.dictation.state != .idle {
+                    RecorderLine(assist: assist, size: control)
+                } else if typeSize.isAccessibilitySize {
                     VStack(spacing: 8) {
                         field
-                        HStack {
-                            if editing == nil { attachMenu }
-                            emojiButton
-                            Spacer(minLength: 8)
-                            sendButton
+                        // At the largest sizes four buttons are wider than a phone: the
+                        // microphone and Send take a second row rather than widen the screen.
+                        ViewThatFits(in: .horizontal) {
+                            HStack {
+                                if editing == nil { attachMenu }
+                                emojiButton
+                                Spacer(minLength: 8)
+                                micButton
+                                sendButton
+                            }
+                            VStack(spacing: 8) {
+                                HStack {
+                                    if editing == nil { attachMenu }
+                                    emojiButton
+                                    Spacer(minLength: 0)
+                                }
+                                HStack {
+                                    Spacer(minLength: 0)
+                                    micButton
+                                    sendButton
+                                }
+                            }
                         }
                     }
                 } else {
                     HStack(alignment: .bottom, spacing: 8) {
                         if editing == nil { attachMenu }
                         field
+                        micButton
                         sendButton
                     }
                 }
@@ -78,7 +109,7 @@ struct ChatComposer: View {
 
     private var field: some View {
         HStack(alignment: .bottom, spacing: 4) {
-            TextField(placeholder, text: $composer.text, axis: .vertical)
+            textField
                 .font(.body)
                 .lineLimit(1...6)
                 .focused(focus)
@@ -94,6 +125,31 @@ struct ChatComposer: View {
             .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: min(control / 2, 28), style: .continuous))
     }
 
+    /// With an assist, the field reports its selection (the wand's region, the take's caret).
+    @ViewBuilder
+    private var textField: some View {
+        if let assist {
+            TextField(placeholder, text: $composer.text, selection: $fieldSelection, axis: .vertical)
+                .onChange(of: fieldSelection) { _, new in
+                    let offsets = new?.offsets(in: composer.text)
+                    if offsets != assist.selection { assist.selection = offsets }
+                }
+                .onChange(of: assist.selection) { _, new in
+                    guard let new, new != fieldSelection?.offsets(in: composer.text) else { return }
+                    fieldSelection = TextSelection.at(new, in: composer.text)
+                }
+        } else {
+            TextField(placeholder, text: $composer.text, axis: .vertical)
+        }
+    }
+
+    @ViewBuilder
+    private var micButton: some View {
+        if let assist, assist.dictationAvailable, editing == nil {
+            MicButton(assist: assist, size: control)
+        }
+    }
+
     private var attachMenu: some View {
         Menu {
             if UIImagePickerController.isSourceTypeAvailable(.camera) {
@@ -104,6 +160,12 @@ struct ChatComposer: View {
                 .accessibilityIdentifier("composer.attach.photos")
             Button { showFiles = true } label: { Label("native.chat.attachFiles", systemImage: "folder") }
                 .accessibilityIdentifier("composer.attach.files")
+            if let assist {
+                Divider()
+                Button { Task { await assist.proofread() } } label: { Label("kernel.magicWand", systemImage: "wand.and.stars") }
+                    .disabled(composer.trimmed.isEmpty || assist.proofreading)
+                    .accessibilityIdentifier("composer.wand")
+            }
         } label: {
             Image(systemName: "plus")
                 .font(.body.weight(.semibold))

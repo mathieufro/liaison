@@ -72,6 +72,12 @@ final class AgentScreenshotUITests: XCTestCase {
     func testHomeQueueApprovalsAndToast() {
         for v in variants {
             let app = launch(v.args)
+            // The queue sits in Needs you, below the greeting and the brief: scroll to it.
+            let all = el(app, "home-decisions-all")
+            let window = app.windows.firstMatch.frame
+            for _ in 0..<12 where !(all.waitForExistence(timeout: 1) && all.isHittable && all.frame.minY > window.minY + 120 && all.frame.maxY < window.maxY - 100) {
+                if all.exists && all.frame.minY <= window.minY + 120 { app.swipeDown(velocity: .slow) } else { app.swipeUp(velocity: .slow) }
+            }
             wait(app, "home-decisions")
             sleep(1)
             shoot(app, "home-decisions-\(v.name)")

@@ -65,6 +65,8 @@ struct ThreadScreen: View {
     @State private var showAbout = false
     @State private var previewURL: URL?
     @FocusState private var composerFocused: Bool
+    @State private var assist: ComposerAssist?
+    @Environment(\.scenePhase) private var scenePhase
 
     private var isReplies: Bool { model.rootId != nil }
 
@@ -333,7 +335,19 @@ struct ThreadScreen: View {
                 onSend: { Task { await model.send() } },
                 onSaveEdit: saveEdit,
                 onCancelEdit: cancelEdit,
-                focus: $composerFocused)
+                focus: $composerFocused,
+                assist: assist)
+                .task {
+                    guard assist == nil else { return }
+                    let composer = model.composer
+                    assist = app.makeAssist(getText: { composer.text }, setText: { composer.text = $0 })
+                    await assist?.load()
+                }
+                .onDisappear { assist?.leave() }
+                .onChange(of: scenePhase) { _, phase in
+                    // Backgrounded or locked: the take is dropped and the mic released.
+                    if phase != .active { assist?.leave() }
+                }
         }
     }
 

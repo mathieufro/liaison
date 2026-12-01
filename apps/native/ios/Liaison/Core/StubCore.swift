@@ -68,11 +68,14 @@ final class StubServerClient: ServerClient, AgentClientProvider {
     var offline = false {
         didSet {
             stubChat.offline = offline
+            stubWorkspace.offline = offline
             stubContacts.offline = offline
         }
     }
     private let stubChat = StubChatClient()
     var chat: ChatClient { stubChat }
+    private let stubWorkspace = StubWorkspaceClient()
+    var workspace: WorkspaceClient { stubWorkspace }
     let stubContacts = StubContactsClient()
     var contacts: ContactsClient { stubContacts }
     let stubSigning = StubSigningClient()
@@ -140,7 +143,7 @@ final class StubServerClient: ServerClient, AgentClientProvider {
 
     func fetchAttention() async throws(CoreFailure) -> Rows<AttentionRow> {
         if offline { throw .offline }
-        return Rows(rows: StubFixtures.attention, fromCache: false)
+        return Rows(rows: stubWorkspace.unread(StubFixtures.attention), fromCache: false)
     }
 
     func cachedThreads() -> Rows<ThreadRow>? { offline ? Rows(rows: stubChat.threadRows(), fromCache: true) : nil }
@@ -189,10 +192,12 @@ enum StubFixtures {
     private static func ago(_ minutes: Double) -> Date { Date().addingTimeInterval(-minutes * 60) }
 
     static let attention = [
-        AttentionRow(id: "a1", summary: "Amina's agent asks to send the quote to Atelier Nord", app: "kernel", kind: "approval_request", occurredAt: ago(4), urgency: 0.9, link: "liaison://attention/kernel/approval_request/ap1"),
-        AttentionRow(id: "a2", summary: "Lucas mentioned you in Studio monitors restock", app: "kernel", kind: "mention", occurredAt: ago(26), urgency: 0.7, link: "liaison://thread/t2"),
-        AttentionRow(id: "a3", summary: "Ticket 1042: firmware update stuck at 80 %", app: "tickets", kind: "assigned", occurredAt: ago(95), urgency: 0.5, link: "liaison://attention/tickets/ticket/1042"),
-        AttentionRow(id: "a4", summary: "Margot shared the Q4 launch checklist", app: "projects", kind: "shared", occurredAt: ago(240), urgency: 0.3, link: "liaison://attention/projects/task/77"),
+        AttentionRow(id: "a1", summary: "Amina's agent asks to send the quote to Atelier Nord", app: "kernel", kind: "approval_pending", occurredAt: ago(4), urgency: 90, link: "liaison://attention/kernel/approval_request/ap1", entity: "approval_request", entityId: "ap1", approvalId: "ap1"),
+        AttentionRow(id: "a5", summary: "Ticket 1077: a dealer's order arrived damaged", app: "tickets", kind: "sla_breach", occurredAt: ago(15), urgency: 80, link: "liaison://attention/tickets/ticket/1077", entity: "ticket", entityId: "1077"),
+        AttentionRow(id: "a2", summary: "Lucas mentioned you in Studio monitors restock", app: "kernel", kind: "mention", occurredAt: ago(26), urgency: 60, link: "liaison://thread/t2", entity: "thread", entityId: "t2"),
+        AttentionRow(id: "a3", summary: "Ticket 1042: firmware update stuck at 80 %", app: "tickets", kind: "assigned", occurredAt: ago(95), urgency: 50, link: "liaison://attention/tickets/ticket/1042", entity: "ticket", entityId: "1042"),
+        AttentionRow(id: "a4", summary: "Margot shared the Q4 launch checklist", app: "projects", kind: "shared", occurredAt: ago(240), urgency: 30, link: "liaison://attention/projects/task/77", entity: "task", entityId: "77"),
+        AttentionRow(id: "a6", summary: "Morning brief routine finished", app: "kernel", kind: "routine_notification", occurredAt: ago(180), urgency: 20, link: "liaison://thread/t1", entity: "routine_run", entityId: "rr1"),
     ]
 }
 

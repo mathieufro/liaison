@@ -86,8 +86,10 @@ final class ChatScreenshotUITests: XCTestCase {
             let replies = launch(["-LiaisonStubOpen", "liaison://thread/t2"] + v.args)
             wait(replies, "thread-screen")
             let link = replies.descendants(matching: .any)["message-m2-2-replies"].firstMatch
+            // Swipe in the messages, above the composer (two rows of buttons at the largest sizes).
+            let messages = replies.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
             for _ in 0..<8 where !(link.exists && link.isHittable && link.frame.minY > 140) {
-                replies.descendants(matching: .any)["thread-screen"].firstMatch.swipeDown(velocity: .slow)
+                messages.press(forDuration: 0.05, thenDragTo: messages.withOffset(CGVector(dx: 0, dy: 220)))
             }
             link.tap()
             wait(replies, "replies-screen")

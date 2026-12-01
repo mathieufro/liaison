@@ -59,6 +59,16 @@ final class AppModel {
     var deletionCleanup: Task<Void, Never>?
     private(set) var attention = ListState<AttentionRow>()
     private(set) var threads = ListState<ThreadRow>()
+    /// Home, Search and Sessions of the current server (P3 T3.3).
+    private(set) var home: HomeModel?
+    private(set) var search: SearchModel?
+    private(set) var sessions: SessionsModel?
+    /// The apps whose part of Home's feed failed on the last fetch.
+    private(set) var attentionFailedApps: [String] = []
+    /// The bug report sheet is up.
+    var bugReportShown = false
+    /// Face ID / passcode for actions that run code on a computer (tests replace it).
+    var ownerAuthenticator: DeviceAuthenticator = SystemAuthenticator()
     /// What waits on the user in the current workspace: approvals, access requests, decisions in their Undo window.
     private(set) var desk: AgentDesk?
     /// A calm note about a chat action that did not go through (rolled back).
@@ -179,6 +189,7 @@ final class AppModel {
         push.cancelOffer()
         phase = .signedIn
         listenToChat(client)
+        startWorkspace(client)
         Task { await refreshAll() }
         if let calls { Task { await calls.refreshCapability(server: address.origin) } }
     }
@@ -230,6 +241,8 @@ final class AppModel {
         do {
             let fresh = try await client.fetchAttention()
             attention = ListState(rows: fresh.rows, fromCache: false, loaded: true)
+            attentionFailedApps = fresh.failedApps
+            home?.noteUpdated()
             markOnline()
             if !homeSettled {
                 homeSettled = true
@@ -274,6 +287,7 @@ final class AppModel {
     func leaveToSignIn() {
         chatEvents?.cancel()
         chatEvents = nil
+        stopWorkspace()
         client?.closeRealtime()
         desk?.stop()
         desk = nil
@@ -602,6 +616,96 @@ final class AppModel {
     func path(for tab: AppTab) -> [AppDestination] { paths[tab] ?? [] }
 
     func setPath(_ path: [AppDestination], for tab: AppTab) { paths[tab] = path }
+
+    // ---- Home, Search, Sessions (P3 T3.3) ------------------------------------------------
+
+    /// The current server's Home, Search and Sessions models; the previous server's go.
+    private func startWorkspace(_ client: ServerClient) {
+        stopWorkspace()
+        let workspace = client.workspace
+        let home = HomeModel(
+            workspace: workspace, refreshFeed: { [weak self] in await self?.refreshHome() },
+            onFailure: { [weak self] in self?.handle($0) })
+        home.listen()
+        #if DEBUG
+        // Screenshots never depend on the machine's clock or time zone: 09:41 UTC.
+        if AppEnvironment.isStub {
+            var utc = Calendar(identifier: .gregorian)
+            utc.timeZone = TimeZone(identifier: "UTC")!
+            let fixed = utc.date(bySettingHour: 9, minute: 41, second: 0, of: Date()) ?? Date()
+            home.now = { fixed }
+            home.timeZone = utc.timeZone
+        }
+        #endif
+        self.home = home
+        search = SearchModel(
+            workspace: workspace, onFailure: { [weak self] in self?.handle($0) }, chipLabel: SearchLabels.chip)
+        let sessions = SessionsModel(workspace: workspace, onFailure: { [weak self] in self?.handle($0) })
+        sessions.listen()
+        self.sessions = sessions
+    }
+
+    private func stopWorkspace() {
+        home?.stop()
+        sessions?.stop()
+        home = nil
+        search = nil
+        sessions = nil
+        attentionFailedApps = []
+        bugReportShown = false
+    }
+
+    /// The device owner's Face ID or passcode before an action that runs code on a computer
+    /// (start a session, allow a request, approve a plan), whatever the app lock says. A
+    /// device without a passcode cannot confirm, so those actions stay on the computer.
+    var confirmOwner: (String) async -> Bool {
+        #if DEBUG
+        if AppEnvironment.isStub { return { _ in true } }
+        #endif
+        let authenticator = ownerAuthenticator
+        return { reason in await authenticator.authenticate(reason: reason) }
+    }
+
+    /// A session started from New session opens in its place, Sessions behind it.
+    func openStartedSession(_ id: String) {
+        var path = self.path(for: .work).filter { $0 != .newSession }
+        if !path.contains(.sessionsList) { path = [.sessionsList] }
+        paths[.work] = path + [.session(id: id)]
+        selectedTab = .work
+        Task { await sessions?.refresh() }
+    }
+
+    /// One session's screen model.
+    func makeSessionModel(id: String) -> SessionModel? {
+        guard let client else { return nil }
+        return SessionModel(
+            id: id, workspace: client.workspace, onFailure: { [weak self] in self?.handle($0) }, confirmOwner: confirmOwner)
+    }
+
+    /// The bug report sheet's model, on the current server.
+    func makeBugReport() -> BugReportModel? {
+        guard let client, let current else { return nil }
+        return BugReportModel(workspace: client.workspace, device: DeviceDetails.current(serverHost: current.host))
+    }
+
+    /// A composer's dictation and magic wand, on the current server.
+    func makeAssist(getText: @escaping () -> String, setText: @escaping (String) -> Void) -> ComposerAssist? {
+        guard let client else { return nil }
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("dictation-\(UUID().uuidString)", isDirectory: true)
+        #if DEBUG
+        let stub = AppEnvironment.isStub
+        #else
+        let stub = false
+        #endif
+        let permission: MicrophonePermission = stub ? StubMicrophonePermission() : SystemMicrophonePermission()
+        let dictation = DictationController(workspace: client.workspace, permission: permission, workDir: dir) {
+            #if DEBUG
+            if stub { return StubAudioCapture() }
+            #endif
+            return SystemAudioCapture()
+        }
+        return ComposerAssist(workspace: client.workspace, dictation: dictation, getText: getText, setText: setText)
+    }
 
     /// Pushes a screen on the selected tab (a contact's discussion, a timeline line).
     func push(_ destination: AppDestination) { paths[selectedTab, default: []].append(destination) }

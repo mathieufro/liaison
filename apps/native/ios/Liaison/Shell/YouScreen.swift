@@ -55,6 +55,15 @@ struct YouScreen: View {
                 .accessibilityIdentifier("settings-about")
             }
             Section {
+                Button {
+                    model.bugReportShown = true
+                } label: {
+                    Label("kernel.bugReport.title", systemImage: "ladybug")
+                }
+                .foregroundStyle(.primary)
+                .accessibilityIdentifier("settings-bug-report")
+            }
+            Section {
                 Button(role: .destructive) {
                     confirmingSignOut = true
                 } label: {

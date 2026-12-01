@@ -91,7 +91,8 @@ final class LiveServerStore: ServerStore {
     func client(for address: ServerAddress) -> ServerClient {
         if let existing = clients[address.origin] { return existing }
         let origin = origin(of: address) ?? ServerOrigin.companion.parse(input: address.origin, allowEmulatorHost: false)!
-        let made = LiveServerClient(address: address, origin: origin, client: client, store: store, logger: logger, cache: cache,
+        let made = LiveServerClient(address: address, origin: origin, client: client, store: store,
+            logger: ServerLogger(origin: address.origin, base: logger), cache: cache,
             pushEnvironment: pushEnvironment)
         clients[address.origin] = made
         return made

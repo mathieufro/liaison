@@ -27,6 +27,10 @@ enum AppDestination: Hashable, Sendable {
     /// Chats' own pushed screens (no core link points at them).
     case newConversation(channel: Bool)
     case archivedThreads
+    /// Something the phone does not show yet: says so, with Open in browser on `webPath`.
+    case elsewhere(webPath: String)
+    /// Sessions' "New session" (D17).
+    case newSession
     /// Contacts and companies (P4 T4.5).
     case contactsList
     case contact(id: String)

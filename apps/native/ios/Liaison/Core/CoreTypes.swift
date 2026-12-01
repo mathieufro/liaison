@@ -76,12 +76,23 @@ struct AttentionRow: Identifiable, Equatable, Sendable {
     let urgency: Double
     /// The `liaison://attention/<app>/<type>/<id>` link it opens, routed by the core.
     let link: String?
+    /// The item's entity, for mark read (`approval_request`, `ticket`, `thread`, ...).
+    var entity: String = ""
+    var entityId: String = ""
+    /// An approval decided from Home (`decide_approval`): its id.
+    var approvalId: String?
+    /// The run or batch a pending approval belongs to.
+    var runGroup: RunGroup?
+
+    var ref: AttentionRef { AttentionRef(app: app, entityType: entity, entityId: entityId) }
 }
 
 /// What a list screen shows: rows and whether they came from the device's cache.
 struct Rows<Row: Sendable & Equatable>: Equatable, Sendable {
     let rows: [Row]
     let fromCache: Bool
+    /// The apps whose part of the answer failed (the rest still renders).
+    var failedApps: [String] = []
 }
 
 /// One server's session and calls, on the main actor.
@@ -94,6 +105,8 @@ protocol ServerClient: AnyObject {
     var onSessionEnded: (() -> Void)? { get set }
     /// Conversations: threads, messages, reactions, files and their realtime events.
     var chat: ChatClient { get }
+    /// Home, Search, Sessions, dictation and bug reports.
+    var workspace: WorkspaceClient { get }
     /// Contacts, companies and Read and sign (P4 T4.5).
     var contacts: ContactsClient { get }
     /// Read and sign (P4 T4.5).

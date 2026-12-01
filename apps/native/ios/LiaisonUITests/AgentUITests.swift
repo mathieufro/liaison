@@ -143,7 +143,9 @@ final class AgentUITests: XCTestCase {
         _ = reveal(app, "approval-a-1.approve")
         let notice = waitFor(app, "approval-a-1.changed", 15)
         XCTAssertTrue(notice.exists)
-        waitFor(app, "approval-a-1.acknowledge").tap()
+        // The notice grows the card upward (a conversation keeps its newest end in place), so
+        // its button can sit under the navigation bar: bring it on screen before the tap.
+        reveal(app, "approval-a-1.acknowledge").tap()
         XCTAssertTrue(el(app, "approval-a-1.changed").waitForNonExistence(timeout: 5))
         el(app, "approval-a-1.approve").tap()
         waitForDecision(app, "approval:a-1:approve:h1b")
@@ -252,7 +254,8 @@ final class AgentUITests: XCTestCase {
     func testHomeSaysTheApprovalsCouldNotBeLoaded() {
         let app = launch(["-LiaisonStubApprovalsFail"])
         XCTAssertTrue(waitFor(app, "home-decisions-failed").exists)
-        XCTAssertTrue(el(app, "attention-a1").exists, "the approval row stays listed")
+        // Needs you sits below the greeting, the brief and the failure notice: scroll to it.
+        XCTAssertTrue(reveal(app, "attention-a1").exists, "the approval row stays listed")
         XCTAssertFalse(el(app, "home-empty").exists)
     }
 

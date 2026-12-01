@@ -23,11 +23,11 @@ struct ShellView: View {
             }
             .accessibilityIdentifier("tab-threads")
             Tab("kernel.shellUi.work", systemImage: "tray.full", value: AppTab.work) {
-                stack(.work) { WorkScreen() }
+                stack(.work) { WorkScreen(model: model) }
             }
             .accessibilityIdentifier("tab-work")
             Tab("kernel.nav.search", systemImage: "magnifyingglass", value: AppTab.search, role: .search) {
-                stack(.search) { SearchScreen() }
+                stack(.search) { SearchScreen(model: model) }
             }
             .accessibilityIdentifier("tab-search")
             Tab("native.shell.you", systemImage: "person.crop.circle", value: AppTab.you) {
@@ -47,6 +47,7 @@ struct ShellView: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
+        .sheet(isPresented: $model.bugReportShown) { BugReportSheet(app: model) }
         .modifier(PayloadEditorSheet(desk: model.desk))
         .accessibilityIdentifier("shell")
     }
@@ -133,8 +134,13 @@ struct DestinationScreen: View {
                 .id("\(id)|\(replyRootId ?? "")")
         case .newConversation(let channel): NewConversationScreen(app: model, isChannel: channel)
         case .archivedThreads: ArchivedThreadsScreen(app: model)
-        case .work: WorkScreen()
-        case .search: SearchScreen()
+        case .work: WorkScreen(model: model)
+        case .search: SearchScreen(model: model)
+        case .sessionsList: SessionsScreen(model: model)
+        case .session(let id): SessionScreen(app: model, sessionId: id).id(id)
+        case .newSession: NewSessionScreen(app: model)
+        case .elsewhere(let webPath): ElsewhereScreen(model: model, webPath: webPath)
+        case .attentionEntity: ElsewhereScreen(model: model, webPath: "/")
         case .contactsList: ContactsListScreen(app: model)
         case .contact(let id): ContactDetailScreen(app: model, contactId: id).id(id)
         case .companiesList: CompaniesListScreen(app: model)
@@ -184,117 +190,6 @@ struct PushOfferCard: View {
     private var actions: some View {
         PrimaryButton(title: "native.push.offerAllow", id: "push-offer-allow") { Task { await push.acceptOffer() } }
         SecondaryButton(title: "native.push.offerLater", id: "push-offer-later") { push.dismissOffer() }
-    }
-}
-
-/// Home: what needs the user's attention, most urgent first (order, never colour).
-struct HomeScreen: View {
-    let model: AppModel
-    /// The split view's selection on iPad; nil on iPhone.
-    var selection: Binding<AppDestination?>?
-
-    var body: some View {
-        let state = model.attention
-        SelectableList(selection: selection) {
-            if model.push.offerVisible {
-                Section { PushOfferCard(push: model.push) }
-            }
-            if let desk = model.desk {
-                HomeDecisionQueue(desk: desk) {
-                    model.setPath(model.path(for: .home) + [.approvalsList], for: .home)
-                }
-            }
-            // Approval rows are decided in the queue above, not listed twice (only while it holds them).
-            ForEach(Self.visibleRows(state.rows, desk: model.desk)) { row in
-                Button {
-                    if let link = row.link { model.open(link: link) }
-                } label: {
-                    ListRow(
-                        id: "attention-\(row.id)", title: row.summary,
-                        subtitle: row.occurredAt.map { $0.formatted(.relative(presentation: .named)) }
-                    ) {
-                        Image(systemName: Self.symbol(for: row))
-                            .font(.title3)
-                            .foregroundStyle(LiaisonColor.accent)
-                            .frame(width: 32)
-                    }
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .listStyle(.insetGrouped)
-        .overlay { placeholder(state) }
-        .refreshable { await model.refreshHome() }
-        .navigationTitle("kernel.nav.home")
-        .accessibilityIdentifier("home-list")
-    }
-
-    @ViewBuilder
-    private func placeholder(_ state: ListState<AttentionRow>) -> some View {
-        switch Self.placeholder(state, desk: model.desk) {
-        case .none: EmptyView()
-        case .loading: ProgressView().accessibilityIdentifier("home-loading")
-        case .error:
-            ErrorState(title: "native.shell.loadFailed", id: "home-error") { Task { await model.refreshHome() } }
-        case .allClear:
-            EmptyState(title: "kernel.allClear", systemImage: "checkmark.circle", message: "native.shell.homeEmpty", id: "home-empty")
-        }
-    }
-
-    /// The attention rows Home lists: approval rows leave the list only while the decision
-    /// queue above holds the approvals (loaded, and its last load did not fail).
-    static func visibleRows(_ rows: [AttentionRow], desk: AgentDesk?) -> [AttentionRow] {
-        guard let desk, desk.loadedOnce, desk.failure == nil else { return rows }
-        return rows.filter { $0.kind != "approval_request" }
-    }
-
-    enum Placeholder: Equatable { case none, loading, error, allClear }
-
-    /// What Home shows when it lists nothing: never "All clear" while the approvals could not
-    /// be read, or while the rows it filtered are still waiting.
-    static func placeholder(_ state: ListState<AttentionRow>, desk: AgentDesk?) -> Placeholder {
-        guard visibleRows(state.rows, desk: desk).isEmpty, (desk?.waitingCount ?? 0) == 0 else { return .none }
-        // The queue says the approvals could not be loaded, with Retry.
-        if desk?.failure != nil { return .none }
-        if !state.loaded { return .loading }
-        if let failure = state.failure, failure != .offline { return .error }
-        return .allClear
-    }
-
-    static func symbol(for row: AttentionRow) -> String {
-        switch row.kind {
-        case "approval_request": "checkmark.seal"
-        case "mention": "at"
-        default: row.app == "kernel" ? "bell" : "square.stack"
-        }
-    }
-}
-
-/// Work: the in-tree apps that are native so far (contacts); tickets, mail, projects and
-/// calendar join as their screens land.
-struct WorkScreen: View {
-    var body: some View {
-        List {
-            Section {
-                NavigationLink(value: AppDestination.contactsList) {
-                    Label("contacts.contacts", systemImage: "person.2")
-                }
-                .accessibilityIdentifier("work-contacts")
-            } footer: {
-                Text("native.shell.workMessage")
-            }
-        }
-        .listStyle(.insetGrouped)
-        .navigationTitle("kernel.shellUi.work")
-        .accessibilityIdentifier("work-list")
-    }
-}
-
-/// Search arrives in P3.
-struct SearchScreen: View {
-    var body: some View {
-        EmptyState(title: "native.shell.searchTitle", systemImage: "magnifyingglass", message: "native.shell.searchMessage", id: "search-coming")
-            .navigationTitle("kernel.nav.search")
     }
 }
 

@@ -28,6 +28,8 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
     }
     private let liveChat: LiveChatClient
     var chat: ChatClient { liveChat }
+    private let liveWorkspace: LiveWorkspaceClient
+    var workspace: WorkspaceClient { liveWorkspace }
     private let liveContacts: LiveContactsClient
     var contacts: ContactsClient { liveContacts }
     private let liveSigning: LiveSigningClient
@@ -47,6 +49,7 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
         }
         realtime = RealtimeHost(connection: connection)
         liveChat = LiveChatClient(connection: connection)
+        liveWorkspace = LiveWorkspaceClient(connection: connection, store: store)
         liveContacts = LiveContactsClient(connection: connection)
         liveSigning = LiveSigningClient(connection: connection)
         push = PushRegistrar(
@@ -72,8 +75,10 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
                 let signedIn: Bool
                 if case .signedIn = onEnum(of: state) { signedIn = true } else { signedIn = false }
                 if wasSignedIn && !signedIn {
-                    // The session's downloaded attachments go with it (as its cache rows do).
+                    // The session's downloaded attachments go with it (as its cache rows do),
+                    // and this server's recent log lines with them.
                     AttachmentFiles.wipe(server: server)
+                    RecentLogs.shared.clear(origin: server)
                     self?.onSessionEnded?()
                 }
                 wasSignedIn = signedIn
@@ -168,7 +173,7 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
             let data = try await connection.api.listAttentionItems(traceId: TraceId.shared.next())
             if let scope, let cache = connection.cache { cache.putAttentionItems(scope: scope, items: data.items) }
             let rows = data.items.map(Self.attentionRow).sorted { $0.urgency > $1.urgency }
-            return Rows(rows: rows, fromCache: false)
+            return Rows(rows: rows, fromCache: false, failedApps: data.errors.map(\.app))
         } catch {
             throw CoreFailure.from(error)
         }
@@ -192,6 +197,9 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
     }
 
     func signOut() async {
+        // The user's recent searches and this server's log lines stay on no device after sign-out.
+        liveWorkspace.forgetUser(scope?.userId)
+        liveWorkspace.detach()
         liveChat.detach()
         liveContacts.detach()
         realtime.close()
@@ -215,12 +223,14 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
         guard hasSession, scope != nil else { return }
         let opened = try? realtime.open()
         liveChat.attach(opened)
+        liveWorkspace.attach(opened)
         liveContacts.attach(opened)
         (agent as? LiveAgentClient)?.attach(opened)
     }
 
     func closeRealtime() {
         liveChat.detach()
+        liveWorkspace.detach()
         liveContacts.detach()
         liveAgent?.attach(nil)
         realtime.close()
@@ -277,7 +287,23 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
         }
         return AttentionRow(
             id: item.id, summary: item.summary, app: item.app, kind: item.kind,
-            occurredAt: ISO8601.parse(item.occurredAt), urgency: item.urgency, link: link)
+            occurredAt: ISO8601.parse(item.occurredAt), urgency: item.urgency, link: link,
+            entity: item.entity, entityId: item.entityId,
+            approvalId: (item.action as? ListAttentionItemsDataItemsItemActionDecideApproval)?.approvalId,
+            runGroup: runGroup(item))
+    }
+}
+
+extension LiveServerClient {
+    /// `metadata.runGroup` of a pending approval (approvals/attention.ts), else nil.
+    fileprivate static func runGroup(_ item: ListAttentionItemsDataItemsItem) -> RunGroup? {
+        guard item.kind == "approval_pending", let group = item.metadata?["runGroup"] else { return nil }
+        func str(_ key: String) -> String? {
+            JsonFields.shared.string(element: group, key: key).flatMap { $0.isEmpty ? nil : $0 }
+        }
+        guard let key = str("key") else { return nil }
+        let count = JsonFields.shared.int(element: group, key: "count").map { Int(truncating: $0) } ?? 0
+        return RunGroup(key: key, count: count, basis: str("basis") == "batch" ? "batch" : "run", label: str("label"), toolName: str("toolName"))
     }
 }
 

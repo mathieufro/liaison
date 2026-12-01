@@ -114,8 +114,8 @@ final class HomeApprovalRowsTests: XCTestCase {
         let desk = AgentDesk(client: client)
         await desk.refresh()
         XCTAssertEqual(HomeScreen.visibleRows([approvalRow, mentionRow], desk: desk).map(\.id), ["a1", "a2"])
-        let empty = ListState<AttentionRow>(rows: [], loaded: true)
-        XCTAssertEqual(HomeScreen.placeholder(empty, desk: desk), .none, "never \"All clear\" while the approvals could not be read")
+        XCTAssertEqual(HomeScreen.held(desk: desk), 0)
+        XCTAssertFalse(HomeScreen.showsAllClear(HomeSections([]), desk: desk), "never \"All clear\" while the approvals could not be read")
     }
 
     func testApprovalRowsLeaveWhileTheQueueHoldsThem() async {
@@ -124,7 +124,8 @@ final class HomeApprovalRowsTests: XCTestCase {
         await desk.refresh()
         XCTAssertEqual(HomeScreen.visibleRows([approvalRow, mentionRow], desk: desk).map(\.id), ["a2"])
         // Only approval rows, all decided in the queue: Home is all clear, not blank.
-        let onlyApprovals = ListState<AttentionRow>(rows: [approvalRow], loaded: true)
-        XCTAssertEqual(HomeScreen.placeholder(onlyApprovals, desk: desk), .allClear)
+        var onlyApprovals = HomeSections(HomeScreen.visibleRows([approvalRow], desk: desk))
+        onlyApprovals.held = HomeScreen.held(desk: desk)
+        XCTAssertTrue(HomeScreen.showsAllClear(onlyApprovals, desk: desk))
     }
 }
