@@ -6,7 +6,7 @@
 
 import { Route, Router } from "@solidjs/router"
 import { cleanup, render, screen, waitFor } from "@solidjs/testing-library"
-import type { JSX } from "solid-js"
+import { type JSX, Suspense } from "solid-js"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { I18nProvider } from "~/modules/i18n/i18n-context"
 import { ApiProvider } from "~/modules/shell/ApiContext"
@@ -47,7 +47,10 @@ function agentMessage(content: string): Message {
 const noop = () => {}
 const renderContent = (content: string): JSX.Element => content
 
-function renderRow(message: Message) {
+function renderRow(
+  message: Message,
+  wrap: (row: () => JSX.Element) => JSX.Element = (row) => row(),
+) {
   return render(() => (
     <Router>
       <Route
@@ -55,16 +58,18 @@ function renderRow(message: Message) {
         component={() => (
           <I18nProvider initialLocale="en">
             <ApiProvider>
-              <MessageRow
-                message={message}
-                grouped={false}
-                currentUserId="viewer"
-                onEdit={noop}
-                onDelete={noop}
-                onReaction={noop}
-                onRemoveReaction={noop}
-                renderContent={renderContent}
-              />
+              {wrap(() => (
+                <MessageRow
+                  message={message}
+                  grouped={false}
+                  currentUserId="viewer"
+                  onEdit={noop}
+                  onDelete={noop}
+                  onReaction={noop}
+                  onRemoveReaction={noop}
+                  renderContent={renderContent}
+                />
+              ))}
             </ApiProvider>
           </I18nProvider>
         )}
@@ -106,5 +111,23 @@ describe("MessageRow: file links in the text", () => {
     renderRow(agentMessage(`[x](${foreign})`))
     expect(screen.queryByTestId("attachment-strip")).toBeNull()
     expect(resolvePageFile).not.toHaveBeenCalled()
+  })
+
+  it("never suspends the page around it while it reads the files its text names", async () => {
+    // The tab's Suspense boundary takes the whole conversation, composer and caret included,
+    // out of the page while anything under it is pending: a row must not be one of them.
+    let release: (v: unknown) => void = () => {}
+    resolvePageFile.mockReturnValue(new Promise((r) => (release = r)))
+    const fallback = vi.fn(() => <span data-testid="suspended" />)
+    const wrap = (row: () => JSX.Element) => <Suspense fallback={fallback()}>{row()}</Suspense>
+    renderRow(agentMessage(`Plain words, no file.`), wrap)
+    renderRow(agentMessage(`[secret.pdf](kernel:file:${FILE})`), wrap)
+    expect(screen.queryByTestId("suspended")).toBeNull()
+    await Promise.resolve()
+    expect(screen.queryByTestId("suspended")).toBeNull()
+    expect(screen.getByText("Plain words, no file.")).toBeTruthy()
+    release({ id: FILE, filename: "secret.pdf", mimeType: "application/pdf", sizeBytes: 1 })
+    await waitFor(() => expect(screen.getByTestId("attachment-strip")).toBeTruthy())
+    expect(screen.queryByTestId("suspended")).toBeNull()
   })
 })

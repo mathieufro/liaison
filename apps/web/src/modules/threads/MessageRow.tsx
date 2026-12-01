@@ -55,6 +55,7 @@ import SubRunCard from "~/modules/threads/SubRunCard"
 import { localizeSystemLine } from "~/modules/threads/system-line"
 import { isTurnRefusalLine } from "~/modules/threads/turn-refusal"
 import { createTouchPress } from "~/primitives/createTouchPress"
+import { settledValue } from "~/primitives/settledValue"
 import { AgentGlyph } from "~/ui/AgentGlyph"
 import { AvatarImage } from "~/ui/AvatarImage"
 import { agentAvatarStyle, avatarColors } from "~/ui/avatar-palette"
@@ -387,7 +388,10 @@ function MessageAttachments(props: { message: Message }) {
       disposition: a.disposition,
       contentId: a.contentId ?? null,
     })),
-    ...(textFiles.latest ?? []),
+    // Never suspends: every row mounts this resource, and a pending read here
+    // suspended the whole tab, which took the composer (and its caret) out of
+    // the page while a conversation's rows came in (see settledValue).
+    ...(settledValue(textFiles) ?? []),
   ]
   return (
     <Show when={!props.message.deletedAt && files().length > 0}>
