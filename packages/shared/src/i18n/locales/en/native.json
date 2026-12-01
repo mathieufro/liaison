@@ -639,5 +639,37 @@
   "detail": {
     "laterMessage": "This version of the app cannot show it yet. It opens in a later version, or on the web and desktop app now.",
     "laterTitle": "Opens in a later version"
+  },
+  "calendar": {
+    "title": "Calendar",
+    "offline": "You are offline. Nothing was changed: try again once you are connected.",
+    "pending": "Submitted for approval. Nothing changes until it is approved.",
+    "saveFailed": "The change could not be saved: {{message}}",
+    "eventLoadFailed": "The event could not be loaded.",
+    "openCalendar": "Open calendar",
+    "calendars": "Calendars",
+    "viewMonth": "Month",
+    "viewWeek": "Week",
+    "viewDay": "Day",
+    "repeatNone": "Does not repeat",
+    "repeatDaily": "Daily",
+    "repeatWeekly": "Weekly",
+    "repeatMonthly": "Monthly",
+    "repeatYearly": "Yearly",
+    "unitDays": "day(s)",
+    "unitWeeks": "week(s)",
+    "unitMonths": "month(s)",
+    "unitYears": "year(s)",
+    "endsNever": "Never",
+    "endsOn": "On",
+    "endsAfter": "After (times)",
+    "scopeOccurrence": "This event",
+    "scopeFollowing": "This and following events",
+    "scopeSeries": "All events",
+    "rsvpYes": "Yes",
+    "rsvpMaybe": "Maybe",
+    "rsvpNo": "No",
+    "done": "OK",
+    "reconnect": "Reconnect"
   }
 }

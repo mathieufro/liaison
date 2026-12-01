@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Alignment
 import sh.liaison.mobile.agent.DecisionToasts
+import sh.liaison.mobile.calendar.calendarGraph
 import sh.liaison.mobile.agent.LocalAgentDesk
 import sh.liaison.mobile.tickets.ticketsGraph
 import sh.liaison.mobile.agent.LocalEditApproval
@@ -274,11 +275,13 @@ fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, of
     val threadsDeps = rememberThreadsDeps(workspace)
     val offlineNow by rememberUpdatedState(offline)
     val ticketsDeps = sh.liaison.mobile.tickets.rememberTicketsDeps(workspace) { offlineNow }
+    val calendarDeps = sh.liaison.mobile.calendar.rememberCalendarDeps(workspace) { offlineNow }
     val open: (Destination) -> Unit = { d -> navController.applyPlan(Routes.plan(RouteResult.Open(null, d, Router.backStackFor(d)))) }
     NavHost(navController, startDestination = HomeRoute) {
-        composable<HomeRoute> { HomeHost(workspace, offline, open, onElsewhere = { navController.navigate(it) }) }
+        composable<HomeRoute> { HomeHost(workspace, offline, open, onElsewhere = { navController.navigate(it) }, calendar = calendarDeps) }
+        calendarGraph(navController, { calendarDeps }) { offlineNow }
         threadsGraph(navController, threadsDeps) { offlineNow }
-        composable<WorkRoute> { WorkScreen(offline, onSessions = { navController.navigate(SessionsRoute) }, onContacts = { navController.navigate(sh.liaison.mobile.contacts.ContactsRoute) }, onTickets = { navController.navigate(TicketsRoute) }) }
+        composable<WorkRoute> { WorkScreen(offline, onSessions = { navController.navigate(SessionsRoute) }, onContacts = { navController.navigate(sh.liaison.mobile.contacts.ContactsRoute) }, onTickets = { navController.navigate(TicketsRoute) }, onCalendar = { navController.navigate(CalendarRoute) }) }
         contactsGraph(navController, workspace) { offlineNow }
         ticketsGraph(navController, { ticketsDeps }) { offlineNow }
         composable<NewTicketRoute> {
@@ -467,7 +470,14 @@ private fun IncomingRingHost(
 
 /** Home over the workspace's feed: sections, chips, decisions, the brief, mark read with undo. */
 @Composable
-private fun HomeHost(workspace: WorkspaceModel, offline: Boolean, open: (Destination) -> Unit, onElsewhere: (ElsewhereRoute) -> Unit) {
+private fun HomeHost(
+    workspace: WorkspaceModel,
+    offline: Boolean,
+    open: (Destination) -> Unit,
+    onElsewhere: (ElsewhereRoute) -> Unit,
+    calendar: sh.liaison.mobile.calendar.CalendarDeps,
+) {
+    val today by calendar.today.items.collectAsStateWithLifecycle()
     val feed by workspace.home.collectAsStateWithLifecycle()
     val errors by workspace.homeErrors.collectAsStateWithLifecycle()
     val profile by workspace.profile.collectAsStateWithLifecycle()
@@ -478,6 +488,7 @@ private fun HomeHost(workspace: WorkspaceModel, offline: Boolean, open: (Destina
     // Home's Approve and Deny go through the same decision queue (8 s Undo) as Approvals.
     SideEffect { home.queue = desk?.queue }
     LaunchedEffect(home) {
+        calendar.today.load()
         home.loadBrief()
         home.loadDetails()
     }
@@ -489,12 +500,19 @@ private fun HomeHost(workspace: WorkspaceModel, offline: Boolean, open: (Destina
         sourceErrors = errors,
         firstName = profile?.name?.substringBefore(' '),
         offline = offline,
+        today = today,
+        todayZone = calendar.zone,
         actions = HomeActions(
             onOpen = { row ->
                 home.opened(row)
                 open(row.destination)
             },
-            onRefresh = home::refresh,
+            onRefresh = {
+                home.refresh()
+                calendar.today.load()
+            },
+            onOpenEvent = { linkId -> open(Destination.CalendarEvent(linkId)) },
+            onOpenCalendar = { open(Destination.Calendar) },
             onSelect = home::select,
             onMarkAll = { home.markAllRead(feed.items.orEmpty()) },
             onMarkRead = home::markRead,

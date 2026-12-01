@@ -67,11 +67,5 @@ Idempotency-Key claimed per org, subject, path, key; minimal replay only -> apps
 Replay header, 409 in flight and permissions changed, 422 conflict, 400 malformed -> apps/api/src/lib/client-request-key.ts:193-228
 In-flight claim taken over after twice the request timeout -> apps/api/src/lib/client-request-key.ts:76
 Read-only tool refuses a key -> apps/api/src/lib/client-request-key.ts:300 ; apps/api/src/modules/apps/app-tool-routes.ts:33
-Kept 7 days, hourly retention job, rows go with the person -> apps/api/src/lib/client-request-key.ts:42 ; apps/api/src/infra/jobs/kernel-jobs.ts:1147 ; apps/api/src/db/migrations/0374_client_request_keys.sql:19
-Routes that take the key -> apps/api/src/apps/projects/routes.ts:384 ; apps/api/src/modules/contacts/routes.ts:69 ; apps/api/src/modules/contacts/company-routes.ts:96 ; apps/api/src/modules/client-actions/public-routes.ts:635
-Idempotency-Key claimed per org, subject, path, key; minimal replay only -> apps/api/src/lib/client-request-key.ts:1-27 ; apps/api/src/lib/client-request-key.ts:134
-Replay header, 409 in flight and permissions changed, 422 conflict, 400 malformed -> apps/api/src/lib/client-request-key.ts:193-228
-In-flight claim taken over after twice the request timeout -> apps/api/src/lib/client-request-key.ts:76
-Read-only tool refuses a key -> apps/api/src/lib/client-request-key.ts:300 ; apps/api/src/modules/apps/app-tool-routes.ts:33
 Kept 7 days, hourly retention job, rows go with the person -> apps/api/src/lib/client-request-key.ts:42 ; apps/api/src/infra/jobs/kernel-jobs.ts:1147 ; apps/api/src/db/migrations/0376_client_request_keys.sql:19
 Routes that take the key -> apps/api/src/apps/projects/routes.ts:384 ; apps/api/src/modules/contacts/routes.ts:69 ; apps/api/src/modules/contacts/company-routes.ts:96 ; apps/api/src/modules/client-actions/public-routes.ts:635

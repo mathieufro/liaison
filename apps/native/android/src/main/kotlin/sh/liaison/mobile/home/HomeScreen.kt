@@ -69,6 +69,10 @@ object HomeTags {
     const val NOTICE = "home.notice"
     const val LIST = "home.list"
     fun chip(slice: HomeSlice) = "home.chip.${slice.name.lowercase()}"
+    const val TODAY_CHIP = "home.chip.today"
+    const val TODAY = "home.today"
+    const val OPEN_CALENDAR = "home.today.openCalendar"
+    fun todayRow(key: String) = "home.today.$key"
     fun row(id: String) = "home.row.$id"
     fun rowMenu(id: String) = "home.row.$id.menu"
     fun rowMarkRead(id: String) = "home.row.$id.markRead"
@@ -76,6 +80,25 @@ object HomeTags {
     fun run(key: String) = "home.run.$key"
     fun runToggle(key: String) = "home.run.$key.toggle"
     fun sourceFailed(app: String) = "home.sourceFailed.$app"
+}
+
+/** Home's Today section: the next events of the day, each opening the event, then Open calendar. */
+@Composable
+private fun TodaySection(items: List<sh.liaison.core.calendar.TodayItem>, zone: String, actions: HomeActions) {
+    androidx.compose.foundation.layout.Column(Modifier.testTag(HomeTags.TODAY)) {
+        for (item in items) {
+            val o = item.occurrence
+            sh.liaison.mobile.designsystem.ListRow(
+                title = o.title?.takeIf { it.isNotBlank() } ?: stringResource(R.string.calendar_untitledEvent),
+                overline = sh.liaison.mobile.calendar.occurrenceTime(o, zone),
+                onClick = { actions.onOpenEvent(o.linkId) },
+                testTag = HomeTags.todayRow(o.key),
+            )
+        }
+        TextButton(onClick = actions.onOpenCalendar, modifier = Modifier.padding(horizontal = 8.dp).testTag(HomeTags.OPEN_CALENDAR)) {
+            Text(stringResource(R.string.native_calendar_openCalendar))
+        }
+    }
 }
 
 /** The hour Home greets by; screenshot tests pin it so goldens do not depend on the clock. */
@@ -95,6 +118,9 @@ class HomeActions(
     val onEditDecision: (AttentionRow) -> Unit,
     val onOpenBrief: (String) -> Unit,
     val onSetUpBrief: () -> Unit,
+    /** Today's event rows open the event with the calendar underneath (its link id). */
+    val onOpenEvent: (String) -> Unit = {},
+    val onOpenCalendar: () -> Unit = {},
 )
 
 @Composable
@@ -126,8 +152,12 @@ fun HomeFeedScreen(
     firstName: String?,
     offline: Boolean,
     actions: HomeActions,
+    /** Today's events still to come (null: the calendar is not available; no chip). */
+    today: List<sh.liaison.core.calendar.TodayItem>? = null,
+    todayZone: String = sh.liaison.core.calendar.TimeZones.UTC,
 ) {
     val listState = rememberLazyListState()
+    var todayOpen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     TabPage(greeting(firstName), offline, HomeTags.SCREEN) {
         PullToRefreshBox(isRefreshing = feed.loading && feed.items != null, onRefresh = actions.onRefresh, modifier = Modifier.fillMaxSize()) {
             val failedEmpty = feed.items == null && feed.failed
@@ -144,7 +174,19 @@ fun HomeFeedScreen(
                                 modifier = Modifier.testTag(HomeTags.chip(slice)),
                             )
                         }
+                        // Today: lit only when the calendars hold something left today; it adds no count.
+                        if (!today.isNullOrEmpty() || todayOpen) {
+                            FilterChip(
+                                selected = todayOpen,
+                                onClick = { todayOpen = !todayOpen },
+                                label = { Text(stringResource(R.string.calendar_today)) },
+                                modifier = Modifier.testTag(HomeTags.TODAY_CHIP),
+                            )
+                        }
                     }
+                }
+                if (todayOpen) {
+                    item(key = "today") { TodaySection(today.orEmpty(), todayZone, actions) }
                 }
                 if (sections.readable(ui.slice).isNotEmpty()) {
                     item(key = "markAll") {

@@ -821,7 +821,7 @@ private fun decisionLine(item: TranscriptItem.Request): String {
 
 /** The Work tab's root: Sessions now; tickets, mail, projects and calendar arrive in later versions. */
 @Composable
-fun WorkScreen(offline: Boolean, onSessions: () -> Unit, onContacts: (() -> Unit)? = null, onTickets: (() -> Unit)? = null) {
+fun WorkScreen(offline: Boolean, onSessions: () -> Unit, onContacts: (() -> Unit)? = null, onTickets: (() -> Unit)? = null, onCalendar: (() -> Unit)? = null) {
     TabPage(stringResource(R.string.kernel_phoneTabWork), offline, AppTags.WORK) {
         Column(Modifier.fillMaxSize()) {
             if (onContacts != null) {
@@ -838,6 +838,14 @@ fun WorkScreen(offline: Boolean, onSessions: () -> Unit, onContacts: (() -> Unit
                     leading = { Icon(sh.liaison.mobile.designsystem.LiaisonIcons.Inbox, contentDescription = null) },
                     onClick = onTickets,
                     testTag = WORK_TICKETS,
+                )
+            }
+            if (onCalendar != null) {
+                ListRow(
+                    title = stringResource(R.string.native_calendar_title),
+                    leading = { Icon(sh.liaison.mobile.calendar.CalendarIcons.Event, contentDescription = null) },
+                    onClick = onCalendar,
+                    testTag = WORK_CALENDAR,
                 )
             }
             ListRow(
@@ -859,3 +867,4 @@ fun WorkScreen(offline: Boolean, onSessions: () -> Unit, onContacts: (() -> Unit
 const val WORK_SESSIONS = "work.row.sessions"
 const val WORK_CONTACTS = "work.row.contacts"
 const val WORK_TICKETS = "work.row.tickets"
+const val WORK_CALENDAR = "work.row.calendar"

@@ -22,7 +22,7 @@ import sh.liaison.core.server.ServerOrigin
  * - `https://<label>.liaison.sh/<web path>` (A3): `/threads/<id>`, `/sessions[/<id>]`,
  *   `/chats`, `/approvals`, `/work`, `/settings`, `/search`, `/help`, `/` and
  *   `/?route=attention/...`, an invitation `/register?token=<token>` as
- *   [Destination.Join], `/tickets[/<id>]`, and any other view path as [Destination.AppView]. The paths the
+ *   [Destination.Join], `/tickets[/<id>]`, `/calendar` and `/calendar/event/<id>`, and any other view path as [Destination.AppView]. The paths the
  *   server keeps in the browser (API, socket, sign-in, signup, payment, assets) are
  *   refused, as its app link files exclude them. A host
  *   other than the current server's asks first ([RouteResult.ConfirmServerSwitch]).
@@ -83,6 +83,8 @@ object Router {
             is Destination.Session -> listOf(Destination.SessionsList, destination)
             Destination.TicketsInbox -> listOf(destination)
             is Destination.Ticket -> listOf(Destination.TicketsInbox, destination)
+            Destination.Calendar -> listOf(destination)
+            is Destination.CalendarEvent -> listOf(Destination.Calendar, destination)
             Destination.ContactsList -> listOf(Destination.Work, destination)
             is Destination.Contact -> listOf(Destination.Work, Destination.ContactsList, destination)
             Destination.CompaniesList -> listOf(Destination.Work, Destination.ContactsList, destination)
@@ -120,6 +122,7 @@ object Router {
         val (app, type, rawId) = match.destructured
         val entityId = safeEntityId(rawId) ?: return null
         if (app == "tickets" && type == "ticket" && threadId == null && LINK_ID.matches(entityId)) return Destination.Ticket(entityId)
+        if (app == "calendar" && type == "event" && threadId == null && EVENT_LINK_ID.matches(entityId)) return Destination.CalendarEvent(entityId)
         if ((app == "kernel" || app == "contacts") && threadId == null) {
             // The contacts app names its own rows too (`contacts/contact/<id>`); approvals and
             // Read and sign are the kernel's only.
@@ -203,6 +206,13 @@ object Router {
             return when {
                 segments.size == 1 -> Destination.TicketsInbox
                 segments.size == 2 && LINK_ID.matches(segments[1]) -> Destination.Ticket(segments[1])
+                else -> null
+            }
+        }
+        if (first == "calendar") {
+            return when {
+                segments.size == 1 -> Destination.Calendar
+                segments.size == 3 && segments[1] == "event" && EVENT_LINK_ID.matches(segments[2]) -> Destination.CalendarEvent(segments[2])
                 else -> null
             }
         }
@@ -302,6 +312,9 @@ object Router {
 
     /** An id: what the API's own uuids and short ids are made of. */
     private val LINK_ID = Regex("^[A-Za-z0-9_-]{1,64}$")
+
+    /** An event link's id: an event id, optionally `~` and an occurrence key (`20261116T080000Z`, `20261116`). */
+    private val EVENT_LINK_ID = Regex("^[A-Za-z0-9_-]{1,128}(~[0-9]{8}(T[0-9]{6}Z)?)?$")
     private val ATTENTION_PATH = Regex("^([a-z][a-z0-9_-]{0,63})/([a-z][a-z0-9_-]{0,63})/([A-Za-z0-9_.:@~+=,%-]{1,384})$")
     private val SAFE_ENTITY_ID = Regex("^[A-Za-z0-9_.:@~+=,-]{1,128}$")
     private val FOCUS_QUERY = Regex("^\\?thread=([^&#]*)&message=([^&#]*)$")

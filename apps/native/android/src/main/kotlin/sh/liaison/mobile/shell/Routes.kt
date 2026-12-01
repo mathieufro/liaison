@@ -74,6 +74,18 @@ enum class AppTab {
 /** One session; [requestId] scrolls to a waiting request (a push to a waiting session). */
 @Serializable data class SessionRoute(val sessionId: String, val requestId: String? = null)
 
+/** The calendar (Work tab): the phone agenda, the tablet grids. */
+@Serializable data object CalendarRoute
+
+/** One event ([eventId]: an event id, or `<series>~<occurrence start>`). */
+@Serializable data class CalendarEventRoute(val eventId: String)
+
+/** New event ([startMs]: a tapped slot; [allDayOn]: a day) or Edit event ([eventId]): a pushed full screen. */
+@Serializable data class CalendarEditRoute(val eventId: String? = null, val startMs: Long? = null, val allDayOn: String? = null)
+
+/** The calendars to show and the connected accounts. */
+@Serializable data object CalendarsRoute
+
 /** The tickets inbox (Work tab). */
 @Serializable data object TicketsRoute
 
@@ -144,7 +156,8 @@ object Routes {
         when (destination) {
             Destination.Home, is Destination.Approval, Destination.ApprovalsList, is Destination.AttentionEntity, Destination.Help, is Destination.AppView, is Destination.Join -> AppTab.HOME
             Destination.ThreadsList, is Destination.Thread -> AppTab.THREADS
-            Destination.Work, Destination.SessionsList, is Destination.Session, Destination.TicketsInbox, is Destination.Ticket -> AppTab.WORK
+            Destination.Work, Destination.SessionsList, is Destination.Session, Destination.TicketsInbox, is Destination.Ticket,
+            Destination.Calendar, is Destination.CalendarEvent -> AppTab.WORK
             Destination.ContactsList, is Destination.Contact, Destination.CompaniesList, is Destination.Company -> AppTab.WORK
             is Destination.ClientAction, is Destination.Detail -> AppTab.HOME
             Destination.Search -> AppTab.SEARCH
@@ -161,6 +174,8 @@ object Routes {
             Destination.Settings -> YouRoute
             Destination.SessionsList -> SessionsRoute
             is Destination.Session -> SessionRoute(destination.sessionId)
+            Destination.Calendar -> CalendarRoute
+            is Destination.CalendarEvent -> CalendarEventRoute(destination.eventId)
             Destination.TicketsInbox -> TicketsRoute
             is Destination.Ticket -> TicketRoute(destination.ticketId)
             Destination.ApprovalsList -> ApprovalsRoute
@@ -220,7 +235,7 @@ object Routes {
     fun tabOfRoute(route: Any?): AppTab =
         when (route) {
             ThreadsRoute, is ThreadRoute, is RepliesRoute, is NewConversationRoute, ArchivedThreadsRoute, is CallTranscriptRoute -> AppTab.THREADS
-            WorkRoute, SessionsRoute, NewSessionRoute, is SessionRoute, TicketsRoute, is TicketRoute, NewTicketRoute -> AppTab.WORK
+            WorkRoute, SessionsRoute, NewSessionRoute, is SessionRoute, TicketsRoute, is TicketRoute, NewTicketRoute, CalendarRoute, is CalendarEventRoute, is CalendarEditRoute, CalendarsRoute -> AppTab.WORK
             ContactsRoute, is ContactRoute, is EditContactRoute, is MergeContactRoute, CompaniesRoute, is CompanyRoute, NewCompanyRoute -> AppTab.WORK
             SearchRoute -> AppTab.SEARCH
             YouRoute, is YouSectionRoute, BugReportRoute -> AppTab.YOU

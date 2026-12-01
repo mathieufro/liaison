@@ -67,6 +67,16 @@ sealed interface Destination {
     /** One ticket (web `/tickets/<id>`, attention `tickets/ticket/<id>`, a ticket push). */
     data class Ticket(val ticketId: String) : Destination
 
+    /** The calendar (web `/calendar`): the phone agenda, the tablet month / week grids. */
+    data object Calendar : Destination
+
+    /**
+     * One event (web `/calendar/event/<id>`, attention `calendar/event/<id>`): [eventId], or
+     * `<series id>~<occurrence start>` for one occurrence of a series (read it with
+     * `sh.liaison.core.calendar.EventLink.parse`). It opens with the calendar underneath.
+     */
+    data class CalendarEvent(val eventId: String) : Destination
+
     /**
      * An invitation to the link's workspace (web `/register?token=<token>`, S13a): the
      * invited person accepts it in that server's join flow, then signs in. [token] is the

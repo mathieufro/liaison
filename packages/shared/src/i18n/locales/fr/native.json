@@ -639,5 +639,37 @@
   "detail": {
     "laterMessage": "Cette version de l'application ne peut pas encore l'afficher. Il s'ouvrira dans une prochaine version, ou dès maintenant sur le web et l'application de bureau.",
     "laterTitle": "S'ouvre dans une prochaine version"
+  },
+  "calendar": {
+    "title": "Calendrier",
+    "offline": "Vous êtes hors ligne. Rien n'a été modifié : réessayez une fois connecté.",
+    "pending": "Envoyé pour approbation. Rien ne change avant qu'il soit approuvé.",
+    "saveFailed": "La modification n'a pas pu être enregistrée : {{message}}",
+    "eventLoadFailed": "L'événement n'a pas pu être chargé.",
+    "openCalendar": "Ouvrir le calendrier",
+    "calendars": "Calendriers",
+    "viewMonth": "Mois",
+    "viewWeek": "Semaine",
+    "viewDay": "Jour",
+    "repeatNone": "Ne se répète pas",
+    "repeatDaily": "Tous les jours",
+    "repeatWeekly": "Toutes les semaines",
+    "repeatMonthly": "Tous les mois",
+    "repeatYearly": "Tous les ans",
+    "unitDays": "jour(s)",
+    "unitWeeks": "semaine(s)",
+    "unitMonths": "mois",
+    "unitYears": "an(s)",
+    "endsNever": "Jamais",
+    "endsOn": "Le",
+    "endsAfter": "Après (nombre de fois)",
+    "scopeOccurrence": "Cet événement",
+    "scopeFollowing": "Cet événement et les suivants",
+    "scopeSeries": "Tous les événements",
+    "rsvpYes": "Oui",
+    "rsvpMaybe": "Peut-être",
+    "rsvpNo": "Non",
+    "done": "OK",
+    "reconnect": "Reconnecter"
   }
 }
