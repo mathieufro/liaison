@@ -8,6 +8,7 @@ import type { Context } from "hono"
 import { Hono } from "hono"
 import { z } from "zod"
 import type { AppEnv } from "~/app"
+import { clientRequestKeyMiddleware } from "~/lib/client-request-key"
 import { extractRlsContext } from "~/lib/request-rls"
 import { success } from "~/lib/response"
 import { zValidator } from "~/lib/validate"
@@ -284,6 +285,7 @@ dashboardsRoutes
   // A copy as the caller's own personal dashboard.
   .post(
     "/:id/duplicate",
+    clientRequestKeyMiddleware,
     zValidator("param", idParam),
     zValidator("json", duplicateBody),
     async (c) => {

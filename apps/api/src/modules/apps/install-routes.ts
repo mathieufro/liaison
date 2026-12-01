@@ -6,6 +6,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import type { AppRegistryEntry } from "@liaison/app-sdk"
 import { and, eq } from "drizzle-orm"
+import type { Context } from "hono"
 import { Hono } from "hono"
 import { createMiddleware } from "hono/factory"
 import { HTTPException } from "hono/http-exception"
@@ -848,7 +849,8 @@ async function uiStatusFor(row: typeof appsInstalled.$inferSelect) {
 
 // GET / — list bundled + installed apps (the registry view). Admin-gated: the
 // listing exposes each installed app's granted scopes and install metadata.
-installRoutes.get("/", requireScope("kernel:apps:admin"), async (c) => {
+/** `GET /api/apps`, also served at `/api/app-catalog` (app-catalog-routes.ts). */
+export async function listAppRegistryHandler(c: Context<AppEnv>) {
   const bundled = await discoverInTreeApps()
   const bundledNames = new Set(bundled.map((a) => a.name))
 
@@ -904,4 +906,5 @@ installRoutes.get("/", requireScope("kernel:apps:admin"), async (c) => {
     c,
     entries.map((e) => ({ ...e, orgStatus: peekOrgAppState(orgId, e.name)?.status ?? "active" })),
   )
-})
+}
+installRoutes.get("/", requireScope("kernel:apps:admin"), listAppRegistryHandler)

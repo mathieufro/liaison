@@ -18,6 +18,7 @@ import type { AppEnv } from "~/app"
 import type { PrivilegedDb } from "~/db"
 import { withPrivilegedDb } from "~/db/privileged"
 import { storageDelivery } from "~/infra/storage/delivery"
+import { clientRequestKeyMiddleware } from "~/lib/client-request-key"
 import { withRequestRls } from "~/lib/request-rls"
 import { success } from "~/lib/response"
 import { zValidator } from "~/lib/validate"
@@ -74,7 +75,7 @@ export const importUploadRoutes = new Hono<AppEnv>()
       ...(mode === "direct" ? { storageCors: await importUploadCorsStatus() } : {}),
     })
   })
-  .post("/", zValidator("json", createSchema), async (c) => {
+  .post("/", clientRequestKeyMiddleware, zValidator("json", createSchema), async (c) => {
     const body = c.req.valid("json")
     const { orgId, userId, privileged } = caller(c)
     try {

@@ -124,3 +124,38 @@ export const appSettingsStateGate = createMiddleware<AppEnv>(async (c, next) => 
   }
   await next()
 })
+
+/**
+ * An app's own `/api/apps/<app>/...` routes mounted again at `prefix` (the native
+ * apps never call /api/apps; mcp-manager at `/api/mcp-manager`): gated exactly as
+ * the original path, admin carve-out included (`rest` is the path after the app).
+ */
+export function appMirrorStateGate(app: string, prefix: string) {
+  return createMiddleware<AppEnv>(async (c, next) => {
+    const rest = c.req.path.startsWith(`${prefix}/`) ? c.req.path.slice(prefix.length + 1) : ""
+    const refused = await gate(c, app, rest)
+    if (refused) return refused
+    await next()
+  })
+}
+
+/**
+ * `/api/app-catalog/:app/<connections|features>` (the native apps' path to the
+ * kernel catalogue reads): gated as `/api/apps/:app/<connections|features>`. The
+ * app-less reads (`/api/app-catalog`, `/connections`, `/features`, `/dimensions...`)
+ * name no app, as their `/api/apps` originals name none the workspace has.
+ */
+export const appCatalogStateGate = createMiddleware<AppEnv>(async (c, next) => {
+  const m = /^\/api\/app-catalog\/([^/]+)\/(connections|features)$/.exec(c.req.path)
+  if (m?.[1]) {
+    let app: string
+    try {
+      app = decodeURIComponent(m[1])
+    } catch {
+      return c.json({ error: { message: "Not found", code: "not_found" } }, 404)
+    }
+    const refused = await gate(c, app, m[2] ?? "")
+    if (refused) return refused
+  }
+  await next()
+})

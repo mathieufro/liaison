@@ -54,3 +54,4 @@ Addresses section in the contact page -> apps/web/src/modules/contacts/ContactDe
 A contact you add yourself is the organization's; mail or agent contacts are private until shared -> apps/api/src/modules/agent/tools/contact-tools.ts:600 ; apps/api/src/modules/contacts/routes.ts:74
 Contact resolve and company create take an Idempotency-Key -> apps/api/src/modules/contacts/routes.ts:69 ; apps/api/src/modules/contacts/company-routes.ts:96
 Activity for everyone who reads the contact, each source under its own read scope -> apps/web/src/modules/contacts/ContactDetail.tsx (ContactDetail) ; apps/api/src/modules/contacts/activity.ts (sourcesFor)
+Contact resolve and company create take an Idempotency-Key -> apps/api/src/modules/contacts/routes.ts:69 ; apps/api/src/modules/contacts/company-routes.ts:96

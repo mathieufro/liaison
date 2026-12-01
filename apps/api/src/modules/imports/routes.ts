@@ -22,12 +22,14 @@
  * Starting a run checks every kind's write scopes before anything is created;
  * the job checks them again against the person's live permissions.
  */
+
 import { and, desc, eq } from "drizzle-orm"
 import { Hono } from "hono"
 import { z } from "zod"
 import type { AppEnv } from "~/app"
 import { withRlsContext } from "~/db/rls"
 import { importRuns } from "~/db/schema/kernel"
+import { clientRequestKeyMiddleware } from "~/lib/client-request-key"
 import { extractRlsContext } from "~/lib/request-rls"
 import { zValidator } from "~/lib/validate"
 import { requireScope } from "~/middleware/require-scope"
@@ -165,6 +167,7 @@ export const importRoutes = new Hono<AppEnv>()
   .post(
     "/previews/:id/start",
     requireScope("kernel:imports:run"),
+    clientRequestKeyMiddleware,
     zValidator("param", idSchema),
     async (c) => {
       const actor = extractRlsContext(c)
@@ -191,50 +194,56 @@ export const importRoutes = new Hono<AppEnv>()
     if (!row) return c.json({ error: { message: "import run not found", code: "not_found" } }, 404)
     return c.json({ data: row })
   })
-  .post("/", requireScope("kernel:imports:run"), zValidator("json", startSchema), async (c) => {
-    const actor = extractRlsContext(c)
-    const body = c.req.valid("json")
-    try {
-      const kinds: ImportKindInfo[] = []
-      for (const name of [...new Set(body.kinds)]) {
-        const k = await getImportKind(actor.orgId, name)
-        if (!k) throw new ImportError("unknown_kind", `unknown import kind: ${name}`)
-        kinds.push(k)
-      }
-      const format = body.format === "ndjson" ? undefined : body.format
-      if (format && kinds.some((k) => k.kind !== FORMAT_KINDS[format])) {
-        throw new ImportError(
-          "invalid_source",
-          `a ${format} file carries ${FORMAT_KINDS[format]} records only`,
-        )
-      }
-      const missing = missingWriteScopes(actor, kinds)
-      if (missing.length > 0) {
-        throw new ImportError("forbidden", `missing scope(s): ${missing.join(", ")}`)
-      }
-      await resolveImportFile(actor, body.fileId)
-      const run = await createImportRun({
-        orgId: actor.orgId,
-        kinds: kinds.map((k) => k.kind),
-        sourceLabel: body.sourceLabel,
-        source: { fileId: body.fileId, ...(format ? { format } : {}) },
-        mode: "api",
-        dryRun: body.dryRun === true,
-        placeholders: body.placeholders === true,
-        startedBy: actor.userId,
-      })
+  .post(
+    "/",
+    requireScope("kernel:imports:run"),
+    clientRequestKeyMiddleware,
+    zValidator("json", startSchema),
+    async (c) => {
+      const actor = extractRlsContext(c)
+      const body = c.req.valid("json")
       try {
-        await enqueueImportRun({ orgId: actor.orgId, runId: run.id })
+        const kinds: ImportKindInfo[] = []
+        for (const name of [...new Set(body.kinds)]) {
+          const k = await getImportKind(actor.orgId, name)
+          if (!k) throw new ImportError("unknown_kind", `unknown import kind: ${name}`)
+          kinds.push(k)
+        }
+        const format = body.format === "ndjson" ? undefined : body.format
+        if (format && kinds.some((k) => k.kind !== FORMAT_KINDS[format])) {
+          throw new ImportError(
+            "invalid_source",
+            `a ${format} file carries ${FORMAT_KINDS[format]} records only`,
+          )
+        }
+        const missing = missingWriteScopes(actor, kinds)
+        if (missing.length > 0) {
+          throw new ImportError("forbidden", `missing scope(s): ${missing.join(", ")}`)
+        }
+        await resolveImportFile(actor, body.fileId)
+        const run = await createImportRun({
+          orgId: actor.orgId,
+          kinds: kinds.map((k) => k.kind),
+          sourceLabel: body.sourceLabel,
+          source: { fileId: body.fileId, ...(format ? { format } : {}) },
+          mode: "api",
+          dryRun: body.dryRun === true,
+          placeholders: body.placeholders === true,
+          startedBy: actor.userId,
+        })
+        try {
+          await enqueueImportRun({ orgId: actor.orgId, runId: run.id })
+        } catch (err) {
+          await failRun(actor.orgId, run.id, "the import could not be queued")
+          throw err
+        }
+        return c.json({ data: run }, 202)
       } catch (err) {
-        await failRun(actor.orgId, run.id, "the import could not be queued")
-        throw err
+        const r = errorResponse(err)
+        return c.json(r.body, r.status)
       }
-      return c.json({ data: run }, 202)
-    } catch (err) {
-      const r = errorResponse(err)
-      return c.json(r.body, r.status)
-    }
-  })
+    },
+  )
   .post(
     "/:id/cancel",
     requireScope("kernel:imports:run"),

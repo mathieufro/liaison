@@ -360,7 +360,8 @@ appRoutes.get("/export/:appName", requireScope("kernel:users:admin"), async (c) 
   }
 })
 
-appRoutes.get("/dimensions", requireScope("kernel:users:admin"), async (c) => {
+/** `GET /api/apps/dimensions`, also served at `/api/app-catalog/dimensions` (app-catalog-routes.ts). */
+export async function listDimensionsHandler(c: Context<AppEnv>) {
   const orgId = c.get("orgId")
   await ensureAppsForOrg(orgId)
 
@@ -391,9 +392,11 @@ appRoutes.get("/dimensions", requireScope("kernel:users:admin"), async (c) => {
 
   data.sort((a, b) => a.key.localeCompare(b.key))
   return success(c, data)
-})
+}
+appRoutes.get("/dimensions", requireScope("kernel:users:admin"), listDimensionsHandler)
 
-appRoutes.get("/dimensions/:dimensionKey/values", requireScope("kernel:users:admin"), async (c) => {
+/** `GET /api/apps/dimensions/:dimensionKey/values`, also under `/api/app-catalog`. */
+export async function listDimensionValuesHandler(c: Context<AppEnv>) {
   const orgId = c.get("orgId")
   const dimensionKey = c.req.param("dimensionKey")
 
@@ -421,7 +424,12 @@ appRoutes.get("/dimensions/:dimensionKey/values", requireScope("kernel:users:adm
   }
 
   throw new HTTPException(404, { message: "Unknown dimension or no value source" })
-})
+}
+appRoutes.get(
+  "/dimensions/:dimensionKey/values",
+  requireScope("kernel:users:admin"),
+  listDimensionValuesHandler,
+)
 
 // GET /api/apps/manifests — returns installed manifest-format apps' UI metadata for frontend bootstrap.
 //
@@ -442,11 +450,13 @@ appRoutes.get("/dimensions/:dimensionKey/values", requireScope("kernel:users:adm
 // The features switched on in this workspace, read with the shell's app list. What
 // is not listed is off: the shell hides a settings section or tab type that names it.
 // Fail-closed: an unreadable app state fails the request.
-appRoutes.get("/features", async (c) => {
+/** `GET /api/apps/features`, also under `/api/app-catalog`. */
+export async function listEnabledFeaturesHandler(c: Context<AppEnv>) {
   const orgId = c.get("orgId")
   await primeOrgApps(orgId)
   return c.json({ data: enabledFeaturesFor(orgId) })
-})
+}
+appRoutes.get("/features", listEnabledFeaturesHandler)
 
 /** An app's views without its activity-bar entry (its page is not served here). */
 function withoutActivityBar(views: unknown): unknown {
@@ -596,11 +606,13 @@ appRoutes.get("/manifests", async (c) => {
 // to fetch each app's config separately). Same public-safe whitelist and
 // account counts as the per-app route below (connection-overview.ts). Keyed by
 // app name; apps with no declared connection are absent.
-appRoutes.get("/connections", async (c) => {
+/** `GET /api/apps/connections`, also under `/api/app-catalog`. */
+export async function listAllConnectionViewsHandler(c: Context<AppEnv>) {
   const orgId = c.get("orgId")
   await ensureAppsForOrg(orgId)
   return c.json({ data: await listAppConnectionViews(orgId, c.get("userId")) })
-})
+}
+appRoutes.get("/connections", listAllConnectionViewsHandler)
 
 // GET /api/apps/:appName/connections
 // Public-safe connection config for the connect UI. Returns, per declared
@@ -613,7 +625,8 @@ appRoutes.get("/connections", async (c) => {
 // browser. Any authenticated org member may read it (gated by the
 // `/api/apps/*` auth middleware). 404 when the app is not installed for this
 // org; a known app with zero connections returns `[]`.
-appRoutes.get("/:appName/connections", async (c) => {
+/** `GET /api/apps/:appName/connections`, also under `/api/app-catalog`. */
+export async function listAppConnectionViewsHandler(c: Context<AppEnv, "/:appName/connections">) {
   const orgId = c.get("orgId")
   await ensureAppsForOrg(orgId)
   const appName = c.req.param("appName")
@@ -623,7 +636,8 @@ appRoutes.get("/:appName/connections", async (c) => {
   }
   const views = await listAppConnectionViews(orgId, c.get("userId"), appName)
   return c.json({ data: views[appName] ?? [] })
-})
+}
+appRoutes.get("/:appName/connections", listAppConnectionViewsHandler)
 
 // GET /api/apps/:appName/config
 // The app's declared, non-secret config keys (manifest `configKeys`) with their
@@ -677,7 +691,8 @@ appRoutes.put("/:appName/config/:key", requireScope("kernel:apps:admin"), async 
 // GET /api/apps/:appName/features — the switches an admin turns on inside the app
 // (declared `features`, the derived ones aside), whether each is on, and whether this
 // caller may change it (the feature's declared `adminScope`).
-appRoutes.get("/:appName/features", async (c) => {
+/** `GET /api/apps/:appName/features`, also under `/api/app-catalog`. */
+export async function listAppFeaturesHandler(c: Context<AppEnv, "/:appName/features">) {
   const orgId = c.get("orgId")
   await ensureAppsForOrg(orgId)
   const appName = c.req.param("appName")
@@ -688,7 +703,8 @@ appRoutes.get("/:appName/features", async (c) => {
     c,
     listed.map((f) => ({ ...f, canChange: hasScope(f.adminScope, scopes) })),
   )
-})
+}
+appRoutes.get("/:appName/features", listAppFeaturesHandler)
 
 // PUT /api/apps/:appName/features/:feature  body { enabled }
 // An admin turns a feature of the app on or off for the workspace. The feature's

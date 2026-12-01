@@ -28,6 +28,7 @@ import {
   mcpToolPolicy,
 } from "~/db/schema/app_mcp_manager"
 import { auditLog } from "~/db/schema/kernel/audit-log"
+import { clientRequestKeyMiddleware } from "~/lib/client-request-key"
 import { UnsafeOutboundUrlError, validateOutboundUrlNoDns } from "~/lib/outbound-fetch"
 import { describeDbError } from "~/lib/transient-db-error"
 import { requireScope } from "~/middleware/require-scope"
@@ -569,6 +570,7 @@ export const mcpManagerRoutes = new Hono<AppEnv>()
   .post(
     "/connections",
     requireConnectionWriter,
+    clientRequestKeyMiddleware,
     zValidator("json", connectionCreateSchema),
     async (c) => {
       const body = c.req.valid("json")

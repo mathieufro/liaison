@@ -8,6 +8,7 @@
 // sub-path jsonb_set, A11). A test call (network) never runs under that lock:
 // it runs first, and the write re-checks what it relied on. What the kernel
 // tools share with these routes lives in ai-models-admin.ts.
+
 import {
   type AddedModel,
   historySettingsPatchSchema,
@@ -17,6 +18,7 @@ import {
 import { Hono } from "hono"
 import { z } from "zod"
 import type { AppEnv } from "~/app"
+import { clientRequestKeyMiddleware } from "~/lib/client-request-key"
 import { CryptoContext, encryptSecret } from "~/lib/crypto"
 import { isManagedEdition } from "~/lib/edition"
 import { byokEncryptionKey } from "~/lib/env"
@@ -269,6 +271,7 @@ export const aiModelsRoutes = new Hono<AppEnv>()
   // ── The org's own servers ────────────────────────────────────────────────
   .post(
     "/servers",
+    clientRequestKeyMiddleware,
     zValidator(
       "json",
       z.strictObject({

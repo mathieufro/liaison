@@ -20,6 +20,7 @@
  *   GET  /scope-options     → the scopes the caller may put on a routine (D20 picker)
  *   PUT  /:id/node-placement → the folder, repo and model of the routine's node runs (P2-D6)
  */
+
 import { createRoutineRequestSchema, updateRoutineRequestSchema } from "@liaison/shared"
 import { and, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm"
 import { type Context, Hono } from "hono"
@@ -34,6 +35,7 @@ import {
   routineRuns,
   routines as routinesTbl,
 } from "~/db/schema/kernel"
+import { clientRequestKeyMiddleware } from "~/lib/client-request-key"
 import { extractRlsContext, withRequestRls } from "~/lib/request-rls"
 import { zValidator } from "~/lib/validate"
 import {
@@ -733,52 +735,57 @@ async function writePlacement(
 // run-as user's own personal agent. A15 decides, in the handler's own resolver;
 // a refusal is an explicit 403 `agent_write_forbidden` (or a 404 for an agent
 // the caller cannot see), never a silent landing on the caller's own agent.
-routinesRoutes.post("/", zValidator("json", createRoutineRequestSchema), async (c) => {
-  const body = c.req.valid("json")
-  const actor = extractRlsContext(c)
-  const placed = await placementFromBody(c)
-  if (!placed.ok) {
-    return c.json({ error: { code: placed.code, message: placed.message } }, placed.status)
-  }
-  // A routine set up to run as someone else runs on THEIR node: not the creator's to place.
-  if (placed.placement && body.ownerUserId && body.ownerUserId !== actor.userId) {
-    return c.json({ error: PLACEMENT_OWNER_ONLY }, 403)
-  }
-  const ctx = buildAppContext(c)
-  const result = await handleCreateRoutine(body, ctx)
-  const r = handlerResult<{
-    routine: { id: string } & Record<string, unknown>
-    requestUuid: string
-  }>(result)
-  if (!r.ok) {
-    const ownerStatus = ownerAgentErrorStatus(r.code)
-    if (ownerStatus) return c.json({ error: { code: r.code, message: r.message } }, ownerStatus)
-    if (r.code === "scheduler_register_failed") {
-      throw new HTTPException(500, { message: r.message })
+routinesRoutes.post(
+  "/",
+  clientRequestKeyMiddleware,
+  zValidator("json", createRoutineRequestSchema),
+  async (c) => {
+    const body = c.req.valid("json")
+    const actor = extractRlsContext(c)
+    const placed = await placementFromBody(c)
+    if (!placed.ok) {
+      return c.json({ error: { code: placed.code, message: placed.message } }, placed.status)
     }
-    throw new HTTPException(errToStatus(r.code), { message: r.message })
-  }
-  if (placed.placement) {
-    const row = await writePlacement(actor, r.data.routine.id, placed.placement).catch(() => null)
-    if (!row) {
-      // Never leave a routine without the placement the owner asked for: undo the create,
-      // so a retry does not make a second routine.
-      await withPrivilegedDb(actor.orgId, "routines-create-placement-undo", (tx) =>
-        tx
-          .delete(routinesTbl)
-          .where(and(eq(routinesTbl.id, r.data.routine.id), eq(routinesTbl.orgId, actor.orgId))),
+    // A routine set up to run as someone else runs on THEIR node: not the creator's to place.
+    if (placed.placement && body.ownerUserId && body.ownerUserId !== actor.userId) {
+      return c.json({ error: PLACEMENT_OWNER_ONLY }, 403)
+    }
+    const ctx = buildAppContext(c)
+    const result = await handleCreateRoutine(body, ctx)
+    const r = handlerResult<{
+      routine: { id: string } & Record<string, unknown>
+      requestUuid: string
+    }>(result)
+    if (!r.ok) {
+      const ownerStatus = ownerAgentErrorStatus(r.code)
+      if (ownerStatus) return c.json({ error: { code: r.code, message: r.message } }, ownerStatus)
+      if (r.code === "scheduler_register_failed") {
+        throw new HTTPException(500, { message: r.message })
+      }
+      throw new HTTPException(errToStatus(r.code), { message: r.message })
+    }
+    if (placed.placement) {
+      const row = await writePlacement(actor, r.data.routine.id, placed.placement).catch(() => null)
+      if (!row) {
+        // Never leave a routine without the placement the owner asked for: undo the create,
+        // so a retry does not make a second routine.
+        await withPrivilegedDb(actor.orgId, "routines-create-placement-undo", (tx) =>
+          tx
+            .delete(routinesTbl)
+            .where(and(eq(routinesTbl.id, r.data.routine.id), eq(routinesTbl.orgId, actor.orgId))),
+        )
+        throw new HTTPException(500, {
+          message: "The routine's folder and model could not be saved.",
+        })
+      }
+      return c.json(
+        { data: { ...r.data.routine, folder: row.folder, repo: row.repo, model: row.model } },
+        201,
       )
-      throw new HTTPException(500, {
-        message: "The routine's folder and model could not be saved.",
-      })
     }
-    return c.json(
-      { data: { ...r.data.routine, folder: row.folder, repo: row.repo, model: row.model } },
-      201,
-    )
-  }
-  return c.json({ data: r.data.routine }, 201)
-})
+    return c.json({ data: r.data.routine }, 201)
+  },
+)
 
 // ---- PUT /api/agent/routines/:id -----------------------------------------
 // Handler re-upserts the scheduler when cron/timezone change.
@@ -946,7 +953,7 @@ routinesRoutes.delete("/:id", async (c) => {
 // Delegates to handleRunRoutineNow — the handler owns ownership check + the
 // BullMQ enqueue with idempotent jobId. Single source of truth across HTTP,
 // agent kernel-tool, and MCP entry points.
-routinesRoutes.post("/:id/run-now", async (c) => {
+routinesRoutes.post("/:id/run-now", clientRequestKeyMiddleware, async (c) => {
   const id = c.req.param("id")
   const ctx = buildAppContext(c)
   // Optional TARGETED-REPLAY body for kind:'event' routines: { event_data,

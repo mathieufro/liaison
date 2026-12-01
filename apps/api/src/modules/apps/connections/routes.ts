@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
+
 import { resolveLocale } from "@liaison/shared"
 import { and, eq } from "drizzle-orm"
 import type { Context } from "hono"
@@ -7,6 +8,7 @@ import { HTTPException } from "hono/http-exception"
 import type { AppEnv } from "~/app"
 import { withPrivilegedDb } from "~/db/privileged"
 import { connectedAccounts } from "~/db/schema/kernel"
+import { clientRequestKeyMiddleware } from "~/lib/client-request-key"
 import { appsLogger as log } from "~/lib/logger"
 import { connectBindingEnabled, setConnectBindingCookie } from "~/lib/oauth-browser-binding"
 import { extractRlsContext, withRequestRls } from "~/lib/request-rls"
@@ -615,7 +617,7 @@ export const connectionRoutes = new Hono<AppEnv>()
       throw err
     }
   })
-  .post("/:appName/:connectionName/credentials", async (c) => {
+  .post("/:appName/:connectionName/credentials", clientRequestKeyMiddleware, async (c) => {
     const { appName, connectionName } = c.req.param()
     const body = await c.req.json()
     const saved = await saveCredentialConnection(c, appName, connectionName, body)

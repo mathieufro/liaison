@@ -38,6 +38,8 @@ import {
 } from "~/lib/org-host"
 import { redis } from "~/lib/redis"
 import {
+  appCatalogStateGate,
+  appMirrorStateGate,
   appRouteStateGate,
   appSettingsStateGate,
   kernelPrefixStateGate,
@@ -73,6 +75,11 @@ import { builderRoutes } from "~/modules/app-builder/routes"
 import { APPROVAL_DECIDE_BODY_MAX_BYTES } from "~/modules/approvals/mailbox-fulfilment"
 import { approvals } from "~/modules/approvals/routes"
 import { initAppActivationSync } from "~/modules/apps/activation"
+import {
+  appCatalogRoutes,
+  MCP_MANAGER_MIRROR_PREFIX,
+  mcpManagerMirrorGuard,
+} from "~/modules/apps/app-catalog-routes"
 import { serveAppFrameHost } from "~/modules/apps/app-frame-host-route"
 import { appPageLinkRoutes, appPageRoutes } from "~/modules/apps/app-pages"
 import { appToolRoutes } from "~/modules/apps/app-tool-routes"
@@ -1228,6 +1235,22 @@ for (const { app: routeApp, stateApp } of nativeAppToolRoutes().filter(
 app.route("/api/app-tools", appToolRoutes)
 app.use("/api/app-settings/*", authMw, orgLimiter, appSettingsStateGate)
 app.route("/api/app-settings", appSettingsAliasRoutes)
+// The kernel catalogue reads and mcp-manager's own routes, outside /api/apps for the
+// native apps: the same handlers, scopes and state gate (app-catalog-routes.ts).
+app.use("/api/app-catalog", authMw, orgLimiter)
+app.use("/api/app-catalog/*", authMw, orgLimiter, appCatalogStateGate)
+app.route("/api/app-catalog", appCatalogRoutes)
+app.use(MCP_MANAGER_MIRROR_PREFIX, authMw, orgLimiter, mcpManagerMirrorGuard)
+app.use(
+  `${MCP_MANAGER_MIRROR_PREFIX}/*`,
+  authMw,
+  orgLimiter,
+  mcpManagerMirrorGuard,
+  appMirrorStateGate("mcp-manager", MCP_MANAGER_MIRROR_PREFIX),
+)
+app.route(MCP_MANAGER_MIRROR_PREFIX, mcpManagerRoutes)
+app.route(MCP_MANAGER_MIRROR_PREFIX, mcpManagerOAuthRoutes)
+app.route(MCP_MANAGER_MIRROR_PREFIX, mcpManagerAuditRoutes)
 
 // Aggregated attention feed (authenticated — providers self-authorize per-row)
 app.use("/api/attention-items", authMw, orgLimiter)

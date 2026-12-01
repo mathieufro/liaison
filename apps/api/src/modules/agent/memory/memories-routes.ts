@@ -5,6 +5,7 @@
  * access without enabling mutation. Mounted in `apps/api/src/app.ts` under
  * `/api/agent/memories`.
  */
+
 import {
   MemoryCreateSchema,
   MemoryNameSchema,
@@ -19,6 +20,7 @@ import { z } from "zod"
 import type { AppEnv } from "~/app"
 import type { RlsClient } from "~/db"
 import { agentMemory } from "~/db/schema/kernel"
+import { clientRequestKeyMiddleware } from "~/lib/client-request-key"
 import { extractRlsContext, withRequestRls } from "~/lib/request-rls"
 import { zValidator } from "~/lib/validate"
 import { requireScope } from "~/middleware/require-scope"
@@ -97,6 +99,7 @@ memoriesRoutes.get("/", requireScope("kernel:agent:memory:read"), async (c) => {
 memoriesRoutes.post(
   "/",
   requireScope("kernel:agent:memory:write"),
+  clientRequestKeyMiddleware,
   zValidator("json", MemoryCreateSchema),
   async (c) => {
     const body = c.req.valid("json")

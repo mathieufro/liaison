@@ -14,6 +14,7 @@
  * skills don't need to approve themselves; agents go through the kernel tool
  * path instead, which IS approval-gated).
  */
+
 import { createSkillRequestSchema, updateSkillRequestSchema } from "@liaison/shared"
 import { and, eq, inArray } from "drizzle-orm"
 import { Hono } from "hono"
@@ -24,6 +25,7 @@ import { withPrivilegedDb } from "~/db/privileged"
 import { withRlsContext } from "~/db/rls"
 import { agents as agentsTbl, skills as skillsTbl } from "~/db/schema/kernel"
 import { broadcastEphemeral } from "~/infra/events/event-bus"
+import { clientRequestKeyMiddleware } from "~/lib/client-request-key"
 import { rootLogger } from "~/lib/logger"
 import { extractRlsContext } from "~/lib/request-rls"
 import { UUID_RE } from "~/lib/uuid"
@@ -165,18 +167,23 @@ skillsRoutes.get("/", async (c) => {
 // refusal is an explicit 403 `agent_write_forbidden` (or a 404 for an agent the
 // caller cannot see), never the silent relocation onto the caller's own agent
 // that an unrecognised key used to produce.
-skillsRoutes.post("/", zValidator("json", createSkillRequestSchema), async (c) => {
-  const body = c.req.valid("json")
-  const ctx = buildAppContext(c)
-  const result = await handleCreateSkill(body, ctx)
-  const r = handlerResult<{ skill: { name?: string } }>(result)
-  if (!r.ok) {
-    const ownerStatus = ownerAgentErrorStatus(r.code)
-    if (ownerStatus) return c.json({ error: { code: r.code, message: r.message } }, ownerStatus)
-    throw new HTTPException(errToStatus(r.code), { message: r.message })
-  }
-  return c.json({ data: r.data.skill }, 201)
-})
+skillsRoutes.post(
+  "/",
+  clientRequestKeyMiddleware,
+  zValidator("json", createSkillRequestSchema),
+  async (c) => {
+    const body = c.req.valid("json")
+    const ctx = buildAppContext(c)
+    const result = await handleCreateSkill(body, ctx)
+    const r = handlerResult<{ skill: { name?: string } }>(result)
+    if (!r.ok) {
+      const ownerStatus = ownerAgentErrorStatus(r.code)
+      if (ownerStatus) return c.json({ error: { code: r.code, message: r.message } }, ownerStatus)
+      throw new HTTPException(errToStatus(r.code), { message: r.message })
+    }
+    return c.json({ data: r.data.skill }, 201)
+  },
+)
 
 // ---- PUT /api/agent/skills/:id --------------------------------------------
 const updateRouteBodySchema = updateSkillRequestSchema

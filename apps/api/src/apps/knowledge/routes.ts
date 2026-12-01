@@ -80,6 +80,7 @@ import {
 import { listKnowledgeTags, upsertKnowledgeTag } from "~/apps/knowledge/tags"
 import { extractRows } from "~/db"
 import { enqueueAppJob } from "~/infra/jobs/jobs"
+import { clientRequestKeyMiddleware } from "~/lib/client-request-key"
 import { qaSeedRoutesEnabled } from "~/lib/env"
 import { withRequestRls } from "~/lib/request-rls"
 import { success } from "~/lib/response"
@@ -184,19 +185,24 @@ knowledgeRoutes.get("/documents", async (c) => {
   return success(c, docs)
 })
 
-knowledgeRoutes.post("/documents", zValidator("json", knowledgeCreateDocumentSchema), async (c) => {
-  try {
-    const actor = getActor(c)
-    const input = c.req.valid("json")
-    if (input.collectionIds.length > 0) requireCollectionsScope(actor)
-    // A human creating a document through the Knowledge UI reads nothing
-    // scoped into it: the empty array is the positive assertion (D5).
-    const doc = await withRequestRls(c, (tx) => createKnowledgeDocument(tx, input, actor, []))
-    return success(c, doc, undefined, 201)
-  } catch (err) {
-    return knowledgeErrorResponse(c, err)
-  }
-})
+knowledgeRoutes.post(
+  "/documents",
+  clientRequestKeyMiddleware,
+  zValidator("json", knowledgeCreateDocumentSchema),
+  async (c) => {
+    try {
+      const actor = getActor(c)
+      const input = c.req.valid("json")
+      if (input.collectionIds.length > 0) requireCollectionsScope(actor)
+      // A human creating a document through the Knowledge UI reads nothing
+      // scoped into it: the empty array is the positive assertion (D5).
+      const doc = await withRequestRls(c, (tx) => createKnowledgeDocument(tx, input, actor, []))
+      return success(c, doc, undefined, 201)
+    } catch (err) {
+      return knowledgeErrorResponse(c, err)
+    }
+  },
+)
 
 knowledgeRoutes.get("/documents/:id", zValidator("param", idParamSchema), async (c) => {
   try {
@@ -579,24 +585,29 @@ knowledgeRoutes.post("/search", zValidator("json", knowledgeFederatedSearchSchem
  * request-scoped so each call gets a Drive adapter wired with a per-request
  * OAuth token resolver — never a cached process-global stub.
  */
-knowledgeRoutes.post("/source-links", zValidator("json", knowledgeLinkRemoteSchema), async (c) => {
-  try {
-    const actor = getActor(c)
-    const input = c.req.valid("json")
-    // The source's app resolves the item outside any transaction; a source the
-    // org has not enabled is a 422 SOURCE_NOT_ENABLED (a precondition, not an
-    // outage), an unreachable one a 503 SOURCE_UNAVAILABLE.
-    const registry = await registerDefaultKnowledgeSources({
-      orgId: actor.orgId,
-      userId: actor.userId,
-      scopes: actor.scopes,
-    })
-    const link = await linkRemoteDocument((fn) => withRequestRls(c, fn), input, registry, actor)
-    return success(c, link, undefined, 201)
-  } catch (err) {
-    return knowledgeErrorResponse(c, err)
-  }
-})
+knowledgeRoutes.post(
+  "/source-links",
+  clientRequestKeyMiddleware,
+  zValidator("json", knowledgeLinkRemoteSchema),
+  async (c) => {
+    try {
+      const actor = getActor(c)
+      const input = c.req.valid("json")
+      // The source's app resolves the item outside any transaction; a source the
+      // org has not enabled is a 422 SOURCE_NOT_ENABLED (a precondition, not an
+      // outage), an unreachable one a 503 SOURCE_UNAVAILABLE.
+      const registry = await registerDefaultKnowledgeSources({
+        orgId: actor.orgId,
+        userId: actor.userId,
+        scopes: actor.scopes,
+      })
+      const link = await linkRemoteDocument((fn) => withRequestRls(c, fn), input, registry, actor)
+      return success(c, link, undefined, 201)
+    } catch (err) {
+      return knowledgeErrorResponse(c, err)
+    }
+  },
+)
 
 // ---------------------------------------------------------------------------
 // Source link lifecycle — get/verify/refresh/archive (spec §466)
@@ -730,17 +741,22 @@ knowledgeRoutes.get("/collections", async (c) => {
   return success(c, rows)
 })
 
-knowledgeRoutes.post("/collections", zValidator("json", knowledgeCollectionSchema), async (c) => {
-  try {
-    const actor = getActor(c)
-    const row = await withRequestRls(c, (tx) =>
-      createKnowledgeCollection(tx, c.req.valid("json"), actor),
-    )
-    return success(c, row, undefined, 201)
-  } catch (err) {
-    return knowledgeErrorResponse(c, err)
-  }
-})
+knowledgeRoutes.post(
+  "/collections",
+  clientRequestKeyMiddleware,
+  zValidator("json", knowledgeCollectionSchema),
+  async (c) => {
+    try {
+      const actor = getActor(c)
+      const row = await withRequestRls(c, (tx) =>
+        createKnowledgeCollection(tx, c.req.valid("json"), actor),
+      )
+      return success(c, row, undefined, 201)
+    } catch (err) {
+      return knowledgeErrorResponse(c, err)
+    }
+  },
+)
 
 knowledgeRoutes.patch(
   "/collections/:id",
@@ -926,61 +942,68 @@ knowledgeRoutes.get("/synced-sources/kinds", async (c) => {
   }
 })
 
-knowledgeRoutes.post("/synced-sources", zValidator("json", syncedSourceCreateSchema), async (c) => {
-  try {
-    const actor = getActor(c)
-    const input = c.req.valid("json")
-    const folderRef = input.folderRef ?? ""
-    // A folder of an app whose own `folder` source kind syncs it (no adapter here).
-    const { listAppSourceKinds } = await import("~/apps/knowledge/app-sources")
-    const folderKind =
-      !input.sourceKind && folderRef
-        ? listAppSourceKinds(actor).find((k) => k.appName === input.appName && k.kind === "folder")
-        : undefined
-    if (input.sourceKind || folderKind) {
-      // An app source: the kind's own checks replace the folder precheck.
-      const sourceKind = input.sourceKind ?? "folder"
-      const sourceConfig = folderKind ? { ref: folderRef } : (input.sourceConfig ?? {})
-      const ref = typeof sourceConfig.ref === "string" ? sourceConfig.ref : null
-      const row = await withRequestRls(c, (tx) =>
-        createSyncedSource(
-          tx,
-          {
-            ...input,
-            sourceKind,
-            sourceConfig,
-            folderRef: ref ?? `app-source:${sourceKind}`,
-          },
-          actor,
-        ),
-      )
-      return success(c, row, undefined, 201)
-    }
-    const registry = await registerDefaultKnowledgeSources({
-      orgId: actor.orgId,
-      userId: actor.userId,
-      scopes: actor.scopes,
-    })
-    const row = await withRequestRls(c, async (tx) => {
-      const adapter = registry
-        .listEnabled(actor)
-        .find((a) => a.source === input.appName && isFolderSourceCapable(a))
-      // I1: if no adapter is registered/enabled, fail loud rather than
-      // silently skipping the H-5 precheck. Persisting an unverified row
-      // would leave an orphan row + collection that never syncs successfully.
-      if (!adapter) {
-        throw new KnowledgeError(
-          "SOURCE_UNAVAILABLE",
-          `No connection enabled for ${input.appName}; connect the app first`,
+knowledgeRoutes.post(
+  "/synced-sources",
+  clientRequestKeyMiddleware,
+  zValidator("json", syncedSourceCreateSchema),
+  async (c) => {
+    try {
+      const actor = getActor(c)
+      const input = c.req.valid("json")
+      const folderRef = input.folderRef ?? ""
+      // A folder of an app whose own `folder` source kind syncs it (no adapter here).
+      const { listAppSourceKinds } = await import("~/apps/knowledge/app-sources")
+      const folderKind =
+        !input.sourceKind && folderRef
+          ? listAppSourceKinds(actor).find(
+              (k) => k.appName === input.appName && k.kind === "folder",
+            )
+          : undefined
+      if (input.sourceKind || folderKind) {
+        // An app source: the kind's own checks replace the folder precheck.
+        const sourceKind = input.sourceKind ?? "folder"
+        const sourceConfig = folderKind ? { ref: folderRef } : (input.sourceConfig ?? {})
+        const ref = typeof sourceConfig.ref === "string" ? sourceConfig.ref : null
+        const row = await withRequestRls(c, (tx) =>
+          createSyncedSource(
+            tx,
+            {
+              ...input,
+              sourceKind,
+              sourceConfig,
+              folderRef: ref ?? `app-source:${sourceKind}`,
+            },
+            actor,
+          ),
         )
+        return success(c, row, undefined, 201)
       }
-      return createSyncedSource(tx, { ...input, folderRef }, actor, { adapter })
-    })
-    return success(c, row, undefined, 201)
-  } catch (err) {
-    return knowledgeErrorResponse(c, err)
-  }
-})
+      const registry = await registerDefaultKnowledgeSources({
+        orgId: actor.orgId,
+        userId: actor.userId,
+        scopes: actor.scopes,
+      })
+      const row = await withRequestRls(c, async (tx) => {
+        const adapter = registry
+          .listEnabled(actor)
+          .find((a) => a.source === input.appName && isFolderSourceCapable(a))
+        // I1: if no adapter is registered/enabled, fail loud rather than
+        // silently skipping the H-5 precheck. Persisting an unverified row
+        // would leave an orphan row + collection that never syncs successfully.
+        if (!adapter) {
+          throw new KnowledgeError(
+            "SOURCE_UNAVAILABLE",
+            `No connection enabled for ${input.appName}; connect the app first`,
+          )
+        }
+        return createSyncedSource(tx, { ...input, folderRef }, actor, { adapter })
+      })
+      return success(c, row, undefined, 201)
+    } catch (err) {
+      return knowledgeErrorResponse(c, err)
+    }
+  },
+)
 
 knowledgeRoutes.patch(
   "/synced-sources/:id",
@@ -1012,6 +1035,7 @@ knowledgeRoutes.delete("/synced-sources/:id", zValidator("param", idParamSchema)
 
 knowledgeRoutes.post(
   "/synced-sources/:id/run-now",
+  clientRequestKeyMiddleware,
   zValidator("param", idParamSchema),
   async (c) => {
     try {

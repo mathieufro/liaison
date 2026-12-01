@@ -94,6 +94,10 @@ const ANY_MEMBER: Record<string, string> = {
   "GET /api/apps/mcp-manager/oauth/done": "public route, see route-auth-invariant.test.ts",
   "GET /api/apps/manifests": "app manifests and connection type definitions, no org data",
   "GET /api/apps/connections": "app manifests and connection type definitions, no org data",
+  "GET /api/app-catalog/connections":
+    "the same handler as GET /api/apps/connections (app-catalog-routes.ts), no org data",
+  "GET /api/app-catalog/features":
+    "the same handler as GET /api/apps/features (app-catalog-routes.ts), names only, no org data",
   "GET /api/attention-items": "the caller's own attention feed and rules, filtered per row",
   "GET /api/attention/subscriptions": "the caller's own attention feed and rules, filtered per row",
   "GET /api/apps/manifests/attention-axes":

@@ -24,6 +24,7 @@ import { z } from "zod"
 import type { AppEnv } from "~/app"
 import { storageDelivery } from "~/infra/storage/delivery"
 import { getObjectStream, presignGet } from "~/infra/storage/object-storage"
+import { clientRequestKeyMiddleware } from "~/lib/client-request-key"
 import { env } from "~/lib/env"
 import { rootLogger } from "~/lib/logger"
 import { assertHostAllowsOrg } from "~/lib/org-host"
@@ -90,7 +91,7 @@ function archiveFilename(row: OrgExportRow): string {
 }
 
 export const orgExportRoutes = new Hono<AppEnv>()
-  .post("/", async (c) => {
+  .post("/", clientRequestKeyMiddleware, async (c) => {
     const orgId = c.get("orgId")
     const userId = c.get("userId")
     let row: Awaited<ReturnType<typeof createOrgExport>>

@@ -9,6 +9,7 @@ import type { Context } from "hono"
 import { Hono } from "hono"
 import { z } from "zod"
 import type { AppEnv } from "~/app"
+import { clientRequestKeyMiddleware } from "~/lib/client-request-key"
 import { extractRlsContext } from "~/lib/request-rls"
 import { success } from "~/lib/response"
 import { zValidator } from "~/lib/validate"
@@ -175,7 +176,7 @@ async function run<T>(c: Context<AppEnv>, fn: () => Promise<T>, status?: 201) {
 
 tablesRoutes
   .get("/", (c) => run(c, async () => ({ tables: await listTables(extractRlsContext(c)) })))
-  .post("/", zValidator("json", createBody), (c) =>
+  .post("/", clientRequestKeyMiddleware, zValidator("json", createBody), (c) =>
     run(c, () => createTable(extractRlsContext(c), c.req.valid("json")), 201),
   )
   // Link picking (A18): records of an app's entity, as the person sees them.
@@ -206,10 +207,19 @@ tablesRoutes
   .get("/:id/rows", zValidator("param", idParam), zValidator("query", rowsQuery), (c) =>
     run(c, () => listRows(extractRlsContext(c), c.req.valid("param").id, c.req.valid("query"))),
   )
-  .post("/:id/rows", zValidator("param", idParam), zValidator("json", rowsBody), (c) =>
-    run(c, async () => ({
-      rows: await writeRows(extractRlsContext(c), c.req.valid("param").id, c.req.valid("json").ops),
-    })),
+  .post(
+    "/:id/rows",
+    clientRequestKeyMiddleware,
+    zValidator("param", idParam),
+    zValidator("json", rowsBody),
+    (c) =>
+      run(c, async () => ({
+        rows: await writeRows(
+          extractRlsContext(c),
+          c.req.valid("param").id,
+          c.req.valid("json").ops,
+        ),
+      })),
   )
   .get("/:id/changes", zValidator("param", idParam), zValidator("query", changesQuery), (c) =>
     run(c, () => listChanges(extractRlsContext(c), c.req.valid("param").id, c.req.valid("query"))),

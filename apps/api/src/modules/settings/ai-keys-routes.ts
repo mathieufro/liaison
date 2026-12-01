@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
+
 import { orgKernelSettingsSchema } from "@liaison/shared"
 import { sql as drizzleSql } from "drizzle-orm"
 import type { Context } from "hono"
@@ -7,6 +8,7 @@ import { z } from "zod"
 import type { AppEnv } from "~/app"
 import { withPrivilegedDb } from "~/db/privileged"
 import { schemaRef } from "~/db/schema-ref"
+import { clientRequestKeyMiddleware } from "~/lib/client-request-key"
 import { CryptoContext, decryptSecret, encryptSecret } from "~/lib/crypto"
 import { byokEncryptionKey } from "~/lib/env"
 import { rootLogger } from "~/lib/logger"
@@ -185,6 +187,7 @@ export async function saveByokKey(
 export const aiKeysRoutes = new Hono<AppEnv>()
   .post(
     "/",
+    clientRequestKeyMiddleware,
     zValidator(
       "json",
       z.object({

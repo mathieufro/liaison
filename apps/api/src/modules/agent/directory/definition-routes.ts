@@ -4,6 +4,7 @@
 // starting a local SDK session, composed by the SAME function the in-app turn
 // goes through, so a Local-model session and a Liaison-model session get the
 // same definition (S14).
+
 import {
   AGENT_AVATAR_COLOR_COUNT,
   agentAvatarColorSchema,
@@ -28,6 +29,7 @@ import { skills } from "~/db/schema/kernel/skills"
 import { messages, threadParticipants, threads } from "~/db/schema/kernel/threads"
 import { users } from "~/db/schema/kernel/users"
 import { deleteObject, putObject } from "~/infra/storage/object-storage"
+import { clientRequestKeyMiddleware } from "~/lib/client-request-key"
 import { success } from "~/lib/response"
 import { UUID_RE } from "~/lib/uuid"
 import { requireScope } from "~/middleware/require-scope"
@@ -1502,69 +1504,74 @@ definitionRoutes.delete("/:agentId/avatar", async (c) => {
  * exactly one colleague and is created with their account, never from here,
  * and a `kind='system'` row is the product's own.
  */
-definitionRoutes.post("/", requireScope("kernel:agents:admin"), async (c) => {
-  const orgId = c.get("orgId")
-  const scopes = (c.get("scopes") as string[]) ?? []
-  const body = (await c.req.json().catch(() => null)) as Record<string, unknown> | null
-  if (!body || typeof body !== "object" || Array.isArray(body)) {
-    return c.json({ error: { message: "a body is required" } }, 400)
-  }
-  const rawHandle = typeof body.handle === "string" ? body.handle.trim().toLowerCase() : ""
-  const handle = rawHandle.startsWith("@") ? rawHandle : `@${rawHandle}`
-  if (!HANDLE_RE.test(handle)) {
-    return c.json(
-      { error: { message: "a handle is letters, digits, dashes and underscores" } },
-      400,
-    )
-  }
-  const write = readWrite(body)
-  if (typeof write === "string") return c.json({ error: { message: write } }, 400)
-  if (!write.displayName) {
-    return c.json({ error: { message: "displayName must not be empty" } }, 400)
-  }
-  const scopeCeiling = write.scopeCeiling ?? []
-  // A new agent has no stored ceiling: every scope it names is an addition.
-  const ungrantable = ungrantableCeilingScopes(scopeCeiling, [], scopes)
-  if (ungrantable.length > 0) {
-    return c.json(
-      {
-        error: {
-          message: ceilingRefusalMessage(ungrantable),
-          code: "scope_ceiling_exceeded",
+definitionRoutes.post(
+  "/",
+  requireScope("kernel:agents:admin"),
+  clientRequestKeyMiddleware,
+  async (c) => {
+    const orgId = c.get("orgId")
+    const scopes = (c.get("scopes") as string[]) ?? []
+    const body = (await c.req.json().catch(() => null)) as Record<string, unknown> | null
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return c.json({ error: { message: "a body is required" } }, 400)
+    }
+    const rawHandle = typeof body.handle === "string" ? body.handle.trim().toLowerCase() : ""
+    const handle = rawHandle.startsWith("@") ? rawHandle : `@${rawHandle}`
+    if (!HANDLE_RE.test(handle)) {
+      return c.json(
+        { error: { message: "a handle is letters, digits, dashes and underscores" } },
+        400,
+      )
+    }
+    const write = readWrite(body)
+    if (typeof write === "string") return c.json({ error: { message: write } }, 400)
+    if (!write.displayName) {
+      return c.json({ error: { message: "displayName must not be empty" } }, 400)
+    }
+    const scopeCeiling = write.scopeCeiling ?? []
+    // A new agent has no stored ceiling: every scope it names is an addition.
+    const ungrantable = ungrantableCeilingScopes(scopeCeiling, [], scopes)
+    if (ungrantable.length > 0) {
+      return c.json(
+        {
+          error: {
+            message: ceilingRefusalMessage(ungrantable),
+            code: "scope_ceiling_exceeded",
+          },
         },
-      },
-      403,
-    )
-  }
+        403,
+      )
+    }
 
-  const [created] = await withSystemDb("agent-definition-create", async (tx) =>
-    tx
-      .insert(agents)
-      .values({
-        orgId,
-        kind: "role",
-        handle,
-        displayName: write.displayName as string,
-        purpose: write.purpose ?? null,
-        avatarUrl: write.avatarUrl ?? null,
-        avatarColor: write.avatarColor ?? (await pickAgentAvatarColor(tx, orgId)),
-        modelPreference: write.modelPreference ?? null,
-        systemPrompt: write.systemPrompt ?? "",
-        scopeCeiling,
-      })
-      .onConflictDoNothing({ target: [agents.orgId, agents.handle] })
-      .returning(),
-  )
-  // The unique index is the authority on the handle, so a conflict is reported
-  // as one rather than overwriting the agent already answering under it.
-  if (!created) {
-    return c.json(
-      { error: { message: "an agent already answers to that handle", code: "handle_taken" } },
-      409,
+    const [created] = await withSystemDb("agent-definition-create", async (tx) =>
+      tx
+        .insert(agents)
+        .values({
+          orgId,
+          kind: "role",
+          handle,
+          displayName: write.displayName as string,
+          purpose: write.purpose ?? null,
+          avatarUrl: write.avatarUrl ?? null,
+          avatarColor: write.avatarColor ?? (await pickAgentAvatarColor(tx, orgId)),
+          modelPreference: write.modelPreference ?? null,
+          systemPrompt: write.systemPrompt ?? "",
+          scopeCeiling,
+        })
+        .onConflictDoNothing({ target: [agents.orgId, agents.handle] })
+        .returning(),
     )
-  }
-  return success(c, definitionPayload(created, true), undefined, 201)
-})
+    // The unique index is the authority on the handle, so a conflict is reported
+    // as one rather than overwriting the agent already answering under it.
+    if (!created) {
+      return c.json(
+        { error: { message: "an agent already answers to that handle", code: "handle_taken" } },
+        409,
+      )
+    }
+    return success(c, definitionPayload(created, true), undefined, 201)
+  },
+)
 
 definitionRoutes.get("/:agentId/definition", async (c) => {
   const scopes = (c.get("scopes") as string[]) ?? []

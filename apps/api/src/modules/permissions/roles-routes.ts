@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
+
 import { and, eq } from "drizzle-orm"
 import type { Context } from "hono"
 import { Hono } from "hono"
@@ -6,6 +7,7 @@ import { HTTPException } from "hono/http-exception"
 import { z } from "zod"
 import type { AppEnv } from "~/app"
 import { roleDimensionGrants, userDimensionGrants, userRoles } from "~/db/schema/kernel"
+import { clientRequestKeyMiddleware } from "~/lib/client-request-key"
 import { withRequestRls } from "~/lib/request-rls"
 import { success } from "~/lib/response"
 import { zValidator } from "~/lib/validate"
@@ -64,6 +66,7 @@ adminRoles.get(
 
 adminRoles.post(
   "/",
+  clientRequestKeyMiddleware,
   zValidator(
     "json",
     z.object({
