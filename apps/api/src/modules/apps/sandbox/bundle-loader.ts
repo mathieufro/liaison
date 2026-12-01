@@ -3,7 +3,8 @@
  * Loads and transpiles TypeScript app handler bundles for QuickJS execution.
  * A bundle's transform is cached per path and revalidated against the file:
  * a cheap stat fingerprint (inode, size, mtime, ctime) on every load, and a
- * content hash whenever the fingerprint moved. Reinstalling an app at the same
+ * content hash whenever the fingerprint moved, or while the file changed too
+ * recently for its stamp to tell two writes apart. Reinstalling an app at the same
  * version (same path, new bytes) therefore serves the new code at once, with
  * no process restart.
  *
@@ -29,14 +30,23 @@ interface FileEntry {
   fingerprint: string
   hash: string
   code: string
+  /** Read while the file's change stamp was still recent: the fingerprint alone proves nothing. */
+  racy: boolean
 }
 const fileCache = new Map<string, FileEntry>()
 
 /** The file's identity and change stamp; null while the file does not exist. */
-function fileFingerprint(path: string): string | null {
+interface FileStamp {
+  fingerprint: string
+  ctimeMs: number
+}
+function fileStamp(path: string): FileStamp | null {
   try {
     const st = statSync(path, { bigint: true })
-    return `${st.ino}:${st.size}:${st.mtimeNs}:${st.ctimeNs}`
+    return {
+      fingerprint: `${st.ino}:${st.size}:${st.mtimeNs}:${st.ctimeNs}`,
+      ctimeMs: Number(st.ctimeNs / 1_000_000n),
+    }
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === "ENOENT") return null
     throw err
@@ -45,6 +55,19 @@ function fileFingerprint(path: string): string | null {
 
 /** Reads of a file that keeps changing under us before we give up caching it. */
 const STABLE_READ_ATTEMPTS = 3
+
+/**
+ * A file's change stamp is only as fine as its filesystem's clock: Linux stamps files from a
+ * coarse clock (a few ms), and some filesystems keep whole seconds. Two writes of the same size
+ * inside one tick, with the mtime set back (a tar extraction does), leave the same fingerprint.
+ * A read taken that close to the file's last change is "racy", as git calls it: until the stamp
+ * is older than this window, a matching fingerprint is checked against the content hash.
+ */
+const RACY_WINDOW_MS = 2_000
+
+function isRacy(stamp: FileStamp): boolean {
+  return Date.now() - stamp.ctimeMs < RACY_WINDOW_MS
+}
 
 // bundle-loader.ts → liaison repo root (apps/api/src/modules/apps/sandbox → up 6).
 const REPO_ROOT = join(import.meta.dir, "..", "..", "..", "..", "..", "..")
@@ -203,14 +226,14 @@ async function loadBundleUnwrapped(bundlePath: string): Promise<string> {
   }
 
   const cached = fileCache.get(bundlePath)
-  let fingerprint = fileFingerprint(bundlePath)
+  let stamp = fileStamp(bundlePath)
   // Gone for a moment (an uninstall/reinstall replacing the version dir): the
   // code that was there keeps serving until the new file lands.
-  if (fingerprint === null) {
+  if (stamp === null) {
     if (cached) return cached.code
     throw new BundleLoadError(bundlePath, new Error("bundle file not found"))
   }
-  if (cached && cached.fingerprint === fingerprint) return cached.code
+  if (cached && !cached.racy && cached.fingerprint === stamp.fingerprint) return cached.code
 
   // A read taken while the file is being written is partial: read until the
   // file's stamp is the same before and after, and cache only such a read.
@@ -218,20 +241,21 @@ async function loadBundleUnwrapped(bundlePath: string): Promise<string> {
   let stable = false
   for (let attempt = 0; attempt < STABLE_READ_ATTEMPTS && !stable; attempt++) {
     source = await Bun.file(bundlePath).text()
-    const after = fileFingerprint(bundlePath)
-    stable = after === fingerprint
+    const after = fileStamp(bundlePath)
+    stable = after?.fingerprint === stamp.fingerprint
     if (!stable) {
       if (after === null) {
         if (cached) return cached.code
         throw new BundleLoadError(bundlePath, new Error("bundle file removed while reading"))
       }
-      fingerprint = after
+      stamp = after
     }
   }
   const hash = Bun.hash(source).toString(16)
   if (cached && cached.hash === hash) {
     // Touched or copied but byte-identical: keep the transform.
-    if (stable) fileCache.set(bundlePath, { ...cached, fingerprint })
+    if (stable)
+      fileCache.set(bundlePath, { ...cached, fingerprint: stamp.fingerprint, racy: isRacy(stamp) })
     return cached.code
   }
 
@@ -251,7 +275,8 @@ async function loadBundleUnwrapped(bundlePath: string): Promise<string> {
   const code = esmExportsToGlobalThis(
     bundlePath.endsWith(".js") ? source : transpileRepoSource(bundlePath, source),
   )
-  if (stable) fileCache.set(bundlePath, { fingerprint, hash, code })
+  if (stable)
+    fileCache.set(bundlePath, { fingerprint: stamp.fingerprint, hash, code, racy: isRacy(stamp) })
   return code
 }
 

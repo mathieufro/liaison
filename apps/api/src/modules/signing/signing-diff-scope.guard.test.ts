@@ -73,11 +73,15 @@ describe("signing module scope", () => {
     expect(findings).toEqual([])
 
     // Every commit that touched the signing module touched no protected crypto file.
+    // A commit with no parent is not a change to existing files: it lists every file of its
+    // tree. That is the repository's first commit, the grafted oldest commit of a shallow clone
+    // (CI checks out one commit), or a one-commit snapshot of a tree copied without its history.
+    // Only commits with a parent say what a change edited.
     const log = spawnSync(
       "git",
       [
         "log",
-        "--format=%H",
+        "--format=%H %P",
         "--",
         "apps/api/src/modules/signing",
         "apps/api/src/modules/apps/sandbox/bridge/signing.ts",
@@ -85,15 +89,10 @@ describe("signing module scope", () => {
       { cwd: REPO, encoding: "utf8" },
     )
     if (log.status !== 0) return // no history here (an archive): the import scan above still ran
-    // A shallow clone (CI checks out one commit) grafts its oldest commit as a root, and a root
-    // "touches" every file in the tree: that history cannot say what a change edited.
-    const shallow = spawnSync("git", ["rev-parse", "--is-shallow-repository"], {
-      cwd: REPO,
-      encoding: "utf8",
-    })
-    if (shallow.stdout.trim() === "true") return // the import scan above still ran
     const touched: string[] = []
-    for (const sha of log.stdout.split("\n").filter(Boolean)) {
+    for (const line of log.stdout.split("\n").filter(Boolean)) {
+      const [sha, ...parents] = line.trim().split(" ")
+      if (!sha || parents.length === 0) continue
       const show = spawnSync("git", ["show", "--name-only", "--format=", sha], {
         cwd: REPO,
         encoding: "utf8",

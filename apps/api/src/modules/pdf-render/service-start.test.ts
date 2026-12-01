@@ -5,7 +5,7 @@
 // network): its entry must import nothing that validates the API's
 // configuration (lib/env.ts) or reaches a service.
 import { afterEach, describe, expect, it } from "bun:test"
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { chmodSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 
@@ -21,6 +21,17 @@ afterEach(() => {
   if (dir) chmodSync(dir, 0o755)
   if (dir) rmSync(dir, { recursive: true, force: true })
 })
+
+/**
+ * The socket folder takes no new file: no write bit in its mode, and a write into it fails.
+ * Root ignores the mode (the test boxes and many containers run tests as root), so there only
+ * the mode itself can be checked.
+ */
+function expectFolderUnwritable(folder: string): void {
+  expect(statSync(folder).mode & 0o222).toBe(0)
+  if (process.getuid?.() === 0) return
+  expect(() => writeFileSync(path.join(folder, ".render-probe"), "x")).toThrow()
+}
 
 async function waitForLine(stream: ReadableStream<Uint8Array>, needle: string, ms: number) {
   const reader = stream.getReader()
@@ -85,7 +96,7 @@ describe("the render service entry", () => {
       })
     child = start()
     await waitForLine(child.stdout as ReadableStream<Uint8Array>, "listening", 20_000)
-    expect(() => writeFileSync(path.join(dir, ".render-probe"), "x")).toThrow()
+    expectFolderUnwritable(dir)
     child.kill("SIGKILL")
     await child.exited
     // A restart over the stale socket (the container restarted) listens again.
@@ -94,6 +105,6 @@ describe("the render service entry", () => {
     expect(again).toContain("listening")
     const res = await fetch("http://pdf-render/healthz", { unix: socket } as RequestInit)
     expect(res.status).toBe(200)
-    expect(() => writeFileSync(path.join(dir, ".render-probe"), "x")).toThrow()
+    expectFolderUnwritable(dir)
   }, 45_000)
 })
