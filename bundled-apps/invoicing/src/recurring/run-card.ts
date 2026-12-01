@@ -47,9 +47,6 @@ export interface RunApprovals {
 /** The hour, in the issuer's zone, from which a run's issue day issues. */
 export const ISSUE_HOUR = 8
 
-/** The issue job's name (manifest `jobs`): approving inside the issue window starts it at once. */
-export const ISSUE_JOB = "recurring-issue"
-
 /** The kernel ctx a run handler or job receives. */
 export type RunCtx = MutationsCtx & {
   approvals?: RunApprovals
@@ -695,7 +692,9 @@ export async function recurringRunIssue(
     ...(approved > 0 || !reask ? { approved_by: decider, approved_at: approvedAt } : {}),
   })
   await withdrawDecidedCard(ctx, run)
-  if (approved > 0 && issuesNow) await ctx.enqueueJob?.(ISSUE_JOB, {})
+  // The issue job (manifest `jobs`), by its literal name so the manifest check can see it:
+  // approving inside the issue window starts it at once.
+  if (approved > 0 && issuesNow) await ctx.enqueueJob?.("recurring-issue", {})
   // The run is decided: its "waits for approval" and "is late" alerts end for everyone they reached.
   if (!reask && ctx.emit) {
     for (const action of ["due", "late"] as const) {
