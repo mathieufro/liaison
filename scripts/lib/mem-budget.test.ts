@@ -51,7 +51,8 @@ describe("computeMemBudget", () => {
     expect(b.playwrightWorkers).toBe(1)
     expect(b.vitestMaxWorkers).toBe(1)
     expect(b.e2eParallelWorkers).toBe(1)
-    expect(b.sandboxWorkerPoolMax).toBe(1)
+    // Never one: a handler reads its own view on the pool it holds a worker of.
+    expect(b.sandboxWorkerPoolMax).toBe(2)
     expect(b.sandboxWarmSize).toBe(1)
     expect(b.sandboxWorkerMaxRssMb).toBe(256)
     expect(b.sandboxPoolMaxSize).toBe(2)

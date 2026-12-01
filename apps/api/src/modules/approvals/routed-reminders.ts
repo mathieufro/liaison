@@ -39,6 +39,7 @@ import {
   readPeopleDecide,
   readRoutesIgnoringAway,
 } from "~/modules/approvals/route-world"
+import { awaitOrgApps } from "~/modules/apps/init"
 import {
   SKIPPED_MOVING,
   sweepSkippingMoving,
@@ -117,6 +118,10 @@ function titleOf(r: WaitingRow): string {
 
 /** Remind the deciders of one org's waiting rows. Returns how many rows were reminded. */
 async function remindOrg(orgId: string, rows: readonly WaitingRow[]): Promise<number> {
+  // The sweep spans every org, an idle one included: its tools must be registered before the
+  // routes are read (route-world asks an app's route tool through the tool registry), or a row
+  // routed to a person would read as the usual deciders' and never be reminded.
+  await awaitOrgApps(orgId)
   return withPrivilegedDb(orgId, "approval-routed-reminder", async (tx) => {
     // Away changes who stands in, never whether a row is a person's: those are the rows to read.
     // Every privileged read of the routes runs on this transaction (`held`), never nested.

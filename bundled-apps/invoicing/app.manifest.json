@@ -332,7 +332,7 @@
       }
     ]
   },
-  "version": "0.48.16",
+  "version": "0.48.17",
   "iconName": "receipt",
   "description": "Liaison Invoicing app: invoices, quotes, proformas, purchase orders, credit notes.",
   "listing": {
@@ -3954,6 +3954,7 @@
       "requiredScopes": ["invoicing:documents:read"],
       "handler": "recurringScheduleDocumentsHandler",
       "readOnly": true,
+      "returns": { "schema": { "documents": "array" } },
       "params": {
         "type": "object",
         "properties": {

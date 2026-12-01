@@ -207,6 +207,8 @@ export const USER_FK_DISPOSITION: Record<string, ReferenceDisposition> = {
   "kernel.node_sessions.owner_user_id": credential("node sessions"),
   "kernel.node_level_confirmations.owner_user_id": credential("level confirmations"),
   "kernel.node_capabilities.owner_user_id": credential("node capabilities"),
+  // A retried write's Idempotency-Key, kept for the person's own session or device (0376).
+  "kernel.client_request_keys.user_id": credential("retried-request keys"),
   "app_mcp_manager.mcp_oauth_state.initiator_user_id": credential("in-flight OAuth state"),
 
   // ── needs its own decision: refuse ───────────────────────────────────────

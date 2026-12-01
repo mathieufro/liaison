@@ -1,0 +1,5 @@
+{
+  "reviewedOrigins": {
+    "apps/api/src/modules/calls/schedule.ts#sweepOrphanScheduledCalls": "the minute stale sweep: each org id is read by the system pool off the kernel.calls row of a scheduled call whose calendar event is missing past the grace, and endScheduledCalls ends only that call in that org (every update pinned to that org_id) and withdraws only that org's guest links to it"
+  }
+}

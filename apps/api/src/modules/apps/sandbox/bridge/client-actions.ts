@@ -428,6 +428,11 @@ export function createClientActionsMethods(ctx: BridgeContext): Record<string, a
     try {
       const sent = await mintClientActionSend({
         orgId,
+        // The view this send reads runs nested on the pool this handler holds a worker of.
+        callChain: bridgeOptions?.callChain ?? [],
+        ...(bridgeOptions?.parentExecutionToken
+          ? { parentExecutionToken: bridgeOptions.parentExecutionToken }
+          : {}),
         kind: p.kind,
         targetApp: appName,
         targetType: p.target_type,

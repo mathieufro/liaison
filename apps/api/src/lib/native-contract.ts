@@ -126,6 +126,43 @@ export interface NativeRouteContract {
   errors?: Readonly<Record<number, readonly string[]>>
 }
 
+/**
+ * A write sent again with its `Idempotency-Key` (lib/client-request-key.ts) answers the
+ * first request's status with a MINIMAL replay, flagged by this header: the created
+ * item's `id`, a `state`, or a parked call's `{ blocked: { approvalRequestId } }`,
+ * never the answer itself (it can carry a secret or personal data). The apps read the
+ * item again by its id. This is the same for every route that takes a key, so it is
+ * checked here once rather than declared per route.
+ */
+export const IDEMPOTENT_REPLAY_HEADER = "Idempotent-Replay"
+
+const idempotentReplaySchema = z.object({
+  id: z.string().max(64).optional(),
+  state: z.string().max(32).optional(),
+  blocked: z.object({ approvalRequestId: z.string() }).optional(),
+})
+
+/**
+ * The refusals the `Idempotency-Key` layer answers before a route runs, by status, in
+ * the `{ error: { message, code } }` envelope, on any route that takes a key
+ * (lib/client-request-key.ts): a key that is not a uuid or a key on a read (400), the
+ * first request still running or the caller's access changed since (409), the key
+ * already used for another body (422).
+ */
+export const IDEMPOTENCY_REFUSAL_CODES: Readonly<Record<number, readonly string[]>> = {
+  400: ["invalid_idempotency_key", "idempotency_not_supported"],
+  409: ["idempotency_in_flight", "idempotency_permissions_changed"],
+  422: ["idempotency_conflict"],
+}
+
+/** True when `body` is one of the `Idempotency-Key` layer's refusals for `status`. */
+function isIdempotencyRefusal(status: number, body: unknown): boolean {
+  const codes = IDEMPOTENCY_REFUSAL_CODES[status]
+  if (!codes) return false
+  const parsed = nativeErrorEnvelopeSchema.safeParse(body)
+  return parsed.success && codes.includes(parsed.data.error.code ?? "")
+}
+
 /** The statuses a contract declares for success. */
 export function declaredStatuses(contract: NativeRouteContract): number[] {
   const s = contract.status ?? 200
@@ -320,6 +357,11 @@ export function assertNativeErrorResponse(
   const contract = nativeRouteContract(method, routePath)
   if (status < 400 || !contract) return
   const route = keyOf(method, routePath)
+  // The Idempotency-Key layer's own refusals, the same on every route that takes a key.
+  if (isIdempotencyRefusal(status, body)) {
+    checkStrict(`${route} status ${status}`, nativeErrorEnvelopeSchema, body)
+    return
+  }
   const declaredBody = contract.errorBodies?.[status]
   if (declaredBody) {
     if (body === undefined) {
@@ -431,6 +473,15 @@ export async function assertNativeHttpResponse(
     body = JSON.parse(text)
   } catch {
     throw new NativeContractViolation(route, ["answered no JSON body"])
+  }
+  if (res.headers.get(IDEMPOTENT_REPLAY_HEADER) === "true") {
+    // A replay answers the first request's (declared) status with ids and a state only.
+    checkStrict(
+      `${route} replay`,
+      contract.bareResponse ? idempotentReplaySchema : z.object({ data: idempotentReplaySchema }),
+      body,
+    )
+    return
   }
   assertNativeResponse(method, routePath, res.status, body)
 }

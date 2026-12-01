@@ -124,6 +124,23 @@ links:
       Ex: no data subject export exists for a person; the export takes a contact
       Rv: a range is deleted when its person is deactivated, so after reactivation it cannot read as before; the way back is not defined
 
+  - name: client-request-key-person
+    what: a retried write's idempotency key to the signed-in person who sent it
+    storedIn: kernel.client_request_keys.user_id
+    columns: [kernel.client_request_keys.user_id]
+    paths:
+      - apps/api/src/lib/client-request-key.ts
+      - apps/api/src/modules/erasure/erase-user.ts
+      - apps/api/src/modules/demo/demo-reset.ts
+    visibleState: [usual]
+    whoIsTold: [usual]
+    copiedNameAt: []
+    cells: { Rn: a, Mg: a, Dl: C, Dx: a, Pm: R, Ap: a, Mv: a, Rs: a, Dr: e, Ex: E, Mi: a, Rv: a, Aw: a }
+    open:
+      Dl: an erased person's keys are deleted with them (erase-user.ts, asserted in app-tool-routes.test.ts); no generated cell yet
+      Pm: a retry after the person's permissions changed is not replayed but refused as permissions_changed (client-request-key.ts); no generated cell yet
+      Ex: no data subject export exists for a person; the export takes a contact
+
   - name: away-range-next-in-line
     what: an away range to the colleague who stands in
     storedIn: kernel.away_ranges.next_in_line_id, kernel.user_preferences.next_in_line_id

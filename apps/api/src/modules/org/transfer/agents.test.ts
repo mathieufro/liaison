@@ -511,19 +511,36 @@ describe("org transfer agents", () => {
   }, 180_000)
 
   it("does not freeze before the router's moving entry can have reached every edge", async () => {
-    // Far past what a small org's first pass takes, so only the wait can explain the time.
-    const settleMs = 20_000
+    // Past what a small org's first pass takes, so only the wait can explain the time: the
+    // test checks that the first pass was over well before the wait ended.
+    const settleMs = 8_000
     const { orgId } = await sourceOrg()
     const control = new FakeControl()
     const phases: { phase: string; at: number }[] = []
-    const started = Date.now()
-    const report = await move(orgId, control, {
-      routingSettleMs: settleMs,
-      progress: (e) => {
-        if (e.event === "phase") phases.push({ phase: String(e.phase), at: Number(e.at) })
-      },
+    let firstPassDone = 0
+    const timed = (t: TargetChannel): TargetChannel => ({
+      call: <T = unknown>(...call: Parameters<TargetChannel["call"]>) =>
+        t.call<T>(...call).then((out) => {
+          if (call[0] === "import" && firstPassDone === 0) firstPassDone = Date.now()
+          return out
+        }),
+      close: () => t.close(),
     })
+    const started = Date.now()
+    const report = await move(
+      orgId,
+      control,
+      {
+        routingSettleMs: settleMs,
+        progress: (e) => {
+          if (e.event === "phase") phases.push({ phase: String(e.phase), at: Number(e.at) })
+        },
+      },
+      timed,
+    )
     expect(report.outcome).toBe("committed")
+    expect(firstPassDone).toBeGreaterThan(0)
+    expect(firstPassDone - started).toBeLessThan(settleMs - 2_000)
     const draining = phases.find((p) => p.phase === "draining")
     expect(draining).toBeDefined()
     expect(draining!.at - started).toBeGreaterThanOrEqual(settleMs)

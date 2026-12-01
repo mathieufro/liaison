@@ -24,6 +24,7 @@ database is the runner's job (see Run namespaces).
 | `bun run test:root` | repo-root `scripts/` tests |
 | `bun run test:web-unit` | web unit tests (vitest) |
 | `bun run test:full` | everything, as CI runs it |
+| `bun run test:nightly` | every suite but the native builds, as many at once as memory allows (`docs/testing.md`, Nightly run) |
 | `bun run test:gate` | only what the current change affects (below) |
 
 `.claude/test-map.ts` maps paths to the suites they affect. Its sibling
@@ -288,7 +289,7 @@ raise.
 | `TEST_MEM_RESERVE_MB` | the reserve the guard enforces, same var the budget reads |
 
 **Docker substrate** is capped in `docker-compose.yml` (`mem_limit`: postgres
-1.5g, meilisearch 768m, redis 256m, objectstore 256m), so the containers cannot take
+3g, meilisearch 768m, redis 256m, objectstore 256m), so the containers cannot take
 the headroom the budget just handed to the suite.
 
 ## Test data: the seed engine

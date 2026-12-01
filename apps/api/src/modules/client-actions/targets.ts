@@ -93,6 +93,13 @@ export interface ViewRequest {
   targetId: string
   /** Whose permissions the read runs with: the person who sent the action. */
   actingUserId: string | null
+  /**
+   * Set when a sandboxed handler asked for the link (its bridge's call chain and execution
+   * token): the view runs as a nested dispatch on the pool that handler holds a worker of, so it
+   * never waits behind that worker (worker-pool.ts: a nested dispatch never queues).
+   */
+  callChain?: string[]
+  parentExecutionToken?: string
 }
 
 /** The app's own refusal to show the target (not sent yet, no PDF yet), in its words. */
@@ -305,6 +312,8 @@ async function viewThroughTool(
     params: { targetType: req.targetType, targetId: req.targetId },
     origin: "system",
     signal,
+    ...(req.callChain && req.callChain.length > 0 ? { callChain: req.callChain } : {}),
+    ...(req.parentExecutionToken ? { parentExecutionToken: req.parentExecutionToken } : {}),
   })
   if (!("data" in answer)) {
     const message = "error" in answer ? answer.error.message : null

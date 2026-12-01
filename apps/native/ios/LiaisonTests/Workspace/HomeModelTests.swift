@@ -35,7 +35,7 @@ final class HomeModelTests: XCTestCase {
         AttentionRow(id: "ap2", summary: "Send the invoice", app: "kernel", kind: "approval_pending", occurredAt: nil, urgency: 94,
                      link: nil, entity: "approval_request", entityId: "a2", approvalId: "a2",
                      runGroup: RunGroup(key: "run-1", count: 2, basis: "run", label: "Amina's agent", toolName: nil)),
-        AttentionRow(id: "sr", summary: "Access to Stripe", app: "kernel", kind: "scope_request", occurredAt: nil, urgency: 90,
+        AttentionRow(id: "sr", summary: "Access to payments", app: "kernel", kind: "scope_request", occurredAt: nil, urgency: 90,
                      link: nil, entity: "scope_request", entityId: "s1"),
         AttentionRow(id: "sla", summary: "Ticket 1077 breached", app: "tickets", kind: "sla_breach", occurredAt: nil, urgency: 80,
                      link: nil, entity: "ticket", entityId: "1077"),

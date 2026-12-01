@@ -7,6 +7,8 @@
 import { describe, expect, test } from "bun:test"
 import { Hono } from "hono"
 import {
+  assertNativeErrorResponse,
+  assertNativeHttpResponse,
   assertNativeResponse,
   NativeContractViolation,
   unservedNativeContracts,
@@ -15,6 +17,7 @@ import { nativeContractCheck } from "~/lib/native-contract-check"
 import { success } from "~/lib/response"
 import "~/modules/auth/native-contract"
 import "~/modules/calls/native-contract"
+import "~/modules/client-actions/native-contract"
 import "~/modules/mail/native-contract"
 import "~/modules/push/native-contract"
 import "~/modules/users/native-contract"
@@ -190,6 +193,46 @@ describe("native contract checked at the app level under test", () => {
     const res = await checked("get", "/api/users/me", (c) => c.text("hello"))()
     expect(res.status).toBe(500)
     expect(((await res.json()) as { message: string }).message).toContain("answered no JSON body")
+  })
+})
+
+describe("a write sent again with its Idempotency-Key", () => {
+  const DECIDE = "/api/public/client-actions/decide"
+  const answer = (body: unknown, replay: boolean) =>
+    new Response(JSON.stringify(body), {
+      status: 200,
+      headers: {
+        "Content-Type": "application/json",
+        ...(replay ? { "Idempotent-Replay": "true" } : {}),
+      },
+    })
+
+  test("a replay answers ids and a state only, and passes without the fields it never keeps", async () => {
+    await assertNativeHttpResponse("POST", DECIDE, answer({ state: "signed" }, true))
+    // The same body without the replay header is an answer missing a declared field.
+    await expect(
+      assertNativeHttpResponse("POST", DECIDE, answer({ state: "signed" }, false)),
+    ).rejects.toThrow("copy_to")
+  })
+
+  test("a replay carrying more than ids and a state fails", async () => {
+    await expect(
+      assertNativeHttpResponse(
+        "POST",
+        DECIDE,
+        answer({ state: "signed", copy_to: "a***@example.test" }, true),
+      ),
+    ).rejects.toThrow("copy_to")
+  })
+
+  test("the key layer's own refusals pass on a route with its own refusal bodies; another code does not", () => {
+    const refusal = (code: string) => ({ error: { message: "m", code } })
+    assertNativeErrorResponse("POST", DECIDE, 400, refusal("invalid_idempotency_key"))
+    assertNativeErrorResponse("POST", DECIDE, 409, refusal("idempotency_in_flight"))
+    assertNativeErrorResponse("POST", DECIDE, 422, refusal("idempotency_conflict"))
+    expect(() =>
+      assertNativeErrorResponse("POST", DECIDE, 400, refusal("idempotency_conflict")),
+    ).toThrow(NativeContractViolation)
   })
 })
 

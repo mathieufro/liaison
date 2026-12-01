@@ -16,11 +16,25 @@ In a direct message, **Call** rings the other person. In a group conversation or
 
 ## Ring someone
 
-People in the call can ring more people of the conversation: click **Ring…** in the call, tick the people (**Find a person** narrows the list) and click **Ring**. A ring lasts 45 seconds. The person sees who is calling and clicks **Answer** or **Decline** on any of their devices: answering on one stops the ring on the others. A missed or declined ring shows as a line in the conversation.
+People in the call can ring more people of the conversation: open **More options** in the call, click **Ring…**, tick the people (**Find a person** narrows the list) and click **Ring**. A ring lasts 45 seconds. The person sees who is calling and clicks **Answer** or **Decline** on any of their devices: answering on one stops the ring on the others. A missed or declined ring shows as a line in the conversation.
 
 ## Join and leave
 
-While a call runs, the conversation shows **Call in progress** and who is in it. Click **Join** to enter. Click **Leave call** to leave. A call holds up to 25 people. When the last person leaves, the call ends.
+While a call runs, the conversation shows **Call in progress** and who is in it. Click **Join** to enter. Click **Leave call** to leave. A call holds up to 25 people. When the last person leaves, the call ends. Removing someone from the conversation during a call takes them out of it on every device; the call goes on for the others, even for one person left.
+
+## See everyone, share your screen
+
+Joining a call opens it over the whole conversation, and the list of conversations folds away to give it the room; it comes back when you minimise or leave the call. Everyone's camera or picture fills the space in a grid. With one other person, your own camera sits small inside their picture: drag it to another corner if it hides something. From three people on, you are a tile like everyone else. The person speaking gets a green ring that glows with their voice, and a small level meter beside their name; a crossed microphone shows who is muted. If you talk while muted, Liaison says **You are muted**. Alone in the call, **You're the only one here** offers **Invite a guest**, **Ring…** and **Copy link**.
+
+One bar at the bottom holds everything: the conversation's name and the call time on the left; the microphone, the camera, **Share screen**, **More options** and **Leave call** in the middle; **People**, **Chat**, **Full screen** and **Minimise call** on the right. **More options** holds the layout, the transcription switch, **Ring…** and **Invite a guest**. Layouts:
+
+- **Auto**: a grid, and from five people on, the person speaking on the big stage with the others beside it. The stage moves to someone else once they have spoken for about a second and the person on the stage has paused, so short interruptions do not flip it.
+- **Tiled**: everyone the same size.
+- **Spotlight**: only the person speaking.
+
+When someone shares their screen, it takes the big stage at its own shape, and the people move to a narrow column beside it. **Hide tiles** folds that column into one button so the screen gets the whole width; opening **Chat** or **People** beside a share folds it too. When the column cannot fit everyone, its last tile shows how many more are in the call and opens **People**. If two people share, the latest share is on the stage and the other one is beside it: click it to bring it to the stage. While you share, you keep seeing the people, your own screen shows as a small **Your screen** tile, and **You are presenting** sits above the call with **Stop presenting**. Pin any person or screen to the stage with the pin on its tile.
+
+**People** lists who is in the call and **Chat** opens the conversation beside the call, so you can read and write without leaving it. **Full screen** fills your screen with the call; the bar and the pointer hide after three seconds without moving the mouse and come back when you move it or press a key. Press Esc to leave full screen. **Minimise call** shrinks the call to a strip above the conversation; **Expand call** brings it back. A screen share that starts brings the call back too.
 
 ## Invite someone from outside
 

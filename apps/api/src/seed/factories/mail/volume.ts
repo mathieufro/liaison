@@ -118,3 +118,75 @@ export async function insertMailVolume(ctx: SeedContext, input: MailVolumeInput)
     await tx.execute(sql`ANALYZE ${conversationsRel}`)
   })
 }
+
+export interface ContactMailVolumeInput {
+  /** An unarmed org mailbox (`ensureMailAccount`, `insertUnarmedMail`). */
+  accountId: string
+  /** The contact every conversation is filed under. */
+  contactId: string
+  /** Prefix of the conversations' thread ids, unique within the mailbox. */
+  label: string
+  conversations: number
+  /** Messages per conversation, alternating outbound and inbound, sent within the last year. */
+  perConversation: number
+}
+
+/**
+ * A contact's mail at scale: `conversations` open conversations filed under the contact,
+ * each holding `perConversation` messages with sent and synced times spread over the last
+ * year. For reads whose cost grows with one person's or company's mail (the contact
+ * timeline), set-wise so thousands of conversations take a second. `message_count` is left
+ * at its default: call `recountContactMail` once every conversation is written.
+ */
+export async function insertContactMailVolume(
+  ctx: SeedContext,
+  input: ContactMailVolumeInput,
+): Promise<void> {
+  const { orgId } = ctx
+  const conversationsRel = sql.raw(`${schemaRef("app_mail")}.conversations`)
+  const messagesRel = sql.raw(`${schemaRef("app_mail")}.messages`)
+  await withPrivilegedDb(orgId, "seed-contact-mail-volume", async (tx) => {
+    await tx.execute(sql`
+      INSERT INTO ${conversationsRel}
+        (org_id, account_id, owner_type, external_thread_id, subject, status, contact_id)
+      SELECT ${orgId}::uuid, ${input.accountId}::uuid, 'org',
+             ${input.label} || '-' || g, 'Orders', 'open', ${input.contactId}::uuid
+        FROM generate_series(1, ${input.conversations}::int) g`)
+    await tx.execute(sql`
+      INSERT INTO ${messagesRel}
+        (org_id, conversation_id, account_id, external_message_id, direction, subject,
+         sent_at, synced_at, owner_type)
+      SELECT ${orgId}::uuid, cv.id, ${input.accountId}::uuid, 'x-' || cv.id || '-' || g,
+             CASE WHEN g % 2 = 0 THEN 'inbound' ELSE 'outbound' END, 'Order ' || g,
+             now() - (random() * interval '365 days'), now() - (random() * interval '365 days'),
+             'org'
+        FROM ${conversationsRel} cv, generate_series(1, ${input.perConversation}::int) g
+       WHERE cv.org_id = ${orgId}::uuid AND cv.contact_id = ${input.contactId}::uuid
+         AND cv.external_thread_id LIKE ${`${input.label}-%`}`)
+  })
+}
+
+/**
+ * `n` outbound messages synced and never sent (no `sent_at`), in the contact's first
+ * conversation by id: what a synced draft folder leaves in a thread.
+ */
+export async function insertNeverSentMail(
+  ctx: SeedContext,
+  input: { accountId: string; contactId: string; count: number },
+): Promise<void> {
+  const { orgId } = ctx
+  const conversationsRel = sql.raw(`${schemaRef("app_mail")}.conversations`)
+  const messagesRel = sql.raw(`${schemaRef("app_mail")}.messages`)
+  await withPrivilegedDb(orgId, "seed-never-sent-mail", async (tx) => {
+    await tx.execute(sql`
+      INSERT INTO ${messagesRel}
+        (org_id, conversation_id, account_id, external_message_id, direction, subject,
+         sent_at, synced_at, owner_type)
+      SELECT ${orgId}::uuid, cv.id, ${input.accountId}::uuid, 'unsent-' || cv.id || '-' || g,
+             'outbound', 'Draft ' || g, NULL, now() - (random() * interval '365 days'), 'org'
+        FROM (SELECT id FROM ${conversationsRel}
+               WHERE org_id = ${orgId}::uuid AND contact_id = ${input.contactId}::uuid
+               ORDER BY id LIMIT 1) cv,
+             generate_series(1, ${input.count}::int) g`)
+  })
+}

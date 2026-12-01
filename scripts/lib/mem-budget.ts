@@ -141,7 +141,10 @@ export function computeMemBudget(
   const e2eParallelWorkers = clamp(perUnit(budgetBytes, GIB), 1, 4)
   // Sandbox worker subprocesses: RSS ratchets monotonically until recycled, so
   // count each at its recycling cap rather than its cold size.
-  const sandboxWorkerPoolMax = clamp(perUnit(budgetBytes, GIB), 1, 4)
+  // Floor of 2: a handler that mints a client action reads its own target's view on this same
+  // pool while it holds a worker; with one worker, a killed and respawned worker left that read
+  // waiting past its budget (agreements' interrupted sends, measured 2026-12-01).
+  const sandboxWorkerPoolMax = clamp(perUnit(budgetBytes, GIB), 2, 4)
   // Warm eagerly only in production. A test run wants no spawn storm at boot.
   const sandboxWarmSize = 1
   const sandboxWorkerMaxRssMb = smol ? 256 : 512

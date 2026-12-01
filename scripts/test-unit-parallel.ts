@@ -55,6 +55,8 @@ import {
   namespaceForCheckout,
   resolveTestCoordinates,
 } from "../packages/test-helpers/src/test-namespace"
+import { DARWIN_PRESSURE_WARN, readAvailableBytes, readPressureLevel } from "./lib/mem-guard"
+import { shouldPauseBatch } from "./lib/nightly-plan"
 import { cloneDatabase, dropTestDatabase, dropTrash, ensureTemplate } from "./lib/test-template"
 import { formatFailures, type JunitFailure, parseJunitSuites } from "./lib/unit-junit"
 import {
@@ -393,9 +395,35 @@ if (BATCH > 1) {
 }
 
 const queue = units.map((files, i) => ({ files, token: i }))
+// TEST_BACKOFF_FLOOR_MB (the nightly sets it): shards past the first wait between
+// batches while available memory is under the floor or the kernel reports
+// pressure, so a machine short of memory slows the run instead of losing it.
+// Shard 0 never waits: the run always progresses.
+const BACKOFF_FLOOR_MB = Number(process.env.TEST_BACKOFF_FLOOR_MB ?? 0)
+async function waitForMemory(shardId: number): Promise<void> {
+  if (shardId === 0 || !(BACKOFF_FLOOR_MB > 0)) return
+  let since = 0
+  for (;;) {
+    const avail = readAvailableBytes()
+    const warn = (readPressureLevel() ?? 1) >= DARWIN_PRESSURE_WARN
+    if (avail === null || !shouldPauseBatch(Math.floor(avail / 1048576), warn, BACKOFF_FLOOR_MB))
+      break
+    if (!since) {
+      since = Date.now()
+    }
+    if (bailed) return
+    await Bun.sleep(3_000)
+  }
+  if (since) {
+    process.stdout.write(
+      `\n  shard ${shardId} waited ${((Date.now() - since) / 1000).toFixed(0)}s for memory\n`,
+    )
+  }
+}
 async function runShard(shardId: number): Promise<void> {
   for (;;) {
     if (bailed) return
+    await waitForMemory(shardId)
     const next = queue.shift()
     if (!next) return
     const rs = await runUnitOnShard(next.files, shardId, next.token)

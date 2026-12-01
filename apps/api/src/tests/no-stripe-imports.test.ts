@@ -285,6 +285,8 @@ const CONNECTOR_PATHS = [
   "apps/web/src/tests/e2e/@@/**",
   "**/i18n/**",
   "**/*i18n*",
+  // The native apps' string keys: the shared i18n keys they read, one per line.
+  "apps/native/strings/keys.json",
   "apps/api/src/modules/agent/tools/tool-bench/corpus.json",
   // The corpus's typed forms, as the bench last ranked them.
   "apps/api/src/modules/agent/tools/tool-bench/baseline.json",

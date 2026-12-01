@@ -14,7 +14,7 @@
  * navigationTitle, accessibilityLabel, contentDescription = …, Text(text = …),
  * Text(verbatim: …), …). Accepted: a Swift literal that is exactly a key of
  * keys.json (a catalog lookup), `stringResource(R.string.…)`, generated symbols,
- * literals without letters, comments, and a line ending in
+ * literals without letters outside their interpolations (`"\(day.day)"`, `"${n}"`), comments, and a line ending in
  * `// native-i18n-ignore: <reason>`. Test sources are not scanned.
  * Allowlist: apps/native/strings/hardcoded-allowlist.json
  *   { "entries": [{ "file": "<repo path>", "literal": "<text>", "reason": "…" }] }
@@ -103,7 +103,11 @@ export function scanSource(file: string, source: string, keys: ReadonlySet<strin
   const out: Finding[] = []
   for (const m of blankComments(source).matchAll(re)) {
     const literal = m[1] as string
-    if (!/\p{L}/u.test(literal)) continue
+    // Interpolated code (`\(day.day)`, `${count}`) is not copy: only the literal's own text counts.
+    const text = swift
+      ? literal.replace(/\\\([^)]*\)/g, "")
+      : literal.replace(/\$\{[^}]*\}|\$[A-Za-z_]\w*/g, "")
+    if (!/\p{L}/u.test(text)) continue
     if (swift && keys.has(literal)) continue
     // The literal is the match's last part (the closing quote ends it).
     const offset = (m.index ?? 0) + m[0].length - literal.length - 1

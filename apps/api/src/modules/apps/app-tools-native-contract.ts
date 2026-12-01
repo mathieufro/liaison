@@ -11,23 +11,34 @@
 // parked for approval. The tool's data is declared as JSON here; each area's exact
 // answer shapes are registered with that area's api tests (native-mobile plan T4.0b).
 //
-// PURE: zod and the in-tree manifests (JSON) only.
+// PURE: zod and the in-tree manifests (JSON, read from the source tree) only.
+import { readFileSync } from "node:fs"
+import { dirname, join } from "node:path"
+import { fileURLToPath } from "node:url"
 import { z } from "zod"
-import calendarManifest from "~/apps/calendar/app.manifest.json"
-import mailManifest from "~/apps/mail/app.manifest.json"
-import projectsManifest from "~/apps/projects/app.manifest.json"
-import ticketsManifest from "~/apps/tickets/app.manifest.json"
 import { registerNativeRoute } from "~/lib/native-contract"
-import { nativeAppToolRoutes } from "~/modules/apps/app-tool-routes-list"
+import { NATIVE_APP_TOOLS, nativeAppToolRoutes } from "~/modules/apps/app-tool-routes-list"
 
 type ManifestTools = Record<string, { params?: unknown; description?: string; readOnly?: boolean }>
 
-const MANIFEST_TOOLS: Record<string, ManifestTools> = {
-  tickets: ticketsManifest.tools as ManifestTools,
-  calendar: calendarManifest.tools as ManifestTools,
-  projects: projectsManifest.tools as ManifestTools,
-  mail: mailManifest.tools as ManifestTools,
-}
+/** `apps/api/src/apps`, where each in-tree app keeps its `app.manifest.json`. */
+const IN_TREE_APPS = join(dirname(fileURLToPath(import.meta.url)), "../../apps")
+
+/**
+ * The tools of each app the route list names, read from that app's own in-tree manifest by
+ * the list's `toolApp` (no app is named here): the list is the one place that says which
+ * apps have native tool routes. The kernel's tools have no manifest (mirrored below).
+ */
+const MANIFEST_TOOLS: Record<string, ManifestTools> = Object.fromEntries(
+  [...new Set(Object.values(NATIVE_APP_TOOLS).map((f) => f.toolApp))]
+    .filter((app) => app !== "kernel")
+    .map((app) => {
+      const manifest = JSON.parse(
+        readFileSync(join(IN_TREE_APPS, app, "app.manifest.json"), "utf8"),
+      ) as { tools?: ManifestTools }
+      return [app, manifest.tools ?? {}]
+    }),
+)
 
 /** The kernel companies tools' params (modules/agent/tools/company-tools.ts). */
 export const KERNEL_TOOL_PARAMS: Record<string, z.ZodType> = {

@@ -1,0 +1,6 @@
+{
+  "reviewedOutsideRoutes": {
+    "apps/api/src/seed/factories/mail/volume.ts#insertContactMailVolume": "test-only seed factory (no product caller): ctx.orgId is the org a test seeded itself, and every row it writes is pinned to that org_id, the test's own mailbox account and contact",
+    "apps/api/src/seed/factories/mail/volume.ts#insertNeverSentMail": "test-only seed factory (no product caller): ctx.orgId is the org a test seeded itself, and every row it writes is pinned to that org_id and a conversation of that org's contact"
+  }
+}

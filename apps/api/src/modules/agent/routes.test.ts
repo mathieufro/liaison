@@ -619,11 +619,13 @@ describe("agent routes", () => {
       // The file was already parented to the user message when the tools ran.
       expect(captured.parentAtToolTime?.entity_type).toBe("message")
 
-      // files_read succeeded: real signed URL + metadata for the real bytes.
+      // files_read succeeded: the file's reference + metadata for the real bytes. The in-app
+      // agent gets a reference it can write in a message, never a short-lived download URL.
       expect(captured.filesRead?.error).toBeUndefined()
       expect(captured.filesRead?.fileId).toBe(fileRow.id)
       expect(captured.filesRead?.filename).toBe("prod-screenshot.png")
-      expect(captured.filesRead?.downloadUrl).toBeTruthy()
+      expect(captured.filesRead?.fileRef).toBe(`[prod-screenshot.png](kernel:file:${fileRow.id})`)
+      expect(captured.filesRead?.downloadUrl).toBeUndefined()
       expect(captured.filesRead?.sizeBytes).toBe(pngBytes.length)
 
       // analyze_media RUNS on the tainted turn. files_read above is scoped, so the turn is

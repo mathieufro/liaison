@@ -323,6 +323,8 @@ const READ_ONLY: Record<string, string[]> = {
     // Recurring schedules and a month-end run with its rows, read as stored.
     "recurring_list",
     "recurring_run_get",
+    // The drafts and invoices one schedule made, read from the app's own rows; writes nothing.
+    "recurring_schedule_documents",
     // Who a month-end run's card is for (approvalRoute), asked by the kernel.
     "approval_route_read",
     // Who issues what per issuer profile, and the card stream's issuer the payment connector's refunds read.

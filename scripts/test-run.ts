@@ -29,7 +29,34 @@ import {
 } from "../packages/test-helpers/src/test-namespace"
 import { apiE2eScenarioFiles, apiE2eTestFiles } from "./lib/api-e2e-files"
 import { computeMemBudget, formatMemBudget } from "./lib/mem-budget"
-import { formatMemGuard, killProcessTreeNow, startMemGuard } from "./lib/mem-guard"
+import {
+  collectTree,
+  DARWIN_PRESSURE_WARN,
+  formatMemGuard,
+  killProcessTreeNow,
+  readAvailableBytes,
+  readPressureLevel,
+  readProcessTable,
+  startMemGuard,
+  sumRss,
+} from "./lib/mem-guard"
+import {
+  failedBunTestFiles,
+  NIGHTLY_MARGIN_MB,
+  NIGHTLY_RESERVE_MB,
+  nightlyBudgetMb,
+  nightlyQueue,
+  nightlySuites,
+  parseDockerHeadroomMb,
+  pickNext,
+  poolSize,
+  QUIET_RETRY_MAX_FILES,
+  QUIET_RETRY_SUITES,
+  suiteCost,
+  unitShards,
+  unknownNightlySuites,
+  vitestWorkers,
+} from "./lib/nightly-plan"
 import { namedTestFiles, pendingSuiteReason } from "./lib/pending-suites"
 import playwrightSeconds from "./lib/playwright-timings.json"
 import { installRunDeathLogging, shouldContinueFullRun } from "./lib/run-death"
@@ -47,6 +74,7 @@ import {
 import {
   CLEAN_SUBSTRATE_SUITES,
   collectOldTemplates,
+  dropTestDatabase,
   dropTrash,
   prepareNamespaceDb,
   templateHash,
@@ -161,12 +189,18 @@ const WHOLE_SUITE_NOTICE = new Set([
   "e2e-parallel",
   "playwright",
   "full",
+  "nightly",
 ])
+// The nightly run owns the machine: the whole budget (one share), over a smaller
+// reserve unless the caller set one (scripts/lib/nightly-plan.ts). Its lanes get
+// their own shares below.
 const MEM_BUDGET = computeMemBudget(
   undefined,
   undefined,
-  process.env,
-  SLOTS,
+  suite === "nightly"
+    ? { TEST_MEM_RESERVE_MB: String(NIGHTLY_RESERVE_MB), ...process.env }
+    : process.env,
+  suite === "nightly" ? 1 : SLOTS,
   fileFilters.length >= 1 ? "single-file" : "suite",
 )
 const MEM_ENV = MEM_BUDGET.env()
@@ -198,6 +232,10 @@ let guardTripped = false
 // The in-flight suite child, so a dying runner can take it with it.
 let currentChild: { kill(signal?: number | NodeJS.Signals): void } | null = null
 let currentChildPid: number | null = null
+// The nightly run's suite children, all in flight at once.
+const nightlyChildPids = new Set<number>()
+// The nightly run's summary, printed when the memory guard stops it.
+let onGuardTrip: (() => void) | null = null
 const reportDeath = installRunDeathLogging({
   label: `test-run.ts ${suite}`,
   // The whole tree, not just the child: a dying runner that killed only its
@@ -206,6 +244,7 @@ const reportDeath = installRunDeathLogging({
   killCurrentChild: () => {
     if (currentChildPid !== null) killProcessTreeNow(currentChildPid)
     currentChild?.kill(9)
+    for (const pid of nightlyChildPids) killProcessTreeNow(pid)
   },
 })
 let portBase = process.env.LIAISON_TEST_PORT_BASE
@@ -239,6 +278,11 @@ if (!DRY_RUN) {
       label: `test-run.ts ${suite}`,
       onTrip: (reason) => {
         guardTripped = true
+        try {
+          onGuardTrip?.()
+        } catch {
+          /* the summary is best effort; the guard still stops the run */
+        }
         // Say it in the log and take the in flight child with us: the guard is
         // about to kill the tree and exit, and a surviving child would keep
         // writing to this log as if the run were still going.
@@ -1015,6 +1059,7 @@ const SUITES: Record<string, { cmd: string[]; cwd: string; env?: Record<string, 
             "scripts/test-run.test.ts",
             // The memory budget and the run lock: pure, fast, and in no other suite.
             "scripts/lib/mem-budget.test.ts",
+            "scripts/lib/nightly-plan.test.ts",
             // The runtime guard spawns a real small process tree and kills it, so it
             // belongs with the other repo-root lints rather than in a suite that
             // holds database state.
@@ -2407,61 +2452,342 @@ for (const config of Object.values(SUITES)) {
   config.env = { ...(config.env ?? {}), BUN_TEST_TIMEOUT_MS: effective }
 }
 
+// Every suite of a full run, in order (`test:full`; `test:nightly` runs them all
+// but the native builds, in a pool).
+const FULL_ORDER = [
+  "unit",
+  "shared",
+  "workspace-packages",
+  "app-ui-ui",
+  "bundled-ads-ui",
+  "bundled-invoicing-ui",
+  "bundled-social-ui",
+  "bundled-boxtal-ui",
+  "bundled-monitoring-ui",
+  "bundled-agreements-ui",
+  "mailbox-crypto",
+  "integration",
+  "integration-extra",
+  "integration-mocked",
+  "relations",
+  "e2e-parallel",
+  "cell",
+  "web-unit",
+  "playwright",
+  "security",
+  // P8-FX7 (D7): `worker-env` exists, the slice close gate runs it, and a
+  // FULL run reached it nowhere, so packages/test-helpers was covered by a
+  // suite no full order named.
+  "worker-env",
+  "unsplit-logins",
+  "bundled-ads",
+  "bundled-shopify",
+  "bundled-invoicing",
+  "bundled-boxtal",
+  "bundled-monitoring",
+  "bundled-database",
+  "bundled-google-drive",
+  "bundled-gitlab",
+  "bundled-github",
+  "bundled-api-connector",
+  "bundled-pennylane",
+  "bundled-agreements",
+  "bundled-stripe",
+  "bundled-social",
+  "bundled-freeze",
+  "report-skills",
+  "guards",
+  "api-guards",
+  "db-gate",
+  "root",
+  "desktop",
+  "desktop-ui",
+  "mobile",
+  "native",
+  "native-ios",
+  "demo-seed",
+]
+
+// ── Composite suite: nightly ───────────────────────────────────────────
+// Every suite of `full` but the native builds, several at once in a pool sized
+// and fed by the memory the machine has (scripts/lib/nightly-plan.ts has the
+// policy). TEST_NIGHTLY_SUITES=unit,web-unit runs a subset. Each suite's output
+// goes to <run dir>/<suite>.log; this log carries one line per suite as it ends,
+// then the summary: wall clock and peak RSS per suite, the pool's peak memory.
+// Stopped by the memory guard, the run reports INFRA and exits
+// MEM_GUARD_EXIT_CODE: what ran is listed, nothing is called a test failure.
+if (suite === "nightly") {
+  const all = nightlySuites(FULL_ORDER)
+  const only = (process.env.TEST_NIGHTLY_SUITES ?? "")
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean)
+  const unknown = unknownNightlySuites(only, all)
+  if (unknown.length > 0) {
+    failPreflight(`TEST_NIGHTLY_SUITES names unknown suite(s): ${unknown.join(", ")}`)
+  }
+  const suites = only.length > 0 ? all.filter((s) => only.includes(s)) : all
+  const os = await import("node:os")
+  const { mkdirSync, createWriteStream } = await import("node:fs")
+  const MIB = 1024 * 1024
+  const cpus = os.availableParallelism()
+  const reserveMb = MEM_BUDGET.reserveMb
+  const marginMb = Number(process.env.TEST_NIGHTLY_MARGIN_MB ?? NIGHTLY_MARGIN_MB)
+  const backoffFloorMb = reserveMb + marginMb
+  const availableNow = () => Math.floor((readAvailableBytes() ?? os.freemem()) / MIB)
+  const pressureWarn = () => (readPressureLevel() ?? 1) >= DARWIN_PRESSURE_WARN
+  // What the substrate's containers may still take (a Docker VM fills lazily).
+  const dockerStats = Bun.spawnSync({
+    cmd: ["docker", "stats", "--no-stream", "--format", "{{.MemUsage}}"],
+    stdout: "pipe",
+    stderr: "ignore",
+  })
+  const substrateHeadroomMb =
+    dockerStats.exitCode === 0
+      ? parseDockerHeadroomMb(new TextDecoder().decode(dockerStats.stdout))
+      : 0
+  const availableAtStartMb = availableNow()
+  const budgetMb = nightlyBudgetMb({
+    availableMb: availableAtStartMb,
+    substrateHeadroomMb,
+    reserveMb,
+  })
+  const shards = Number(process.env.TEST_UNIT_SHARDS ?? unitShards(cpus, budgetMb))
+  const workers = Math.min(
+    suites.length,
+    Number(process.env.TEST_NIGHTLY_WORKERS ?? poolSize(cpus, budgetMb)),
+  )
+  const queue = nightlyQueue(suites, shards)
+  const costMb = (s: string) => suiteCost(s, shards).mb
+  const stamp = new Date().toISOString().replace(/[T:]/g, "-").replace(/\..+/, "").slice(0, 19)
+  const runDir = path.join(LOGS, `${stamp}_nightly`)
+  mkdirSync(runDir, { recursive: true })
+  console.log(
+    `▸ nightly: ${suites.length} suite(s), up to ${workers} at once on ${cpus} CPUs → ${runDir}/`,
+  )
+  console.log(
+    `  memory at start: ${availableAtStartMb} MB available, substrate may still take ${substrateHeadroomMb} MB, reserve ${reserveMb} MB → budget ${budgetMb} MB; a suite starts only while ${marginMb} MB above the reserve stays free after it; unit ${shards} shard(s)`,
+  )
+  // The template once, here: the workers then only clone it.
+  await prepareDb(false)
+
+  type SuiteResult = {
+    suite: string
+    worker: number
+    code: number
+    seconds: number
+    peakMb: number
+    /** Files that failed beside the other suites and passed when rerun alone. */
+    passedAlone?: string[]
+  }
+  const results: SuiteResult[] = []
+  const running = new Map<string, { pid: number; estMb: number; rssMb: number; peakMb: number }>()
+  const failedFiles = new Map<string, string[]>()
+  let peakTreeBytes = 0
+  let minAvailBytes = Number.POSITIVE_INFINITY
+  let waits = 0
+  const sample = () => {
+    try {
+      const table = readProcessTable()
+      peakTreeBytes = Math.max(peakTreeBytes, sumRss(collectTree(table, process.pid)))
+      for (const r of running.values()) {
+        r.rssMb = Math.floor(sumRss(collectTree(table, r.pid)) / MIB)
+        r.peakMb = Math.max(r.peakMb, r.rssMb)
+      }
+      const avail = readAvailableBytes()
+      if (avail !== null) minAvailBytes = Math.min(minAvailBytes, avail)
+    } catch {
+      /* a sample is best effort */
+    }
+  }
+  const sampler = setInterval(sample, 2_000)
+
+  // Each suite's own knobs (Playwright and e2e workers, sandbox pools) from an equal share of
+  // the machine per worker, as the lanes had them; the plan's knobs win.
+  const shareEnv = computeMemBudget(
+    undefined,
+    cpus,
+    { ...process.env, TEST_MEM_RESERVE_MB: String(reserveMb) },
+    Math.max(1, workers),
+  ).env()
+  if (process.env.BUN_OPTIONS === undefined) delete shareEnv.BUN_OPTIONS
+  const workerEnv = (w: number): Record<string, string | undefined> => {
+    const subEnv: Record<string, string | undefined> = {
+      ...process.env,
+      ...shareEnv,
+      ...JSC_ENV,
+      TEST_UNIT_SHARDS: String(shards),
+      VITEST_MAX_WORKERS: process.env.VITEST_MAX_WORKERS ?? String(vitestWorkers(cpus)),
+      TEST_BACKOFF_FLOOR_MB: String(backoffFloorMb),
+      LIAISON_TEST_LOCK_HELD: "1",
+      LIAISON_TEST_NS: `${NS}_n${w}`,
+    }
+    // The worker takes its own namespace lock and port block, and its own database.
+    for (const k of [
+      "DATABASE_URL",
+      "NODE_ENV",
+      "LIAISON_TEST_NS_HELD",
+      "LIAISON_TEST_PORT_BASE",
+    ]) {
+      delete subEnv[k]
+    }
+    return subEnv
+  }
+
+  const started = Date.now()
+  const runSuite = async (w: number, name: string, files: string[] = []): Promise<SuiteResult> => {
+    const t = Date.now()
+    const out = createWriteStream(path.join(runDir, `${name}.log`), { flags: "a" })
+    out.write(
+      `\n▸▸ ${name}${files.length ? `, failing files alone: ${files.join(" ")}` : ""} (worker ${w})\n`,
+    )
+    const proc = Bun.spawn({
+      cmd: ["bun", "run", import.meta.path, name, ...files.flatMap((f) => ["--file", f])],
+      cwd: ROOT,
+      env: workerEnv(w),
+      stdout: "pipe",
+      stderr: "pipe",
+    })
+    nightlyChildPids.add(proc.pid)
+    running.set(name, { pid: proc.pid, estMb: costMb(name), rssMb: 0, peakMb: 0 })
+    // Kept as text only for a suite whose failing files may be rerun alone.
+    const keep = files.length === 0 && QUIET_RETRY_SUITES.has(name)
+    const decoder = new TextDecoder()
+    let text = ""
+    const pump = async (stream: ReadableStream<Uint8Array>) => {
+      for await (const chunk of stream) {
+        out.write(chunk)
+        if (keep) text += decoder.decode(chunk, { stream: true })
+      }
+    }
+    await Promise.all([pump(proc.stdout), pump(proc.stderr)])
+    const code = await proc.exited
+    nightlyChildPids.delete(proc.pid)
+    const peakMb = running.get(name)?.peakMb ?? 0
+    running.delete(name)
+    await new Promise<void>((resolve) => out.end(resolve))
+    if (code !== 0 && keep) failedFiles.set(name, failedBunTestFiles(text))
+    return { suite: name, worker: w, code, seconds: (Date.now() - t) / 1000, peakMb }
+  }
+
+  const pending = [...queue]
+  const worker = async (w: number): Promise<void> => {
+    let waitedSince = 0
+    for (;;) {
+      if (guardTripped || pending.length === 0) return
+      sample()
+      const i = pickNext(pending, costMb, {
+        availableMb: availableNow(),
+        pressureWarn: pressureWarn(),
+        reserveMb,
+        marginMb,
+        running: [...running.entries()].map(([s, r]) => ({
+          suite: s,
+          estMb: r.estMb,
+          rssMb: r.rssMb,
+        })),
+      })
+      if (i === null) {
+        if (!waitedSince) {
+          waitedSince = Date.now()
+          waits++
+        }
+        await Bun.sleep(5_000)
+        continue
+      }
+      const [name] = pending.splice(i, 1) as [string]
+      if (waitedSince) {
+        console.log(
+          `  … worker ${w} waited ${((Date.now() - waitedSince) / 1000).toFixed(0)}s for memory before ${name}`,
+        )
+        waitedSince = 0
+      }
+      const r = await runSuite(w, name)
+      results.push(r)
+      const at = ((Date.now() - started) / 1000).toFixed(0)
+      console.log(
+        `  ${r.code === 0 ? "✓" : "✗"} ${name.padEnd(22)} exit ${r.code}, ${r.seconds.toFixed(0)}s, peak ${r.peakMb} MB (worker ${w}, +${at}s)`,
+      )
+    }
+  }
+
+  const printSummary = (infra: boolean) => {
+    clearInterval(sampler)
+    const wall = (Date.now() - started) / 1000
+    const failed = results.filter((r) => r.code !== 0)
+    const mb = (b: number) => `${Math.round(b / MIB)} MB`
+    const verdict = infra
+      ? "INFRA (stopped by the memory guard, not a test result)"
+      : failed.length === 0
+        ? "GREEN"
+        : "RED"
+    console.log("\n══════════════════════════════════════════")
+    console.log(
+      `  nightly summary: ${verdict}, wall clock ${wall.toFixed(0)}s, ${workers} worker(s)`,
+    )
+    console.log("══════════════════════════════════════════")
+    for (const r of [...results].sort((a, b) => b.seconds - a.seconds)) {
+      console.log(
+        `  ${r.code === 0 ? "✓" : "✗"} ${r.suite.padEnd(22)} exit ${r.code}, ${r.seconds.toFixed(0).padStart(5)}s, peak ${String(r.peakMb).padStart(5)} MB`,
+      )
+      if (r.passedAlone) {
+        console.log(
+          `      ! load-sensitive: failed beside the other suites, passed alone: ${r.passedAlone.join(", ")}`,
+        )
+      }
+    }
+    if (infra) {
+      const done = new Set(results.map((r) => r.suite))
+      const notRun = suites.filter((s) => !done.has(s))
+      if (notRun.length) console.log(`  not run or killed: ${notRun.join(", ")}`)
+    }
+    console.log(
+      `  peak memory: run tree ${mb(peakTreeBytes)}, lowest available ${Number.isFinite(minAvailBytes) ? mb(minAvailBytes) : "n/a"}; ${waits} wait(s) for memory`,
+    )
+    console.log(`  logs: ${runDir}/<suite>.log`)
+    console.log("══════════════════════════════════════════")
+  }
+  onGuardTrip = () => printSummary(true)
+
+  await Promise.all(Array.from({ length: workers }, (_, w) => worker(w)))
+  const lanesWall = (Date.now() - started) / 1000
+
+  // Once every suite is done, the machine is quiet: a single-process suite's
+  // failing files run again alone, once (QUIET_RETRY_SUITES says why). A file
+  // that passes then is reported as load-sensitive, never hidden; one that fails
+  // again keeps the suite red. A failure naming no file, or too many, is not load.
+  for (const r of results) {
+    const files = failedFiles.get(r.suite) ?? []
+    if (r.code === 0 || guardTripped || files.length === 0) continue
+    if (files.length > QUIET_RETRY_MAX_FILES) continue
+    console.log(`  ↻ ${r.suite}: ${files.length} failing file(s) again, alone`)
+    const again = await runSuite(r.worker, r.suite, files)
+    console.log(`  ${again.code === 0 ? "✓" : "✗"} ${r.suite} alone: exit ${again.code}`)
+    if (again.code === 0) {
+      r.code = 0
+      r.passedAlone = files
+    }
+  }
+  console.log(`  suites done in ${lanesWall.toFixed(0)}s`)
+
+  // The workers' namespace databases go; the template stays for tomorrow.
+  await Promise.all(
+    Array.from({ length: workers }, async (_, w) => {
+      const coords = resolveTestCoordinates({ ...process.env, LIAISON_TEST_NS: `${NS}_n${w}` })
+      await dropTestDatabase(coords, coords.dbName).catch(() => {})
+      await dropTrash(coords, coords.dbName).catch(() => 0)
+    }),
+  )
+  if (guardTripped) {
+    // The guard owns the exit (MEM_GUARD_EXIT_CODE) and printed the summary.
+    await new Promise(() => {})
+  }
+  printSummary(false)
+  process.exit(results.some((r) => r.code !== 0) ? 1 : 0)
+}
+
 // ── Composite suite: full ──────────────────────────────────────────────
 if (suite === "full") {
-  const FULL_ORDER = [
-    "unit",
-    "shared",
-    "workspace-packages",
-    "app-ui-ui",
-    "bundled-ads-ui",
-    "bundled-invoicing-ui",
-    "bundled-social-ui",
-    "bundled-boxtal-ui",
-    "bundled-monitoring-ui",
-    "bundled-agreements-ui",
-    "mailbox-crypto",
-    "integration",
-    "integration-extra",
-    "integration-mocked",
-    "relations",
-    "e2e-parallel",
-    "cell",
-    "web-unit",
-    "playwright",
-    "security",
-    // P8-FX7 (D7): `worker-env` exists, the slice close gate runs it, and a
-    // FULL run reached it nowhere, so packages/test-helpers was covered by a
-    // suite no full order named.
-    "worker-env",
-    "unsplit-logins",
-    "bundled-ads",
-    "bundled-shopify",
-    "bundled-invoicing",
-    "bundled-boxtal",
-    "bundled-monitoring",
-    "bundled-database",
-    "bundled-google-drive",
-    "bundled-gitlab",
-    "bundled-github",
-    "bundled-api-connector",
-    "bundled-pennylane",
-    "bundled-agreements",
-    "bundled-stripe",
-    "bundled-social",
-    "bundled-freeze",
-    "report-skills",
-    "guards",
-    "api-guards",
-    "db-gate",
-    "root",
-    "desktop",
-    "desktop-ui",
-    "mobile",
-    "native",
-    "native-ios",
-    "demo-seed",
-  ]
   let allPassed = true
   const results: { name: string; code: number; dir: string }[] = []
 

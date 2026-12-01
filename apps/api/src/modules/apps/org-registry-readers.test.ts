@@ -78,7 +78,6 @@ const READERS: Record<string, string> = {
   "modules/approvals/edit.ts": REQUEST,
   "modules/approvals/poll-output.ts": JOB,
   "modules/approvals/required-step.ts": REQUEST,
-  "modules/approvals/routed-reminders.ts": ENSURES,
   "modules/approvals/result-notice.ts": JOB,
   "modules/approvals/waiting-on-others.ts": AGENT,
   "modules/apps/activation.ts": SETUP,
@@ -149,7 +148,7 @@ const READERS: Record<string, string> = {
     "agent turn (agent-service) or HTTP request (agent and apps routes): each sets the org up at its entry",
   "modules/agent/tools/tool-name-resolve.ts": AGENT,
   "modules/approvals/route-world.ts":
-    "approval routing: reached from a tool call, a decision or a Home read, each set up at its entry",
+    "approval routing: reached from a tool call, a decision or a Home read, each set up at its entry, and from the routed reminder sweep (routed-reminders.ts), which awaits awaitOrgApps(orgId) before reading an org's routes",
   "modules/mail/send-guard.ts":
     "send check: reached from the mail bridge (tool call) or the approval list and cascade (request)",
   "modules/users/away.ts":

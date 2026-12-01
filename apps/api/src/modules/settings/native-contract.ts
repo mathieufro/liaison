@@ -97,7 +97,7 @@ export const aiModelsPatchSchema = z.strictObject({
   blockedHosts: blockedHostsPatchSchema.optional(),
 })
 
-const transcriptionView = z.object({
+const transcriptionViewSchema = z.object({
   available: z.array(
     z.object({
       key: z.string(),
@@ -163,7 +163,7 @@ route({
   path: "/api/settings/ai/transcription",
   operationId: "getTranscriptionSettings",
   summary: "The models dictation can use and the one chosen.",
-  response: transcriptionView,
+  response: transcriptionViewSchema,
 })
 
 route({
@@ -172,7 +172,7 @@ route({
   operationId: "setTranscriptionModel",
   summary: "Chooses dictation's model (null: the default).",
   requestBody: transcriptionSettingsPatchSchema,
-  response: transcriptionView,
+  response: transcriptionViewSchema,
 })
 
 route({

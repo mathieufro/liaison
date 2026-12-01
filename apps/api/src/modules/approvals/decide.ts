@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 
-import { findRefTokens, isApprovingWedged } from "@liaison/shared"
+import { decidingScopeOfRow, findRefTokens, isApprovingWedged } from "@liaison/shared"
 import { sql as drizzleSql } from "drizzle-orm"
 import { extractRows, type PrivilegedDb } from "~/db"
 import { withPrivilegedDb } from "~/db/privileged"
@@ -188,8 +188,7 @@ export function notYoursToDecide(row: {
       refused: "deciding this request, which is routed to one person who decides it alone",
       owner: "that person",
     })
-  const app = row.tool_name.split(":")[0] ?? row.tool_name
-  const scope = row.approve_scope ?? `${app}:approve`
+  const scope = decidingScopeOfRow(row.tool_name, row.approve_scope)
   const mustHold = (row.metadata as { taintAudienceMustHold?: unknown } | null)
     ?.taintAudienceMustHold
   const extra = Array.isArray(mustHold)

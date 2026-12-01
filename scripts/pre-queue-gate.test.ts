@@ -45,7 +45,7 @@ describe("staticSteps", () => {
   test("resolves the merge-group and pull-request expressions to the PR", () => {
     const ai = steps.find((s) => s.run.includes("check:no-ai-coauthor"))
     expect(ai?.env).toEqual({ PR_TITLE: "T", PR_BODY: "B", BASE_SHA: ctx.base, HEAD_SHA: ctx.head })
-    expect(steps.find((s) => s.run.includes("check:docs"))?.env.MG_BASE).toBe(ctx.base)
+    expect(steps.find((s) => s.run.includes("check:docs"))?.env.PR_BASE).toBe(ctx.base)
   })
 
   test("keeps the working directory and env of a step", () => {

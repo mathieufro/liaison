@@ -2294,8 +2294,8 @@ describe("time entered while a card waits, or after it was claimed", () => {
 
 describe("a retainer over four months, time told in any order", () => {
   it("counts every minute of every invoiced month once, and bills each month's overage once", async () => {
-    let above = 0
-    for (const seed of [3, 11, 29, 47]) {
+    // Each seed is a project of its own, so the four run side by side.
+    const one = async (seed: number): Promise<number> => {
       let x = seed
       const rand = (n: number) => {
         x = (x * 1664525 + 1013904223) >>> 0
@@ -2363,8 +2363,9 @@ describe("a retainer over four months, time told in any order", () => {
         .map((m) => entered.filter((e) => e.month === m).reduce((a, e) => a + e.m, 0))
         .reduce((a, m) => a + Math.max(0, m - 2400), 0)
       expect(Math.round(Number(lines[0]?.q ?? 0) * 60), `seed ${seed}`).toBe(owed)
-      above += owed
+      return owed
     }
+    const above = (await Promise.all([3, 11, 29, 47].map(one))).reduce((a, n) => a + n, 0)
     expect(above).toBeGreaterThan(0)
   }, 300_000)
 })
@@ -2831,14 +2832,52 @@ describe("what the approver of a card's invoice saw is what issues", () => {
   }, 120_000)
 
   it("the customer's payment terms recorded while the card waits are on the card, and what it is due by", async () => {
-    const { projectId, card } = await october()
+    // A customer of its own: setting terms on a contact re-checks every invoice waiting for that
+    // contact, and Maison Delorme's accounts desk has the earlier tests' dozens of drafts waiting.
+    const ctx = seedContext({ orgId, now: new Date() })
+    const desk = (
+      await resolveContacts(ctx, actorOf(owner.userId, ["*"]), [
+        { key: "termes", email: "compta@termes.example", name: "Termes accounts" },
+      ])
+    )[0]![1].id
+    const company = (
+      await seedCompanies(
+        ctx,
+        actorOf(owner.userId, ["*"]),
+        [
+          {
+            key: "termes",
+            name: "Maison Termes",
+            domain: "termes.example",
+            contactKeys: ["termes"],
+          },
+        ],
+        { termes: desk },
+      )
+    ).termes!
+    await asUser(actorOf(owner.userId, ["*"]), (tx) =>
+      addAddress(tx as never, {
+        orgId,
+        userId: owner.userId,
+        contactId: desk,
+        fields: {
+          role: "billing",
+          street1: "7 rue des Termes",
+          postalCode: "69002",
+          city: "Lyon",
+          countryIso2: "FR",
+        },
+      }),
+    )
+    await registryIdentity(desk, "900000027", "MAISON TERMES")
+    const { projectId, card } = await october({ company })
     const made = await create(card)
     const [before] = await cardOf(made.documentId)
     expect(before?.summary).toContain("30 days after issue")
     const terms = (days: number | null) =>
       invoicing(
         "counterparty_identity_set",
-        { contact_id: compta, source: "manual", payment_terms_days: days },
+        { contact_id: desk, source: "manual", payment_terms_days: days },
         ["invoicing:*"],
       )
     try {

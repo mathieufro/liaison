@@ -76,10 +76,14 @@ describe("nothing shipped calls a reconcile tool on its own", () => {
     // claims.ts is the reconcile service's claims half: it implements reconcile_mark and
     // reconcile_lines_read (heading comments only), it calls no tool. reconcile-create.ts is the
     // service's Create invoice and Undo steps, which the card's own tools call; it calls no tool.
+    // app-tool-routes-list.ts lists reconcile_get, the read-only card read, among the tools the
+    // native apps' screens run when a person opens the card (as the web's card view does); it
+    // calls no tool and runs nothing on its own.
     expect(named.sort()).toEqual([
       "apps/projects/service/claims.ts",
       "apps/projects/service/reconcile-create.ts",
       "apps/projects/service/reconcile.ts",
+      "modules/apps/app-tool-routes-list.ts",
       "seed/factories/projects/reconcile.ts",
     ])
   })

@@ -34,11 +34,28 @@ const ROOT = join(import.meta.dir, "..", "..", "..", "..", "..", "..")
 const CRATE = join(ROOT, "tools", "pdfa-check")
 const BIN = join(CRATE, "target", "release", "pdfa-check")
 
+// The check binary is built by cargo, a precondition of this file (CI runners ship Rust; a test
+// machine without it must install it, never skip). Cargo runs every time: it is incremental, so an
+// up-to-date target/ costs well under a second, and a crate change (Cargo.lock bump) is never
+// checked with a stale binary. Only the first build on a fresh machine pays the full compile.
+let binaryReady = false
 function ensureBinary(): void {
-  if (existsSync(BIN)) return
+  if (binaryReady) return
   const b = spawnSync("cargo", ["build", "--release", "--quiet"], { cwd: CRATE, encoding: "utf8" })
+  if (b.error) {
+    const missing = (b.error as NodeJS.ErrnoException).code === "ENOENT"
+    throw new Error(
+      missing
+        ? `cargo not found on PATH (${process.env.PATH ?? ""}): this test builds tools/pdfa-check and needs a Rust toolchain (rustup, cargo on PATH)`
+        : `could not run cargo to build tools/pdfa-check: ${b.error.message}`,
+    )
+  }
   if (b.status !== 0)
-    throw new Error(`cargo build of tools/pdfa-check failed (Rust toolchain required): ${b.stderr}`)
+    throw new Error(
+      `cargo build of tools/pdfa-check failed (exit ${b.status ?? `signal ${b.signal}`}):\n${b.stderr || b.stdout || "(no output)"}`,
+    )
+  if (!existsSync(BIN)) throw new Error(`cargo build succeeded but ${BIN} is missing`)
+  binaryReady = true
 }
 
 function oxidize(bytes: Uint8Array): {

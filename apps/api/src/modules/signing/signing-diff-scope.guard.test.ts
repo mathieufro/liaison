@@ -88,7 +88,12 @@ describe("signing module scope", () => {
       ],
       { cwd: REPO, encoding: "utf8" },
     )
-    if (log.status !== 0) return // no history here (an archive): the import scan above still ran
+    // Every place these tests run is a git work tree (a clone, a worktree, or a test machine's
+    // rebuilt index), so a git that cannot answer is a broken setup, never a pass.
+    if (log.error || log.status !== 0)
+      throw new Error(
+        `git log of the signing module failed in ${REPO}: ${log.error?.message ?? log.stderr.trim()}`,
+      )
     const touched: string[] = []
     for (const line of log.stdout.split("\n").filter(Boolean)) {
       const [sha, ...parents] = line.trim().split(" ")

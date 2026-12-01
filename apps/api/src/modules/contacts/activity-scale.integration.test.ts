@@ -28,6 +28,7 @@ import { ensureAppsForOrg } from "~/modules/apps/init"
 import { ACTIVITY_DEADLINE_MS, readActivity, withReadOnlySource } from "~/modules/contacts/activity"
 import { type MailActivityStrategy, mailActivityRows } from "~/modules/mail/activity-source"
 import { seedContext } from "~/seed/context"
+import { insertContactMailVolume, insertNeverSentMail } from "~/seed/factories/mail/volume"
 import { insertSql, type RowValue } from "~/seed/factories/org/test-rows"
 import {
   FILLED_KERNEL_TABLES,
@@ -240,33 +241,22 @@ describe("the timeline at a real customer's size", () => {
         created_by: ADMIN,
       })
     }
-    const conversations = async (contactId: string, n: number, label: string) => sql`
-      INSERT INTO app_mail.conversations (org_id, account_id, owner_type, external_thread_id, subject, status, contact_id)
-      SELECT ${ORG}, ${mailAccountId}, 'org', ${label} || '-' || ${tag} || '-' || g, 'Orders', 'open', ${contactId}::uuid
-        FROM generate_series(1, ${n}::int) g`
-    const messages = async (contactId: string, perConversation: number) => sql`
-      INSERT INTO app_mail.messages (org_id, conversation_id, account_id, external_message_id, direction,
-                                     subject, sent_at, synced_at, owner_type)
-      SELECT ${ORG}, cv.id, ${mailAccountId}, 'x-' || cv.id || '-' || g,
-             CASE WHEN g % 2 = 0 THEN 'inbound' ELSE 'outbound' END, 'Order ' || g,
-             now() - (random() * interval '365 days'), now() - (random() * interval '365 days'), 'org'
-        FROM app_mail.conversations cv, generate_series(1, ${perConversation}::int) g
-       WHERE cv.org_id = ${ORG} AND cv.contact_id = ${contactId}::uuid`
+    const ctx = seedContext({ orgId: ORG, now: new Date() })
+    const conversations = (contactId: string, n: number, label: string, perConversation: number) =>
+      insertContactMailVolume(ctx, {
+        accountId: mailAccountId,
+        contactId,
+        label: `${label}-${tag}`,
+        conversations: n,
+        perConversation,
+      })
     // Messages synced and never sent: three in a normal conversation, forty in
     // one of the company's (more than a page, so its floor is what bounds them).
-    const neverSent = async (contactId: string, n: number) => sql`
-      INSERT INTO app_mail.messages (org_id, conversation_id, account_id, external_message_id, direction,
-                                     subject, sent_at, synced_at, owner_type)
-      SELECT ${ORG}, cv.id, ${mailAccountId}, 'unsent-' || cv.id || '-' || g, 'outbound', 'Draft ' || g,
-             NULL, now() - (random() * interval '365 days'), 'org'
-        FROM (SELECT id FROM app_mail.conversations
-               WHERE org_id = ${ORG} AND contact_id = ${contactId}::uuid ORDER BY id LIMIT 1) cv,
-             generate_series(1, ${n}::int) g`
-    await conversations(normal, 10, "normal")
-    await messages(normal, 20)
+    const neverSent = (contactId: string, count: number) =>
+      insertNeverSentMail(ctx, { accountId: mailAccountId, contactId, count })
+    await conversations(normal, 10, "normal", 20)
     await neverSent(normal, 3)
-    await conversations(short, 2_000, "short")
-    await messages(short, 1)
+    await conversations(short, 2_000, "short", 1)
     const companyPeople = (
       await sql<Array<{ id: string }>>`
         SELECT id::text AS id FROM kernel.contacts

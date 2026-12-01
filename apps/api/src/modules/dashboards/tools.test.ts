@@ -72,6 +72,10 @@ function call(
   params: unknown,
   onThread = threadId,
 ) {
+  return callOn(userId, scopes, name, params, onThread)
+}
+
+function callOn(userId: string, scopes: string[], name: string, params: unknown, onThread: string) {
   return executeTool({
     toolName: `kernel:${name}`,
     orgId,
@@ -549,6 +553,15 @@ describe("the approval's deciding scope", () => {
 })
 
 describe("dashboards_edit", () => {
+  // A conversation of its own: a snapshot read earlier in this file marks the shared one as
+  // having read outside data, and a card staged on such a turn opens with that warning.
+  let editThread = ""
+  beforeAll(async () => {
+    editThread = await minimal.thread(orgId, owner, { title: "Edit dashboards" })
+  })
+  const call = (userId: string, scopes: string[], name: string, params: unknown) =>
+    callOn(userId, scopes, name, params, editThread)
+
   const metric = (id: string, params: Record<string, unknown> = {}) => ({
     id,
     type: "metric",

@@ -76,6 +76,9 @@ export class ClientActionError extends Error {
 
 export interface MintInput {
   orgId: string
+  /** A sandboxed handler's bridge call chain and execution token (ViewRequest says why). */
+  callChain?: string[]
+  parentExecutionToken?: string
   kind: ClientActionKind
   targetApp: string
   targetType: string
@@ -460,6 +463,8 @@ async function readMintView(input: MintInput): Promise<ClientActionView> {
     targetType: input.targetType,
     targetId: input.targetId,
     actingUserId: input.createdByUserId,
+    ...(input.callChain ? { callChain: input.callChain } : {}),
+    ...(input.parentExecutionToken ? { parentExecutionToken: input.parentExecutionToken } : {}),
   })
   if (view === "down") {
     throw new ClientActionError(

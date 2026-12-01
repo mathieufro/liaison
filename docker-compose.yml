@@ -22,8 +22,13 @@ services:
     # compete with the suite processes for the same physical RAM, and on a 16GB
     # host a full run plus its substrate is what the OOM killer arrives for.
     # Postgres gets the largest share: shared_buffers is 512MB and 400 backends
-    # each take their own work_mem on top.
-    mem_limit: 1.5g
+    # each take their own work_mem on top. 3g, not 1.5g: the shared buffers count
+    # against the cgroup, and the nightly's lanes (four unit shards beside the
+    # integration, security and relations suites, about 60 backends, each with
+    # the app schemas' catalog cache) took a 1.5g container past its limit, so
+    # the kernel killed Postgres mid-run and every lane failed on a refused
+    # connection.
+    mem_limit: 3g
     environment:
       POSTGRES_USER: liaison
       POSTGRES_PASSWORD: liaison

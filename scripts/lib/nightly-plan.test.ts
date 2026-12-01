@@ -1,0 +1,149 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+import { describe, expect, it } from "bun:test"
+import {
+  failedBunTestFiles,
+  headroomMb,
+  NIGHTLY_EXCLUDED,
+  nightlyBudgetMb,
+  nightlyQueue,
+  nightlySuites,
+  parseDockerHeadroomMb,
+  pickNext,
+  poolSize,
+  shouldPauseBatch,
+  suiteCost,
+  UNIT_SHARD_MB,
+  unitShards,
+  unknownNightlySuites,
+  vitestWorkers,
+} from "./nightly-plan"
+
+const FULL = [
+  "unit",
+  "shared",
+  "integration",
+  "web-unit",
+  "playwright",
+  "root",
+  "native",
+  "native-ios",
+]
+
+describe("the nightly suites", () => {
+  it("are full's order without the native builds", () => {
+    expect(nightlySuites(FULL)).toEqual([
+      "unit",
+      "shared",
+      "integration",
+      "web-unit",
+      "playwright",
+      "root",
+    ])
+    for (const s of NIGHTLY_EXCLUDED) expect(nightlySuites(FULL)).not.toContain(s)
+  })
+
+  it("queue the longest measured first, an unmeasured suite at the default", () => {
+    const q = nightlyQueue(nightlySuites(FULL), 4)
+    expect(q).toEqual(["playwright", "unit", "web-unit", "integration", "shared", "root"])
+  })
+
+  it("refuse an unknown name", () => {
+    expect(unknownNightlySuites(["unit", "unti"], nightlySuites(FULL))).toEqual(["unti"])
+  })
+})
+
+describe("the nightly's sizing from the memory at start", () => {
+  it("takes the substrate's growth room and the reserve off what is available", () => {
+    expect(
+      nightlyBudgetMb({ availableMb: 10_000, substrateHeadroomMb: 2_000, reserveMb: 3_072 }),
+    ).toBe(4_928)
+    expect(
+      nightlyBudgetMb({ availableMb: 3_000, substrateHeadroomMb: 2_000, reserveMb: 3_072 }),
+    ).toBe(0)
+  })
+
+  it("sizes unit shards by CPUs and memory, within 1..6, and prices unit by them", () => {
+    expect(unitShards(10, 20_000)).toBe(6)
+    expect(unitShards(8, 9_000)).toBe(4)
+    expect(unitShards(10, 1_000)).toBe(1)
+    expect(suiteCost("unit", 3).mb).toBe(3 * UNIT_SHARD_MB)
+    expect(suiteCost("never-measured", 3)).toEqual({ mb: 900, seconds: 60 })
+    expect(vitestWorkers(10)).toBe(3)
+    expect(vitestWorkers(4)).toBe(2)
+  })
+
+  it("sizes the pool by memory first, CPUs second, 1..6", () => {
+    expect(poolSize(10, 20_000)).toBe(6)
+    expect(poolSize(10, 4_000)).toBe(3)
+    expect(poolSize(10, 0)).toBe(1)
+    expect(poolSize(4, 20_000)).toBe(2)
+  })
+
+  it("reads the containers' growth room from docker stats, up to their measured peak, ignoring one with no limit", () => {
+    const out = ["512MiB / 3GiB", "10.5MiB / 256MiB", "1.2GiB / 7.6GiB", "garbage"].join("\n")
+    // Room to the limits: 2560 + 245.5; to the measured peak: 3500 - (512 + 10.5 + 1228.8).
+    expect(parseDockerHeadroomMb(out, 7782)).toBe(1748)
+    expect(parseDockerHeadroomMb(out, 7782, 10_000)).toBe(2805)
+    expect(parseDockerHeadroomMb("")).toBe(0)
+  })
+})
+
+describe("starting the next suite", () => {
+  const sizes: Record<string, number> = { big: 3_000, mid: 1_500, small: 500 }
+  const cost = (s: string) => sizes[s] ?? 900
+  const h = (
+    availableMb: number,
+    running: { estMb: number; rssMb: number }[] = [],
+    pressureWarn = false,
+  ) => ({
+    availableMb,
+    pressureWarn,
+    reserveMb: 3_000,
+    marginMb: 1_000,
+    running: running.map((r, i) => ({ suite: `r${i}`, ...r })),
+  })
+
+  it("starts the head when nothing runs, whatever the reading (the run always progresses)", () => {
+    expect(pickNext(["big"], cost, h(100, [], true))).toBe(0)
+  })
+
+  it("counts what the running suites have yet to allocate", () => {
+    expect(headroomMb(h(10_000, [{ estMb: 3_000, rssMb: 1_000 }]))).toBe(4_000)
+    expect(headroomMb(h(10_000, [{ estMb: 1_000, rssMb: 2_000 }]))).toBe(6_000)
+  })
+
+  it("starts the first suite that fits, a smaller one going ahead of a big one", () => {
+    const running = [{ estMb: 3_000, rssMb: 1_000 }]
+    expect(pickNext(["big", "small"], cost, h(10_000, running))).toBe(0)
+    expect(pickNext(["big", "mid", "small"], cost, h(7_000, running))).toBe(2)
+  })
+
+  it("waits while nothing fits, and under kernel pressure", () => {
+    const running = [{ estMb: 3_000, rssMb: 3_000 }]
+    expect(pickNext(["mid"], cost, h(5_000, running))).toBeNull()
+    expect(pickNext(["small"], cost, h(20_000, running, true))).toBeNull()
+  })
+
+  it("pauses a unit batch under the floor or under pressure", () => {
+    expect(shouldPauseBatch(3_000, false, 4_000)).toBe(true)
+    expect(shouldPauseBatch(5_000, true, 4_000)).toBe(true)
+    expect(shouldPauseBatch(5_000, false, 4_000)).toBe(false)
+  })
+})
+
+describe("the files a bun test run failed", () => {
+  it("are the file headers above a failing test, colours and summary repeats included", () => {
+    const out = [
+      "\x1b[0msrc/tests/a.test.ts:\x1b[0m",
+      "\x1b[32m✓\x1b[0m passes [1ms]",
+      "src/tests/integration/b.integration.test.ts:",
+      "\x1b[31m✗\x1b[0m bound > answers at once [2619ms]",
+      "(fail) bound > answers at once [2619ms]",
+      "/abs/scripts/c.test.ts:",
+      "✓ fine",
+      "3 tests failed:",
+      "✗ bound > answers at once [2619ms]",
+    ].join("\n")
+    expect(failedBunTestFiles(out)).toEqual(["src/tests/integration/b.integration.test.ts"])
+  })
+})

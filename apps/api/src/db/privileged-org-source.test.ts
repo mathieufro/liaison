@@ -99,8 +99,6 @@ const REVIEWED_SYSTEM_ROUTES: Record<string, string> = {
     "claims read for the caller's org and thread; 409 unless the caller holds the claim",
   "apps/api/src/modules/agent/memory/memory-routes.ts#POST /:agentId/memory/forget":
     "admin-only lookup of a thread by handle within the caller's org (threads.orgId = orgId)",
-  "apps/api/src/modules/apps/install-routes.ts#GET /":
-    "global catalog tables (apps_installed, apps_active_version)",
   "apps/api/src/modules/apps/install-routes.ts#POST /:name/ui-approval":
     "global catalog table apps_installed; the route requires the apps admin scope",
   "apps/api/src/modules/apps/install-routes.ts#POST /:name/outbound":

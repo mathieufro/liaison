@@ -83,12 +83,7 @@ describe("memory cap wiring", () => {
 
   it("docker-compose caps every service a test run uses", () => {
     const src = read("docker-compose.yml")
-    for (const limit of [
-      "mem_limit: 1.5g",
-      "mem_limit: 1g",
-      "mem_limit: 768m",
-      "mem_limit: 256m",
-    ]) {
+    for (const limit of ["mem_limit: 3g", "mem_limit: 1g", "mem_limit: 768m", "mem_limit: 256m"]) {
       expect(src).toContain(limit)
     }
     expect(src.match(/mem_limit:/g)?.length).toBe(4)

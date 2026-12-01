@@ -67,6 +67,15 @@ describe("native hard-coded strings lint", () => {
     expect(scanSource("S.kt", src, keys)).toEqual([])
   })
 
+  it("accepts a literal whose only letters are interpolated code, and still flags copy around it", () => {
+    const keys = new Set<string>()
+    expect(scanSource("a.swift", 'Text(verbatim: "\\(day.day)")', keys)).toEqual([])
+    expect(scanSource("a.kt", 'Text(text = "${count}")', keys)).toEqual([])
+    expect(
+      scanSource("a.swift", 'Text(verbatim: "Day \\(day.day)")', keys).map((f) => f.literal),
+    ).toEqual(["Day \\(day.day)"])
+  })
+
   it("skips a line marked native-i18n-ignore and comments", () => {
     const src = `Text("Debug") // native-i18n-ignore: developer screen\n// Text("Old")\n`
     expect(scanSource("S.kt", src, keys)).toEqual([])

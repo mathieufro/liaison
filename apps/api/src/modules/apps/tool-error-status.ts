@@ -46,6 +46,8 @@ export const APP_TOOL_ERROR_STATUS: Readonly<Record<string, number>> = {
   address_differs: 409,
   address_choice_not_needed: 409,
   address_choice_stale: 409,
+  // A proposed address correction whose card no longer matches the order's address (or none was shown).
+  address_fix_stale: 409,
   // The state moved or does not allow it (re-quote, wait, or pick another row).
   duplicate: 409,
   row_locked: 409,
