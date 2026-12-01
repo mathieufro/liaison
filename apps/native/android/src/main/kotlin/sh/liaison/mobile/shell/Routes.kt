@@ -5,6 +5,15 @@ import androidx.annotation.Keep
 import kotlinx.serialization.Serializable
 import sh.liaison.core.routing.Destination
 import sh.liaison.core.routing.RouteResult
+import sh.liaison.mobile.contacts.CompaniesRoute
+import sh.liaison.mobile.contacts.CompanyRoute
+import sh.liaison.mobile.contacts.ContactRoute
+import sh.liaison.mobile.contacts.ContactsRoute
+import sh.liaison.mobile.contacts.DetailTargetRoute
+import sh.liaison.mobile.contacts.EditContactRoute
+import sh.liaison.mobile.contacts.MergeContactRoute
+import sh.liaison.mobile.contacts.NewCompanyRoute
+import sh.liaison.mobile.contacts.SignRoute
 
 /** The five tabs (web phone tabs: Home, Threads, Work, Search, You). Kept: a route argument. */
 @Keep
@@ -127,7 +136,6 @@ object Routes {
             Destination.Home, is Destination.Approval, Destination.ApprovalsList, is Destination.AttentionEntity, Destination.Help, is Destination.AppView, is Destination.Join -> AppTab.HOME
             Destination.ThreadsList, is Destination.Thread -> AppTab.THREADS
             Destination.Work, Destination.SessionsList, is Destination.Session -> AppTab.WORK
-            // P4 T4.5: the Android screens replace these placeholders (feat/native-android-p4-contacts).
             Destination.ContactsList, is Destination.Contact, Destination.CompaniesList, is Destination.Company -> AppTab.WORK
             is Destination.ClientAction, is Destination.Detail -> AppTab.HOME
             Destination.Search -> AppTab.SEARCH
@@ -152,12 +160,12 @@ object Routes {
             is Destination.AppView -> ElsewhereRoute("app", AppTab.HOME, destination.path)
             // Never pushed: AppModel opens the server's join page in the browser instead.
             is Destination.Join -> ElsewhereRoute("join", AppTab.HOME)
-            Destination.ContactsList -> ElsewhereRoute("contacts", AppTab.WORK, webPath = "/contacts")
-            is Destination.Contact -> ElsewhereRoute("contact", AppTab.WORK, destination.contactId, webPath = "/contacts/${destination.contactId}")
-            Destination.CompaniesList -> ElsewhereRoute("companies", AppTab.WORK, webPath = "/contacts/companies")
-            is Destination.Company -> ElsewhereRoute("company", AppTab.WORK, destination.companyId, webPath = "/contacts/companies/${destination.companyId}")
-            is Destination.ClientAction -> ElsewhereRoute("sign", AppTab.HOME, destination.actionId, webPath = "/sign/${destination.actionId}")
-            is Destination.Detail -> ElsewhereRoute("detail", AppTab.HOME, "${destination.app}/${destination.entity}")
+            Destination.ContactsList -> ContactsRoute
+            is Destination.Contact -> ContactRoute(destination.contactId)
+            Destination.CompaniesList -> CompaniesRoute
+            is Destination.Company -> CompanyRoute(destination.companyId)
+            is Destination.ClientAction -> SignRoute(destination.actionId)
+            is Destination.Detail -> detailRoute(destination)
         }
 
     /**
@@ -174,11 +182,35 @@ object Routes {
         return NavPlan(tabOf(stack.first()), routes)
     }
 
+    /**
+     * A web detail target: an in-tree entity with a native screen opens it (a contact, a
+     * company, a Read and sign); another in-tree app's entity opens as its attention item;
+     * a bundled app's entity waits for the P6 container ([DetailTargetRoute]).
+     */
+    private fun detailRoute(d: Destination.Detail): Any {
+        if (d.orderId == null && SCREEN_ID.matches(d.entityId) && (d.app == "kernel" || d.app == "contacts")) {
+            when (d.entity) {
+                "contact" -> return ContactRoute(d.entityId)
+                "company" -> return CompanyRoute(d.entityId)
+                "client_action" -> if (d.app == "kernel") return SignRoute(d.entityId)
+            }
+        }
+        if (d.app in IN_TREE_APPS) return ElsewhereRoute("attention", AppTab.HOME, "${d.app}/${d.entity}/${d.entityId}", webPath = "/")
+        return DetailTargetRoute(d.app, d.entity, d.entityId, d.orderId)
+    }
+
+    /** An id a native screen takes (the router's link id). */
+    private val SCREEN_ID = Regex("^[A-Za-z0-9_-]{1,64}$")
+
+    /** The apps built into the server (`apps/api/src/apps`): their entities are never a P6 container's. */
+    private val IN_TREE_APPS = setOf("kernel", "calendar", "contacts", "knowledge", "mail", "mcp-manager", "projects", "tickets")
+
     /** The tab a route on screen belongs to (the selected tab follows the screen). */
     fun tabOfRoute(route: Any?): AppTab =
         when (route) {
             ThreadsRoute, is ThreadRoute, is RepliesRoute, is NewConversationRoute, ArchivedThreadsRoute, is CallTranscriptRoute -> AppTab.THREADS
             WorkRoute, SessionsRoute, NewSessionRoute, is SessionRoute -> AppTab.WORK
+            ContactsRoute, is ContactRoute, is EditContactRoute, is MergeContactRoute, CompaniesRoute, is CompanyRoute, NewCompanyRoute -> AppTab.WORK
             SearchRoute -> AppTab.SEARCH
             YouRoute, is YouSectionRoute, BugReportRoute -> AppTab.YOU
             is ElsewhereRoute -> route.tab

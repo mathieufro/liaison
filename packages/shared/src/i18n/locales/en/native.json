@@ -364,6 +364,15 @@
     "you": "You"
   },
   "contacts": {
+    "members_one": "{{count}} member",
+    "members_other": "{{count}} members",
+    "people_one": "{{count}} person",
+    "people_other": "{{count}} people",
+    "actionFailed": "That did not go through. Nothing changed.",
+    "loading": "Loading contacts…",
+    "offlineRefused": "You are offline. Nothing was sent or changed.",
+    "companiesCount_one": "{{count}} company, latest activity first",
+    "companiesCount_other": "{{count}} companies, latest activity first",
     "addPersonFailed": "Could not add this person. Nothing changed.",
     "call": "Call",
     "deleteCompany": "Delete company",
@@ -388,11 +397,8 @@
     "saveFailed": "Could not save. Nothing changed.",
     "select": "Select"
   },
-  "detail": {
-    "laterMessage": "This version of the app cannot show it yet. It opens in a later version, or on the web and desktop app now.",
-    "laterTitle": "Opens in a later version"
-  },
   "sign": {
+    "unsure": "We could not tell whether your answer arrived. Try again: it is never recorded twice.",
     "accept": "Accept",
     "alreadyAnswered": "You have already answered this request. Nothing more to do here.",
     "approve": "Approve",
@@ -479,5 +485,9 @@
     "callsOff": "Calls are off on this server.",
     "couldNotConnect": "The call could not connect. Try again.",
     "transcriptionOffFailedHere": "Transcription could not be switched off for everyone. This phone no longer transcribes. Try again."
+  },
+  "detail": {
+    "laterMessage": "This version of the app cannot show it yet. It opens in a later version, or on the web and desktop app now.",
+    "laterTitle": "Opens in a later version"
   }
 }

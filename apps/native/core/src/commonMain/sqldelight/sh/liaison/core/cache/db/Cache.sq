@@ -109,6 +109,21 @@ CREATE TABLE snapshot (
   PRIMARY KEY (server, org_id, viewer, snapshot_key)
 );
 
+-- Rows of the P4 app screens (contacts, companies, ...): one table for every entity kind,
+-- `kind` naming it (`contact`, `company`, ...), `list_key` the list it was fetched in (a
+-- search, a group; '' for a detail read alone), `position` its place in that list.
+CREATE TABLE entity_row (
+  server TEXT NOT NULL,
+  org_id TEXT NOT NULL,
+  viewer TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  list_key TEXT NOT NULL,
+  entity_id TEXT NOT NULL,
+  position INTEGER NOT NULL,
+  json TEXT NOT NULL,
+  PRIMARY KEY (server, org_id, viewer, kind, list_key, entity_id)
+);
+
 -- When each collection was last fetched whole, and whether an event has since made it
 -- out of date. A read is stale when there is no row, valid = 0, or it is too old.
 CREATE TABLE freshness (
@@ -324,3 +339,26 @@ DELETE FROM snapshot WHERE server = ?;
 
 clearOtherSnapshots:
 DELETE FROM snapshot WHERE server = ? AND viewer != ?;
+
+-- P4 entity rows ---------------------------------------------------------------------
+
+upsertEntityRow:
+INSERT OR REPLACE INTO entity_row(server, org_id, viewer, kind, list_key, entity_id, position, json) VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+entityRows:
+SELECT json FROM entity_row WHERE server = ? AND org_id = ? AND viewer = ? AND kind = ? AND list_key = ? ORDER BY position, entity_id;
+
+entityRow:
+SELECT json FROM entity_row WHERE server = ? AND org_id = ? AND viewer = ? AND kind = ? AND list_key = '' AND entity_id = ?;
+
+deleteEntityList:
+DELETE FROM entity_row WHERE server = ? AND org_id = ? AND viewer = ? AND kind = ? AND list_key = ?;
+
+deleteEntity:
+DELETE FROM entity_row WHERE server = ? AND org_id = ? AND viewer = ? AND kind = ? AND entity_id = ?;
+
+clearServerEntityRows:
+DELETE FROM entity_row WHERE server = ?;
+
+clearOtherEntityRows:
+DELETE FROM entity_row WHERE server = ? AND viewer != ?;

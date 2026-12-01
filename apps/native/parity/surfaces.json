@@ -1218,7 +1218,9 @@
         "testId": "contact-delete"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.deleteContact",
+        "testId": "contact.delete.confirm"
       }
     },
     {
@@ -1232,7 +1234,9 @@
         "testId": "company-delete"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.deleteCompany",
+        "testId": "company.delete.confirm"
       }
     },
     {
@@ -1504,7 +1508,9 @@
         "testId": "contact-untrust"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.removeTrustedSender",
+        "testId": "contact.menu.untrust"
       }
     },
     {
@@ -2119,7 +2125,9 @@
         "testId": "contacts-list"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.listContacts",
+        "testId": "contacts.screen"
       }
     },
     {
@@ -2133,7 +2141,9 @@
         "testId": "contact-detail"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.getContact",
+        "testId": "contact.screen"
       }
     },
     {
@@ -2147,7 +2157,9 @@
         "testId": "contact-activity-older"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.getContactActivity",
+        "testId": "contact.activity.older"
       }
     },
     {
@@ -2161,7 +2173,9 @@
         "testId": "addresses-read-only"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.listContactAddresses",
+        "testId": "contact.screen"
       }
     },
     {
@@ -2175,7 +2189,9 @@
         "testId": "contact-group-g-1"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.listGroupsOfContact",
+        "testId": "contact.screen"
       }
     },
     {
@@ -2187,7 +2203,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.getContactSharing",
+        "testId": "contact.menu.share"
       }
     },
     {
@@ -2201,7 +2219,9 @@
         "testId": "companies-list"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.listCompanies",
+        "testId": "companies.screen"
       }
     },
     {
@@ -2215,7 +2235,9 @@
         "testId": "company-detail"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.getCompany",
+        "testId": "company.screen"
       }
     },
     {
@@ -2229,7 +2251,9 @@
         "testId": "company-activity-older"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.getCompanyActivity",
+        "testId": "company.tab.timeline"
       }
     },
     {
@@ -2243,7 +2267,9 @@
         "testId": "company-portal-log"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.listPortalAccessLog",
+        "testId": "company.portal.log"
       }
     },
     {
@@ -2269,7 +2295,9 @@
         "testId": "company-portal"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.listPortalPeople",
+        "testId": "company.portal"
       }
     },
     {
@@ -2357,7 +2385,9 @@
         "testId": "contacts-filter"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.listContactGroups",
+        "testId": "contacts.groupSheet"
       }
     },
     {
@@ -3804,7 +3834,9 @@
         "testId": "contact-trust"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.listTrustedSenders",
+        "testId": "contact.menu.trust"
       }
     },
     {
@@ -3895,7 +3927,9 @@
         "testId": "edit-save"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.updateContact",
+        "testId": "contact.edit.save"
       }
     },
     {
@@ -5935,7 +5969,9 @@
         "testId": "sign-steps"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.getMyClientActionLink",
+        "testId": "sign.screen"
       }
     },
     {
@@ -5973,7 +6009,9 @@
         "testId": "address-a-1-archive"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.archiveContactAddress",
+        "testId": "contact.address.<id>.archive"
       }
     },
     {
@@ -5987,7 +6025,9 @@
         "testId": "address-a-1-stale"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.markContactAddressStale",
+        "testId": "contact.address.<id>.stale"
       }
     },
     {
@@ -6001,7 +6041,9 @@
         "testId": "verify-submit"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.verifyContactAddress",
+        "testId": "contact.address.verifySheet.submit"
       }
     },
     {
@@ -6015,7 +6057,9 @@
         "testId": "contact-discussion"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.openContactDiscussion",
+        "testId": "contact.discussion"
       }
     },
     {
@@ -6027,7 +6071,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.createCompany",
+        "testId": "company.new.save"
       }
     },
     {
@@ -6041,7 +6087,9 @@
         "testId": "company-add-person"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.linkCompanyContacts",
+        "testId": "company.addPerson"
       }
     },
     {
@@ -6067,7 +6115,9 @@
         "testId": "company-discussion"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.openCompanyDiscussion",
+        "testId": "company.tab.discussion"
       }
     },
     {
@@ -6093,7 +6143,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.invitePortalPerson",
+        "testId": "company.portal.inviteSheet.send"
       }
     },
     {
@@ -6105,7 +6157,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.removePortalPerson",
+        "testId": "company.portal.end.confirm"
       }
     },
     {
@@ -6179,7 +6233,9 @@
         "testId": "contacts-new-group-name"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.createContactGroup",
+        "testId": "contacts.groupSheet.create"
       }
     },
     {
@@ -6193,7 +6249,9 @@
         "testId": "contacts-add-to-group"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.addContactGroupMembers",
+        "testId": "contacts.selection.add"
       }
     },
     {
@@ -6219,7 +6277,9 @@
         "testId": "merge-confirm"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.mergeContacts",
+        "testId": "contact.merge.confirm"
       }
     },
     {
@@ -7060,7 +7120,9 @@
         "testId": "sign-send-code"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SignFlow",
+        "testId": "sign.screen"
       }
     },
     {
@@ -7074,7 +7136,9 @@
         "testId": "sign-confirm"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SignFlow",
+        "testId": "sign.screen"
       }
     },
     {
@@ -7088,7 +7152,9 @@
         "testId": "sign-document"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SignFlow",
+        "testId": "sign.screen"
       }
     },
     {
@@ -7102,7 +7168,9 @@
         "testId": "sign-header"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SignFlow",
+        "testId": "sign.screen"
       }
     },
     {
@@ -7114,7 +7182,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SignFlow",
+        "testId": "sign.screen"
       }
     },
     {
@@ -7128,7 +7198,9 @@
         "testId": "sign-document-end"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SignFlow",
+        "testId": "sign.screen"
       }
     },
     {
@@ -7142,7 +7214,9 @@
         "testId": "sign-verify"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SignFlow",
+        "testId": "sign.screen"
       }
     },
     {
@@ -7368,7 +7442,9 @@
         "testId": "contact-trust"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.addTrustedSender",
+        "testId": "contact.menu.trust"
       }
     },
     {
@@ -7416,7 +7492,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiaisonApi.setContactSharing",
+        "testId": "contact.shareSheet"
       }
     },
     {
@@ -8104,7 +8182,10 @@
         "testId": "company-detail"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "CompanyDetailScreen",
+        "testId": "company.screen",
+        "note": "The people list, the account manager, merge and the duplicate suggestion read kernel tools (companies_read, companies_write, companies_merge) through the in-tree app tool route (D19), not merged yet: the overview shows the main contact, the people count and Add person meanwhile; the company Share sheet follows with it."
       },
       "charter": {
         "mustShow": [
@@ -8139,7 +8220,10 @@
         "testId": "companies-list"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "CompanyListScreen",
+        "testId": "companies.screen",
+        "note": "The \"Possible duplicate\" flag needs the similar-companies read per row; it shows on the company once the kernel tool route lands."
       },
       "charter": {
         "mustShow": [
@@ -8170,7 +8254,10 @@
         "testId": "contact-detail"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ContactDetailScreen",
+        "testId": "contact.screen",
+        "note": "Editing an address's fields stays on the web for now (verify, mark stale and archive are here); the follow-ups line reads the recorded basis, and the opt-out state shows on the web only (no native route reads it yet)."
       },
       "charter": {
         "mustShow": [
@@ -8206,7 +8293,9 @@
         "testId": "contacts-list"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ContactListScreen",
+        "testId": "contacts.screen"
       },
       "charter": {
         "mustShow": [
@@ -10084,7 +10173,9 @@
         "testId": "sign-steps"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SignScreen",
+        "testId": "sign.screen"
       },
       "charter": {
         "mustShow": [
@@ -10157,7 +10248,9 @@
         "testId": "detail-later"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DetailTargetRoute",
+        "testId": "detail.screen"
       },
       "charter": {
         "mustShow": [

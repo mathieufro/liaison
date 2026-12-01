@@ -1,0 +1,379 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+package sh.liaison.mobile.contacts
+
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavController
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
+import java.net.URLEncoder
+import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+import sh.liaison.core.contract.GetContactSharingData
+import sh.liaison.core.sign.SignFlow
+import sh.liaison.core.sign.SignState
+import sh.liaison.mobile.R
+import sh.liaison.mobile.app.WorkspaceModel
+import sh.liaison.mobile.platform.BrowserPages
+import sh.liaison.mobile.shell.NotOnMobileYetScreen
+import sh.liaison.mobile.shell.ThreadRoute
+import sh.liaison.mobile.sign.SignActions
+import sh.liaison.mobile.sign.SignScreen
+import sh.liaison.mobile.threads.AttachmentFiles
+import sh.liaison.mobile.threads.AttachmentStore
+import sh.liaison.mobile.threads.DownloadedFile
+import sh.liaison.mobile.ui.AppIcons
+
+@Serializable data object ContactsRoute
+
+@Serializable data class ContactRoute(val contactId: String)
+
+@Serializable data class EditContactRoute(val contactId: String)
+
+@Serializable data class MergeContactRoute(val contactId: String)
+
+@Serializable data object CompaniesRoute
+
+@Serializable data class CompanyRoute(val companyId: String, val section: Int = 0)
+
+@Serializable data object NewCompanyRoute
+
+/** The member's own Read and sign of one request (Home, a push, `/sign/<id>`). */
+@Serializable data class SignRoute(val actionId: String)
+
+/** A web detail target of a bundled app: the P6 container's, a calm placeholder until then. */
+@Serializable data class DetailTargetRoute(val app: String, val entity: String, val entityId: String, val orderId: String? = null)
+
+/** The scopes the screens read to show an action (the server decides every call). */
+private object Scopes {
+    const val CONTACTS_WRITE = "kernel:contacts:write"
+    const val COMPANIES_READ = "kernel:companies:read"
+    const val COMPANIES_WRITE = "kernel:companies:write"
+    const val PORTAL_ADMIN = "kernel:portal:admin"
+    const val PORTAL_LOGS = "kernel:portal:logs"
+}
+
+/** The contacts, companies, Read and sign and detail-target routes. */
+fun NavGraphBuilder.contactsGraph(nav: NavController, workspace: WorkspaceModel, offline: () -> Boolean) {
+    composable<ContactsRoute> {
+        val model = workspace.contacts
+        val state by model.list.collectAsStateWithLifecycle()
+        val groups by model.groups.collectAsStateWithLifecycle()
+        val scopes by model.scopes.collectAsStateWithLifecycle()
+        val toasts = remember { SnackbarHostState() }
+        val off = offline()
+        LaunchedEffect(off) { model.offline = off }
+        LaunchedEffect(Unit) { model.open() }
+        Notices(model.notices, toasts)
+        ContactListScreen(
+            state = state,
+            groups = groups,
+            showCompanies = sh.liaison.core.auth.TokenScopes.granted(Scopes.COMPANIES_READ, scopes),
+            offline = off,
+            toasts = toasts,
+            actions = ContactListActions(
+                onBack = { nav.popBackStack() },
+                onSearch = model::search,
+                onAll = model::setAll,
+                onGroupFilter = model::filterGroup,
+                onOpen = { nav.navigate(ContactRoute(it)) },
+                onCompanies = { nav.navigate(CompaniesRoute) },
+                onRefresh = model::refresh,
+                onLoadMore = model::loadMore,
+                onAddToGroup = { ids, g, name, done -> model.addToGroup(ids, g, name, done) },
+            ),
+        )
+    }
+    composable<ContactRoute> { e ->
+        val route = e.toRoute<ContactRoute>()
+        val scope = rememberCoroutineScope()
+        val contacts = workspace.contacts
+        val model = remember(route.contactId) { ContactDetailModel(route.contactId, workspace.connection, scope, Dispatchers.IO, contacts::isOffline) }
+        val state by model.state.collectAsStateWithLifecycle()
+        val groups by contacts.groups.collectAsStateWithLifecycle()
+        val toasts = remember { SnackbarHostState() }
+        var groupSheet by remember { mutableStateOf(false) }
+        var sharing by remember { mutableStateOf<GetContactSharingData?>(null) }
+        val discussionFailed = stringResource(R.string.contacts_discussionUnavailable)
+        LaunchedEffect(model) { model.open() }
+        LaunchedEffect(model) { workspace.realtime.collectLatest { s -> s?.events?.collect(model::onRealtime) } }
+        LaunchedEffect(state.gone) { if (state.gone) nav.popBackStack() }
+        Notices(model.notices, toasts)
+        Notices(contacts.notices, toasts)
+        ContactDetailScreen(
+            state = state,
+            offline = offline(),
+            canWrite = contacts.can(Scopes.CONTACTS_WRITE),
+            toasts = toasts,
+            actions = ContactDetailActions(
+                onBack = { nav.popBackStack() },
+                onRetry = { model.retry() },
+                onEdit = { nav.navigate(EditContactRoute(route.contactId)) },
+                onMerge = { nav.navigate(MergeContactRoute(route.contactId)) },
+                onDiscussion = {
+                    scope.launch {
+                        val thread = model.discussion()
+                        if (thread != null) nav.navigate(ThreadRoute(thread)) else toasts.showSnackbar(discussionFailed)
+                    }
+                },
+                onOpenCompany = { nav.navigate(CompanyRoute(it)) },
+                onOlderActivity = { model.loadActivity(older = true) },
+                onRetryActivity = { model.loadActivity(older = false) },
+                onVerify = model::verifyAddress,
+                onStale = model::setAddressStale,
+                onArchive = model::archiveAddress,
+                onAddToGroup = {
+                    contacts.loadGroups()
+                    groupSheet = true
+                },
+                onShare = { scope.launch { sharing = model.sharing() } },
+                onTrust = model::trust,
+                onUntrust = model::untrust,
+                onDelete = model::delete,
+            ),
+        )
+        if (groupSheet) {
+            GroupSheet(
+                groups = groups.orEmpty(),
+                allowNew = true,
+                onDismiss = { groupSheet = false },
+                onPick = { g -> groupSheet = false; contacts.addToGroup(listOf(route.contactId), g) },
+                onNew = { name -> groupSheet = false; contacts.addToGroup(listOf(route.contactId), null, name) },
+            )
+        }
+        sharing?.let { current ->
+            ShareSheet(
+                name = state.contact?.let { contactName(it.name, it.email) }.orEmpty(),
+                sharing = current,
+                onDismiss = { sharing = null },
+                onPick = { access -> model.setOrgAccess(current, access) { sharing = null } },
+            )
+        }
+    }
+    composable<EditContactRoute> { e ->
+        val route = e.toRoute<EditContactRoute>()
+        val scope = rememberCoroutineScope()
+        val model = remember(route.contactId) { ContactDetailModel(route.contactId, workspace.connection, scope, Dispatchers.IO, workspace.contacts::isOffline) }
+        val state by model.state.collectAsStateWithLifecycle()
+        LaunchedEffect(model) { model.open() }
+        val contact = state.contact
+        if (contact != null) {
+            EditContactScreen(contact, offline(), state.busy, onBack = { nav.popBackStack() }) { name, phone, company ->
+                model.updateIdentity(name, phone, company) { nav.popBackStack() }
+            }
+        }
+    }
+    composable<MergeContactRoute> { e ->
+        val route = e.toRoute<MergeContactRoute>()
+        val scope = rememberCoroutineScope()
+        val model = remember(route.contactId) { ContactDetailModel(route.contactId, workspace.connection, scope, Dispatchers.IO, workspace.contacts::isOffline) }
+        val state by model.state.collectAsStateWithLifecycle()
+        LaunchedEffect(model) { model.open() }
+        val contact = state.contact
+        if (contact != null) {
+            MergeContactScreen(
+                target = contact,
+                offline = offline(),
+                busy = state.busy,
+                search = model::mergeCandidates,
+                load = model::contact,
+                onBack = { nav.popBackStack() },
+                onConfirm = { sourceId -> model.merge(sourceId, null) { nav.popBackStack() } },
+            )
+        }
+    }
+    composable<CompaniesRoute> {
+        val model = workspace.contacts
+        val state by model.companies.collectAsStateWithLifecycle()
+        model.scopes.collectAsStateWithLifecycle()
+        val toasts = remember { SnackbarHostState() }
+        val off = offline()
+        LaunchedEffect(off) { model.offline = off }
+        LaunchedEffect(Unit) { model.openCompanies() }
+        Notices(model.notices, toasts)
+        CompanyListScreen(
+            state = state,
+            canCreate = model.can(Scopes.COMPANIES_WRITE),
+            offline = off,
+            toasts = toasts,
+            actions = CompanyListActions(
+                onBack = { nav.popBackStack() },
+                onSearch = model::searchCompanies,
+                onOpen = { nav.navigate(CompanyRoute(it)) },
+                onNew = { nav.navigate(NewCompanyRoute) },
+                onRefresh = model::refreshCompanies,
+                onLoadMore = model::loadMoreCompanies,
+            ),
+        )
+    }
+    composable<NewCompanyRoute> {
+        val model = workspace.contacts
+        NewCompanyScreen(offline(), onBack = { nav.popBackStack() }) { name, domain ->
+            val id = model.createCompany(name, domain)
+            if (id != null) {
+                nav.popBackStack()
+                nav.navigate(CompanyRoute(id))
+            }
+            id != null
+        }
+    }
+    composable<CompanyRoute> { e ->
+        val route = e.toRoute<CompanyRoute>()
+        val scope = rememberCoroutineScope()
+        val contacts = workspace.contacts
+        val model = remember(route.companyId) { CompanyDetailModel(route.companyId, workspace.connection, scope, Dispatchers.IO, contacts::isOffline) }
+        val state by model.state.collectAsStateWithLifecycle()
+        val scopes by contacts.scopes.collectAsStateWithLifecycle()
+        val can = CompanyAbilities(
+            write = contacts.can(Scopes.COMPANIES_WRITE),
+            portalAdmin = contacts.can(Scopes.PORTAL_ADMIN),
+            portalLogs = contacts.can(Scopes.PORTAL_LOGS),
+        )
+        val toasts = remember { SnackbarHostState() }
+        val discussionFailed = stringResource(R.string.contacts_companies_discussionUnavailable)
+        LaunchedEffect(Unit) { contacts.refreshScopes() }
+        LaunchedEffect(model, scopes) { model.open(can.portalAdmin, can.portalLogs) }
+        LaunchedEffect(model) { workspace.realtime.collectLatest { s -> s?.events?.collect(model::onRealtime) } }
+        LaunchedEffect(state.gone) { if (state.gone) nav.popBackStack() }
+        CompanyNotices(model, toasts)
+        CompanyDetailScreen(
+            state = state,
+            offline = offline(),
+            can = can,
+            initialSection = route.section,
+            toasts = toasts,
+            actions = CompanyDetailActions(
+                onBack = { nav.popBackStack() },
+                onRetry = { model.retry() },
+                onOpenContact = { nav.navigate(ContactRoute(it)) },
+                onDiscussion = {
+                    scope.launch {
+                        val thread = model.discussion()
+                        if (thread != null) nav.navigate(ThreadRoute(thread)) else toasts.showSnackbar(discussionFailed)
+                    }
+                },
+                onOlderActivity = { model.loadActivity(older = true) },
+                onRetryActivity = { model.loadActivity(older = false) },
+                onAddPerson = model::addPerson,
+                searchPeople = model::peopleCandidates,
+                onInvite = model::invite,
+                onEndAccess = model::endAccess,
+                onDelete = model::delete,
+            ),
+        )
+    }
+    composable<SignRoute> { e ->
+        val route = e.toRoute<SignRoute>()
+        val context = LocalContext.current
+        val scope = rememberCoroutineScope()
+        val isOffline = workspace.contacts::isOffline
+        val flow = remember(route.actionId) {
+            SignFlow(
+                actionId = route.actionId,
+                myLink = { id -> workspace.connection.api.getMyClientActionLink(id).token },
+                step = { r, body -> workspace.connection.api.clientActionStep(r, body) },
+                online = { !isOffline() },
+                lang = Locale.getDefault().language,
+            )
+        }
+        val state by flow.state.collectAsStateWithLifecycle()
+        var asked by remember { mutableStateOf(false) }
+        val off = offline()
+        LaunchedEffect(off) { workspace.contacts.offline = off }
+        LaunchedEffect(flow) { flow.start() }
+        androidx.compose.runtime.DisposableEffect(flow) { onDispose { flow.close() } }
+        SignScreen(
+            state = state,
+            offline = off,
+            frameAsked = asked,
+            actions = SignActions(
+                onBack = { nav.popBackStack() },
+                onRetry = { scope.launch { flow.start() } },
+                onReachedEnd = { scope.launch { flow.reachedEnd() } },
+                onReadAsText = { scope.launch { flow.readAsText() } },
+                onRetryDocument = { scope.launch { flow.loadDocument() } },
+                onDownload = {
+                    scope.launch {
+                        val bytes = flow.documentBytes(null) ?: return@launch
+                        val ref = (state as? SignState.Open)?.page?.ref ?: "document"
+                        val userId = workspace.connection.sessionScope.value?.userId ?: return@launch
+                        // In the signed-in user's own attachments folder: deleted with the session.
+                        val target = AttachmentStore.of(context).target(workspace.server.origin, userId, "sign-$ref", "document-$ref.pdf")
+                        AttachmentFiles.open(context, target, DownloadedFile(target.name, "application/pdf", bytes))
+                    }
+                },
+                onContinue = { scope.launch { flow.continueToIdentity() } },
+                onResend = { scope.launch { flow.sendCode() } },
+                onVerify = { code, name, capacity -> scope.launch { flow.verify(code, name, capacity) } },
+                onDecide = { typedName, phrase -> scope.launch { flow.decide(decline = false, typedName = typedName, typedPhrase = phrase, reason = null) } },
+                onDecline = { reason -> scope.launch { flow.decide(decline = true, typedName = null, typedPhrase = null, reason = reason) } },
+                onFrameAction = { frame -> scope.launch { asked = flow.requestFor(frame) } },
+                pageBytes = { n -> flow.documentBytes(n) },
+            ),
+        )
+    }
+    composable<DetailTargetRoute> { e ->
+        val route = e.toRoute<DetailTargetRoute>()
+        val context = LocalContext.current
+        fun part(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
+        // A refund's id segment is `<orderId>:<id>`, each half encoded (web DetailTab).
+        val id = route.orderId?.let { part(it) + ":" + part(route.entityId) } ?: part(route.entityId)
+        val path = "/detail/${part(route.app)}/${part(route.entity)}/$id"
+        NotOnMobileYetScreen(
+            title = stringResource(R.string.native_shell_destinationTitle),
+            offline = offline(),
+            testTag = ContactsTags.DETAIL_TARGET,
+            icon = AppIcons.Home,
+            onBack = { nav.popBackStack() },
+            onOpenInBrowser = { BrowserPages.open(context, workspace.server.origin + path) },
+        )
+    }
+}
+
+@Composable
+private fun Notices(notices: kotlinx.coroutines.flow.SharedFlow<ContactsNotice>, toasts: SnackbarHostState) {
+    val res = LocalContext.current.resources
+    LaunchedEffect(notices) {
+        notices.collect { n ->
+            toasts.showSnackbar(
+                when (n) {
+                    ContactsNotice.Offline -> res.getString(R.string.native_contacts_offlineRefused)
+                    ContactsNotice.Failed -> res.getString(R.string.native_contacts_actionFailed)
+                    ContactsNotice.GroupCreateFailed -> res.getString(R.string.contacts_groups_createFailed)
+                    is ContactsNotice.AddedToGroup -> res.getString(R.string.contacts_groups_addedTo, n.group)
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun CompanyNotices(model: CompanyDetailModel, toasts: SnackbarHostState) {
+    val res = LocalContext.current.resources
+    LaunchedEffect(model) {
+        model.notices.collect { n ->
+            toasts.showSnackbar(
+                when (n) {
+                    CompanyNotice.Offline -> res.getString(R.string.native_contacts_offlineRefused)
+                    CompanyNotice.Failed -> res.getString(R.string.native_contacts_actionFailed)
+                    is CompanyNotice.PersonAdded -> res.getString(R.string.contacts_companies_addPersonDone, n.name, n.company)
+                    is CompanyNotice.Invited -> res.getString(R.string.portal_staff_invited, n.name, n.email)
+                    is CompanyNotice.Removed -> res.getString(R.string.portal_staff_removed, n.name)
+                },
+            )
+        }
+    }
+}

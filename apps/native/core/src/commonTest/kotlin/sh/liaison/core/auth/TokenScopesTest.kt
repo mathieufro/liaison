@@ -45,4 +45,18 @@ class TokenScopesTest {
         assertFalse(TokenScopes.granted("kernel:org:admin", listOf("kernel:org:read")))
         assertFalse(TokenScopes.granted("kernel:org:admin", listOf("kernel:or")), "a prefix that is not a parent")
     }
+
+    @Test
+    fun aTokenWithoutAScopesClaimGrantsNothing() {
+        assertEquals(listOf("kernel:contacts", "kernel:portal:admin"), TokenScopes.of(jwt("""{"sub":"u","scopes":["kernel:contacts","kernel:portal:admin"]}""")))
+        assertEquals(emptyList(), TokenScopes.of(jwt("""{"sub":"u"}""")))
+    }
+
+    @Test
+    fun grantsTheContactAndCompanyScopesAsTheWebDoes() {
+        assertTrue(TokenScopes.granted("kernel:companies:write", listOf("kernel:companies")))
+        assertTrue(TokenScopes.granted("kernel:companies:write", listOf("*")))
+        assertFalse(TokenScopes.granted("kernel:companies:write", listOf("kernel:companies:read")))
+        assertFalse(TokenScopes.granted("kernel:companiesx", listOf("kernel:companies")))
+    }
 }

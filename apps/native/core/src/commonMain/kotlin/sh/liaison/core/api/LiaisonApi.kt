@@ -15,6 +15,7 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsBytes
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.client.statement.bodyAsText
+import io.ktor.client.statement.readRawBytes
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
@@ -1341,6 +1342,53 @@ class LiaisonApi(
     @Throws(ApiError::class, CancellationException::class)
     suspend fun updateCallSettings(body: UpdateCallSettingsRequest, traceId: String = TraceId.next()): GetCallSettingsData =
         data(send(Routes.updateCallSettings, body = encode(body), traceId = traceId))
+
+    /** The scopes the current access token grants, to show only the actions the user may take (never a security check). */
+    suspend fun grantedScopes(): List<String> = sh.liaison.core.auth.TokenScopes.of(auth.currentAccessToken())
+
+
+    // ---- Read and sign: the generic step SignFlow drives -----------------------------------
+
+    /**
+     * One token-bound Read and sign step (`/api/public/client-actions/<step>`): every status
+     * comes back with its bare body (the steps answer no `{data}` envelope and refuse with
+     * their own bodies), for [sh.liaison.core.sign.SignFlow] to read. The token travels in
+     * [body] only, never in the URL or a log line. A step that takes the member's session
+     * (verify, decide) carries the bearer; a 401 `session_required` refreshes it once.
+     * Never retried otherwise: a lost decide is resolved by the flow, not resent here.
+     */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun clientActionStep(route: RouteSpec, body: JsonElement, traceId: String = TraceId.next()): ClientActionAnswer {
+        val url = url(route, emptyMap(), emptyList())
+        var bearer: String? = if (route.auth == RouteAuth.BEARER) auth.accessToken(refresher, traceId) else null
+        var refreshed = false
+        while (true) {
+            logger.log(LogLevel.DEBUG, "→ ${route.method} ${route.path}", traceId)
+            val response: HttpResponse =
+                try {
+                    http.request(url) {
+                        build(route, bearer, body, null, traceId)
+                        header(HttpHeaders.Accept, "application/json, application/pdf, image/webp")
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    throw ApiError.Offline(traceId, e)
+                }
+            val status = response.status.value
+            val type = response.headers[HttpHeaders.ContentType]?.substringBefore(';')?.trim()?.lowercase().orEmpty()
+            val bytes = response.readRawBytes()
+            logger.log(LogLevel.DEBUG, "← $status ${route.method} ${route.path}", traceId)
+            val answer = ClientActionAnswer(status, type, bytes, traceId)
+            if (status == 401 && route.auth == RouteAuth.BEARER && !refreshed && answer.errorCode() == "session_required") {
+                refreshed = true
+                bearer = auth.refreshAfterRejected(bearer, refresher, traceId)
+                continue
+            }
+            if (status == 426) fail(route, response, traceId)
+            return answer
+        }
+    }
 
     // ---- contacts and companies (P4 T4.5) ---------------------------------------------------
 

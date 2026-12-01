@@ -36,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
+import sh.liaison.mobile.contacts.contactsGraph
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -274,7 +275,8 @@ fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, of
     NavHost(navController, startDestination = HomeRoute) {
         composable<HomeRoute> { HomeHost(workspace, offline, open, onElsewhere = { navController.navigate(it) }) }
         threadsGraph(navController, threadsDeps) { offlineNow }
-        composable<WorkRoute> { WorkScreen(offline, onSessions = { navController.navigate(SessionsRoute) }) }
+        composable<WorkRoute> { WorkScreen(offline, onSessions = { navController.navigate(SessionsRoute) }, onContacts = { navController.navigate(sh.liaison.mobile.contacts.ContactsRoute) }) }
+        contactsGraph(navController, workspace) { offlineNow }
         composable<SessionsRoute> {
             val groups by workspace.sessions.groups.collectAsStateWithLifecycle()
             val nodes by workspace.sessions.nodes.collectAsStateWithLifecycle()

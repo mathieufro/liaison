@@ -56,6 +56,11 @@ sealed interface CacheCollection {
     data object Profile : CacheCollection {
         override val key: String = "profile"
     }
+
+    /** One list of P4 entity rows ([kind] `contact`, `company`, ...; [listKey] a search or a filter, '' the plain list). */
+    data class Entities(val kind: String, val listKey: String = "") : CacheCollection {
+        override val key: String get() = "entities:$kind:$listKey"
+    }
 }
 
 /**
@@ -276,6 +281,34 @@ class LiaisonCache(
         )
     }
 
+    // ---- P4 entity rows (contacts, companies, ...) -------------------------------------------
+
+    /** A list of [kind] rows fetched whole ([listKey] its search or filter): replaces that list. */
+    fun <T> putEntityList(scope: SessionScope, kind: String, listKey: String, rows: List<T>, serializer: KSerializer<T>, id: (T) -> String) = write {
+        val o = scope.server.origin
+        q.deleteEntityList(o, scope.orgId, scope.userId, kind, listKey)
+        rows.forEachIndexed { i, row -> q.upsertEntityRow(o, scope.orgId, scope.userId, kind, listKey, id(row), i.toLong(), encode(serializer, row)) }
+        q.markFetched(o, scope.orgId, scope.userId, CacheCollection.Entities(kind, listKey).key, now())
+    }
+
+    fun <T> entityList(scope: SessionScope, kind: String, listKey: String, serializer: KSerializer<T>): Cached<List<T>> =
+        cached(scope, CacheCollection.Entities(kind, listKey)) {
+            q.entityRows(scope.server.origin, scope.orgId, scope.userId, kind, listKey).executeAsList().mapNotNull { decode(serializer, it) }
+        }
+
+    /** One entity read alone (a detail screen). */
+    fun <T> putEntity(scope: SessionScope, kind: String, id: String, value: T, serializer: KSerializer<T>) = write {
+        q.upsertEntityRow(scope.server.origin, scope.orgId, scope.userId, kind, "", id, 0, encode(serializer, value))
+    }
+
+    fun <T> entity(scope: SessionScope, kind: String, id: String, serializer: KSerializer<T>): T? =
+        q.entityRow(scope.server.origin, scope.orgId, scope.userId, kind, id).executeAsOneOrNull()?.let { decode(serializer, it) }
+
+    /** The entity is gone (deleted, merged away): from its detail and every list. */
+    fun removeEntity(scope: SessionScope, kind: String, id: String) = write {
+        q.deleteEntity(scope.server.origin, scope.orgId, scope.userId, kind, id)
+    }
+
     // ---- freshness -------------------------------------------------------------------------
 
     // ---- screen snapshots (P4) --------------------------------------------------------------
@@ -324,6 +357,7 @@ class LiaisonCache(
         q.clearServerMessagePages(o)
         q.clearServerAttention(o)
         q.clearServerApprovals(o)
+        q.clearServerEntityRows(o)
         q.clearServerUsers(o)
         q.clearServerSnapshots(o)
         q.clearServerCursors(o)
@@ -339,6 +373,7 @@ class LiaisonCache(
         q.clearOtherMessagePages(o, v)
         q.clearOtherAttention(o, v)
         q.clearOtherApprovals(o, v)
+        q.clearOtherEntityRows(o, v)
         q.clearOtherUsers(o, v)
         q.clearOtherSnapshots(o, v)
         q.clearOtherCursors(o, v)

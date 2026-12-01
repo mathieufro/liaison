@@ -364,6 +364,15 @@
     "you": "Vous"
   },
   "contacts": {
+    "members_one": "{{count}} membre",
+    "members_other": "{{count}} membres",
+    "people_one": "{{count}} personne",
+    "people_other": "{{count}} personnes",
+    "actionFailed": "Cela n’a pas abouti. Rien n’a changé.",
+    "loading": "Chargement des contacts…",
+    "offlineRefused": "Vous êtes hors ligne. Rien n’a été envoyé ni modifié.",
+    "companiesCount_one": "{{count}} entreprise, activité la plus récente d'abord",
+    "companiesCount_other": "{{count}} entreprises, activité la plus récente d'abord",
     "addPersonFailed": "Impossible d'ajouter cette personne. Rien n'a changé.",
     "call": "Appeler",
     "deleteCompany": "Supprimer l'entreprise",
@@ -388,11 +397,8 @@
     "saveFailed": "Enregistrement impossible. Rien n'a changé.",
     "select": "Sélectionner"
   },
-  "detail": {
-    "laterMessage": "Cette version de l'application ne peut pas encore l'afficher. Il s'ouvrira dans une prochaine version, ou dès maintenant sur le web et l'application de bureau.",
-    "laterTitle": "S'ouvre dans une prochaine version"
-  },
   "sign": {
+    "unsure": "Impossible de savoir si votre réponse est arrivée. Réessayez : elle n’est jamais enregistrée deux fois.",
     "accept": "Accepter",
     "alreadyAnswered": "Vous avez déjà répondu à cette demande. Plus rien à faire ici.",
     "approve": "Approuver",
@@ -479,5 +485,9 @@
     "callsOff": "Les appels sont désactivés sur ce serveur.",
     "couldNotConnect": "L'appel n'a pas pu se connecter. Réessayez.",
     "transcriptionOffFailedHere": "La transcription n'a pas pu être désactivée pour tout le monde. Ce téléphone ne transcrit plus. Réessayez."
+  },
+  "detail": {
+    "laterMessage": "Cette version de l'application ne peut pas encore l'afficher. Il s'ouvrira dans une prochaine version, ou dès maintenant sur le web et l'application de bureau.",
+    "laterTitle": "S'ouvre dans une prochaine version"
   }
 }

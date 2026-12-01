@@ -117,12 +117,14 @@ object Router {
         val match = ATTENTION_PATH.matchEntire(path) ?: return null
         val (app, type, rawId) = match.destructured
         val entityId = safeEntityId(rawId) ?: return null
-        if (app == "kernel" && threadId == null) {
+        if ((app == "kernel" || app == "contacts") && threadId == null) {
+            // The contacts app names its own rows too (`contacts/contact/<id>`); approvals and
+            // Read and sign are the kernel's only.
             when (type) {
-                "approval_request" -> return Destination.Approval(entityId)
+                "approval_request" -> if (app == "kernel") return Destination.Approval(entityId)
                 "contact" -> if (LINK_ID.matches(entityId)) return Destination.Contact(entityId)
                 "company" -> if (LINK_ID.matches(entityId)) return Destination.Company(entityId)
-                "client_action" -> if (LINK_ID.matches(entityId)) return Destination.ClientAction(entityId)
+                "client_action" -> if (app == "kernel" && LINK_ID.matches(entityId)) return Destination.ClientAction(entityId)
             }
         }
         return Destination.AttentionEntity(app, type, entityId, threadId, messageId)
@@ -227,7 +229,9 @@ object Router {
     /**
      * `/detail/<app>/<entity>/<id>` (web DetailTab): three non-empty segments; the id is
      * decoded once, a refund's literal `:` (an encoded GID never has one) splits
-     * `<orderId>:<id>`, each half decoded. Decoded ids stay printable and bounded.
+     * `<orderId>:<id>`, each half decoded. A decoded id keeps to identifier characters plus
+     * `/` inside (a GID), never `..` nor a leading or trailing `/`; an in-tree app's id has
+     * no `/` at all (its rows are plain ids). Anything else is refused (fail closed).
      */
     private fun parseDetail(rest: List<String>): Destination? {
         if (rest.size != 3 || rest.any { it.isEmpty() }) return null
@@ -241,12 +245,13 @@ object Router {
             } else {
                 null to (percentDecode(raw) ?: return null)
             }
-        if (!printableId(id) || (orderId != null && !printableId(orderId))) return null
+        if (!detailId(id) || (orderId != null && !detailId(orderId))) return null
+        if (app in IN_TREE_APPS && (!SAFE_ENTITY_ID.matches(id) || orderId != null)) return null
         return Destination.Detail(app, entity, id, orderId)
     }
 
-    private fun printableId(id: String): Boolean =
-        id.isNotEmpty() && id.length <= MAX_DETAIL_ID && id.none { it.isISOControl() || it.isWhitespace() }
+    private fun detailId(id: String): Boolean =
+        DETAIL_ID.matches(id) && !id.contains("..") && !id.startsWith("/") && !id.endsWith("/")
 
     // ---- shared ----------------------------------------------------------------------------
 
@@ -329,6 +334,12 @@ object Router {
     /** An app or entity name in a detail link (manifest names). */
     private val DETAIL_NAME = Regex("^[a-z][a-z0-9_-]{0,63}$")
     private const val MAX_DETAIL_ID = 384
+
+    /** A detail link's decoded id: identifier characters, plus `/` inside (a GID). */
+    private val DETAIL_ID = Regex("^[A-Za-z0-9_.:@~+=,/-]{1,384}$")
+
+    /** The apps built into the server (`apps/api/src/apps`): their entities are never an add-on's. */
+    private val IN_TREE_APPS = setOf("kernel", "calendar", "contacts", "knowledge", "mail", "mcp-manager", "projects", "tickets")
 
     private val VIEW_SEGMENT = Regex("^[A-Za-z0-9_.:@~+=,-]{1,128}$")
     private const val MAX_VIEW_SEGMENTS = 8

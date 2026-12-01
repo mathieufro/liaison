@@ -61,6 +61,22 @@ class RoutesTest {
     }
 
     @Test
+    fun detailTargetsOfInTreeEntitiesOpenTheirOwnScreens() {
+        // Universal links come from a Cloud workspace host.
+        val cloud = RouterContext(sh.liaison.core.server.ServerOrigin.parse("https://acme.liaison.sh")!!)
+        fun planOf(link: String): NavPlan = Routes.plan(Router.route(link, cloud) as RouteResult.Open)
+        assertEquals(sh.liaison.mobile.contacts.ContactRoute("c-1"), planOf("https://acme.liaison.sh/detail/kernel/contact/c-1").routes.last())
+        assertEquals(sh.liaison.mobile.contacts.CompanyRoute("co-1"), planOf("https://acme.liaison.sh/detail/kernel/company/co-1").routes.last())
+        assertEquals(sh.liaison.mobile.contacts.SignRoute("ca-1"), planOf("https://acme.liaison.sh/detail/kernel/client_action/ca-1").routes.last())
+        val ticket = planOf("https://acme.liaison.sh/detail/tickets/ticket/t-1").routes.last() as ElsewhereRoute
+        assertEquals("tickets/ticket/t-1", ticket.id)
+        assertEquals(
+            sh.liaison.mobile.contacts.DetailTargetRoute("shopify", "refund", "gid://shopify/Refund/7", orderId = "gid://shopify/Order/42"),
+            planOf("https://acme.liaison.sh/detail/shopify/refund/gid%3A%2F%2Fshopify%2FOrder%2F42:gid%3A%2F%2Fshopify%2FRefund%2F7").routes.last(),
+        )
+    }
+
+    @Test
     fun aPushForAReplyKeepsTheReplyRootAndMessage() {
         val result = Router.routePush(mapOf("deepLink" to "liaison://thread/t1", "replyRootId" to "r1", "messageId" to "m1"), context)
         val plan = Routes.plan(result as RouteResult.Open)

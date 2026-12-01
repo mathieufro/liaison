@@ -351,6 +351,9 @@ class WorkspaceModel(
     /** The Sessions list (the user's own sessions on their computers). */
     val sessions: SessionsModel by lazy { SessionsModel(connection.api, scope) }
 
+    /** Contacts and companies (P4): lists from the cache then the server, realtime-reloaded. */
+    val contacts: sh.liaison.mobile.contacts.ContactsModel by lazy { sh.liaison.mobile.contacts.ContactsModel(connection, scope, cacheDispatcher) }
+
     /** The sessions opened lately (at most [OPEN_SESSIONS], the oldest dropped with its transcript). */
     private val openSessions = LinkedHashMap<String, SessionModel>()
 
@@ -372,6 +375,7 @@ class WorkspaceModel(
     private fun fanOutP3(event: RealtimeEvent) {
         homeFeed.onRealtime(event)
         sessions.onRealtime(event)
+        contacts.onRealtime(event)
         synchronized(openSessions) { openSessions.values.toList() }.forEach { it.onRealtime(event) }
     }
 
@@ -450,6 +454,14 @@ class WorkspaceModel(
             if (item.app == "kernel" && item.entity == "approval_request") return Destination.Approval(item.entityId)
             if (item.entity == "thread") return Destination.Thread(item.entityId)
             val threadId = (item.metadata?.get("threadId") as? JsonPrimitive)?.contentOrNull
+            if (item.app == "kernel" || item.app == "contacts") {
+                when (item.entity) {
+                    "client_action" -> if (item.app == "kernel") return Destination.ClientAction(item.entityId)
+                    // A mention in a contact's or company's discussion lands on that discussion.
+                    "contact" -> return if (threadId != null) Destination.Thread(threadId) else Destination.Contact(item.entityId)
+                    "company" -> return if (threadId != null) Destination.Thread(threadId) else Destination.Company(item.entityId)
+                }
+            }
             return Destination.AttentionEntity(item.app, item.entity, item.entityId, threadId = threadId)
         }
 

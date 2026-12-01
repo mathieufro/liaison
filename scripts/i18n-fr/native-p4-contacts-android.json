@@ -1,0 +1,14 @@
+{
+  "key": {
+    "native.contacts.members_one": "{{count}} membre",
+    "native.contacts.members_other": "{{count}} membres",
+    "native.contacts.people_one": "{{count}} personne",
+    "native.contacts.people_other": "{{count}} personnes",
+    "native.contacts.actionFailed": "Cela n’a pas abouti. Rien n’a changé.",
+    "native.contacts.loading": "Chargement des contacts…",
+    "native.contacts.offlineRefused": "Vous êtes hors ligne. Rien n’a été envoyé ni modifié.",
+    "native.sign.unsure": "Impossible de savoir si votre réponse est arrivée. Réessayez : elle n’est jamais enregistrée deux fois.",
+    "native.contacts.companiesCount_one": "{{count}} entreprise, activité la plus récente d'abord",
+    "native.contacts.companiesCount_other": "{{count}} entreprises, activité la plus récente d'abord"
+  }
+}
