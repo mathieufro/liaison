@@ -7,6 +7,7 @@
 // the last apply" and the config pass refused (exit 3) without writing anything.
 // Migration 0313 does the same for the opt-out list's scopes.
 import { describe, expect, it } from "bun:test"
+import calendarManifest from "~/apps/calendar/app.manifest.json"
 import type { DemoRole } from "~/seed/world/fiction"
 import { QA_MEMBER_SCOPES } from "~/seed/world/qa"
 import { demoScopesForRole } from "./role-scopes"
@@ -93,4 +94,17 @@ describe("a developer's desk", () => {
     const money = ["invoicing:", "shopify:", "boxtal:", "stripe:"]
     expect(scopes.filter((s) => money.some((p) => s.startsWith(p)))).toEqual([])
   })
+})
+
+describe("seeded desks and the calendar", () => {
+  // The team calendar's standing meetings list the desks as attendees; a desk
+  // without the calendar app's member tier could neither open them nor book a
+  // call (create_event answered 403 to every seeded person but the admin).
+  const member = (calendarManifest as { roles: { member: { scopes: string[] } } }).roles.member
+    .scopes
+  for (const role of ROLES) {
+    it(`${role} holds the calendar app's member tier`, () => {
+      expect(member.filter((s) => !demoScopesForRole(role).includes(s))).toEqual([])
+    })
+  }
 })

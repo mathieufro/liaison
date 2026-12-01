@@ -16,6 +16,11 @@
 // connections, and in a demo org even that stays read-only: the adapter and
 // credential doors refuse demo orgs.
 //
+// Every desk holds the calendar app's member tier (read and write events on the
+// calendars they can see, read the connected accounts): the world's standing
+// meetings sit on the team calendar with the desks as attendees, and a person
+// schedules their own calls there.
+//
 // Support and finance read the payments mirror (customers, subscriptions,
 // invoices, payments). Refunds, cancellations and the connection stay with the
 // admin: no desk holds a payments write scope.
@@ -96,6 +101,10 @@ const DEMO_ROLE_SCOPES: Record<DemoRole, readonly string[]> = {
     "kernel:agents:spawn",
     "api-connector:read",
     "api-connector:write",
+    "calendar:events:read",
+    "calendar:events:write",
+    "calendar:calendars:read",
+    "calendar:accounts:read",
   ],
   support: [
     "database:reads:read",
@@ -156,6 +165,10 @@ const DEMO_ROLE_SCOPES: Record<DemoRole, readonly string[]> = {
     "stripe:subscriptions:read",
     "stripe:invoices:read",
     "stripe:payments:read",
+    "calendar:events:read",
+    "calendar:events:write",
+    "calendar:calendars:read",
+    "calendar:accounts:read",
   ],
   fulfillment: [
     "database:reads:read",
@@ -210,6 +223,10 @@ const DEMO_ROLE_SCOPES: Record<DemoRole, readonly string[]> = {
     "google-drive:accounts:read",
     "api-connector:read",
     "api-connector:write",
+    "calendar:events:read",
+    "calendar:events:write",
+    "calendar:calendars:read",
+    "calendar:accounts:read",
   ],
   // A developer: the bug reports that reach support, the product's projects and the
   // knowledge base. No orders, shipments, invoices or company mail.
@@ -242,6 +259,10 @@ const DEMO_ROLE_SCOPES: Record<DemoRole, readonly string[]> = {
     "google-drive:accounts:read",
     "api-connector:read",
     "api-connector:write",
+    "calendar:events:read",
+    "calendar:events:write",
+    "calendar:calendars:read",
+    "calendar:accounts:read",
   ],
   finance: [
     "database:reads:read",
@@ -299,6 +320,10 @@ const DEMO_ROLE_SCOPES: Record<DemoRole, readonly string[]> = {
     "stripe:subscriptions:read",
     "stripe:invoices:read",
     "stripe:payments:read",
+    "calendar:events:read",
+    "calendar:events:write",
+    "calendar:calendars:read",
+    "calendar:accounts:read",
   ],
   sales: [
     "database:reads:read",
@@ -351,6 +376,10 @@ const DEMO_ROLE_SCOPES: Record<DemoRole, readonly string[]> = {
     "google-drive:accounts:read",
     "api-connector:read",
     "api-connector:write",
+    "calendar:events:read",
+    "calendar:events:write",
+    "calendar:calendars:read",
+    "calendar:accounts:read",
   ],
 }
 
