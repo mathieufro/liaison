@@ -42,6 +42,14 @@ struct YouScreen: View {
                 .foregroundStyle(.primary)
                 .accessibilityIdentifier("settings-language")
                 NavigationLink {
+                    AppSettingsAppsScreen(
+                        makeService: { AppSettingsServices.make(model.client) },
+                        isOffline: { [weak model] in model?.isOffline ?? false })
+                } label: {
+                    Label("native.appSettings.title", systemImage: "square.grid.2x2")
+                }
+                .accessibilityIdentifier("settings-apps")
+                NavigationLink {
                     ServersScreen(model: model)
                 } label: {
                     Label("native.servers.row", systemImage: "server.rack")

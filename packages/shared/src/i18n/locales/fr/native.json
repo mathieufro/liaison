@@ -721,6 +721,11 @@
     "loadOffline": "Vous êtes hors ligne. Ces réglages reviennent quand la connexion revient.",
     "notSavedOffline": "Non enregistré : vous êtes hors ligne.",
     "ingestUrl": "Adresse de réception",
-    "closeSilent": "Fermer les tickets sans réponse"
+    "closeSilent": "Fermer les tickets sans réponse",
+    "api": "API",
+    "disconnectTitle": "Déconnecter {{name}} ?",
+    "inboxName": "Nom",
+    "replyVia": "Répondre via",
+    "revealOnce": "C'est la seule fois où il s'affiche. Copiez-le maintenant ; il n'est pas gardé sur cet appareil."
   }
 }

@@ -156,6 +156,8 @@ struct DestinationScreen: View {
             if let desk = model.desk { ApprovalsScreen(desk: desk, workspaceName: model.current?.host) }
         case .approval(let id):
             if let desk = model.desk { ApprovalDetailScreen(approvalId: id, desk: desk) }
+        case .appSettings(let app, let section):
+            AppSettingsDestination(model: model, app: app, section: section)
         case .calendar: CalendarScreen(app: model)
         case .calendarEvent(let id): EventDestination(app: model, linkId: id).id(id)
         case .calendarNewEvent(let start, let allDay): EventEditorDestination(app: model, linkId: nil, start: start, allDay: allDay)

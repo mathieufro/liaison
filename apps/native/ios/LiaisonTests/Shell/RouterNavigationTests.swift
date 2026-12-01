@@ -37,6 +37,22 @@ final class RouterNavigationTests: XCTestCase {
             [.attentionEntity(app: "projects", entityType: "task", entityId: "t9", threadId: "th1", messageId: "m1")])
     }
 
+    func testAppSettingsLinkOpensAboveYouAndBackToIt() {
+        // A workspace link on the current (Cloud) server opens at once, above You.
+        store.signedIn("acme.liaison.sh")
+        store.setCurrent(store.parse("acme.liaison.sh")!)
+        model = AppModel(servers: store, cloud: FakeCloudSignIn())
+        model.start()
+        XCTAssertEqual(model.current?.host, "acme.liaison.sh")
+        model.selectedTab = .home
+        model.open(link: "https://acme.liaison.sh/settings/apps/calendar?section=away")
+        XCTAssertNil(model.pendingServerSwitch)
+        XCTAssertEqual(model.selectedTab, .you)
+        XCTAssertEqual(model.path(for: .you), [.appSettings(app: "calendar", section: "away")])
+        model.open(link: "https://acme.liaison.sh/settings/apps/tickets")
+        XCTAssertEqual(model.path(for: .you), [.appSettings(app: "tickets", section: nil)], "a warm link replaces the stack")
+    }
+
     func testPushForAReplyOpensTheThreadAtTheMessage() {
         model.openPush(["deepLink": "liaison://thread/t1", "replyRootId": "r1", "messageId": "m2"])
         XCTAssertEqual(model.selectedTab, .threads)

@@ -721,6 +721,11 @@
     "loadOffline": "You're offline. These settings show again when you're back online.",
     "notSavedOffline": "Not saved: you're offline.",
     "ingestUrl": "Ingest address",
-    "closeSilent": "Close silent tickets"
+    "closeSilent": "Close silent tickets",
+    "api": "API",
+    "disconnectTitle": "Disconnect {{name}}?",
+    "inboxName": "Name",
+    "replyVia": "Reply through",
+    "revealOnce": "This is the only time it is shown. Copy it now; it is not kept on this device."
   }
 }

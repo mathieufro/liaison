@@ -24,6 +24,8 @@ enum AppDestination: Hashable, Sendable {
     case search
     case help
     case appView(path: String)
+    /// An app's settings page, or one of its sections (web `/settings/apps/<app>?section=<id>`).
+    case appSettings(app: String, section: String?)
     /// Chats' own pushed screens (no core link points at them).
     case newConversation(channel: Bool)
     case archivedThreads
@@ -83,6 +85,7 @@ enum AppDestination: Hashable, Sendable {
         case .search: self = .search
         case .help: self = .help
         case .appView(let v): self = .appView(path: v.path)
+        case .appSettings(let a): self = .appSettings(app: a.app, section: a.section)
         // An invitation (Android opens the server's join page); iOS gets https links once
         // its associated domains land, and shows the page's path like any other view.
         case .join(let j): self = .appView(path: "/register?token=\(j.token)")
@@ -96,8 +99,6 @@ enum AppDestination: Hashable, Sendable {
         case .detail(let d): self = .detail(app: d.app, entity: d.entity, entityId: d.entityId, orderId: d.orderId)
         case .calendar: self = .calendar
         case .calendarEvent(let e): self = .calendarEvent(id: e.eventId)
-        // An app's settings page has no iOS screen yet: say so, with Open in browser.
-        case .appSettings(let a): self = .elsewhere(webPath: "/settings/apps/\(a.app)")
         }
     }
 }

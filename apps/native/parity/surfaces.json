@@ -1849,7 +1849,9 @@
       "source": "apps/native/contract/routes.json:1641",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveAppSettingsService.values",
+        "testId": "app-settings-section-screen-response-times"
       },
       "android": {
         "status": "planned"
@@ -1861,7 +1863,9 @@
       "source": "apps/native/contract/routes.json:1636",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveAppSettingsService.page",
+        "testId": "app-settings-page-tickets"
       },
       "android": {
         "status": "planned"
@@ -1873,7 +1877,9 @@
       "source": "apps/native/contract/routes.json:1651",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveAppSettingsService.values",
+        "testId": "app-settings-section-screen-signature"
       },
       "android": {
         "status": "planned"
@@ -3894,7 +3900,9 @@
       "source": "apps/native/contract/routes.json:1646",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveAppSettingsService.save",
+        "testId": "app-settings-field-response-times-emailTemplate.headerName"
       },
       "android": {
         "status": "planned"
@@ -3906,7 +3914,9 @@
       "source": "apps/native/contract/routes.json:1656",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveAppSettingsService.save",
+        "testId": "app-settings-field-signature-signature.text"
       },
       "android": {
         "status": "planned"
@@ -7900,7 +7910,9 @@
       "source": "apps/api/src/apps/calendar/app.manifest.json:1005",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsSectionScreen",
+        "testId": "app-settings-section-screen-away"
       },
       "android": {
         "status": "implemented",
@@ -7941,7 +7953,9 @@
       "source": "apps/api/src/apps/mail/app.manifest.json:1866",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "stubbed",
+        "symbol": "BrowserBlockRow",
+        "testId": "app-settings-section-screen-accounts"
       },
       "android": {
         "status": "stubbed"
@@ -7975,7 +7989,9 @@
       "source": "apps/api/src/apps/mail/app.manifest.json:1907",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "stubbed",
+        "symbol": "BrowserBlockRow",
+        "testId": "app-settings-section-screen-google-client"
       },
       "android": {
         "status": "implemented",
@@ -8009,7 +8025,9 @@
       "source": "apps/api/src/apps/mail/app.manifest.json:1881",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsSectionScreen",
+        "testId": "app-settings-section-screen-providers"
       },
       "android": {
         "status": "implemented",
@@ -8039,7 +8057,9 @@
       "source": "apps/api/src/apps/projects/app.manifest.json:6615",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "stubbed",
+        "symbol": "ConnectionsBlockRow",
+        "testId": "app-settings-section-screen-ci"
       },
       "android": {
         "status": "implemented",
@@ -8070,7 +8090,9 @@
       "source": "apps/api/src/apps/projects/app.manifest.json:6632",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SettingsTreeBlockView",
+        "testId": "app-settings-section-screen-labels"
       },
       "android": {
         "status": "implemented",
@@ -8101,7 +8123,9 @@
       "source": "apps/api/src/apps/projects/app.manifest.json:6654",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsSectionScreen",
+        "testId": "app-settings-section-screen-time"
       },
       "android": {
         "status": "implemented",
@@ -8133,7 +8157,9 @@
       "source": "apps/api/src/apps/tickets/app.manifest.json:4018",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SettingsListBlockView",
+        "testId": "app-settings-section-screen-api-keys"
       },
       "android": {
         "status": "implemented",
@@ -8167,7 +8193,9 @@
       "source": "apps/api/src/apps/tickets/app.manifest.json:3813",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SettingsTreeBlockView",
+        "testId": "app-settings-section-screen-categories"
       },
       "android": {
         "status": "implemented",
@@ -8197,7 +8225,9 @@
       "source": "apps/api/src/apps/tickets/app.manifest.json:4002",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TicketsIdSegmentsView",
+        "testId": "tickets-id-segment-preview"
       },
       "android": {
         "status": "implemented",
@@ -8230,7 +8260,9 @@
       "source": "apps/api/src/apps/tickets/app.manifest.json:3790",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TicketsInboxRoutingView",
+        "testId": "tickets-inbox-routing-row-i1"
       },
       "android": {
         "status": "implemented",
@@ -8269,7 +8301,9 @@
       "source": "apps/api/src/apps/tickets/app.manifest.json:3835",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsSectionScreen",
+        "testId": "app-settings-section-screen-response-times"
       },
       "android": {
         "status": "implemented",
@@ -8302,7 +8336,9 @@
       "source": "apps/api/src/apps/tickets/app.manifest.json:3773",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsSectionScreen",
+        "testId": "app-settings-section-screen-signature"
       },
       "android": {
         "status": "implemented",

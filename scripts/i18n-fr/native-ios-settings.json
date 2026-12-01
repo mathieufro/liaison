@@ -1,0 +1,11 @@
+{
+  "text": {},
+  "key": {
+    "native.appSettings.title": "Réglages des apps",
+    "native.appSettings.api": "API",
+    "native.appSettings.disconnectTitle": "Déconnecter {{name}} ?",
+    "native.appSettings.inboxName": "Nom",
+    "native.appSettings.replyVia": "Répondre via",
+    "native.appSettings.revealOnce": "C'est la seule fois où il s'affiche. Copiez-le maintenant ; il n'est pas gardé sur cet appareil."
+  }
+}
