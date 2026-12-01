@@ -47,6 +47,8 @@ export interface DocumentHeader {
   counterparty_email: string | null
   counterparty_country: string | null
   currency: string
+  /** The total before VAT: beside grand_total_minor (incl. VAT), so a read names both bases. */
+  subtotal_minor: bigint
   grand_total_minor: bigint
   issued_at: string | null
   due_at: string | null
@@ -402,6 +404,7 @@ function toDocumentHeader(row: unknown): DocumentHeader {
     counterparty_email: (r.counterparty_email as string | null) ?? null,
     counterparty_country: (r.counterparty_country as string | null) ?? null,
     currency: String(r.currency ?? "EUR"),
+    subtotal_minor: String(r.subtotal_minor ?? "0") as unknown as bigint,
     grand_total_minor: String(r.grand_total_minor ?? "0") as unknown as bigint,
     issued_at: (r.issued_at as string | null) ?? null,
     due_at: (r.due_at as string | null) ?? null,

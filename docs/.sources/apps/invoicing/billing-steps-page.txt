@@ -5,3 +5,4 @@ billing_plan_get reads the plan; billing_plan_set saves it, waiting for approval
 advance_refund_prepare parks as credit_note_create_and_issue does -> bundled-apps/invoicing/src/mutations/advances.ts (advanceRefundPrepare)
 credit_note_from_reconcile waits for a person when an agent or a coding agent calls it -> bundled-apps/invoicing/src/mutations/credit-from-reconcile.ts (creditFromReconcile)
 document_attachment_add files a report or a timesheet on a draft or an unsent invoice -> bundled-apps/invoicing/app.manifest.json (tools.document_attachment_add)
+Agent reads name the VAT basis: a billing step's amount excl. VAT, an invoice's total incl. VAT and excl. VAT -> bundled-apps/invoicing/src/mutations/billing-plan.ts (planView amount, billingPlanGet message) ; bundled-apps/invoicing/src/customer-history.ts (grand_total, total_excl_vat) ; bundled-apps/invoicing/src/reads.ts (DocumentHeader subtotal_minor)

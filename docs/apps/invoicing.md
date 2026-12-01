@@ -208,7 +208,7 @@ Projects files the month's timesheet on a reconcile card's draft when the projec
 
 ## Bill a fixed-price project in steps
 
-A fixed-price project is invoiced from its billing plan, never from planned vs done. Ask an agent to set the plan from the quote ("set the billing plan from the quote: an advance, three milestones and the final"), or to show it.
+A fixed-price project is invoiced from its billing plan, never from planned vs done. Ask an agent to set the plan from the quote ("set the billing plan from the quote: an advance, three milestones and the final"), or to show it. A step's amount is excl. VAT (the invoice it makes adds VAT), and the agent's reads say which basis each amount is on: a step's amount excl. VAT, an invoice's total incl. VAT and its total excl. VAT.
 
 - **A project with no plan yet.** Its billing plan page says so and shows **New quote** and **Open the project**: make its quote, then ask the agent to set the plan from it. A fixed-price project with nothing billed or planned also gets a line on **Home** under Invoicing once its work started, opening this page (see [Projects](projects.md)).
 - **The plan.** Advances, milestones tied to their tasks, and one final. Milestone and final amounts add up to the quote's total excl. VAT, or the plan is refused with the difference; an advance does not count toward it. A project billed by the hour, the day or a retainer bills from planned vs done, so a plan on it is refused.

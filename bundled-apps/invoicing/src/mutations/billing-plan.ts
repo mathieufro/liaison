@@ -161,6 +161,9 @@ async function planView(ctx: MutationsCtx, projectId: string) {
       kind: String(s.kind),
       label: String(s.label),
       amountMinor: Number(asBig(s.amount_minor)),
+      // A step bills the quote's price excl. VAT; its invoice adds VAT. Said in the value, so an
+      // answer never sets a step beside an invoice total as if they were the same amount.
+      amount: `${formatMoneyMinor(asBig(s.amount_minor), String(s.currency ?? "EUR"))} excl. VAT`,
       currency: String(s.currency ?? ""),
       taskId: typeof s.task_id === "string" ? s.task_id : null,
       changeRequestId:
@@ -248,7 +251,7 @@ export async function billingPlanGet(ctx: MutationsCtx, input: BillingPlanGetInp
     message:
       view.steps.length === 0
         ? `Project ${projectId} has no billing plan. Set one from its quote with billing_plan_set.`
-        : `${view.title}; ${open} step${open === 1 ? "" : "s"} not invoiced yet. A milestone is invoiced when its task is done (milestone_draft_create).`,
+        : `${view.title}; ${open} step${open === 1 ? "" : "s"} not invoiced yet. A milestone is invoiced when its task is done (milestone_draft_create). Step amounts are excl. VAT; an invoice's total is incl. VAT.`,
   }
 }
 

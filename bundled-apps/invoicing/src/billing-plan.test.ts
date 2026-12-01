@@ -174,6 +174,15 @@ describe("a milestone's invoice", () => {
     expect(plan.message).toContain("deducted at the final, so the steps do not add up to it")
   })
 
+  test("every step's amount names its VAT basis, so it is never read beside an invoice total as the same thing", async () => {
+    const h = harness()
+    await withPlan(h)
+    const plan = await billingPlanGet(h.ctx, { projectId: PROJECT })
+    if (plan.status !== "completed") throw new Error("no plan")
+    for (const s of plan.steps) expect(s.amount).toMatch(/ excl\. VAT$/)
+    expect(plan.message).toContain("Step amounts are excl. VAT; an invoice's total is incl. VAT.")
+  })
+
   test("the plan says which milestones are not done yet, from their task's done state only", async () => {
     const h = harness()
     await withPlan(h)

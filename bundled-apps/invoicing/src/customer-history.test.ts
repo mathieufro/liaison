@@ -27,6 +27,7 @@ const invoice = {
   counterparty_address: "Ottavio Brenna Valdi, Via Esempio Nuova, 8, 10124 Torino",
   counterparty_country: "IT",
   currency: "EUR",
+  subtotal_minor: "60000",
   grand_total_minor: "72000",
   issued_at: "2026-09-12",
   external_refs: { shopify_order_number: "3107" },

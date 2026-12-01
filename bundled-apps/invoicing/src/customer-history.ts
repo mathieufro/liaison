@@ -47,7 +47,10 @@ export interface CustomerHistoryDocument {
   counterparty_name: string | null
   counterparty_address: string | null
   currency: string
+  /** The total incl. VAT, the basis said in the value ("1,200.00 EUR incl. VAT"). */
   grand_total: string
+  /** The total excl. VAT, said the same way: two amounts of one document never read as one. */
+  total_excl_vat: string
   shopify_order_number: string | null
   lines: CustomerHistoryLine[]
 }
@@ -328,7 +331,8 @@ export async function customerHistory(
       counterparty_name: d.counterparty_name,
       counterparty_address: d.counterparty_address,
       currency: d.currency,
-      grand_total: formatMoneyMinor(String(d.grand_total_minor ?? "0"), d.currency),
+      grand_total: `${formatMoneyMinor(String(d.grand_total_minor ?? "0"), d.currency)} incl. VAT`,
+      total_excl_vat: `${formatMoneyMinor(String(d.subtotal_minor ?? "0"), d.currency)} excl. VAT`,
       shopify_order_number: d.shopify_order_number,
       lines,
     })
