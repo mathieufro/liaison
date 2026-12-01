@@ -59,6 +59,17 @@ describe("seeded desks that own deals can work them", () => {
   }
 })
 
+describe("seeded desks that receive client requests can answer them", () => {
+  // A company's account manager is on the sales desk, and a client's portal request
+  // routes to them and their next in line: a manager who can only add internal notes
+  // leaves the client without an answer.
+  for (const role of ["sales", "ops_lead", "support"] as const) {
+    it(`${role} replies to clients on tickets`, () => {
+      expect(demoScopesForRole(role)).toContain("tickets:tickets:reply")
+    })
+  }
+})
+
 describe("seeded desks and the payments connector", () => {
   const writes = [
     "stripe:refunds:write",

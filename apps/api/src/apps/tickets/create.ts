@@ -10,6 +10,7 @@ import { sql as drizzleSql } from "drizzle-orm"
 import { ACKNOWLEDGE_AFTER_COMMIT_METADATA } from "~/apps/tickets/ack-after-commit"
 import { loadSegmentConfig } from "~/apps/tickets/display-handle"
 import { normalizeEmail } from "~/apps/tickets/participants"
+import { noReplierMark } from "~/apps/tickets/portal-routing"
 import { onPrivilegedDb, type PrivilegedReadOptions } from "~/apps/tickets/privileged-read"
 import { kernelRel, ticketsRel } from "~/apps/tickets/schema-refs"
 import { walkForwardBusinessHours } from "~/apps/tickets/sla"
@@ -320,20 +321,21 @@ async function nextTicketHandle(
 /**
  * Who a client's portal request goes to on Home: the company's account manager while
  * they are an active member, and their next in line while they are away today; with
- * none, the inbox admins (`noAccountManager`). The ticket has no assignee yet, so nobody
+ * none, the inbox admins (`noAccountManager`). When none of them may reply to the client,
+ * the inbox admins as well (`noReplier`). The ticket has no assignee yet, so nobody
  * is on it before the manager. The next in line's row says whom they hold it for.
  */
 async function portalRequestRecipient(
   orgId: string,
   companyId: string,
 ): Promise<
-  | { portalRecipientIds: string[]; standingInFor?: Record<string, string> }
+  | { portalRecipientIds: string[]; standingInFor?: Record<string, string>; noReplier?: true }
   | { noAccountManager: true }
 > {
   const { loadAccountManager, standInMark } = await import("~/modules/attention/translator")
   const ids = await loadAccountManager(orgId, companyId)
   return ids && ids.length > 0
-    ? { portalRecipientIds: ids, ...standInMark(ids) }
+    ? { portalRecipientIds: ids, ...standInMark(ids), ...(await noReplierMark(orgId, ids)) }
     : { noAccountManager: true }
 }
 

@@ -1278,6 +1278,7 @@
       "writesToTable": "app_tickets.tickets",
       "targetRowParam": "ticketId",
       "trustBoundary": "user",
+      "summarizer": "summarizeTicketNoteAdd",
       "handler": "addNote",
       "params": {
         "type": "object",
@@ -3480,9 +3481,11 @@
         "kind": "tickets:portal_request",
         "urgency": 50,
         "when": {
-          "op": "eq",
-          "path": "data.noAccountManager",
-          "value": true
+          "op": "or",
+          "clauses": [
+            { "op": "eq", "path": "data.noAccountManager", "value": true },
+            { "op": "eq", "path": "data.noReplier", "value": true }
+          ]
         },
         "summary": "Client request on the portal: {{data.subject}}",
         "recipients": {
@@ -3515,7 +3518,13 @@
           "op": "and",
           "clauses": [
             { "op": "eq", "path": "data.channel", "value": "portal" },
-            { "op": "eq", "path": "data.noAccountManager", "value": true }
+            {
+              "op": "or",
+              "clauses": [
+                { "op": "eq", "path": "data.noAccountManager", "value": true },
+                { "op": "eq", "path": "data.noReplier", "value": true }
+              ]
+            }
           ]
         },
         "summary": "Client reply on the portal: {{data.subject}}",

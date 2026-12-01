@@ -1,0 +1,5 @@
+Composer without reply scope shows the reply-access line and Request access (POST /scope-requests) -> apps/web/src/modules/tickets/TicketComposer.tsx (requestReplyAccess)
+Agent reading a ticket gets replyAccess with the missing scope and kernel__request_scope -> apps/api/src/modules/apps/sandbox/bridge/tickets.ts (replyAccessForModel)
+Portal request also reaches inbox admins when no recipient can reply -> apps/api/src/apps/tickets/portal-routing.ts (noReplierMark) ; apps/api/src/apps/tickets/app.manifest.json (attention.translations)
+Agent text line breaks made real -> packages/shared/src/escaped-newlines.ts (unescapeLiteralNewlines) ; apps/api/src/apps/tickets/admin.ts (agentText)
+Personal agent note signed as the person's agent -> apps/api/src/apps/tickets/search.ts (getTicket)

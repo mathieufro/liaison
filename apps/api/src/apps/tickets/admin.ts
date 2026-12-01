@@ -5,6 +5,7 @@ import {
   maskWithNote,
   ticketIdSegmentSchema,
   ticketsApproveRepliesFromHome,
+  unescapeLiteralNewlines,
 } from "@liaison/shared"
 import { sql as drizzleSql } from "drizzle-orm"
 import {
@@ -75,6 +76,16 @@ interface ActorRef {
   actingAgentId?: string | null
   /** The approval this call executes, on an approved re-entry. */
   approvalRequestId?: string | null
+}
+
+/**
+ * Text an agent wrote, its escaped line breaks made real (a model may send a backslash-n for a
+ * line break); a person's own text is kept as typed.
+ */
+function agentText(text: string, actor: ActorRef): string {
+  const byAgent =
+    !!actor.actingAgentId || actor.actorType === "agent" || actor.auditActorType === "agent"
+  return byAgent ? unescapeLiteralNewlines(text) : text
 }
 
 /** The attribution a sending tool records on its outbound row: the routine,
@@ -327,7 +338,7 @@ async function addNote(
 ): Promise<AdminResult> {
   // A staff note is masked like a customer's message: no card number or
   // payment key reaches the row, its event or the agent's next read.
-  const text = maskWithNote((params.text as string | undefined) ?? "").text
+  const text = maskWithNote(agentText((params.text as string | undefined) ?? "", actor)).text
   const attachmentSessionId = params.attachmentSessionId as string | undefined
   const attachments = Array.isArray(params.attachments) ? (params.attachments as string[]) : []
   if (!params.ticketId || (!text && !attachmentSessionId && attachments.length === 0)) {
@@ -572,7 +583,9 @@ async function editNote(
   actor: ActorRef,
 ): Promise<AdminResult> {
   const messageId = params.messageId as string
-  const text = maskWithNote(typeof params.text === "string" ? params.text : "").text
+  const text = maskWithNote(
+    agentText(typeof params.text === "string" ? params.text : "", actor),
+  ).text
   const pre = await preflightNoteParams(tx, orgId, params, { requireText: true })
   if (!pre.ok) return { error: pre.error }
   const ticketId = pre.ticketId

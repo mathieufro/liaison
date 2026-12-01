@@ -49,7 +49,11 @@ export function humanizeToolName(toolName: string): string {
   const { appName, toolShortName } = splitToolName(toolName)
   const appLabel = appDisplayName(appName)
   if (!toolShortName) return appLabel
-  const words = toolShortName.split(/[_.]+/).filter(Boolean)
+  // `addNote` reads "add note": a camelCase action splits at each capital.
+  const words = toolShortName
+    .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
+    .split(/[_.]+/)
+    .filter(Boolean)
   if (words.length === 0) return appLabel
   // A leading plural entity noun ("documents", "orders") reads better as an
   // imperative when the verb moves first: "documents_mark_paid" -> "mark

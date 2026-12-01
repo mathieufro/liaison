@@ -34,6 +34,7 @@ import {
 } from "~/modules/files/StagedAttachmentChips"
 import { useI18n } from "~/modules/i18n/i18n-context"
 import { useApi } from "~/modules/shell/ApiContext"
+import { addToast } from "~/modules/shell/toast-store"
 import { clearDraft, getDraft, saveDraft } from "~/modules/tickets/ticket-draft-store"
 import { loadMessages, TICKET_REPLY_APPROVAL_EVENT } from "~/modules/tickets/ticket-message-store"
 import type { ReplyTemplate, ReplyTemplateRow } from "~/modules/tickets/ticket-types"
@@ -116,6 +117,23 @@ export const TicketComposer: Component<Props> = (props) => {
         ? "note"
         : "reply"
   const [mode, setMode] = createSignal<"reply" | "note">(startMode)
+  // A person who can note but not reply is told why there is no Reply tab, and may
+  // ask an admin for the reply access from here (the admin decides it as any request).
+  const [replyAccess, setReplyAccess] = createSignal<"idle" | "sending" | "requested">("idle")
+  function requestReplyAccess(): void {
+    if (replyAccess() !== "idle") return
+    setReplyAccess("sending")
+    api
+      .post("/scope-requests", {
+        scopes: [TICKET_REPLY_SCOPE],
+        reason: "Reply to customers on tickets",
+      })
+      .then(() => setReplyAccess("requested"))
+      .catch(() => {
+        setReplyAccess("idle")
+        addToast({ type: "error", message: i18n.t("kernel.accessRequestFailed") })
+      })
+  }
   const [body, setBody] = createSignal(getDraft(currentUserId(), props.ticketId, startMode))
   // True once the user typed in the current body — a pristine (untouched)
   // empty reply box may still receive the late-arriving signature prefill.
@@ -647,6 +665,33 @@ export const TicketComposer: Component<Props> = (props) => {
             data-testid="tickets-composer-toolbar"
           />
         </div>
+
+        <Show when={canNote && !canReply}>
+          <div
+            class="flex flex-wrap items-center gap-x-2 px-3 pt-1 text-[11px] text-text-tertiary"
+            data-testid="tickets-composer-reply-locked"
+          >
+            <span>{i18n.t("tickets.replyNeedsAccess")}</span>
+            <Show
+              when={replyAccess() !== "requested"}
+              fallback={
+                <span data-testid="tickets-composer-reply-requested">
+                  {i18n.t("tickets.replyAccessRequested")}
+                </span>
+              }
+            >
+              <button
+                type="button"
+                class="text-text-secondary underline-offset-2 hover:text-text hover:underline disabled:opacity-50"
+                disabled={replyAccess() === "sending"}
+                onClick={requestReplyAccess}
+                data-testid="tickets-composer-request-reply"
+              >
+                {i18n.t("kernel.requestAccess")}
+              </button>
+            </Show>
+          </div>
+        </Show>
 
         <Show when={mode() === "reply"}>
           <Show when={ccLeftOut() > 0}>

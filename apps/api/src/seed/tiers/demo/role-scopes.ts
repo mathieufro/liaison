@@ -16,6 +16,10 @@
 // connections, and in a demo org even that stays read-only: the adapter and
 // credential doors refuse demo orgs.
 //
+// The sales desk holds the companies' account managers, and a client's portal
+// request goes to the account manager: sales replies to clients on tickets, as the
+// support desks do.
+//
 // Every desk holds the calendar app's member tier (read and write events on the
 // calendars they can see, read the connected accounts): the world's standing
 // meetings sit on the team calendar with the desks as attendees, and a person
@@ -364,6 +368,7 @@ const DEMO_ROLE_SCOPES: Record<DemoRole, readonly string[]> = {
     "projects:tasks:read",
     "tickets:tickets:read",
     "tickets:tickets:write",
+    "tickets:tickets:reply",
     "projects:projects:write",
     "projects:tasks:write",
     "projects:deals:read",

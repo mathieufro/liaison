@@ -51,6 +51,8 @@ vi.mock("~/modules/shell/ApiContext", () => ({ useApi: () => state.api }))
 vi.mock("~/modules/shell/toast-store", () => ({ addToast: state.toast }))
 vi.mock("~/modules/auth/auth-store", () => ({
   userFromToken: () => ({ orgId: "org-1" }),
+  // An inbox admin: the inbox list (tickets:inboxes.list) is theirs to read.
+  hasScope: () => true,
 }))
 vi.mock("~/modules/tickets/ticket-inbox-store", async (orig) => ({
   handleInboxEvent: vi.fn(),

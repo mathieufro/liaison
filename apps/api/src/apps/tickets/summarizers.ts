@@ -1,5 +1,10 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
-import { type ApprovalSummary, formatTicketHandle, htmlToText } from "@liaison/shared"
+import {
+  type ApprovalSummary,
+  formatTicketHandle,
+  htmlToText,
+  unescapeLiteralNewlines,
+} from "@liaison/shared"
 import { sql as drizzleSql } from "drizzle-orm"
 import { displayHandleOfRow, loadSegmentConfig } from "~/apps/tickets/display-handle"
 import { loadTicketParties } from "~/apps/tickets/participants"
@@ -7,6 +12,7 @@ import { resolveTicketRef } from "~/apps/tickets/resolve-ticket-ref"
 import { kernelRel, ticketsRel } from "~/apps/tickets/schema-refs"
 import { extractRows, type RlsClient } from "~/db"
 import { schemaRef } from "~/db/schema-ref"
+import { UUID_RE } from "~/lib/uuid"
 import { buildAttachmentSummaryLines, type FileOrigin } from "~/modules/files/attach"
 
 const K = () => drizzleSql.raw(schemaRef("kernel"))
@@ -26,14 +32,51 @@ type TicketSummaryRow = {
   last_message_at: string | null
 }
 
-/** Slice an ISO-8601 date/date-time value to `YYYY-MM-DD HH:MM` (24h) for a reviewer-legible
- *  approval-card line — time-of-day matters for a ticket's last message. Degrades to null on
- *  anything malformed/absent. */
-function formatDateTime(v: string | Date | null | undefined): string | null {
+/** A date-time as `YYYY-MM-DD HH:MM` (24h) in `timeZone`, for a reviewer-legible approval-card
+ *  line: time-of-day matters for a ticket's last message, and the card reads it in the zone the
+ *  ticket shows it in. An unknown zone reads UTC. Degrades to null on anything malformed/absent. */
+export function formatDateTimeIn(
+  v: string | Date | null | undefined,
+  timeZone: string,
+): string | null {
   if (!v) return null
   const ms = v instanceof Date ? v.getTime() : Date.parse(v)
   if (Number.isNaN(ms)) return null
-  return new Date(ms).toISOString().slice(0, 16).replace("T", " ")
+  try {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(new Date(ms))
+    const part = (type: string) => parts.find((p) => p.type === type)?.value ?? ""
+    return `${part("year")}-${part("month")}-${part("day")} ${part("hour")}:${part("minute")}`
+  } catch {
+    return new Date(ms).toISOString().slice(0, 16).replace("T", " ")
+  }
+}
+
+/** The zone a card's times read in: the asking person's, else their organization's, else UTC. */
+async function cardTimeZone(ctx: { orgId: string; userId?: string }): Promise<string> {
+  try {
+    const { modelTimeZoneOf } = await import("~/modules/agent/tools/model-times")
+    const userId = ctx.userId && UUID_RE.test(ctx.userId) ? ctx.userId : null
+    return await modelTimeZoneOf(ctx.orgId, userId)
+  } catch {
+    return "UTC"
+  }
+}
+
+/** `v` for a card line, in the asking person's zone (`cardTimeZone`); null when absent. */
+async function formatDateTime(
+  v: string | Date | null | undefined,
+  ctx: { orgId: string; userId?: string },
+): Promise<string | null> {
+  if (!v) return null
+  return formatDateTimeIn(v, await cardTimeZone(ctx))
 }
 
 /**
@@ -185,7 +228,7 @@ export async function summarizeTicketReply(
   // message in its own "Message" block (primaryMessageBody in ApprovalCard.tsx),
   // sourced from the exact payload. A clipped duplicate in `lines` would show
   // the same text twice: once cropped, once in full.
-  const lastMessageAt = formatDateTime(ticket?.last_message_at)
+  const lastMessageAt = await formatDateTime(ticket?.last_message_at, ctx)
   if (lastMessageAt) lines.push(`Last message: ${lastMessageAt}`)
   // Who else the email goes to: an approver must see every recipient.
   const cc = Array.isArray(params.cc) ? params.cc.filter((a) => typeof a === "string" && a) : []
@@ -228,7 +271,7 @@ export async function summarizeTicketNudge(
   const ref = ticket?.handle
   const recipients = await recipientLines(ctx, ticket)
   const toLabel = recipients.toLabel
-  const lastMessageAt = formatDateTime(ticket?.last_message_at)
+  const lastMessageAt = await formatDateTime(ticket?.last_message_at, ctx)
 
   // No body-preview line — the Message block on the card carries the full
   // outgoing text; see the identical note in summarizeTicketReply.
@@ -254,7 +297,7 @@ export async function summarizeTicketNudge(
 async function summarizeTicketNoteAction(
   action: "Edit" | "Delete",
   params: { ticketId: string; messageId: string; text?: string },
-  ctx: { tx: RlsClient; orgId: string },
+  ctx: { tx: RlsClient; orgId: string; userId?: string },
 ): Promise<ApprovalSummary> {
   const ticket = await loadTicketSummary(ctx, params.ticketId)
   const ref = ticket?.handle
@@ -271,8 +314,9 @@ async function summarizeTicketNoteAction(
       )
     : []
   const preview = (note?.text_body ?? "").replace(/\s+/g, " ").trim()
+  const addedAt = await formatDateTime(note?.sent_at, ctx)
   const lines = [
-    ...(note?.sent_at ? [`Note added: ${formatDateTime(note.sent_at) ?? note.sent_at}`] : []),
+    ...(addedAt ? [`Note added: ${addedAt}`] : []),
     `Current text: ${preview ? (preview.length > 200 ? `${preview.slice(0, 200)}…` : preview) : "(not found or empty)"}`,
   ]
   if (action === "Edit" && params.text) {
@@ -286,6 +330,37 @@ async function summarizeTicketNoteAction(
     subtitle: `${action} internal note`,
     impact: "internal",
     lines,
+    links: [
+      {
+        label: "Open ticket",
+        app: "tickets",
+        entityType: "ticket",
+        entityId: ticket?.id ?? params.ticketId,
+      },
+    ],
+  }
+}
+
+/** A note an agent's call adds (held for approval when its turn read outside text, or by policy). */
+export async function summarizeTicketNoteAdd(
+  params: { ticketId: string; text?: string; attachments?: string[] },
+  ctx: { tx: RlsClient; orgId: string; userId: string },
+): Promise<ApprovalSummary> {
+  const ticket = await loadTicketSummary(ctx, params.ticketId)
+  const ref = ticket?.handle
+  const text = unescapeLiteralNewlines(typeof params.text === "string" ? params.text : "")
+  const preview = text.replace(/\s+/g, " ").trim()
+  const files = Array.isArray(params.attachments) ? params.attachments.length : 0
+  return {
+    kind: "tickets.addNote",
+    ...(ref ? { ref } : {}),
+    title: ticket?.subject ?? "(no subject)",
+    subtitle: "Add internal note",
+    impact: "internal",
+    lines: [
+      ...(preview ? [`Note: ${preview.length > 200 ? `${preview.slice(0, 200)}…` : preview}`] : []),
+      ...(files > 0 ? [`Files: ${files}`] : []),
+    ],
     links: [
       {
         label: "Open ticket",
@@ -323,7 +398,7 @@ export async function summarizeTicketClose(
   const ticket = await loadTicketSummary(ctx, params.ticketId)
   const subject = ticket?.subject ?? "(no subject)"
   const ref = ticket?.handle
-  const lastMessageAt = formatDateTime(ticket?.last_message_at)
+  const lastMessageAt = await formatDateTime(ticket?.last_message_at, ctx)
   const lines = [
     ...(lastMessageAt ? [`Last message: ${lastMessageAt}`] : []),
     `Reason: ${params.closedReason ?? "resolved"}`,

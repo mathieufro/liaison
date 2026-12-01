@@ -1,9 +1,30 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+const auth = vi.hoisted(() => ({ scopes: ["tickets:tickets:read", "tickets:inboxes:read"] }))
+vi.mock("~/modules/auth/auth-store", () => ({
+  hasScope: (scope: string) => auth.scopes.includes(scope),
+}))
+
 describe("ticket-inbox-store", () => {
   beforeEach(async () => {
     vi.resetModules()
+    auth.scopes = ["tickets:tickets:read", "tickets:inboxes:read"]
+  })
+
+  it("a person who cannot read the inboxes makes no inbox list call, and still gets the counts", async () => {
+    auth.scopes = ["tickets:tickets:read"]
+    const post = vi.fn().mockImplementation(async (_path: string, body: any) => {
+      if (body?.toolName === "tickets:inboxCounts") return { counts: [], totalUnread: 2 }
+      throw new Error(`refused: ${body?.toolName}`)
+    })
+    const { loadInboxes, ticketInboxStore } = await import("~/modules/tickets/ticket-inbox-store")
+    await loadInboxes({ post } as any)
+    const tools = post.mock.calls.map((c) => (c[1] as { toolName?: string }).toolName)
+    expect(tools).not.toContain("tickets:inboxes.list")
+    expect(ticketInboxStore.inboxes).toEqual([])
+    expect(ticketInboxStore.loaded).toBe(true)
+    expect(ticketInboxStore.totalUnread).toBe(2)
   })
 
   it("loadInboxes populates inboxes via tickets:inboxes.list and refreshes counts", async () => {

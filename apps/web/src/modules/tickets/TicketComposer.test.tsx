@@ -91,6 +91,27 @@ describe("TicketComposer", () => {
     )
   })
 
+  it("a person who can note but not reply is told replying needs access, and can request it", async () => {
+    state.scopes = ["tickets:tickets:write"]
+    render(() => <TicketComposer ticketId="t1" />)
+    const line = screen.getByTestId("tickets-composer-reply-locked")
+    expect(line.textContent).toContain("reply access")
+    fireEvent.click(screen.getByTestId("tickets-composer-request-reply"))
+    await waitFor(() =>
+      expect(state.api.post).toHaveBeenCalledWith(
+        "/scope-requests",
+        expect.objectContaining({ scopes: ["tickets:tickets:reply"] }),
+      ),
+    )
+    await waitFor(() => expect(screen.getByTestId("tickets-composer-reply-requested")).toBeTruthy())
+    expect(screen.queryByTestId("tickets-composer-request-reply")).toBeNull()
+  })
+
+  it("a person who can reply sees no reply-access line", () => {
+    render(() => <TicketComposer ticketId="t1" />)
+    expect(screen.queryByTestId("tickets-composer-reply-locked")).toBeNull()
+  })
+
   it("the footer keeps the wand with the tools and the mic immediately left of Send", async () => {
     installMic()
     installAudioContext()

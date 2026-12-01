@@ -6,6 +6,7 @@ import type { EntityChangeEvent } from "~/framework/entity-changes"
 import type { ApiClient } from "~/lib/api-client"
 import { runTool } from "~/lib/run-tool"
 import { onSessionTeardown } from "~/lib/session-lifecycle"
+import { hasScope } from "~/modules/auth/auth-store"
 import type { TicketInbox } from "./ticket-types"
 
 interface InboxState {
@@ -85,10 +86,17 @@ export function inboxUnreadMayChange(e: EntityChangeEvent): boolean {
   return false
 }
 
+/** The scope `tickets:inboxes.list` runs on: a ticket reader without it lists no inbox. */
+export const TICKET_INBOXES_READ_SCOPE = "tickets:inboxes:read"
+
 export async function loadInboxes(api: ApiClient): Promise<void> {
   setTicketInboxStore("loading", true)
   try {
-    const list = await runTool<TicketInbox[]>(api, "tickets:inboxes.list", {})
+    // A person who may read tickets but not the inboxes (a sales desk) makes no call
+    // the server would refuse: no inbox rows, the counts still load.
+    const list = hasScope(TICKET_INBOXES_READ_SCOPE)
+      ? await runTool<TicketInbox[]>(api, "tickets:inboxes.list", {})
+      : []
     setTicketInboxStore(
       produce((s) => {
         s.inboxes = Array.isArray(list)

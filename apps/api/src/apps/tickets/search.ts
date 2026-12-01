@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
-import { htmlToText } from "@liaison/shared"
+import { htmlToText, unescapeLiteralNewlines } from "@liaison/shared"
 import { sql as drizzleSql } from "drizzle-orm"
 import { lookupTicketIdByHandle } from "~/apps/tickets/display-handle"
 import {
@@ -929,11 +929,18 @@ export async function getTicket(
   const msgResult = await tx.execute(drizzleSql`
     SELECT m.*,
       COALESCE(
-        -- An agent drafted it: the agent is the author, under its CURRENT name.
+        -- An agent drafted it: the agent is the author, under its CURRENT name;
+        -- a personal agent as its person's ("Alex's agent"), never its bare label.
         -- created_by is only the human the call executed as (a routine runs as
         -- its owner, an approval as its requester).
-        (SELECT a.display_name FROM ${kernelRel("agents")} a
-         WHERE a.id = m.author_agent_id AND a.org_id = ${orgId}),
+        (SELECT CASE
+                  WHEN a.kind = 'personal' THEN COALESCE(o.name, 'User') || '''s agent'
+                  ELSE a.display_name
+                END
+           FROM ${kernelRel("agents")} a
+           LEFT JOIN ${kernelRel("users")} o
+             ON o.id = a.owner_user_id AND o.org_id = a.org_id
+          WHERE a.id = m.author_agent_id AND a.org_id = ${orgId}),
         -- The Liaison user who sent this message (outbound replies, notes).
         -- The conversation view shows THIS as the author of agent-authored
         -- rows; from_email/from_name stay the email-wire identity.
@@ -952,7 +959,13 @@ export async function getTicket(
     ORDER BY m.sent_at DESC, m.id DESC
     LIMIT ${messagesLimit + 1}
   `)
-  const mRows = extractRows<Record<string, unknown>>(msgResult)
+  // An agent's text stored before its escaped line breaks were made real on write
+  // (admin.ts agentText) reads with real ones.
+  const mRows = extractRows<Record<string, unknown>>(msgResult).map((row) =>
+    row.author_agent_id && typeof row.text_body === "string"
+      ? { ...row, text_body: unescapeLiteralNewlines(row.text_body) }
+      : row,
+  )
   const messages = mRows.slice(0, messagesLimit).map((row) => {
     // A reply written in Liaison holds only what was written: a quote in it is
     // part of the reply, never a history tail to trim.

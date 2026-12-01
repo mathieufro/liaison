@@ -210,6 +210,8 @@
   "replyForbidden": "You are not allowed to send replies to customers. Ask an admin for access.",
   "noteForbidden": "You are not allowed to add notes to tickets. Ask an admin for access.",
   "missingPermission": "Missing permission: {{scope}}.",
+  "replyNeedsAccess": "Replying to the customer needs reply access.",
+  "replyAccessRequested": "Reply access requested from your admin.",
   "awaitingSecondApprover": "Waiting for a second approver: your organization requires two approvals for this reply. It is sent once another person approves it.",
   "replyApprovalDenied": "Your reply was rejected and not sent.",
   "replyApprovalExpired": "Your reply was not approved in time and was not sent.",

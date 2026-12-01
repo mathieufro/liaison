@@ -210,6 +210,8 @@
   "replyForbidden": "Vous n'êtes pas autorisé à répondre aux clients. Demandez l'accès à un administrateur.",
   "noteForbidden": "Vous n'êtes pas autorisé à ajouter des notes aux tickets. Demandez l'accès à un administrateur.",
   "missingPermission": "Permission manquante : {{scope}}.",
+  "replyNeedsAccess": "Répondre au client demande l'accès aux réponses.",
+  "replyAccessRequested": "Accès aux réponses demandé à votre administrateur.",
   "awaitingSecondApprover": "En attente d'un second approbateur : votre organisation exige deux approbations pour cette réponse. Elle sera envoyée dès qu'une autre personne l'aura approuvée.",
   "replyApprovalDenied": "Votre réponse a été refusée et n'a pas été envoyée.",
   "replyApprovalExpired": "Votre réponse n'a pas été approuvée à temps et n'a pas été envoyée.",

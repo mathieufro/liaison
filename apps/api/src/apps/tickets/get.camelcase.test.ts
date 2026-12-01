@@ -172,6 +172,41 @@ describe("tickets.get.camelcase-projection", () => {
 // used to be bound straight into the uuid `id` column: Postgres threw
 // "invalid input syntax for type uuid" and the caller got a 500.
 describe("tickets.get.ticket-ref resolution", () => {
+  it("tells a model reader that this person cannot reply, which access is missing and how to ask", async () => {
+    const out = await executeTool({
+      toolName: "tickets:get",
+      orgId,
+      actor: {
+        ...actor,
+        scopes: ["tickets:tickets:read", "tickets:tickets:write"],
+      } as ActorContext,
+      params: { ticketId },
+      origin: "mcp",
+    })
+    const access = (out.data as any).replyAccess
+    expect(access).toMatchObject({
+      canReply: false,
+      missingScope: "tickets:tickets:reply",
+      requestWith: "kernel__request_scope",
+    })
+    expect(access.message).toContain("tickets:tickets:reply")
+    expect(access.message).toContain("kernel__request_scope")
+    // A person who can reply, or the web inbox (its composer reads the scopes itself), gets none.
+    const canReply = await executeTool({
+      toolName: "tickets:get",
+      orgId,
+      actor: {
+        ...actor,
+        scopes: ["tickets:tickets:read", "tickets:tickets:reply"],
+      } as ActorContext,
+      params: { ticketId },
+      origin: "mcp",
+    })
+    expect((canReply.data as any).replyAccess).toBeUndefined()
+    const web = await executeTool({ toolName: "tickets:get", orgId, actor, params: { ticketId } })
+    expect((web.data as any).replyAccess).toBeUndefined()
+  })
+
   it("resolves a ticket handle to the ticket", async () => {
     const out = await executeTool({
       toolName: "tickets:get",

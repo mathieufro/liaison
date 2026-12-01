@@ -980,6 +980,34 @@ describe("AttentionRow", () => {
     expect(queryByTestId("attention-row-kernel-approval_request-a9-action-chip")).toBeNull()
   })
 
+  it("an approval titled only by its action says it once, in the chip", () => {
+    const api = makeApi(vi.fn())
+    const item: AttentionItem = {
+      id: "kernel:approval:same-words",
+      app: "kernel",
+      entity: "approval_request",
+      entityId: "same-words",
+      kind: "approval_pending",
+      summary: "Tickets: add note",
+      urgency: 60,
+      occurredAt: "2026-05-06T00:00:00Z",
+      action: { type: "decide_approval", approvalId: "same-words" },
+      metadata: {
+        toolName: "tickets:addNote",
+        actionLabel: "Tickets: add note",
+        titleKind: "action",
+        approvalImpact: "internal",
+      },
+    }
+    const { container } = render(() => (
+      <ApiContext.Provider value={api}>
+        <AttentionRow item={item} />
+      </ApiContext.Provider>
+    ))
+    const text = container.textContent ?? ""
+    expect(text.split("Tickets: add note").length - 1).toBe(1)
+  })
+
   it("attention-row.action-chip leads the title line, not the meta line", () => {
     const api = makeApi(vi.fn())
     const item: AttentionItem = {

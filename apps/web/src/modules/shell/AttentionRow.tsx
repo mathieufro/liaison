@@ -1024,7 +1024,8 @@ const AttentionRowBody: Component<AttentionRowProps> = (props) => {
                   </AppPill>
                 )}
               </Show>
-              {title()}
+              {/* A title that only repeats the chip is not said twice. */}
+              <Show when={!titleRepeatsBadge()}>{title()}</Show>
               <Show when={bundleSteps()}>
                 {(n) => (
                   <span class="ml-1.5 font-mono text-[11px] font-normal text-text-tertiary">

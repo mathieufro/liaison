@@ -1,0 +1,1 @@
+Seeded sales desk (account managers) replies to clients on tickets -> apps/api/src/seed/tiers/demo/role-scopes.ts (DEMO_ROLE_SCOPES)

@@ -38,6 +38,28 @@ export const TICKETS_ADMIN_READ_OPS: ReadonlySet<string> = new Set([
   "apiKeysList",
 ])
 
+/**
+ * What a model reading a ticket is told when the person it works for cannot reply to the
+ * customer: the access missing and the way to ask for it, so it neither drafts a reply it
+ * cannot send nor sends the person to a Reply box their screen does not have. The turn
+ * records the missing scope (an ask to a colleague cannot reach it either).
+ */
+async function replyAccessForModel(
+  callerScopes: readonly string[] | undefined,
+): Promise<{ replyAccess?: Record<string, unknown> }> {
+  const { hasScope } = await import("~/modules/permissions/permissions")
+  const scope = "tickets:tickets:reply"
+  if (hasScope(scope, [...(callerScopes ?? [])])) return {}
+  const { missingAccessError } = await import("~/modules/permissions/missing-access")
+  const { noteMissingScopes } = await import("~/modules/agent/scopes/missing-access")
+  noteMissingScopes([scope])
+  const refusal = missingAccessError({
+    scopes: [scope],
+    lead: `Replying to the customer on a ticket needs ${scope}, which this person does not hold: their ticket screen has no Reply box, only internal notes when they may write tickets.`,
+  })
+  return { replyAccess: { canReply: false, ...refusal.details, message: refusal.message } }
+}
+
 /** The tickets app surface: state machine, search, sync, summaries and Gmail push. */
 export function createTicketsMethods(ctx: BridgeContext): Record<string, any> {
   const {
@@ -379,6 +401,7 @@ export function createTicketsMethods(ctx: BridgeContext): Record<string, any> {
         composeSignatureText,
         totalMessageCount: raw.totalMessageCount ?? items.length,
         pendingReplyDrafts,
+        ...(readerIsModel ? await replyAccessForModel(callerScopes) : {}),
       })
     },
 

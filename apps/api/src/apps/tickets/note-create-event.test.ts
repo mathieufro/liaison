@@ -33,6 +33,7 @@ const { registerEventRoutineSubscription, EventRoutineSubscriberTestAccess } = a
   "~/infra/jobs/event-routine-subscriber"
 )
 const { runAdminOp } = await import("~/apps/tickets/admin")
+const { getTicket } = await import("~/apps/tickets/search")
 const COALESCE_MS = 100
 beforeAll(() => EventRoutineSubscriberTestAccess.setCoalesceMs(COALESCE_MS))
 afterAll(() => EventRoutineSubscriberTestAccess.setCoalesceMs())
@@ -160,6 +161,52 @@ describe("tickets admin addNote event", () => {
     const [e] = await noteEvents(r.messageId)
     expect(e?.actorId).toBe(userId)
     expect(e?.actorType).toBe("agent")
+  })
+
+  it("an agent's note written with escaped line breaks is stored, and read back, with real ones", async () => {
+    const agentId = crypto.randomUUID()
+    await withSystemDb("note-agent-fixture", async (tx) => {
+      await tx.execute(drizzleSql`
+        INSERT INTO kernel.agents (id, org_id, kind, handle, display_name, owner_user_id)
+        VALUES (${agentId}, ${orgId}, 'personal', ${`@p-${agentId.slice(0, 8)}`}, 'Personal agent', ${userId})
+      `)
+    })
+    const r = (await asOrgMember(orgId, userId, (tx) =>
+      runAdminOp(
+        tx as never,
+        orgId,
+        "addNote",
+        { ticketId, text: "Summary:\\n\\n- demo moves to the 9th\\n- invoice date unchanged" },
+        { actorType: "user", auditActorType: "agent", userId, actingAgentId: agentId },
+      ),
+    )) as { messageId: string }
+    const [stored] = extractRows<{ text_body: string }>(
+      await db.execute(
+        drizzleSql`SELECT text_body FROM app_tickets.messages WHERE id = ${r.messageId}`,
+      ),
+    )
+    expect(stored?.text_body).toBe("Summary:\n\n- demo moves to the 9th\n- invoice date unchanged")
+    // A row stored before the fix reads with real line breaks too, and an agent's note is
+    // signed as the person's agent, never the bare agent label.
+    await db.execute(drizzleSql`
+      UPDATE app_tickets.messages SET text_body = ${"Old:\\n- one"} WHERE id = ${r.messageId}`)
+    const got = await asOrgMember(orgId, userId, (tx) =>
+      getTicket(tx as never, orgId, { ticketId, includeHtml: true }),
+    )
+    if ("error" in got) throw new Error(got.error.message)
+    const note = got.messages.items.find((m) => m.id === r.messageId)
+    expect(note?.text_body).toBe("Old:\n- one")
+    expect(note?.author_name).toBe("A's agent")
+  })
+
+  it("a person's own note keeps a backslash-n they typed", async () => {
+    const r = await addNote("grep for \\n in the log")
+    const [stored] = extractRows<{ text_body: string }>(
+      await db.execute(
+        drizzleSql`SELECT text_body FROM app_tickets.messages WHERE id = ${r.messageId}`,
+      ),
+    )
+    expect(stored?.text_body).toBe("grep for \\n in the log")
   })
 
   it("a note does not tick a routine bound to tickets:message:create; a customer message does", async () => {

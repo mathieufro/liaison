@@ -28,3 +28,10 @@ describe("shownToolCall", () => {
     expect(shownToolCall("kernel:call_tool", { arguments: {} }).toolName).toBe("kernel:call_tool")
   })
 })
+
+describe("humanizeToolName on camelCase tool names", () => {
+  it("separates the words of a camelCase action", () => {
+    expect(humanizeToolName("tickets:addNote")).toBe("Tickets: add note")
+    expect(humanizeToolName("tickets:setFollowup")).toBe("Tickets: set followup")
+  })
+})

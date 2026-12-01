@@ -265,14 +265,20 @@ export async function portalStagedFilesOk(
  * Who a client's reply on their request goes to on Home: the person assigned to it
  * while they are active; else the company's account manager now (a manager changed
  * since the request was made: the new one; a company merged away: the survivor's),
- * with their next in line while away; else the inbox admins (`noAccountManager`).
+ * with their next in line while away; else the inbox admins (`noAccountManager`). When
+ * none of them may reply to the client, the inbox admins as well (`noReplier`).
  */
 async function portalReplyRecipient(
-  tx: Pick<PrivilegedDb, "execute">,
+  tx: PrivilegedDb,
   orgId: string,
   ticketId: string,
 ): Promise<
-  | { subject: string; portalRecipientIds: string[]; standingInFor?: Record<string, string> }
+  | {
+      subject: string
+      portalRecipientIds: string[]
+      standingInFor?: Record<string, string>
+      noReplier?: true
+    }
   | { subject: string; noAccountManager: true }
 > {
   const [t] = extractRows<{
@@ -289,11 +295,22 @@ async function portalReplyRecipient(
        WHERE t.id = ${ticketId}::uuid AND t.org_id = ${orgId}::uuid`),
   )
   const subject = t?.subject ?? ""
-  if (t?.assignee) return { subject, portalRecipientIds: [t.assignee] }
+  const { noReplierMark } = await import("~/apps/tickets/portal-routing")
+  if (t?.assignee) {
+    const ids = [t.assignee]
+    return { subject, portalRecipientIds: ids, ...(await noReplierMark(orgId, ids, tx)) }
+  }
   if (t?.company_id) {
     const { loadAccountManager, standInMark } = await import("~/modules/attention/translator")
     const ids = await loadAccountManager(orgId, t.company_id)
-    if (ids && ids.length > 0) return { subject, portalRecipientIds: ids, ...standInMark(ids) }
+    if (ids && ids.length > 0) {
+      return {
+        subject,
+        portalRecipientIds: ids,
+        ...standInMark(ids),
+        ...(await noReplierMark(orgId, ids, tx)),
+      }
+    }
   }
   return { subject, noAccountManager: true }
 }

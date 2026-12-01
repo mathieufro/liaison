@@ -176,6 +176,19 @@ describe("portal requests", () => {
       channel: "portal",
       companyId: w.companyA,
       portalRecipientIds: [w.member.userId],
+      // The account manager holds no reply access: the inbox admins are told as well.
+      noReplier: true,
+    })
+    // The client's reply on it follows the same rule.
+    expect((await send(`/requests/${id}/reply`, { text: "Any news?" })).status).toBe(200)
+    const [replyEvent] = await sql<{ payload: { data: Record<string, unknown> } }[]>`
+      SELECT payload FROM kernel.pending_events
+       WHERE org_id = ${w.orgId} AND payload->>'entity' = 'message'
+         AND payload->>'action' = 'create' AND payload->'data'->>'ticketId' = ${id}
+         AND payload->'data'->>'channel' = 'portal'`
+    expect(replyEvent?.payload.data).toMatchObject({
+      portalRecipientIds: [w.member.userId],
+      noReplier: true,
     })
     const resB = await send("/requests", { subject: "No manager", text: "Hello" }, w.clientB.userId)
     const idB = ((await resB.json()) as { data: { id: string } }).data.id
@@ -203,9 +216,28 @@ describe("portal requests", () => {
     }
     // The tickets app's Home translations are registered for the org when its apps load.
     await ensureAppsForOrg(w.orgId, {})
-    const managed = await homeRows("Invoice question", w.clientA.userId)
-    expect(managed.map((r) => r.user_id)).toEqual([w.member.userId])
-    expect(managed[0]?.summary).toContain("Invoice question")
+    // The account manager cannot reply to clients: the request also reaches people who can.
+    const unanswerable = await homeRows("Invoice question", w.clientA.userId)
+    expect(unanswerable.map((r) => r.user_id).sort()).toEqual(
+      [w.member.userId, w.admin.userId].sort(),
+    )
+    expect(unanswerable[0]?.summary).toContain("Invoice question")
+    // Once they can reply, it is theirs alone.
+    await sql.unsafe(
+      insertSql("kernel.user_scope_grants", {
+        user_id: w.member.userId,
+        org_id: w.orgId,
+        scope: "tickets:tickets:reply",
+      }),
+    )
+    try {
+      const managed = await homeRows("Delivery question", w.clientA.userId)
+      expect(managed.map((r) => r.user_id)).toEqual([w.member.userId])
+      expect(managed[0]?.summary).toContain("Delivery question")
+    } finally {
+      await sql`DELETE FROM kernel.user_scope_grants
+                 WHERE user_id = ${w.member.userId} AND scope = 'tickets:tickets:reply'`
+    }
     const unmanaged = await homeRows("Nobody owns us", w.clientB.userId)
     const users = unmanaged.map((r) => r.user_id)
     expect(users).toContain(w.admin.userId)

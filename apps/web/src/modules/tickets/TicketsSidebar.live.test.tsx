@@ -23,6 +23,11 @@ const state = vi.hoisted(() => ({ unread: 1, post: vi.fn() }))
 vi.mock("~/modules/shell/ApiContext", () => ({
   useApi: () => ({ post: state.post, get: vi.fn(), getEnvelope: vi.fn() }),
 }))
+// An inbox admin: the inbox list (tickets:inboxes.list) is theirs to read.
+vi.mock("~/modules/auth/auth-store", async (orig) => ({
+  ...((await orig()) as Record<string, unknown>),
+  hasScope: () => true,
+}))
 vi.mock("~/modules/shell/WsContext", () => ({ useWs: () => ({ status: () => "connected" }) }))
 vi.mock("~/modules/shell/tab-store", () => ({
   openTab: vi.fn(),

@@ -78,6 +78,10 @@ To turn an email into a ticket, open the conversation in [Mail](mail.md) and cli
 
 Your own reply is sent right away. If your organization requires two approvals for replies, it waits for a second person and the composer says so.
 
+Replying needs `tickets:tickets:reply`. Without it you only see **Internal note**, and the composer says "Replying to the customer needs reply access." with **Request access**, which asks your administrator for it. Your agent is told the same when it reads the ticket, so it offers to request the access rather than telling you to paste a reply. A client's portal request goes to the company's account manager (and their next in line while they are away); when none of them can reply, it also reaches the people who manage inboxes.
+
+A note or reply written by an agent shows its line breaks as line breaks, and a note is signed with the person's agent ("Alex's agent").
+
 ### Card numbers in tickets and mail
 
 A card number a customer writes in a mail or a ticket message is hidden before it is stored: it shows as `•••• •••• •••• 4242` (its last four digits), and a security code written next to it (CVC, CVV, cryptogramme, security code) as `•••`. The message ends with a note, "[A card number was hidden.]". Notes you add are masked the same way, and so are Stripe keys (only their prefix is kept). Only numbers that are real card numbers are hidden: a number counts as a card only when its first digits and its length match a card network, so an order or invoice number, a tracking number, a SIRET, SIREN or VAT number, an IMEI, an IBAN or a phone number stays as written, and so does any number right after a label that names it (SIRET, IMEI, order, invoice). People and agents only ever see the masked text. In a mailbox with end-to-end encryption the server never holds the text, so it is masked where an agent reads it.

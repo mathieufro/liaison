@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { describe, expect, it } from "bun:test"
-import { summarizeTicketClose, summarizeTicketNudge, summarizeTicketReply } from "./summarizers"
+import {
+  formatDateTimeIn,
+  summarizeTicketClose,
+  summarizeTicketNoteAdd,
+  summarizeTicketNudge,
+  summarizeTicketReply,
+} from "./summarizers"
 
 // Ticket ids are uuids on the wire (a `ticket-<n>` handle is resolved to one
 // before any query), so the fakes use a real uuid.
@@ -273,5 +279,30 @@ describe("summarizeTicketClose", () => {
     ])
     const r = await summarizeTicketClose({ ticketId: T1, htmlBody: "<p>Closing note</p>" }, ctx)
     expect(r.impact).toBe("external")
+  })
+})
+
+describe("summarizeTicketNoteAdd", () => {
+  it("names the ticket and the note, never the bare tool id", async () => {
+    const ctx = fakeCtx([{ id: T1, handle: "ticket-215", subject: "Beta demo on the 9th?" }])
+    const r = await summarizeTicketNoteAdd(
+      { ticketId: T1, text: "Handover:\\n\\n- a colleague covers this week" },
+      ctx,
+    )
+    expect(r.kind).toBe("tickets.addNote")
+    expect(r.title).toBe("Beta demo on the 9th?")
+    expect(r.subtitle).toBe("Add internal note")
+    expect(r.ref).toBe("ticket-215")
+    expect(r.impact).toBe("internal")
+    expect(r.lines).toContain("Note: Handover: - a colleague covers this week")
+  })
+})
+
+describe("card times", () => {
+  it("read in the zone given, not UTC", () => {
+    expect(formatDateTimeIn("2026-12-01T10:02:57.477Z", "Europe/Paris")).toBe("2026-12-01 11:02")
+    expect(formatDateTimeIn("2026-12-01T10:02:57.477Z", "UTC")).toBe("2026-12-01 10:02")
+    expect(formatDateTimeIn("2026-12-01T10:02:57.477Z", "Not/AZone")).toBe("2026-12-01 10:02")
+    expect(formatDateTimeIn(null, "UTC")).toBeNull()
   })
 })

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
+import { unescapeLiteralNewlines } from "@liaison/shared"
 import { sql as drizzleSql } from "drizzle-orm"
 import {
   TICKET_STORED_FILE_MAX_BYTES,
@@ -961,15 +962,21 @@ async function resolveRoutineAuthorLabel(db: PrivilegedDb, ctx: ToolCtx): Promis
   return name ? `Routine: ${name}` : "Routine"
 }
 
-/** The current display name of the agent that drafted this send, or null
- *  when no agent acted (or it is gone from the org). */
+/** The current display name of the agent that drafted this send (a personal
+ *  agent as its person's: "Alex's agent"), or null when no agent acted (or it
+ *  is gone from the org). */
 async function resolveActingAgentName(db: PrivilegedDb, ctx: ToolCtx): Promise<string | null> {
   if (!ctx.actingAgentId) return null
   const rows = extractRows<{ display_name: string }>(
     await db.execute(drizzleSql`
-      SELECT display_name FROM ${kernelRel("agents")}
-      WHERE id = ${ctx.actingAgentId} AND org_id = ${ctx.orgId}
-      LIMIT 1`),
+      SELECT CASE
+               WHEN a.kind = 'personal' THEN COALESCE(o.name, 'User') || '''s agent'
+               ELSE a.display_name
+             END AS display_name
+        FROM ${kernelRel("agents")} a
+        LEFT JOIN ${kernelRel("users")} o ON o.id = a.owner_user_id AND o.org_id = a.org_id
+       WHERE a.id = ${ctx.actingAgentId} AND a.org_id = ${ctx.orgId}
+       LIMIT 1`),
   )
   return rows[0]?.display_name ?? null
 }
@@ -1758,6 +1765,10 @@ export async function preflightTicketsReplyParams(
     return { ok: false, error: { code: "invalid_params", retryable: false, message: cc.message } }
   }
   params = { ...params, cc: cc.cc.length > 0 ? cc.cc : undefined }
+  // An agent's escaped line breaks (a backslash-n) become real ones before the customer reads them.
+  if (ctx.actingAgentId && typeof params.textBody === "string") {
+    params = { ...params, textBody: unescapeLiteralNewlines(params.textBody) }
+  }
   // Ergonomics normalization: `attachmentSessionId` is for a HUMAN upload session, but a weak model
   // often puts an imported kernel FILE id there. If it IS a readable kernel.files id, fold it into
   // `attachments` so it flows through the validated attachment path.
