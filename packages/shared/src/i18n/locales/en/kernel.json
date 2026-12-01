@@ -519,7 +519,8 @@
   "approvalMinutesLeft": "{{minutes}} min left",
   "approvalOpenedLine": "Approval request {{handle}} opened",
   "approvalOpenedLineBy": "Approval request {{handle}} opened, requested by {{name}}",
-  "approvalResultLine": "{{handle}} ran; its result was passed to the agent",
+  "approvalResultLineNamed": "Done: {{title}}. The agent has the result.",
+  "approvalResultLinePlain": "Done. The agent has the result.",
   "approvalViaAgent": "via {{name}}",
   "approvalsEmpty": "Nothing waiting on you.",
   "approvalsFilterLabel": "Approvals to show",
@@ -4333,6 +4334,9 @@
     "withdrawn": "Withdrawn by the requester.",
     "withdrawnReason": "Withdrawn by the requester. Reason: {{reason}}.",
     "withdrawnByAgent": "Withdrawn by {{agent}}.",
+    "approvedBy": "Approved by {{name}}.",
+    "approvedByWithError": "Approved by {{name}}. It ran but did not succeed; the agent was told why.",
+    "approved": "Approved.",
     "withdrawnByAgentReason": "Withdrawn by {{agent}}. Reason: {{reason}}."
   },
   "roleNames": {

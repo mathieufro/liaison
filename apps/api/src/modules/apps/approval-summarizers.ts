@@ -215,7 +215,29 @@ async function defaultSummary(
   params: unknown,
   ctx: Parameters<ApprovalSummarizer>[1],
 ): Promise<ApprovalSummary> {
-  return bounded(genericCard(toolName, params, await refsFor(toolName, params, ctx)))
+  const shown = withMeNamed(params, ctx.userId)
+  const refs = await refsFor(toolName, shown, ctx)
+  return bounded(genericCard(toolName, shown, withRequester(refs, shown, ctx.userId)))
+}
+
+/**
+ * `'me'` (the tools' word for the person who asks: `assignedTo: 'me'`) as that person's id,
+ * so the card names them: "Assigned to: me" left a decider asking whose "me".
+ */
+function withMeNamed(params: unknown, userId: string): unknown {
+  if (!isUuid(userId)) return params
+  if (params === "me") return userId
+  if (Array.isArray(params)) return params.map((v) => withMeNamed(v, userId))
+  if (!isRecord(params)) return params
+  return Object.fromEntries(Object.entries(params).map(([k, v]) => [k, withMeNamed(v, userId)]))
+}
+
+/** The requester is a person of the organization: their id reads as them wherever it stands. */
+function withRequester(refs: RecordRefs, params: unknown, userId: string): RecordRefs {
+  if (refs.has(userId) || params === undefined || !JSON.stringify(params).includes(userId)) {
+    return refs
+  }
+  return new Map(refs).set(userId, { app: "kernel", entityType: "user", id: userId })
 }
 
 /** The card as it is stored: cut to a card's limits, no record's name in it. */
@@ -355,12 +377,16 @@ export async function generateApprovalSummary(
   try {
     const made = templates.get(summarizer)
     const raw = made
-      ? templateSummary(
-          made.template,
-          made.toolName,
-          params,
-          await refsFor(fullToolName, params, ctx),
-        )
+      ? await (async () => {
+          const shownParams = withMeNamed(params, ctx.userId)
+          const refs = await refsFor(fullToolName, shownParams, ctx)
+          return templateSummary(
+            made.template,
+            made.toolName,
+            shownParams,
+            withRequester(refs, shownParams, ctx.userId),
+          )
+        })()
       : await summarizer(params, ctx)
     const permissive = rawApprovalSummarySchema.safeParse(raw)
     if (!permissive.success) {

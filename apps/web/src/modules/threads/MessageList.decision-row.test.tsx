@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
 // An approval DECISION lands on the originating thread as a system message,
-// and the room reads it as its own row: "Approved by X. Tool executed
-// successfully." is the outcome everybody was waiting on. It must keep the
+// and the room reads it as its own row: "Approved by X." is the outcome
+// everybody was waiting on (the platform's line, never the decider's post). It must keep the
 // `message-row-system-decision` testid even in a thread that also carries a
 // normal post and an agent turn with a nested agent to agent exchange, because
 // the muted centered line the expiry job's notices get has no such row.

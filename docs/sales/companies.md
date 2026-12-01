@@ -23,7 +23,7 @@ A company is visible to everyone, to some people, or only to you. The page says 
 
 ## What the company's page shows
 
-- **Account manager**: the person who looks after it, with **away until** and a date when they are away. Anyone who can edit companies changes it with **Change the account manager**. When the change needs approval, the page says **Sent for approval. The account manager changes once it is approved.** While they are away, what a client's request or message tells them also reaches the colleague next in line, on the days of their own time zone (the organization's when they set none). The company may also say **Relationship ended**.
+- **Account manager**: the person who looks after it, with **away until** and a date when they are away. Anyone who can edit companies changes it with **Change the account manager**. When the change needs approval, the page says **Sent for approval. The account manager changes once it is approved.** The approval card reads **Make <person> the account manager of <company>**. An open company page shows the change as soon as it is approved, without a reload. While they are away, what a client's request or message tells them also reaches the colleague next in line, on the days of their own time zone (the organization's when they set none). The company may also say **Relationship ended**.
 - **Waiting**: the approvals about this company that wait for someone, shown as on **Home**.
 - **People**: everyone linked to the company, with its **Main contact**. Eight are shown; **Show all** lists the rest. With no people yet, **Ask the agent to find people here** and **Link past mail from this domain** ask the agent to link them.
 - **Deals**: its newest open deal, with its stage and amount. Click it to open the deal. With none the page says **No open deal.**
@@ -38,7 +38,7 @@ On a phone the page has three tabs: **Overview**, **Timeline** and **Discussion*
 
 The **Timeline** lists, newest first, what happened with the company's people and its deals: **Mail**, **Tickets**, **Invoicing** (documents issued, paid and credited, and the recurring schedules that bill them), **Calendar** meetings and **Deals** opened and closed. Each app answers for what you may read there. The filter lists only the apps that returned something; **All activity** clears it.
 
-If one app does not answer, the page says "<app> did not answer, so its activity is missing here. The rest is up to date." The page asks that app once more on its own a moment later, and its activity replaces the notice when it answers; **Retry** asks again by hand. For a company with many people, the page says it shows the most recently active people, and older deals are said to be missing from the timeline. **Show older activity** loads the next page.
+If one app does not answer, the page says "<app> did not answer, so its activity is missing here. The rest is up to date." The page asks that app once more on its own a moment later, waiting longer for it than for the whole page (an app starting up takes more than a second), and its activity replaces the notice when it answers; **Retry** asks again by hand. For a company with many people, the page says it shows the most recently active people, and older deals are said to be missing from the timeline. **Show older activity** loads the next page.
 
 Ask the agent for the same list with the tool `company_timeline`.
 

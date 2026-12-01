@@ -84,6 +84,23 @@ describe("approval summarizer registry", () => {
     expect(result.lines[7]).toBe("(and 2 more fields)")
   })
 
+  // Walk 2026-12-01: a ticket assignment card read "Assigned to: me" (whose "me"?).
+  it("a 'me' parameter names the person who asked, as a person of the organization", async () => {
+    const asker = "00000000-0000-0000-0000-0000000000b7"
+    const result = await generateApprovalSummary(
+      ORG,
+      "tickets",
+      "assign",
+      { ticketId: "ticket-215", assignedTo: "me" },
+      { orgId: ORG, userId: asker } as any,
+      "tickets:assign",
+    )
+    const line = result.lines.find((l) => l.startsWith("Assigned to:"))
+    expect(line).toBeDefined()
+    expect(line).not.toBe("Assigned to: me")
+    expect(JSON.stringify(result)).toContain(asker)
+  })
+
   it("returns the default fallback when the summarizer throws", async () => {
     registerApprovalSummarizer(ORG, "mail", "reply", async () => {
       throw new Error("boom")

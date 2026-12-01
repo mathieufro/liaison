@@ -406,6 +406,48 @@ describe("projects.tools", () => {
     })
   })
 
+  // Walk 2026-12-01: asked to ask Bastien something on a task, the agent posted "Bastien: …",
+  // a plain comment that told nobody.
+  it("projects.tools.comment-mentions-the-people-it-is-for", async () => {
+    const project = await withRlsContext(actor, async (tx) =>
+      createProject({ tx, orgId, actor, input: { name: `CommentMention-${Date.now()}` } }),
+    )
+    const openStatus = project.statuses.find((s) => !s.terminal)!
+    const task = await withRlsContext(actor, async (tx) =>
+      createTask({
+        tx,
+        orgId,
+        actor,
+        input: { projectId: project.id, statusId: openStatus.id, title: "ask a colleague" },
+      }),
+    )
+    await withRlsContext(actor, async (tx) => {
+      const bridge = createRpcBridge("projects", userId, orgId, tx, { name: "projects" }, [
+        "projects:projects:read",
+        "projects:tasks:read",
+        "projects:tasks:write",
+      ])
+      const refused = JSON.parse(
+        await bridge.projects_addComment(
+          JSON.stringify({ taskId: task.id, body: "can you check?", mention: ["Marie"] }),
+        ),
+      ) as { error?: { code?: string } }
+      expect(refused.error?.code).toBe("INVALID_INPUT")
+      const posted = JSON.parse(
+        await bridge.projects_addComment(
+          JSON.stringify({ taskId: task.id, body: "can you check?", mention: [marieId] }),
+        ),
+      ) as { messageId?: string | null }
+      const [row] = extractRows<{ content: string; mentions: unknown }>(
+        // Read in the same (not yet committed) transaction that posted it.
+        await tx.execute(drizzleSql`SELECT content, mentions FROM kernel.messages
+          WHERE id = ${posted.messageId as string}::uuid`),
+      )
+      expect(row?.content).toBe(`@[Marie](user:${marieId}) can you check?`)
+      expect(row?.mentions).toEqual([{ type: "user", id: marieId }])
+    })
+  })
+
   it("projects.tools.get-by-id-resolves-a-project (BL-108 param drift)", async () => {
     // The agent tool declares a single `id` ("project or task id"); the RPC must resolve it instead
     // of 422'ing invalid_params (it only accepted projectId/taskId before).

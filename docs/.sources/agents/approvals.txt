@@ -122,7 +122,6 @@ LIAISON_TRUSTED_SUMMARIZER_APPS runs declared summarizers host-side -> apps/api/
 Sandboxed summarizer degrades to preview unavailable -> apps/api/src/modules/apps/runtime.ts:2558
 Older requests with no summary: generic summary; pending ones get the real one from a paced background job, decided ones keep the generic -> apps/api/src/modules/approvals/summary-backfill.ts:1-22 ; apps/api/src/modules/approvals/served-summary.ts:78
 Approved action result posted to the asking conversation -> apps/api/src/modules/approvals/cascade.ts:308
-request-N ran; its result was passed to the agent -> packages/shared/src/i18n/locales/en/kernel.json:484
 Result line readable only with the proposing turn's and the tool's scopes -> apps/api/src/modules/approvals/result-notice.ts:63
 Approved result fenced as untrusted data -> apps/api/src/modules/agent/context/system-event-replay.ts:90
 Approved result marks the conversation like the live call -> apps/api/src/modules/approvals/result-notice.ts:95

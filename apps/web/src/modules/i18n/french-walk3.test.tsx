@@ -56,6 +56,18 @@ describe("platform-written thread lines", () => {
     ).toBe("Retirée par le demandeur. Motif : Recette 22-23/09 : retirée.")
     expect(localizeSystemLine("Bonjour", fr)).toBe("Bonjour")
   })
+
+  test("an approval and its result, in plain words", () => {
+    expect(localizeSystemLine("Approved by Sarah Ouali. Tool executed successfully.", fr)).toBe(
+      "Approuvée par Sarah Ouali.",
+    )
+    expect(
+      localizeSystemLine("request-3 ran; its result was passed to the agent.", fr, {
+        type: "approval-result",
+        requestTitle: "Rendre Sarah responsable du compte",
+      }),
+    ).toBe("Fait : Rendre Sarah responsable du compte. L'agent a le résultat.")
+  })
 })
 
 describe("kernel attention rows", () => {

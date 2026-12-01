@@ -108,6 +108,9 @@ describe("request_scope kernel tool", () => {
     )
     if (!res.requested) throw new Error(`refused: ${res.reason}`)
     expect(res.requestId).toBeTruthy()
+    // The access in words, for the person: never a scope string nor the row id.
+    expect(res.access).toHaveLength(1)
+    expect(res.access[0]).not.toContain(res.requestId)
 
     const rows =
       await sql`SELECT requested_by_type, requested_scopes, status FROM kernel.scope_requests WHERE id = ${res.requestId}`

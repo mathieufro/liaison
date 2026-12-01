@@ -260,7 +260,10 @@ function isTruncatedBodyPreview(line: string, body: string): boolean {
   const normalize = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim()
   const normalizedLine = normalize(strippedLine)
   const normalizedBody = normalize(body)
-  return normalizedBody.startsWith(normalizedLine)
+  if (normalizedBody.startsWith(normalizedLine)) return true
+  // A labelled preview ("First message: You're her next in l…") is the same clipped copy.
+  const labelled = /^[^:]{1,40}:\s+(.+)$/.exec(strippedLine)
+  return !!labelled?.[1] && hasEllipsis && normalizedBody.startsWith(normalize(labelled[1]))
 }
 
 /** Filter `summary.lines` down to metadata only when a Message block is about
@@ -331,8 +334,9 @@ function primaryMessageBody(
   return primaryMessageField(payload, editableFields)?.body ?? null
 }
 
-/** The payload keys a gated tool's outgoing message may live under. */
-const MESSAGE_PATHS = ["textBody", "body", "message"]
+/** The payload keys a gated tool's outgoing message may live under (a new
+ *  conversation's first message included: a person reads it whole, rendered). */
+const MESSAGE_PATHS = ["textBody", "body", "message", "initialMessage"]
 
 /**
  * The same body, WITH the payload path it was taken from.

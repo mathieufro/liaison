@@ -519,7 +519,8 @@
   "approvalMinutesLeft": "{{minutes}} min restantes",
   "approvalOpenedLine": "Demande d'approbation {{handle}} ouverte",
   "approvalOpenedLineBy": "Demande d'approbation {{handle}} ouverte par {{name}}",
-  "approvalResultLine": "{{handle}} exécutée ; son résultat a été transmis à l'agent",
+  "approvalResultLineNamed": "Fait : {{title}}. L'agent a le résultat.",
+  "approvalResultLinePlain": "Fait. L'agent a le résultat.",
   "approvalViaAgent": "via {{name}}",
   "approvalsEmpty": "Rien n'attend votre décision.",
   "approvalsFilterLabel": "Approbations à afficher",
@@ -4330,6 +4331,9 @@
     "withdrawn": "Retirée par le demandeur.",
     "withdrawnReason": "Retirée par le demandeur. Motif : {{reason}}.",
     "withdrawnByAgent": "{{agent}} l'a retirée.",
+    "approvedBy": "Approuvée par {{name}}.",
+    "approvedByWithError": "Approuvée par {{name}}. L'action n'a pas abouti ; l'agent sait pourquoi.",
+    "approved": "Approuvée.",
     "withdrawnByAgentReason": "{{agent}} l'a retirée. Motif : {{reason}}."
   },
   "roleNames": {

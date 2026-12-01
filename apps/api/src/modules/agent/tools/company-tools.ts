@@ -646,6 +646,16 @@ export async function companiesLinkPreflight(params: { companyId: string }, ctx:
   return { ok: true }
 }
 
+async function contactNameFor(tx: RlsClient, orgId: string, id: string): Promise<string | null> {
+  if (!UUID_RE.test(id)) return null
+  const [row] = await tx
+    .select({ name: contactsTable.name, email: contactsTable.email })
+    .from(contactsTable)
+    .where(and(eq(contactsTable.orgId, orgId), eq(contactsTable.id, id)))
+    .limit(1)
+  return row ? (row.name ?? row.email ?? null) : null
+}
+
 async function companyNamesFor(
   tx: RlsClient,
   orgId: string,
@@ -698,7 +708,7 @@ export async function summarizeCompaniesWrite(
       kind: "companies_write",
       title: (person === null
         ? `Clear the account manager of ${what}`
-        : `Give ${what} to ${person}`
+        : `Make ${person} the account manager of ${what}`
       ).slice(0, 200),
       subtitle: "Account manager, in Liaison's companies",
       lines: capLines(p.companyIds.map(label)),
@@ -710,7 +720,13 @@ export async function summarizeCompaniesWrite(
   if (p.domain !== undefined) lines.push(`Domain → ${p.domain ?? "(none)"}`)
   if (p.description !== undefined) lines.push(`Description → ${p.description ?? "(none)"}`)
   if (person !== undefined) lines.push(`Account manager → ${person ?? "(none)"}`)
-  if (p.mainContactId !== undefined) lines.push(`Main contact → ${p.mainContactId ?? "(none)"}`)
+  if (p.mainContactId !== undefined) {
+    // A person by name, never their id.
+    const main = p.mainContactId ? await contactNameFor(ctx.tx, ctx.orgId, p.mainContactId) : null
+    lines.push(
+      `Main contact → ${main ?? (p.mainContactId ? "(someone you cannot see)" : "(none)")}`,
+    )
+  }
   if (p.tags !== undefined) lines.push(`Tags → ${p.tags.join(", ") || "(none)"}`)
   if (p.closed !== undefined) lines.push(p.closed ? "Relationship ended" : "Relationship reopened")
   for (const [k, v] of Object.entries(p.metadata ?? {})) {
@@ -721,7 +737,7 @@ export async function summarizeCompaniesWrite(
     p.companyId && person !== undefined && fieldsSet(p).length === 1
       ? person === null
         ? `Clear the account manager of ${target}`
-        : `Give ${target} to ${person}`
+        : `Make ${person} the account manager of ${target}`
       : p.companyId
         ? `Edit the company ${target}`
         : `Create the company ${target}`
@@ -1174,7 +1190,14 @@ export function registerCompanyTools(orgId: string): void {
       kind: "list",
       pill: { label: "Timeline" },
       title: "Timeline",
-      items: { path: "result.items", label: "{{item.title}}", meta: "{{item.at}}", limit: 10 },
+      // The time as the reader reads it (their zone and language), never the stored ISO string.
+      items: {
+        path: "result.items",
+        label: "{{item.title}}",
+        num: "{{item.at}}",
+        numFormat: "datetime",
+        limit: 10,
+      },
     },
   })
 

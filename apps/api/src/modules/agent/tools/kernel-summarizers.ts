@@ -244,8 +244,9 @@ export const summarizeThreadsCreate: ApprovalSummarizer = async (raw, ctx) => {
   const preview = message && message.length > 180 ? `${message.slice(0, 180)}…` : message
   return {
     kind: "threads_create",
+    // A titled conversation is a channel (listed under Channels), never a direct message.
     title: title
-      ? `Create new conversation "${title}" with ${people}`
+      ? `Create the channel "${title}" with ${people}`
       : `Create new conversation with ${people}`,
     lines: [
       p.forceCreate === true

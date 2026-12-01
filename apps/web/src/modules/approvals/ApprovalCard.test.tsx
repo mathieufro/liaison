@@ -817,6 +817,36 @@ describe("ApprovalCard", () => {
     expect(body.textContent).not.toContain("**")
   })
 
+  // Walk 2026-12-01: a handover in a new conversation was cut at "You're her next
+  // in l…"; reading it whole meant opening Technical details (raw ids, asterisks).
+  it("a new conversation's first message reads whole and rendered, once, on the card", async () => {
+    const message = `Hi Romain, **you're her next in line** while she is away.\n\n- Groupe Marlin\n- Éditions Sorel\n\n${"More context. ".repeat(20)}`
+    handleWsCreate(
+      baseRow({
+        toolName: "kernel:threads_create",
+        summary: {
+          kind: "threads_create",
+          title: "Create new conversation with Romain",
+          lines: [
+            "Opens a new conversation instead of posting into one these people already share.",
+            `First message: ${message.slice(0, 40)}…`,
+          ],
+        },
+        editableFields: [],
+        currentPayload: { participantIds: ["u-romain"], initialMessage: message },
+      }),
+      "u-approver",
+    )
+    render(() => <ApprovalCard requestId="ar-1" />)
+    const body = await screen.findByTestId("approval-card-message-body")
+    await waitFor(() =>
+      expect(body.querySelector("strong")?.textContent).toBe("you're her next in line"),
+    )
+    expect(body.querySelectorAll("li")).toHaveLength(2)
+    expect(body.textContent).not.toContain("**")
+    expect(document.body.textContent).not.toContain("First message:")
+  })
+
   // A draft's HTML is written by an agent, so it must not share a document with
   // the approve / reject buttons: its <style> and the app's utility classes
   // would restyle or overlay them. The card shows the markdown body only.

@@ -1041,9 +1041,32 @@ const MessageRow: Component<MessageRowProps> = (props) => {
   // N distinguishable facts rather than N copies of one sentence.
   //
   // A notice a PERSON decided (approved, denied, withdrawn, edited) carries
-  // that decider in `actorId`, and it stays a full decision row: "Approved by
-  // X. Tool executed successfully." is the outcome the room is waiting on, not
-  // a housekeeping line, and the row below tags it `message-row-system-decision`.
+  // that decider in `actorId`. It is the outcome the room is waiting on, so it
+  // keeps its own row (`message-row-system-decision`), but it is the
+  // platform's line, never a post in the decider's name and avatar (a walk
+  // read "Approved by Sarah. Tool executed successfully." as Sarah's own words).
+  if (
+    props.message.authorType === "system" &&
+    props.message.metadata?.type === "approval-decision" &&
+    props.message.metadata?.actorId
+  ) {
+    return (
+      <div
+        data-testid="message-row-system-decision"
+        data-message-id={props.message.id}
+        data-system-line="approval-decision"
+        class="mt-2 flex justify-center px-1 py-0.5"
+      >
+        <span class="text-[12px] text-text-secondary">
+          {localizeSystemLine(
+            props.message.content ?? "",
+            i18n.t,
+            props.message.metadata as Record<string, unknown> | undefined,
+          )}
+        </span>
+      </div>
+    )
+  }
   if (
     props.message.authorType === "system" &&
     props.message.metadata?.type === "approval-decision" &&
@@ -1081,12 +1104,12 @@ const MessageRow: Component<MessageRowProps> = (props) => {
   // (approvals/result-notice.ts). The output is for the agent's transcript; the
   // room sees one muted line saying it ran and was passed on.
   if (props.message.authorType === "system" && props.message.metadata?.type === "approval-result") {
-    const text = (): string => {
-      const handle = props.message.metadata?.requestHandle
-      return typeof handle === "string" && handle !== ""
-        ? i18n.t("kernel.approvalResultLine", { handle })
-        : (props.message.content ?? "")
-    }
+    const text = (): string =>
+      localizeSystemLine(
+        props.message.content ?? "",
+        i18n.t,
+        props.message.metadata as Record<string, unknown> | undefined,
+      )
     return (
       <div
         data-testid="message-row-system-line"
@@ -1287,9 +1310,6 @@ const MessageRow: Component<MessageRowProps> = (props) => {
   let contentEl: HTMLDivElement | undefined
   const [editing, setEditing] = createSignal(false)
 
-  const isSystemDecision = () =>
-    props.message.authorType === "system" && props.message.metadata?.type === "approval-decision"
-
   // Approval threads: an "approval-created" system message anchors the live
   // ApprovalCard inline at its chronological spot — the same inline treatment
   // agent chats give a gated tool call. Prefer the stamped requestId; fall back
@@ -1320,10 +1340,10 @@ const MessageRow: Component<MessageRowProps> = (props) => {
   const sheetActions = (): MessageSheetAction[] => {
     const m = props.message
     const out: MessageSheetAction[] = []
-    if (props.quoteSurfaceKey && m.content && !isSystemDecision() && !approvalRequestId()) {
+    if (props.quoteSurfaceKey && m.content && !approvalRequestId()) {
       out.push(quoteAction(m, props.quoteSurfaceKey, i18n.t("kernel.replyThreads.quote")))
     }
-    if (props.onReplyInThread && !m.replyRootId && !isSystemDecision()) {
+    if (props.onReplyInThread && !m.replyRootId) {
       out.push({
         id: "reply-in-thread",
         label: i18n.t("kernel.replyThreads.replyInThread"),
@@ -1367,7 +1387,7 @@ const MessageRow: Component<MessageRowProps> = (props) => {
   return (
     <div
       ref={touchPress}
-      data-testid={isSystemDecision() ? "message-row-system-decision" : "message-row"}
+      data-testid="message-row"
       data-message-id={props.message.id}
       data-thread-id={props.message.threadId}
       class={`group relative flex gap-2.5 px-1 py-0.5 transition-colors hover:bg-surface-hover/50 data-[quote-highlight=true]:bg-accent/10 ${touchPressClass(
@@ -1419,15 +1439,7 @@ const MessageRow: Component<MessageRowProps> = (props) => {
                 fallback={
                   <div ref={contentEl} class="text-[13.5px] leading-relaxed text-text">
                     {props.message.content
-                      ? props.renderContent(
-                          isSystemDecision()
-                            ? localizeSystemLine(
-                                props.message.content,
-                                i18n.t,
-                                props.message.metadata as Record<string, unknown> | undefined,
-                              )
-                            : messageBodyText(props.message.content),
-                        )
+                      ? props.renderContent(messageBodyText(props.message.content))
                       : null}
                     <Show when={props.message.editedAt}>
                       <span class="ml-1 text-[11px] text-text-tertiary">
@@ -1514,7 +1526,7 @@ const MessageRow: Component<MessageRowProps> = (props) => {
               : "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100"
           }`}
         >
-          <Show when={props.onReplyInThread && !props.message.replyRootId && !isSystemDecision()}>
+          <Show when={props.onReplyInThread && !props.message.replyRootId}>
             <ReplyInThreadButton
               messageId={props.message.id}
               onClick={() => props.onReplyInThread?.(props.message.id)}

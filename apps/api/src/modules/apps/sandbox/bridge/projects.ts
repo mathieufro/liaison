@@ -4,6 +4,7 @@ import { sql as drizzleSql } from "drizzle-orm"
 import type { TransitionActor } from "~/apps/projects/service/transitions"
 import { extractRows, type RlsClient } from "~/db"
 import { schemaRef } from "~/db/schema-ref"
+import { UUID_RE } from "~/lib/uuid"
 import type { BridgeContext } from "~/modules/apps/sandbox/bridge/context"
 import { envelopeError } from "~/modules/apps/sandbox/bridge/shared"
 
@@ -42,6 +43,46 @@ async function projectByExternalRef(
     externalRef: ref,
     existing: true,
     message: `Project ${row.name} was already made for this step: nothing new was created.`,
+  }
+}
+
+/**
+ * A comment's `mention` (person ids of the organization) as the mention markup its message
+ * carries: `@[Name](user:<id>) ` per person, in the order given. An id that names no active
+ * person is refused, saying which, so nothing is posted to nobody.
+ */
+async function commentMentions(
+  txDb: RlsClient,
+  orgId: string,
+  raw: unknown,
+): Promise<{ prefix: string } | { error: string }> {
+  if (raw === undefined || raw === null) return { prefix: "" }
+  const ids = Array.isArray(raw) ? raw : [raw]
+  if (ids.length > 10 || !ids.every((id) => typeof id === "string" && UUID_RE.test(id))) {
+    return {
+      error:
+        "mention takes up to 10 person ids (from users_search), never names. Nothing was posted.",
+    }
+  }
+  const unique = [...new Set(ids as string[])]
+  const rows = extractRows<{ id: string; name: string | null }>(
+    await txDb.execute(
+      drizzleSql`SELECT id, name FROM ${drizzleSql.raw(schemaRef("kernel"))}.users
+        WHERE org_id = ${orgId}::uuid AND status = 'active'
+          AND id = ANY(${`{${unique.join(",")}}`}::uuid[])`,
+    ),
+  )
+  const names = new Map(rows.map((r) => [r.id, r.name?.trim() || "someone"]))
+  const unknown = unique.filter((id) => !names.has(id))
+  if (unknown.length > 0) {
+    return {
+      error: `mention: ${unknown.join(", ")} is no active person of this organization. Find the person with users_search. Nothing was posted.`,
+    }
+  }
+  return {
+    prefix: unique
+      .map((id) => `@[${(names.get(id) ?? "someone").replace(/[[\]]/g, "")}](user:${id})`)
+      .join(" "),
   }
 }
 
@@ -544,13 +585,23 @@ export function createProjectsMethods(ctx: BridgeContext): Record<string, any> {
       if (appName !== "projects") {
         throw new Error("projects_addComment is only available to the projects app")
       }
-      const params = JSON.parse(paramsJson || "{}") as { taskId?: string; body?: string }
-      const body = typeof params.body === "string" ? params.body.trim() : ""
-      if (!params.taskId || !body) throw new Error("invalid_params")
+      const params = JSON.parse(paramsJson || "{}") as {
+        taskId?: string
+        body?: string
+        mention?: unknown
+      }
+      const text = typeof params.body === "string" ? params.body.trim() : ""
+      if (!params.taskId || !text) throw new Error("invalid_params")
       const { hasScope: checkScope } = await import("~/modules/permissions/permissions")
       if (!checkScope("projects:tasks:write", callerScopes ?? [])) {
         return envelopeError("forbidden", "Missing required scope: projects:tasks:write")
       }
+      // The people the comment is for are MENTIONED, so they are told (a mention seats them in
+      // the task's discussion and lands on their Home). A name typed in the body told nobody:
+      // "Bastien: can you…" on an unassigned task reached no Bastien (walk 2026-12-01).
+      const mentioned = await commentMentions(txDb, orgId, params.mention)
+      if ("error" in mentioned) return envelopeError("INVALID_INPUT", mentioned.error)
+      const body = mentioned.prefix ? `${mentioned.prefix} ${text}` : text
       const { resolveTaskRef } = await import("~/apps/projects/service/resolve")
       const { postTaskComment } = await import("~/apps/projects/service/task-comment")
       const taskId = await resolveTaskRef(txDb as never, orgId, params.taskId)

@@ -1342,8 +1342,6 @@ export const FR: Record<string, string> = {
   "Approval request {{handle}} opened": "Demande d'approbation {{handle}} ouverte",
   "Approval request {{handle}} opened, requested by {{name}}":
     "Demande d'approbation {{handle}} ouverte par {{name}}",
-  "{{handle}} ran; its result was passed to the agent":
-    "{{handle}} exécutée ; son résultat a été transmis à l'agent",
   "Show less": "Afficher moins",
   "Show more": "Afficher plus",
   "{{minutes}} min left": "{{minutes}} min restantes",

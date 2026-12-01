@@ -577,7 +577,7 @@ describe("MessageRow - an approval notice is a system line, not a person's messa
 // stamped with the requester's id. The output is for the agent's transcript:
 // the room sees one muted line, never a post by the requester, never the raw output.
 describe("MessageRow - an approved call's result is a muted line, not the raw output", () => {
-  it("names the request and keeps the output off the page", () => {
+  it("names what ran in words, never its handle, and keeps the output off the page", () => {
     const { getByTestId, queryByTestId, container } = renderRow(
       makeMessage({
         id: "res1",
@@ -587,6 +587,7 @@ describe("MessageRow - an approved call's result is a muted line, not the raw ou
         metadata: {
           type: "approval-result",
           requestHandle: "request-273",
+          requestTitle: "Make Tom Keller the account manager of Hotel Dune",
           result: '{"secret":"raw output"}',
         },
       }),
@@ -594,9 +595,31 @@ describe("MessageRow - an approved call's result is a muted line, not the raw ou
     const line = getByTestId("message-row-system-line")
     expect(line.getAttribute("data-system-line")).toBe("approval-result")
     expect(queryByTestId("message-row")).toBeNull()
-    expect(container.textContent).toContain("request-273")
+    expect(container.textContent).toBe(
+      "Done: Make Tom Keller the account manager of Hotel Dune. The agent has the result.",
+    )
+    expect(container.textContent).not.toContain("request-273")
     expect(container.textContent).not.toContain("raw output")
     expect(container.textContent).not.toContain("Alice Chen")
+  })
+})
+
+// Walk 2026-12-01: "Approved by Sarah Ouali. Tool executed successfully." drew
+// under Sarah's avatar and name, as if she had written it.
+describe("MessageRow - a person's approval is the platform's line, in plain words", () => {
+  it("reads as a system line naming the decider, with no avatar and no tool jargon", () => {
+    const { getByTestId, queryByTestId, container } = renderRow(
+      makeMessage({
+        id: "dec1",
+        authorType: "system",
+        authorName: "Sarah Ouali",
+        content: "Approved by Sarah Ouali. Tool executed successfully.",
+        metadata: { type: "approval-decision", decision: "approved", actorId: "u-sarah" },
+      }),
+    )
+    expect(getByTestId("message-row-system-decision").textContent).toBe("Approved by Sarah Ouali.")
+    expect(queryByTestId("message-row")).toBeNull()
+    expect(container.textContent).not.toContain("Tool executed")
   })
 })
 

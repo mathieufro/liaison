@@ -31,6 +31,7 @@ import {
   For,
   type JSX,
   Match,
+  onCleanup,
   onMount,
   Show,
   Switch,
@@ -82,6 +83,7 @@ import {
   hydrateHomeCardLayout,
 } from "~/modules/shell/home-card-layout"
 import { homeFilter, homeSections, setHomeFilter } from "~/modules/shell/home-filter"
+import { holdHomeItems, homeItems, releaseHomeItems } from "~/modules/shell/home-hold"
 import { homeReadAllPlan } from "~/modules/shell/home-read-all"
 import {
   alertClusterOf,
@@ -186,7 +188,8 @@ const AttentionFeedView: Component<AttentionFeedViewProps> = (props) => {
       .catch(() => hydrateHomeCardLayout(api, null))
   })
 
-  const feed = createMemo(() => splitFeed(attentionStore.items))
+  const feed = createMemo(() => splitFeed(homeItems()))
+  onCleanup(releaseHomeItems)
   // D21: the same model Home's sidebar reads (home-sections.ts). "Needs you"
   // is the Home badge; queues and agents are the rest. Conversations and new
   // mail are not on Home any more: they live in Messages and Mail.
@@ -426,7 +429,12 @@ const AttentionFeedView: Component<AttentionFeedViewProps> = (props) => {
           Every ancestor up to the shell (tab-content-area) is overflow-hidden
           by design, so an unbounded feed here would just clip with no scroll
           surface once it outgrows the viewport. */}
-      <div class={cn("min-h-0 flex-1 overflow-y-auto pb-24", isPhone() ? "mt-4" : "mt-8")}>
+      <div
+        data-testid="home-feed-scroll"
+        class={cn("min-h-0 flex-1 overflow-y-auto pb-24", isPhone() ? "mt-4" : "mt-8")}
+        onPointerEnter={holdHomeItems}
+        onPointerLeave={releaseHomeItems}
+      >
         <NotificationBanner />
         <Show when={!isOverview()}>
           <HomeSlice filter={homeFilter()} sections={sections()} phone={isPhone()} />

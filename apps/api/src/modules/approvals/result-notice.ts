@@ -234,6 +234,9 @@ export async function postApprovalResultNotice(
     orgId: string
     requestId: string
     requestHandle: string
+    /** The card's title ("Make X the account manager of Y"): the line names what ran in
+     *  words, never by its handle. Behind the same scopes as the result. */
+    requestTitle?: string | null
     toolName: string
     originatingThreadId: string
     requesterId: string
@@ -260,6 +263,7 @@ export async function postApprovalResultNotice(
       type: "approval-result",
       requestId: args.requestId,
       requestHandle: args.requestHandle,
+      ...(args.requestTitle ? { requestTitle: args.requestTitle.slice(0, 200) } : {}),
       toolName: args.toolName,
       result: args.result.text,
       // What a turn replaying this row reads to re-mark itself (replayed-outside-text.ts).

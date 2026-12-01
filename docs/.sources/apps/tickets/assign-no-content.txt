@@ -1,0 +1,1 @@
+an agent assigns a ticket without an approval card after reading data some readers cannot see -> apps/api/src/apps/tickets/app.manifest.json:1397

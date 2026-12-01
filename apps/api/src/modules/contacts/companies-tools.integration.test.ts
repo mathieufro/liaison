@@ -345,7 +345,7 @@ describe("company tools", () => {
     })
     expect(parked).toMatchObject({ blocked: true, status: "pending_approval" })
     const [req] = await pendingFor("companies_write")
-    expect(req?.summary.title).toBe("Give 2 companies to Tom Keller")
+    expect(req?.summary.title).toBe("Make Tom Keller the account manager of 2 companies")
     expect(req?.summary.lines).toEqual(["Hotel Azur", "Hotel Brise"])
     expect(await ownerOf(a)).toBeNull()
 
@@ -394,7 +394,7 @@ describe("company tools", () => {
     )
     expect(parked).toMatchObject({ blocked: true, status: "pending_approval" })
     const [req] = await pendingFor("companies_write")
-    expect(req?.summary.title).toBe("Give Hotel Dune to Tom Keller")
+    expect(req?.summary.title).toBe("Make Tom Keller the account manager of Hotel Dune")
     expect(await ownerOf(c)).toBeNull()
   })
 

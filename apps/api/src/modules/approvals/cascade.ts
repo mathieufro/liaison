@@ -457,6 +457,7 @@ async function terminalizeApproved(
           orgId: args.orgId,
           requestId: claimed.id,
           requestHandle: summary.handle,
+          requestTitle: summary.summary?.title ?? null,
           toolName: summary.toolName,
           originatingThreadId: claimed.originating_thread_id,
           requesterId: claimed.requested_by,

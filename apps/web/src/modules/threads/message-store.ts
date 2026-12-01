@@ -183,6 +183,8 @@ export interface MessageMetadata {
    *  messages predating `requestId` are resolved by handle). */
   requestId?: string
   requestHandle?: string
+  /** `approval-result` only: the approved card's title, so the line names what ran in words. */
+  requestTitle?: string
   /** `approval-result` only: the approved call's output, as the agent reads it. Never rendered. */
   result?: string
   /** `approval-result` of an approved request_secret: the card it filed, drawn under the line. */

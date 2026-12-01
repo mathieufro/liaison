@@ -108,7 +108,7 @@ describe("threads_create: an agent asks before opening a new conversation", () =
     const blocked = "blocked" in res ? res.blocked : undefined
     expect(blocked).toBeDefined()
     const summary = blocked?.summary as { title?: string } | undefined
-    expect(summary?.title).toBe('Create new conversation "Launch plan" with Carol Gate, Bob Gate')
+    expect(summary?.title).toBe('Create the channel "Launch plan" with Carol Gate, Bob Gate')
     expect(await threadsTitled("Launch plan")).toHaveLength(0)
 
     await decideApproval({

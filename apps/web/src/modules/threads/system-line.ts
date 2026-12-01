@@ -17,6 +17,12 @@ import { localizeAgentNameWith } from "~/modules/threads/agent-name"
 import { localizeAgentNotice } from "~/modules/threads/agent-notice"
 
 const WITHDRAWN = /^Withdrawn by the requester\.(?: Reason: ([\s\S]+)\.)?$/
+// The server's fixed approved lines (approvals/cascade.ts, approving-reaper.ts), kept as the
+// agent reads them; a person reads them in plain words, without "Tool executed successfully".
+const APPROVED = /^Approved by (.+?)\. Tool executed successfully\.$/
+const APPROVED_WITH_ERROR =
+  /^Approved by (.+?)\. The tool ran and returned an error, which was passed to the agent\.$/
+const APPROVED_RECOVERED = /^Approved \(recovered\)\. Tool executed successfully\.$/
 
 export function localizeSystemLine(
   content: string,
@@ -38,6 +44,18 @@ export function localizeSystemLine(
       ? t("kernel.approvalDecisionLine.withdrawnReason", { reason })
       : t("kernel.approvalDecisionLine.withdrawn")
   }
+  // An approved call's result, handed to the agent: named by what it did, never by its handle.
+  if (metadata?.type === "approval-result") {
+    const title = typeof metadata.requestTitle === "string" ? metadata.requestTitle.trim() : ""
+    return title
+      ? t("kernel.approvalResultLineNamed", { title })
+      : t("kernel.approvalResultLinePlain")
+  }
+  const approved = APPROVED.exec(content.trim())
+  if (approved?.[1]) return t("kernel.approvalDecisionLine.approvedBy", { name: approved[1] })
+  const failed = APPROVED_WITH_ERROR.exec(content.trim())
+  if (failed?.[1]) return t("kernel.approvalDecisionLine.approvedByWithError", { name: failed[1] })
+  if (APPROVED_RECOVERED.test(content.trim())) return t("kernel.approvalDecisionLine.approved")
   const withdrawn = WITHDRAWN.exec(content.trim())
   if (withdrawn) {
     return withdrawn[1]

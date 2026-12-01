@@ -139,7 +139,7 @@
       }
     ]
   },
-  "version": "1.47.2",
+  "version": "1.47.3",
   "description": "Projects + tasks (Phase 8)",
   "license": "FSL-1.1-ALv2",
   "listing": {
@@ -4907,6 +4907,12 @@
           "body": {
             "type": "string",
             "description": "The comment. Plain text, no markdown syntax."
+          },
+          "mention": {
+            "type": "array",
+            "items": { "type": "string" },
+            "maxItems": 10,
+            "description": "The people this comment is for, as person ids (users_search): each is mentioned at the start of the comment and told. A name written in the body notifies nobody."
           }
         },
         "required": [

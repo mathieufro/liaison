@@ -1,0 +1,7 @@
+[
+  [
+    "apps/api/src/modules/agent/tools/scope-request-tools.ts",
+    "const catalog = new Map(getScopeCatalog(orgId).map((e) => [e.scope, e.description]))",
+    "the org's scope catalog (scope name to its plain description) for describing an access request in words, not a tool's scopes"
+  ]
+]

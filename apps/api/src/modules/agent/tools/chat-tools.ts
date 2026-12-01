@@ -815,6 +815,9 @@ export async function handleThreadsCreate(
       id: result.id,
       handle: result.handle,
       title: result.title,
+      // Where people find it: a titled conversation is a channel (listed under Channels), an
+      // untitled one a direct message. An agent once called a titled handover a "direct message".
+      kind: result.title ? "channel" : "direct message",
       participants: (result as any).participants,
       deduplicated: result.deduplicated,
     },

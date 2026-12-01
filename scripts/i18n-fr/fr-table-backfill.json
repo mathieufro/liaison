@@ -1,0 +1,13 @@
+{
+  "key": {
+    "kernel.homeKind.fixed_price_unbilled.one": "projet au forfait sans rien de facturé ni de prévu",
+    "kernel.homeKind.fixed_price_unbilled.other": "projets au forfait sans rien de facturé ni de prévu",
+    "kernel.approvalActions.boxtal.prep_propose_address_fix": "proposer une correction d'adresse",
+    "native.tickets.isSelected": "Sélectionné",
+    "native.projects.col.plannedValue": "Prévu : {{value}}",
+    "native.projects.col.spentValue": "Temps passé : {{value}}",
+    "native.projects.col.billedValue": "Facturé : {{value}}",
+    "native.projects.col.amountValue": "Montant : {{value}}",
+    "native.projects.involvedCapped": "Affichage des {{n}} premières"
+  }
+}

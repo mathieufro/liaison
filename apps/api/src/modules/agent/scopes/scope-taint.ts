@@ -1136,7 +1136,9 @@ export type ToolTaintDeclaration = {
   /** The ONLY parameters through which this write carries anything of the turn (rule 6f): free
    *  text an audience will read. Called with every one absent or blank, the write carries none
    *  of the turn and taint does not judge it. Declare it only on a write whose every other
-   *  parameter is an id or enum naming a row the caller alone may change. */
+   *  parameter is an id, a person or an enum: no free text an audience reads (a status change on
+   *  the caller's own row, a ticket's assignee: "assign it to me" carries nothing the turn read,
+   *  so its card never said approving shares data, 2026-12-01). */
   contentParams?: readonly string[]
   /** Never judged by the scope taint (kernel code only): a write the product never gates, a
    *  bug report about Liaison itself (see the header). */

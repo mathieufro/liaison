@@ -8,6 +8,12 @@ vi.mock("~/modules/auth/auth-store", () => ({
   userFromToken: () => ({ userId: "u-1", name: "Tester" }),
 }))
 
+import type { ApiClient } from "~/lib/api-client"
+import {
+  DecisionQueueTestAccess,
+  queueDecision,
+  undoDecision,
+} from "~/modules/approvals/decision-queue"
 import { homeActionItems, homeApprovalItems } from "~/modules/shell/home-action-count"
 
 const approval = (id: string, metadata?: Record<string, unknown>): AttentionItem => ({
@@ -43,5 +49,25 @@ describe("Home's count and rows for someone else", () => {
         .map((i) => i.entityId)
         .sort(),
     ).toEqual(["bare", "legacy"])
+  })
+})
+
+describe("one card of a run decided", () => {
+  // Walk 2026-12-01: approving the first of two cards one run staged hid the
+  // second too, and Home said "Nothing needs you" for the whole Undo window.
+  it("the run's other card stays on Home while the first waits out its Undo window", () => {
+    DecisionQueueTestAccess.setUndoWindow(60_000)
+    const run = () => ({ runGroup: { key: "run-1", count: 2, basis: "run" } })
+    const items = [approval("first", run()), approval("second", run())]
+    expect(homeActionItems(items, true, viewer).map((i) => i.entityId)).toEqual(["first"])
+    const decided = queueDecision({} as ApiClient, "approval", "first", { decision: "approve" })
+    decided.catch(() => {})
+    try {
+      expect(homeApprovalItems(items, true, viewer).map((i) => i.entityId)).toEqual(["second"])
+      expect(homeActionItems(items, true, viewer).map((i) => i.entityId)).toEqual(["second"])
+    } finally {
+      undoDecision("approval", "first")
+      DecisionQueueTestAccess.setUndoWindow(8_000)
+    }
   })
 })

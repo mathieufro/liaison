@@ -102,7 +102,7 @@ Your signature is set per person in **Settings › Apps › Tickets**, section *
 
 ## Triage and close
 
-In a ticket you can **Assign** (or **Assign to me**), **Change status**, **Change priority**, **Change category**, **Schedule follow-up** or **Clear follow-up**, **Send nudge** to a customer who has not replied, and **Reopen ticket**.
+In a ticket you can **Assign** (or **Assign to me**; an agent asked to assign one does it without an approval card, even after reading data some ticket readers cannot see, since an assignment carries none of it), **Change status**, **Change priority**, **Change category**, **Schedule follow-up** or **Clear follow-up**, **Send nudge** to a customer who has not replied, and **Reopen ticket**.
 
 To close, click **Close**, pick a reason (**Resolved**, **Duplicate**, **Spam**, **No response**) and add an optional **Final reply**.
 

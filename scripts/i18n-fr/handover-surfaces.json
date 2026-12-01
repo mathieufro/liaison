@@ -1,0 +1,9 @@
+{
+  "key": {
+    "kernel.approvalResultLineNamed": "Fait : {{title}}. L'agent a le résultat.",
+    "kernel.approvalResultLinePlain": "Fait. L'agent a le résultat.",
+    "kernel.approvalDecisionLine.approvedBy": "Approuvée par {{name}}.",
+    "kernel.approvalDecisionLine.approvedByWithError": "Approuvée par {{name}}. L'action n'a pas abouti ; l'agent sait pourquoi.",
+    "kernel.approvalDecisionLine.approved": "Approuvée."
+  }
+}

@@ -28,6 +28,7 @@ import {
   type ActivityResult,
   AGENT_READ_DEADLINE_MS,
   compareActivity,
+  panelDeadlineMs,
   readActivity,
 } from "~/modules/contacts/activity"
 import * as mailSourceModule from "~/modules/mail/activity-source"
@@ -454,6 +455,32 @@ describe("a company's timeline", () => {
       const page = await readActivity({ orgId: ORG, actor: admin, target: { companyId: main } })
       expect(page?.unavailable).toEqual([])
       expect(page?.items.some((r) => r.source === "tickets")).toBe(true)
+    } finally {
+      spy.mockRestore()
+    }
+  }, 60_000)
+
+  // Walk 2026-12-01: "Invoices did not answer" stayed on a company page with its Retry: the
+  // panel asked a cold sandboxed app again under the same 800 ms its first run cannot meet.
+  it("the panel's whole page keeps its budget; one source asked again waits for a cold read", async () => {
+    const spy = spyOn(executeToolModule, "executeToolCore")
+    const slow = ACTIVITY_DEADLINE_MS + 400
+    spy.mockImplementation(async (opts) =>
+      opts.toolName === "tickets:activity_read"
+        ? new Promise((resolve) => setTimeout(() => resolve(realExecute(opts)), slow))
+        : realExecute(opts),
+    )
+    try {
+      const panel = { orgId: ORG, actor: admin, target: { companyId: main } }
+      const page = await readActivity({ ...panel, deadlineMs: panelDeadlineMs(null) })
+      expect(page?.unavailable.map((u) => u.source)).toEqual(["tickets"])
+      const again = await readActivity({
+        ...panel,
+        source: "tickets",
+        deadlineMs: panelDeadlineMs("tickets"),
+      })
+      expect(again?.unavailable).toEqual([])
+      expect(again?.items.some((r) => r.source === "tickets")).toBe(true)
     } finally {
       spy.mockRestore()
     }

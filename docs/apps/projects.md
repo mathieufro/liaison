@@ -471,7 +471,7 @@ With Invoicing on, a card of a daily or hourly project shows the VAT and the tot
 | `add_dependency` | Make one task block another | No |
 | `tasks_byAssignee`, `tasks_byProject`, `attentionItems`, `portfolio_rollup` | Task lists per person or project, your overdue and blocked work, a cross-project rollup | No |
 | `deals_pipeline_create`, `deals_search`, `deals_update`, `deals_rollup`, `deals_followup_candidates` | Create a sales pipeline, find and change deals, and sum them per stage, owner or month. See [Track deals on a pipeline](../sales/deals.md) | No |
-| `comment`, `comments` | Write and read a task's discussion | No |
+| `comment`, `comments` | Write and read a task's discussion. `comment` takes `mention`: the people the comment is for, by person id; each is mentioned and told. A name written in the comment tells nobody. | No |
 | `status_add`, `status_update` | Add or change a status column | No |
 | `status_delete` | Delete an empty status column | Yes |
 | `checklist_get`, `checklist_add_items`, `checklist_update_item`, `checklist_set_validation` | Read and edit checklists and record validations | No |

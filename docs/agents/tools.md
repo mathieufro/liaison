@@ -396,7 +396,7 @@ An agent never handles a secret: an API key, a password or an OAuth client secre
 - Asking for the same card twice shows it once. The agent is told the card is already there.
 - A card the agent filed after reading data (mail, for example) is shown only to people who can read that data. Someone added to the conversation later without that access does not see it.
 - A card is a request, not a result. Until you complete it, nothing is saved or connected, and the agent is told so. If the agent says something is connected while nothing is, Liaison has it correct its answer.
-- If the conversation read outside text, the card can wait for an approval first. Once approved, the card appears under the line **request-N ran; its result was passed to the agent**, also after a reload.
+- If the conversation read outside text, the card can wait for an approval first. Once approved, the card appears under the line **Done: <the card's title>. The agent has the result.**, also after a reload.
 
 ## Connect an account from the conversation
 

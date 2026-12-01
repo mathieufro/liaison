@@ -232,6 +232,29 @@ describe("new message", () => {
     expect(api.post).not.toHaveBeenCalled()
   })
 
+  // Walk 2026-12-01: typing "Léa" said "Nobody matches that name" while the search was still
+  // on its way, then found her.
+  it("says nobody matches only once the search answered, never while it is on its way", async () => {
+    let answer: (v: unknown) => void = () => {}
+    const api = makeApi()
+    api.get.mockImplementation(async (path: string) => {
+      if (path.startsWith("/mentions")) return new Promise((resolve) => (answer = resolve))
+      return { data: [] }
+    })
+    renderWith(api, () => <NewMessageDialog />)
+    openNewMessageDialog()
+    const to = await screen.findByTestId("new-message-to")
+    fireEvent.input(to, { target: { value: "Léa" } })
+    await waitFor(() =>
+      expect(api.get.mock.calls.some(([p]: [string]) => p.startsWith("/mentions"))).toBe(true),
+    )
+    expect(screen.queryByTestId("new-message-empty-hint")).toBeNull()
+    answer({ data: [] })
+    expect((await screen.findByTestId("new-message-empty-hint")).textContent).toContain(
+      "Nobody matches",
+    )
+  })
+
   it("starts a group conversation with the people chosen, first message included", async () => {
     const api = makeApi({
       people: [

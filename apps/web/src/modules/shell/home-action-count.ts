@@ -59,11 +59,15 @@ export function homeApprovalItems(
   othersShown: boolean,
   viewer: HomeViewer = { userId: "", canGrantAccess: true },
 ): AttentionItem[] {
+  // A card whose decision is in flight leaves before a run collapses to one
+  // row: that row then stands on a card still waiting, never on the decided
+  // one (which hid the whole run, the undecided cards too).
   const approvals = collapseApprovalRunGroups(
     collapseMailboxWaits(
       nowItems.filter(
         (item) =>
           isApprovalItem(item) &&
+          !isApprovalDecisionInFlight(item) &&
           !isExpiredMailboxWait(item) &&
           (item.kind !== "scope_request" || viewer.canGrantAccess),
       ),

@@ -69,6 +69,11 @@ interface CompanyState {
   discussions: Record<string, string>
   /** The companies that look like this one, as the duplicate finder pairs them. */
   duplicates: Record<string, CompanyDuplicate[]>
+  /**
+   * Bumped when the socket says an open company changed: the frame names the
+   * company only, so its open page reads it again (header, people, timeline).
+   */
+  revisions: Record<string, number>
 }
 
 export interface CompanyDuplicate {
@@ -91,6 +96,7 @@ const [companyStore, setCompanyStore] = createStore<CompanyState>({
   waiting: {},
   discussions: {},
   duplicates: {},
+  revisions: {},
 })
 
 export { companyStore }
@@ -376,7 +382,12 @@ export function handleCompanyEvent(action: string, data: Partial<Company> & { id
     setCompanyListStore("byId", data.id, (prev) => ({ ...prev, ...data }))
   }
   const open = companyStore.companies[data.id]
-  if (open) setCompanyStore("companies", data.id, { ...open, ...data })
+  if (open) {
+    setCompanyStore("companies", data.id, { ...open, ...data })
+    // The frame carries no row (an approved account manager change, a rename
+    // by someone else): the open page reads the company again.
+    setCompanyStore("revisions", data.id, (companyStore.revisions[data.id] ?? 0) + 1)
+  }
 }
 
 /** Clears every company state, and drops any list read still in flight. */
@@ -389,6 +400,7 @@ export function resetCompanyStores(): void {
     waiting: {},
     discussions: {},
     duplicates: {},
+    revisions: {},
   })
   setCompanyListStore({ byId: {}, ids: [] })
   setListQuery("")

@@ -56,6 +56,18 @@ export const ACTIVITY_DEADLINE_MS = 800
  * as silent. 800 ms was below the cold cost: a first read heard from no app.
  */
 export const AGENT_READ_DEADLINE_MS = 3_000
+
+/**
+ * The deadline of a timeline page a person opens. The whole page keeps the
+ * panel's budget; one source asked again on its own (the panel's quiet re-ask,
+ * or Retry) gets the cold-read budget. A sandboxed app's first run in a process
+ * costs more than 800 ms (worker spawn and first evaluation, above), so a panel
+ * that asked a cold invoicing again under the same 800 ms got no answer twice
+ * and kept "Invoices did not answer" while the agent read its invoices fine.
+ */
+export function panelDeadlineMs(source?: string | null): number {
+  return source ? AGENT_READ_DEADLINE_MS : ACTIVITY_DEADLINE_MS
+}
 let defaultDeadlineMs = AGENT_READ_DEADLINE_MS
 /** What each linked-records read asked, for tests (null: nobody listens). */
 let linkedObserver: ((asked: LinkedRecordsAsked) => void) | null = null

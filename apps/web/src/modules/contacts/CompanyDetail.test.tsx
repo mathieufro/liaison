@@ -12,7 +12,7 @@ import { ApiError } from "~/lib/api-error"
 import { ActivityPanel } from "./ActivityPanel"
 import { CompanyDetail } from "./CompanyDetail"
 import { duplicateIds, loadCompany, resetCompanyStores } from "./company-store"
-import { resolveCompanyTabLabel } from "./exports"
+import { handleCompanyEvent, resolveCompanyTabLabel } from "./exports"
 
 const mocks = vi.hoisted(() => ({
   routes: {} as Record<string, unknown>,
@@ -662,6 +662,28 @@ describe("CompanyDetail states", () => {
       expect(screen.getByTestId("company-detail.manager").textContent).toContain("Elodie Renard"),
     )
     expect(screen.queryByTestId("company-manager.trigger")).toBeNull()
+  })
+
+  it("a change made elsewhere (an approved request) reaches the open page: header and timeline read again", async () => {
+    mocks.routes[ACTIVITY] = { items: [], unavailable: [], nextBefore: null }
+    render(() => <CompanyDetail entityId={CO} />)
+    await waitFor(() =>
+      expect(screen.getByTestId("company-detail.manager").textContent).toContain("Elodie Renard"),
+    )
+    const timelineReads = () =>
+      api.get.mock.calls.filter(([p]) => String(p).startsWith(ACTIVITY)).length
+    await waitFor(() => expect(timelineReads()).toBe(1))
+    // The approval ran on the server: the socket names the company, nothing more.
+    const read = mocks.postResult["kernel:companies_read"] as Record<string, unknown>
+    mocks.postResult["kernel:companies_read"] = {
+      ...read,
+      accountManager: { id: "u-tom", name: "Tom Reyes", away: null },
+    }
+    handleCompanyEvent("update", { id: CO })
+    await waitFor(() =>
+      expect(screen.getByTestId("company-detail.manager").textContent).toContain("Tom Reyes"),
+    )
+    await waitFor(() => expect(timelineReads()).toBe(2))
   })
 
   it("a new company with nobody linked offers the two agent prompts, which fill the discussion box", async () => {

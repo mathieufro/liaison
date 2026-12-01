@@ -607,3 +607,22 @@ describe("resolveToolCard, what it can read", () => {
     expect(seen.size).toBe(1)
   })
 })
+
+// Walk 2026-12-01: the company timeline card printed "2026-12-01T10:02:57.477Z" beside each line.
+describe("the company timeline card", () => {
+  it("carries each line's time typed, for the reader's clock, never as the stored string", async () => {
+    const { toolRegistry } = await import("~/modules/apps/app-registries")
+    const { registerCompanyTools } = await import("~/modules/agent/tools/company-tools")
+    const org = "00000000-0000-0000-0000-00000000c0de"
+    registerCompanyTools(org)
+    const tool = toolRegistry.get([org, "kernel", "company_timeline"])
+    const card = resolved(tool?.resultCard, {
+      items: [{ title: "Account manager set to Sarah", at: "2026-12-01T10:02:57.477Z" }],
+      unavailable: [],
+    })
+    expect(card?.items?.[0]).toEqual({
+      label: "Account manager set to Sarah",
+      num: { t: "datetime", iso: "2026-12-01T10:02:57.477Z" },
+    })
+  })
+})

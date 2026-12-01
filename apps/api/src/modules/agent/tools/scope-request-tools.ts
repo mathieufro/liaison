@@ -14,6 +14,7 @@ import {
   personalMailboxRefusal,
   requestsMailScope,
 } from "~/modules/mail/shared-agent-mailbox"
+import { getScopeCatalog } from "~/modules/permissions/scope-catalog"
 import { createScopeRequest } from "~/modules/scope-requests/service"
 
 /**
@@ -131,7 +132,9 @@ export interface ScopeRequestRefused {
 export async function handleRequestScope(
   params: { scopes: string[]; reason?: string },
   ctx: ScopeToolCtx,
-): Promise<{ requested: true; requestId: string; scopes: string[] } | ScopeRequestRefused> {
+): Promise<
+  { requested: true; requestId: string; scopes: string[]; access: string[] } | ScopeRequestRefused
+> {
   // A SHARED agent (role or system) never gets mail access by request: a person's own mailbox
   // is their personal agent's alone, and an approval would only widen this agent for everyone.
   // Refused before any row exists, with the agent the user should ask instead. The service
@@ -158,5 +161,19 @@ export async function handleRequestScope(
     reason: params.reason,
     originatingThreadId: ctx.agentExecutionThreadId,
   })
-  return { requested: true, requestId: row.id, scopes: row.requestedScopes }
+  // `requestId` draws the request's card under this call (the web decides it in place); what a
+  // person reads is the access in words, never that id (an agent once wrote "Request filed:
+  // @2e24c1a9-…" for want of any other name for it).
+  return {
+    requested: true,
+    requestId: row.id,
+    scopes: row.requestedScopes,
+    access: accessInWords(ctx.orgId, row.requestedScopes),
+  }
+}
+
+/** Each scope as its catalog says it ("Reply to tickets"); a scope the catalog lacks, as is. */
+function accessInWords(orgId: string, scopes: string[]): string[] {
+  const catalog = new Map(getScopeCatalog(orgId).map((e) => [e.scope, e.description]))
+  return scopes.map((scope) => catalog.get(scope) || scope)
 }

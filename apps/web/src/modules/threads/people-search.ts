@@ -21,6 +21,9 @@ export function createPeopleSearch(
 ) {
   const [query, setQueryRaw] = createSignal("")
   const [raw, setRaw] = createSignal<PersonResult[]>([])
+  // True from a keystroke until the answer for the latest query lands: "nobody matches"
+  // is said only of an answer, never of a search still on its way.
+  const [searching, setSearching] = createSignal(false)
   let timer: ReturnType<typeof setTimeout> | undefined
   let seq = 0
 
@@ -35,8 +38,10 @@ export function createPeopleSearch(
     const mine = ++seq
     if (trimmed.length === 0) {
       setRaw([])
+      setSearching(false)
       return
     }
+    setSearching(true)
     timer = setTimeout(async () => {
       try {
         const rows = await searchMentions(api, trimmed, "@", 10)
@@ -46,8 +51,12 @@ export function createPeopleSearch(
             .filter((r) => r.type === "user")
             .map((r) => ({ id: r.id, name: r.label, email: r.secondaryLabel ?? "" })),
         )
+        setSearching(false)
       } catch {
-        if (mine === seq) setRaw([])
+        if (mine === seq) {
+          setRaw([])
+          setSearching(false)
+        }
       }
     }, DEBOUNCE_MS)
   }
@@ -56,5 +65,5 @@ export function createPeopleSearch(
    *  picked set changes so a chip removal brings its person back. */
   const results = () => raw().filter((p) => !exclude().has(p.id))
 
-  return { query, setQuery, results }
+  return { query, setQuery, results, searching }
 }

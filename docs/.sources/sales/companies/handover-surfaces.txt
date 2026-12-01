@@ -1,0 +1,3 @@
+Make <person> the account manager of <company> -> apps/api/src/modules/agent/tools/company-tools.ts:740
+An open company page shows the change once approved -> apps/web/src/modules/contacts/CompanyDetail.tsx:167
+One app asked again waits longer than the whole page -> apps/api/src/modules/contacts/activity.ts:68

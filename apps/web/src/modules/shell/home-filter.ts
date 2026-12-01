@@ -7,8 +7,8 @@
 
 import { createMemo, createRoot, createSignal } from "solid-js"
 import { onSessionTeardown } from "~/lib/session-lifecycle"
-import { attentionStore } from "~/modules/shell/attention-store"
 import { currentHomeViewer } from "~/modules/shell/home-action-count"
+import { homeItems, releaseHomeItems } from "~/modules/shell/home-hold"
 import { buildHomeSections, type HomeFilter, OVERVIEW } from "~/modules/shell/home-sections"
 
 const [homeFilter, setHomeFilterSignal] = createSignal<HomeFilter>(OVERVIEW)
@@ -22,10 +22,13 @@ export function setHomeFilter(next: HomeFilter): void {
 /** The sidebar model for the signed-in viewer, kept live by the attention store. */
 export const homeSections = createRoot(() =>
   createMemo(() =>
-    buildHomeSections(attentionStore.items, {
+    buildHomeSections(homeItems(), {
       viewer: currentHomeViewer(),
     }),
   ),
 )
 
-onSessionTeardown(() => setHomeFilterSignal(OVERVIEW))
+onSessionTeardown(() => {
+  setHomeFilterSignal(OVERVIEW)
+  releaseHomeItems()
+})

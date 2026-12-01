@@ -95,7 +95,7 @@ describe("an approved request_secret's card", () => {
         secretCard: "posted",
       }),
     )
-    expect(screen.getByText("request-2 ran; its result was passed to the agent")).toBeTruthy()
+    expect(screen.getByText("Done. The agent has the result.")).toBeTruthy()
     expect(screen.getByTestId("secret-request-card-stub").getAttribute("data-request-id")).toBe(
       "sec-42",
     )

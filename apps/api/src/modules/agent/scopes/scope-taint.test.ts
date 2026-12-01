@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { afterAll, beforeAll, describe, expect, it } from "bun:test"
 import knowledgeManifest from "~/apps/knowledge/app.manifest.json"
+import ticketsManifest from "~/apps/tickets/app.manifest.json"
 import {
   checkScopeTaint,
   checkToolScopeTaint,
@@ -110,6 +111,20 @@ describe("checkToolScopeTaint: a write carrying none of the turn (rule 6f)", () 
     expect(
       checkToolScopeTaint(TAINTED, { writesToTable: "kernel.approval_requests" }, { args: {} }),
     ).toEqual(toScopeTaintBlockedError("kernel.approval_requests", TAINTED))
+  })
+})
+
+// Walk 2026-12-01: "assign the ticket to me" parked with "data that some people who can read
+// this ticket cannot see: approving shares it with them". An assignment names a ticket and a
+// person: it carries nothing the turn read.
+describe("a ticket assignment carries no content", () => {
+  it("tickets:assign declares no content parameter, so a tainted turn assigns without a card", () => {
+    const assign = (ticketsManifest.tools as Record<string, Record<string, unknown>>).assign
+    expect(assign?.contentParams).toEqual([])
+    const decl = { writesToTable: "app_tickets.tickets", contentParams: [] as string[] }
+    expect(
+      checkToolScopeTaint(TAINTED, decl, { args: { ticketId: "ticket-215", assignedTo: "me" } }),
+    ).toBeNull()
   })
 })
 

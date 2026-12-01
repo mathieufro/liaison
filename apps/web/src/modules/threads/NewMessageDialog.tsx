@@ -446,8 +446,8 @@ function NewMessageDialogContent() {
             </div>
           </Show>
 
-          <Show when={options().length === 0 && recipients().length === 0}>
-            <p class="px-1 text-[12px] text-text-tertiary">
+          <Show when={options().length === 0 && recipients().length === 0 && !search.searching()}>
+            <p class="px-1 text-[12px] text-text-tertiary" data-testid="new-message-empty-hint">
               {query()
                 ? i18n.t("kernel.newConversation.noMatch")
                 : i18n.t("kernel.newConversation.toHelp")}

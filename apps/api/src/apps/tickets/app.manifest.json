@@ -1395,6 +1395,7 @@
       "writesToTable": "app_tickets.tickets",
       "targetRowParam": "ticketId",
       "trustBoundary": "user",
+      "contentParams": [],
       "handler": "assign",
       "params": {
         "type": "object",

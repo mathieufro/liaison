@@ -27,6 +27,7 @@ import {
   ErrorBoundary,
   For,
   lazy,
+  on,
   onCleanup,
   onMount,
   Show,
@@ -158,6 +159,25 @@ export const CompanyDetail: Component<CompanyDetailProps> = (props) => {
       })
       .catch(() => {})
   })
+
+  // A change made elsewhere (an approval that ran, another person's edit):
+  // the socket names the company only, so the page reads it again.
+  createEffect(
+    on(
+      () => companyStore.revisions[props.entityId],
+      () => {
+        loadCompany(api as never, props.entityId)
+          .then((c) => {
+            if (!c) return
+            void refreshPeople()
+            void loadCompanyWaiting(api as never, props.entityId)
+            reloadTimeline?.()
+          })
+          .catch(() => {})
+      },
+      { defer: true },
+    ),
+  )
 
   // "Only you see this company": a private company of its creator shared
   // with no one else. The sharing is read only when the company is private.
