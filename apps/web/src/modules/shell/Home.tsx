@@ -433,6 +433,7 @@ const AttentionFeedView: Component<AttentionFeedViewProps> = (props) => {
         data-testid="home-feed-scroll"
         class={cn("min-h-0 flex-1 overflow-y-auto pb-24", isPhone() ? "mt-4" : "mt-8")}
         onPointerEnter={holdHomeItems}
+        onPointerMove={holdHomeItems}
         onPointerLeave={releaseHomeItems}
       >
         <NotificationBanner />

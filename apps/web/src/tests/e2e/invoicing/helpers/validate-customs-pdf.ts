@@ -15,6 +15,9 @@
 //   - the totals row `Amount paid` on a settled document and `Total due`
 //     otherwise, never a bare `Total:`
 //   - the legal mention text (language follows the issuer's default_language).
+// A French face (a French issuer's default language, #561) prints the same fields as
+// `Incoterm : DAP`, `SH 9207.10 · Origine CN`, `Net à payer 450,00 €`: those spellings
+// are read too, the amount normalised to `450.00` and `€` to `EUR`.
 //
 // The checks stay STRICT: each still parses the value it reports and a document
 // missing the field still fails. They accept the older `HS:` / `CoO:` / `Total:`
@@ -40,20 +43,24 @@ export async function pdfBytesToText(bytes: Uint8Array | ArrayBuffer | Buffer): 
   return result.text
 }
 
+/** A currency the face prints as its symbol (the French face), as its code. */
+const SYMBOL_CODE: Record<string, string> = { "€": "EUR", "£": "GBP" }
+
 /**
  * Run the customs-field checks against extracted PDF text. Each check reports
  * `present` and (where it parses a value) a `detail` the scenario can assert
  * exactly — e.g. incoterm `DAP`, hs_code `9207.10`, country_of_origin `CN`.
  */
 export function validateCustomsPdfText(text: string): ValidationCheck[] {
-  const incoterm = text.match(/Incoterm:\s*([A-Z]{3})/)
-  const hs = text.match(/HS:?\s*([0-9][0-9.]*)/)
-  const coo = text.match(/(?:CoO|Origin):?\s*([A-Z]{2})\b/)
-  const currency = text.match(/\b(EUR|USD|GBP)\b/)
-  // The grand total amount: any `NNN.NN EUR` money string is sufficient as the
+  const incoterm = text.match(/Incoterm\s*:?\s*([A-Z]{3})/)
+  const hs = text.match(/\b(?:HS|SH)\b:?\s*([0-9][0-9.]*)/)
+  const coo = text.match(/(?:CoO|Origine|Origin):?\s*([A-Z]{2})\b/)
+  const currencyCode = text.match(/\b(EUR|USD|GBP)\b|€|£/)
+  const currency = currencyCode?.[1] ?? SYMBOL_CODE[currencyCode?.[0] ?? ""]
+  // The grand total amount: any money string with its currency is sufficient as the
   // declared total (the rollup renders Subtotal/Tax/Total in the same currency).
-  const total = text.match(/(\d+\.\d{2})\s*(?:EUR|USD|GBP)/)
-  const hasTotalLabel = /Total due|Amount paid|\bTotal\b/.test(text)
+  const total = text.match(/(\d+[.,]\d{2})\s*(?:EUR|USD|GBP|€|£)/)
+  const hasTotalLabel = /Total due|Amount paid|\bTotal\b|Net à payer/.test(text)
   // Export legal mention, language-agnostic (en / fr / de variants).
   const legalMention =
     /Export of goods|VAT-exempt|Exportation|Union europ|Article|TVA|CGI|Ausfuhr|steuerfrei/i.test(
@@ -64,11 +71,11 @@ export function validateCustomsPdfText(text: string): ValidationCheck[] {
     { field: "incoterm", present: !!incoterm, detail: incoterm?.[1] },
     { field: "hs_code", present: !!hs, detail: hs?.[1] },
     { field: "country_of_origin", present: !!coo, detail: coo?.[1] },
-    { field: "currency", present: !!currency, detail: currency?.[1] },
+    { field: "currency", present: !!currency, detail: currency },
     {
       field: "total_value",
       present: hasTotalLabel && !!total,
-      detail: total?.[1],
+      detail: total?.[1]?.replace(",", "."),
     },
     { field: "legal_mention", present: legalMention },
   ]

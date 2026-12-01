@@ -202,9 +202,38 @@ export function createWebSocket(options: CreateWebSocketOptions) {
     return scope ? `${LAST_EVENT_ID_PREFIX}:${scope}` : LAST_EVENT_ID_PREFIX
   }
 
-  function loadLastEventId(): number {
-    const raw = parseInt(localStorage.getItem(scopedKey()) ?? "0", 10)
+  function readCursor(storage: () => Storage): number | null {
+    let stored: string | null
+    try {
+      stored = storage().getItem(scopedKey())
+    } catch {
+      return null
+    }
+    if (stored === null) return null
+    const raw = parseInt(stored, 10)
     return Number.isFinite(raw) && raw >= 0 && raw < 2_147_483_647 ? raw : 0
+  }
+
+  /**
+   * The last event THIS tab received. Every tab of a person shares localStorage, and
+   * another tab moves its copy on as its own events arrive: a tab reloading (or
+   * reconnecting) on that copy skipped the events sent while it had no socket, so a
+   * page it had just read never heard of a save made meanwhile in the other tab. The
+   * tab's own cursor is in sessionStorage (kept across a reload of this tab, never
+   * moved by another); a new tab with none starts from the shared one.
+   */
+  function loadLastEventId(): number {
+    return readCursor(() => sessionStorage) ?? readCursor(() => localStorage) ?? 0
+  }
+
+  function storeLastEventId(id: number): void {
+    for (const storage of [() => sessionStorage, () => localStorage]) {
+      try {
+        storage().setItem(scopedKey(), String(id))
+      } catch {
+        // Storage unavailable (private mode, quota): the in-memory cursor still holds.
+      }
+    }
   }
 
   const [status, setStatus] = createSignal<WsStatus>("disconnected")
@@ -358,8 +387,8 @@ export function createWebSocket(options: CreateWebSocketOptions) {
       return
     }
 
-    // Re-read lastEventId from localStorage at connect time using the current
-    // scoped key. This ensures the read and all subsequent writes use the same
+    // Re-read lastEventId (this tab's, see loadLastEventId) at connect time using the
+    // current scoped key. This ensures the read and all subsequent writes use the same
     // key even if the scope (orgId:userId) wasn't available when the WebSocket
     // was first constructed.
     setLastEventId(loadLastEventId())
@@ -438,7 +467,7 @@ export function createWebSocket(options: CreateWebSocketOptions) {
 
             if (msg.type === "event" && msg.eventId) {
               setLastEventId(msg.eventId)
-              localStorage.setItem(scopedKey(), String(msg.eventId))
+              storeLastEventId(msg.eventId)
             }
 
             emit(msg)
@@ -556,7 +585,13 @@ export function createWebSocket(options: CreateWebSocketOptions) {
 
   function clearLastEventId() {
     setLastEventId(0)
-    localStorage.removeItem(scopedKey())
+    for (const storage of [() => sessionStorage, () => localStorage]) {
+      try {
+        storage().removeItem(scopedKey())
+      } catch {
+        // Nothing stored where storage is unavailable.
+      }
+    }
   }
 
   function isOffline(): boolean {

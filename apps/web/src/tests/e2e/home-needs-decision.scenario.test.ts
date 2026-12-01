@@ -127,11 +127,16 @@ test("home needs decision shows live row, dot, and clears on approve", async ({
     timeout: 15000,
   })
 
-  // Re-open Home and confirm the row + dot have cleared after the terminal
-  // update.
+  // Re-open Home: the request no longer asks for a decision (no badge, nothing
+  // in Needs you). An expiry is news to its deciders too (#456): what it asked
+  // was never done, so Home's Activity tells the approver, in place of the
+  // decision row, and the quiet dot stays until it is read.
   await page.getByTestId("activity-home").click()
-  await expect(page.getByTestId("home-empty-state")).toBeVisible({ timeout: 15000 })
-  await expect(page.getByTestId("activity-bar-home-dot")).toHaveCount(0)
+  const expiryNotice = page.getByTestId("home-card-feed").getByTestId(expiryRowId)
+  await expect(expiryNotice).toBeVisible({ timeout: 15000 })
+  await expect(expiryNotice).toHaveAttribute("data-kind", "approval_decision")
+  await expect(expiryNotice).toContainText("Expired without a decision")
+  await expect(page.getByTestId("home-card-approvals").getByTestId(expiryRowId)).toHaveCount(0)
   await expect(page.getByTestId("activity-bar-home-badge")).toHaveCount(0)
 
   await expect

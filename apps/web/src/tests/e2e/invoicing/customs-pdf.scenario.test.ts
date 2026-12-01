@@ -54,7 +54,9 @@ test.describe("Invoicing: customs PDF", () => {
           country: "US",
           name: "US Test Customer",
           email: "us-test-s4@e2e.test",
-          customerKind: "individual",
+          // A business buyer: the default Incoterm (DAP) prints only for goods sold to a
+          // business in another country (#564).
+          customerKind: "business",
         },
       ],
     })

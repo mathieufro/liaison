@@ -147,16 +147,18 @@ test("unauthorized-denial-then-grant-flip", async ({ page, env, qa, world }) => 
   const fedDenied = await searchKnowledge(env, tobiasToken, title)
   expect(fedDenied.hits.every((h) => h.sourceEntityId !== doc.id)).toBe(true)
 
-  // 7a. Per-tab routing denial — tobias directly navigating (or following a
-  //     shared bookmark) to the confidential doc's per-document URL must be
-  //     denied at the tab layer: the document fetch 404s, the view self-evicts
-  //     its tab (KnowledgeDocumentView → evictTabByEntity), and no
-  //     `knowledge:document` tab survives. The denial path lands back on the
-  //     previous surface, not /knowledge/documents/.
+  // 7a. Per-tab routing denial: tobias directly navigating (or following a
+  //     shared bookmark) to the confidential doc's per-document URL is denied
+  //     at the tab layer. The document fetch 404s and the tab keeps a calm
+  //     no-access card with a neutral label (#473: before, the tab closed and
+  //     the person landed on Home with no word): nothing of the page (title,
+  //     body) shows. Close evicts the tab and leaves the document's address.
   await page.goto(`http://localhost:${env.ports[1]}/knowledge/documents/${doc.id}`)
-  await expect(page.getByTestId("knowledge-document-view")).toHaveCount(0, {
-    timeout: 10_000,
-  })
+  await expect(page.getByTestId("knowledge-doc-not-found")).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByTestId("knowledge-doc-body-editor")).toHaveCount(0)
+  await expect(page.getByText(body)).toHaveCount(0)
+  await expect(page.getByText(title)).toHaveCount(0)
+  await page.getByTestId("knowledge-doc-not-found-close").click()
   await expect(
     page.locator('[data-testid="tabstrip"] [data-tab-type="knowledge:document"]'),
   ).toHaveCount(0)

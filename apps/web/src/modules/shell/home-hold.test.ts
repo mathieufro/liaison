@@ -5,15 +5,26 @@ import type { AttentionItem } from "@liaison/shared"
 import { createStore, reconcile } from "solid-js/store"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-const live = vi.hoisted(() => ({ set: null as null | ((items: AttentionItem[]) => void) }))
+const live = vi.hoisted(() => ({
+  set: null as null | ((items: AttentionItem[]) => void),
+  fetched: null as null | ((at: number | null) => void),
+}))
 
 vi.mock("~/modules/shell/attention-store", () => {
-  const [state, setState] = createStore<{ items: AttentionItem[] }>({ items: [] })
+  const [state, setState] = createStore<{ items: AttentionItem[]; lastFetchedAt: number | null }>({
+    items: [],
+    lastFetchedAt: 1,
+  })
   live.set = (items) => setState("items", reconcile(items, { key: "id" }))
+  live.fetched = (at) => setState("lastFetchedAt", at)
   return {
     attentionStore: {
       get items() {
         return state.items
+      },
+      loading: false,
+      get lastFetchedAt() {
+        return state.lastFetchedAt
       },
     },
   }
@@ -34,7 +45,10 @@ const item = (id: string, summary: string, assignedTo?: string): AttentionItem =
     ...(assignedTo ? { metadata: { assignedTo } } : {}),
   }) as AttentionItem
 
-afterEach(() => releaseHomeItems())
+afterEach(() => {
+  releaseHomeItems()
+  live.fetched?.(1)
+})
 
 describe("Home's list under the pointer", () => {
   it("keeps rows, their order and their content while held, and shows the live feed on leave", () => {
@@ -58,5 +72,18 @@ describe("Home's list under the pointer", () => {
     holdHomeItems()
     live.set?.([item("k-1", "Knowledge page")])
     expect(homeItems().map((i) => i.id)).toEqual(["k-1"])
+  })
+
+  it("a pointer over Home before its feed loaded holds nothing: the feed shows when it arrives", () => {
+    live.set?.([])
+    live.fetched?.(null)
+    holdHomeItems()
+    live.set?.([item("t-1", "Ticket 215")])
+    live.fetched?.(2)
+    expect(homeItems().map((i) => i.id)).toEqual(["t-1"])
+    // The pointer moves on the loaded list: that list is held from then on.
+    holdHomeItems()
+    live.set?.([item("n-1", "New"), item("t-1", "Ticket 215")])
+    expect(homeItems().map((i) => i.id)).toEqual(["t-1"])
   })
 })

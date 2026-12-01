@@ -58,6 +58,7 @@ describe("createWebSocket", () => {
 
   beforeEach(() => {
     vi.resetModules()
+    sessionStorage.clear()
     instances = []
     vi.stubGlobal(
       "WebSocket",
@@ -317,6 +318,41 @@ describe("createWebSocket", () => {
     )
 
     expect(ws.lastEventId()).toBe(42)
+  })
+
+  it("resumes from this tab's last event, not from one another tab has seen since", async () => {
+    // The person's other tab moved the shared cursor on while this tab reloads.
+    const shared = new Map<string, string>()
+    vi.stubGlobal("localStorage", {
+      getItem: vi.fn((k: string) => shared.get(k) ?? null),
+      setItem: vi.fn((k: string, v: string) => void shared.set(k, v)),
+      removeItem: vi.fn((k: string) => void shared.delete(k)),
+    })
+    const { createWebSocket } = await import("~/primitives/createWebSocket")
+    const ws = createWebSocket({ getToken: () => "token" })
+    ws.connect()
+    await waitForInstance()
+    instances[0]._open()
+    instances[0]._message(JSON.stringify({ type: "event", eventId: 42 }))
+    ws.disconnect()
+    shared.set("liaison:lastEventId", "57")
+
+    ws.connect()
+    await vi.waitFor(() => expect(instances).toHaveLength(2))
+    instances[1]._open()
+    const hello = instances[1].sent.map((f) => JSON.parse(f)).find((f) => f.type === "hello")
+    expect(hello?.lastEventId).toBe(42)
+    ws.disconnect()
+  })
+
+  it("a new tab with no cursor of its own starts from the shared one", async () => {
+    vi.stubGlobal("localStorage", {
+      getItem: vi.fn(() => "57"),
+      setItem: vi.fn(),
+      removeItem: vi.fn(),
+    })
+    const { createWebSocket } = await import("~/primitives/createWebSocket")
+    expect(createWebSocket({ getToken: () => "token" }).lastEventId()).toBe(57)
   })
 
   it("calls event handlers registered via on()", async () => {

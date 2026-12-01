@@ -218,6 +218,48 @@ describe("AI models: Auto", () => {
     )
   })
 
+  it("a read answered after a newer one does not put back the Auto it saw", async () => {
+    payload = adminPayload({
+      auto: { modelKey: null, resolvedKey: "gemini-flash-lite-latest" },
+    })
+    // The first read after load (the switch's) is slow; the Auto change's read is not.
+    const reads: Array<(v: unknown) => void> = []
+    let loaded = false
+    const api = setup({
+      get: (path) => {
+        if (path !== "/settings/ai/models") return undefined
+        if (!loaded) {
+          loaded = true
+          return undefined
+        }
+        return new Promise((resolve) => reads.push(resolve))
+      },
+    })
+    const select = (await screen.findByTestId("ai-models-auto-select")) as HTMLSelectElement
+    fireEvent.click(await screen.findByTestId("ai-model-switch-claude-haiku-4-5"))
+    await waitFor(() => expect(reads).toHaveLength(1))
+    fireEvent.change(select, { target: { value: "gemini-flash-lite-latest" } })
+    await waitFor(() => expect(reads).toHaveLength(2))
+    const chosen = adminPayload({
+      auto: { modelKey: "gemini-flash-lite-latest", resolvedKey: "gemini-flash-lite-latest" },
+    })
+    reads[1]?.(chosen)
+    await waitFor(() =>
+      expect(screen.getByTestId("ai-model-row-gemini-flash-lite-latest")).toHaveAttribute(
+        "data-auto",
+        "true",
+      ),
+    )
+    reads[0]?.(adminPayload({ auto: { modelKey: null, resolvedKey: "claude-haiku-4-5" } }))
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.getByTestId("ai-model-row-gemini-flash-lite-latest")).toHaveAttribute(
+      "data-auto",
+      "true",
+    )
+    expect(select.value).toBe("gemini-flash-lite-latest")
+    expect(api.patch).toHaveBeenCalledTimes(2)
+  })
+
   it("says when Auto fell back because its chosen model cannot run", async () => {
     payload = adminPayload({
       auto: { modelKey: "gpt-5.4", resolvedKey: "gemini-flash-lite-latest" },

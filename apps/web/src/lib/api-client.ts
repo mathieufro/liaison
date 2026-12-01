@@ -930,17 +930,29 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
     read.then(forget, forget)
     return read
   }
+  /**
+   * A write ends the sharing: a read asked once a write was sent or answered never joins a
+   * read sent before it, which may hold the state from before the write (a model switched
+   * off, then Auto chosen: the page's read after the choice got the read from before it).
+   */
+  function write<T>(method: string, path: string, body: unknown, init?: RequestInitLike) {
+    readsInFlight.clear()
+    const sent = request<T>(method, path, body, init)
+    const settled = () => readsInFlight.clear()
+    sent.then(settled, settled)
+    return sent
+  }
 
   return {
     get: <T = unknown>(path: string, init?: RequestInitLike) => sharedGet<T>(path, init),
     post: <T = unknown>(path: string, body?: unknown, init?: RequestInitLike) =>
-      request<T>("POST", path, body, init),
+      write<T>("POST", path, body, init),
     put: <T = unknown>(path: string, body?: unknown, init?: RequestInitLike) =>
-      request<T>("PUT", path, body, init),
+      write<T>("PUT", path, body, init),
     patch: <T = unknown>(path: string, body?: unknown, init?: RequestInitLike) =>
-      request<T>("PATCH", path, body, init),
+      write<T>("PATCH", path, body, init),
     delete: <T = unknown>(path: string, body?: unknown, init?: RequestInitLike) =>
-      request<T>("DELETE", path, body, init),
+      write<T>("DELETE", path, body, init),
     getEnvelope,
     rawPost: (path: string, body?: unknown, init?: RequestInitLike) =>
       rawResponse("POST", path, body, init),

@@ -82,6 +82,21 @@ describe("createApiClient", () => {
       expect(fetchMock).toHaveBeenCalledTimes(5)
     })
 
+    it("a read asked after a write never joins one sent before it", async () => {
+      let answerFirst: (r: Response) => void = () => {}
+      fetchMock
+        .mockImplementationOnce(() => new Promise<Response>((r) => (answerFirst = r)))
+        .mockResolvedValueOnce(ok({ saved: true }))
+        .mockResolvedValueOnce(ok("after"))
+      const before = client.get("/settings")
+      await client.patch("/settings", { auto: "x" })
+      const after = client.get("/settings")
+      answerFirst(ok("before"))
+      expect(await before).toBe("before")
+      expect(await after).toBe("after")
+      expect(fetchMock).toHaveBeenCalledTimes(3)
+    })
+
     it("share a failure too, and the next read asks again", async () => {
       fetchMock
         .mockResolvedValueOnce(

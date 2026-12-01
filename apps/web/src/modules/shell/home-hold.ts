@@ -9,6 +9,10 @@
 // the list keeps the items, their order and their sections as they were; what changed shows when
 // the pointer leaves. Nothing flashes or announces it. An item that is gone (the person's own
 // dismiss, a decision) leaves at once: only movement and arrivals wait.
+//
+// Only a list the person has seen is held: a pointer resting where Home opens (the sign-in
+// button's place) is over the list before the feed has loaded, and holding then kept Home empty
+// under a "Nothing needs you" until the pointer moved away.
 
 import type { AttentionItem } from "@liaison/shared"
 import { createSignal } from "solid-js"
@@ -25,9 +29,11 @@ export function homeItems(): AttentionItem[] {
   return frozen.filter((i) => live.has(i.id))
 }
 
-/** The pointer came over Home's list: hold what it shows (a copy, not the live rows). */
+/** The pointer came over (or moves on) Home's list: hold what it shows (a copy, not the live
+ *  rows), once the feed has loaded. */
 export function holdHomeItems(): void {
   if (held() !== null) return
+  if (attentionStore.loading || attentionStore.lastFetchedAt === null) return
   setHeld(structuredClone(unwrap(attentionStore.items)) as AttentionItem[])
 }
 

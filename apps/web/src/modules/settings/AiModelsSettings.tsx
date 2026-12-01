@@ -225,13 +225,19 @@ const AiModelsSettings: Component = () => {
   })
   const [loadFailed, setLoadFailed] = createSignal(false)
 
+  // Only the newest read writes the page: two changes in a row (a model switched off,
+  // then Auto chosen) each read it again, and the first read, answered last, put back
+  // the Auto it saw before the second change.
+  let reads = 0
   const [, { refetch }] = createResource(async () => {
+    const read = ++reads
     try {
       const raw = await api.get<AdminModelsPayload>("/settings/ai/models")
+      if (read !== reads) return true
       setState({ data: normalize(raw), loaded: true })
       setLoadFailed(false)
     } catch {
-      setLoadFailed(true)
+      if (read === reads) setLoadFailed(true)
     }
     return true
   })

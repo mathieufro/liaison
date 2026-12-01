@@ -47,6 +47,7 @@ import {
   startKnowledgeFolderPage,
 } from "./knowledge-api"
 import { knowledgeStore, loadCollectionsTree } from "./knowledge-store"
+import { holdTypedKeys, takeTypedKeys } from "./typed-ahead"
 
 const PageTextEditor = lazy(() => import("~/modules/editor/PageTextEditor"))
 
@@ -108,6 +109,7 @@ const KnowledgeFolderView: Component<{ entityId: string }> = (props) => {
   let starter: FolderStartSaver | null = null
   const startText = () => startEditor?.markdown() ?? ""
   onCleanup(() => void starter?.destroy())
+  onCleanup(() => void takeTypedKeys())
 
   /** The folder's first text, held as unsaved text until the page holds it. */
   const ensureStarter = (v: KnowledgeFolderPage): FolderStartSaver | null => {
@@ -139,6 +141,10 @@ const KnowledgeFolderView: Component<{ entityId: string }> = (props) => {
     startInFlight = (async () => {
       try {
         const { created, ...row } = await startKnowledgeFolderPage(api, v.folder.id, startText())
+        // The person may still be typing: the keys that come before the page's own editor
+        // has the caret are held and typed there (typed-ahead.ts), never dropped.
+        const typing = startEditor?.element.contains(document.activeElement) ?? false
+        if (typing) holdTypedKeys()
         const text = startEditor ? startText() : row.body
         // `created: false`: someone made it meanwhile; their text is never written over.
         setFresh({ row: row as KnowledgeDocumentFetched, text, existing: created === false })
@@ -147,6 +153,9 @@ const KnowledgeFolderView: Component<{ entityId: string }> = (props) => {
         void loadCollectionsTree(api)
         return true
       } catch {
+        // No page view takes over: the held keys go back into this editor.
+        const ahead = takeTypedKeys()
+        if (ahead) startEditor?.insertText(ahead)
         setStartError(true)
         void starter?.persistDraft()
         return false

@@ -77,6 +77,7 @@ import {
   trashedLine,
   trashRefusalKey,
 } from "./trash"
+import { takeTypedKeys } from "./typed-ahead"
 
 export interface KnowledgeDocumentFetched {
   id: string
@@ -938,6 +939,9 @@ const KnowledgeDocumentView: Component<{ entityId: string; folder?: DocumentInFo
                   if (focusOnOpen) {
                     focusOnOpen = false
                     handle.focus()
+                    // Keys typed while the folder's editor handed over to this one.
+                    const ahead = takeTypedKeys()
+                    if (ahead) handle.insertText(ahead)
                   }
                 }}
                 below={props.folder?.below}
