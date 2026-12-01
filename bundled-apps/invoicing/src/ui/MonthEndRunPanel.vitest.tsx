@@ -83,6 +83,10 @@ vi.mock("@liaison/host", () => ({
       return { id: "c-belcour", name: null, company: "Hôtels Belcour", email: null }
     if (path === "/api/contacts/c-arlon")
       return { id: "c-arlon", name: "Lea Arlon", company: "Maison Arlon", email: null }
+    if (path.startsWith("/api/contacts?"))
+      return [{ id: "c-lumen", name: "Inès Morel", company: "Maison Lumen", email: null }]
+    if (path === "/api/contacts/c-lumen")
+      return { id: "c-lumen", name: "Inès Morel", company: "Maison Lumen", email: null }
     throw new Error("unknown")
   },
   app: {
@@ -129,6 +133,7 @@ vi.mock("@liaison/host", () => ({
 
 const { MonthEndRunPanel } = await import("./MonthEndRunPanel")
 const { Editor } = await import("./Editor")
+const { workMonthDefault } = await import("./month-end")
 // A row's editor loads its draft through the app's UI entry (`./index`), imported on first open.
 // Transformed here, once, before any test: on a busy runner its first transform alone outlasted
 // the first test's wait for the row's fields.
@@ -232,7 +237,11 @@ describe("the month-end panel", () => {
     expect(screen.getByTestId("month-end-row-total-a").textContent).toContain("780")
     // 780.00 + 588.00, still two rows to approve.
     expect(screen.getByTestId("month-end-approve-count").textContent).toMatch(
-      /2 invoices to approve, .*1[,.  ]?368/,
+      /2 invoices to approve, .*1[,.  ]?368\.00 EUR/,
+    )
+    // Approve names the amount with its currency.
+    expect(screen.getByTestId("month-end-approve").textContent).toMatch(
+      /^Approve 2, .*1[,.  ]?368\.00 EUR$/,
     )
     fireEvent.click(screen.getByTestId("month-end-row-save-month"))
     await waitFor(() => expect(calls.some((c) => c.tool === "drafts_update")).toBe(true))
@@ -465,8 +474,9 @@ describe("the month-end panel", () => {
       screen.getByTestId("month-end-approve-count").compareDocumentPosition(first) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
-    expect(screen.getByTestId("month-end-approve-count").textContent).toContain(
-      "1 invoices to approve",
+    // One invoice reads in the singular, and the total names its currency.
+    expect(screen.getByTestId("month-end-approve-count").textContent).toMatch(
+      /^1 invoice to approve, .* EUR incl\. VAT$/,
     )
     expect(screen.getByTestId("month-end-row-number-a").textContent).toContain("On 2026-11-30")
     expect(screen.getByTestId("month-end-row-number-m").textContent).toContain("None until fixed")
@@ -591,7 +601,7 @@ describe("the month-end panel", () => {
     expect(calls.filter((c) => c.tool === "recurring_run_get").length).toBeGreaterThan(1)
   })
 
-  it("add an invoice someone forgot also takes a customer with no schedule, and says why when the run refuses it", async () => {
+  it("add an invoice someone forgot also takes a customer with no schedule, picked from the contacts, for the month of the work, and says why when the run refuses it", async () => {
     toolAnswers.drafts_create = {
       status: "error",
       error: { code: "already_in_run", message: REFUSED },
@@ -601,8 +611,19 @@ describe("the month-end panel", () => {
     await screen.findByTestId("month-end-add-form")
     const add = screen.getByTestId("month-end-add-customer-save") as HTMLButtonElement
     expect(add.disabled).toBe(true)
-    fireEvent.input(screen.getByTestId("month-end-add-customer-name"), {
-      target: { value: "Maison Lumen" },
+    // The customer is picked from the contacts, never typed: its address, email and VAT number
+    // come with it.
+    const search = screen.getByTestId("editor-field-contact-search")
+    fireEvent.focus(search)
+    fireEvent.input(search, { target: { value: "Lumen" } })
+    fireEvent.click(await screen.findByTestId("editor-contact-result"))
+    await screen.findByTestId("editor-field-contact-linked")
+    // The run issues on 30 November: forgotten work defaults to November, and can be another month.
+    const month = screen.getByTestId("month-end-add-customer-month") as HTMLInputElement
+    expect(month.value).toBe("2026-11")
+    fireEvent.input(month, { target: { value: "2026-10" } })
+    fireEvent.input(screen.getByTestId("month-end-add-customer-vat"), {
+      target: { value: "FR12345678901" },
     })
     fireEvent.input(screen.getByTestId("month-end-add-customer-line"), {
       target: { value: "Workshop days" },
@@ -621,13 +642,14 @@ describe("the month-end panel", () => {
     expect(calls.find((c) => c.tool === "drafts_create")?.params).toEqual({
       type: "invoice",
       run_id: "run-1",
-      counterparty_contact_id: null,
-      counterparty_name: "Maison Lumen",
+      counterparty_contact_id: "c-lumen",
+      counterparty_vat_id: "FR12345678901",
+      run_period: "2026-10",
       items: [{ position: 1, description: WORKSHOP, quantity: "2", unit_price_minor: "65050" }],
     })
     // A refusal keeps what was typed.
-    expect((screen.getByTestId("month-end-add-customer-name") as HTMLInputElement).value).toBe(
-      "Maison Lumen",
+    expect((screen.getByTestId("month-end-add-customer-line") as HTMLInputElement).value).toBe(
+      WORKSHOP,
     )
   })
 
@@ -733,4 +755,14 @@ describe("the month-end panel", () => {
       await waitFor(() => expect(decided).toEqual([["appr-1", "approve", "hash-1"]]))
     },
   )
+})
+
+describe("the month forgotten work belongs to", () => {
+  it("is the month a run on its last day bills, and the month before for a run issuing earlier", () => {
+    expect(workMonthDefault("2026-11-30")).toBe("2026-11")
+    expect(workMonthDefault("2026-12-01")).toBe("2026-11")
+    expect(workMonthDefault("2027-01-01")).toBe("2026-12")
+    expect(workMonthDefault("2028-02-29")).toBe("2028-02")
+    expect(workMonthDefault(null)).toBe("")
+  })
 })

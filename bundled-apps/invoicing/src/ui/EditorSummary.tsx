@@ -7,6 +7,7 @@
 
 import { type Component, For, Show } from "solid-js"
 import { formatMoneyMinor } from "../money"
+import { taxTreatmentLabel } from "../tax-treatment-label"
 import type {
   CustomsReadinessResult,
   DraftDocument,
@@ -27,7 +28,7 @@ function fmtMoney(minor: bigint, currency: string): string {
   return formatMoneyMinor(minor, currency)
 }
 
-const humanize = (s: string): string => s.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase())
+const treatment = (s: string): string => tr(taxTreatmentLabel(s))
 
 const Row: Component<{ label: string; value: string; testid?: string; strong?: boolean }> = (p) => (
   <div class="flex items-baseline justify-between gap-3">
@@ -59,7 +60,7 @@ export const EditorSummary: Component<EditorSummaryProps> = (props) => {
         <SectionLabel>{tr("Treatment")}</SectionLabel>
         <div>
           <Badge tone="accent" testid="editor-summary-treatment">
-            {humanize(props.draft.tax_treatment)}
+            {treatment(props.draft.tax_treatment)}
           </Badge>
         </div>
       </div>
@@ -94,7 +95,7 @@ export const EditorSummary: Component<EditorSummaryProps> = (props) => {
           when={props.readiness.applicable}
           fallback={
             <div data-testid="editor-summary-customs-na" class="text-[12px] text-text-tertiary">
-              {tr("Not applicable:")} {humanize(props.draft.tax_treatment)}.
+              {tr("Not applicable:")} {treatment(props.draft.tax_treatment)}.
             </div>
           }
         >

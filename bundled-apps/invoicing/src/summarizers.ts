@@ -52,6 +52,7 @@ import { formatMoneyGrouped } from "./money"
 import type { AnnexListing } from "./mutations/send-annexes"
 import { AMOUNT_CHECK } from "./recurring/flags"
 import { planTax, type TaxPlanLine } from "./tax-plan"
+import { taxTreatmentWords } from "./tax-treatment-label"
 
 type ApprovalSummaryShape = ApprovalCard
 
@@ -377,19 +378,6 @@ const DOC_FIELD_LABEL: Record<string, string> = {
   tax_treatment: "Tax treatment",
 }
 
-const TAX_TREATMENT_LABEL: Record<string, string> = {
-  eu_domestic: "EU domestic VAT",
-  eu_reverse_charge: "EU reverse charge",
-  eu_b2c_oss: "EU distance sale (OSS)",
-  eu_export_non_eu: "export outside the EU",
-  uk_domestic: "UK domestic VAT",
-  uk_export_eu: "UK export to the EU",
-  uk_export_non_eu: "UK export outside the EU",
-  us_domestic: "US domestic",
-  us_export: "US export",
-  ambiguous: "to be decided",
-}
-
 /** Treatments that carry no tax: the lines total IS the document total. */
 const ZERO_TAX_TREATMENTS = new Set([
   "eu_reverse_charge",
@@ -401,7 +389,7 @@ const ZERO_TAX_TREATMENTS = new Set([
 
 function docFieldValue(key: string, v: unknown): string {
   if (key === "issued_at" || key === "due_at") return day(v) ?? shown(v)
-  if (key === "tax_treatment" && typeof v === "string") return TAX_TREATMENT_LABEL[v] ?? shown(v)
+  if (key === "tax_treatment" && typeof v === "string") return taxTreatmentWords(v)
   if (key === "counterparty_contact_id") return v ? "(a contact)" : "(none)"
   return shown(v, 80)
 }

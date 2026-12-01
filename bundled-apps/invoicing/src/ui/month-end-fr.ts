@@ -45,6 +45,7 @@ export const MONTH_END_FR: Record<string, string> = {
     "Total que vous avez vu : {{before}}, maintenant {{after}}",
   "Got it": "Compris",
   "{{n}} invoices to approve, {{total}} incl. VAT": "{{n}} factures à approuver, {{total}} TTC",
+  "{{n}} invoice to approve, {{total}} incl. VAT": "{{n}} facture à approuver, {{total}} TTC",
   "Someone who can approve invoices decides this card.":
     "Une personne autorisée à approuver les factures décide de cette carte.",
   "Drafts, no legal numbers yet.": "Brouillons, sans numéro légal pour l'instant.",

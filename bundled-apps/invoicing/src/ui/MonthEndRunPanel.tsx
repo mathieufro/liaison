@@ -16,7 +16,7 @@ import {
   onMount,
   Show,
 } from "solid-js"
-import { contactLabel, loadContact, pickedContactPatch } from "./ContactPicker"
+import { ContactPicker, contactLabel, loadContact, pickedContactPatch } from "./ContactPicker"
 import { type DraftDocument, Editor, priceInputToMinor, rollupTotals } from "./Editor"
 import { tr } from "./i18n"
 import { formatMoneyMinor, isUserId } from "./kit"
@@ -39,6 +39,7 @@ import {
   scheduleItems,
   suggestedAddress,
   waitingSentence,
+  workMonthDefault,
 } from "./month-end"
 
 export interface MonthEndRunPanelProps {
@@ -56,6 +57,8 @@ interface RunRead {
 }
 
 const money = (v: bigint, currency: string) => formatMoneyMinor(v, currency)
+/** An amount a decision names, with its currency: "1 440.00 EUR". */
+const amount = (v: bigint, currency: string) => `${formatMoneyMinor(v, currency)} ${currency}`
 
 /** The month a run bills, read from its period label (`November 2026` → `November`). */
 const monthOf = (period: string | null | undefined) =>
@@ -311,7 +314,7 @@ export const MonthEndRunPanel: Component<MonthEndRunPanelProps> = (props) => {
   const approveLabel = () =>
     tr("Approve {{n}}, {{total}}", {
       n: summary().count,
-      total: money(summary().total, summary().currency),
+      total: amount(summary().total, summary().currency),
     })
 
   return (
@@ -344,8 +347,8 @@ export const MonthEndRunPanel: Component<MonthEndRunPanelProps> = (props) => {
             </ul>
             <p data-testid="month-end-changed-totals" class="mt-1 text-text-secondary">
               {tr("Total you saw: {{before}}, now {{after}}", {
-                before: money(c().before, summary().currency),
-                after: money(c().after, summary().currency),
+                before: amount(c().before, summary().currency),
+                after: amount(c().after, summary().currency),
               })}
             </p>
             <div class="mt-2 flex flex-wrap gap-2">
@@ -378,10 +381,15 @@ export const MonthEndRunPanel: Component<MonthEndRunPanelProps> = (props) => {
         class="flex flex-wrap items-baseline justify-between gap-2"
       >
         <span data-testid="month-end-approve-count" class="font-medium text-text">
-          {tr("{{n}} invoices to approve, {{total}} incl. VAT", {
-            n: summary().count,
-            total: money(summary().total, summary().currency),
-          })}
+          {tr(
+            summary().count === 1
+              ? "{{n}} invoice to approve, {{total}} incl. VAT"
+              : "{{n}} invoices to approve, {{total}} incl. VAT",
+            {
+              n: summary().count,
+              total: amount(summary().total, summary().currency),
+            },
+          )}
         </span>
         <Show when={!rights().approve}>
           <span data-testid="month-end-who-decides" class="text-text-secondary">
@@ -812,7 +820,11 @@ function AddForgotten(props: {
   onCancel: () => void
 }) {
   const [options, setOptions] = createSignal<Array<ScheduleOption & { name: string }>>([])
-  const [name, setName] = createSignal("")
+  // The customer is one of the org's contacts: its company, address, email and VAT number come
+  // with it, as in the editor.
+  const [contactId, setContactId] = createSignal<string | null>(null)
+  const [vatId, setVatId] = createSignal("")
+  const [workMonth, setWorkMonth] = createSignal(workMonthDefault(props.issueOn))
   const [line, setLine] = createSignal("")
   const [qty, setQty] = createSignal("1")
   const [price, setPrice] = createSignal("")
@@ -840,7 +852,12 @@ function AddForgotten(props: {
   const priceMinor = () => (price().trim() ? priceInputToMinor(price(), currency()) : null)
   const qtyOk = () => Number(qty().replace(",", ".")) > 0
   const ready = () =>
-    !busy() && !!name().trim() && !!line().trim() && priceMinor() !== null && qtyOk()
+    !busy() &&
+    !!contactId() &&
+    !!line().trim() &&
+    priceMinor() !== null &&
+    qtyOk() &&
+    /^\d{4}-\d{2}$/.test(workMonth())
   const add = async (args: Record<string, unknown>) => {
     setBusy(true)
     await props.onAdd(args)
@@ -897,8 +914,9 @@ function AddForgotten(props: {
           disabled={!ready()}
           onClick={() =>
             void add({
-              counterparty_contact_id: null,
-              counterparty_name: name().trim(),
+              counterparty_contact_id: contactId(),
+              ...(vatId().trim() ? { counterparty_vat_id: vatId().trim() } : {}),
+              run_period: workMonth(),
               items: [
                 {
                   position: 1,
@@ -914,13 +932,32 @@ function AddForgotten(props: {
         </button>
       </div>
       <div class="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
+        <div data-testid="month-end-add-customer" class="min-w-0">
+          <ContactPicker
+            contactId={contactId()}
+            required
+            onPick={(c) => setContactId(c.id)}
+            onClear={() => setContactId(null)}
+          />
+        </div>
         <input
-          data-testid="month-end-add-customer-name"
+          data-testid="month-end-add-customer-vat"
           class="min-h-11 min-w-0 rounded border border-border bg-surface px-2"
-          placeholder={tr("Customer")}
-          value={name()}
-          onInput={(e) => setName(e.currentTarget.value)}
+          placeholder={tr("VAT ID, if not on the customer's record")}
+          aria-label={tr("VAT ID")}
+          value={vatId()}
+          onInput={(e) => setVatId(e.currentTarget.value)}
         />
+        <label class="flex min-w-0 flex-col gap-0.5 text-text-secondary">
+          <span>{tr("Month the work was done")}</span>
+          <input
+            data-testid="month-end-add-customer-month"
+            type="month"
+            class="min-h-11 min-w-0 rounded border border-border bg-surface px-2 text-text"
+            value={workMonth()}
+            onInput={(e) => setWorkMonth(e.currentTarget.value)}
+          />
+        </label>
         <input
           data-testid="month-end-add-customer-line"
           class="min-h-11 min-w-0 rounded border border-border bg-surface px-2"

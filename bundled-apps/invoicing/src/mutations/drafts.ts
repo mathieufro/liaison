@@ -153,6 +153,8 @@ export interface DraftsCreateInput extends DraftEinvoiceInput {
   items: DraftLineInput[]
   /** Add this invoice as a row of a month-end run (its issuer and period). */
   run_id?: string | null
+  /** With `run_id`: the month the work was done, `YYYY-MM`; the run's period when absent. */
+  run_period?: string | null
   /** Add it even when the run already bills the same customer the same lines. */
   allow_duplicate?: boolean | null
   /** The client project this document bills. Kept on the issued document, so the project and
@@ -729,7 +731,8 @@ async function createDraft(
       status: "draft",
     },
   })
-  if (joining) return joinRun(ctx, joining, draft, inRun?.alsoBilled === true)
+  if (joining)
+    return joinRun(ctx, joining, draft, inRun?.alsoBilled === true, input.run_period ?? null)
   // Return the persisted draft (lines included), not just an opaque id — mirroring drafts_update.
   // A one-shot drafts_create otherwise left the agent with NO tool-backed view of what it created,
   // so it narrated lines/HS-codes from memory and the judge had no evidence the export invoice
@@ -767,12 +770,19 @@ async function addedRowTerms(ctx: MutationsCtx, run: Row, draft: DraftRow): Prom
   return out
 }
 
+/** The last day of a `YYYY-MM` month, `YYYY-MM-DD`. */
+function lastDayOfMonth(month: string): string {
+  const [y, m] = month.split("-").map(Number) as [number, number]
+  return `${month}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, "0")}`
+}
+
 /** Make a new draft a row of its run: an added row, keyed by its item, then the card follows. */
 async function joinRun(
   ctx: MutationsCtx,
   run: Row,
   draft: DraftRow,
   alsoBilled: boolean,
+  workMonth: string | null,
 ): Promise<DraftCreated> {
   const runId = String(run.id)
   const items = (await ctx.db.findMany("recurring_run_items", {
@@ -781,18 +791,23 @@ async function joinRun(
     limit: 500,
   })) as Row[]
   const first = items[0]
-  const periodStart = first
-    ? dayOf(first.period_start)
-    : `${(dayOf(run.issue_on) as string).slice(0, 7)}-01`
-  const periodEnd = first ? dayOf(first.period_end) : dayOf(run.issue_on)
-  const position = items.reduce((m, i) => Math.max(m, Number(i.position ?? 0)), 0) + 1
   const issueOn = dayOf(run.issue_on) as string
+  // Forgotten work belongs to the month it was done in, which the person names; else the run's.
+  const month = workMonth && /^\d{4}-(0[1-9]|1[0-2])$/.test(workMonth) ? workMonth : null
+  const periodKey = month ?? (first ? String(first.period_key) : issueOn.slice(0, 7))
+  const periodStart = month
+    ? `${month}-01`
+    : first
+      ? dayOf(first.period_start)
+      : `${issueOn.slice(0, 7)}-01`
+  const periodEnd = month ? lastDayOfMonth(month) : first ? dayOf(first.period_end) : issueOn
+  const position = items.reduce((m, i) => Math.max(m, Number(i.position ?? 0)), 0) + 1
   const inserted = (await ctx.db.insert("recurring_run_items", {
     run_id: runId,
     source: "added",
     schedule_id: null,
     schedule_version: null,
-    period_key: first ? String(first.period_key) : issueOn.slice(0, 7),
+    period_key: periodKey,
     period_start: periodStart,
     period_end: periodEnd,
     document_id: draft.id,
@@ -804,14 +819,14 @@ async function joinRun(
   const terms = await addedRowTerms(ctx, run, draft)
   await ctx.db.update("documents", draft.id, {
     external_ref: `recurring:added:${itemId}`,
-    // An added row bills the run's period, is due by its customer's terms from the run's issue day,
+    // An added row bills the period of its work (the run's unless named), is due by its customer's terms from the run's issue day,
     // and has the operation type its lines give: what the card shows is what issues.
     ...terms,
     service_period_start: periodStart,
     service_period_end: periodEnd,
     external_refs: {
       ...((terms.external_refs as Row | undefined) ?? draft.external_refs ?? {}),
-      period_key: first ? String(first.period_key) : issueOn.slice(0, 7),
+      period_key: periodKey,
       period_start: periodStart,
       period_end: periodEnd,
       recurring_run_item_id: itemId,

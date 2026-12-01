@@ -850,7 +850,9 @@ export const FR: Record<string, string> = {
   Recurring: "Récurrent",
   Schedules: "Échéanciers",
   "E-invoice: {{word}}": "Facture électronique : {{word}}",
-  "Issued by Liaison": "Émise par Liaison",
+  "Issued automatically from a card payment": "Émise automatiquement après un paiement par carte",
+  "Issued automatically from a recurring schedule":
+    "Émise automatiquement par une facturation récurrente",
   "Collected by Stripe": "Encaissée par Stripe",
   "Drafted, waiting for approval": "Préparée, en attente d'approbation",
   "Approved, not issued yet": "Approuvée, pas encore émise",
@@ -1033,6 +1035,20 @@ export const FR: Record<string, string> = {
   "Your sales of digital services and distance sales of goods to consumers in other EU countries stayed under EUR 10,000 this calendar year and last, and you have not opted for the OSS (One-Stop Shop): they are charged French VAT. Off (the default, and the right choice once you are registered for the OSS): the buyer's country rate. Check with your accountant.":
     "Vos services numériques et ventes à distance de biens aux particuliers d'autres pays de l'UE sont restés sous 10 000 EUR cette année civile et la précédente, et vous n'avez pas opté pour le guichet unique (OSS) : la TVA française s'applique. Désactivé (par défaut, et le bon choix dès que vous êtes inscrit au guichet unique) : le taux du pays de l'acheteur. Vérifiez avec votre comptable.",
   Optional: "Facultatif",
+  Drafted: "Brouillon créé",
+  "Approved, issues on {{date}} with its number": "Approuvée, émise le {{date}} avec son numéro",
+  "VAT ID, if not on the customer's record": "N° de TVA, s'il manque sur la fiche du client",
+  "Month the work was done": "Mois du travail facturé",
+  "EU domestic VAT": "TVA nationale (UE)",
+  "EU reverse charge": "Autoliquidation (UE)",
+  "EU distance sale (OSS)": "Vente à distance UE (guichet unique)",
+  "Export outside the EU": "Export hors UE",
+  "UK domestic VAT": "TVA nationale (Royaume-Uni)",
+  "UK export to the EU": "Export du Royaume-Uni vers l'UE",
+  "UK export outside the EU": "Export du Royaume-Uni hors UE",
+  "US domestic": "Vente intérieure (États-Unis)",
+  "US export": "Export (États-Unis)",
+  "To be decided": "À déterminer",
   "This invoice is issued: it is a legal record and cannot be changed. To correct it, issue a credit note for it, then a new invoice if needed. Only the email it is sent to can still change.":
     "Cette facture est émise : c'est une pièce légale, elle ne peut plus être modifiée. Pour la corriger, émettez un avoir sur cette facture, puis une nouvelle facture si besoin. Seule l'adresse e-mail d'envoi peut encore changer.",
   "This credit note is issued: it is a legal record and cannot be changed. To correct it, issue a new credit note against the same invoice. Only the email it is sent to can still change.":

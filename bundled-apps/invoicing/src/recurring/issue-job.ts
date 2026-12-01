@@ -29,6 +29,7 @@ import {
   currentItemHash,
   dayOf,
   endHold,
+  ISSUE_HOUR,
   jsonOf,
   type Row,
   type RunCtx,
@@ -47,8 +48,6 @@ export const ITEMS_PER_TICK = 25
 export const ITEM_TIMEOUT_MS = 20_000
 /** The job's timeout (manifest `recurring-issue.timeoutMs`): 25 items at their full timeout fit. */
 export const ISSUE_JOB_TIMEOUT_MS = 600_000
-/** The hour, in the issuer's zone, from which a run's issue day issues. */
-export const ISSUE_HOUR = 8
 
 const fail = (code: string, message: string): ErrorEnvelope => ({
   status: "error",

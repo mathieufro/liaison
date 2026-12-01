@@ -16,6 +16,7 @@ import {
   draftLines,
   draftTotals,
   findOneWhere,
+  ISSUE_HOUR,
   jsonOf,
   pastLastDay,
   previousInvoice,
@@ -32,8 +33,6 @@ export interface TurnFacts {
 }
 
 /** The kernel ctx a run edit receives: a run handler's, plus the turn it runs in. */
-/** The hour a run's issue day opens, in its issuer's zone (issue-job.ts `ISSUE_HOUR`). */
-export const ISSUE_HOUR_OF_RUN = 8
 
 export type EditCtx = RunCtx & { turn?: { get(): Promise<TurnFacts> } }
 
@@ -148,7 +147,7 @@ export async function refuseOnceIssuing(ctx: RunCtx, rd: RunDraft): Promise<void
     )) as Row | null
     const now = await ctx.time.civil({ timezone: String(issuer?.timezone || "UTC") })
     const issueOn = dayOf(run.issue_on) as string
-    begun = now.date > issueOn || (now.date === issueOn && now.hour >= ISSUE_HOUR_OF_RUN)
+    begun = now.date > issueOn || (now.date === issueOn && now.hour >= ISSUE_HOUR)
   }
   if (!begun) return
   refuse(
@@ -340,7 +339,9 @@ export async function afterRunWrite(
     if (prev) {
       const fresh = runItemFlags(prev, {
         net_minor: draftTotals(lines).net,
-        lines_signature: linesSignature(lines),
+        lines_signature: linesSignature(lines, String(item.period_key)),
+        period_key: String(item.period_key),
+        currency: String(draft.currency ?? "EUR"),
       })
       note = [...fresh, ...note.filter((n) => !isComparisonFlag(n))]
     }

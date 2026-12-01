@@ -1,0 +1,11 @@
+run draft stores its totals at write -> bundled-apps/invoicing/src/recurring/draft-job.ts:318
+changed flag says what changed -> bundled-apps/invoicing/src/recurring/flags.ts:223
+line naming its period compares equal -> bundled-apps/invoicing/src/recurring/flags.ts:89
+approved in the window issues at once -> bundled-apps/invoicing/src/recurring/run-card.ts:698
+lifecycle approved entry -> bundled-apps/invoicing/src/recurring/run-card.ts:673
+lifecycle label Approved, issues on -> bundled-apps/invoicing/src/ui/DocumentDetail.tsx:1172
+Approve N with currency, singular count -> bundled-apps/invoicing/src/ui/MonthEndRunPanel.tsx:386
+forgotten customer picked from contacts, VAT ID, month of work -> bundled-apps/invoicing/src/ui/MonthEndRunPanel.tsx:952
+default work month -> bundled-apps/invoicing/src/ui/month-end.ts:363
+run_period param -> bundled-apps/invoicing/src/mutations/drafts.ts:796
+issued automatically chips -> bundled-apps/invoicing/src/ui/DocumentDetail.tsx:643

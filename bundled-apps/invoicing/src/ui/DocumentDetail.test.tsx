@@ -31,6 +31,7 @@ import {
   footerActionResultNote,
   isEditableDocumentStatus,
   lifecycleFacts,
+  lifecycleLabel,
   mergeTabs,
   moneyChips,
   pdfFailureReason,
@@ -245,6 +246,20 @@ describe("DocumentDetail (Phase 17 F3)", () => {
         actor: { type: "user", id: "u-2" },
       }),
     ).toEqual({ at: "2026-11-17T09:00:00.000Z", actorId: "u-2" })
+  })
+
+  it("an approved month-end draft's lifecycle says the day it issues and takes its number", () => {
+    expect(
+      lifecycleLabel({
+        event: "approved",
+        ts: "2026-12-01T09:00:00.000Z",
+        issue_on: "2026-12-01",
+      } as never),
+    ).toBe("Approved, issues on 2026-12-01 with its number")
+    expect(lifecycleLabel({ event: "drafted", ts: "2026-11-27T09:00:00.000Z" } as never)).toBe(
+      "Drafted",
+    )
+    expect(lifecycleLabel({ event: "something_new" } as never)).toBe("something_new")
   })
 
   it("source emits a slot-mount call for invoicing.document_detail.tabs", () => {
@@ -810,13 +825,13 @@ describe("an invoice issued by Liaison and collected elsewhere", () => {
   })
 
   it("chips say who issued and who took the payment, and the payment only once it is in", () => {
-    expect(moneyChips(base)).toEqual(["Issued by Liaison"])
+    expect(moneyChips(base)).toEqual(["Issued automatically from a card payment"])
     expect(moneyChips({ ...base, payment_status: "paid" })).toEqual([
-      "Issued by Liaison",
+      "Issued automatically from a card payment",
       "Collected by Stripe",
     ])
     expect(moneyChips({ ...base, stream: "transfer", payment_status: "paid" })).toEqual([
-      "Issued by Liaison",
+      "Issued automatically from a recurring schedule",
     ])
     // A draft, a quote, or a document from no stream gets no chip.
     expect(moneyChips({ ...base, status: "draft" })).toEqual([])

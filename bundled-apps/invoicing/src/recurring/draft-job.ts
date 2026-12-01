@@ -24,6 +24,7 @@ import { recipientOf } from "../recipient"
 import { type CurrentDraft, linesSignature, periodLabel, runItemFlags } from "./flags"
 import { rowIssuerHold, runItemState } from "./item-state"
 import { isRetainerSchedule, monthOf, termsForMonth } from "./retainer"
+import { plannedAmounts } from "./row-amounts"
 import {
   currentItemHash,
   dayOf,
@@ -302,9 +303,6 @@ async function draftSchedule(
         period_key: key,
       },
     ],
-    subtotal_minor: "0",
-    tax_total_minor: "0",
-    grand_total_minor: "0",
     payment_status: "unpaid",
     number: null,
     number_int: null,
@@ -315,6 +313,12 @@ async function draftSchedule(
   // A retainer turned off bills its dated lines; any other schedule its own.
   const billed = isRetainerSchedule(s) ? termsForMonth(s, monthOf(issueOn)).lines : s.lines
   const expected = draftLineRows(billed, label)
+  // The stored totals are what the lines bill, as the draft tools store them on every change: a
+  // list or a card that reads the row never shows 0.00 for a priced draft.
+  const amounts = plannedAmounts(docRow, expected, issuer)
+  docRow.subtotal_minor = amounts.net.toString()
+  docRow.tax_total_minor = amounts.vat.toString()
+  docRow.grand_total_minor = amounts.total.toString()
   const written = await writeDraft(ctx, { document: docRow, lines: expected })
   if (!written) return null
   const draftId = written.id
@@ -325,7 +329,12 @@ async function draftSchedule(
   const lines = await draftLines(ctx, draftId)
   const differs = !written.created && !sameLines(lines, expected)
   const totals = draftTotals(lines)
-  const current: CurrentDraft = { net_minor: totals.net, lines_signature: linesSignature(lines) }
+  const current: CurrentDraft = {
+    net_minor: totals.net,
+    lines_signature: linesSignature(lines, key),
+    period_key: key,
+    currency: String(docRow.currency),
+  }
   const flags = runItemFlags(await previousInvoice(ctx, s.last_document_id ?? null), current)
   // One rule for whether a row is ready (customer, address, total), the same the edits apply.
   const rowState = runItemState(

@@ -39,7 +39,7 @@ async function drafted(price: number, lastPrice: string | null) {
               id: "l-prev",
               document_id: PREV,
               position: 1,
-              description: "Retainer November 2026",
+              description: "Retainer October 2026",
               quantity: "1",
               unit_price_minor: lastPrice,
               tax_rate_bp: 2000,
@@ -115,7 +115,7 @@ describe("the month-end amount check", () => {
     await afterRunWrite(h.ctx as unknown as EditCtx, String(item?.id))
     const typo = h.db.__all("recurring_run_items").find((i) => i.id === item?.id)
     expect(String(typo?.note)).toBe(
-      "Changed since October · Check the amount: October was 149.00 EUR excl.",
+      'Changed since October: price of "Retainer November 2026" was 149.00 EUR, now 14900.00 EUR · Check the amount: October was 149.00 EUR excl.',
     )
     const got = await recurringRunGet(h.ctx, { run_id: runId })
     if (got.status !== "completed") throw new Error("run not read")

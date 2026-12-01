@@ -24,6 +24,8 @@ export interface RunRow {
   draft_id: string | null
   document_id: string
   state: string
+  /** The state in words a person reads (an agent relays this, never `state`). */
+  state_label: string
   customer: string | null
   account_manager: string | null
   net_minor: string
@@ -31,6 +33,8 @@ export interface RunRow {
   total_minor: string
   currency: string
   number: string | null
+  /** The number, or when it comes: a draft has none yet and never reads "null". */
+  number_label: string
   /** The invoice's due date, operation type and service period, as it would issue. */
   due_at: string | null
   operation_category: string | null
@@ -79,6 +83,58 @@ function cardWaiting(run: Row, rows: readonly { state: string }[]): boolean {
   return run.status === "drafted" || rows.some((r) => r.state === "waiting_reapproval")
 }
 
+const RUN_STATUS_LABEL: Record<string, string> = {
+  drafted: "Drafted, waiting for approval",
+  rejected: "Rejected, asks again on its issue day",
+  approved: "Approved, not issued yet",
+  issuing: "Approved and issuing",
+  partial: "Issued in part: some rows could not be issued",
+  issued: "Issued",
+  nothing_to_issue: "Closed with nothing to issue",
+  late: "Late: its last issue day passed, waiting for approval",
+}
+
+/** A run's status in words. */
+export function runStatusLabel(status: unknown): string {
+  return RUN_STATUS_LABEL[String(status)] ?? String(status).replace(/_/g, " ")
+}
+
+/** A row's state in words, with the day an approved row issues. */
+export function rowStateLabel(state: string, issueOn: string | null): string {
+  switch (state) {
+    case "ready":
+      return "Ready, waiting for approval"
+    case "needs_fix":
+      return "Needs a fix before it can be approved"
+    case "approved":
+      return issueOn ? `Approved, issues on ${issueOn}` : "Approved, not issued yet"
+    case "waiting_reapproval":
+      return "Changed after approval, waiting for a new approval"
+    case "failed":
+      return "Could not be issued, still a draft"
+    case "issued":
+      return "Issued"
+    case "left_out":
+      return "Taken out of this run"
+    default:
+      return state.replace(/_/g, " ")
+  }
+}
+
+/** A row's number, or when it gets one. */
+export function rowNumberLabel(
+  number: string | null,
+  state: string,
+  issueOn: string | null,
+): string {
+  if (number) return number
+  if (state === "left_out") return "No number: taken out of this run"
+  if (state === "needs_fix") return "Not numbered yet: none until it is fixed and approved"
+  return issueOn
+    ? `Not numbered yet: it takes its number when it issues, on ${issueOn} or later`
+    : "Not numbered yet: it takes its number when it issues"
+}
+
 function suggestionOf(item: Row): { fix_suggestion?: Record<string, unknown> } {
   const found = jsonOf<Record<string, unknown> | null>(item.fix_suggestion, null)
   return found && typeof found === "object" ? { fix_suggestion: found } : {}
@@ -113,6 +169,7 @@ export async function recurringRunGet(
     ? ((await ctx.db.findOne("issuer_profiles", String(run.issuer_profile_id))) as Row | null)
     : null
   const rows: RunRow[] = []
+  const issueOn = dayOf(run.issue_on)
   for (const item of await runItems(ctx, String(run.id))) {
     const doc = (await ctx.db.findOne("documents", String(item.document_id))) as Row | null
     const schedule = item.schedule_id
@@ -125,18 +182,21 @@ export async function recurringRunGet(
         ? await rowAmounts(ctx, doc, lines, issuer)
         : draftTotals(lines)
     const log = jsonOf<Array<Record<string, unknown>>>(doc?.lifecycle_log, [])
+    const number = (item.issued_number as string | null) ?? (doc?.number as string | null) ?? null
     rows.push({
       item_id: String(item.id),
       draft_id: doc && doc.status === "draft" ? String(doc.id) : null,
       document_id: String(item.document_id),
       state: String(item.state),
+      state_label: rowStateLabel(String(item.state), issueOn),
       customer: (doc?.counterparty_name as string | null) ?? null,
       account_manager: (schedule?.created_by as string | null) ?? null,
       net_minor: t.net.toString(),
       vat_minor: t.vat.toString(),
       total_minor: t.total.toString(),
       currency: String(doc?.currency ?? "EUR"),
-      number: (item.issued_number as string | null) ?? (doc?.number as string | null) ?? null,
+      number,
+      number_label: rowNumberLabel(number, String(item.state), issueOn),
       due_at: dayOf(doc?.due_at),
       operation_category: (doc?.operation_category as string | null) ?? null,
       period_start: dayOf(doc?.service_period_start) ?? dayOf(item.period_start),
@@ -158,6 +218,7 @@ export async function recurringRunGet(
   const runOut: Row = {
     id: String(run.id),
     status: run.status,
+    status_label: runStatusLabel(run.status),
     issue_on: dayOf(run.issue_on),
     latest_issue_on: dayOf(run.latest_issue_on),
     period: run.period_label,
@@ -179,7 +240,7 @@ export async function recurringRunGet(
     run: runOut,
     rows,
     message:
-      `Run ${String(run.id)} for ${String(run.period_label)} is ${String(run.status)}, ${rows.length} row${rows.length === 1 ? "" : "s"}. Change a row with drafts_update on its draft_id.` +
+      `Run ${String(run.id)} for ${String(run.period_label)}: ${runStatusLabel(run.status)}, ${rows.length} row${rows.length === 1 ? "" : "s"}. Change a row with drafts_update on its draft_id. Tell a person each row by its customer, state_label and number_label, never by an id or a raw state.` +
       (far.length > 0
         ? ` ${far.length} row${far.length === 1 ? " bills" : "s bill"} far from the last invoice of ${far.length === 1 ? "its" : "their"} schedule (${far
             .slice(0, 3)

@@ -354,3 +354,18 @@ export function lacksAddress(row: RunRow): boolean {
     (row.flags.includes("No billing address") || suggestedAddress(row) !== null)
   )
 }
+
+/**
+ * The month forgotten work most likely belongs to: the last month over by the run's issue day. A
+ * run issuing on the last day of a month bills work of that month; one issuing earlier in a month
+ * (the 1st, say) comes after the previous month's work. `YYYY-MM`, or "" with no issue day.
+ */
+export function workMonthDefault(issueOn: string | null | undefined): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(issueOn ?? "")
+  if (!m) return ""
+  const y = Number(m[1])
+  const month = Number(m[2])
+  const lastDay = new Date(Date.UTC(y, month, 0)).getUTCDate()
+  if (Number(m[3]) === lastDay) return `${m[1]}-${m[2]}`
+  return month === 1 ? `${y - 1}-12` : `${y}-${String(month - 1).padStart(2, "0")}`
+}

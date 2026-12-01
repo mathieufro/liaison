@@ -261,11 +261,12 @@ describe("the month-end draft job", () => {
   test("the flags come from the data with no model call", async () => {
     const same = previousDoc("44444444-4444-4444-8444-444444444441", false)
     const changed = previousDoc("44444444-4444-4444-8444-444444444442", true)
+    // October's invoice printed its own month: the same schedule line, so the same lines.
     const line = (doc: string, price: string) => ({
       id: `l-${doc}`,
       document_id: doc,
       position: 1,
-      description: "Retainer November 2026",
+      description: "Retainer October 2026",
       quantity: "1",
       unit_price_minor: price,
       tax_rate_bp: 2000,
@@ -313,7 +314,10 @@ describe("the month-end draft job", () => {
         .map((i) => [String(i.schedule_id).slice(-1), i.note]),
     )
     expect(notes["1"]).toBe("Same as October · October is still unpaid")
-    expect(notes["2"]).toBe("Changed since October")
+    // A change says what changed.
+    expect(notes["2"]).toBe(
+      'Changed since October: price of "Retainer November 2026" was 1200.00 EUR, now 1500.00 EUR',
+    )
     expect(String(notes["3"])).toContain("First invoice")
   })
   test("the draft and its lines are written in one commit", async () => {
@@ -321,6 +325,17 @@ describe("the month-end draft job", () => {
     await recurringDraftJob(h.ctx)
     expect(h.draftWrites).toBe(1)
     expect(h.db.__all("document_lines")).toHaveLength(1)
+  })
+
+  test("the draft stores the totals its lines bill, so a list of drafts never reads 0.00", async () => {
+    const h = harness("2026-11-27")
+    await recurringDraftJob(h.ctx)
+    const [draft] = h.db.__all("documents").filter((d) => d.status === "draft")
+    expect(draft).toMatchObject({
+      subtotal_minor: "150000",
+      tax_total_minor: "30000",
+      grand_total_minor: "180000",
+    })
   })
 
   test("a reused draft whose lines differ from its schedule needs a fix and is never ready", async () => {

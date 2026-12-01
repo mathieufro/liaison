@@ -152,6 +152,51 @@ describe("the month-end run card", () => {
     expect(runId).toBeTruthy()
   })
 
+  test("approved before its issue day, the rows wait for it, and each draft's lifecycle says the day", async () => {
+    const { h } = await drafted()
+    const payload = (h.approvals[0] as { current_payload: { run_id: string; items: never[] } })
+      .current_payload
+    const res = await recurringRunIssue(h.ctx, payload)
+    if (res.status !== "completed") throw new Error(JSON.stringify(res))
+    expect(res.message).toContain("they issue on 2026-11-30 from 08:00")
+    expect(h.enqueued).toEqual([])
+    for (const d of h.db.__all("documents").filter((x) => x.status === "draft"))
+      expect((d.lifecycle_log as Array<Record<string, unknown>>).at(-1)).toMatchObject({
+        event: "approved",
+        issue_on: "2026-11-30",
+      })
+    // The run's read says it in words an agent relays: never a raw state or a "number null".
+    const got = await recurringRunGet(h.ctx, { run_id: payload.run_id })
+    if (got.status !== "completed") throw new Error("run not read")
+    expect(got.run.status_label).toBe("Approved, not issued yet")
+    expect(got.rows[0]).toMatchObject({
+      state_label: "Approved, issues on 2026-11-30",
+      number_label: "Not numbered yet: it takes its number when it issues, on 2026-11-30 or later",
+    })
+  })
+
+  test("approved on its issue day after 08:00, the rows issue at once, never at the job's next tick", async () => {
+    const { h } = await drafted()
+    h.ctx.time = {
+      civil: async ({ timezone }: { timezone: string }) => ({
+        date: "2026-11-30",
+        year: 2026,
+        month: 11,
+        day: 30,
+        hour: 10,
+        minute: 0,
+        weekday: 1,
+        zone: timezone,
+      }),
+    } as never
+    const payload = (h.approvals[0] as { current_payload: { run_id: string; items: never[] } })
+      .current_payload
+    const res = await recurringRunIssue(h.ctx, payload)
+    if (res.status !== "completed") throw new Error(JSON.stringify(res))
+    expect(res.message).toContain("they issue now, within a minute")
+    expect(h.enqueued).toEqual(["recurring-issue"])
+  })
+
   test("approving the run ends its waits-for-approval and late alerts", async () => {
     const { h } = await drafted()
     const emitted: Array<{ entity: string; action: string; data?: Record<string, unknown> }> = []

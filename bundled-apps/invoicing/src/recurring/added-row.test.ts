@@ -92,6 +92,22 @@ describe("an invoice added to a month-end run", () => {
     })
   })
 
+  test("forgotten work names the month it was done in, and carries its customer's details from the contact", async () => {
+    const { h, runId } = await drafted()
+    const added = await add(h, runId, { run_period: "2026-10" })
+    expect(doc(h, added.draft_id)).toMatchObject({
+      service_period_start: "2026-10-01",
+      service_period_end: "2026-10-31",
+      counterparty_contact_id: CONTACT,
+    })
+    expect(String(doc(h, added.draft_id).counterparty_name ?? "")).not.toBe("")
+    expect(item(h, added.draft_id)).toMatchObject({
+      period_key: "2026-10",
+      period_start: "2026-10-01",
+      period_end: "2026-10-31",
+    })
+  })
+
   test("added after the issue day, in time, is due counted from that day", async () => {
     const { h, runId } = await drafted()
     await h.db.update("recurring_runs", runId, { issue_on: "2026-11-25" })

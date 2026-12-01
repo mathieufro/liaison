@@ -44,9 +44,17 @@ export interface RunApprovals {
   withdraw?(approvalId: string, reason?: string): Promise<unknown>
 }
 
+/** The hour, in the issuer's zone, from which a run's issue day issues. */
+export const ISSUE_HOUR = 8
+
+/** The issue job's name (manifest `jobs`): approving inside the issue window starts it at once. */
+export const ISSUE_JOB = "recurring-issue"
+
 /** The kernel ctx a run handler or job receives. */
 export type RunCtx = MutationsCtx & {
   approvals?: RunApprovals
+  /** Starts one of the app's jobs once the call's writes are committed. */
+  enqueueJob?: (jobName: string, payload: unknown) => Promise<void>
   requestApproval: (
     input: Parameters<MutationsCtx["requestApproval"]>[0] & { expiry_hours?: number },
   ) => ReturnType<MutationsCtx["requestApproval"]>
@@ -132,10 +140,11 @@ export async function previousInvoice(
   if (!doc) return null
   const lines = await draftLines(ctx, String(doc.id))
   const prevItem = await findOneWhere(ctx, "recurring_run_items", { document_id: String(doc.id) })
+  const periodKey = prevItem ? String(prevItem.period_key) : null
   return {
-    period_key: prevItem ? String(prevItem.period_key) : null,
+    period_key: periodKey,
     net_minor: draftTotals(lines).net,
-    lines_signature: linesSignature(lines),
+    lines_signature: linesSignature(lines, periodKey),
     payment_status: (doc.payment_status as string | null) ?? null,
     currency: (doc.currency as string | null) ?? null,
   }
@@ -317,7 +326,13 @@ export async function cardItems(
         : {}),
     })
     const cur = String(draft.currency ?? "EUR")
-    const note = item.note ? ` · ${String(item.note)}` : ""
+    // The amount check first: the card's line is cut short, and that flag asks for a look.
+    const flags = typeof item.note === "string" && item.note ? item.note.split(" · ") : []
+    const ordered = [
+      ...flags.filter((f) => f.startsWith(AMOUNT_CHECK)),
+      ...flags.filter((f) => !f.startsWith(AMOUNT_CHECK)),
+    ]
+    const note = ordered.length > 0 ? ` · ${ordered.join(" · ")}` : ""
     lines.push(
       `${String(draft.counterparty_name ?? "Customer")}: ${minor(t.net, cur)} excl., ${minor(t.vat, cur)} VAT, ${minor(t.total, cur)} incl.${note}`.slice(
         0,
@@ -596,7 +611,7 @@ export async function recurringRunIssue(
   }
   const decider = ctx.approval?.approvalDeciderId ?? (await ctx.getUserId())
   const wanted = new Map((input.items ?? []).map((i) => [i.item_id, i]))
-  const now = new Date().toISOString()
+  const approvedAt = new Date().toISOString()
   const issuer = (await ctx.db.findOne(
     "issuer_profiles",
     String(run.issuer_profile_id),
@@ -648,22 +663,39 @@ export async function recurringRunIssue(
       approved_hash: itemContentHash(fresh, draft, lines, issuer),
       approved_total_minor: amounts.total.toString(),
     })
-    // The invoice says who approved it: whoever approved this row last.
-    await ctx.db.update("documents", String(draft.id), { approved_by: decider, approved_at: now })
+    // The invoice says who approved it: whoever approved this row last, and its lifecycle says
+    // when it issues.
+    await ctx.db.update("documents", String(draft.id), {
+      approved_by: decider,
+      approved_at: approvedAt,
+      lifecycle_log: [
+        ...jsonOf<Row[]>(draft.lifecycle_log, []),
+        { event: "approved", actor: decider, ts: approvedAt, issue_on: dayOf(run.issue_on) },
+      ],
+    })
     approvedIds.push(String(item.id))
     approved += 1
   }
   // The person's approval carries the rows' e-invoice sends: one grant per approved row.
   if (approvedIds.length > 0) await mintRunSendGrants(ctx as unknown as EinvCtx, approvedIds)
-  const issueOn = run.status === "late" ? "now" : (`on ${dayOf(run.issue_on)} from 08:00` as string)
+  // Inside the issue window (from 08:00 on the issue day, or a late run), the approved rows issue
+  // now: the issue job starts once this approval is committed, never at its next tick.
+  const now = await ctx.time.civil({ timezone: String(issuer?.timezone || "UTC") })
+  const runIssueOn = dayOf(run.issue_on) as string
+  const issuesNow =
+    run.status === "late" ||
+    now.date > runIssueOn ||
+    (now.date === runIssueOn && now.hour >= ISSUE_HOUR)
+  const issueOn = `on ${runIssueOn} from 08:00`
   await ctx.db.update("recurring_runs", input.run_id, {
     status: reask ? (run.status === "partial" ? "issuing" : run.status) : "approved",
     // Approved past its last day, a run issues then (`approvedLateOn`).
     late_approved_on: (await pastLastDay(ctx, run)) ? await todayOfRun(ctx, run) : null,
     // Who approved the run is whoever approved it last, the rows of a second card included.
-    ...(approved > 0 || !reask ? { approved_by: decider, approved_at: now } : {}),
+    ...(approved > 0 || !reask ? { approved_by: decider, approved_at: approvedAt } : {}),
   })
   await withdrawDecidedCard(ctx, run)
+  if (approved > 0 && issuesNow) await ctx.enqueueJob?.(ISSUE_JOB, {})
   // The run is decided: its "waits for approval" and "is late" alerts end for everyone they reached.
   if (!reask && ctx.emit) {
     for (const action of ["due", "late"] as const) {
@@ -682,7 +714,7 @@ export async function recurringRunIssue(
     changed,
     issueOn: dayOf(run.issue_on) as string,
     message:
-      `Approved ${approved} invoice${approved === 1 ? "" : "s"} of run ${input.run_id}. No number is taken now: they issue ${issueOn}.` +
+      `Approved ${approved} invoice${approved === 1 ? "" : "s"} of run ${input.run_id}. ${issuesNow ? "Each takes its number as it issues: they issue now, within a minute." : `No number is taken now: they issue ${issueOn}.`}` +
       (changed.length > 0
         ? ` ${changed.length} draft${changed.length === 1 ? "" : "s"} changed since the card was drawn and wait for a new approval: ${changed.join(", ")}.`
         : "") +

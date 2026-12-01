@@ -205,3 +205,16 @@ describe("what the schedule made", () => {
     )
   })
 })
+
+describe("the schedule's title", () => {
+  it("names the company it bills, as the schedules list does, never the contact person", async () => {
+    const { container } = render(() => (
+      <ScheduleEditor initial={draftFromRow("sched-1", structuredClone(stored))} />
+    ))
+    await waitFor(() =>
+      expect(container.querySelector('[data-testid="schedule-title"]')?.textContent).toBe(
+        "Recurring: Hôtels Belcour",
+      ),
+    )
+  })
+})

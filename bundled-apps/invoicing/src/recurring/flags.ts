@@ -19,6 +19,9 @@ export interface PreviousInvoice {
 export interface CurrentDraft {
   net_minor: bigint
   lines_signature: string
+  /** The period the draft bills, so a description that names it reads as it prints. */
+  period_key?: string | null
+  currency?: string | null
 }
 
 const MONTHS = [
@@ -55,7 +58,20 @@ export function periodLabel(periodKey: string): string {
   return periodKey
 }
 
-/** One canonical string per line set, so two periods compare by value. */
+/** A quantity or an amount as one canonical text, whatever form the store hands it in (`1`, `1.000`). */
+function canonicalNumber(v: unknown): string {
+  if (v === null || v === undefined || v === "") return ""
+  if (typeof v === "bigint") return v.toString()
+  if (typeof v === "string" && /^-?\d+$/.test(v.trim())) return BigInt(v.trim()).toString()
+  const n = Number(v)
+  return Number.isFinite(n) ? String(n) : String(v)
+}
+
+/**
+ * One canonical string per line set, so two periods compare by value. A description names its own
+ * period (`Retainer November 2026`): given the period the lines bill, that label reads `{period}`
+ * again, so the same schedule line compares equal from one period to the next.
+ */
 export function linesSignature(
   lines: Array<{
     description?: unknown
@@ -63,15 +79,31 @@ export function linesSignature(
     unit_price_minor?: unknown
     tax_rate_bp?: unknown
   }>,
+  periodKey?: string | null,
 ): string {
+  const label = periodKey ? periodLabel(periodKey) : null
   return JSON.stringify(
-    lines.map((l) => [
-      String(l.description ?? ""),
-      String(l.quantity ?? ""),
-      String(l.unit_price_minor ?? ""),
-      l.tax_rate_bp ?? null,
-    ]),
+    lines.map((l) => {
+      const text = String(l.description ?? "")
+      return [
+        label ? text.split(label).join("{period}") : text,
+        canonicalNumber(l.quantity),
+        canonicalNumber(l.unit_price_minor),
+        l.tax_rate_bp === null || l.tax_rate_bp === undefined ? null : Number(l.tax_rate_bp),
+      ]
+    }),
   )
+}
+
+type SignatureLine = [string, string, string, number | null]
+
+function signatureLines(signature: string): SignatureLine[] {
+  try {
+    const parsed = JSON.parse(signature) as unknown
+    return Array.isArray(parsed) ? (parsed as SignatureLine[]) : []
+  } catch {
+    return []
+  }
 }
 
 /** How a row's amount check starts, so a reader (the panel, the run result) can find it. */
@@ -118,14 +150,78 @@ export function isComparisonFlag(flag: string): boolean {
   )
 }
 
+/** A line as a change names it: its description, with the period it bills, cut short. */
+function lineName(description: string, periodKey: string | null | undefined): string {
+  const text = description
+    .split("{period}")
+    .join(periodKey ? periodLabel(periodKey) : "")
+    .replace(/\s+/g, " ")
+    .trim()
+  return `"${text.length > 40 ? `${text.slice(0, 39)}…` : text || "a line"}"`
+}
+
+function rateWords(bp: number | null): string {
+  return bp === null ? "no rate" : `${bp / 100}%`
+}
+
+/**
+ * What changed since the last invoice, in words a person checks against the draft: the amount
+ * before tax, then each line added, removed or changed (its text, quantity, price or VAT rate).
+ * Empty when the two bill the same.
+ */
+export function changeWords(previous: PreviousInvoice, current: CurrentDraft): string[] {
+  const currency = current.currency ?? previous.currency ?? "EUR"
+  const words: string[] = []
+  const lineWords = lineChanges(previous, current, currency)
+  // One line changed says the amount by itself; several, or none (the same lines at another
+  // amount), say it too.
+  if (previous.net_minor !== current.net_minor && lineWords.length !== 1)
+    words.push(
+      `amount was ${plainMinor(previous.net_minor, currency)}, now ${plainMinor(current.net_minor, currency)} excl.`,
+    )
+  words.push(...lineWords.slice(0, 2))
+  if (lineWords.length > 2)
+    words.push(`${lineWords.length - 2} more line change${lineWords.length === 3 ? "" : "s"}`)
+  return words
+}
+
+function lineChanges(previous: PreviousInvoice, current: CurrentDraft, currency: string): string[] {
+  const before = signatureLines(previous.lines_signature)
+  const after = signatureLines(current.lines_signature)
+  const lineWords: string[] = []
+  for (let i = 0; i < Math.max(before.length, after.length); i++) {
+    const was = before[i]
+    const now = after[i]
+    if (!was && now) lineWords.push(`line added: ${lineName(now[0], current.period_key)}`)
+    else if (was && !now) lineWords.push(`line removed: ${lineName(was[0], previous.period_key)}`)
+    else if (was && now) {
+      const name = lineName(now[0], current.period_key)
+      // A text that reads the same printed is the same, whatever period it names.
+      if (was[0] !== now[0] && lineName(was[0], previous.period_key) !== name)
+        lineWords.push(`line ${lineName(was[0], previous.period_key)} now reads ${name}`)
+      if (was[1] !== now[1]) lineWords.push(`quantity of ${name} was ${was[1]}, now ${now[1]}`)
+      if (was[2] !== now[2]) {
+        const price = (v: string) =>
+          /^-?\d+$/.test(v) ? plainMinor(BigInt(v), currency) : v || "no price"
+        lineWords.push(`price of ${name} was ${price(was[2])}, now ${price(now[2])}`)
+      }
+      if (was[3] !== now[3])
+        lineWords.push(`VAT rate of ${name} was ${rateWords(was[3])}, now ${rateWords(now[3])}`)
+    }
+  }
+  return lineWords
+}
+
 /** The flags of one row, in the order a person reads them. */
 export function runItemFlags(previous: PreviousInvoice | null, current: CurrentDraft): string[] {
   if (!previous) return ["First invoice"]
   const name = periodName(previous.period_key)
   const flags: string[] = []
-  const same =
-    previous.lines_signature === current.lines_signature && previous.net_minor === current.net_minor
-  flags.push(same ? `Same as ${name}` : `Changed since ${name}`)
+  const changes = changeWords(previous, current)
+  // Changed or not is what a person can see: the amount and the lines, never how they are stored.
+  flags.push(
+    changes.length === 0 ? `Same as ${name}` : `Changed since ${name}: ${changes.join("; ")}`,
+  )
   const far = amountFarFlag(previous, current)
   if (far) flags.push(far)
   if (previous.payment_status !== "paid") flags.push(`${name} is still unpaid`)

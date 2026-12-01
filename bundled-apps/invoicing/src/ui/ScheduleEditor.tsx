@@ -23,7 +23,7 @@ import {
   type Repeats,
   validateSchedule,
 } from "../recurring/schedule"
-import { ContactPicker, contactLabel, loadContact } from "./ContactPicker"
+import { ContactPicker, customerLabel, loadContact } from "./ContactPicker"
 import { type EditorIssuerProfile, loadIssuerProfiles } from "./Editor"
 import { tr, uiLocale } from "./i18n"
 import { Button, formatMoneyMinor, inputClass } from "./kit"
@@ -772,9 +772,10 @@ export const ScheduleEditor: Component<{ initial: ScheduleDraft }> = (props) => 
     () => d().contact_id || undefined,
     (id) => loadContact(id).catch(() => null),
   )
+  // The company the schedule bills, as the schedules list names it; the contact without one.
   const customer = () => {
     const c = contact()
-    return c ? contactLabel(c) : null
+    return c ? customerLabel(c) : null
   }
   // The tab names the customer, so several open schedules can be told apart.
   app.tabLabel(() => (customer() ? scheduleTitle(customer()) : null))

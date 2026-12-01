@@ -43,6 +43,7 @@ import {
 } from "solid-js"
 import { formatMoneyMinor } from "../money"
 import { type DocumentType, transition } from "../state"
+import { taxTreatmentLabel } from "../tax-treatment-label"
 import { AdvanceLedgerPanel } from "./AdvanceLedger"
 import { loadViewerAccess } from "./access"
 import { creditNoteEditorPath, isFinancialSubstanceFrozen, shipsGoods } from "./Editor"
@@ -639,12 +640,17 @@ export interface MoneyChipFacts {
 }
 
 /**
- * "Issued by Liaison" on an issued invoice from a Stripe payment or a recurring schedule, and
- * "Collected by Stripe" once a card payment through Stripe is in. Nothing on drafts or other types.
+ * How an issued invoice was issued, in plain words: "Issued automatically from a card payment" or
+ * "Issued automatically from a recurring schedule", and "Collected by Stripe" once a card payment
+ * through Stripe is in. Nothing on drafts or other types.
  */
 export function moneyChips(f: MoneyChipFacts): string[] {
   if (f.type !== "invoice" || f.status === "draft" || !f.stream) return []
-  const chips = ["Issued by Liaison"]
+  const chips = [
+    f.stream === "card"
+      ? "Issued automatically from a card payment"
+      : "Issued automatically from a recurring schedule",
+  ]
   if (f.stream === "card" && f.payment_status === "paid") chips.push("Collected by Stripe")
   return chips
 }
@@ -939,7 +945,9 @@ function CustomsBody(p: { doc: DocumentSummary; lines: DocumentLine[] }): JSX.El
         <div class="mb-1 text-text-secondary text-[11px] uppercase tracking-wider">
           {tr("Treatment")}
         </div>
-        <div class="font-medium text-text">{p.doc.tax_treatment ?? "-"}</div>
+        <div class="font-medium text-text">
+          {p.doc.tax_treatment ? tr(taxTreatmentLabel(p.doc.tax_treatment)) : "-"}
+        </div>
       </div>
       <Show when={shipsGoods(p.doc)}>
         <div>
@@ -1145,6 +1153,8 @@ function PdfBody(p: {
 
 /** A lifecycle event as a person reads it; an event this table does not know reads as itself. */
 const LIFECYCLE_EVENT_LABELS: Record<string, string> = {
+  drafted: "Drafted",
+  approved: "Approved",
   issued: "Issued",
   pdf_render_failed: "The PDF could not be made",
   pdf_rendered: "PDF made",
@@ -1153,6 +1163,15 @@ const LIFECYCLE_EVENT_LABELS: Record<string, string> = {
   voided: "Voided",
   credit_note_issued: "Credit note issued",
   po_number_changed: "PO number changed",
+}
+
+/** What an entry reads: an approved month-end row says the day it issues, which takes its number. */
+export function lifecycleLabel(entry: LifecycleEntry): string {
+  const issueOn = (entry as LifecycleEntry & { issue_on?: unknown }).issue_on
+  if (entry.event === "approved" && typeof issueOn === "string" && issueOn)
+    return tr("Approved, issues on {{date}} with its number", { date: issueOn })
+  const label = LIFECYCLE_EVENT_LABELS[entry.event]
+  return label ? tr(label) : entry.event
 }
 
 /** An entry as stored (`ts`, the acting user's id) or as older rows hold it (`at`, `actor`). */
@@ -1251,7 +1270,6 @@ function LifecycleBody(p: { doc: DocumentSummary }): JSX.Element {
           <For each={log()}>
             {(entry) => {
               const facts = lifecycleFacts(entry)
-              const label = LIFECYCLE_EVENT_LABELS[entry.event]
               const who = () => (facts.actorId ? names()?.get(facts.actorId) : undefined)
               return (
                 <li
@@ -1259,7 +1277,7 @@ function LifecycleBody(p: { doc: DocumentSummary }): JSX.Element {
                   class="flex gap-2 border-l-2 border-border-subtle pl-2"
                 >
                   <span class="font-mono text-text-tertiary">{fmtDateTime(facts.at)}</span>
-                  <span class="font-medium text-text">{label ? tr(label) : entry.event}</span>
+                  <span class="font-medium text-text">{lifecycleLabel(entry)}</span>
                   <Show when={who()}>
                     {(name) => (
                       <span class="text-text-secondary">

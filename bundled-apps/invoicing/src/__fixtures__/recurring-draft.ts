@@ -85,6 +85,8 @@ export interface Harness {
   agentCalls: number
   /** Commits that wrote a draft document (a `db.batch` inserting into `documents`). */
   draftWrites: number
+  /** Jobs the app started (`ctx.enqueueJob`), by name. */
+  enqueued: string[]
 }
 
 export function harness(
@@ -107,6 +109,8 @@ export function harness(
         {
           id: ISSUER,
           legal_name: "Maison Nord SARL",
+          // A registered seller: the card's "no VAT number" note is its own test's case.
+          vat_id: "FR40303265045",
           country: "FR",
           default_currency: "EUR",
           timezone: "Europe/Paris",
@@ -134,6 +138,7 @@ export function harness(
     decided: new Set(),
     agentCalls: 0,
     draftWrites: 0,
+    enqueued: [],
   }
   const batch = db.batch.bind(db)
   db.batch = async (spec) => {
@@ -192,6 +197,9 @@ export function harness(
       return { status: "error", error: { code: "unavailable", message: "no tool in this test" } }
     },
     emit: async () => {},
+    enqueueJob: async (jobName: string) => {
+      h.enqueued.push(jobName)
+    },
   } as unknown as RunCtx
   return h
 }
