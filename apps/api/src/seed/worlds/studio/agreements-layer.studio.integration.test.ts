@@ -159,10 +159,16 @@ describe("the services world's agreements at the board date", () => {
          AND status = 'pending'`)
     expect(cards).toHaveLength(1)
     expect(cards[0]?.key).toBeTruthy()
-    const out = await asOwner<{ items: Array<{ needs: string }> }>("agreements:agreements_search", {
-      limit: 50,
-    })
-    const needSomeone = out.items.filter((i) => i.needs !== "signed" && i.needs !== "closed").length
+    const out = await asOwner<{ items: Array<{ status: string }> }>(
+      "agreements:agreements_search",
+      { limit: 50 },
+    )
+    // Counted by status, not by the `needs` words: those read the app's clock, a sandbox worker's
+    // real one, and from the first of the month after the board date the signed Sorel retainer
+    // reads "renewal inside its notice". At the board date only drafts and documents waiting for
+    // signatures need someone.
+    const waiting = new Set(["draft", "sent", "partly_signed"])
+    const needSomeone = out.items.filter((i) => waiting.has(i.status)).length
     expect(needSomeone + cards.length).toBe(3)
   })
 

@@ -46,6 +46,7 @@ import {
   userRoles,
   userScopeGrants,
 } from "~/db/schema/kernel"
+import { INSTANCE_ID } from "~/infra/instance-id"
 import { appsLogger, rootLogger } from "~/lib/logger"
 import { publishRedis, REDIS_PREFIX, redisSub } from "~/lib/redis"
 import { UUID_RE } from "~/lib/uuid"
@@ -512,12 +513,23 @@ export function isAppUnavailableFor(
 }
 
 /**
+ * The invalidation message: the org, and the process that sent it. Redis hands a
+ * publisher its own message back; the sender already reloaded (or dropped) its
+ * entry before publishing, so its echo is skipped. Reloading on the echo cost a
+ * second read per write and, arriving later, overwrote whatever the entry held
+ * by then (a state planted for a test, a newer write's fresh read).
+ */
+function invalidation(orgId: string): string {
+  return JSON.stringify({ orgId, from: INSTANCE_ID })
+}
+
+/**
  * A write changed the org's app state: reload this process's entry now and tell
  * peer processes (node-a / node-b) to reload theirs.
  */
 export async function noteOrgAppsChanged(orgId: string): Promise<void> {
   await reloadOrgApps(orgId, { fresh: true })
-  void publishRedis(ORG_APPS_INVALIDATE_CHANNEL, JSON.stringify({ orgId })).catch((err) => {
+  void publishRedis(ORG_APPS_INVALIDATE_CHANNEL, invalidation(orgId)).catch((err) => {
     log.warn({ err, orgId }, "org-apps invalidation publish failed; peers converge on TTL")
   })
 }
@@ -539,7 +551,7 @@ export function noteAppRegistered(orgId: string, app: string): void {
   generation.set(orgId, ++generationSeq)
   inFlight.delete(orgId)
   cache.delete(orgId)
-  void publishRedis(ORG_APPS_INVALIDATE_CHANNEL, JSON.stringify({ orgId })).catch((err) => {
+  void publishRedis(ORG_APPS_INVALIDATE_CHANNEL, invalidation(orgId)).catch((err) => {
     log.warn({ err, orgId }, "org-apps invalidation publish failed; peers converge on TTL")
   })
 }
@@ -636,7 +648,8 @@ export async function initOrgAppsInvalidation(): Promise<void> {
   redisSub.on("message", (channel, message) => {
     if (channel !== ORG_APPS_INVALIDATE_CHANNEL) return
     try {
-      const { orgId } = JSON.parse(message) as { orgId: string }
+      const { orgId, from } = JSON.parse(message) as { orgId: string; from?: string }
+      if (from === INSTANCE_ID) return
       void reloadOrgAppsAfterPeerWrite(orgId).catch((err) =>
         log.warn({ err, orgId }, "org-apps reload after invalidation failed; TTL converges"),
       )

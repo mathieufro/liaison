@@ -4,6 +4,10 @@
 // manager, their next in line while away, the new manager once it changed, the person
 // assigned once someone is, the surviving company's manager after a merge. The portal
 // itself never says the manager is away nor names who stands in.
+//
+// The people a request reaches here may reply to the client, as an account manager in
+// the seeded sales role may: a recipient set with nobody able to reply also reaches the
+// inbox admins (`noReplier`), which requests.integration.test.ts covers.
 import { afterAll, beforeAll, describe, expect, it } from "bun:test"
 import { app } from "~/app"
 import { sql } from "~/db"
@@ -102,6 +106,14 @@ beforeAll(async () => {
       name: STAND_IN_NAME,
     }),
   )
+  for (const userId of [w.member.userId, standIn])
+    await sql.unsafe(
+      insertSql("kernel.user_scope_grants", {
+        user_id: userId,
+        org_id: w.orgId,
+        scope: "tickets:tickets:reply",
+      }),
+    )
   // The tickets app's Home translations are registered for the org when its apps load.
   await ensureAppsForOrg(w.orgId, {})
 }, 180_000)
@@ -112,6 +124,7 @@ afterAll(async () => {
     await sql`DELETE FROM kernel.pending_events WHERE org_id = ${w.orgId}`.catch(() => {})
     await sql`DELETE FROM kernel.attention_events WHERE org_id = ${w.orgId}`.catch(() => {})
     await dropReadsWorld(w)
+    await sql`DELETE FROM kernel.user_scope_grants WHERE org_id = ${w.orgId}`.catch(() => {})
     await sql`DELETE FROM kernel.users WHERE id = ${standIn}`.catch(() => {})
     await dropDoorWorld(w)
   }

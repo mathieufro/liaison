@@ -10,19 +10,23 @@ import { afterEach, describe, expect, it, spyOn } from "bun:test"
 import { sql } from "~/db"
 import * as privileged from "~/db/privileged"
 import * as eventBus from "~/infra/events/event-bus"
-import { REDIS_PREFIX, RedisTestAccess } from "~/lib/redis"
+import { INSTANCE_ID } from "~/infra/instance-id"
+import { publishRedis, REDIS_PREFIX, RedisTestAccess } from "~/lib/redis"
 import { setOrgAppAccess, setOrgAppStatus } from "~/modules/apps/org-app-service"
 import {
   AppStateUnavailableError,
   forgetOrgApps,
+  initOrgAppsInvalidation,
   isAppActiveForOrgAsync,
   isAppOffForOrg,
+  isFeatureOffForTool,
   listOrgAppStates,
   noteOrgPrincipalsChanged,
   peekOrgAppState,
   primeOrgApps,
   reloadOrgApps,
   reloadOrgAppsAfterPeerWrite,
+  rememberOrgAppStates,
 } from "~/modules/apps/org-apps"
 import { registerApps } from "~/modules/apps/runtime"
 import {
@@ -306,12 +310,39 @@ describe("org app state reader", () => {
         orgId: seed.orgId,
       })
       expect(peekOrgAppState(seed.orgId, "test")?.allowedUserIds.has(seed.ownerId)).toBe(false)
-      expect(invalidations).toEqual([JSON.stringify({ orgId: seed.orgId })])
+      expect(invalidations).toEqual([JSON.stringify({ orgId: seed.orgId, from: INSTANCE_ID })])
     } finally {
       RedisTestAccess.setPublish(undefined)
       await sql`DELETE FROM kernel.user_roles WHERE org_id = ${seed.orgId}`
       await sql`DELETE FROM kernel.org_app_access WHERE org_id = ${seed.orgId}`
       await sql`DELETE FROM kernel.roles WHERE id = ${role!.id}`
     }
+  }, 30_000)
+
+  // Redis hands a publisher its own message back. The writer already reloaded
+  // its entry before publishing, so its echo must not read again: arriving
+  // later, that read overwrote whatever the entry held by then (a state a test
+  // planted, here). A peer's message still reloads.
+  it("a process skips its own invalidation echo and reloads on a peer's", async () => {
+    const own = await seedOrgWithTicketsApp()
+    const peer = await seedOrgWithTicketsApp()
+    orgs.push(own.orgId, peer.orgId)
+    await initOrgAppsInvalidation()
+    const tool = { appName: "test", feature: "planted" }
+    for (const orgId of [own.orgId, peer.orgId])
+      rememberOrgAppStates(orgId, [{ app: "test", status: "active" }], {
+        features: { test: ["planted"] },
+      })
+    const channel = `${REDIS_PREFIX}org-apps:invalidate`
+    await publishRedis(channel, JSON.stringify({ orgId: own.orgId, from: INSTANCE_ID }))
+    await publishRedis(channel, JSON.stringify({ orgId: peer.orgId, from: "another-process" }))
+    // Messages arrive in order: once the peer's has reloaded its org, the echo
+    // before it has been handled.
+    const deadline = Date.now() + 10_000
+    while (Date.now() < deadline && !isFeatureOffForTool(peer.orgId, tool)) {
+      await new Promise((resolve) => setTimeout(resolve, 25))
+    }
+    expect(isFeatureOffForTool(peer.orgId, tool)).toBe(true)
+    expect(isFeatureOffForTool(own.orgId, tool)).toBe(false)
   }, 30_000)
 })
