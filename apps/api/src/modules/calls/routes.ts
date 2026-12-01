@@ -21,7 +21,7 @@
 //   GET   /api/calls/:id/guests                             the call's guest links and where each stands
 //   DELETE /api/calls/:id/guests/:linkId                    withdraw: link dead, guest out of the room (S26)
 //   POST  /api/call-beacon/leave         {leaveToken, finalSeq?}  sendBeacon at page close, no bearer
-//   GET   /api/settings/calls                               capability, reasons, settings
+//   GET   /api/settings/calls                               capability, reasons, settings  (kernel:org:admin)
 //   PATCH /api/settings/calls            {enabled?, transcriptionDefault?}  (kernel:org:admin)
 import { Hono } from "hono"
 import { z } from "zod"
@@ -276,9 +276,15 @@ export const callBeaconRoutes = new Hono<AppEnv>().post("/leave", async (c) => {
   return success(c, result)
 })
 
-/** Mounted on /api/settings/calls. */
+/**
+ * Mounted on /api/settings/calls. Admins only, both ways: the view carries the
+ * media server's health probe error and the phone push setup. A member's
+ * client reads `GET /api/calls/capability` instead.
+ */
 export const callSettingsRoutes = new Hono<AppEnv>()
-  .get("/", async (c) => success(c, await callsCapability(c.get("orgId"))))
+  .get("/", requireScope("kernel:org:admin"), async (c) =>
+    success(c, await callsCapability(c.get("orgId"))),
+  )
   .patch(
     "/",
     requireScope("kernel:org:admin"),

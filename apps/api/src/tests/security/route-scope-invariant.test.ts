@@ -106,6 +106,8 @@ const ANY_MEMBER: Record<string, string> = {
   "GET /api/connections": "the caller's own connections (RLS), empty for a scopeless member",
   "GET /api/connections/:appName":
     "the caller's own connections (RLS), empty for a scopeless member",
+  "GET /api/calls/capability":
+    "whether the org can call right now (a reason enum) and whether calls are transcribed: every member's client reads it to show or hide the Call button, no settings or server details",
   "GET /api/credits/models": "the org's credit balance and model list, shown to every member",
   "GET /api/credits/balance": "the org's credit balance and model list, shown to every member",
   "GET /api/billing/state": "the org's credit balance and model list, shown to every member",

@@ -410,7 +410,7 @@ registerNativeRoute({
   path: "/api/settings/calls",
   operationId: "getCallSettings",
   summary:
-    "Settings > Calls: whether calls work, why not, transcription, phone ringing and the settings.",
+    "Settings > Calls (admins): whether calls work, why not, transcription, phone ringing and the settings.",
   auth: "bearer",
   response: capabilityView,
 })

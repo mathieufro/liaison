@@ -2,8 +2,8 @@
 //
 // The calls routes through the real app stack (auth, scopes, body limits):
 // the capability is false with no media server configured (S20) and so is the
-// call button's start; Settings > Calls reads for any member and writes for
-// admins only; a start returns the call and a token; the closing beacon leaves
+// call button's start; Settings > Calls reads and writes for admins only, a
+// member reads the capability; a start returns the call and a token; the closing beacon leaves
 // with its leave token and no bearer; a bad leave token is refused.
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "bun:test"
 import { app } from "~/app"
@@ -101,9 +101,11 @@ describe("calls routes", () => {
     })
   })
 
-  it("Settings > Calls: any member reads it, only an admin changes it", async () => {
+  it("Settings > Calls: only an admin reads or changes it; a member reads the capability", async () => {
     CallsConfigTestAccess.set(null)
-    const read = await call("GET", "/api/settings/calls", member.bearer)
+    expect((await call("GET", "/api/settings/calls", member.bearer)).status).toBe(403)
+    expect((await call("GET", "/api/calls/capability", member.bearer)).status).toBe(200)
+    const read = await call("GET", "/api/settings/calls", admin.bearer)
     expect(read.status).toBe(200)
     expect(((await read.json()) as { data: unknown }).data).toMatchObject({
       available: false,

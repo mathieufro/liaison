@@ -14927,7 +14927,7 @@
             "bearer": []
           }
         ],
-        "summary": "Settings > Calls: whether calls work, why not, transcription, phone ringing and the settings."
+        "summary": "Settings > Calls (admins): whether calls work, why not, transcription, phone ringing and the settings."
       },
       "patch": {
         "operationId": "updateCallSettings",
