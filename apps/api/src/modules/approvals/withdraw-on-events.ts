@@ -171,6 +171,70 @@ export async function withdrawDraftsForClosedRecord(
   return cancelled
 }
 
+/** What a draft withdrawn because its mailbox was disconnected reads. */
+export const MAILBOX_GONE_REASON =
+  "Cancelled: the mailbox it would be sent from is no longer connected, so this draft cannot be sent. Reconnect the mailbox, then ask again"
+
+/**
+ * Cancel the pending mail drafts of `orgId` whose mailbox is gone: a compose whose mailbox, or a
+ * reply whose conversation's mailbox, no longer exists or whose connection was disconnected (an
+ * account in error may recover, so it keeps its drafts). Such a draft can never be sent (the send
+ * records it failed with no effect), so its card must not keep offering Approve. Judged on the
+ * state after the disconnect, so it does not matter whether the mail app already removed the
+ * mailbox. Returns the cancelled ids; the routines waiting on them carry on after the commit.
+ */
+export async function withdrawDraftsOfGoneMailboxes(
+  orgId: string,
+  actor: WithdrawActor,
+): Promise<string[]> {
+  const M = drizzleSql.raw(schemaRef("app_mail"))
+  const live = drizzleSql`EXISTS (
+    SELECT 1 FROM ${K}.connected_accounts ca
+     WHERE ca.id = a.connected_account_id AND ca.org_id = ${orgId}::uuid
+       AND ca.status <> 'disconnected')`
+  const cancelled = await withPrivilegedDb(orgId, "approvals-withdraw-mailbox-gone", async (tx) => {
+    // A workspace without the mail app has no mailbox and no mail draft to judge.
+    const [mail] = extractRows<{ present: boolean }>(
+      await tx.execute(
+        drizzleSql`SELECT to_regclass(${`${schemaRef("app_mail")}.accounts`}) IS NOT NULL AS present`,
+      ),
+    )
+    if (!mail?.present) return []
+    const rows = extractRows<{ id: string }>(
+      await tx.execute(drizzleSql`
+        UPDATE ${K}.approval_requests ar
+           SET status = 'cancelled', decided_at = now(), reason = ${MAILBOX_GONE_REASON}
+         WHERE ar.org_id = ${orgId}::uuid AND ar.status = 'pending'
+           AND (
+             (ar.tool_name = 'mail:compose' AND NOT EXISTS (
+               SELECT 1 FROM ${M}.accounts a
+                WHERE a.org_id = ${orgId}::uuid AND a.id::text = ar.current_payload->>'accountId'
+                  AND ${live}))
+             OR (ar.tool_name = 'mail:reply' AND NOT EXISTS (
+               SELECT 1 FROM ${M}.conversations c JOIN ${M}.accounts a ON a.id = c.account_id
+                WHERE c.org_id = ${orgId}::uuid AND c.id::text = ar.current_payload->>'conversationId'
+                  AND ${live}))
+           )
+        RETURNING ar.id::text AS id`),
+    ).map((r) => r.id)
+    for (const id of rows) {
+      await tx.queueEvent({
+        app: "kernel",
+        entity: "approval_request",
+        action: "update",
+        entityId: id,
+        orgId,
+        actorId: actor.actorId,
+        actorType: actor.actorType,
+        data: await loadApprovalSummary(tx, orgId, id),
+      })
+    }
+    return rows
+  })
+  await continueRoutinesAfterWithdrawal(orgId, cancelled)
+  return cancelled
+}
+
 function actorOf(event: AppEvent): WithdrawActor {
   return {
     actorId: event.actorId ?? null,
@@ -205,6 +269,22 @@ export async function handleWithdrawOnEvent(event: AppEvent): Promise<void> {
       log.error(
         { err, orgId: event.orgId, kind, id },
         "withdrawing drafts about a closed record failed; the send check still refuses them",
+      )
+    }
+    return
+  }
+  if (
+    event.app === "kernel" &&
+    event.entity === "connected_account" &&
+    event.action === "disconnect"
+  ) {
+    // Any connection's disconnect: the drafts judged are those whose mailbox is gone now.
+    try {
+      await withdrawDraftsOfGoneMailboxes(event.orgId, actorOf(event))
+    } catch (err) {
+      log.error(
+        { err, orgId: event.orgId, connectedAccountId: event.entityId },
+        "withdrawing drafts of a disconnected mailbox failed; the send still records them failed",
       )
     }
     return

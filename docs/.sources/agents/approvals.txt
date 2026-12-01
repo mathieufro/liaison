@@ -1,4 +1,5 @@
 Gated tool creates an approval request with exact payload -> apps/api/src/modules/apps/execute-tool.ts:1050
+A mail draft whose mailbox was disconnected is withdrawn -> apps/api/src/modules/approvals/withdraw-on-events.ts (withdrawDraftsOfGoneMailboxes, MAILBOX_GONE_REASON)
 Mail gated actions (reply forward compose archive convert to ticket) -> packages/shared/src/i18n/locales/en/kernel.json:3183
 Ticket gated actions -> packages/shared/src/i18n/locales/en/kernel.json:3175
 Invoicing gated actions -> packages/shared/src/i18n/locales/en/kernel.json:3209
