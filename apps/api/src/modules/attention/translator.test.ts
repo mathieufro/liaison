@@ -29,7 +29,6 @@ const MSG_ID = "00000000-0000-0000-0000-0000000000m1"
 beforeEach(async () => {
   mod = await import("./translator")
   DurableConsumersTestAccess.reset()
-  mod.AttentionTranslatorTestAccess.resetRegistration()
   resetAppRegistries()
 })
 

@@ -27,7 +27,6 @@ let mod: Mod
 beforeEach(async () => {
   mod = await import("./translator")
   DurableConsumersTestAccess.reset()
-  mod.AttentionTranslatorTestAccess.resetRegistration()
   resetAppRegistries()
   const manifest = JSON.parse(readFileSync(MANIFEST, "utf8")) as {
     attention: { translations: AttentionTranslation[] }

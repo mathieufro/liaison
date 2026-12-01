@@ -1453,21 +1453,13 @@ async function translatorDurableHandler(ctx: DurableEventContext): Promise<void>
   await processTranslationEvent(ctx.event)
 }
 
-let registered = false
-export function registerTranslatorConsumer(): void {
-  if (registered) return
-  registered = true
-  registerDurableEventConsumer("attention-translator", translatorDurableHandler)
-}
-
 /**
- * Test access to this module's private state, grouped in one object so the
- * production surface carries a single named door. Production code never calls it.
+ * Idempotent: the durable registry keys consumers by name, so registering again replaces the
+ * same handler. No "already registered" flag: one outlived a test's registry reset, and the
+ * next file's attention rows were never filed.
  */
-export const AttentionTranslatorTestAccess = {
-  resetRegistration(): void {
-    registered = false
-  },
+export function registerTranslatorConsumer(): void {
+  registerDurableEventConsumer("attention-translator", translatorDurableHandler)
 }
 
 /**

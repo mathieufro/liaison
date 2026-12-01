@@ -20,7 +20,12 @@ import { sql } from "~/db"
 import type { UserContext } from "~/db/rls"
 import { processOutboxBatch } from "~/infra/events/outbox-worker"
 import { dispatchAppJobWithContext } from "~/infra/jobs/job-context"
-import { JobsTestAccess } from "~/infra/jobs/jobs"
+import {
+  deferJobWorkersUntilBootComplete,
+  getJobQueue,
+  JobsTestAccess,
+  startDeferredJobWorkers,
+} from "~/infra/jobs/jobs"
 import { ObjectStorageTestAccess } from "~/infra/storage/object-storage"
 import { redis } from "~/lib/redis"
 import { decideApproval } from "~/modules/approvals/decide"
@@ -315,6 +320,11 @@ async function draftAndApprove(n: number) {
 describe("the month-end run on the real kernel", () => {
   beforeAll(async () => {
     await acquireTestLock()
+    // Every job here runs through `runJob`, at the clock the test set. A card approved inside the
+    // issue window also enqueues `recurring-issue`; this process's job worker would run that one
+    // too, at whatever clock the test moves to next, racing the test's own tick (one issues, the
+    // other finds the row issued and returns before the PDF exists). The workers wait.
+    deferJobWorkersUntilBootComplete()
     process.env.LIAISON_BUNDLED_APPS_FROM_SOURCE = "1"
     const org = await createTestOrg()
     ORG = org.id
@@ -339,6 +349,16 @@ describe("the month-end run on the real kernel", () => {
     setSystemTime()
     await sql`DROP FUNCTION IF EXISTS app_invoicing.refuse_one_issue_fn()`
     await sql`DROP FUNCTION IF EXISTS app_invoicing.refuse_one_line_fn()`
+    // The jobs the approvals enqueued never run: the next file starts with none of this org's.
+    const queued = await getJobQueue("invoicing", "recurring-issue").getJobs([
+      "waiting",
+      "prioritized",
+      "delayed",
+    ])
+    for (const job of queued) {
+      if ((job?.data as { orgId?: unknown } | undefined)?.orgId === ORG) await job.remove()
+    }
+    startDeferredJobWorkers()
     await shutdownWorkerPool()
     await shutdownSandboxPool()
     resetAppRegistries()

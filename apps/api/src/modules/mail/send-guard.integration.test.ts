@@ -45,10 +45,7 @@ import { executeToolCore } from "~/modules/apps/execute-tool"
 import { ensureAppsForOrg } from "~/modules/apps/init"
 import { SandboxBridgeTestAccess } from "~/modules/apps/sandbox/bridge/shared"
 import { initSandboxPool, shutdownSandboxPool } from "~/modules/apps/sandbox/pool"
-import {
-  AttentionTranslatorTestAccess,
-  registerTranslatorConsumer,
-} from "~/modules/attention/translator"
+import { registerTranslatorConsumer } from "~/modules/attention/translator"
 import { readActivity } from "~/modules/contacts/activity"
 import * as footerModule from "~/modules/mail/commercial-footer"
 import { writeMailPage } from "~/modules/mail/page-write"
@@ -411,7 +408,6 @@ beforeAll(async () => {
     broadcast: async () => {},
   } as never)
   // And the attention translator, for the Home line a stop leaves.
-  AttentionTranslatorTestAccess.resetRegistration()
   registerTranslatorConsumer()
   const a = await bootstrapAdminCtx()
   orgId = a.orgId
