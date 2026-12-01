@@ -1,13 +1,9 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.mobile.calls
 
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import sh.liaison.calls.LinkQuality
 import sh.liaison.core.contract.ContractJson
 import sh.liaison.core.contract.GetCallSettingsData
-import sh.liaison.core.contract.GetCallSummaryData
-import sh.liaison.core.contract.GetCallTranscriptData
 import sh.liaison.core.contract.ListCallGuestsDataItem
 
 /** Sample data for the call surfaces (test data, not app copy), in the server's shapes. */
@@ -63,19 +59,10 @@ object CallSamples {
         return base.copy(snapshot = base.snapshot.copy(participants = people, screenSharing = presenting))
     }
 
-    val SUMMARY: GetCallSummaryData = ContractJson.decodeFromString(
-        GetCallSummaryData.serializer(),
-        """{"callId":"${CallFx.CALL}","threadId":"t1","documentId":null,
-           "summary":{"text":"The damaged box from order 1042 gets a replacement this week; Claire checks the carrier claim.","points":["Replacement ships Thursday","Carrier claim opened by Claire"],"capped":false}}""",
-    )
-
-    val TRANSCRIPT: GetCallTranscriptData = ContractJson.decodeFromString(
-        GetCallTranscriptData.serializer(),
-        """{"callId":"${CallFx.CALL}","threadId":"t1","startedAt":"2026-11-28T09:00:00.000Z","lines":[
-          {"speaker":"Claire Martin","userId":"u2","at":"2026-11-28T09:00:04.000Z","offsetMs":4000,"text":"The box for order 1042 arrived crushed.","guest":false},
-          {"speaker":"Ada Lovelace","userId":"me","at":"2026-11-28T09:00:11.000Z","offsetMs":11000,"text":"Then we ship a replacement this week.\nI'll tell the customer.","guest":false},
-          {"speaker":"Paul Durand (guest)","userId":null,"at":"2026-11-28T09:01:02.000Z","offsetMs":62000,"text":"Thank you, Thursday works for me.","guest":true}]}""",
-    )
+    /** A call transcript document's body, as the server writes it (D64). */
+    const val TRANSCRIPT_BODY = "**Claire Martin** (09:00): The box for order 1042 arrived crushed.\n\n" +
+        "**Ada Lovelace** (09:00): Then we ship a replacement this week.\n\n" +
+        "**Paul Durand (guest)** (09:01): Thank you, Thursday works for me."
 
     val SETTINGS: GetCallSettingsData = ContractJson.decodeFromString(
         GetCallSettingsData.serializer(),
@@ -88,22 +75,6 @@ object CallSamples {
         """[{"id":"g1","email":"paul@example.com","name":"Paul Durand","state":"in_call"},{"id":"g2","email":"lea@example.com","name":"Léa Roux","state":"withdrawn"}]""",
     )
 
-    /** A summary in a fixed state (no network). */
-    class FixedSummary(state: SummaryState) : CallSummarySource {
-        override val state: StateFlow<SummaryState> = MutableStateFlow(state)
-        override val sharing: StateFlow<Boolean> = MutableStateFlow(false)
-        val shares = mutableListOf<Unit>()
-
-        override fun load(force: Boolean) = Unit
-
-        override fun share(onDone: (Boolean) -> Unit) {
-            shares += Unit
-            onDone(true)
-        }
-    }
-
-    fun host(summary: SummaryState = SummaryState.Ready(SUMMARY), onTranscript: (String) -> Unit = {}): CallCardHost {
-        val fixed = FixedSummary(summary)
-        return CallCardHost(me = "me", people = { id -> PEOPLE.firstOrNull { it.id == id } }, summary = { fixed }, onTranscript = onTranscript)
-    }
+    fun host(onDocument: (CallDocument) -> Unit = {}): CallCardHost =
+        CallCardHost(me = "me", people = { id -> PEOPLE.firstOrNull { it.id == id } }, onDocument = onDocument)
 }

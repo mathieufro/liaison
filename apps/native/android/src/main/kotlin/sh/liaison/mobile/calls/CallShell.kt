@@ -14,7 +14,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
@@ -27,12 +26,11 @@ import sh.liaison.mobile.app.WorkspaceModel
 import sh.liaison.mobile.threads.ChatMessage
 import sh.liaison.mobile.threads.ThreadHeader
 
-/** Where the call surfaces lead in the shell (the call screen, a transcript, the web). */
+/** Where the call surfaces lead in the shell (the call screen, a call document). */
 class CallNavigation(
     val onOpenCall: () -> Unit = {},
-    val onTranscript: (callId: String) -> Unit = {},
-    /** A path of the workspace on the web (a follow-up's project or mailbox pick). */
-    val onWebPath: (path: String) -> Unit = {},
+    /** A call's transcript or summary: its Knowledge document (D64). */
+    val onDocument: (CallDocument) -> Unit = {},
 )
 
 val LocalCallNavigation = staticCompositionLocalOf { CallNavigation() }
@@ -155,15 +153,12 @@ fun rememberConversationCalls(workspace: WorkspaceModel, threadId: String, heade
     val active by controller.active.collectAsStateWithLifecycle()
     val nav = LocalCallNavigation.current
     val gate = LocalCallPermission.current
-    val scope = rememberCoroutineScope()
-    val summaries = remember(threadId) { mutableMapOf<String, CallSummarySource>() }
     val people = header?.people.orEmpty()
     val cardHost = remember(threadId, people, me) {
         CallCardHost(
             me = me,
             people = { id -> people.firstOrNull { it.id == id } },
-            summary = { id -> summaries.getOrPut(id) { CallSummaryModel(calls.api, id, scope) } },
-            onTranscript = nav.onTranscript,
+            onDocument = nav.onDocument,
         )
     }
     if (header == null) return null to cardHost

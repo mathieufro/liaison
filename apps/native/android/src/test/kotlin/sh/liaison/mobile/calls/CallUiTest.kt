@@ -32,7 +32,7 @@ import org.robolectric.annotation.Config
 import sh.liaison.mobile.designsystem.LiaisonTheme
 import sh.liaison.mobile.threads.LocalChatZone
 
-/** The call surfaces' behaviour, driven like a user would (charters ui:call-*, tab:kernel:call-transcript, settings:kernel:calls). */
+/** The call surfaces' behaviour, driven like a user would (charters ui:call-*, settings:kernel:calls). */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "w400dp-h860dp-xhdpi")
 class CallUiTest {
@@ -219,16 +219,23 @@ class CallUiTest {
     }
 
     @Test
-    fun aMemberReadsTheSummaryAndOpensTheTranscript() {
-        var transcript: String? = null
+    fun aMemberOpensTheTranscriptAndSummaryDocuments() {
+        val opened = mutableListOf<CallDocument>()
         val meta = CallLogic.card(CallFx.meta(CallFx.cardJson()))!!
-        content { CallCard(meta, CallSamples.host(onTranscript = { transcript = it })) }
+        content { CallCard(meta, CallSamples.host(onDocument = { opened += it })) }
         compose.onNodeWithTag(CallTags.CARD_STATUS).assertTextContains("Call · 4:07")
-        compose.onNodeWithText("Replacement ships Thursday").assertDoesNotExist()
-        compose.onNodeWithTag(CallTags.CARD_SUMMARY_TOGGLE).performClick()
-        compose.onNodeWithText("Replacement ships Thursday").assertIsDisplayed()
+        compose.onNodeWithTag(CallTags.CARD_MEMBERS_ONLY).assertDoesNotExist()
         compose.onNodeWithTag(CallTags.CARD_TRANSCRIPT).performClick()
-        assertEquals(CallFx.CALL, transcript)
+        compose.onNodeWithTag(CallTags.CARD_SUMMARY).assertTextContains("Summary").performClick()
+        assertEquals(listOf(CallDocument("doc-transcript", summary = false), CallDocument("doc-summary", summary = true)), opened)
+    }
+
+    @Test
+    fun aDocumentThatDoesNotExistYetHasNoLink() {
+        val meta = CallLogic.card(CallFx.meta(CallFx.cardJson(summaryDocumentId = null)))!!
+        content { CallCard(meta, CallSamples.host()) }
+        compose.onNodeWithTag(CallTags.CARD_TRANSCRIPT).assertIsDisplayed()
+        compose.onNodeWithTag(CallTags.CARD_SUMMARY).assertDoesNotExist()
     }
 
     @Test
@@ -248,16 +255,19 @@ class CallUiTest {
     }
 
     @Test
-    fun theTranscriptSaysWhyAndShowsGuestsAsGuests() {
-        content { CallTranscriptScreen(TranscriptState.Lines(CallSamples.TRANSCRIPT.lines), {}, {}) }
-        compose.onNodeWithTag(CallTags.line(2)).assertIsDisplayed()
-        compose.onNodeWithText("Guest").assertIsDisplayed()
+    fun theTranscriptDocumentReadsAsItsKnowledgeDocument() {
+        content { CallDocumentScreen(summary = false, CallDocumentState.Ready("Call transcript · Returns", CallSamples.TRANSCRIPT_BODY), {}, {}) }
+        compose.onNodeWithText("Call transcript · Returns").assertIsDisplayed()
+        compose.onNodeWithTag(CallTags.DOCUMENT_BODY).assertIsDisplayed()
+        compose.onNodeWithText("Thank you, Thursday works for me.", substring = true).assertIsDisplayed()
     }
 
     @Test
-    fun theTranscriptForSomeoneNotInTheCall() {
-        content { CallTranscriptScreen(TranscriptState.MembersOnly, {}, {}) }
-        compose.onNodeWithText("The transcript is visible to the people in the call").assertIsDisplayed()
+    fun aDocumentNotSharedWithTheReaderShowsTheMembersOnlyLine() {
+        content { CallDocumentScreen(summary = true, CallDocumentState.MembersOnly, {}, {}) }
+        compose.onNodeWithTag(CallTags.DOCUMENT_MEMBERS_ONLY).assertIsDisplayed()
+        compose.onNodeWithText("Summary visible to the people in the call").assertIsDisplayed()
+        compose.onNodeWithTag(CallTags.DOCUMENT_FAILED).assertDoesNotExist()
     }
 
     @Test

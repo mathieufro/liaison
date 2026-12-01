@@ -138,37 +138,27 @@ class CallsDataTest {
     }
 
     @Test
-    fun theTranscriptSaysWhyItIsNotShown() {
-        val path = "/api/calls/${CallFx.CALL}/transcript"
-        val model = TranscriptModel(w.connection.api, CallFx.CALL, w.scope)
-        w.server.fail(path, HttpStatusCode.Forbidden, "forbidden")
-        model.load()
-        eventually(message = "members only") { model.state.value == TranscriptState.MembersOnly }
+    fun aCallDocumentIsReadAsItsKnowledgeDocumentAndA404IsMembersOnly() {
+        val path = "/api/knowledge/documents/doc-summary"
+        val model = CallDocumentModel(w.connection.api, "doc-summary", w.scope)
         w.server.fail(path, HttpStatusCode.NotFound, "not_found")
         model.load()
-        eventually(message = "empty") { model.state.value == TranscriptState.Empty }
+        eventually(message = "404: members only") { model.state.value == CallDocumentState.MembersOnly }
+        w.server.fail(path, HttpStatusCode.Forbidden, "forbidden")
+        model.load()
+        eventually(message = "403: members only") { model.state.value == CallDocumentState.MembersOnly }
         w.server.fail(path, HttpStatusCode.InternalServerError, "boom")
         model.load()
-        eventually(message = "failed") { model.state.value == TranscriptState.Failed }
-        w.server.ok(path, """{"data":{"callId":"${CallFx.CALL}","threadId":"t1","startedAt":null,"lines":[
-            {"speaker":"B","userId":"u2","at":"2026-11-28T09:00:05.000Z","offsetMs":5000,"text":"two","guest":false},
-            {"speaker":"A","userId":"me","at":"2026-11-28T09:00:01.000Z","offsetMs":1000,"text":"one","guest":false}]}}""")
-        model.load()
-        eventually(message = "lines") { (model.state.value as? TranscriptState.Lines)?.lines?.map { it.text } == listOf("one", "two") }
-    }
-
-    @Test
-    fun theSummaryIsForCallMembersOnly() {
-        w.server.fail("/api/calls/${CallFx.CALL}/summary", HttpStatusCode.Forbidden, "forbidden")
-        val model = CallSummaryModel(w.connection.api, CallFx.CALL, w.scope)
-        model.load()
-        eventually(message = "not member") { model.state.value == SummaryState.NotMember }
+        eventually(message = "failed") { model.state.value == CallDocumentState.Failed }
         w.server.ok(
-            "/api/calls/${CallFx.CALL}/summary",
-            """{"data":{"callId":"${CallFx.CALL}","threadId":"t1","documentId":null,"summary":{"text":"We agreed.","points":["Ship"],"capped":false}}}""",
+            path,
+            """{"data":{"archivedAt":null,"body":"We agreed.\n\n- Ship","canEdit":false,"createdAt":"2026-11-28T09:05:00.000Z","createdBy":"u2",
+               "documentScope":"organization","id":"doc-summary","orgAccess":"none","orgId":"o1","reviewStatus":"ok","revision":1,"team":[],
+               "title":"Call summary","updatedAt":"2026-11-28T09:05:00.000Z"}}""",
         )
-        model.load(force = true)
-        eventually(message = "ready") { (model.state.value as? SummaryState.Ready)?.summary?.summary?.text == "We agreed." }
+        model.load()
+        eventually(message = "ready") { model.state.value == CallDocumentState.Ready("Call summary", "We agreed.\n\n- Ship") }
+        assertFalse("the old members-only routes are not read", w.server.seen.any { it.startsWith("/api/calls/${CallFx.CALL}/summary") || it.startsWith("/api/calls/${CallFx.CALL}/transcript") })
     }
 
     @Test

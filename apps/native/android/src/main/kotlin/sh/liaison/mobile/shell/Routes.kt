@@ -109,8 +109,8 @@ enum class AppTab {
 /** This device's live call (ui:call-screen), pushed full-screen over where the user was. */
 @Serializable data object CallRoute
 
-/** A call's transcript (tab:kernel:call-transcript), pushed from its call card. */
-@Serializable data class CallTranscriptRoute(val callId: String)
+/** A call's transcript or summary Knowledge document (D64), pushed from its call card. */
+@Serializable data class CallDocumentRoute(val documentId: String, val summary: Boolean)
 
 /** A screen under You. */
 @Serializable data class YouSectionRoute(val section: String) {
@@ -261,7 +261,7 @@ object Routes {
     /** The tab a route on screen belongs to (the selected tab follows the screen). */
     fun tabOfRoute(route: Any?): AppTab =
         when (route) {
-            ThreadsRoute, is ThreadRoute, is RepliesRoute, is NewConversationRoute, ArchivedThreadsRoute, is CallTranscriptRoute -> AppTab.THREADS
+            ThreadsRoute, is ThreadRoute, is RepliesRoute, is NewConversationRoute, ArchivedThreadsRoute, is CallDocumentRoute -> AppTab.THREADS
             WorkRoute, SessionsRoute, NewSessionRoute, is SessionRoute, TicketsRoute, is TicketRoute, NewTicketRoute, CalendarRoute, is CalendarEventRoute, is CalendarEditRoute, CalendarsRoute -> AppTab.WORK
             ContactsRoute, is ContactRoute, is EditContactRoute, is MergeContactRoute, CompaniesRoute, is CompanyRoute, NewCompanyRoute -> AppTab.WORK
             sh.liaison.mobile.mail.MailRoute, is sh.liaison.mobile.mail.MailConversationRoute, is sh.liaison.mobile.mail.MailComposeRoute -> AppTab.WORK

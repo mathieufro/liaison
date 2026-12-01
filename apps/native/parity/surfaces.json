@@ -2660,9 +2660,11 @@
         "status": "planned"
       },
       "android": {
-        "status": "implemented",
-        "symbol": "CallSummaryModel.load",
-        "testId": "call.card.summary"
+        "status": "planned"
+      },
+      "excluded": {
+        "reason": "Kept on the server for older app builds only: since D64 a call's transcript and summary are Knowledge documents shared with the call members, and the apps open those documents instead.",
+        "decision": "D64"
       }
     },
     {
@@ -2674,9 +2676,11 @@
         "status": "planned"
       },
       "android": {
-        "status": "implemented",
-        "symbol": "TranscriptModel.load",
-        "testId": "callTranscript.lines"
+        "status": "planned"
+      },
+      "excluded": {
+        "reason": "Kept on the server for older app builds only: since D64 a call's transcript and summary are Knowledge documents shared with the call members, and the apps open those documents instead.",
+        "decision": "D64"
       }
     },
     {
@@ -3591,8 +3595,11 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
-      }
+        "status": "implemented",
+        "symbol": "CallDocumentModel.load",
+        "testId": "callDocument.body"
+      },
+      "note": "Android reads it for a call's transcript and summary documents (ui:call-card, D64); the full document viewer is still planned."
     },
     {
       "id": "api:GET /api/knowledge/documents/:id/backlinks",
@@ -7309,9 +7316,11 @@
         "status": "planned"
       },
       "android": {
-        "status": "implemented",
-        "symbol": "CallSummaryModel.share",
-        "testId": "call.card.share"
+        "status": "planned"
+      },
+      "excluded": {
+        "reason": "Kept on the server for older app builds only: since D64 a call's transcript and summary are Knowledge documents shared with the call members, and the apps open those documents instead.",
+        "decision": "D64"
       }
     },
     {
@@ -12883,7 +12892,7 @@
           "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
         ]
       },
-      "note": "T3.4: rendered in the thread message list for metadata.type \"call\" (web CallCard)."
+      "note": "T3.4: rendered in the thread message list for metadata.type \"call\" (web CallCard). D64: Transcript and Summary open the call's Knowledge documents (Android CallDocumentScreen, read-only)."
     },
     {
       "id": "ui:call-entry",

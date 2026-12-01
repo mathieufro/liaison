@@ -63,6 +63,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -856,8 +858,15 @@ fun GuestsContent(state: GuestsState, onInvite: (String, Boolean) -> Unit, onWit
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(stringResource(R.string.calls_guest_invite), style = MaterialTheme.typography.titleMedium)
         Field(query, { query = it }, stringResource(R.string.calls_guest_invitePlaceholder), FieldKind.Text, testTag = CallTags.GUEST_FIELD, enabled = !state.sending, onImeAction = { send() })
-        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Checkbox(emailAfterCall, { emailAfterCall = it }, Modifier.testTag(CallTags.GUEST_EMAIL_AFTER), enabled = !state.sending)
+        // The whole row is the checkbox: one target, named by its text for TalkBack.
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                .toggleable(value = emailAfterCall, enabled = !state.sending, role = Role.Checkbox, onValueChange = { emailAfterCall = it })
+                .testTag(CallTags.GUEST_EMAIL_AFTER),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Checkbox(emailAfterCall, onCheckedChange = null, enabled = !state.sending)
             Text(stringResource(R.string.calls_guest_emailAfterCall), style = MaterialTheme.typography.bodyMedium)
         }
         PrimaryButton(stringResource(R.string.calls_guest_inviteSend), { send() }, Modifier.fillMaxWidth(), enabled = query.isNotBlank() && !state.sending, testTag = CallTags.GUEST_INVITE)

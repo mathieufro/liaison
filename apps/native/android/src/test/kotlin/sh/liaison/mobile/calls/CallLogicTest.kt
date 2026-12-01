@@ -9,8 +9,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import sh.liaison.calls.RingParse
 import sh.liaison.calls.RingPayloads
-import sh.liaison.core.contract.ContractJson
-import sh.liaison.core.contract.GetCallTranscriptData
 
 /** The calls rules the screens share, on the server's own shapes (web thread-calls.ts, CallCard, call-status). */
 class CallLogicTest {
@@ -30,6 +28,8 @@ class CallLogicTest {
         assertEquals(emptyList<String>(), card.inCallIds)
         assertTrue(card.hasSummary)
         assertEquals("available", card.transcript)
+        assertEquals("doc-transcript", card.transcriptDocumentId)
+        assertEquals("doc-summary", card.summaryDocumentId)
         assertNull(CallLogic.card(CallFx.meta("""{"type":"agent_turn","callId":"x"}""")))
         assertNull(CallLogic.card(CallFx.meta("""{"type":"call"}""")))
         assertNull(CallLogic.card(null))
@@ -38,6 +38,8 @@ class CallLogicTest {
         assertEquals(CallStatus.ENDED, old.status)
         assertNull(old.inCallIds)
         assertFalse(old.hasSummary)
+        assertNull(old.transcriptDocumentId)
+        assertNull(old.summaryDocumentId)
     }
 
     @Test
@@ -137,17 +139,5 @@ class CallLogicTest {
         assertEquals("Claire Martin", ring.callerName)
         assertNull(CallLogic.ringFrame("""{"type":"call_ring"}"""))
         assertNotNull(CallLogic.ringCancelFrame("""{"type":"call_ring_cancel","callId":"${CallFx.CALL}","reason":"answered"}"""))
-    }
-
-    @Test
-    fun transcriptLinesComeInTimeOrderAcrossSpeakers() {
-        val data = ContractJson.decodeFromString(
-            GetCallTranscriptData.serializer(),
-            """{"callId":"c","threadId":"t","startedAt":"2026-11-28T09:00:00.000Z","lines":[
-              {"speaker":"Claire Martin","userId":"u2","at":"2026-11-28T09:00:05.000Z","offsetMs":5000,"text":"Second","guest":false},
-              {"speaker":"Ada Lovelace","userId":"me","at":"2026-11-28T09:00:01.000Z","offsetMs":1000,"text":"First","guest":false},
-              {"speaker":"Paul (guest)","userId":null,"at":"2026-11-28T09:00:09.000Z","offsetMs":9000,"text":"Third\nline","guest":true}]}""",
-        )
-        assertEquals(listOf("First", "Second", "Third\nline"), CallLogic.ordered(data.lines).map { it.text })
     }
 }

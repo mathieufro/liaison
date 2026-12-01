@@ -4,7 +4,7 @@ import XCTest
 /// The call screen end to end on the stub app (`-LiaisonStubCall 4`: a live call with four
 /// people and a stand-in engine): the controls in the web's order, Mute, More with the
 /// transcription switch, the controls hiding and coming back, minimise to the strip, back
-/// to the call, and Leave.
+/// to the call, Leave, and the guest invite's "email them the summary and transcript" option.
 final class CallUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -55,8 +55,8 @@ final class CallUITests: XCTestCase {
         XCTAssertTrue(el(app, "call.more.transcription").waitForExistence(timeout: 5))
         el(app, "call.more.transcription").swipeUp()
         XCTAssertTrue(el(app, "call.more.ring").waitForExistence(timeout: 3), "a group call offers Ring…")
-        XCTAssertTrue(el(app, "call.more.invite").exists)
-        XCTAssertTrue(el(app, "call.more.settings").exists)
+        XCTAssertTrue(el(app, "call.more.invite").waitForExistence(timeout: 3), "the sheet may still be settling after the swipe")
+        XCTAssertTrue(el(app, "call.more.settings").waitForExistence(timeout: 3))
         el(app, "call.more.close").tap()
 
         control(app, "call.minimise").tap()
@@ -88,5 +88,44 @@ final class CallUITests: XCTestCase {
             try? app.debugDescription.write(toFile: "/Volumes/Minimac/tmp/mathieu/b4a9-t34-tree.txt", atomically: true, encoding: .utf8)
         }
         XCTAssertTrue(el(app, "call.person.u1:device").exists)
+    }
+
+    /// Invite a guest from More: "Email them the summary and transcript after the call" shows,
+    /// off by default, and turns on with a tap (#738). The screenshot goes to the run's
+    /// attachments, and to LIAISON_SCREENSHOT_DIR when the runner sets it.
+    func testTheGuestInviteOffersTheSummaryEmailOffByDefault() {
+        let app = launch()
+        XCTAssertTrue(el(app, "call.more").waitForExistence(timeout: 15))
+        control(app, "call.more").tap()
+        XCTAssertTrue(el(app, "call.more.transcription").waitForExistence(timeout: 5))
+        el(app, "call.more.transcription").swipeUp()
+        XCTAssertTrue(el(app, "call.more.invite").waitForExistence(timeout: 3))
+        el(app, "call.more.invite").tap()
+
+        let field = el(app, "call.invite.field")
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        let toggle = app.switches["call.invite.emailAfterCall"].firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 3))
+        XCTAssertTrue(toggle.label.contains("summary and transcript"), toggle.label)
+        XCTAssertEqual(toggle.value as? String, "0", "off until the inviter ticks it")
+        field.tap()
+        field.typeText("paul@example.com")
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        XCTAssertEqual(toggle.value as? String, "1")
+        XCTAssertTrue(el(app, "call.invite.send").isEnabled)
+        shoot(app, "call-invite-email-after-call")
+    }
+
+    private func shoot(_ app: XCUIApplication, _ name: String) {
+        let shot = app.screenshot()
+        let attachment = XCTAttachment(screenshot: shot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        if let dir = ProcessInfo.processInfo.environment["LIAISON_SCREENSHOT_DIR"], !dir.isEmpty {
+            let url = URL(fileURLWithPath: dir).appendingPathComponent("iphone-\(name).png")
+            try? FileManager.default.createDirectory(at: URL(fileURLWithPath: dir), withIntermediateDirectories: true)
+            try? shot.pngRepresentation.write(to: url)
+        }
     }
 }

@@ -115,7 +115,7 @@ fun tabOf(entry: NavBackStackEntry?): AppTab {
     return when {
         d.hasRoute(ThreadsRoute::class) || d.hasRoute(ThreadRoute::class) || d.hasRoute(RepliesRoute::class) ||
             d.hasRoute(NewConversationRoute::class) || d.hasRoute(ArchivedThreadsRoute::class) ||
-            d.hasRoute(CallTranscriptRoute::class) || d.hasRoute(CallRoute::class) -> AppTab.THREADS
+            d.hasRoute(CallDocumentRoute::class) || d.hasRoute(CallRoute::class) -> AppTab.THREADS
         d.hasRoute(WorkRoute::class) || d.hasRoute(SessionsRoute::class) || d.hasRoute(NewSessionRoute::class) || d.hasRoute(SessionRoute::class) ||
             d.hasRoute(TicketsRoute::class) || d.hasRoute(TicketRoute::class) || d.hasRoute(NewTicketRoute::class) -> AppTab.WORK
         sh.liaison.mobile.projects.isProjectsDestination(d) -> AppTab.WORK
@@ -232,8 +232,7 @@ fun MainShell(
     val callNav = remember(navController, workspace) {
         sh.liaison.mobile.calls.CallNavigation(
             onOpenCall = { if (navController.currentDestination?.hasRoute(CallRoute::class) != true) navController.navigate(CallRoute) },
-            onTranscript = { navController.navigate(CallTranscriptRoute(it)) },
-            onWebPath = { path -> actions.onOpenWebPage(workspace.server.origin + path) },
+            onDocument = { navController.navigate(CallDocumentRoute(it.documentId, it.summary)) },
         )
     }
     LaunchedEffect(showCall) {

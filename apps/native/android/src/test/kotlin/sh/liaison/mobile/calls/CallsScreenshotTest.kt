@@ -14,6 +14,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -35,7 +39,7 @@ import sh.liaison.mobile.threads.LocalChatZone
 
 /**
  * The call surfaces (call screen, 1:1 calling, call bar and in-app ring, call cards and the
- * Join bar, transcript, Workspace > Calls) in light/dark at font scale 1.0 and 2.0, with the
+ * Join bar, a call document, the guest invite, Workspace > Calls) in light/dark at font scale 1.0 and 2.0, with the
  * kit's semantics contract. Clock and zone pinned (UTC). Goldens: src/test/screenshots/calls_*.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
@@ -54,7 +58,7 @@ class CallsScreenshotTest(private val variant: KitVariant) {
     @Before
     fun setUp() = variant.apply()
 
-    private fun shot(name: String, mainTag: String, content: @Composable () -> Unit) {
+    private fun shot(name: String, mainTag: String, act: () -> Unit = {}, content: @Composable () -> Unit) {
         compose.setContent {
             LiaisonTheme(dynamicColor = false) {
                 Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize().testTag(SHOT_TAG)) {
@@ -65,6 +69,7 @@ class CallsScreenshotTest(private val variant: KitVariant) {
             }
         }
         compose.onNodeWithTag(mainTag).assertIsDisplayed()
+        act()
         compose.assertKitSemantics()
         compose.onNodeWithTag(SHOT_TAG).captureRoboImage("src/test/screenshots/calls_${name}_${variant.id}.png")
     }
@@ -125,8 +130,23 @@ class CallsScreenshotTest(private val variant: KitVariant) {
     }
 
     @Test
-    fun transcript() = shot("transcript", CallTags.TRANSCRIPT) {
-        CallTranscriptScreen(TranscriptState.Lines(CallSamples.TRANSCRIPT.lines), {}, {})
+    fun document() = shot("document", CallTags.DOCUMENT) {
+        CallDocumentScreen(summary = false, CallDocumentState.Ready("Call transcript · Returns", CallSamples.TRANSCRIPT_BODY), {}, {})
+    }
+
+    /** Invite a guest with "Email them the summary and transcript after the call" ticked. */
+    @Test
+    fun guestInvite() = shot(
+        "guestInvite",
+        CallTags.GUEST_EMAIL_AFTER,
+        act = {
+            compose.onNodeWithTag(CallTags.GUEST_EMAIL_AFTER).assertIsOff()
+            compose.onNodeWithTag(CallTags.GUEST_FIELD).performTextInput("paul@example.com")
+            compose.onNodeWithTag(CallTags.GUEST_EMAIL_AFTER).performClick()
+            compose.onNodeWithTag(CallTags.GUEST_EMAIL_AFTER).assertIsOn()
+        },
+    ) {
+        GuestsContent(GuestsState(CallSamples.GUESTS), { _, _ -> }, {})
     }
 
     @Test

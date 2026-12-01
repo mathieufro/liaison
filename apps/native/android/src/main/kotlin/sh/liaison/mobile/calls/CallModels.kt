@@ -11,8 +11,7 @@ import kotlinx.coroutines.launch
 import sh.liaison.core.api.ApiError
 import sh.liaison.core.api.LiaisonApi
 import sh.liaison.core.contract.GetCallSettingsData
-import sh.liaison.core.contract.GetCallSummaryData
-import sh.liaison.core.contract.GetCallTranscriptDataLinesItem
+import sh.liaison.core.contract.GetKnowledgeDocumentData
 import sh.liaison.core.contract.InviteCallGuestRequest
 import sh.liaison.core.contract.ListCallGuestsDataItem
 import sh.liaison.core.contract.ListCallGuestsDataItemState
@@ -32,100 +31,38 @@ private suspend fun attempt(block: suspend () -> Unit): ApiError? = try {
 
 private val ApiError.status: Int get() = (this as? ApiError.Http)?.status ?: 0
 
-// ---- tab:kernel:call-transcript ------------------------------------------------------------
+// ---- ui:call-card: the call's transcript and summary documents ----------------------------
 
-sealed interface TranscriptState {
-    data object Loading : TranscriptState
+sealed interface CallDocumentState {
+    data object Loading : CallDocumentState
 
-    data object Failed : TranscriptState
+    data object Failed : CallDocumentState
 
-    /** 403: the reader was not in the call. */
-    data object MembersOnly : TranscriptState
+    /** 403 or 404: the document is shared with the people in the call only (D64). */
+    data object MembersOnly : CallDocumentState
 
-    /** 404 or no lines. */
-    data object Empty : TranscriptState
-
-    data class Lines(val lines: List<GetCallTranscriptDataLinesItem>) : TranscriptState
+    data class Ready(val title: String, val body: String) : CallDocumentState
 }
 
-/** The call's transcript (call members only, D38): read, never kept on the device. */
-class TranscriptModel(private val api: LiaisonApi, val callId: String, private val scope: CoroutineScope) {
-    private val _state = MutableStateFlow<TranscriptState>(TranscriptState.Loading)
-    val state: StateFlow<TranscriptState> = _state.asStateFlow()
+/**
+ * A call's transcript or summary, read as the Knowledge document it is (GET
+ * /api/knowledge/documents/:id, like the web's knowledge:document tab): read, never kept on
+ * the device. The server shares it with the call members only, so a 404 reads as members only.
+ */
+class CallDocumentModel(private val api: LiaisonApi, val documentId: String, private val scope: CoroutineScope) {
+    private val _state = MutableStateFlow<CallDocumentState>(CallDocumentState.Loading)
+    val state: StateFlow<CallDocumentState> = _state.asStateFlow()
 
     fun load() {
-        _state.value = TranscriptState.Loading
+        _state.value = CallDocumentState.Loading
         scope.launch {
-            var lines: List<GetCallTranscriptDataLinesItem> = emptyList()
-            val error = attempt { lines = api.getCallTranscript(callId).lines }
+            var doc: GetKnowledgeDocumentData? = null
+            val error = attempt { doc = api.getKnowledgeDocument(documentId).data }
             _state.value = when {
-                error == null -> if (lines.isEmpty()) TranscriptState.Empty else TranscriptState.Lines(CallLogic.ordered(lines))
-                error.status == 403 -> TranscriptState.MembersOnly
-                error.status == 404 -> TranscriptState.Empty
-                else -> TranscriptState.Failed
+                error == null -> doc!!.let { CallDocumentState.Ready(it.title, it.body) }
+                error.status == 403 || error.status == 404 -> CallDocumentState.MembersOnly
+                else -> CallDocumentState.Failed
             }
-        }
-    }
-}
-
-// ---- ui:call-card ----------------------------------------------------------------------------
-
-sealed interface SummaryState {
-    data object Loading : SummaryState
-
-    data object Failed : SummaryState
-
-    /** 403: the server says this reader was not in the call. */
-    data object NotMember : SummaryState
-
-    /** 404: nothing to show. */
-    data object None : SummaryState
-
-    data class Ready(val summary: GetCallSummaryData) : SummaryState
-}
-
-/** What a call card reads its summary from (the model, or a fixed state in previews). */
-interface CallSummarySource {
-    val state: StateFlow<SummaryState>
-    val sharing: StateFlow<Boolean>
-
-    fun load(force: Boolean = false)
-
-    fun share(onDone: (Boolean) -> Unit)
-}
-
-/** The call card's summary for a call member (GET /api/calls/:id/summary), and its share. */
-class CallSummaryModel(private val api: LiaisonApi, val callId: String, private val scope: CoroutineScope) : CallSummarySource {
-    private val _state = MutableStateFlow<SummaryState>(SummaryState.Loading)
-    override val state: StateFlow<SummaryState> = _state.asStateFlow()
-    private val _sharing = MutableStateFlow(false)
-    override val sharing: StateFlow<Boolean> = _sharing.asStateFlow()
-    private var started = false
-
-    override fun load(force: Boolean) {
-        if (started && !force) return
-        started = true
-        _state.value = SummaryState.Loading
-        scope.launch {
-            var data: GetCallSummaryData? = null
-            val error = attempt { data = api.getCallSummary(callId) }
-            _state.value = when {
-                error == null -> SummaryState.Ready(data!!)
-                error.status == 403 -> SummaryState.NotMember
-                error.status == 404 -> SummaryState.None
-                else -> SummaryState.Failed
-            }
-        }
-    }
-
-    /** "Share summary in thread": one post; false when it failed. */
-    override fun share(onDone: (Boolean) -> Unit) {
-        if (_sharing.value) return
-        _sharing.value = true
-        scope.launch {
-            val error = attempt { api.shareCallSummary(callId) }
-            _sharing.value = false
-            onDone(error == null)
         }
     }
 }

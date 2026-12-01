@@ -10,7 +10,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
 import sh.liaison.core.contract.ContractJson
-import sh.liaison.core.contract.GetCallTranscriptDataLinesItem
 import sh.liaison.core.contract.WsCallRingCancelFrame
 import sh.liaison.core.contract.WsCallRingFrame
 
@@ -36,7 +35,8 @@ enum class CallStatus(val wire: String) {
 /**
  * The call card's metadata (api service.ts `cardMetadata`, `metadata.type === "call"`),
  * read defensively like the web's `callCardMeta`: an older card lacks fields. It never
- * carries summary or transcript text (D16).
+ * carries summary or transcript text (D16): once the call is over they are two Knowledge
+ * documents shared with the call members, named here by id (D64).
  */
 data class CallCardMeta(
     val callId: String,
@@ -53,6 +53,10 @@ data class CallCardMeta(
     val hasSummary: Boolean,
     /** pending | available | off (null on an older card). */
     val transcript: String?,
+    /** The transcript's Knowledge document (null until it exists, or on an older card). */
+    val transcriptDocumentId: String? = null,
+    /** The summary's Knowledge document (null until it exists, or on an older card). */
+    val summaryDocumentId: String? = null,
 )
 
 /** A person of the conversation, as the call surfaces show them. */
@@ -106,6 +110,8 @@ object CallLogic {
             transcriptionOffAt = m["transcriptionOffAt"].str(),
             hasSummary = (m["hasSummary"] as? JsonPrimitive)?.contentOrNull == "true",
             transcript = m["transcript"].str(),
+            transcriptDocumentId = m["transcriptDocumentId"].str()?.ifEmpty { null },
+            summaryDocumentId = m["summaryDocumentId"].str()?.ifEmpty { null },
         )
     }
 
@@ -237,14 +243,4 @@ object CallLogic {
         "expiresAt" to Instant.ofEpochMilli(frame.expiresAt).toString(),
         "server" to server,
     )
-
-    /** The transcript's lines in time order across speakers (stable for equal times). */
-    fun ordered(lines: List<GetCallTranscriptDataLinesItem>): List<GetCallTranscriptDataLinesItem> =
-        lines.withIndex().sortedWith(
-            compareBy<IndexedValue<GetCallTranscriptDataLinesItem>>(
-                { runCatching { Instant.parse(it.value.at).toEpochMilli() }.getOrDefault(Long.MAX_VALUE) },
-                { it.value.offsetMs },
-                { it.index },
-            ),
-        ).map { it.value }
 }

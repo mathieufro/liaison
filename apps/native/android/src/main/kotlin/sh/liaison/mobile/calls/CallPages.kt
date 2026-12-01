@@ -7,14 +7,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,60 +21,42 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import java.time.Instant
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import sh.liaison.core.contract.GetCallSettingsDataTranscriptionReasonsItem
 import sh.liaison.core.contract.GetCallsCapabilityDataReason
 import sh.liaison.mobile.R
+import sh.liaison.mobile.agent.MarkdownText
 import sh.liaison.mobile.designsystem.EmptyState
 import sh.liaison.mobile.designsystem.ErrorState
 import sh.liaison.mobile.designsystem.SectionHeader
 import sh.liaison.mobile.ui.AppIcons
 import sh.liaison.mobile.ui.AppTags
 import sh.liaison.mobile.ui.QuietAction
-import sh.liaison.mobile.threads.LocalChatZone
 
 /**
- * "Call transcript" (tab:kernel:call-transcript), a pushed screen: the lines in time order
- * across speakers (name, a Guest tag on a guest's lines, hh:mm in the reader's locale, the
- * text with its line breaks), selectable like a message. Read-only: no edit, no audio.
+ * A call's transcript or summary (ui:call-card), a pushed screen: the Knowledge document the
+ * server wrote for the people in the call, read-only and selectable. Someone the document is
+ * not shared with sees "Summary visible to the people in the call", never an error.
  */
 @Composable
-fun CallTranscriptScreen(state: TranscriptState, onBack: () -> Unit, onRetry: () -> Unit) {
-    CallPage(title = stringResource(R.string.calls_ui_transcriptTitle), onBack = onBack, testTag = CallTags.TRANSCRIPT) {
+fun CallDocumentScreen(summary: Boolean, state: CallDocumentState, onBack: () -> Unit, onRetry: () -> Unit) {
+    val label = stringResource(if (summary) R.string.calls_ui_summary else R.string.calls_ui_transcript)
+    val title = (state as? CallDocumentState.Ready)?.title?.ifBlank { null } ?: label
+    CallPage(title = title, onBack = onBack, testTag = CallTags.DOCUMENT) {
         when (state) {
-            TranscriptState.Loading -> Text(
-                stringResource(R.string.calls_ui_transcriptLoading),
+            CallDocumentState.Loading -> Text(
+                stringResource(if (summary) R.string.calls_ui_summaryLoading else R.string.calls_ui_transcriptLoading),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(16.dp).testTag(CallTags.TRANSCRIPT_LOADING),
+                modifier = Modifier.padding(16.dp).testTag(CallTags.DOCUMENT_LOADING),
             )
-            TranscriptState.Failed -> ErrorState(stringResource(R.string.calls_ui_transcriptFailed), onRetry = onRetry, testTag = CallTags.TRANSCRIPT_FAILED)
-            TranscriptState.MembersOnly -> EmptyState(stringResource(R.string.calls_ui_transcriptMembersOnly), icon = CallIcons.Transcript, testTag = CallTags.TRANSCRIPT_MEMBERS_ONLY)
-            TranscriptState.Empty -> EmptyState(stringResource(R.string.calls_ui_transcriptEmpty), icon = CallIcons.Transcript, testTag = CallTags.TRANSCRIPT_EMPTY)
-            is TranscriptState.Lines -> {
-                val zone = LocalChatZone.current
-                val clock = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withZone(zone)
-                val guest = stringResource(R.string.calls_ui_transcriptGuest)
-                SelectionContainer {
-                    LazyColumn(Modifier.fillMaxSize().testTag(CallTags.TRANSCRIPT_LIST)) {
-                        itemsIndexed(state.lines, key = { i, _ -> i }) { i, line ->
-                            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag(CallTags.line(i)), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text(line.speaker, style = MaterialTheme.typography.titleSmall)
-                                    if (line.guest) {
-                                        Surface(shape = RoundedCornerShape(6.dp), color = MaterialTheme.colorScheme.tertiaryContainer) {
-                                            Text(guest, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
-                                        }
-                                    }
-                                    runCatching { clock.format(Instant.parse(line.at)) }.getOrNull()?.let {
-                                        Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    }
-                                }
-                                Text(line.text, style = MaterialTheme.typography.bodyLarge)
-                            }
-                        }
-                    }
+            CallDocumentState.Failed -> ErrorState(
+                stringResource(if (summary) R.string.calls_ui_summaryFailed else R.string.calls_ui_transcriptFailed),
+                onRetry = onRetry,
+                testTag = CallTags.DOCUMENT_FAILED,
+            )
+            CallDocumentState.MembersOnly -> EmptyState(stringResource(R.string.calls_ui_summaryMembersOnly), icon = CallIcons.Transcript, testTag = CallTags.DOCUMENT_MEMBERS_ONLY)
+            is CallDocumentState.Ready -> SelectionContainer {
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).testTag(CallTags.DOCUMENT_BODY)) {
+                    MarkdownText(state.body)
                 }
             }
         }

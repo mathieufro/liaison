@@ -13,17 +13,17 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import sh.liaison.mobile.app.WorkspaceModel
+import sh.liaison.mobile.calls.CallDocumentModel
+import sh.liaison.mobile.calls.CallDocumentScreen
 import sh.liaison.mobile.calls.CallScreen
 import sh.liaison.mobile.calls.CallScreenActions
 import sh.liaison.mobile.calls.CallSettingsModel
 import sh.liaison.mobile.calls.CallSettingsScreen
-import sh.liaison.mobile.calls.CallTranscriptScreen
 import sh.liaison.mobile.calls.GuestsContent
 import sh.liaison.mobile.calls.GuestsModel
 import sh.liaison.mobile.calls.InCallActions
 import sh.liaison.mobile.calls.LiveCallEngine
 import sh.liaison.mobile.calls.LocalCallPermission
-import sh.liaison.mobile.calls.TranscriptModel
 import sh.liaison.mobile.calls.micGranted
 import sh.liaison.mobile.threads.ConversationHost
 import sh.liaison.mobile.threads.ThreadsDeps
@@ -112,13 +112,13 @@ fun NavGraphBuilder.callsGraph(nav: NavController, workspace: WorkspaceModel, th
             ),
         )
     }
-    composable<CallTranscriptRoute> { e ->
-        val route = e.toRoute<CallTranscriptRoute>()
+    composable<CallDocumentRoute> { e ->
+        val route = e.toRoute<CallDocumentRoute>()
         val scope = rememberCoroutineScope()
-        val model = remember(route.callId) { TranscriptModel(workspace.callsHere.api, route.callId, scope) }
+        val model = remember(route.documentId) { CallDocumentModel(workspace.callsHere.api, route.documentId, scope) }
         LaunchedEffect(model) { model.load() }
         val state by model.state.collectAsStateWithLifecycle()
-        CallTranscriptScreen(state, onBack = { nav.popBackStack() }, onRetry = model::load)
+        CallDocumentScreen(route.summary, state, onBack = { nav.popBackStack() }, onRetry = model::load)
     }
 }
 

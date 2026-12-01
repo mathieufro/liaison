@@ -27,10 +27,13 @@ object CallFx {
         hasSummary: Boolean = true,
         transcript: String = "available",
         transcriptionOffAt: String? = null,
+        transcriptDocumentId: String? = "doc-transcript",
+        summaryDocumentId: String? = "doc-summary",
     ) = """{"type":"call","callId":"$CALL","status":"$status","startedBy":"u2","startedAt":"2026-11-28T09:00:00.000Z","scheduledAt":null,
         "endedAt":${if (status == "ended") "\"2026-11-28T09:04:07.000Z\"" else "null"},"durationSec":${durationSec ?: "null"},
         "participantIds":${participantIds.joinToString(",", "[", "]") { "\"$it\"" }},"inCallIds":${inCallIds.joinToString(",", "[", "]") { "\"$it\"" }},
-        "transcriptionOffAt":${transcriptionOffAt?.let { "\"$it\"" } ?: "null"},"hasSummary":$hasSummary,"transcript":"$transcript"}"""
+        "transcriptionOffAt":${transcriptionOffAt?.let { "\"$it\"" } ?: "null"},"hasSummary":$hasSummary,"transcript":"$transcript",
+        "transcriptDocumentId":${transcriptDocumentId?.let { "\"$it\"" } ?: "null"},"summaryDocumentId":${summaryDocumentId?.let { "\"$it\"" } ?: "null"}}"""
 
     fun meta(json: String): Map<String, JsonElement> = Json.parseToJsonElement(json).jsonObject
 
