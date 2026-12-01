@@ -113,6 +113,8 @@ protocol ServerClient: AnyObject {
     var signing: SigningClient { get }
     /// Tickets: the inbox, a ticket and its actions (P4 T4.2).
     var tickets: TicketsClient { get }
+    /// Calendar: the agenda, the grids, an event and its changes (P4 T4.4).
+    var calendar: CalendarClient { get }
 
     /// Asks the server whether it is a Liaison this app can use (the public client policy).
     func checkServer() async throws(CoreFailure)

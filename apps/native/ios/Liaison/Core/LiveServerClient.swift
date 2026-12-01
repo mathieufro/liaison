@@ -36,6 +36,8 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
     var signing: SigningClient { liveSigning }
     private let liveTickets: LiveTicketsClient
     var tickets: TicketsClient { liveTickets }
+    private let liveCalendar: LiveCalendarClient
+    var calendar: CalendarClient { liveCalendar }
     private var authWatch: Task<Void, Never>?
 
     init(
@@ -55,6 +57,7 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
         liveContacts = LiveContactsClient(connection: connection)
         liveSigning = LiveSigningClient(connection: connection)
         liveTickets = LiveTicketsClient(connection: connection, chat: liveChat)
+        liveCalendar = LiveCalendarClient(connection: connection)
         push = PushRegistrar(
             api: connection.api, store: store, platform: .ios,
             environment: pushEnvironment == .sandbox ? PushEnvironment.sandbox : PushEnvironment.production)
@@ -206,6 +209,7 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
         liveChat.detach()
         liveContacts.detach()
         liveTickets.detach()
+        liveCalendar.detach()
         realtime.close()
         AttachmentFiles.wipe(server: connection.origin.origin)
         liveAgent?.attach(nil)
@@ -230,6 +234,7 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
         liveWorkspace.attach(opened)
         liveContacts.attach(opened)
         liveTickets.attach(opened)
+        liveCalendar.attach(opened)
         (agent as? LiveAgentClient)?.attach(opened)
     }
 
@@ -238,6 +243,7 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
         liveWorkspace.detach()
         liveContacts.detach()
         liveTickets.detach()
+        liveCalendar.detach()
         liveAgent?.attach(nil)
         realtime.close()
     }

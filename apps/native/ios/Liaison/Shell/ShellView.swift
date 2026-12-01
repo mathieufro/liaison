@@ -156,6 +156,11 @@ struct DestinationScreen: View {
             if let desk = model.desk { ApprovalsScreen(desk: desk, workspaceName: model.current?.host) }
         case .approval(let id):
             if let desk = model.desk { ApprovalDetailScreen(approvalId: id, desk: desk) }
+        case .calendar: CalendarScreen(app: model)
+        case .calendarEvent(let id): EventDestination(app: model, linkId: id).id(id)
+        case .calendarNewEvent(let start, let allDay): EventEditorDestination(app: model, linkId: nil, start: start, allDay: allDay)
+        case .calendarEditEvent(let id): EventEditorDestination(app: model, linkId: id).id(id)
+        case .calendarSettings: CalendarSettingsDestination(app: model)
         default:
             EmptyState(
                 title: "native.shell.destinationTitle", systemImage: "arrow.up.forward.app",

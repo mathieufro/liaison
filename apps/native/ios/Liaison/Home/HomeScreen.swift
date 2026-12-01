@@ -42,6 +42,8 @@ private struct HomeFeed: View {
     @Bindable var home: HomeModel
     var selection: Binding<AppDestination?>?
     @State private var confirmMarkAll = false
+    /// Today's calendar on this server (P4 T4.4).
+    @State private var today: HomeTodayModel?
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var state: ListState<AttentionRow> { model.attention }
@@ -79,6 +81,20 @@ private struct HomeFeed: View {
             }
             if model.push.offerVisible, home.slice == nil {
                 Section { PushOfferCard(push: model.push) }
+            }
+            if let today, home.slice == nil {
+                HomeTodaySection(model: today) { destinations in
+                    guard let first = destinations.first else { return }
+                    model.setPath(model.path(for: .home) + [first], for: .home)
+                    // iPad: the first screen is the detail column's root; a screen pushed over it in
+                    // the same update is dropped, so the rest follows once the root is up.
+                    let rest = Array(destinations.dropFirst())
+                    guard !rest.isEmpty else { return }
+                    Task { @MainActor in
+                        await Task.yield()
+                        model.setPath(model.path(for: .home) + rest, for: .home)
+                    }
+                }
             }
             if home.slice == nil { briefSection }
             ForEach(model.attentionFailedApps, id: \.self) { app in
@@ -119,9 +135,12 @@ private struct HomeFeed: View {
             }
         }
         .listStyle(.insetGrouped)
-        .overlay { placeholder(sections) }
+        .overlay { if today?.items.isEmpty ?? true { placeholder(sections) } }
         .safeAreaInset(edge: .bottom) { noticeBar }
-        .refreshable { await home.refresh() }
+        .refreshable {
+            await home.refresh()
+            await today?.load()
+        }
         .navigationTitle(Text(verbatim: typeSize.isAccessibilitySize ? String(localized: "kernel.nav.home") : greeting))
         .navigationBarTitleDisplayMode(typeSize.isAccessibilitySize ? .inline : .automatic)
         .toolbar {
@@ -139,6 +158,14 @@ private struct HomeFeed: View {
         .task {
             if home.brief == .unknown { await home.loadBrief() }
         }
+        // Today's calendar, one per server (P4 T4.4): realtime keeps it current.
+        .task(id: model.current) {
+            today?.stop()
+            today = model.client.map { HomeTodayModel(client: $0.calendar) }
+            today?.start()
+            await today?.load()
+        }
+        .onChange(of: model.isOffline) { _, offline in if !offline { Task { await today?.load() } } }
         .animation(.default, value: home.notice)
         .accessibilityIdentifier("home-list")
     }

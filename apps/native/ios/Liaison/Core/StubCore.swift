@@ -71,6 +71,7 @@ final class StubServerClient: ServerClient, AgentClientProvider {
             stubWorkspace.offline = offline
             stubContacts.offline = offline
             stubTickets.offline = offline
+            stubCalendar.offline = offline
         }
     }
     private let stubChat = StubChatClient()
@@ -83,6 +84,17 @@ final class StubServerClient: ServerClient, AgentClientProvider {
     var signing: SigningClient { stubSigning }
     let stubTickets = StubTicketsClient()
     var tickets: TicketsClient { stubTickets }
+    /// The calendar (StubCalendar.swift): `-LiaisonStubCalendarEmpty` / `-LiaisonStubCalendarConnect` /
+    /// `-LiaisonStubCalendarToday` (an all-day event today, on Home's Today whatever the hour).
+    let stubCalendar: StubCalendarClient = {
+        let made = StubCalendarClient()
+        let args = ProcessInfo.processInfo.arguments
+        made.empty = args.contains("-LiaisonStubCalendarEmpty")
+        made.noAccount = args.contains("-LiaisonStubCalendarConnect")
+        if args.contains("-LiaisonStubCalendarToday") { made.addAllDayToday() }
+        return made
+    }()
+    var calendar: CalendarClient { stubCalendar }
 
     init(address: ServerAddress) { self.address = address }
 

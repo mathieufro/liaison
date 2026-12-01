@@ -170,6 +170,8 @@ final class AppModel {
 
     /// Shows `address`'s tabs: cached rows at once, then the profile and fresh lists.
     func enter(_ address: ServerAddress) {
+        // A calendar Undo of the session left never shows (or runs) in the next one.
+        CalendarNotices.shared.reset()
         current = address
         servers.setCurrent(address)
         let client = servers.client(for: address)
@@ -285,6 +287,7 @@ final class AppModel {
     }
 
     func leaveToSignIn() {
+        CalendarNotices.shared.reset()
         chatEvents?.cancel()
         chatEvents = nil
         stopWorkspace()

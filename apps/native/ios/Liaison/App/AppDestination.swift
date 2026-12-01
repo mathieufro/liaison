@@ -46,6 +46,13 @@ enum AppDestination: Hashable, Sendable {
     case ticketsInbox
     case ticket(id: String)
     case newTicket
+    /// Calendar (P4 T4.4): the agenda / grids, one event (`<id>` or `<series>~<occurrence>`),
+    /// and its pushed screens (new, edit, accounts; no link points at those).
+    case calendar
+    case calendarEvent(id: String)
+    case calendarNewEvent(start: Double?, allDay: Bool)
+    case calendarEditEvent(id: String)
+    case calendarSettings
 
     /// A tab's own root screen: opening it selects the tab instead of pushing.
     var rootTab: AppTab? {
@@ -87,9 +94,8 @@ enum AppDestination: Hashable, Sendable {
         case .company(let c): self = .company(id: c.companyId)
         case .clientAction(let a): self = .clientAction(id: a.actionId)
         case .detail(let d): self = .detail(app: d.app, entity: d.entity, entityId: d.entityId, orderId: d.orderId)
-        // The calendar has no iOS screen yet: say so, with Open in browser.
-        case .calendar: self = .elsewhere(webPath: "/calendar")
-        case .calendarEvent(let e): self = .elsewhere(webPath: "/calendar/event/\(e.eventId)")
+        case .calendar: self = .calendar
+        case .calendarEvent(let e): self = .calendarEvent(id: e.eventId)
         }
     }
 }
@@ -123,7 +129,7 @@ enum CoreRouting {
         guard let root = stack.first else { return .init(tab: .home, path: []) }
         if let tab = root.rootTab { return .init(tab: tab, path: Array(stack.dropFirst())) }
         // A list that is not a tab root (sessions, approvals) lives under Work / Home.
-        let tab: AppTab = [.sessionsList, .ticketsInbox, .contactsList].contains(root) ? .work : .home
+        let tab: AppTab = [.sessionsList, .ticketsInbox, .contactsList, .calendar].contains(root) ? .work : .home
         return .init(tab: tab, path: stack)
     }
 

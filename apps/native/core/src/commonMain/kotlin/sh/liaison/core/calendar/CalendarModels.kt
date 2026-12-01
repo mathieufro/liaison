@@ -51,6 +51,9 @@ data class CalendarAttendee(
     val self: Boolean = false,
     val optional: Boolean = false,
 ) {
+    /** [self] under a name Swift can read (`x.self` is Swift's own expression). */
+    val isSelf: Boolean get() = self
+
     companion object {
         const val ACCEPTED: String = "accepted"
         const val DECLINED: String = "declined"

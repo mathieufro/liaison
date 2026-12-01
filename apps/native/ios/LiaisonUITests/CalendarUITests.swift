@@ -1,0 +1,114 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+import XCTest
+
+/// The calendar over the real UI on the stand-in core (`-LiaisonStub -LiaisonStubSignedIn`):
+/// Work -> Calendar (the agenda on iPhone, the month grid on iPad), an event pushed and back to
+/// the same day, New event saved, a link to an event cold and warm, Home's Today opening an event
+/// over the calendar (its delete's Undo shows there), offline writes refused.
+/// Runs on iPhone and iPad simulators with the `LiaisonUITests` scheme.
+final class CalendarUITests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    private func launch(_ extra: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-LiaisonStub", "-LiaisonStubSignedIn", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + extra
+        app.launch()
+        return app
+    }
+
+    private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
+
+    private func openCalendar(_ app: XCUIApplication) {
+        let work = app.tabBars.buttons["Work"].exists ? app.tabBars.buttons["Work"].firstMatch : app.buttons["Work"].firstMatch
+        XCTAssertTrue(work.waitForExistence(timeout: 10))
+        work.tap()
+        XCTAssertTrue(element(app, "work-calendar").waitForExistence(timeout: 5))
+        element(app, "work-calendar").tap()
+        XCTAssertTrue(element(app, "calendar-home").waitForExistence(timeout: 5))
+    }
+
+    func testAgendaOrMonthThenAnEventAndBack() {
+        let app = launch()
+        openCalendar(app)
+        if isPad {
+            let review = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'calendar-month-occurrence-ev-review'")).firstMatch
+            XCTAssertTrue(review.waitForExistence(timeout: 5), "the month grid lists the event")
+            review.tap()
+        } else {
+            let review = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'calendar-occurrence-ev-review'")).firstMatch
+            XCTAssertTrue(review.waitForExistence(timeout: 5))
+            review.tap()
+        }
+        XCTAssertTrue(element(app, "event-screen").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, "event-title").exists)
+        XCTAssertTrue(element(app, "event-edit").exists, "the organizer may edit")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(element(app, "calendar-home").waitForExistence(timeout: 5))
+    }
+
+    func testNewEventIsSavedFromAPushedScreen() {
+        let app = launch()
+        openCalendar(app)
+        element(app, "calendar-new").tap()
+        XCTAssertTrue(element(app, "event-editor").waitForExistence(timeout: 5))
+        element(app, "editor-save").tap()
+        XCTAssertTrue(element(app, "editor-title-error").waitForExistence(timeout: 3), "Title is required")
+        let title = app.textFields["editor-title"].exists ? app.textFields["editor-title"] : app.textViews["editor-title"]
+        title.tap()
+        title.typeText("Supplier call")
+        element(app, "editor-save").tap()
+        XCTAssertTrue(element(app, "calendar-home").waitForExistence(timeout: 5))
+    }
+
+    func testALinkOpensTheEventWithTheCalendarUnderneathColdAndWarm() {
+        // The stand-in server's host is not one the core accepts for https links; an attention link routes the same way.
+        let app = launch(["-LiaisonStubOpen", "liaison://attention/calendar/event/ev-invite"])
+        XCTAssertTrue(element(app, "event-screen").waitForExistence(timeout: 10))
+        XCTAssertTrue(element(app, "event-rsvp").exists, "a guest answers Going?")
+        XCTAssertFalse(element(app, "event-edit").exists, "a guest does not edit")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(element(app, "calendar-home").waitForExistence(timeout: 5), "back lands on the calendar")
+        // Warm: the app is running; an attention link (a notification's) arrives.
+        app.open(URL(string: "liaison://attention/calendar/event/ev-review")!)
+        XCTAssertTrue(element(app, "event-screen").waitForExistence(timeout: 10))
+    }
+
+    func testHomesTodayOpensTheEventWithTheCalendarUnderneathAndItsDeleteOffersUndoThere() {
+        // CAL4-6: an event opened from Home's Today has the calendar underneath, so the Undo of
+        // its delete shows there at once (never left pending for a later calendar).
+        let app = launch(["-LiaisonStubCalendarToday"])
+        let today = element(app, "home-today-ev-today")
+        XCTAssertTrue(today.waitForExistence(timeout: 10), "Home's Today lists today's all-day event")
+        today.tap()
+        XCTAssertTrue(element(app, "event-screen").waitForExistence(timeout: 5))
+        let delete = element(app, "event-delete")
+        for _ in 0..<4 where !delete.isHittable { app.swipeUp() }
+        delete.tap()
+        let confirm = element(app, "event-delete-confirm")
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
+        XCTAssertTrue(element(app, "calendar-home").waitForExistence(timeout: 5), "the event closes onto the calendar")
+        XCTAssertTrue(element(app, "calendar-undo-bar").waitForExistence(timeout: 3), "Event deleted, with Undo")
+        XCTAssertTrue(element(app, "calendar-undo-bar").waitForNonExistence(timeout: 12), "gone after its 8 s")
+    }
+
+    func testOfflineShowsTheCachedCalendarAndRefusesWrites() {
+        let app = launch(["-LiaisonStubOffline"])
+        openCalendar(app)
+        XCTAssertTrue(element(app, "offline-banner").waitForExistence(timeout: 5))
+        // The cached calendar still shows its events.
+        let prefix = isPad ? "calendar-month-occurrence-" : "calendar-occurrence-"
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix)).firstMatch.waitForExistence(timeout: 5))
+        element(app, "calendar-new").tap()
+        let title = app.textFields["editor-title"].exists ? app.textFields["editor-title"] : app.textViews["editor-title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        title.tap()
+        title.typeText("Plan")
+        element(app, "editor-save").tap()
+        XCTAssertTrue(element(app, "editor-save-error").waitForExistence(timeout: 5), "refused with a message, not queued")
+    }
+}

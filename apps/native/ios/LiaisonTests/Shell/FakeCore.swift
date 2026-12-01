@@ -20,6 +20,9 @@ class FakeServerClient: ServerClient {
     var signing: SigningClient { fakeSigning }
     let fakeTickets = StubTicketsClient()
     var tickets: TicketsClient { fakeTickets }
+    /// The stand-in calendar (StubCalendar.swift, Debug builds).
+    lazy var fakeCalendar = StubCalendarClient()
+    var calendar: CalendarClient { fakeCalendar }
 
     var checkResult: CoreFailure?
     var codeResult: Result<SignInStep, CoreFailure> = .success(.session)

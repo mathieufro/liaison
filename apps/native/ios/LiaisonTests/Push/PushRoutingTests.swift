@@ -37,8 +37,12 @@ final class PushTapRoutingTests: XCTestCase {
                  path: [.approval(id: "ap1")]),
             Case(payload: ["deepLink": "liaison://attention/projects/task/t9?thread=th1&message=m1", "server": acme], tab: .home,
                  path: [.attentionEntity(app: "projects", entityType: "task", entityId: "t9", threadId: "th1", messageId: "m1")]),
+            // The core opens a ticket over its inbox; on this build they show as views until the iOS tickets screens land.
             Case(payload: ["deepLink": "liaison://attention/tickets/ticket/k2"], tab: .home,
-                 path: [.attentionEntity(app: "tickets", entityType: "ticket", entityId: "k2", threadId: nil, messageId: nil)]),
+                 path: [.appView(path: "/tickets"), .appView(path: "/tickets/k2")]),
+            // An event opens over the calendar, under Work.
+            Case(payload: ["deepLink": "liaison://attention/calendar/event/ev1", "server": acme], tab: .work,
+                 path: [.calendar, .calendarEvent(id: "ev1")]),
         ]
         for c in table {
             model.selectedTab = .you

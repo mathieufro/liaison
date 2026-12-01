@@ -3,7 +3,7 @@ import SafariServices
 import SwiftUI
 
 /// Work: Sessions (the user's sessions on their computers) and the in-tree apps that are
-/// native so far (contacts, tickets); mail, projects and calendar join as their screens land.
+/// native so far (contacts, tickets, calendar); mail and projects join as their screens land.
 struct WorkScreen: View {
     let model: AppModel
 
@@ -37,6 +37,17 @@ struct WorkScreen: View {
                 } label: {
                     ListRow(id: "work-tickets", title: String(localized: "native.tickets.title")) {
                         Image(systemName: "tray.full")
+                            .font(.title3)
+                            .foregroundStyle(LiaisonColor.accent)
+                            .frame(width: 32)
+                    }
+                }
+                .buttonStyle(.plain)
+                Button {
+                    model.push(.calendar, on: .work)
+                } label: {
+                    ListRow(id: "work-calendar", title: String(localized: "kernel.nav.calendar")) {
+                        Image(systemName: "calendar")
                             .font(.title3)
                             .foregroundStyle(LiaisonColor.accent)
                             .frame(width: 32)
