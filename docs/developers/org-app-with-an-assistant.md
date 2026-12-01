@@ -39,7 +39,7 @@ The skill tells the assistant the whole loop: the tools, their inputs, the limit
 
 - **Claude Code:** save it as `~/.claude/skills/building-an-org-app/SKILL.md`. Claude Code picks it up in every project.
 - **Codex:** save it next to your project and add a line to the project's `AGENTS.md`: "To build a Liaison app, follow `building-an-org-app/SKILL.md`."
-- **Working inside a Liaison checkout:** nothing to do; the repository's `AGENTS.md` points to it.
+- **Working inside a Liaison checkout:** nothing to do; the repository's `CLAUDE.md` (which `AGENTS.md` points to) names it.
 
 ## Ask for the app
 

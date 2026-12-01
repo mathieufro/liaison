@@ -256,13 +256,12 @@ describe("setup timings: one source, quoted everywhere", () => {
     expect(fullOnboardingSummary()).toStartWith("up to about 2 hours of your own time")
   })
 
-  it("the setup skill, the install page, the README and AGENTS.md quote the measured times", () => {
+  it("the setup skill, the install page and the README quote the measured times", () => {
     for (const rel of [
       ".claude/skills/setup-liaison/SKILL.md",
       "docs/getting-started/install.md",
       "docs/reference/setup.md",
       "README.md",
-      "AGENTS.md",
     ]) {
       const text = readFileSync(path.join(ROOT, rel), "utf8").replace(/\s+/g, " ")
       expect({ rel, full: text.includes(fullOnboardingSummary()) }).toEqual({ rel, full: true })

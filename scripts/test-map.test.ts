@@ -193,3 +193,35 @@ describe("test map: the client-facing door", () => {
     expect(suitesFor("packages/evidence-check/src/check.ts")).toContain("playwright")
   })
 })
+
+describe("test map: agent instructions", () => {
+  it("the CLAUDE.md files a guard reads run root, and the guard itself runs root", () => {
+    for (const file of [
+      "CLAUDE.md",
+      "apps/web/src/tests/e2e/CLAUDE.md",
+      "scripts/check-claude-md.test.ts",
+    ]) {
+      expect(suitesFor(file), file).toEqual(["root"])
+    }
+  })
+
+  it("other instruction files and skill pages run no suite", () => {
+    for (const file of [
+      "AGENTS.md",
+      "apps/api/CLAUDE.md",
+      "apps/web/CLAUDE.md",
+      ".claude/skills/run-tests/SKILL.md",
+      ".claude/skills/creating-an-app/SKILL.md",
+    ]) {
+      expect(suitesFor(file), file).toEqual([])
+    }
+  })
+
+  it("skills a test reads keep their suites, and the map files are not instruction pages", () => {
+    expect(suitesFor(".claude/skills/setup-liaison/SKILL.md")).toEqual(["unit"])
+    expect(suitesFor(".claude/skills/building-an-org-app/SKILL.md")).toEqual(["unit"])
+    expect(suitesFor(".claude/skills/api-connector-authoring/SKILL.md")).toEqual(["root"])
+    expect(suitesFor(".claude/test-map.ts")).toEqual(["root"])
+    expect(suitesFor(".claude/docs-map.ts")).toEqual(["root", "guards"])
+  })
+})

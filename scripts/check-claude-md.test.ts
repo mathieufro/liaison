@@ -6,7 +6,7 @@ import path from "node:path"
 const ROOT = path.resolve(import.meta.dir, "..")
 
 test("root CLAUDE.md points at the run-tests skill, not concrete commands", () => {
-  const md = readFileSync(path.join(ROOT, ".claude/CLAUDE.md"), "utf8")
+  const md = readFileSync(path.join(ROOT, "CLAUDE.md"), "utf8")
   // Doctrine lives in the skill — CLAUDE.md just routes there.
   expect(md).toContain(".claude/skills/run-tests/SKILL.md")
   // CLAUDE.md must not be a tutorial: no concrete debug_test invocations,

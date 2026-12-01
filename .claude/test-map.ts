@@ -27,6 +27,13 @@ export function suitesFor(file: string): string[] | null {
 }
 
 export const TEST_MAP: { glob: string; suites: string[] }[] = [
+  // Agent instructions, first so a directory glob (e2e → playwright) never claims them:
+  // scripts/check-claude-md.test.ts (root) reads the root and e2e CLAUDE.md; the other
+  // CLAUDE.md files feed no test. Unmapped, a change to them alone would run everything.
+  { glob: "scripts/check-claude-md*", suites: ["root"] },
+  { glob: "CLAUDE.md", suites: ["root"] },
+  { glob: "apps/web/src/tests/e2e/CLAUDE.md", suites: ["root"] },
+  { glob: "**/CLAUDE.md", suites: [] },
   // Schema/migration changes ripple wide
   { glob: "apps/api/src/db/schema/**", suites: ["unit", "integration", "e2e-parallel", "demo-seed"] },
   { glob: "apps/api/src/db/migrations/**", suites: ["integration", "e2e-parallel", "guards", "demo-seed"] },
@@ -420,6 +427,13 @@ export const TEST_MAP: { glob: string; suites: string[] }[] = [
   { glob: ".claude/skills/api-connector-authoring/**", suites: ["root"] },
   // The org-app skill's worked example is built by app-builder/org-app-skill-example.test.ts.
   { glob: ".claude/skills/building-an-org-app/**", suites: ["unit"] },
+  // The setup skill's times and steps are checked by the connection-guides tests; the
+  // database adapter skill's worked example by its toy-shop fixture test.
+  { glob: ".claude/skills/setup-liaison/**", suites: ["unit"] },
+  { glob: ".claude/skills/database-adapter-authoring/**", suites: ["unit"] },
+  // Agent instructions without a test of their own, after the skills a test reads.
+  { glob: "AGENTS.md", suites: [] },
+  { glob: ".claude/**/*.md", suites: [] },
 ]
 
 /**

@@ -51,16 +51,81 @@ The dev compose stack binds fixed host ports (`5432`, `6379`, `7700`, `9000`),
 so it conflicts with another Postgres/Redis/MeiliSearch/object-store stack
 already running on those ports on your machine.
 
-Useful checks before opening a PR:
+Useful checks before opening a PR (targeted: every suite runs nightly on `main`,
+so don't run whole suites or a full typecheck locally):
 
 ```bash
-bun run check       # Biome lint + format check
-bun run typecheck    # TypeScript check across all workspaces
-bun run test:unit    # Backend + frontend unit tests
+bun run check              # Biome lint + format check
+bun run typecheck:changed  # tsgo on the packages your change touches
+bun run test:gate          # the tests your change affects (.claude/test-map.ts)
 ```
+
+`bun install` sets `core.hooksPath` to `scripts/git-hooks`, whose pre-push hook
+refuses a push to `main` and scans for secrets. Never bypass it with `--no-verify`.
 
 See [README.md](README.md) for the full list of scripts and the project
 structure.
+
+## Rules for code changes
+
+[CLAUDE.md](CLAUDE.md) lists these rules in short; the detail is here.
+
+### Writing docs
+
+- Reference pages under `docs/reference/` are generated from the source, never
+  edited by hand. `check:docs` and the docs build render them fresh; the
+  committed copies are refreshed by a separate PR that only runs
+  `bun run docs:gen` (two PRs regenerating one page conflict).
+- Write from the code: every claim on a page has a line in its sources sidecar,
+  `docs/.sources/<page-id>.txt`, or for new claims a file of their own,
+  `docs/.sources/<page-id>/<feature>.txt`, so two PRs on one page add different
+  files. Point at a symbol (`path (functionName)`) rather than `path:line`.
+- Plain, short sentences, task-first headings ("Connect Gmail"), and the real UI
+  labels from `packages/shared/src/i18n/locales/en/`.
+- `bun run check:docs --base origin/main` checks that generated pages render,
+  every page is in `docs/nav.ts`, no link is broken, every app, CLI command, env
+  var, setting and scope is documented, and every mapped change comes with its page.
+
+### Files concurrent PRs collide on
+
+- New French strings go in `scripts/i18n-fr/<feature>.json`, not the big table; a
+  new module with many strings gets a locale namespace file of its own.
+- New docs claims go in `docs/.sources/<page>/<feature>.txt`; new test files are
+  routed by `scripts/test-suites.d/<suite>/<feature>.txt` (`scripts/lib/suite-extras.ts`).
+- The raw-insert ratchet is a list (`--write` drops cleaned files).
+- Migrations take the next number: rebase onto `origin/main` and renumber only
+  your own unmerged migration, never one that has landed (deployments record
+  applied migrations by their journal `when`).
+
+### Bundled apps
+
+- Bundled apps ship with the distribution but install through the standard
+  `.liaisonapp` route, as a third-party app would. `scripts/build-app-catalog.ts`
+  rebuilds the catalog; first-party apps are frozen `--skip-sign` and installed
+  with `requireSignature: false`, because the trust boundary is the image itself.
+- The UI bundle is served at a version-keyed URL (`/api/apps/<name>/<version>/ui.js`)
+  with `Cache-Control: immutable, max-age=1y`, so new content at the same version
+  leaves every browser on the stale bundle. A change to the app's package (UI,
+  handlers, manifest, or a shared `packages/` or worker runtime file it inlines)
+  bumps `version` in `app.manifest.json` in the same commit; the app's
+  `package.json` version is vestigial. `bun run check:bundled-app-version --base origin/main`
+  freezes the app with and without your change and asks for a bump only when the
+  package bytes differ. `manifest.test.ts` asserts the version's form, not its value.
+- Verifying a bundled-app fix means confirming the new version is active in
+  `kernel.apps_active_version` and that the browser loads the new URL.
+- An invalid manifest installs, then fails registration, so its tools, jobs and
+  crons are silently absent; an error reading "missing <table>" usually means the
+  kernel rejected the manifest. Fix it, run `bundled-manifests-valid.test.ts`,
+  and install again.
+- The 7 core apps are server code; every other app runs sandboxed through
+  `runApp` (`trusted` in a manifest is refused).
+  `apps/api/src/modules/approvals/summarizer-exports.test.ts` checks that every
+  gated tool has its summarizer where the app kind needs it.
+
+### Dependencies
+
+Use the latest stable version (`npm view <pkg> version` or `bun outdated`),
+pinned with `^` to the latest major.
 
 ## Releases (maintainers)
 

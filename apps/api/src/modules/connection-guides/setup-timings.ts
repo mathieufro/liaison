@@ -2,8 +2,8 @@
 /**
  * How long each setup step takes the person doing it, the one source for every
  * time the product states: `liaison setup state` (the time of what is left),
- * the generated setup reference, the setup skill, the install page, the README
- * and AGENTS.md (a guard test checks they quote `TRIAL_SUMMARY`,
+ * the generated setup reference, the setup skill, the install page and the
+ * README (a guard test checks they quote `TRIAL_SUMMARY`,
  * `basicOnboardingSummary()` and `fullOnboardingSummary()`).
  *
  * The totals (trial, basic, full) were measured on a real install with a coding
