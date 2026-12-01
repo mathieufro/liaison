@@ -596,6 +596,8 @@ started, nothing of it is stored, and its address is not logged.
 
 A program holding a device sign-in token that calls an app's tools over REST (`POST /api/apps/run-tool` and its siblings, `POST /api/app-tools/<app>/<tool>` for the built-in apps' tools, bulk actions, tool-backed settings under `/api/apps/<app>/settings` and `/api/app-settings/<app>`) is judged like an MCP client, never as a person's click: a gated tool parks an approval, and outside-text and host rules apply. Its reads are marked on one hidden thread per sign-in, so a `threadId` it sends is ignored. A message it posts to an agent is not a person typing either: a tool that needs a typed message waits for approval, and the message does not clear a conversation's outside-text mark.
 
+The parked result says whether the person the call was made for may decide it (`selfApproveEligible`, and the agent's guidance). That is read from the person's own grants, not from the narrower scope set the session, agent turn or routine run carries, which never holds an approve scope: a person who holds the deciding scope is told they can approve the request themselves. It only says who decides; the call still parks.
+
 For a headless MCP client (a CLI, a bot) that has no browser session, the device
 flow mints an MCP token that then acts **as** the approving user:
 

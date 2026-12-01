@@ -451,7 +451,8 @@ interface ExecuteToolParams {
 }
 
 // `requesterCanApprove` is the spec-accurate decision-audience membership
-// computed once (hasScope(approveScope, actorScopes)) and also passed to
+// computed once (requesterHoldsApproveAuthority: the requesting person's own
+// grants, never an agent turn's narrowed scopes) and also passed to
 // createApprovalRequest — surfaced here so callers (MCP selfApproveEligible)
 // use the SAME value instead of re-deriving it divergently (spec C7).
 interface BlockedEnvelope {
@@ -899,6 +900,42 @@ async function loadActorDimensionGrants(
     const perms = await loadEffectivePermissions(tx, userId, orgId)
     return perms.dimensionGrants
   })
+}
+
+/**
+ * Whether the person a gated call was made for holds, in their own LIVE grants, the deciding
+ * scope and, for a dimension-constrained request, grants covering it (a super-admin bypasses
+ * that). Read when the scopes the call carries fall short and the call was not the person's own
+ * click: an agent turn, an MCP session or a routine run carries a narrowed scope set that never
+ * holds an approve scope, while the person decides the card on their own grants
+ * (approvals/decider.ts). It only states who may decide: it never authorizes the call, skips a
+ * gate or approves anything. Unreadable grants answer false (the agent then names the deciders).
+ */
+async function requesterHoldsApproveAuthority(args: {
+  orgId: string
+  userId: string
+  approveScope: string
+  dimensionConstraint: { key: string; values: string[] } | null
+}): Promise<boolean> {
+  const { approveScope, dimensionConstraint: constraint } = args
+  if (args.userId === "system") return false
+  try {
+    const live = await withPrivilegedDb(args.orgId, "approval-requester-live-authority", (tx) =>
+      loadEffectivePermissions(tx, args.userId, args.orgId),
+    )
+    return (
+      hasScope(approveScope, live.scopes) &&
+      (constraint === null ||
+        bypassesDimensionConstraint(live.scopes) ||
+        dimensionGrantCovers(live.dimensionGrants, constraint.key, constraint.values))
+    )
+  } catch (err) {
+    log.warn(
+      { err, orgId: args.orgId },
+      "could not read the requester's grants for the approval card",
+    )
+    return false
+  }
 }
 
 /** Why a person's own direct call was refused at the gate (see `computeSkipGate`). */
@@ -5843,7 +5880,11 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
       toolShortName: name,
       params: validatedParams,
     }))
-  const requesterCanApprove =
+  // `callerCanApprove`: the scopes this call carries hold the deciding scope (and the person's
+  // dimension grants cover it). For a person's own click those are the person's own scopes, and
+  // it is all their authority reads: the N-eyes sign-off and the human authorization carried
+  // into a declared cross-app hop below stay on it, unchanged.
+  const callerCanApprove =
     hasScope(approveScope, actorScopes) &&
     (dimensionConstraint === null ||
       bypassesDimensionConstraint(actorScopes) ||
@@ -5852,6 +5893,25 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
         dimensionConstraint.key,
         dimensionConstraint.values,
       ))
+  // `requesterCanApprove()`: the decision audience, i.e. whether the PERSON the call was made for
+  // may decide its card. An agent turn, an MCP session or a routine run (which runs as its owner,
+  // who decides its cards) carries a narrowed scope set that never holds an approve scope, so
+  // their own grants are read: the turn's scopes made every agent tell a requester who could
+  // decide that someone else must. Read only where an approval is at stake (lazily, once): what
+  // the agent is told, the blocked envelope, and whether a tainted request has a decider.
+  let requesterCanApproveOnce: Promise<boolean> | undefined
+  const requesterCanApprove = (): Promise<boolean> => {
+    requesterCanApproveOnce ??=
+      callerCanApprove || isDirectHumanCall
+        ? Promise.resolve(callerCanApprove)
+        : requesterHoldsApproveAuthority({
+            orgId: opts.orgId,
+            userId,
+            approveScope,
+            dimensionConstraint,
+          })
+    return requesterCanApproveOnce
+  }
 
   let envelope: ExecuteToolEnvelope
 
@@ -5927,7 +5987,9 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
     // A request routed back to its requester (rule 8h, D348) is decided by them on the scopes
     // this call runs with: they hold what the turn read and may make the write.
     const hasDecider =
-      (resourceOwnerId === null && requesterCanApprove && holdsEveryScope(actorScopes, mustHold)) ||
+      (resourceOwnerId === null &&
+        holdsEveryScope(actorScopes, mustHold) &&
+        (await requesterCanApprove())) ||
       (resourceOwnerId === userId &&
         resourceReadRoutesToRequester &&
         holdsEveryScope(actorScopes, mustHold)) ||
@@ -6004,7 +6066,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
       summary,
       appName,
       toolShortName: name,
-      requesterCanApprove,
+      requesterCanApprove: await requesterCanApprove(),
       approveScope,
       dimensionConstraint,
       origin: opts.origin,
@@ -6027,7 +6089,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
         reason: "taint_escalation",
         approvalRequestId,
         summary: withoutNames(summary),
-        requesterCanApprove,
+        requesterCanApprove: await requesterCanApprove(),
         outsideText: OUTSIDE_TEXT_HOLD_NOTE,
         ...(await gatedAgentNotesFor(tool, validatedParams, {
           orgId: opts.orgId,
@@ -6057,7 +6119,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
     gated: (tool.gated ?? false) || hostGated || paramGated || taintForcedApprovalScopes !== null,
     isDirectHumanCall,
     personHoldsToolScopes: scopeCheck.authorized,
-    requesterCanApprove,
+    requesterCanApprove: callerCanApprove,
     orgId: opts.orgId,
     toolName: opts.toolName,
     appName,
@@ -6093,7 +6155,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
           minApprovers,
           tightenedByPolicy,
           tightenReason,
-          ...(isDirectHumanCall && requesterCanApprove && minApprovers >= 2
+          ...(isDirectHumanCall && callerCanApprove && minApprovers >= 2
             ? { requesterSignedOff: true }
             : {}),
         }
@@ -6405,7 +6467,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
             summary,
             appName,
             toolShortName: name,
-            requesterCanApprove,
+            requesterCanApprove: await requesterCanApprove(),
             approveScope,
             dimensionConstraint,
             origin: opts.origin,
@@ -6491,7 +6553,8 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
           // resource of the requester) is decided by the requester alone even
           // without the approve scope, so the agent must tell THEM to decide.
           requesterCanApprove:
-            requesterCanApprove || (await approvalOwnedBy(opts.orgId, approvalRequestId, userId)),
+            (await requesterCanApprove()) ||
+            (await approvalOwnedBy(opts.orgId, approvalRequestId, userId)),
           ...buildSequencingOutputs(tool, approvalRequestId),
         },
       }
@@ -6568,7 +6631,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
           reason: "gated",
           approvalRequestId,
           summary: withoutNames(summary),
-          requesterCanApprove,
+          requesterCanApprove: await requesterCanApprove(),
           sequenced: true,
           ...buildSequencingOutputs(tool, approvalRequestId),
         },
@@ -6658,7 +6721,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
             // human-UI call whose user ALSO holds the approve scope (the same
             // pair computeSkipGate's human-UI bypass requires). Only that pair
             // may be carried into a nested declared cross-app dispatch.
-            humanAuthorized: isDirectHumanCall && requesterCanApprove,
+            humanAuthorized: isDirectHumanCall && callerCanApprove,
             ...(opts.spawnParentFrame !== undefined
               ? { spawnParentFrameOverride: opts.spawnParentFrame }
               : {}),

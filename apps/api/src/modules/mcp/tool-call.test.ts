@@ -230,6 +230,26 @@ describe("mcp tools/call", () => {
     expect(conn.threadId).toBeTruthy()
   }, 30_000)
 
+  it("gated, the session carries no approve scope but its owner holds one → selfApproveEligible true", async () => {
+    // A session's (or an agent turn's) scope set is narrowed and never holds an approve scope.
+    // Who may decide is the owner, on their own grants: an owner who holds it was told that
+    // someone else must decide, and left the request in their queue.
+    const seed = await seedOrgWithSeparateApprover()
+    orgs.push(seed.orgId)
+    await sql`INSERT INTO kernel.user_scope_grants (user_id, org_id, scope)
+      VALUES (${seed.ownerId}, ${seed.orgId}, 'test:approve') ON CONFLICT DO NOTHING`
+    const ctx = await makeCtx(seed)
+    expect(ctx.actor.scopes).not.toContain("test:approve")
+    const res = await handleToolCall(ctx, "test__gatedEcho", gatedTicketTool.validParams)
+    expect(res.isError).toBeFalsy()
+    const sc = res.structuredContent as any
+    expect(sc.gated).toBe(true)
+    expect(sc.executed).toBe(false)
+    expect(sc.selfApproveEligible).toBe(true)
+    expect(sc.message).toContain("IS an eligible approver")
+    expect(sc.message).not.toContain("NOT an eligible approver")
+  }, 30_000)
+
   it("gated, owner NOT eligible approver → approvalUrl targets the originating (connection) thread, selfApproveEligible false (B2)", async () => {
     const seed = await seedOrgWithSeparateApprover()
     orgs.push(seed.orgId)

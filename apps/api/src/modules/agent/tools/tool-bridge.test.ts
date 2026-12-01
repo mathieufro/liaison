@@ -452,6 +452,8 @@ describe("tool bridge — threadId and approvalRequestId passthrough", () => {
   const BRIDGE_USER = "00000000-0000-0000-0000-000000d40002"
   const BRIDGE_THREAD = "00000000-0000-0000-0000-000000d40003"
   const BRIDGE_APPROVER = "00000000-0000-0000-0000-000000d40004"
+  // Holds the deciding scope in their own grants; their agent's turn never does.
+  const BRIDGE_DECIDER = "00000000-0000-0000-0000-000000d40005"
 
   beforeAll(async () => {
     await sql`INSERT INTO kernel.organizations (id, name, slug, settings)
@@ -462,6 +464,8 @@ describe("tool bridge — threadId and approvalRequestId passthrough", () => {
       VALUES (${BRIDGE_APPROVER}, ${BRIDGE_ORG}, 'ada@test.com', 'Ada Approver', 'x') ON CONFLICT DO NOTHING`
     await sql`INSERT INTO kernel.user_scope_grants (user_id, org_id, scope)
       VALUES (${BRIDGE_APPROVER}, ${BRIDGE_ORG}, 'test_br:approve') ON CONFLICT DO NOTHING`
+    await sql`INSERT INTO kernel.users (id, org_id, email, name, password_hash)
+      VALUES (${BRIDGE_DECIDER}, ${BRIDGE_ORG}, 'cleo@test.com', 'Cleo Decider', 'x') ON CONFLICT DO NOTHING`
     await sql`INSERT INTO kernel.threads (id, org_id, handle, type, created_by, tainted)
       VALUES (${BRIDGE_THREAD}, ${BRIDGE_ORG}, 'bridge-tainted', 'agent_chat', ${BRIDGE_USER}, true) ON CONFLICT DO NOTHING`
     await sql`INSERT INTO kernel.thread_participants (thread_id, user_id, org_id)
@@ -621,6 +625,42 @@ describe("tool bridge — threadId and approvalRequestId passthrough", () => {
     expect(msg).toContain("it waits on Ada Approver")
     // The requester is never named as the one who decides.
     expect(msg).not.toContain("Bridge User")
+  }, 15_000)
+
+  // An agent turn carries a narrowed scope set that never holds an approve scope. Who may decide
+  // is the person the agent acts for, on their own grants: a requester holding the deciding
+  // scope was told someone else must decide, and left the request in their queue.
+  it("an agent turn's requester who holds the approve scope is told they can approve it", async () => {
+    // Granted here only, so the other cases keep Ada as the sole decider they name.
+    await sql`INSERT INTO kernel.user_scope_grants (user_id, org_id, scope)
+      VALUES (${BRIDGE_DECIDER}, ${BRIDGE_ORG}, 'test_br:approve'), (${BRIDGE_DECIDER}, ${BRIDGE_ORG}, 'test_br:risky')
+      ON CONFLICT DO NOTHING`
+    const turnActor = { ...actor, userId: BRIDGE_DECIDER, scopes: ["test_br:risky"] }
+    const tools = buildToolSet(BRIDGE_ORG, turnActor, undefined, ALL_DEFERRED_TOOLS_UNLOCKED)
+    let result: any
+    try {
+      result = await (tools.test_br__risky_action as any).execute({ action: "decider" }, {})
+    } finally {
+      await sql`DELETE FROM kernel.user_scope_grants WHERE user_id = ${BRIDGE_DECIDER}`
+    }
+    expect(result).toHaveProperty("blocked", true)
+    expect(result.reason).toBe("gated")
+    expect(result.selfApproveEligible).toBe(true)
+    const msg = String(result.message)
+    expect(msg).toContain("IS an eligible approver")
+    expect(msg).not.toContain("is NOT an eligible approver")
+    expect(msg).not.toContain("It was sent for a decision to")
+  }, 15_000)
+
+  it("an agent turn's requester without the approve scope is still told who decides", async () => {
+    const turnActor = { ...actor, scopes: ["test_br:risky"] }
+    const tools = buildToolSet(BRIDGE_ORG, turnActor, undefined, ALL_DEFERRED_TOOLS_UNLOCKED)
+    const result = await (tools.test_br__risky_action as any).execute({ action: "plain" }, {})
+    expect(result).toHaveProperty("blocked", true)
+    expect(result.selfApproveEligible).toBe(false)
+    const msg = String(result.message)
+    expect(msg).toContain("is NOT an eligible approver")
+    expect(msg).toContain("Ada Approver")
   }, 15_000)
 
   it("an eligible approver is not pointed at someone else", async () => {
