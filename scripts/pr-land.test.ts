@@ -7,7 +7,9 @@ import {
   failedQueueRun,
   judgePrChecks,
   KICK_AFTER_MS,
+  localGateRefusal,
   MAX_KICKS,
+  parseSkipLocal,
   type QueueRun,
   runIdFromUrl,
 } from "./pr-land"
@@ -206,5 +208,33 @@ describe("decideCiKick", () => {
 
   test("once the re-triggers are spent it gives up instead of waiting out the deadline", () => {
     expect(decideCiKick([], t0, MAX_KICKS, t0 + KICK_AFTER_MS)).toBe("give_up")
+  })
+})
+
+describe("local pre-queue gate", () => {
+  test("a failing gate refuses to queue, with the failing output", () => {
+    const refusal = localGateRefusal("https://github.com/o/r/pull/9", {
+      ok: false,
+      out: "--- Raw test inserts ratchet ---\nraw INSERT count rose from 40 to 41",
+    })
+    expect(refusal).toContain("fails the local pre-queue gate")
+    expect(refusal).toContain("Raw test inserts ratchet")
+    expect(refusal).toContain("rose from 40 to 41")
+  })
+
+  test("a passing gate lets the PR be queued", () => {
+    expect(localGateRefusal("https://github.com/o/r/pull/9", { ok: true, out: "" })).toBeNull()
+  })
+
+  test("--skip-local needs a reason", () => {
+    expect(parseSkipLocal(["12"])).toEqual({ skip: false })
+    expect(parseSkipLocal(["12", "--skip-local", "runner outage, CI static still gates"])).toEqual({
+      skip: true,
+      reason: "runner outage, CI static still gates",
+    })
+    expect(parseSkipLocal(["12", "--skip-local"])).toHaveProperty("error")
+    expect(parseSkipLocal(["12", "--skip-local", "--wait"])).toHaveProperty("error")
+    expect(parseSkipLocal(["--skip-local", "12"])).toHaveProperty("error")
+    expect(parseSkipLocal(["12", "--skip-local", "  "])).toHaveProperty("error")
   })
 })

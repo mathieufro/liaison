@@ -353,6 +353,36 @@ describe("merge queue", () => {
     expect(ci.jobs.checks?.if).toBe("always()")
   })
 
+  // Fail fast: each test job has a `stop-<job>` that cancels the run when it
+  // fails, holds `actions: write` and runs no repository code (no checkout, no
+  // bun), and `checks` still runs after the cancel and reports the failure.
+  it("every test job's failure cancels the rest of its run", () => {
+    const watched = ["static", "unit", "web-unit", "native-jvm", "native-ios"]
+    for (const name of watched) {
+      const stop = ci.jobs[`stop-${name}`]
+      expect(stop?.needs, name).toEqual(["scope", name])
+      expect(stop?.if, name).toBe("failure()")
+      expect(stop?.permissions, name).toEqual({ actions: "write" })
+      expect(
+        stop?.steps?.map((s) => s.run),
+        name,
+      ).toEqual(['gh run cancel "$RUN_ID" -R "$REPO"'])
+      expect(
+        stop?.steps?.some((s) => s.uses),
+        name,
+      ).toBe(false)
+    }
+    const stops = Object.keys(ci.jobs).filter((j) => j.startsWith("stop-"))
+    expect(stops.sort()).toEqual(watched.map((w) => `stop-${w}`).sort())
+    for (const name of ["unit", "web-unit"]) {
+      const job = ci.jobs[name] as QueueJob & { strategy?: { "fail-fast"?: boolean } }
+      expect(job.strategy?.["fail-fast"], name).toBe(true)
+    }
+    // Only the stop jobs may cancel: no other job holds actions: write.
+    for (const [name, job] of Object.entries(ci.jobs))
+      if (!name.startsWith("stop-")) expect(job.permissions?.actions, name).toBeUndefined()
+  })
+
   it("concurrency cancels only superseded pull request runs, never a merge group", () => {
     for (const f of ["ci.yml", "codeql.yml"]) {
       const c = (load(f) as Workflow & { concurrency?: Record<string, string> }).concurrency
