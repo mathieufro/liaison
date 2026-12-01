@@ -9,7 +9,8 @@
 //   - each gets exactly one `system` transition into its status, and a second run adds none;
 //   - the table is FORCE RLS, readable exactly when the task is, and no scope holder (`*`
 //     included) can change or remove a transition;
-//   - the backfill is one pass (no per-task scan of the audit events): measured below.
+//   - the backfill is one pass (no per-task scan of the audit events): checked on its plan below,
+//     and run once at 10 000 tasks with 100 000 audit events.
 import { afterAll, beforeAll, describe, expect, it } from "bun:test"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
@@ -33,14 +34,29 @@ const SCOPES = [
   "projects:tasks:write",
 ]
 
-async function runMigration(): Promise<void> {
-  const statements = readFileSync(MIGRATION, "utf8")
+function migrationStatements(): string[] {
+  return readFileSync(MIGRATION, "utf8")
     .split("--> statement-breakpoint")
     .map((s) => s.trim())
     .filter((s) => s.replace(/--.*$/gm, "").trim() !== "")
+}
+
+async function runMigration(): Promise<void> {
+  const statements = migrationStatements()
   await withSystemDb("0302-test-run", async (tx) => {
     for (const statement of statements) await tx.execute(drizzleSql.raw(statement))
   })
+}
+
+type PlanNode = {
+  "Node Type": string
+  "Relation Name"?: string
+  "Parent Relationship"?: string
+  Plans?: PlanNode[]
+}
+
+function planNodes(node: PlanNode): PlanNode[] {
+  return [node, ...(node.Plans ?? []).flatMap(planNodes)]
 }
 
 let orgId: string
@@ -161,7 +177,7 @@ describe("0302 project task fields", () => {
     expect((await state(moved)).enteredAt).toBe("2026-02-01T00:00:00.000Z")
   })
 
-  it("the backfill is one pass: 10 000 tasks with 100 000 audit events take seconds, not hours", async () => {
+  it("the backfill finds when each of 10 000 tasks with 100 000 audit events entered its status", async () => {
     const template = await legacyTask("bulk-template", "2026-01-01T00:00:00Z")
     const TASKS = 10_000
     const PER_TASK = 10
@@ -217,9 +233,24 @@ describe("0302 project task fields", () => {
     // The last event (k = 9, status B) is the first after the last A (k = 8).
     expect(new Date(sample!.status_entered_at).toISOString()).toBe("2026-01-01T09:00:00.000Z")
     expect(sample!.n).toBe(1)
-    // The quadratic form took minutes at this size; one pass takes well under a minute.
-    expect(ms).toBeLessThan(60_000)
   }, 180_000)
+
+  // "One pass" is a property of the plan, so the plan is what is checked: the quadratic form was
+  // a correlated subquery that scanned the audit events once per task (a SubPlan under the
+  // UPDATE). A wall-clock bound measured the shared test database and the runner's load instead
+  // (this file took 30 to 60 s on passing CI runs and 92 s for the backfill alone on a busy one).
+  it("the backfill plan reads the audit events once, with no per-task subquery", async () => {
+    const backfill = migrationStatements().find((s) => s.includes("WITH pending AS"))
+    expect(backfill).toBeDefined()
+    const [row] = extractRows<{ "QUERY PLAN": [{ Plan: PlanNode }] }>(
+      await withSystemDb("0302-test-plan", (tx) =>
+        tx.execute(drizzleSql.raw(`EXPLAIN (FORMAT JSON) ${backfill}`)),
+      ),
+    )
+    const nodes = planNodes(row!["QUERY PLAN"][0].Plan)
+    expect(nodes.filter((n) => n["Relation Name"] === "audit_log")).toHaveLength(1)
+    expect(nodes.filter((n) => n["Parent Relationship"] === "SubPlan")).toEqual([])
+  })
 
   it("task_transitions is FORCE RLS, follows the task, and a task writer cannot change or remove a row", async () => {
     const [rls] = extractRows<{ relrowsecurity: boolean; relforcerowsecurity: boolean }>(
