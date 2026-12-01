@@ -1779,6 +1779,10 @@
       "one": "facture en attente du SIREN ou de l'adresse de votre société",
       "other": "factures en attente du SIREN ou de l'adresse de votre société"
     },
+    "fixed_price_unbilled": {
+      "one": "projet au forfait sans rien de facturé ni de prévu",
+      "other": "projets au forfait sans rien de facturé ni de prévu"
+    },
     "milestone_no_invoice": {
       "one": "jalon terminé pas encore facturé",
       "other": "jalons terminés pas encore facturés"

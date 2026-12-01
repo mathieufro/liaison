@@ -1782,6 +1782,10 @@
       "one": "invoice waiting for your company's SIREN or address",
       "other": "invoices waiting for your company's SIREN or address"
     },
+    "fixed_price_unbilled": {
+      "one": "fixed-price project with nothing billed or planned",
+      "other": "fixed-price projects with nothing billed or planned"
+    },
     "milestone_no_invoice": {
       "one": "finished milestone not yet invoiced",
       "other": "finished milestones not yet invoiced"

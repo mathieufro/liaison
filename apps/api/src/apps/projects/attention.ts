@@ -3,6 +3,7 @@ import type { AttentionItem } from "@liaison/shared"
 import { sql as drizzleSql } from "drizzle-orm"
 import { projectsRel } from "~/apps/projects/schema-refs"
 import { dueBucketSql, orgToday, todaySql } from "~/apps/projects/service/due-status"
+import { fixedPriceUnbilledItems } from "~/apps/projects/service/fixed-price-unbilled"
 import { monthCloseItems } from "~/apps/projects/service/home-lines"
 import { extractRows, type PrivilegedDb, type RlsClient, type RlsTx } from "~/db"
 
@@ -165,6 +166,9 @@ export async function computeAttentionItems(
 
   // The month-close line, on its one day of the month, to the biller.
   items.push(...(await monthCloseItems(tx, orgId, callerUserId, forUserIds, now, today)))
+
+  // A fixed-price project nothing is billed or planned for, to each person who can bill it.
+  items.push(...(await fixedPriceUnbilledItems(orgId, callerUserId, today)))
 
   // A client report draft waiting for a person to send it, to the project's lead. Only a
   // reader of client reports sees one (the table's own row security).

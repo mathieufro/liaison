@@ -90,8 +90,33 @@ export const InvoicingBillingPlan: Component<{ entityId?: string }> = (props) =>
       <Show
         when={steps().length > 0}
         fallback={
-          <div data-testid="billing-plan-empty" class="text-[12.5px] text-text-tertiary">
-            {plan.loading ? "" : tr("This project has no billing plan.")}
+          <div data-testid="billing-plan-empty" class="flex flex-col gap-2 text-[12.5px]">
+            <Show when={!plan.loading}>
+              <p class="text-text">{tr("This project has no billing plan.")}</p>
+              <p class="text-text-secondary">
+                {tr(
+                  "Nothing is billed or planned for it yet. A fixed price is billed from its quote: make its quote, then ask your agent to set the billing plan from it (advances, milestones and the final). Each milestone is then drafted when its task is done.",
+                )}
+              </p>
+              <div class="flex flex-wrap gap-2">
+                <Button
+                  testid="billing-plan-new-quote"
+                  onClick={() => navigate("/invoicing/editor/new:quote")}
+                >
+                  {tr("New quote")}
+                </Button>
+                <Show when={props.entityId}>
+                  {(projectId) => (
+                    <Button
+                      testid="billing-plan-open-project"
+                      onClick={() => navigate(`/projects/${encodeURIComponent(projectId())}`)}
+                    >
+                      {tr("Open the project")}
+                    </Button>
+                  )}
+                </Show>
+              </div>
+            </Show>
           </div>
         }
       >

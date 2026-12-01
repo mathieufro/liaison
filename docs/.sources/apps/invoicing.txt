@@ -349,3 +349,5 @@ A billing draft's expired issue card is offered again; a stale waiting card is r
 A run card with no row left to approve is withdrawn -> bundled-apps/invoicing/src/recurring/run-card.ts (stageRunCard)
 overdue-reminders routine template, Monday 08:00 UTC, gated documents_send_to_customer -> bundled-apps/invoicing/app.manifest.json (routines.overdue-reminders)
 Overdue Home row with days past due and amount due -> bundled-apps/invoicing/app.manifest.json (attention detail:document_overdue) ; bundled-apps/invoicing/src/handlers/overdue-scan.ts
+A project with no billing plan: its page shows New quote and Open the project -> bundled-apps/invoicing/src/ui/BillingPlan.tsx:103 ; bundled-apps/invoicing/src/ui/BillingPlan.tsx:111
+A fixed-price project with nothing billed or planned gets a Home line opening the billing plan page -> apps/api/src/apps/projects/service/fixed-price-unbilled.ts:162

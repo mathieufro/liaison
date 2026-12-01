@@ -1,0 +1,5 @@
+{
+  "privileged": {
+    "apps/projects/service/fixed-price-unbilled.ts": "The Home line of a fixed-price project nobody started billing: reads, as project ids, names and dates alone, the org's live fixed-price projects and whether Invoicing holds a billing plan step or a live document for each (Invoicing's tables, which the reader's own transaction may not reach), and the scope holders who can bill."
+  }
+}

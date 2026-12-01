@@ -57,13 +57,15 @@ const PLAN = {
   ],
 }
 
+let answer: typeof PLAN | { steps: [] } = PLAN
+
 vi.mock("@liaison/host", () => ({
   hostLocale: () => "en",
   navigate: (path: string) => navigated.push(path),
   app: {
     invokeTool: async (tool: string, params: Record<string, unknown>) => {
       calls.push({ tool, params })
-      return PLAN
+      return answer
     },
   },
 }))
@@ -75,6 +77,7 @@ afterEach(() => {
   cleanup()
   calls.length = 0
   navigated.length = 0
+  answer = PLAN
 })
 
 describe("the billing plan screen", () => {
@@ -115,5 +118,18 @@ describe("the billing plan screen", () => {
     ))
     fireEvent.click(screen.getByTestId("sourced-draft-plan"))
     expect(navigated).toEqual(["/invoicing/billing-plan/proj-1"])
+  })
+
+  it("a project with no plan says how its billing starts, with the way there", async () => {
+    answer = { steps: [] }
+    render(() => <InvoicingBillingPlan entityId="proj-2" />)
+    await waitFor(() => expect(screen.getByTestId("billing-plan-new-quote")).toBeTruthy())
+    expect(screen.getByTestId("billing-plan-empty").textContent).toContain(
+      "This project has no billing plan.",
+    )
+    expect(screen.getByTestId("billing-plan-empty").textContent).toContain("make its quote")
+    fireEvent.click(screen.getByTestId("billing-plan-new-quote"))
+    fireEvent.click(screen.getByTestId("billing-plan-open-project"))
+    expect(navigated).toEqual(["/invoicing/editor/new:quote", "/projects/proj-2"])
   })
 })

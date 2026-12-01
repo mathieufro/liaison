@@ -955,6 +955,8 @@ export const FR: Record<string, string> = {
   Final: "Solde",
   Milestone: "Jalon",
   "This project has no billing plan.": "Ce projet n'a pas d'échéancier.",
+  "Nothing is billed or planned for it yet. A fixed price is billed from its quote: make its quote, then ask your agent to set the billing plan from it (advances, milestones and the final). Each milestone is then drafted when its task is done.":
+    "Rien n'est encore facturé ni prévu pour lui. Un forfait se facture depuis son devis : faites son devis, puis demandez à votre agent d'en tirer l'échéancier (acomptes, jalons et solde). Chaque jalon est ensuite préparé quand sa tâche est terminée.",
   "See the billing plan": "Voir l'échéancier",
   "{{amount}} excl. VAT": "{{amount}} HT",
   "invoice {{number}}": "facture {{number}}",
