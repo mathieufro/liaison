@@ -189,6 +189,7 @@ export const callRoutes = new Hono<AppEnv>()
         ...actor(c, callIdOf(c.req.param("id"))),
         query: body.query,
         name: body.name ?? null,
+        emailAfterCall: body.emailAfterCall === true,
       })
       return success(c, made, undefined, made.deduped ? 200 : 201)
     },

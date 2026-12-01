@@ -33,7 +33,7 @@ protocol CallServerActions: AnyObject {
     /// Ring members of the conversation into the live call; false when refused or unreachable.
     func ring(server: String, callId: String, userIds: [String]) async -> Bool
     /// Invite an outside person by name or address.
-    func invite(server: String, callId: String, query: String) async -> InviteOutcome
+    func invite(server: String, callId: String, query: String, emailAfterCall: Bool) async -> InviteOutcome
 }
 
 enum InviteOutcome: Equatable, Sendable {
@@ -281,11 +281,11 @@ final class CallsController {
         }
     }
 
-    func invite(_ query: String) async {
+    func invite(_ query: String, emailAfterCall: Bool = false) async {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let call, !q.isEmpty, !inviting else { return }
         inviting = true
-        inviteOutcome = await server.invite(server: call.server, callId: call.callId, query: q)
+        inviteOutcome = await server.invite(server: call.server, callId: call.callId, query: q, emailAfterCall: emailAfterCall)
         inviting = false
     }
 

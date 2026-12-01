@@ -76,6 +76,20 @@ export interface GuestLink {
   name: string
   email: string
   state: "invited" | "admitted" | "in_call" | "left" | "withdrawn"
+  /** The inviter asked that the guest be emailed the summary and transcript after the call (D66). */
+  emailAfterCall: boolean
+}
+
+/**
+ * Tell every device in the call that its guests changed (an invite, a withdrawal): the call
+ * panel reads the list again, and with it who will be emailed the summary and transcript.
+ */
+export async function announceGuestsChanged(
+  tx: PrivilegedDb,
+  call: Call,
+  actorUserId: string | null,
+): Promise<void> {
+  await queueCallUpdated(tx, call, actorUserId, { guestsChanged: true })
 }
 
 /** The call, held for a member of its thread; scheduled or live, else 409. */
@@ -168,9 +182,24 @@ async function resolveGuest(
 export const GUEST_INVITE_LIMIT = { limit: 20, windowSeconds: 60 * 60 } as const
 
 export async function inviteGuest(
-  input: { orgId: string; userId: string; callId: string; query: string; name?: string | null },
+  input: {
+    orgId: string
+    userId: string
+    callId: string
+    query: string
+    name?: string | null
+    /** D66: email them the summary and transcript after the call (off unless ticked). */
+    emailAfterCall?: boolean
+  },
   deps: CallsDeps = callsDeps(),
-): Promise<{ id: string; deduped: boolean; mailed: boolean; name: string; email: string }> {
+): Promise<{
+  id: string
+  deduped: boolean
+  mailed: boolean
+  name: string
+  email: string
+  emailAfterCall: boolean
+}> {
   await assertAvailable(deps, input.orgId)
   const call = await withPrivilegedDb(input.orgId, "calls:guest-invite", async (tx) => {
     const call = await memberCall(tx, input)
@@ -205,12 +234,36 @@ export async function inviteGuest(
       // The member's own click in the call panel is the approval (D45).
       approvedByUserId: input.userId,
     })
+    // The option is kept on the link. Ticked again on an open link, it is asked from then on;
+    // an invite again without it leaves an earlier ask as it was.
+    const emailAfterCall = await withPrivilegedDb(
+      input.orgId,
+      "calls:guest-invite-mail-option",
+      async (tx) => {
+        const [link] = input.emailAfterCall
+          ? await tx
+              .update(clientActions)
+              .set({
+                afterCallMailRequestedAt: drizzleSql`coalesce(${clientActions.afterCallMailRequestedAt}, now())`,
+              })
+              .where(and(eq(clientActions.id, made.id), eq(clientActions.orgId, input.orgId)))
+              .returning({ at: clientActions.afterCallMailRequestedAt })
+          : await tx
+              .select({ at: clientActions.afterCallMailRequestedAt })
+              .from(clientActions)
+              .where(and(eq(clientActions.id, made.id), eq(clientActions.orgId, input.orgId)))
+              .limit(1)
+        await announceGuestsChanged(tx, call, input.userId)
+        return link?.at != null
+      },
+    )
     return {
       id: made.id,
       deduped: made.deduped,
       mailed: made.mailQueued,
       name: made.invitedName,
       email: made.invitedEmail,
+      emailAfterCall,
     }
   } catch (err) {
     if (err instanceof ClientActionError) {
@@ -242,6 +295,7 @@ export async function listGuests(input: {
       verified: boolean
       joined: boolean
       in_call: boolean
+      email_after_call: boolean
     }>(
       await tx.execute(drizzleSql`
         SELECT a.id, a.invited_name AS name, a.typed_name, a.invited_email AS email,
@@ -249,7 +303,8 @@ export async function listGuests(input: {
                (a.revoked_at IS NOT NULL) AS revoked,
                (a.code_verified_at IS NOT NULL) AS verified,
                (p.joined_at IS NOT NULL) AS joined,
-               (p.joined_at IS NOT NULL AND p.left_at IS NULL) AS in_call
+               (p.joined_at IS NOT NULL AND p.left_at IS NULL) AS in_call,
+               (a.after_call_mail_requested_at IS NOT NULL) AS email_after_call
           FROM ${K()}.client_actions a
           LEFT JOIN ${K()}.call_participants p
             ON p.client_action_id = a.id AND p.call_id = a.target_id
@@ -300,6 +355,7 @@ export async function listGuests(input: {
           : r.verified
             ? "admitted"
             : "invited",
+    emailAfterCall: r.email_after_call,
   }))
 }
 
@@ -475,7 +531,8 @@ export async function guestJoin(
         target: [callParticipants.callId, callParticipants.identity],
         set: { joinedAt: null, leftAt: null, finalSeq: null },
       })
-    await queueCallUpdated(tx, call, null, { joinedGuestId: link.id })
+    // guestsChanged: the panels read the guests again (the name they typed, D66).
+    await queueCallUpdated(tx, call, null, { joinedGuestId: link.id, guestsChanged: true })
     return { call, name: link.typedName || link.invitedName }
   })
   const config = deps.config()

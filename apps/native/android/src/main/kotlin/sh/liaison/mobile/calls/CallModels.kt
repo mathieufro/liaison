@@ -166,14 +166,14 @@ class GuestsModel(private val api: LiaisonApi, val callId: String, private val s
         }
     }
 
-    fun invite(query: String) {
+    fun invite(query: String, emailAfterCall: Boolean = false) {
         val q = query.trim()
         if (q.isEmpty() || _state.value.sending) return
         _state.update { it.copy(sending = true, outcome = null) }
         scope.launch {
             var outcome: InviteOutcome = InviteOutcome.Refused(null)
             val error = attempt {
-                val r = api.inviteCallGuest(callId, InviteCallGuestRequest(query = q))
+                val r = api.inviteCallGuest(callId, InviteCallGuestRequest(emailAfterCall = emailAfterCall, query = q))
                 outcome = if (r.deduped) InviteOutcome.Already(r.email) else InviteOutcome.Sent(r.email)
             }
             if (error != null) outcome = InviteOutcome.Refused((error as? ApiError.Http)?.serverMessage)

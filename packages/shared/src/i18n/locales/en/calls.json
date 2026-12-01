@@ -128,7 +128,8 @@
     "moreTiles": "{{count}} more in the call",
     "yourScreen": "Your screen",
     "loadingScreen": "Loading {{name}}'s screen…",
-    "selfViewMove": "Drag to move your video to another corner"
+    "selfViewMove": "Drag to move your video to another corner",
+    "emailedAfterCall": "Summary and transcript will be emailed to {{names}}"
   },
   "settings": {
     "title": "Calls",
@@ -194,7 +195,19 @@
       "left": "Left",
       "withdrawn": "Withdrawn"
     },
-    "notStarted": "The meeting has not started yet. You will join as soon as someone from {{org}} opens it."
+    "notStarted": "The meeting has not started yet. You will join as soon as someone from {{org}} opens it.",
+    "emailAfterCall": "Email them the summary and transcript after the call"
   },
-  "guestSpeakerNamed": "{{name}} (guest)"
+  "guestSpeakerNamed": "{{name}} (guest)",
+  "guestMail": {
+    "subject": "Summary and transcript: {{what}}, {{when}}",
+    "subjectTranscript": "Transcript: {{what}}, {{when}}",
+    "heading": "Your call with {{org}}",
+    "intro": "Here are the summary and the transcript of the call you joined: {{what}}, {{when}}.",
+    "introTranscript": "Here is the transcript of the call you joined: {{what}}, {{when}}.",
+    "summaryFailed": "The summary of this call could not be written, so this email holds the transcript only.",
+    "attached": "The full transcript is attached ({{file}}).",
+    "whyInviter": "{{inviter}} from {{org}} asked for this email to be sent to you when they invited you to the call.",
+    "why": "{{org}} asked for this email to be sent to you when you were invited to the call."
+  }
 }

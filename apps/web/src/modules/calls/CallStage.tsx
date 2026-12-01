@@ -1229,6 +1229,24 @@ export const CallStage: Component<CallStageProps> = (props) => {
                       {i18n.t("calls.ui.transcribing")}
                     </span>
                   </Show>
+                  <Show when={badge()?.kind === "on" && c().emailedAfterCall.length > 0}>
+                    {(() => {
+                      const text = () =>
+                        i18n.t("calls.ui.emailedAfterCall", {
+                          names: c().emailedAfterCall.join(", "),
+                        })
+                      // Never at the title's expense: capped, the whole line on hover.
+                      return (
+                        <span
+                          data-testid="call-stage-emailed-after-call"
+                          title={text()}
+                          class="min-w-0 max-w-[280px] truncate text-[11.5px] text-[var(--stage-text-dim)]"
+                        >
+                          {text()}
+                        </span>
+                      )
+                    })()}
+                  </Show>
                 </div>
                 <div class="flex items-center gap-3">
                   <button

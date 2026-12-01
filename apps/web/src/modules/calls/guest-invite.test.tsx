@@ -51,7 +51,7 @@ describe("guest invite", () => {
     )
     expect(api.post).toHaveBeenCalledWith(
       `/calls/${CALL}/guests`,
-      { query: "ana@outside.example" },
+      { query: "ana@outside.example", emailAfterCall: false },
       expect.anything(),
     )
     fireEvent.click(screen.getByTestId("call-guest-withdraw-g1"))
@@ -60,5 +60,46 @@ describe("guest invite", () => {
     await waitFor(() =>
       expect(screen.getByTestId("call-guest-row-g1").textContent).toContain("Withdrawn"),
     )
+  })
+
+  it("D66: email them the summary and transcript is off by default, sent when ticked, off again after", async () => {
+    const api = {
+      get: vi.fn(async () => []),
+      post: vi.fn(async () => ({
+        id: "g3",
+        deduped: false,
+        mailed: true,
+        name: "dee@outside.example",
+        email: "dee@outside.example",
+        emailAfterCall: true,
+      })),
+      delete: vi.fn(),
+    }
+    render(() => (
+      <I18nProvider>
+        <ApiContext.Provider value={api as never}>
+          <GuestInvite callId={CALL} />
+        </ApiContext.Provider>
+      </I18nProvider>
+    ))
+    fireEvent.click(screen.getByTestId("call-guest-invite-trigger"))
+    const box = (await screen.findByTestId("call-guest-email-after-call-input")) as HTMLInputElement
+    expect(box.checked).toBe(false)
+    expect(screen.getByTestId("call-guest-email-after-call").textContent).toBe(
+      "Email them the summary and transcript after the call",
+    )
+    fireEvent.click(box)
+    fireEvent.input(screen.getByTestId("call-guest-invite-input"), {
+      target: { value: "dee@outside.example" },
+    })
+    fireEvent.click(screen.getByTestId("call-guest-invite-send"))
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(
+        `/calls/${CALL}/guests`,
+        { query: "dee@outside.example", emailAfterCall: true },
+        expect.anything(),
+      ),
+    )
+    await waitFor(() => expect(box.checked).toBe(false))
   })
 })

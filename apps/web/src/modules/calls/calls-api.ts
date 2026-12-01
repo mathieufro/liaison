@@ -28,6 +28,8 @@ export interface CallGuestLink {
   name: string
   email: string
   state: "invited" | "admitted" | "in_call" | "left" | "withdrawn"
+  /** The guest will be emailed the summary and transcript after the call (D66). */
+  emailAfterCall: boolean
 }
 
 type GuestsApi = Pick<ApiClient, "get" | "post" | "delete">
@@ -40,8 +42,22 @@ export function inviteCallGuest(
   api: GuestsApi,
   callId: string,
   query: string,
-): Promise<{ id: string; deduped: boolean; mailed: boolean; name: string; email: string }> {
-  return api.post(`/calls/${callId}/guests`, { query }, quiet)
+  emailAfterCall = false,
+): Promise<{
+  id: string
+  deduped: boolean
+  mailed: boolean
+  name: string
+  email: string
+  emailAfterCall: boolean
+}> {
+  return api.post(`/calls/${callId}/guests`, { query, emailAfterCall }, quiet)
+}
+
+/** The guests who will be emailed the summary and transcript: asked for, not withdrawn. */
+export function guestsEmailedAfterCall(guests: readonly CallGuestLink[]): string[] {
+  if (!Array.isArray(guests)) return []
+  return guests.filter((g) => g.emailAfterCall && g.state !== "withdrawn").map((g) => g.name)
 }
 
 export function withdrawCallGuest(

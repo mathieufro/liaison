@@ -35318,6 +35318,9 @@
                           "email": {
                             "type": "string"
                           },
+                          "emailAfterCall": {
+                            "type": "boolean"
+                          },
                           "id": {
                             "format": "uuid",
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
@@ -35387,6 +35390,9 @@
             "application/json": {
               "schema": {
                 "properties": {
+                  "emailAfterCall": {
+                    "type": "boolean"
+                  },
                   "name": {
                     "maxLength": 200,
                     "minLength": 1,
@@ -35420,6 +35426,9 @@
                         },
                         "email": {
                           "type": "string"
+                        },
+                        "emailAfterCall": {
+                          "type": "boolean"
                         },
                         "id": {
                           "format": "uuid",
@@ -35464,6 +35473,9 @@
                         },
                         "email": {
                           "type": "string"
+                        },
+                        "emailAfterCall": {
+                          "type": "boolean"
                         },
                         "id": {
                           "format": "uuid",

@@ -72,6 +72,8 @@ import { acquireTestLock, releaseTestLock } from "~/tests/route-test-setup"
 const objects = new Map<string, Uint8Array>()
 let finaliseQueued: Array<{ callId: string; delayMs: number }> = []
 let modelCalls = 0
+/** The calls the finaliser handed to the guests' email (D66), in order. */
+const guestMailFor: string[] = []
 let knowledgeOn = true
 let now: () => number = () => Date.now()
 
@@ -109,6 +111,9 @@ const finaliseFakes: Partial<FinaliseDeps> = {
   },
   enqueueOrphanSweep: async () => {},
   now: () => now(),
+  mailGuests: async (_orgId, callId) => {
+    guestMailFor.push(callId)
+  },
 }
 
 const liveKit: LiveKitApi = {
@@ -367,6 +372,8 @@ describe("after a call", () => {
 
     expect(await finaliseCall({ orgId, callId })).toBe("finalised")
     expect(modelCalls).toBe(1)
+    // D66: the guests' email is asked for once, after the commit.
+    expect(guestMailFor.filter((id) => id === callId)).toHaveLength(1)
     const row = await callRow(callId)
     expect(row?.finalised_at).not.toBeNull()
     documentId = row?.document_id ?? ""
@@ -456,6 +463,8 @@ describe("after a call", () => {
     // Idempotent: a second run writes nothing more.
     expect(await finaliseCall({ orgId, callId })).toBe("already")
     expect(modelCalls).toBe(1)
+    // A retry sends no second email.
+    expect(guestMailFor.filter((id) => id === callId)).toHaveLength(1)
   })
 
   it("S11/S27/D63: a final that never comes holds the finaliser to the 2-minute cap; a chunk still pending holds it to the pending ceiling, then is [inaudible]", async () => {
@@ -878,8 +887,11 @@ describe("after a call", () => {
     await sql`UPDATE kernel.calls SET scheduled_at = started_at, documents_at = NULL WHERE id = ${id}`
     const before = await sql<Array<{ n: number }>>`
       SELECT count(*)::int AS n FROM app_knowledge.documents WHERE org_id = ${orgId}`
+    const mailedBefore = guestMailFor.length
     expect(await rewriteCallDocuments(orgId, id)).toBe(true)
     expect(await rewriteCallDocuments(orgId, id)).toBe(false)
+    // The documents backfill never emails a guest (D66).
+    expect(guestMailFor).toHaveLength(mailedBefore)
     const after = await sql<Array<{ n: number }>>`
       SELECT count(*)::int AS n FROM app_knowledge.documents WHERE org_id = ${orgId}`
     expect(after[0]?.n).toBe(before[0]?.n)

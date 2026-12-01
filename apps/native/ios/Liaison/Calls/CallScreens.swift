@@ -46,7 +46,7 @@ struct CallScreenHost: View {
             onLeave: { calls.leave() },
             onStopTranscription: { Task { await calls.stopTranscription() } },
             onRing: { ids in Task { await calls.ring(ids) } },
-            onInvite: { q in Task { await calls.invite(q) } },
+            onInvite: { q, email in Task { await calls.invite(q, emailAfterCall: email) } },
             onOpenSettings: { calls.openSettings() })
     }
 }

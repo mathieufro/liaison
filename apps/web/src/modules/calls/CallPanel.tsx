@@ -239,6 +239,16 @@ export const CallPanel: Component<CallPanelProps> = (props) => {
                       {i18n.t("calls.ui.transcribing")}
                     </span>
                   </Show>
+                  <Show when={b().kind !== "off" && c().emailedAfterCall.length > 0}>
+                    <span
+                      data-testid="call-emailed-after-call"
+                      class="text-[11px] text-text-secondary"
+                    >
+                      {i18n.t("calls.ui.emailedAfterCall", {
+                        names: c().emailedAfterCall.join(", "),
+                      })}
+                    </span>
+                  </Show>
                   <Show when={b().kind === "other_device"}>
                     <span
                       data-testid="call-transcribing-other-device"

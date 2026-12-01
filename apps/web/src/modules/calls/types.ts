@@ -71,6 +71,8 @@ export interface CallEventData {
   /** On a join: the identity that joined and when (server ms), D32's order. */
   joinedIdentity?: string
   joinedAtMs?: number
+  /** The call's guests changed (an invite, a withdrawal): read them again. */
+  guestsChanged?: boolean
 }
 
 /** The call card's metadata (api service.ts `cardMetadata`): never summary text (D16). */

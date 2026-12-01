@@ -174,7 +174,9 @@ class CallsDataTest {
     @Test
     fun aGuestInviteSaysWhatTheServerDidAndNeverShowsALink() {
         val path = "/api/calls/${CallFx.CALL}/guests"
+        val posted = mutableListOf<String>()
         w.server.routes[path] = { req ->
+            if (req.method == HttpMethod.Post) posted += w.server.bodyOf(req)
             if (req.method == HttpMethod.Post) json("""{"data":{"id":"g1","email":"paul@example.com","name":"Paul","deduped":true,"mailed":false}}""")
             else json("""{"data":[{"id":"g1","email":"paul@example.com","name":"Paul","state":"invited"}]}""")
         }
@@ -183,6 +185,10 @@ class CallsDataTest {
         assertFalse("an empty field sends nothing", w.server.seen.contains(path))
         model.invite("paul@example.com")
         eventually(message = "outcome") { model.state.value.outcome == InviteOutcome.Already("paul@example.com") }
+        assertFalse("the summary e-mail is off unless asked for", posted.single().contains("emailAfterCall\":true"))
+        model.invite("paul@example.com", emailAfterCall = true)
+        eventually(message = "ticked") { posted.size == 2 }
+        assertTrue("ticked, it is sent as true", posted.last().contains("\"emailAfterCall\":true"))
         eventually(message = "list") { model.state.value.guests.singleOrNull()?.id == "g1" }
         w.server.ok("$path/g1", """{"data":{"withdrawn":true}}""")
         model.withdraw("g1")

@@ -116,6 +116,11 @@ export const clientActions = kernel.table(
     /** Migration 0338: the person who approved the send (the approval's decider, or their own
      *  click). Null: no person approved it. */
     approvedByUserId: uuid("approved_by_user_id"),
+    /** Migration 0380, a call guest's link only: when the inviter asked that the guest be
+     *  emailed the call's summary and transcript after the call. Null: not asked. */
+    afterCallMailRequestedAt: timestamp("after_call_mail_requested_at", { withTimezone: true }),
+    /** Migration 0380: when that mail was claimed by its one sender (calls/guest-mail.ts). */
+    afterCallMailedAt: timestamp("after_call_mailed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

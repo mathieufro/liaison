@@ -13,11 +13,22 @@ import { TokenVerifier } from "livekit-server-sdk"
 import { app } from "~/app"
 import { sql } from "~/db"
 import type { EmailMessage, EmailProvider } from "~/infra/email"
-import { getSystemEmailProvider, setSystemEmailProvider } from "~/infra/email"
+import {
+  getEmailProvider,
+  getSystemEmailProvider,
+  setEmailProvider,
+  setSystemEmailProvider,
+} from "~/infra/email"
 import { redis } from "~/lib/redis"
 import { CallsCapabilityTestAccess } from "~/modules/calls/capability"
 import { CallChunksTestAccess } from "~/modules/calls/chunks"
 import { CallsConfigTestAccess } from "~/modules/calls/config"
+import {
+  CALL_NOTES_MAIL_HEADER,
+  GUEST_TRANSCRIPT_FILENAME,
+  mailGuestCallNotes,
+  sweepGuestCallNotes,
+} from "~/modules/calls/guest-mail"
 import { GUEST_COOKIE } from "~/modules/calls/guest-session"
 import { CallsLiveKitTestAccess, type LiveKitApi } from "~/modules/calls/livekit"
 import * as schedule from "~/modules/calls/schedule"
@@ -117,11 +128,12 @@ describe("call guests", () => {
   }
 
   /** Invite, read the link, take the code, verify: the guest's session cookie and link id. */
-  async function admitted(callId: string, email: string) {
+  async function admitted(callId: string, email: string, opts: { emailAfterCall?: boolean } = {}) {
     const before = capture.sent.length
     const inv = await api("POST", `/api/calls/${callId}/guests`, admin.bearer, {
       query: email,
       name: "Ana Guest",
+      ...(opts.emailAfterCall === undefined ? {} : { emailAfterCall: opts.emailAfterCall }),
     })
     expect(inv.status).toBe(201)
     const linkId = ((await inv.json()) as { data: { id: string } }).data.id
@@ -242,6 +254,7 @@ describe("call guests", () => {
         name: "Ana from Outside",
         email: "ana.guest@outside.example",
         state: "admitted",
+        emailAfterCall: false,
       },
     ])
   })
@@ -469,6 +482,170 @@ describe("call guests", () => {
       ),
     ).toBe("down")
     expect(why.refused).toBe("This call has ended")
+  })
+
+  /** Both guests joined; the call finalised with a transcript document and the members' copy. */
+  async function finalisedWithGuests(
+    summary: { text: string; points: string[]; capped: boolean } | null,
+    opts: { transcript?: boolean } = {},
+  ) {
+    const callId = await startCall()
+    const asked = await admitted(callId, `asked.${callId.slice(0, 8)}@outside.example`, {
+      emailAfterCall: true,
+    })
+    const notAsked = await admitted(callId, `plain.${callId.slice(0, 8)}@outside.example`)
+    expect((await guest(callId, "join", asked.cookie)).status).toBe(200)
+    expect((await guest(callId, "join", notAsked.cookie)).status).toBe(200)
+    await sql`UPDATE kernel.call_participants SET joined_at = now() WHERE call_id = ${callId}`
+    if (opts.transcript !== false) {
+      await seedCallSummaryRow({
+        callId,
+        orgId: admin.orgId,
+        summary,
+        followups: summary
+          ? [{ kind: "task", title: "Send the price list", description: "By Friday" }]
+          : null,
+        transcript: [
+          {
+            participantKey: `guest:${asked.linkId}`,
+            guest: true,
+            offsetMs: 1000,
+            text: "hello from outside",
+          },
+          {
+            participantKey: `guest:${notAsked.linkId}`,
+            guest: true,
+            offsetMs: 4000,
+            text: "and from me",
+          },
+        ],
+      })
+    }
+    await sql`UPDATE kernel.calls
+                 SET status = 'ended', ended_at = now(), finalised_at = now(),
+                     document_id = ${opts.transcript === false ? null : crypto.randomUUID()}
+               WHERE id = ${callId}`
+    return { callId, asked, notAsked }
+  }
+
+  describe("D66: the summary and transcript emailed to a guest who was asked for it", () => {
+    const notes = new CaptureProvider()
+    let previousDefault: EmailProvider
+    beforeAll(() => {
+      previousDefault = getEmailProvider()
+      setEmailProvider(notes)
+    })
+    afterAll(() => setEmailProvider(previousDefault))
+    const notesTo = (to: string) => notes.sent.filter((m) => m.to === to)
+
+    it("the option is off by default, kept on the link, and shown in the guests list", async () => {
+      const callId = await startCall()
+      const on = await api("POST", `/api/calls/${callId}/guests`, admin.bearer, {
+        query: "opt.on@outside.example",
+        emailAfterCall: true,
+      })
+      expect(on.status).toBe(201)
+      expect(((await on.json()) as { data: { emailAfterCall: boolean } }).data.emailAfterCall).toBe(
+        true,
+      )
+      const off = await api("POST", `/api/calls/${callId}/guests`, admin.bearer, {
+        query: "opt.off@outside.example",
+      })
+      expect(
+        ((await off.json()) as { data: { emailAfterCall: boolean } }).data.emailAfterCall,
+      ).toBe(false)
+      // Invited again without it, an open link keeps what was asked.
+      const again = await api("POST", `/api/calls/${callId}/guests`, admin.bearer, {
+        query: "opt.on@outside.example",
+      })
+      expect(again.status).toBe(200)
+      expect(
+        ((await again.json()) as { data: { emailAfterCall: boolean } }).data.emailAfterCall,
+      ).toBe(true)
+      const list = await api("GET", `/api/calls/${callId}/guests`, member.bearer)
+      const rows = (
+        (await list.json()) as { data: Array<{ email: string; emailAfterCall: boolean }> }
+      ).data
+      expect(rows.map((r) => [r.email, r.emailAfterCall])).toEqual([
+        ["opt.on@outside.example", true],
+        ["opt.off@outside.example", false],
+      ])
+    })
+
+    it("one email to the guest who asked and joined, none to the other; a retry and the sweep send no second", async () => {
+      const { callId, asked, notAsked } = await finalisedWithGuests({
+        text: "We agreed on the Friday release.",
+        points: ["Release on Friday"],
+        capped: false,
+      })
+      const askedEmail = `asked.${callId.slice(0, 8)}@outside.example`
+      const plainEmail = `plain.${callId.slice(0, 8)}@outside.example`
+      expect(await mailGuestCallNotes(admin.orgId, callId)).toBe(1)
+      const [mail] = notesTo(askedEmail)
+      expect(notesTo(askedEmail)).toHaveLength(1)
+      expect(notesTo(plainEmail)).toHaveLength(0)
+      expect(mail?.template).toBe("calls.guest-notes")
+      expect(mail?.headers?.[CALL_NOTES_MAIL_HEADER]).toBe(asked.linkId)
+      expect(mail?.subject).toContain("Summary and transcript")
+      expect(mail?.text).toContain("We agreed on the Friday release.")
+      expect(mail?.text).toContain("Release on Friday")
+      expect(mail?.text).toContain("Send the price list")
+      const file = mail?.attachments?.[0]
+      expect(file?.filename).toBe(GUEST_TRANSCRIPT_FILENAME)
+      const transcript = new TextDecoder().decode(file?.content)
+      expect(transcript).toContain("[00:01] Ana from Outside (guest): hello from outside")
+      expect(transcript).toContain("and from me")
+      // Fenced outside-text markers are for agents, never in a person's email.
+      expect(transcript).not.toContain("external-content")
+      expect(notAsked.linkId).not.toBe(asked.linkId)
+
+      expect(await mailGuestCallNotes(admin.orgId, callId)).toBe(0)
+      await sweepGuestCallNotes()
+      expect(notesTo(askedEmail)).toHaveLength(1)
+      const [row] = await sql<{ at: Date | null }[]>`
+        SELECT after_call_mailed_at AS at FROM kernel.client_actions WHERE id = ${asked.linkId}`
+      expect(row?.at).not.toBeNull()
+    })
+
+    it("the summary failed: the transcript alone, and the email says so", async () => {
+      const { callId } = await finalisedWithGuests(null)
+      expect(await mailGuestCallNotes(admin.orgId, callId)).toBe(1)
+      const [mail] = notesTo(`asked.${callId.slice(0, 8)}@outside.example`)
+      expect(mail?.subject).toStartWith("Transcript:")
+      expect(mail?.text).toContain("could not be written")
+      expect(mail?.attachments?.[0]?.filename).toBe(GUEST_TRANSCRIPT_FILENAME)
+    })
+
+    it("no transcript (transcription off or nothing transcribed): no email, and nothing claimed", async () => {
+      const { callId, asked } = await finalisedWithGuests(null, { transcript: false })
+      expect(await mailGuestCallNotes(admin.orgId, callId)).toBe(0)
+      expect(notesTo(`asked.${callId.slice(0, 8)}@outside.example`)).toHaveLength(0)
+      const [row] = await sql<{ at: Date | null }[]>`
+        SELECT after_call_mailed_at AS at FROM kernel.client_actions WHERE id = ${asked.linkId}`
+      expect(row?.at).toBeNull()
+    })
+
+    it("a withdrawn guest, or one who never joined, gets nothing; the sweep sends what a crash left", async () => {
+      const { callId, asked } = await finalisedWithGuests({
+        text: "Short.",
+        points: [],
+        capped: false,
+      })
+      await sql`UPDATE kernel.client_actions SET revoked_at = now(), revoke_reason = 'withdrawn'
+                 WHERE id = ${asked.linkId}`
+      expect(await mailGuestCallNotes(admin.orgId, callId)).toBe(0)
+
+      const second = await finalisedWithGuests({ text: "Short.", points: [], capped: false })
+      await sql`UPDATE kernel.call_participants SET joined_at = NULL
+                 WHERE call_id = ${second.callId} AND client_action_id = ${second.asked.linkId}`
+      expect(await mailGuestCallNotes(admin.orgId, second.callId)).toBe(0)
+
+      // The finaliser's process died between its commit and the send: the minute sweep sends it.
+      const third = await finalisedWithGuests({ text: "Short.", points: [], capped: false })
+      const thirdEmail = `asked.${third.callId.slice(0, 8)}@outside.example`
+      await sweepGuestCallNotes()
+      expect(notesTo(thirdEmail)).toHaveLength(1)
+    })
   })
 
   it("a guest's transcript lines carry the name they typed, marked as a guest", async () => {

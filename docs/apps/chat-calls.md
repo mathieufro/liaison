@@ -49,6 +49,14 @@ Liaison emails them a link. They open it in a browser, type their name, test the
 
 A guest's session is a secure cookie, so a guest joins only over HTTPS: on a self-hosted install reached over plain HTTP, guests cannot join.
 
+### Email a guest the summary and transcript
+
+When you invite a guest, tick **Email them the summary and transcript after the call** to send them a copy once the call is over. It is off unless you tick it, and you choose it for each guest. While the call runs, everyone in it reads **Summary and transcript will be emailed to** and the guest's name, next to **Transcribing**.
+
+Once the summary is ready, the guest gets one email for the whole call: the summary in the message, the full transcript attached as `transcript.txt`. It goes out once, only to a guest who was asked for it and actually joined. A guest you withdrew gets nothing. If transcription was off, or nothing was transcribed, no email is sent. If the summary could not be written, the email carries the transcript alone and says so. The email comes from your organization, with the person who invited the guest as the reply address.
+
+An email can't be taken back. Removing someone from the conversation or withdrawing a guest later does not reach a copy already sent.
+
 ## Schedule a call
 
 A calendar event can carry a Liaison call: tick **Add a Liaison call** when you create the event ([Calendar](calendar.md)). Liaison makes a conversation for the meeting with the attendees who are in your organization, titled after the event, and puts the call's link on the event. People outside your organization get their own invitation link by email. The conversation shows the meeting's card with its time. From 15 minutes before the start, open the event's link or the conversation and click **Join** on the card (or **Call** in the conversation): the first person of your organization to join starts the call. A guest who arrives earlier reads **The meeting has not started yet** and joins as soon as it starts. Moving the event moves its call; deleting the event cancels the call, and its guests' links stop working. A Liaison call whose event is gone for any other reason (its calendar was removed, or the event was never saved) is cancelled the same way within about half an hour. An invitation lasts at most 30 days, so invite guests to a meeting less than 30 days away.

@@ -157,6 +157,7 @@ typealias GetMyCallRingResponse = Envelope<GetMyCallRingData>
 data class InviteCallGuestData(
     val deduped: Boolean,
     val email: String,
+    val emailAfterCall: Boolean? = null,
     val id: String,
     val mailed: Boolean,
     val name: String,
@@ -164,6 +165,7 @@ data class InviteCallGuestData(
 
 @Serializable
 data class InviteCallGuestRequest(
+    val emailAfterCall: Boolean? = null,
     val name: String? = null,
     val query: String,
 )
@@ -198,6 +200,7 @@ typealias LeaveCallResponse = Envelope<LeaveCallByBeaconData>
 @Serializable
 data class ListCallGuestsDataItem(
     val email: String,
+    val emailAfterCall: Boolean? = null,
     val id: String,
     val name: String,
     val state: ListCallGuestsDataItemState,

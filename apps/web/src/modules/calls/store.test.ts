@@ -301,7 +301,8 @@ describe("calls store", () => {
     await store.startCall("thread-1")
     store.handleRingFrame(ringFrame({ callId: "call-2", threadId: "thread-2", inCallId: "call-1" }))
     await store.answer("call-2")
-    expect(t.calls.map((c) => c.path)).toEqual([
+    // The guests reads (the email notice, D66) aside: leave the first call, then join.
+    expect(t.calls.map((c) => c.path).filter((p) => !p.endsWith("/guests"))).toEqual([
       "/threads/thread-1/calls",
       "/calls/call-1/leave",
       "/calls/call-2/join",

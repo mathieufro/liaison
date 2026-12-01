@@ -8,6 +8,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.test.assertIsDisplayed
@@ -275,8 +278,22 @@ class CallUiTest {
     }
 
     @Test
+    fun theSummaryEmailOptionIsOffUntilTickedAndOffAgainAfterAnInvite() {
+        val sent = mutableListOf<Pair<String, Boolean>>()
+        content { GuestsContent(GuestsState(), { q, e -> sent += q to e }, {}) }
+        compose.onNodeWithTag(CallTags.GUEST_EMAIL_AFTER).assertIsOff()
+        compose.onNodeWithTag(CallTags.GUEST_FIELD).performTextInput("paul@example.com")
+        compose.onNodeWithTag(CallTags.GUEST_INVITE).performClick()
+        compose.onNodeWithTag(CallTags.GUEST_EMAIL_AFTER).performClick()
+        compose.onNodeWithTag(CallTags.GUEST_EMAIL_AFTER).assertIsOn()
+        compose.onNodeWithTag(CallTags.GUEST_INVITE).performClick()
+        compose.onNodeWithTag(CallTags.GUEST_EMAIL_AFTER).assertIsOff()
+        assertEquals(listOf("paul@example.com" to false, "paul@example.com" to true), sent)
+    }
+
+    @Test
     fun theGuestSheetNeverShowsALink() {
-        content { GuestsContent(GuestsState(CallSamples.GUESTS, outcome = InviteOutcome.Sent("paul@example.com")), {}, {}) }
+        content { GuestsContent(GuestsState(CallSamples.GUESTS, outcome = InviteOutcome.Sent("paul@example.com")), { _, _ -> }, {}) }
         compose.onNodeWithText("Invitation sent to paul@example.com").assertIsDisplayed()
         compose.onNodeWithTag(CallTags.guestWithdraw("g1")).assertIsDisplayed()
         compose.onNodeWithTag(CallTags.guestWithdraw("g2")).assertDoesNotExist()

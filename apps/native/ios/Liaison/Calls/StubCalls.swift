@@ -89,8 +89,8 @@ final class StubCallServer: CallServerActions {
         return true
     }
 
-    func invite(server: String, callId: String, query: String) async -> InviteOutcome {
-        log.append("invite \(server) \(query)")
+    func invite(server: String, callId: String, query: String, emailAfterCall: Bool) async -> InviteOutcome {
+        log.append("invite \(server) \(query)" + (emailAfterCall ? " email-after" : ""))
         return .sent(email: query)
     }
 }

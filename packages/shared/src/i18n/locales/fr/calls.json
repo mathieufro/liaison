@@ -128,7 +128,8 @@
     "moreTiles": "{{count}} autres dans l'appel",
     "yourScreen": "Votre écran",
     "loadingScreen": "Chargement de l'écran de {{name}}…",
-    "selfViewMove": "Faites glisser votre vidéo vers un autre coin"
+    "selfViewMove": "Faites glisser votre vidéo vers un autre coin",
+    "emailedAfterCall": "Le résumé et la transcription seront envoyés par e-mail à {{names}}"
   },
   "settings": {
     "title": "Appels",
@@ -194,7 +195,19 @@
       "left": "Parti",
       "withdrawn": "Retiré"
     },
-    "notStarted": "La réunion n’a pas encore commencé. Vous la rejoindrez dès qu’une personne de {{org}} l’ouvrira."
+    "notStarted": "La réunion n’a pas encore commencé. Vous la rejoindrez dès qu’une personne de {{org}} l’ouvrira.",
+    "emailAfterCall": "Lui envoyer le résumé et la transcription par e-mail après l'appel"
   },
-  "guestSpeakerNamed": "{{name}} (invité)"
+  "guestSpeakerNamed": "{{name}} (invité)",
+  "guestMail": {
+    "subject": "Résumé et transcription : {{what}}, {{when}}",
+    "subjectTranscript": "Transcription : {{what}}, {{when}}",
+    "heading": "Votre appel avec {{org}}",
+    "intro": "Voici le résumé et la transcription de l'appel auquel vous avez participé : {{what}}, {{when}}.",
+    "introTranscript": "Voici la transcription de l'appel auquel vous avez participé : {{what}}, {{when}}.",
+    "summaryFailed": "Le résumé de cet appel n'a pas pu être rédigé : cet e-mail ne contient que la transcription.",
+    "attached": "La transcription complète est en pièce jointe ({{file}}).",
+    "whyInviter": "{{inviter}} de {{org}} a demandé que cet e-mail vous soit envoyé en vous invitant à l'appel.",
+    "why": "{{org}} a demandé que cet e-mail vous soit envoyé lors de votre invitation à l'appel."
+  }
 }

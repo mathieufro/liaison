@@ -167,6 +167,12 @@ export async function callGuestLinkRevoked(input: {
 }): Promise<void> {
   const { withdrawGuestFromCall } = await import("~/modules/calls/removal")
   await withdrawGuestFromCall(input)
+  // The call panels read the guests again (a withdrawn guest is no longer emailed, D66).
+  const { announceGuestsChanged } = await import("~/modules/calls/guest")
+  await withPrivilegedDb(input.orgId, "calls:guest-withdrawn-announce", async (tx) => {
+    const call = await readCallForGuests(tx, input.orgId, input.callId)
+    if (call) await announceGuestsChanged(tx, call, null)
+  })
 }
 
 /** Where the call of a join link stands (its page: open, or "This call has ended"). */

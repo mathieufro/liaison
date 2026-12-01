@@ -2647,6 +2647,13 @@
       "when": 1900003452018,
       "tag": "0379_demo_visitor_no_own_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 378,
+      "version": "7",
+      "when": 1900003452019,
+      "tag": "0380_call_guest_notes_mail",
+      "breakpoints": true
     }
   ]
 }

@@ -15,7 +15,7 @@ struct CallScreenActions {
     var onLeave: () -> Void = {}
     var onStopTranscription: () -> Void = {}
     var onRing: ([String]) -> Void = { _ in }
-    var onInvite: (String) -> Void = { _ in }
+    var onInvite: (String, Bool) -> Void = { _, _ in }
     var onOpenSettings: () -> Void = {}
 }
 
@@ -1016,9 +1016,15 @@ struct RingPickerSheet: View {
 struct InviteGuestSheet: View {
     let inviting: Bool
     let outcome: InviteOutcome?
-    let onInvite: (String) -> Void
+    let onInvite: (String, Bool) -> Void
     @State private var query = ""
+    @State private var emailAfterCall = false
     @Environment(\.dismiss) private var dismiss
+
+    private func send() {
+        onInvite(query, emailAfterCall)
+        emailAfterCall = false
+    }
 
     var body: some View {
         NavigationStack {
@@ -1027,8 +1033,10 @@ struct InviteGuestSheet: View {
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .submitLabel(.send)
-                    .onSubmit { onInvite(query) }
+                    .onSubmit { send() }
                     .accessibilityIdentifier("call.invite.field")
+                Toggle(isOn: $emailAfterCall) { Text("calls.guest.emailAfterCall") }
+                    .accessibilityIdentifier("call.invite.emailAfterCall")
                 if let outcome {
                     Text(verbatim: outcome.text).accessibilityIdentifier("call.invite.outcome")
                 }
@@ -1040,7 +1048,7 @@ struct InviteGuestSheet: View {
                     Button { dismiss() } label: { Text("kernel.close") }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button { onInvite(query) } label: { Text("calls.guest.inviteSend") }
+                    Button { send() } label: { Text("calls.guest.inviteSend") }
                         .disabled(inviting || query.trimmingCharacters(in: .whitespaces).isEmpty)
                         .accessibilityIdentifier("call.invite.send")
                 }

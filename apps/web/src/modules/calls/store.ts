@@ -28,6 +28,7 @@ import { type Accessor, createSignal } from "solid-js"
 import { createStore, produce, reconcile } from "solid-js/store"
 import type { ApiClient } from "~/lib/api-client"
 import { apiBase } from "~/lib/env"
+import { type CallGuestLink, guestsEmailedAfterCall } from "./calls-api"
 import {
   type CallRecorder,
   type CallRecorderDeps,
@@ -65,6 +66,8 @@ export interface ActiveCall {
   micEnabled: boolean
   cameraEnabled: boolean
   screenSharing: boolean
+  /** Guests who will be emailed the summary and transcript after the call (D66). */
+  emailedAfterCall: string[]
 }
 
 export interface IncomingRing {
@@ -195,6 +198,7 @@ export function createCallsStore(deps: CallsDeps): CallsStore {
       micEnabled: true,
       cameraEnabled: false,
       screenSharing: false,
+      emailedAfterCall: [],
     })
     let handle: CallRoomHandle
     try {
@@ -213,6 +217,7 @@ export function createCallsStore(deps: CallsDeps): CallsStore {
     }
     setRoom(handle)
     setState("active", "phase", "connected")
+    void readGuests(grant.call.id)
     if (grant.call.transcription) {
       const callId = grant.call.id
       const rec = makeRecorder({
@@ -416,6 +421,7 @@ export function createCallsStore(deps: CallsDeps): CallsStore {
       }
       setState("active", "status", data.status)
       if (data.transcription === false || data.transcriptionOffAt) transcriptionWentOff(data.callId)
+      if (data.guestsChanged) void readGuests(data.callId)
       if (joinedOnMyOtherDevice(active.identity, data)) otherDeviceTookOver(data.callId)
     },
     sendLeaveBeacon: () => {
@@ -429,6 +435,20 @@ export function createCallsStore(deps: CallsDeps): CallsStore {
       ringTimers.clear()
       void teardown()
     },
+  }
+
+  /** Who of the call's guests will be emailed the summary and transcript (the panel's notice). */
+  async function readGuests(callId: string): Promise<void> {
+    try {
+      const guests = await deps.api.get<CallGuestLink[]>(`/calls/${callId}/guests`, {
+        suppressGlobalError: true,
+      })
+      if (state.active?.callId === callId) {
+        setState("active", "emailedAfterCall", guestsEmailedAfterCall(guests))
+      }
+    } catch {
+      // The notice waits for the next change; the call goes on.
+    }
   }
 
   /** Another identity of this person joined after this device did (D32). */

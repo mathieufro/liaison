@@ -40,11 +40,11 @@ final class LiveCallServerActions: CallServerActions {
         }
     }
 
-    func invite(server: String, callId: String, query: String) async -> InviteOutcome {
+    func invite(server: String, callId: String, query: String, emailAfterCall: Bool) async -> InviteOutcome {
         guard let api = apiFor(server) else { return .refused(message: nil) }
         do {
             let d = try await api.inviteCallGuest(
-                id: callId, body: InviteCallGuestRequest(name: nil, query: query), traceId: TraceId.shared.next())
+                id: callId, body: InviteCallGuestRequest(emailAfterCall: KotlinBoolean(bool: emailAfterCall), name: nil, query: query), traceId: TraceId.shared.next())
             return d.deduped ? .already(email: d.email) : .sent(email: d.email)
         } catch {
             let f = CoreCallsAPI.failure(error)

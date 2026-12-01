@@ -7496,11 +7496,11 @@ object GeneratedSamples {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListCallGuestsResponse>(it) }
         return listOf(
             ContractSample("ListCallGuestsResponse#0", "{\"data\":[]}", decode),
-            ContractSample("ListCallGuestsResponse#1", "{\"data\":[{\"email\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\",\"state\":\"invited\"}]}", decode),
-            ContractSample("ListCallGuestsResponse#2", "{\"data\":[{\"email\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\",\"state\":\"admitted\"}]}", decode),
-            ContractSample("ListCallGuestsResponse#3", "{\"data\":[{\"email\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\",\"state\":\"in_call\"}]}", decode),
-            ContractSample("ListCallGuestsResponse#4", "{\"data\":[{\"email\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\",\"state\":\"left\"}]}", decode),
-            ContractSample("ListCallGuestsResponse#5", "{\"data\":[{\"email\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\",\"state\":\"withdrawn\"}]}", decode),
+            ContractSample("ListCallGuestsResponse#1", "{\"data\":[{\"email\":\"x\",\"emailAfterCall\":true,\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\",\"state\":\"invited\"}]}", decode),
+            ContractSample("ListCallGuestsResponse#2", "{\"data\":[{\"email\":\"x\",\"emailAfterCall\":true,\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\",\"state\":\"admitted\"}]}", decode),
+            ContractSample("ListCallGuestsResponse#3", "{\"data\":[{\"email\":\"x\",\"emailAfterCall\":true,\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\",\"state\":\"in_call\"}]}", decode),
+            ContractSample("ListCallGuestsResponse#4", "{\"data\":[{\"email\":\"x\",\"emailAfterCall\":true,\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\",\"state\":\"left\"}]}", decode),
+            ContractSample("ListCallGuestsResponse#5", "{\"data\":[{\"email\":\"x\",\"emailAfterCall\":true,\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\",\"state\":\"withdrawn\"}]}", decode),
         )
     }
 
@@ -7508,7 +7508,7 @@ object GeneratedSamples {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<InviteCallGuestRequest>(it) }
         return listOf(
             ContractSample("InviteCallGuestRequest#0", "{\"query\":\"x\"}", decode),
-            ContractSample("InviteCallGuestRequest#1", "{\"name\":\"x\",\"query\":\"x\"}", decode),
+            ContractSample("InviteCallGuestRequest#1", "{\"emailAfterCall\":true,\"name\":\"x\",\"query\":\"x\"}", decode),
         )
     }
 
@@ -7516,6 +7516,7 @@ object GeneratedSamples {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<InviteCallGuestResponse>(it) }
         return listOf(
             ContractSample("InviteCallGuestResponse#0", "{\"data\":{\"deduped\":true,\"email\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"mailed\":true,\"name\":\"x\"}}", decode),
+            ContractSample("InviteCallGuestResponse#1", "{\"data\":{\"deduped\":true,\"email\":\"x\",\"emailAfterCall\":true,\"id\":\"00000000-0000-4000-8000-000000000000\",\"mailed\":true,\"name\":\"x\"}}", decode),
         )
     }
 

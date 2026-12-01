@@ -103,6 +103,7 @@ object CallTags {
     const val GUEST_FIELD = "call.guests.field"
     const val GUEST_INVITE = "call.guests.invite"
     const val GUEST_OUTCOME = "call.guests.outcome"
+    const val GUEST_EMAIL_AFTER = "call.guests.emailAfterCall"
     fun guest(id: String) = "call.guests.guest.$id"
     fun guestWithdraw(id: String) = "call.guests.withdraw.$id"
 

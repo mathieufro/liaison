@@ -87,10 +87,12 @@ final class CallsControllerTests: XCTestCase {
         calls.engineChanged()
         await calls.ring(["u7"])
         await calls.invite("guest@example.com")
+        await calls.invite("guest@example.com", emailAfterCall: true)
         await calls.stopTranscription()
         XCTAssertEqual(server.log, [
-            "ring https://b.example u7", "invite https://b.example guest@example.com", "stop https://b.example call-1",
-        ])
+            "ring https://b.example u7", "invite https://b.example guest@example.com",
+            "invite https://b.example guest@example.com email-after", "stop https://b.example call-1",
+        ], "the summary e-mail option is off unless asked for")
         XCTAssertEqual(calls.inviteOutcome, .sent(email: "guest@example.com"))
     }
 

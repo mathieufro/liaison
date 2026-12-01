@@ -19,7 +19,7 @@ import {
   installTestCalls,
 } from "./calls.fixtures"
 import { personKey, screenKey } from "./stage-layout"
-import { callsStore } from "./store"
+import { callsStore, forwardCallEvent } from "./store"
 
 vi.mock("~/modules/auth/auth-store", () => ({
   hasScope: () => true,
@@ -84,6 +84,45 @@ describe("call stage layouts", () => {
     expect(tiles("self")).toHaveLength(1)
     expect(tiles("self")[0].dataset.identity).toBe("me:dev-A")
     expect(screen.getByTestId("call-stage-self-view")).toBeTruthy()
+  })
+
+  it("D66: names the guests who will be emailed the summary and transcript, beside Transcribing", async () => {
+    await stage(1)
+    calls?.api.get.mockImplementation(async (path: string) =>
+      path === "/calls/call-1/guests"
+        ? [
+            {
+              id: "g1",
+              name: "Gail Out",
+              email: "g@x.example",
+              state: "in_call",
+              emailAfterCall: true,
+            },
+            {
+              id: "g2",
+              name: "Pat Out",
+              email: "p@x.example",
+              state: "in_call",
+              emailAfterCall: false,
+            },
+          ]
+        : {},
+    )
+    forwardCallEvent("updated", {
+      callId: "call-1",
+      threadId: "t-1",
+      status: "active",
+      startedBy: "me",
+      transcription: true,
+      transcriptionOffAt: null,
+      guestsChanged: true,
+    })
+    await screen.findByTestId("call-stage-transcribing")
+    await waitFor(() =>
+      expect(screen.getByTestId("call-stage-emailed-after-call").textContent).toBe(
+        "Summary and transcript will be emailed to Gail Out",
+      ),
+    )
   })
 
   it("from three people I am an ordinary grid tile; title, time and controls in one row", async () => {

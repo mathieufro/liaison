@@ -241,6 +241,57 @@ describe("call panel tiles and controls", () => {
     expect(screen.queryByTestId("call-transcribing-badge")).toBeNull()
   })
 
+  it("D66: says which guests will be emailed the summary and transcript, and follows invites", async () => {
+    let guests = [
+      {
+        id: "g1",
+        name: "Bo Outside",
+        email: "bo@x.example",
+        state: "in_call",
+        emailAfterCall: true,
+      },
+      {
+        id: "g2",
+        name: "Cy Plain",
+        email: "cy@x.example",
+        state: "in_call",
+        emailAfterCall: false,
+      },
+    ]
+    const c = await start("t-1")
+    c.api.get.mockImplementation(async (path: string) =>
+      path === "/calls/call-1/guests" ? guests : {},
+    )
+    forwardCallEvent("updated", {
+      callId: "call-1",
+      threadId: "t-1",
+      status: "active",
+      startedBy: "me",
+      transcription: true,
+      transcriptionOffAt: null,
+      guestsChanged: true,
+    })
+    panel()
+    await screen.findByTestId("call-transcribing-badge")
+    await waitFor(() =>
+      expect(screen.getByTestId("call-emailed-after-call").textContent).toBe(
+        "Summary and transcript will be emailed to Bo Outside",
+      ),
+    )
+    // Withdrawn: the notice goes when the guests change.
+    guests = guests.map((g) => ({ ...g, state: "withdrawn" }))
+    forwardCallEvent("updated", {
+      callId: "call-1",
+      threadId: "t-1",
+      status: "active",
+      startedBy: "me",
+      transcription: true,
+      transcriptionOffAt: null,
+      guestsChanged: true,
+    })
+    await waitFor(() => expect(screen.queryByTestId("call-emailed-after-call")).toBeNull())
+  })
+
   it("says Transcribing on your other device when the server took the newer one (D32)", async () => {
     const c = await start("t-1")
     panel()

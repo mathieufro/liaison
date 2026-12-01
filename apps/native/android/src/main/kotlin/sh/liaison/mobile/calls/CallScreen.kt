@@ -34,6 +34,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
@@ -848,12 +849,18 @@ fun IncomingCallCard(ring: IncomingRing, groupTitle: String?, onAnswer: () -> Un
 
 /** The guests sheet (ui:call-guests): Invite by name or email, the guest list, Withdraw. */
 @Composable
-fun GuestsContent(state: GuestsState, onInvite: (String) -> Unit, onWithdraw: (String) -> Unit) {
+fun GuestsContent(state: GuestsState, onInvite: (String, Boolean) -> Unit, onWithdraw: (String) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
+    var emailAfterCall by rememberSaveable { mutableStateOf(false) }
+    val send = { onInvite(query, emailAfterCall); emailAfterCall = false }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(stringResource(R.string.calls_guest_invite), style = MaterialTheme.typography.titleMedium)
-        Field(query, { query = it }, stringResource(R.string.calls_guest_invitePlaceholder), FieldKind.Text, testTag = CallTags.GUEST_FIELD, enabled = !state.sending, onImeAction = { onInvite(query) })
-        PrimaryButton(stringResource(R.string.calls_guest_inviteSend), { onInvite(query) }, Modifier.fillMaxWidth(), enabled = query.isNotBlank() && !state.sending, testTag = CallTags.GUEST_INVITE)
+        Field(query, { query = it }, stringResource(R.string.calls_guest_invitePlaceholder), FieldKind.Text, testTag = CallTags.GUEST_FIELD, enabled = !state.sending, onImeAction = { send() })
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Checkbox(emailAfterCall, { emailAfterCall = it }, Modifier.testTag(CallTags.GUEST_EMAIL_AFTER), enabled = !state.sending)
+            Text(stringResource(R.string.calls_guest_emailAfterCall), style = MaterialTheme.typography.bodyMedium)
+        }
+        PrimaryButton(stringResource(R.string.calls_guest_inviteSend), { send() }, Modifier.fillMaxWidth(), enabled = query.isNotBlank() && !state.sending, testTag = CallTags.GUEST_INVITE)
         state.outcome?.let { o ->
             val text = when (o) {
                 is InviteOutcome.Sent -> stringResource(R.string.calls_guest_inviteSent, o.email)

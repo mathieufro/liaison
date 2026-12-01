@@ -146,6 +146,11 @@ export interface FinaliseDeps {
   /** `key` names a later look (the job id of the first one is still taken while it runs). */
   enqueueOrphanSweep: (job: FinaliseJob, delayMs: number, key?: string) => Promise<void>
   now: () => number
+  /**
+   * After the commit: email the summary and transcript to the guests who were
+   * asked for it (D66, guest-mail.ts). Never in the way of finalisation.
+   */
+  mailGuests: (orgId: string, callId: string) => Promise<unknown>
 }
 
 export const defaultFinaliseDeps: FinaliseDeps = {
@@ -193,6 +198,10 @@ export const defaultFinaliseDeps: FinaliseDeps = {
     }
   },
   now: () => Date.now(),
+  mailGuests: async (orgId, callId) => {
+    const { mailGuestCallNotes } = await import("~/modules/calls/guest-mail")
+    return mailGuestCallNotes(orgId, callId)
+  },
 }
 
 let depsOverride: Partial<FinaliseDeps> | null = null
@@ -515,6 +524,15 @@ async function writeFinal(
   })
   if (outcome === "finalised") {
     log.info({ orgId: job.orgId, callId: job.callId, lines: lines.length }, "call finalised")
+    // The guests' email leaves after the commit and never fails the finaliser (D66).
+    void deps
+      .mailGuests(job.orgId, job.callId)
+      .catch((err: unknown) =>
+        log.error(
+          { err, orgId: job.orgId, callId: job.callId },
+          "call notes email to guests failed",
+        ),
+      )
   }
   return outcome
 }
@@ -625,8 +643,39 @@ export async function revokeCallDocumentGrants(input: {
 /** Calls rewritten per sweep at most: the backlog drains a few a minute. */
 const DOCUMENTS_BACKFILL_BATCH = 20
 
+/** The members' copy of a transcript (`call_summaries.transcript`) with each speaker's name as it is now. */
+export async function namedStoredLines(
+  tx: PrivilegedDb,
+  callId: string,
+  transcript: unknown,
+): Promise<TranscriptLine[]> {
+  const speakers = await tx
+    .select({
+      identity: callParticipants.identity,
+      userId: callParticipants.userId,
+      name: users.name,
+      guestName: drizzleSql<
+        string | null
+      >`coalesce(${clientActions.typedName}, ${clientActions.invitedName})`,
+    })
+    .from(callParticipants)
+    .leftJoin(users, eq(users.id, callParticipants.userId))
+    .leftJoin(clientActions, eq(clientActions.id, callParticipants.clientActionId))
+    .where(eq(callParticipants.callId, callId))
+  const names = new Map(
+    speakers.map((p) => [
+      p.identity,
+      p.userId ? p.name || "Member" : guestSpeakerName(p.guestName),
+    ]),
+  )
+  return asStoredLines(transcript).map((l) => ({
+    ...l,
+    speaker: names.get(l.participantKey) ?? "Unknown speaker",
+  }))
+}
+
 /** The org's language and zone the document names are written in. */
-async function namingContext(
+export async function namingContext(
   orgId: string,
 ): Promise<Pick<CallDocumentNaming, "locale" | "timeZone">> {
   const [locale, timeZone] = await Promise.all([orgLocale(orgId), dashboardTimezone(orgId)])
@@ -653,29 +702,7 @@ export async function rewriteCallDocuments(orgId: string, callId: string): Promi
       .limit(1)
     if (!stored) return false
     const members = await currentCallMembers(tx, call)
-    const speakers = await tx
-      .select({
-        identity: callParticipants.identity,
-        userId: callParticipants.userId,
-        name: users.name,
-        guestName: drizzleSql<
-          string | null
-        >`coalesce(${clientActions.typedName}, ${clientActions.invitedName})`,
-      })
-      .from(callParticipants)
-      .leftJoin(users, eq(users.id, callParticipants.userId))
-      .leftJoin(clientActions, eq(clientActions.id, callParticipants.clientActionId))
-      .where(eq(callParticipants.callId, callId))
-    const names = new Map(
-      speakers.map((p) => [
-        p.identity,
-        p.userId ? p.name || "Member" : guestSpeakerName(p.guestName),
-      ]),
-    )
-    const lines: TranscriptLine[] = asStoredLines(stored.transcript).map((l) => ({
-      ...l,
-      speaker: names.get(l.participantKey) ?? "Unknown speaker",
-    }))
+    const lines = await namedStoredLines(tx, callId, stored.transcript)
     const summary = asCallSummary(stored.summary)
     const docs = await writeCallDocuments(tx, call, {
       members,

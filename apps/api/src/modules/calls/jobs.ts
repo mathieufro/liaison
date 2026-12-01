@@ -20,6 +20,7 @@ import {
   sweepCallObjects,
   sweepUnfinalisedCalls,
 } from "~/modules/calls/finalise"
+import { sweepGuestCallNotes } from "~/modules/calls/guest-mail"
 import { registerCallsHealthProbe } from "~/modules/calls/health"
 import { sweepStaleCalls } from "~/modules/calls/reconcile"
 import { registerCallRemovalConsumer } from "~/modules/calls/removal"
@@ -88,6 +89,8 @@ export async function registerCallJobs(): Promise<boolean> {
     // Calls finalised before their transcript and summary were two documents
     // (D64, migration 0377), a few a minute until none is left.
     await backfillCallDocuments()
+    // A guest's summary-and-transcript email a crash left between the commit and the send (D66).
+    await sweepGuestCallNotes()
   })
   registerCallsHealthProbe()
   // A member removed from a thread leaves its live call (D19).

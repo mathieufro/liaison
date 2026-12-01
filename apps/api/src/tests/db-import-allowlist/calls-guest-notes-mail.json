@@ -1,0 +1,5 @@
+{
+  "privileged": {
+    "modules/calls/guest-mail.ts": "A call guest's summary-and-transcript email (D66): runs after the finaliser's commit for that org's call, and from the minute calls sweep (a cross-org read of calls finalised in the last day with a guest link still owed the email, skipping moving orgs). It reads only that call, its members' copy (call_summaries) and its participants' names, and stamps after_call_mailed_at on that call's own join links (the one-sender claim). The finaliser has no user, so the privileged pool is the only reader."
+  }
+}

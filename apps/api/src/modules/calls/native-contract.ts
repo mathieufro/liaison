@@ -53,6 +53,8 @@ export const callPatchSchema = z.object({ transcription: z.literal(false) })
 export const guestInviteSchema = z.object({
   query: z.string().trim().min(1).max(320),
   name: z.string().trim().min(1).max(200).optional(),
+  /** Email them the summary and transcript after the call (D66); off when absent. */
+  emailAfterCall: z.boolean().optional(),
 })
 export const callBeaconSchema = z.object({
   leaveToken: z.string().min(10).max(2048),
@@ -314,6 +316,11 @@ const guestLinkView = z.object({
   /** Masked when the guest came from a contact the caller cannot read. */
   email: z.string(),
   state: z.enum(["invited", "admitted", "in_call", "left", "withdrawn"]),
+  /**
+   * The inviter asked that the guest be emailed the summary and transcript after the call.
+   * Optional in the contract: a server older than this field leaves it out (read it as false).
+   */
+  emailAfterCall: z.boolean().optional(),
 })
 
 registerNativeRoute({
@@ -332,6 +339,8 @@ registerNativeRoute({
     mailed: z.boolean(),
     name: z.string(),
     email: z.string(),
+    /** Whether the guest will be emailed the summary and transcript after the call (absent on older servers). */
+    emailAfterCall: z.boolean().optional(),
   }),
 })
 

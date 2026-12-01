@@ -41,3 +41,10 @@ Shared as viewer with the members who joined only, org access none, nobody can w
 Member removed from the conversation loses access -> apps/api/src/modules/calls/finalise.ts (revokeCallDocumentGrants) ; apps/api/src/modules/calls/removal.ts:190
 Older calls get their documents by a background job, a few at a time -> apps/api/src/modules/calls/finalise.ts (backfillCallDocuments) ; apps/api/src/modules/calls/jobs.ts (calls-finalise-sweep)
 Agent lists calls it was in with calls_list, with transcript and summary document references, reads them with Knowledge tools; only calls the person joined -> apps/api/src/modules/agent/tools/call-tools.ts (calls_list) ; apps/api/src/modules/agent/prompts/kernel/calls.md
+Email a guest the summary and transcript: option off by default, per guest -> apps/web/src/modules/calls/GuestInvite.tsx:32 ; apps/web/src/modules/calls/GuestInvite.tsx:117 ; packages/shared/src/i18n/locales/en/calls.json:199 ; apps/api/src/modules/calls/guest.ts
+In-call notice next to Transcribing -> apps/web/src/modules/calls/CallPanel.tsx:242 ; packages/shared/src/i18n/locales/en/calls.json:132
+One email once the summary is ready, summary in the body, transcript.txt attached -> apps/api/src/modules/calls/guest-mail.ts:152 ; apps/api/src/modules/calls/finalise.ts:529
+Only an asked guest who joined and was not withdrawn; once -> apps/api/src/modules/calls/guest-mail.ts:223 ; apps/api/src/modules/calls/guest-mail.ts:241
+No transcript, no email; summary failed: transcript only, said in the email -> apps/api/src/modules/calls/guest-mail.ts:283 ; apps/api/src/modules/calls/guest-mail.ts:179
+From the organization, reply to the inviter -> apps/api/src/modules/calls/guest-mail.ts:98
+An email can't be taken back -> apps/api/src/modules/calls/guest-mail.ts:1

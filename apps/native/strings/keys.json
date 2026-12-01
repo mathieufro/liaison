@@ -103,6 +103,7 @@
     "calendar.untitledEvent",
     "calls.cardEnded",
     "calls.cardFailed",
+    "calls.guest.emailAfterCall",
     "calls.guest.guestsTitle",
     "calls.guest.invite",
     "calls.guest.inviteAlready",

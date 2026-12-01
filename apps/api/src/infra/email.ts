@@ -51,6 +51,7 @@ export type EmailTemplateId =
   | "demo.verification-code"
   | "demo.owner-alert"
   | "apps.notification"
+  | "calls.guest-notes"
 
 export interface EmailMessage {
   to: string

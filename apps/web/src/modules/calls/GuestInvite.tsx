@@ -28,6 +28,8 @@ const GuestInviteWith: Component<{ api: ApiClient; callId: string }> = (props) =
   const [query, setQuery] = createSignal("")
   const [note, setNote] = createSignal<string | null>(null)
   const [busy, setBusy] = createSignal(false)
+  // D66: off by default, and off again after each invite.
+  const [emailAfterCall, setEmailAfterCall] = createSignal(false)
   const [guests, { refetch }] = createResource(
     () => (open() ? props.callId : null),
     (id) => listCallGuests(api, id).catch((): CallGuestLink[] => []),
@@ -39,13 +41,14 @@ const GuestInviteWith: Component<{ api: ApiClient; callId: string }> = (props) =
     setBusy(true)
     setNote(null)
     try {
-      const made = await inviteCallGuest(api, props.callId, q)
+      const made = await inviteCallGuest(api, props.callId, q, emailAfterCall())
       setNote(
         i18n.t(made.deduped ? "calls.guest.inviteAlready" : "calls.guest.inviteSent", {
           email: made.email,
         }),
       )
       setQuery("")
+      setEmailAfterCall(false)
       void refetch()
     } catch (err) {
       setNote(err instanceof ApiError ? err.message : String(err))
@@ -100,6 +103,19 @@ const GuestInviteWith: Component<{ api: ApiClient; callId: string }> = (props) =
               {i18n.t("calls.guest.inviteSend")}
             </button>
           </form>
+          <label
+            data-testid="call-guest-email-after-call"
+            class="flex items-start gap-1.5 px-1 text-[11.5px] text-text-secondary"
+          >
+            <input
+              type="checkbox"
+              data-testid="call-guest-email-after-call-input"
+              class="mt-0.5"
+              checked={emailAfterCall()}
+              onChange={(e) => setEmailAfterCall(e.currentTarget.checked)}
+            />
+            <span>{i18n.t("calls.guest.emailAfterCall")}</span>
+          </label>
           <Show when={note()}>
             <p data-testid="call-guest-invite-note" class="px-1 text-[11.5px] text-text-secondary">
               {note()}
