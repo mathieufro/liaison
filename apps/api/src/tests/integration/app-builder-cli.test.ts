@@ -20,6 +20,7 @@ import { sql } from "~/db"
 import { withPrivilegedDb } from "~/db/privileged"
 import type { UserContext } from "~/db/rls"
 import { env } from "~/lib/env"
+import { forgetOrgHostCache } from "~/lib/org-host"
 import { redis } from "~/lib/redis"
 import { activeCustomApp } from "~/modules/app-builder/installed"
 import { decideApproval } from "~/modules/approvals/decide"
@@ -289,30 +290,52 @@ describe("a CLI token builds, but never installs by itself", () => {
 
   it("the interface consent from the CLI needs the person's typed confirmation and kernel:apps:admin", async () => {
     const path = `/api/apps/${appName}/ui-approval`
-    const bare = await app.request(path, req("POST", adminCli, { approved: true }))
-    expect(bare.status).toBe(400)
-    const wrong = await app.request(
-      path,
-      req("POST", adminCli, { approved: true, confirm: "other" }),
-    )
-    expect(wrong.status).toBe(400)
-
     const noAdmin = await cliLogin()
-    const denied = await app.request(
-      path,
-      req("POST", noAdmin, { approved: true, confirm: appName }),
-    )
-    expect(denied.status).toBe(403)
+    const savedTemplate = env.LIAISON_ORG_HOST_TEMPLATE
+    try {
+      // Without an address per organization, an organization's own app has no page to
+      // consent to: the approval is refused with the reason, not recorded for nothing.
+      env.LIAISON_ORG_HOST_TEMPLATE = undefined
+      forgetOrgHostCache()
+      const nowhere = await app.request(
+        path,
+        req("POST", adminCli, { approved: true, confirm: appName }),
+      )
+      expect(nowhere.status).toBe(409)
 
-    const ok = await app.request(path, req("POST", adminCli, { approved: true, confirm: appName }))
-    expect(ok.status).toBe(200)
-    const [audit] = await sql<{ metadata: Record<string, unknown> }[]>`
-      SELECT metadata FROM kernel.audit_log
-      WHERE org_id = ${orgId} AND app = ${appName} AND action = 'app.ui_full_access.approved'`
-    expect(audit?.metadata).toMatchObject({ via: "device-session" })
+      // With one, the org's own address serves the app's page, and the consent is taken there.
+      env.LIAISON_ORG_HOST_TEMPLATE = "https://{slug}.example.com"
+      forgetOrgHostCache()
+      const [org] = await sql<{ slug: string }[]>`
+        SELECT slug FROM kernel.organizations WHERE id = ${orgId}`
+      const host = `${org!.slug}.example.com`
+      const atOrg = (init: RequestInit) => {
+        const headers = new Headers(init.headers)
+        headers.set("host", host)
+        return app.request(`http://${host}${path}`, { ...init, headers })
+      }
 
-    // Withdrawing needs no confirmation.
-    const withdrawn = await app.request(path, req("POST", adminCli, { approved: false }))
-    expect(withdrawn.status).toBe(200)
+      const bare = await atOrg(req("POST", adminCli, { approved: true }))
+      expect(bare.status).toBe(400)
+      const wrong = await atOrg(req("POST", adminCli, { approved: true, confirm: "other" }))
+      expect(wrong.status).toBe(400)
+
+      const denied = await atOrg(req("POST", noAdmin, { approved: true, confirm: appName }))
+      expect(denied.status).toBe(403)
+
+      const ok = await atOrg(req("POST", adminCli, { approved: true, confirm: appName }))
+      expect(ok.status).toBe(200)
+      const [audit] = await sql<{ metadata: Record<string, unknown> }[]>`
+        SELECT metadata FROM kernel.audit_log
+        WHERE org_id = ${orgId} AND app = ${appName} AND action = 'app.ui_full_access.approved'`
+      expect(audit?.metadata).toMatchObject({ via: "device-session" })
+
+      // Withdrawing needs no confirmation.
+      const withdrawn = await atOrg(req("POST", adminCli, { approved: false }))
+      expect(withdrawn.status).toBe(200)
+    } finally {
+      env.LIAISON_ORG_HOST_TEMPLATE = savedTemplate
+      forgetOrgHostCache()
+    }
   })
 })
