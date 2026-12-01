@@ -27,8 +27,8 @@
 // LIAISON_DEMO_WEB_SEARCH_PER_TURN per turn and
 // LIAISON_DEMO_WEB_SEARCH_PER_EMAIL_PER_DAY per email per UTC day, at most 5
 // results and a 500-character query (web-tools.ts). The box's own Exa key is
-// never reachable from a visitor org. Its own key, Exa or OpenRouter, is its
-// own business.
+// never reachable from a visitor org, and a visitor org holds no key of its
+// own (settings/byok.ts, `demo_models_locked`).
 import type { ShippedLocale } from "@liaison/shared"
 import type { PrivilegedDb, RlsClient } from "~/db"
 import { isDemoModeEnabled } from "~/modules/demo/demo-mode"
@@ -154,8 +154,9 @@ export function isDemoRestriction(err: unknown): boolean {
 // `web_search` spends: it calls Exa or OpenRouter on some key, and on a public
 // box the deployment's own keys must not become a free search service. So:
 //
-// - An org with a key of its own (BYOK) searches on it, as anywhere else.
-// - A VISITOR org with no key of its own searches on the box's OpenRouter key
+// - A demo org never searches on a key of its own (a key of one's own comes
+//   with a workspace of one's own).
+// - A VISITOR org searches on the box's OpenRouter key
 //   through the visitor gate in web-tools.ts (`visitorBoxKeySearch`): each
 //   search is counted by `takeWebSearch` in demo-budget.ts against
 //   `LIAISON_DEMO_WEB_SEARCH_PER_TURN` and
@@ -180,9 +181,9 @@ export function isDemoRestriction(err: unknown): boolean {
  *
  * Null on every normal deployment without a query, because the first line is
  * the demo-mode gate. `keySource` is the source `resolveKey` reported, or null
- * when no key resolved at all: a demo org with no key of its own gets the demo
- * explanation rather than the generic "not configured", which on a demo box
- * reads like a broken product rather than a deliberate boundary.
+ * when no key resolved at all: a demo org gets the demo explanation rather than
+ * the generic "not configured", which on a demo box reads like a broken product
+ * rather than a deliberate boundary.
  */
 export async function demoWebSearchRefusal(
   orgId: string,
@@ -191,8 +192,6 @@ export async function demoWebSearchRefusal(
   if (!isDemoModeEnabled()) return null
   const { marker, locale } = await loadDemoOrg(orgId)
   if (!marker) return null
-  // An org that somehow holds its own key spends its own money: their call.
-  if (keySource === "byok") return null
   // The reserved App Review org searches on the deployment's key, bounded by
   // the same rolling ceiling its model spend is bounded by.
   if (marker.variant === "reserved" && keySource === "liaison") {

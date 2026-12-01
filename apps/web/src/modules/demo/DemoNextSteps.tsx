@@ -153,6 +153,18 @@ export function demoRegisterUrl(base: string, lastScenario: string | null | unde
   return url.toString()
 }
 
+/**
+ * Where a demo visitor's own model key and choice of models go: a workspace of
+ * their own, the box's hosted signup page (`demo.registerUrl`, from=demo).
+ * Null when the box names none, and always in the iOS app (guideline 3.1.1).
+ * Reads the door settings: call `ensureDemoDoorSettings()` first. The model
+ * settings page and the composer's model control both link here.
+ */
+export function demoOwnWorkspaceUrl(): string | null {
+  const base = demoDoorSettings()?.registerUrl
+  return base && !purchaseSurfacesHidden() ? demoRegisterUrl(base, null) : null
+}
+
 type PathId = "register" | "setup" | "self"
 
 /**

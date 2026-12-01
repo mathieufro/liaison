@@ -178,7 +178,7 @@ describe("demo spend", () => {
       invalidateDemoMarker()
       expect(await checkDemoSpendCeiling(visitorOrgId)).toBeNull()
       expect(await demoOrgTokensReserved(visitorOrgId)).toBe(0)
-      expect((await checkMidStep(visitorOrgId, "byok")).exhausted).toBe(false)
+      expect((await checkMidStep(visitorOrgId, "liaison")).exhausted).toBe(false)
     })
   })
 

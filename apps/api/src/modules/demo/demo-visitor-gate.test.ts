@@ -345,9 +345,10 @@ describe("the box key is a capability for demo visitor orgs", () => {
       }
       expect((await selectAutoModelForOrg(visitorOrg, "t"))?.modelId).toBe(PIN_KEY)
       expect((await selectSideCallModelForOrg(visitorOrg, "t"))?.modelId).toBe(PIN_KEY)
+      // The menu offers the pin alone: any other entry would be picked and
+      // then answered by the pin (walk N4).
       const listed = (await listAvailableModels(visitorOrg)).map((m) => m.key)
-      expect(listed).toContain(PIN_KEY)
-      expect(listed).not.toContain("openrouter/anthropic/claude-opus-4")
+      expect(listed).toEqual([PIN_KEY])
     } finally {
       await sql`UPDATE kernel.organizations SET settings = settings - 'ai' WHERE id = ${visitorOrg}::uuid`
     }

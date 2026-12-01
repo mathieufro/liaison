@@ -182,6 +182,8 @@ interface LinkItemProps {
   href: string
   /** Ask the browser to save the target instead of navigating to it. */
   download?: boolean
+  /** Open an outside page in a new tab, leaving the app where it is. */
+  newTab?: boolean
   class?: string
   textValue?: string
   "data-testid"?: string
@@ -195,14 +197,15 @@ interface LinkItemProps {
  * scripted navigation would lose all of that.
  */
 const LinkItem: Component<LinkItemProps> = (props) => {
-  const [local, others] = splitProps(props, ["class", "children", "href", "download"])
+  const [local, others] = splitProps(props, ["class", "children", "href", "download", "newTab"])
 
   return (
     <DropdownMenu.Item
       as="a"
       href={local.href}
       download={local.download ? "" : undefined}
-      rel="noopener"
+      target={local.newTab ? "_blank" : undefined}
+      rel={local.newTab ? "noopener noreferrer" : "noopener"}
       class={cn(ITEM_BASE_CLASS, ITEM_DEFAULT_TONE, "no-underline", local.class)}
       // The menu pattern activates a row on Space as well as Enter, and an
       // anchor only answers Enter: without this, Space closes the menu and

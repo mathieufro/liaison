@@ -324,6 +324,8 @@ route({
     autoResolvedKey: z.string().nullable(),
     autoReasoningLevel: reasoningLevelSchema,
     defaultReasoningLevel: reasoningLevelSchema.nullable(),
+    /** A demo visitor workspace: its one model is fixed (pickers show it read-only). */
+    demoLocked: z.boolean(),
     models: z.array(
       z.object({
         key: z.string(),

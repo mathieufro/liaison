@@ -34,12 +34,11 @@ import {
 } from "solid-js"
 import { createStore } from "solid-js/store"
 import { ApiError } from "~/lib/api-error"
-import { purchaseSurfacesHidden } from "~/lib/native-bridge"
 import { noAutofill } from "~/lib/no-autofill"
 import { refreshAvailableModels } from "~/modules/agent/credits/credits-store"
 import { REASONING_LABEL_KEY } from "~/modules/agent/ReasoningLevelRow"
-import { demoRegisterUrl } from "~/modules/demo/DemoNextSteps"
-import { demoDoorSettings, ensureDemoDoorSettings } from "~/modules/demo/demo-store"
+import { demoOwnWorkspaceUrl } from "~/modules/demo/DemoNextSteps"
+import { ensureDemoDoorSettings } from "~/modules/demo/demo-store"
 import { currentLocale, useI18n } from "~/modules/i18n/i18n-context"
 import { billingMode } from "~/modules/settings/BillingState"
 import { formatMultiplier } from "~/modules/settings/credits-format"
@@ -189,10 +188,6 @@ function hasReasoning(levels: string[] | undefined): boolean {
 const DemoModelsCallout: Component = () => {
   const { t } = useI18n()
   onMount(() => void ensureDemoDoorSettings())
-  const href = () => {
-    const base = demoDoorSettings()?.registerUrl
-    return base && !purchaseSurfacesHidden() ? demoRegisterUrl(base, null) : null
-  }
   return (
     <section
       data-testid="ai-models-demo-locked"
@@ -202,7 +197,7 @@ const DemoModelsCallout: Component = () => {
       <p class="max-w-prose text-[13px] text-text-secondary">
         {t("kernel.aiModels.demoLockedBody")}
       </p>
-      <Show when={href()}>
+      <Show when={demoOwnWorkspaceUrl()}>
         {(url) => (
           <a
             data-testid="ai-models-demo-register"

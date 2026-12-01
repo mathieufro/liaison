@@ -829,7 +829,7 @@ export function turnEndRequiredScopes(input: {
   )
 }
 
-/** Is this turn a demo visitor's (box key or the visitor's own key)? */
+/** Is this turn a demo visitor's (a visitor org runs on the box key alone)? */
 async function isVisitorTurn(orgId: string, onBoxKey: boolean): Promise<boolean> {
   if (onBoxKey) return true
   if (!isDemoModeEnabled()) return false

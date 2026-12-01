@@ -72,7 +72,7 @@ In the iPhone app the window keeps only what you did in the demo: it shows no **
 
 When you finish your last scenario, the same window opens in place of the scenario's end card: **Keep exploring** shows what is left of your budget, with a request to try, above the same options.
 
-The demo runs on its own model: a demo workspace cannot add a model key of its own, and its model settings (which models are on, **Auto**, the reasoning level, the conversation history) are fixed. **Settings**, **Models** shows them read-only, with **Create my workspace** when the demo instance points to a hosted edition. To use your own key or choose your models, create a workspace of your own.
+The demo runs on its own model: a demo workspace cannot add a model key of its own, and its model settings (which models are on, **Auto**, the reasoning level, the conversation history) are fixed. **Settings**, **Models** shows them read-only, with **Create my workspace** when the demo instance points to a hosted edition. In a conversation, the model control names the demo's model and, opened, says it is fixed, with the same **Create my workspace** link: there is no other model to pick. To use your own key or choose your models, create a workspace of your own.
 
 ## Follow a guided tour
 

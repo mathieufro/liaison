@@ -256,8 +256,6 @@ export const FR: Record<string, string> = {
     "L'espace de démonstration partagé a épuisé son allocation d'agent pour le moment. Elle se reconstitue toute seule en quelques minutes : patientez et réessayez, ou obtenez votre propre espace avec un budget que personne d'autre ne dépense.",
   "No mail leaves this instance. Every send is refused at the point of sending, whether it is a reply from the mail app or an invitation to a teammate, so nothing reaches a real inbox.":
     "Aucun message ne quitte cette instance. Chaque envoi est refusé au moment de l'envoi, qu'il s'agisse d'une réponse depuis l'application de courrier ou d'une invitation à un collègue : rien n'atteint une vraie boîte de réception.",
-  "Agent turns run on your own model API key. This instance holds no platform credit to spend, and only a workspace of your own can hold a key: the shared workspace cannot, because everyone here would be spending it.":
-    "Les tours d'agent utilisent votre propre clé API de modèle. Cette instance ne détient aucun crédit de plateforme, et seul un espace bien à vous peut contenir une clé : l'espace partagé ne le peut pas, car tout le monde ici la dépenserait.",
   "The shared workspace is put back to its starting state every night, so anything you change in it is temporary.":
     "L'espace partagé est remis dans son état initial chaque nuit : tout ce que vous y modifiez est temporaire.",
   "This is the shared demo workspace, so it cannot store a model key. Every visitor here would be spending it. Get a workspace of your own and the key is yours alone.":
@@ -266,8 +264,6 @@ export const FR: Record<string, string> = {
   "You are looking around a workspace shared with every other visitor, so it holds no model key and no platform credit and the agents do not run here. Get a workspace of your own, add your key to that, and it stays yours.":
     "Vous parcourez un espace partagé avec tous les autres visiteurs : il ne contient ni clé de modèle ni crédit de plateforme, et les agents n'y fonctionnent pas. Obtenez votre propre espace, ajoutez y votre clé, et elle restera la vôtre.",
   "Get my own workspace": "Obtenir mon propre espace",
-  "This is a demo instance, so web search does not run on this deployment's search key. Add your own Exa key under the model keys settings and the agent can search the web here; everything else in the demo works without one.":
-    "Ceci est une instance de démonstration : la recherche web n'utilise pas la clé de recherche de ce déploiement. Ajoutez votre propre clé Exa dans les réglages des clés de modèle et l'agent pourra chercher sur le web ; tout le reste de la démonstration fonctionne sans elle.",
   "This is a demo instance, so the app cannot call {{host}}. Its outbound requests are refused rather than sent, so nothing here reaches a real account. The demo data already loaded is what this app can show.":
     "Ceci est une instance de démonstration : l'application ne peut pas appeler {{host}}. Ses requêtes sortantes sont refusées au lieu d'être envoyées, donc rien ici n'atteint un compte réel. Cette application ne peut montrer que les données de démonstration déjà chargées.",
   "This is a demo instance, so it cannot send mail to a real recipient. The message was composed and refused at the point of sending.":
@@ -1617,11 +1613,8 @@ export const FR: Record<string, string> = {
     "Les connecteurs sont simulés, pas reliés à de vrais comptes. La boutique, les expéditions et la comptabilité lisent des données préparées, et la connexion d'un vrai compte est refusée.",
   "Ads is not part of the demo. It needs a real ad account and real spend, so it is left out.":
     "La publicité ne fait pas partie de la démo : elle exige un vrai compte publicitaire et de vraies dépenses.",
-  "Agent turns run on the model API key you paste. This instance holds no credit of its own, and the keys the box already has are not reachable from this workspace, so without your own key an agent turn is refused.":
-    "Les tours d'agent utilisent la clé API de modèle que vous collez. Cette instance ne détient aucun crédit propre, et les clés déjà présentes sur la machine ne sont pas accessibles depuis cet espace : sans votre propre clé, un tour d'agent est refusé.",
   "This workspace expires, and everything in it goes with it.":
     "Cet espace expire, et tout ce qu'il contient disparaît avec lui.",
-  "Add your own model key": "Ajoutez votre propre clé de modèle",
   "The agents in here run on your key, not ours. It is stored encrypted on this instance and used only for your workspace. Without one, an agent turn cannot run.":
     "Les agents fonctionnent avec votre clé, pas la nôtre. Elle est stockée chiffrée sur cette instance et utilisée uniquement pour votre espace. Sans elle, un tour d'agent ne peut pas s'exécuter.",
   Provider: "Fournisseur",
@@ -1632,8 +1625,6 @@ export const FR: Record<string, string> = {
     "La clé n'a pas été acceptée. Vérifiez-la et réessayez.",
   "Not now": "Pas maintenant",
   "Add a model key": "Ajouter une clé de modèle",
-  "Agent turns on this demo instance run on your own model API key. Add one under the model keys settings, or in the banner at the top, and the agents work.":
-    "Les tours d'agent sur cette instance de démonstration utilisent votre propre clé API de modèle. Ajoutez-en une dans les réglages des clés de modèle, ou dans le bandeau en haut, et les agents fonctionnent.",
   "This demo workspace has ended": "Cet espace de démonstration est terminé",
   "It was temporary by design, and its time is up. Start a fresh one and the same company is seeded again.":
     "Il était temporaire par nature et son temps est écoulé. Créez-en un nouveau : la même entreprise y sera de nouveau préparée.",
@@ -6584,8 +6575,6 @@ export const FR_BY_KEY: Record<string, string> = {
   "kernel.usage.manageKeys":
     "Les clés des fournisseurs et les modèles se trouvent sur la page Modèles d'IA",
   "kernel.aiModels.recheckFailed": "Impossible de vérifier la clé.",
-  "kernel.dictationErrors.demoKeyRequired":
-    "Sur cette instance de démonstration, la dictée utilise votre propre clé OpenRouter ou Google. Ajoutez-en une dans Paramètres, Modèles d'IA.",
   "kernel.dictationErrors.empty": "Aucune parole n'a été reconnue dans l'enregistrement.",
   "kernel.dictationErrors.insufficientCredits":
     "La dictée est en pause : cet espace de travail a atteint sa limite d'utilisation.",
@@ -6635,8 +6624,6 @@ export const FR_BY_KEY: Record<string, string> = {
   "kernel.dictation.errors.tooLarge":
     "Cet enregistrement est trop long pour être transcrit. Essayez-en un plus court.",
   "kernel.dictation.errors.credits": "Votre espace de travail n'a plus de crédits pour la dictée.",
-  "kernel.dictation.errors.demoKey":
-    "Ajoutez votre propre clé de fournisseur d'IA dans les paramètres pour dicter dans cette démo.",
   "kernel.dictation.errors.failed": "Impossible de transcrire l'enregistrement. Réessayez.",
   "kernel.aiModels.voiceTitle": "Dictée vocale",
   "kernel.aiModels.voiceDescription":
@@ -6669,12 +6656,6 @@ export const FR_BY_KEY: Record<string, string> = {
     "Cette boîte mail n'est plus connectée, rien n'a été envoyé. Reconnectez-la dans Paramètres → Connexions, ou envoyez depuis une autre boîte.",
   "kernel.demo.limitMail":
     "Aucun mail ne quitte cette instance, sauf votre code de vérification. Les réponses aux clients fictifs sont enregistrées comme remises et ne partent nulle part ; tout autre envoi est refusé.",
-  "kernel.demo.limitAgents":
-    "Les agents utilisent notre clé une fois votre mail confirmé, dans la limite d'un petit budget. Avec votre propre clé de modèle, ils utilisent la vôtre.",
-  "kernel.demo.byokBody":
-    "Facultatif. Les agents utilisent notre clé une fois votre mail confirmé, dans la limite d'un petit budget. Votre propre clé lève cette limite. Elle est stockée chiffrée sur cette instance et utilisée uniquement pour votre espace.",
-  "kernel.demo.byokRequired":
-    "Sur cette instance de démo, les agents ont besoin d'un mail confirmé ou de votre propre clé API de modèle. Saisissez le code reçu, ou ajoutez une clé dans le bandeau en haut.",
   "kernel.demo.need.support": "Support client agentique",
   "kernel.demo.need.projects": "Gestion de projet agentique",
   "kernel.demo.need.chat": "Messagerie d'équipe agentique",
@@ -6725,8 +6706,6 @@ export const FR_BY_KEY: Record<string, string> = {
   "kernel.demo.needDesc.knowledge":
     "Manuels, finances et procédures au même endroit : chaque agent ne lit que ce que la personne qui le sollicite peut ouvrir.",
   "kernel.demo.needDesc.everything": "Les sept, l'un après l'autre.",
-  "kernel.demo.refusal.demo_verification_unsent":
-    "Confirmez votre mail pour faire travailler les agents de cette démo. Cette démo ne peut pas envoyer le code pour le moment : vous pouvez quand même tout parcourir, ou ajouter votre propre clé de modèle.",
   "kernel.demo.errTurnstile":
     "Nous n'avons pas pu vérifier ce navigateur. Rechargez la page et réessayez.",
   "kernel.demo.errDisposable":
@@ -6751,8 +6730,6 @@ export const FR_BY_KEY: Record<string, string> = {
     "Le nombre maximal de codes envoyés est atteint pour le moment. Utilisez le dernier reçu, ou réessayez plus tard.",
   "kernel.demo.verifyLimited":
     "Le nombre maximal de démos confirmées depuis cette connexion est atteint pour le moment. Réessayez plus tard.",
-  "kernel.demo.verifyMailUnavailable":
-    "Cette démo ne peut pas envoyer le code pour le moment. Vous pouvez quand même tout parcourir, ou ajouter votre propre clé de modèle.",
   "kernel.demo.verifyNoLead": "Cet espace n'a aucune adresse à confirmer.",
   "kernel.demo.startOverRunning":
     "Votre démo est déjà en train de recommencer. Patientez un instant.",
@@ -6789,8 +6766,6 @@ export const FR_BY_KEY: Record<string, string> = {
   "kernel.demo.next.exploreTitle": "Continuer à explorer",
   "kernel.demo.next.exploreBody":
     "Il vous reste {{left}} sur les {{cap}} offerts. Demandez à vos agents ce que vous voulez, par exemple « {{example}} ».",
-  "kernel.demo.next.exploreOwnKey":
-    "Vos agents utilisent votre propre clé. Demandez-leur ce que vous voulez, par exemple « {{example}} ».",
   "kernel.demo.next.exploreExample": "Que couvre notre politique de garantie ?",
   "kernel.demo.next.pathsBudget": "Choisissez la suite",
   "kernel.demo.next.pathsEnd": "Pour votre entreprise",
@@ -6823,8 +6798,6 @@ export const FR_BY_KEY: Record<string, string> = {
   "kernel.demo.next.continue": "Continuer à explorer",
   "kernel.demo.next.close": "Fermer",
   "kernel.demo.next.bannerLink": "Envie de Liaison pour votre entreprise ?",
-  "kernel.demo.limitBudget":
-    "Les agents qui utilisent notre clé disposent d'un petit budget par adresse confirmée. Votre propre clé n'a pas de limite.",
   "kernel.demo.refusal.demo_verification_required":
     "Confirmez votre mail pour faire travailler les agents de cette démo. Le code est dans votre boîte de réception.",
   "kernel.demo.refusal.demo_budget_exhausted":
@@ -6839,12 +6812,6 @@ export const FR_BY_KEY: Record<string, string> = {
     "Vos agents sont déjà occupés. Attendez qu'une réponse se termine et réessayez.",
   "kernel.demo.refusal.demo_step_limit":
     "Cette réponse a atteint la limite d'étapes de la démo. Demandez à votre agent de continuer.",
-  "kernel.demo.refusal.demo_unavailable":
-    "Les agents sur notre clé sont en pause sur cette démo. Vous pouvez ajouter votre propre clé de modèle.",
-  "kernel.demo.refusal.demo_media_refused":
-    "Cette démo ne lit pas les images, l'audio, la vidéo ni les fichiers avec notre clé. Ajoutez votre propre clé de modèle pour cela.",
-  "kernel.demo.refusal.demo_models_locked":
-    "Le modèle de la démo est fixe. Ajoutez votre propre clé de modèle pour en choisir un autre.",
   "kernel.nodes.recordedSession": "Session enregistrée",
   "kernel.nodes.recordedSessionHint": "Démo enregistrée : aucun ordinateur ne l'exécute",
   "kernel.nodes.recordedSessionPairTitle": "Lancez-le sur votre ordinateur",
@@ -6880,8 +6847,6 @@ export const FR_BY_KEY: Record<string, string> = {
     "Les agents qui utilisent notre clé sont arrêtés pour tous les visiteurs jusqu'à demain. Tout cet espace reste consultable. Voici comment continuer.",
   "kernel.demo.budgetTitleUnverified":
     "Confirmez votre mail pour que les agents puissent travailler",
-  "kernel.demo.budgetLeadUnverified":
-    "Les agents utiliseront notre clé dès que votre mail sera confirmé, dans la limite du budget ci-dessous. En attendant, tout reste consultable, ou utilisez votre propre clé.",
   // Settings overhaul P2: the same English, other French in this context.
   "kernel.settingsPage.closed": "Fermé",
   "kernel.settingsPage.remove": "Retirer",

@@ -21,6 +21,7 @@ import {
 } from "~/modules/agent/credits/credit-meter"
 import { checkBalance } from "~/modules/agent/credits/credit-service"
 import { managedBalance, SPEND_TYPES, withMultiplier } from "~/modules/agent/credits/managed-money"
+import { isVisitorDemoOrg } from "~/modules/demo/demo-spend"
 
 // Cursor helpers — base64url encoding of "createdAt|id"
 function encodeCursor(createdAt: string, id: string): string {
@@ -76,6 +77,9 @@ export const creditRoutes = new Hono<AppEnv>()
       // The org's level for a turn that asks for none (null: built-in default).
       defaultReasoningLevel: settings.ai?.models?.defaultReasoningLevel ?? null,
       models: isManagedEdition() ? models.map((m) => withMultiplier(m, auto)) : models,
+      // A demo visitor workspace runs on the demo's model alone: every picker
+      // shows it fixed (no choice the server would answer with the pin).
+      demoLocked: await isVisitorDemoOrg(orgId),
     })
   })
   .get("/balance", async (c) => {

@@ -320,8 +320,8 @@ export async function zeroDemoOrgCredits(orgId: string): Promise<void> {
 /**
  * The demo ceiling for one agent turn. Returns null to mean "not the reserved
  * org, or the reserved org still inside its window" — in both cases the caller
- * proceeds exactly as it does today. A visitor org never reaches the ceiling
- * because it spends only its own key.
+ * proceeds exactly as it does today. A visitor org has no ceiling here: its
+ * spend on the box key is bounded by the visitor budget (demo-budget.ts).
  */
 export async function checkDemoSpendCeiling(orgId: string): Promise<DemoSpendBlock | null> {
   // The whole mechanism is behind this one line on a normal deployment.

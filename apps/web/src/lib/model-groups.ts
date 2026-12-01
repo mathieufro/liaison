@@ -38,6 +38,9 @@ export interface ServedModels {
   autoReasoningLevel: ReasoningLevel | null
   /** The org's level for a turn that asks for none, null when unset (the model's default). */
   defaultReasoningLevel: ReasoningLevel | null
+  /** A demo visitor workspace: it runs on the demo's one model, so every picker
+   *  shows that model fixed instead of a choice. */
+  demoLocked: boolean
   models: ServedModel[]
 }
 
@@ -128,6 +131,7 @@ export function parseServedModels(body: unknown): ServedModels {
     defaultReasoningLevel: REASONING_LEVELS.includes(b.defaultReasoningLevel as ReasoningLevel)
       ? (b.defaultReasoningLevel as ReasoningLevel)
       : null,
+    demoLocked: b.demoLocked === true,
     models: list.map(parseServedModel).filter((m): m is ServedModel => m !== null),
   }
 }
@@ -146,6 +150,11 @@ export function setServedModels(value: ServedModels | null): void {
 export function servedModel(key: string | null | undefined): ServedModel | undefined {
   if (!key) return undefined
   return servedModels()?.models.find((m) => m.key === key)
+}
+
+/** Is the signed-in workspace a demo visitor's, whose one model is fixed? */
+export function demoModelsLocked(): boolean {
+  return servedModels()?.demoLocked === true
 }
 
 /** The label of the Auto entry: names the model Auto runs, once known. */

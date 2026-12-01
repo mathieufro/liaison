@@ -4,6 +4,7 @@
     "autoResolvedKey": "shm-flash",
     "autoReasoningLevel": "high",
     "defaultReasoningLevel": null,
+    "demoLocked": false,
     "models": [
       {
         "key": "shm-flash",

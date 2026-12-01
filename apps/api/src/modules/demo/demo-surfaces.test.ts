@@ -8,17 +8,16 @@
 // model picker listed every model the box holds a key for and each one 400ed at
 // send, `web_search` was advertised to the agent and always refused, and the
 // message indexer's embedder resolved as configured, threw at `resolveKey`, and
-// cached the failure in a module level map nothing invalidated, killing
-// semantic search for the whole life of the workspace even after the visitor
-// pasted a key.
+// cached the failure in a module level map nothing invalidated. A visitor
+// cannot bring a key of its own either (demo_models_locked): its workspace runs
+// on the demo's model alone.
 //
 // ── THE MUTATIONS THAT PROVE THESE BITE ────────────────────────────────────
 //  * Put the env-key fallback back into `isProviderConfigured` (or call it
 //    instead of `isProviderUsable`): every "advertises nothing it cannot do"
 //    case fails.
-//  * Delete `invalidateOrgEmbedder(orgId)` from the BYOK save route: "a pasted
-//    key brings the embedding leg back" fails, and it fails for the life of the
-//    process, which is the bug.
+//  * Drop the visitor refusal from `refuseByokSave`: "a visitor's own key is
+//    refused" fails.
 //  * Make `demoWebSearchRefusal` refuse `keySource: "liaison"` for a reserved
 //    org again: "the reserved org may search" fails, which is App Review
 //    watching the agent refuse its own advertised tool.
@@ -182,29 +181,29 @@ describe("what a demo workspace advertises", () => {
     })
   })
 
-  describe("a pasted key takes effect in this process", () => {
-    it("brings the embedding leg back rather than leaving it dead for the org's life", async () => {
+  describe("a visitor cannot bring a key of its own", () => {
+    it("refuses the key, stores nothing and advertises nothing more", async () => {
       DemoModeTestAccess.set(true)
-      // First: no key of its own, and the box's key is out of reach. The null
-      // is now memoised, which is exactly the trap.
-      expect(await resolveOrgEmbedder(visitorOrgId)).toBeNull()
-
-      // The visitor pastes a Google key. The provider validation call is the
-      // only network in this route; everything after it is ours.
-      globalThis.fetch = (async () =>
-        new Response("{}", { status: 200 })) as unknown as typeof fetch
+      let sent = 0
+      globalThis.fetch = (async () => {
+        sent++
+        return new Response("{}", { status: 200 })
+      }) as unknown as typeof fetch
       const res = await keysApp(visitorOrgId).request("/api/settings/ai/keys", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ provider: "google", apiKey: "AIza-visitor-own-key" }),
       })
-      expect(res.status).toBe(200)
-
-      // No manual cache reset here, on purpose: the route is what must have
-      // dropped the memo.
-      const embedder = await resolveOrgEmbedder(visitorOrgId)
-      expect(embedder).not.toBeNull()
-      expect(await listAvailableModels(visitorOrgId)).not.toHaveLength(0)
+      expect(res.status).toBe(403)
+      const body = (await res.json()) as { error?: { code?: string } }
+      expect(body.error?.code).toBe("demo_models_locked")
+      // Refused before the provider is asked: no key leaves the process.
+      expect(sent).toBe(0)
+      const [row] = await sql<{ keys: unknown }[]>`
+        SELECT settings->'providerKeys' AS keys FROM kernel.organizations WHERE id = ${visitorOrgId}`
+      expect(row?.keys ?? null).toBeNull()
+      expect(await resolveOrgEmbedder(visitorOrgId)).toBeNull()
+      expect(await listAvailableModels(visitorOrgId)).toHaveLength(0)
     })
   })
 

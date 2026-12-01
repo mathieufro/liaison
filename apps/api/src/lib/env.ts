@@ -1959,8 +1959,8 @@ if (env.LIAISON_DEMO_MODE) {
     "WARN: LIAISON_DEMO_MODE is ENABLED. This box is a PUBLIC DEMO instance: " +
       "POST /api/demo/orgs creates a throwaway org for any caller, orgs marked as demo " +
       "cannot send customer mail or store real connector credentials, system mail is refused, " +
-      "and a demo org runs agents on its own pasted key only: the deployment's model key is " +
-      "not reachable from one. Never set this on a deployment holding real tenants.",
+      "and a visitor org runs agents on the demo's one model, on the box key within the visitor " +
+      "budget, never on a key of its own. Never set this on a deployment holding real tenants.",
   )
   if (env.LIAISON_DEMO_REVIEWER_PASSWORD.trim() === "") {
     console.warn(

@@ -8,7 +8,7 @@ import {
   tierAtLeast,
 } from "@liaison/shared"
 import { ChevronUp } from "lucide-solid"
-import { createMemo, createSignal, For, Show } from "solid-js"
+import { createMemo, createSignal, For, onMount, Show } from "solid-js"
 import { cn } from "~/lib/cn"
 import { desktopLocalModelLabel } from "~/lib/desktop-shell-contract"
 import type { ModelEntry } from "~/lib/model-groups"
@@ -16,6 +16,7 @@ import {
   autoEntryLabel,
   COMPACT_MODEL_CHIP_MAX_PX,
   canChangeModel,
+  demoModelsLocked,
   getModelLabel,
   modelAllowedByKey,
   modelGroups,
@@ -23,6 +24,8 @@ import {
   modelNameWithoutProvider,
   servedModels,
 } from "~/lib/model-groups"
+import { demoOwnWorkspaceUrl } from "~/modules/demo/DemoNextSteps"
+import { ensureDemoDoorSettings } from "~/modules/demo/demo-store"
 import {
   chooseLocalModel,
   desktopState,
@@ -126,6 +129,87 @@ export function fullModelMenuUnlocked(balance: BalanceState | null): boolean {
  *  section is never gated (see `menuReachable` below). */
 export function modelMenuReachable(balance: BalanceState | null): boolean {
   return fullModelMenuUnlocked(balance) || isDesktop()
+}
+
+/**
+ * A DEMO VISITOR WORKSPACE RUNS ON THE DEMO'S ONE MODEL (owner decision: no
+ * model key of one's own, no choice of models). The control names that model
+ * and, opened, says why it is fixed and where a choice of models comes with
+ * a workspace of one's own: the same copy and signup link as Settings, Models
+ * (never a signup link in the iOS app). No entry here can be picked, so nothing
+ * offered is then answered by another model.
+ */
+function DemoFixedModel(props: {
+  label: string
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  triggerClass?: string
+  capLabel?: boolean
+  hiddenTrigger?: boolean
+}) {
+  const i18n = useI18n()
+  onMount(() => void ensureDemoDoorSettings())
+  return (
+    <PopupMenu open={props.open} onOpenChange={props.onOpenChange}>
+      <PopupMenu.Trigger
+        id={props.hiddenTrigger ? undefined : "model-selector"}
+        aria-label={i18n.t("kernel.aiModels.demoLockedTitle")}
+        class={
+          props.hiddenTrigger
+            ? "pointer-events-none absolute inset-0 opacity-0"
+            : props.capLabel
+              ? "flex min-w-0 max-w-full"
+              : undefined
+        }
+        tabIndex={props.hiddenTrigger ? -1 : undefined}
+      >
+        <button
+          type="button"
+          title={props.label}
+          tabIndex={props.hiddenTrigger ? -1 : undefined}
+          data-testid="model-selector-demo-fixed"
+          class={cn(
+            "flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium text-text-secondary hover:bg-surface-hover hover:text-text-primary",
+            props.capLabel && "min-w-0 max-w-full",
+            props.triggerClass,
+          )}
+        >
+          <span
+            data-testid="model-selector-label"
+            class={props.capLabel ? "min-w-0 max-w-[16ch] truncate" : undefined}
+          >
+            {props.capLabel ? modelNameWithoutProvider(props.label) : props.label}
+          </span>
+          <ChevronUp class="h-3 w-3 shrink-0" />
+        </button>
+      </PopupMenu.Trigger>
+      <PopupMenu.Content data-testid="model-demo-fixed-menu">
+        <div class="flex w-64 flex-col gap-1 px-3 py-2">
+          <span data-testid="model-demo-fixed-name" class="text-[13px] font-medium text-text">
+            {props.label}
+          </span>
+          <span class="text-[12px] font-medium text-text-secondary">
+            {i18n.t("kernel.aiModels.demoLockedTitle")}
+          </span>
+          <span class="text-[12px] text-text-tertiary">
+            {i18n.t("kernel.aiModels.demoLockedBody")}
+          </span>
+        </div>
+        <Show when={demoOwnWorkspaceUrl()}>
+          {(url) => (
+            <PopupMenu.LinkItem
+              href={url()}
+              newTab
+              data-testid="model-demo-register"
+              class="font-medium text-text"
+            >
+              {i18n.t("kernel.demo.next.registerAction")}
+            </PopupMenu.LinkItem>
+          )}
+        </Show>
+      </PopupMenu.Content>
+    </PopupMenu>
+  )
 }
 
 export default function ModelSelector(props: ModelSelectorProps) {
@@ -363,11 +447,26 @@ export default function ModelSelector(props: ModelSelectorProps) {
     </For>
   )
 
+  /** The demo's one model, by name: what Auto runs there (the visitor pin). */
+  const demoModelLabel = () => {
+    const key = servedModels()?.autoResolvedKey ?? null
+    return key ? getModelLabel(key) : autoEntryLabel()
+  }
+
   return (
     <Show
-      when={menuReachable()}
+      when={menuReachable() && !demoModelsLocked()}
       fallback={
-        props.hiddenTrigger ? null : (
+        demoModelsLocked() ? (
+          <DemoFixedModel
+            label={props.compactLabel ?? demoModelLabel()}
+            open={open()}
+            onOpenChange={setOpen}
+            triggerClass={props.triggerClass}
+            capLabel={props.capLabel}
+            hiddenTrigger={props.hiddenTrigger}
+          />
+        ) : props.hiddenTrigger ? null : (
           // LOCKED STILL SAYS WHICH MODEL IS ANSWERING, and says why it cannot be
           // changed. The old fallback was the literal word "Auto", which was
           // wrong about the model whenever the conversation carried one and told

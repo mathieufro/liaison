@@ -145,3 +145,6 @@ Managed: adding an OpenRouter model runs its test call on the service key, meter
 AI model settings tools for agents and MCP clients -> apps/api/src/modules/agent/tools/kernel-tools.ts:2876
 Demo: no own key, model settings fixed (demo_models_locked) -> apps/api/src/modules/settings/byok.ts:23
 Demo: the settings routes' lock, outbound writes refused for every visitor -> apps/api/src/modules/settings/ai-models-routes.ts:123
+Demo: the conversation's model control shows the demo's model, fixed, with Create my workspace -> apps/web/src/modules/agent/ModelSelector.tsx:142
+Demo: a message's menu has no model to pick -> apps/web/src/modules/threads/AgentMessageMenu.tsx:77
+Demo: GET /credits/models reports demoLocked and lists the demo's model alone -> apps/api/src/modules/agent/credits/credit-routes.ts:82

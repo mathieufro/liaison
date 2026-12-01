@@ -45114,6 +45114,9 @@
                             }
                           ]
                         },
+                        "demoLocked": {
+                          "type": "boolean"
+                        },
                         "models": {
                           "items": {
                             "properties": {
@@ -45217,6 +45220,7 @@
                         "autoResolvedKey",
                         "autoReasoningLevel",
                         "defaultReasoningLevel",
+                        "demoLocked",
                         "models"
                       ],
                       "type": "object"

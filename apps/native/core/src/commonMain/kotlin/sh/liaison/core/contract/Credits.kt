@@ -69,6 +69,7 @@ data class ListAvailableModelsData(
     val autoReasoningLevel: CreateRoutineRequestAgentReasoningLevel,
     val autoResolvedKey: String? = null,
     val defaultReasoningLevel: CreateRoutineRequestAgentReasoningLevel? = null,
+    val demoLocked: Boolean,
     val models: List<ListAvailableModelsDataModelsItem>,
 )
 

@@ -586,7 +586,8 @@ export async function handleWebSearch(
   }
   const { key: apiKey, source: keySource } = backend
 
-  // A demo org searches on ITS OWN key or not at all. `demoWebSearchRefusal`
+  // A demo org (the reserved one, a visitor never gets here) searches on the
+  // deployment's key inside its ceiling or not at all. `demoWebSearchRefusal`
   // returns null without a query unless this box is a demo instance and the org
   // carries the marker, so a customer's search is the call it always was. The
   // check sits ABOVE the Exa client: the refusal happens before a request is

@@ -986,10 +986,14 @@ export async function listAvailableModels(orgId: string): Promise<AvailableModel
   }
   // A workspace pinned to one model (the reserved demo org) can run that one
   // and no other: offering the rest would let a person pick a model that is
-  // then silently answered by the pin (walk N4).
+  // then silently answered by the pin (walk N4). A visitor org runs the
+  // visitor pin alone, listed below once it can run, so no catalogue row.
   const pinned = await reservedDemoModelId(orgId)
+  const visitor = await isVisitorDemoOrg(orgId)
   const native: AvailableModel[] = rows
-    .filter((r) => configured.get(r.provider) === true && (!pinned || r.modelId === pinned))
+    .filter(
+      (r) => !visitor && configured.get(r.provider) === true && (!pinned || r.modelId === pinned),
+    )
     .map((r) => {
       const cap = getReasoningCapability(r.modelId, r.provider)
       return {
@@ -1008,10 +1012,7 @@ export async function listAvailableModels(orgId: string): Promise<AvailableModel
       }
     })
   if (pinned) return native
-  if (
-    (await isVisitorDemoOrg(orgId)) &&
-    (await isModelKeyAvailable(orgId, demoVisitorModelKey(), settings))
-  ) {
+  if (visitor && (await isModelKeyAvailable(orgId, demoVisitorModelKey(), settings))) {
     // "Auto" is the pin, the one model a visitor runs (box key once
     // verified), and only once it can run: nothing is offered that would be
     // refused.

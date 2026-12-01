@@ -6,6 +6,7 @@ import { createSignal, For, Show } from "solid-js"
 import {
   autoEntryLabel,
   canChangeModel,
+  demoModelsLocked,
   modelAllowedByKey,
   modelGroups,
   modelLockedReasonKey,
@@ -43,7 +44,9 @@ export default function AgentMessageMenu(props: AgentMessageMenuProps) {
     props.onOpenChange?.(value)
   }
 
-  const modelSectionUnlocked = () => canChangeModel(billingMode(), props.hasPurchasedCredits)
+  // A demo visitor workspace runs on the demo's one model: nothing to pick.
+  const modelSectionUnlocked = () =>
+    !demoModelsLocked() && canChangeModel(billingMode(), props.hasPurchasedCredits)
 
   return (
     <PopupMenu open={open()} onOpenChange={handleOpenChange}>
@@ -70,7 +73,9 @@ export default function AgentMessageMenu(props: AgentMessageMenuProps) {
             when={modelSectionUnlocked()}
             fallback={
               <div class="px-3 py-2 text-[12px] text-text-tertiary">
-                {i18n.t(modelLockedReasonKey())}
+                {i18n.t(
+                  demoModelsLocked() ? "kernel.aiModels.demoLockedTitle" : modelLockedReasonKey(),
+                )}
               </div>
             }
           >

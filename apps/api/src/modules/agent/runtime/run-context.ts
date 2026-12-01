@@ -200,7 +200,7 @@ export interface RunContext {
    */
   answersApprovedCall?: true
   /**
-   * A demo visitor's turn (box key or the visitor's own key): its tool results
+   * A demo visitor's turn (always on the box key): its tool results
    * reach the model at the visitor limits (result-truncation.ts).
    */
   /**
