@@ -117,6 +117,15 @@ protocol ServerClient: AnyObject {
     var calendar: CalendarClient { get }
     /// Projects: the directory, boards, tasks, capacity and time (P4 T4.6).
     var projects: ProjectsClient { get }
+    /// Mail and the private mailbox of the signed-in person (P4 T4.3), made for the session.
+    var mail: MailHandle { get }
+    /// Zeroes the private mailbox's keys at once and forgets this session's mail objects
+    /// (sign-out, server switch, the session ended, the app leaving the tabs).
+    func wipeMail()
+    /// Locks the private mailbox if one was opened (the app lock engaged).
+    func lockMail()
+    /// The app came to or left the foreground: the mailbox's client jobs run only in front.
+    func setMailForeground(_ foreground: Bool)
 
     /// Asks the server whether it is a Liaison this app can use (the public client policy).
     func checkServer() async throws(CoreFailure)

@@ -302,6 +302,10 @@ export const DOCS_EXEMPT: { glob: string; reason: string }[] = [
     glob: "apps/api/src/modules/agent/tools/tool-bench/*.json",
     reason: "the tool-finding bench's corpus and baseline: test data, never shown to users",
   },
+  {
+    glob: "apps/web/scripts/native-mailbox-vectors.ts",
+    reason: "generates the native apps' mailbox crypto test vectors from the web code: a test fixture generator, never run by users",
+  },
   { glob: "apps/api/scripts/dictation-bakeoff.ts", reason: "developer bake-off script for transcription models, never run by users" },
   {
     glob: "apps/native/**",

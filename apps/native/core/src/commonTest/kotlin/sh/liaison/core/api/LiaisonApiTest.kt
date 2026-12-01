@@ -433,7 +433,7 @@ class LiaisonApiTest {
                     respond(byteArrayOf(1, 2, 3), HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "text/csv"))
                 route.operationId == "getDashboardPdf" ->
                     respond(byteArrayOf(1, 2, 3), HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/pdf"))
-                route.operationId == "followAgentTurn" ->
+                route.operationId in setOf("followAgentTurn", "runMailboxJobTurn") ->
                     json("event: done\ndata: {}\n\n", HttpStatusCode.OK, HttpHeaders.ContentType to "text/event-stream")
                 else -> json(response(route.operationId)!!, HttpStatusCode.fromValue(route.successStatuses.first()))
             }
@@ -571,6 +571,11 @@ class LiaisonApiTest {
             "enrollMailboxKeyring" to { api.enrollMailboxKeyring(j.decodeFromString(request("EnrollMailboxKeyringRequest"))) },
             "recordMailboxIntegrityAlarmCleared" to { api.recordMailboxIntegrityAlarmCleared(j.decodeFromString(request("RecordMailboxIntegrityAlarmClearedRequest"))) },
             "getMailboxKeyring" to { api.getMailboxKeyring() },
+            "listMailboxClientJobs" to { api.listMailboxClientJobs() },
+            "claimMailboxClientJob" to { api.claimMailboxClientJob("x1", j.decodeFromString(request("ClaimMailboxClientJobRequest"))) },
+            "completeMailboxClientJob" to { api.completeMailboxClientJob("x1", j.decodeFromString(request("CompleteMailboxClientJobRequest"))) },
+            "runMailboxJobTurn" to { api.runMailboxJobTurn(j.decodeFromString(request("RunMailboxJobTurnRequest"))).toList() },
+            "getUserPreferences" to { api.getUserPreferences() },
             "resetMailbox" to { api.resetMailbox(j.decodeFromString(request("ResetMailboxRequest"))) },
             "addMailboxWrap" to { api.addMailboxWrap(j.decodeFromString(request("AddMailboxWrapRequest"))) },
             "deleteMailboxWrap" to { api.deleteMailboxWrap("x1") },
@@ -582,6 +587,7 @@ class LiaisonApiTest {
             "setMailboxEncryptionPolicy" to { api.setMailboxEncryptionPolicy(j.decodeFromString(request("SetMailboxEncryptionPolicyRequest"))) },
             "setMailboxEncryptionPreference" to { api.setMailboxEncryptionPreference(j.decodeFromString(request("SetMailboxEncryptionPreferenceRequest"))) },
             "getMailboxMigrationState" to { api.getMailboxMigrationState() },
+            "listSealedMailboxMessages" to { api.listSealedMailboxMessages(ids = listOf("x1", "x2")) },
             "issueMailboxVerifyNonce" to { api.issueMailboxVerifyNonce() },
             "addToKnowledgeCollection" to { api.addToKnowledgeCollection("x1", j.decodeFromString(request("AddToKnowledgeCollectionRequest"))) },
             "archiveKnowledgeCollection" to { api.archiveKnowledgeCollection("x1") },

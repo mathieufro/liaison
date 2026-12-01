@@ -1,0 +1,245 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+package sh.liaison.mobile.mail
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import sh.liaison.core.mail.MailAttachment
+import sh.liaison.core.mail.MailContent
+import sh.liaison.core.mail.MailMessage
+import sh.liaison.core.mail.MailPermissions
+import sh.liaison.core.mail.MailboxState
+import sh.liaison.core.mail.MailboxStatus
+import sh.liaison.mobile.R
+import sh.liaison.mobile.designsystem.ErrorState
+import sh.liaison.mobile.designsystem.OfflineBanner
+import sh.liaison.mobile.ui.AppIcons
+import sh.liaison.mobile.ui.AppTags
+
+class MailConversationActions(
+    val onBack: () -> Unit = {},
+    val onRetry: () -> Unit = {},
+    val onOlder: () -> Unit = {},
+    val onReply: (MailMessage, all: Boolean) -> Unit = { _, _ -> },
+    val onForward: (MailMessage) -> Unit = {},
+    val onArchive: () -> Unit = {},
+    val onTrash: () -> Unit = {},
+    val onRestore: () -> Unit = {},
+    val onStar: (Boolean) -> Unit = {},
+    val onUnread: () -> Unit = {},
+    val onShowImages: (String) -> Unit = {},
+    val onAlwaysImages: (MailMessage) -> Unit = {},
+    val onAttachment: (MailAttachment) -> Unit = {},
+    val onUnlock: () -> Unit = {},
+    val onLock: () -> Unit = {},
+    val onAlarm: () -> Unit = {},
+    val onDismissNotice: () -> Unit = {},
+)
+
+/**
+ * One conversation (charter app-tab:mail:conversation): its messages, each with
+ * sender, recipients and time, the body in the no-script view (remote images only
+ * once allowed, through the server's proxy), files to save, and the actions the
+ * person's scopes allow. A sealed message reads "This message is encrypted" until
+ * the mailbox is unlocked, and "could not be opened" if this keyring cannot open it:
+ * never an empty body.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MailConversationScreen(
+    state: MailConversationState,
+    mailbox: MailboxState,
+    permissions: MailPermissions,
+    offline: Boolean,
+    actions: MailConversationActions,
+    resources: MailResources?,
+) {
+    // Mail content on screen: no screenshot, a blank app-switcher card.
+    MailSecureWindow()
+    val row = state.row
+    Scaffold(
+        modifier = Modifier.testTag(MailTags.CONVERSATION),
+        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0.dp),
+        topBar = {
+            TopAppBar(
+                title = { },
+                navigationIcon = {
+                    IconButton(onClick = actions.onBack, modifier = Modifier.testTag(AppTags.BACK)) {
+                        Icon(AppIcons.ArrowBack, contentDescription = stringResource(R.string.kernel_back))
+                    }
+                },
+                actions = {
+                    if (row != null && permissions.write) {
+                        IconButton(onClick = { actions.onStar(!row.isStarred) }, modifier = Modifier.testTag(MailTags.STAR)) {
+                            Icon(if (row.isStarred) MailIcons.Star else MailIcons.StarOutline, contentDescription = stringResource(if (row.isStarred) R.string.mail_unstar else R.string.mail_star))
+                        }
+                        IconButton(onClick = actions.onUnread, modifier = Modifier.testTag(MailTags.UNREAD)) {
+                            Icon(MailIcons.MarkUnread, contentDescription = stringResource(R.string.mail_markUnread))
+                        }
+                        if (row.status == "open") {
+                            IconButton(onClick = actions.onArchive, modifier = Modifier.testTag(MailTags.ARCHIVE)) {
+                                Icon(MailIcons.Archive, contentDescription = stringResource(R.string.mail_archive))
+                            }
+                            IconButton(onClick = actions.onTrash, modifier = Modifier.testTag(MailTags.TRASH)) {
+                                Icon(MailIcons.Delete, contentDescription = stringResource(R.string.native_mail_moveToTrash))
+                            }
+                        } else {
+                            IconButton(onClick = actions.onRestore, modifier = Modifier.testTag(MailTags.RESTORE)) {
+                                Icon(MailIcons.MoveToInbox, contentDescription = stringResource(R.string.native_mail_restore))
+                            }
+                        }
+                    }
+                },
+            )
+        },
+    ) { insets ->
+        Column(Modifier.fillMaxSize().padding(insets)) {
+            if (offline) OfflineBanner(Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+            val sealed = state.messages.orEmpty().any { it.isSealed }
+            if (sealed) MailboxBanner(mailbox, actions.onUnlock, actions.onLock, actions.onAlarm)
+            state.notice?.let { MailNoticeLine(it, actions.onDismissNotice) }
+            if (state.attachmentFailed) {
+                Text(
+                    stringResource(R.string.native_mail_attachmentFailed),
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(horizontal = 16.dp).testTag(MailTags.ATTACHMENT_FAILED),
+                )
+            }
+            when {
+                state.messages == null && state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                state.messages == null -> ErrorState(
+                    stringResource(if (state.forbidden) R.string.mail_conversationUnavailable else R.string.mail_conversationLoadFailed),
+                    onRetry = if (state.forbidden) null else actions.onRetry,
+                )
+                else -> LazyColumn(Modifier.fillMaxSize().testTag(MailTags.MESSAGES)) {
+                    item(key = "subject") {
+                        Text(
+                            state.subject()?.takeIf { it.isNotBlank() } ?: stringResource(if (sealed && mailbox.status != MailboxStatus.UNLOCKED) R.string.native_mail_lockedRow else R.string.mail_noSubject),
+                            style = MaterialTheme.typography.headlineSmall,
+                            modifier = Modifier.padding(16.dp),
+                        )
+                    }
+                    // The conversation's labels (envelope, never sealed), the first two as on the web.
+                    val labels = row?.labels.orEmpty().take(2)
+                    if (labels.isNotEmpty()) {
+                        item(key = "labels") {
+                            Row(Modifier.padding(horizontal = 16.dp).testTag(MailTags.LABELS), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                labels.forEach { label ->
+                                    Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                                        Text(label, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (state.olderCursor != null) {
+                        item(key = "older") {
+                            TextButton(onClick = actions.onOlder, enabled = !state.loadingOlder, modifier = Modifier.padding(horizontal = 8.dp).testTag(MailTags.OLDER)) {
+                                Text(stringResource(R.string.native_mail_olderMessages))
+                            }
+                        }
+                    }
+                    items(state.messages, key = { it.id }) { m ->
+                        MessageView(m, state, permissions, actions, resources)
+                        HorizontalDivider()
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MessageView(
+    m: MailMessage,
+    state: MailConversationState,
+    permissions: MailPermissions,
+    actions: MailConversationActions,
+    resources: MailResources?,
+) {
+    Column(Modifier.fillMaxWidth().padding(16.dp).testTag(MailTags.message(m.id)), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                m.from?.display ?: stringResource(R.string.mail_unknownSender),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f),
+            )
+            Text(m.sentAt?.let { sh.liaison.mobile.shell.displayTime(it) }.orEmpty(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (m.to.isNotEmpty()) Text(stringResource(R.string.mail_to2) + " " + m.to.joinToString { it.display }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (m.cc.isNotEmpty()) Text(stringResource(R.string.mail_cc2) + " " + m.cc.joinToString { it.display }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        m.sentBy?.let { Text(stringResource(R.string.native_mail_sentBy, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        val html = state.html(m)
+        val text = state.text(m)
+        when {
+            m.isSealed && m.id in state.unopenable -> Text(stringResource(R.string.native_mail_unopenable), color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag(MailTags.UNOPENABLE))
+            m.isSealed && m.id !in state.opened -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag(MailTags.LOCKED_MESSAGE)) {
+                Icon(AppIcons.Lock, contentDescription = null)
+                Text(stringResource(R.string.native_mail_lockedBody), style = MaterialTheme.typography.bodyMedium)
+            }
+            !html.isNullOrBlank() && resources != null -> {
+                val allowed = state.imagesAllowed(m)
+                if (!allowed && MailContent.remoteImageCount(html) > 0) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.mail_imagesFromThisSenderAreHidden), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { actions.onShowImages(m.id) }, modifier = Modifier.testTag(MailTags.SHOW_IMAGES)) { Text(stringResource(R.string.mail_loadImages)) }
+                        if (permissions.write) {
+                            TextButton(onClick = { actions.onAlwaysImages(m) }, modifier = Modifier.testTag(MailTags.ALWAYS_IMAGES)) { Text(stringResource(R.string.mail_alwaysForThisSender)) }
+                        }
+                    }
+                }
+                MailHtmlView(html, allowed, m.attachments, resources, Modifier.fillMaxWidth().heightIn(min = 48.dp))
+            }
+            !text.isNullOrBlank() -> Text(text, style = MaterialTheme.typography.bodyMedium)
+            else -> Text(stringResource(R.string.mail_noContent), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        val files = m.attachments.filter { !it.inline || it.contentId == null }
+        if (files.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                for (a in files) {
+                    AssistChip(
+                        onClick = { actions.onAttachment(a) },
+                        enabled = state.busyAttachment == null,
+                        label = { Text(a.filename) },
+                        leadingIcon = { Icon(MailIcons.Attach, contentDescription = null) },
+                        modifier = Modifier.testTag(MailTags.attachment(a.id)),
+                    )
+                }
+            }
+        }
+        if (permissions.write && !(m.isSealed && m.id !in state.opened)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = { actions.onReply(m, false) }, modifier = Modifier.testTag(MailTags.REPLY)) { Text(stringResource(R.string.mail_reply2)) }
+                TextButton(onClick = { actions.onReply(m, true) }, modifier = Modifier.testTag(MailTags.REPLY_ALL)) { Text(stringResource(R.string.mail_replyAll)) }
+                TextButton(onClick = { actions.onForward(m) }, modifier = Modifier.testTag(MailTags.FORWARD)) { Text(stringResource(R.string.native_mail_forward)) }
+            }
+        }
+    }
+}

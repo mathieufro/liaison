@@ -52,7 +52,7 @@ struct TimeGridView: View {
                 VStack(spacing: 0) {
                     Text(date, format: Date.FormatStyle(timeZone: model.calendar.timeZone).weekday(.abbreviated))
                         .font(.caption).foregroundStyle(.secondary)
-                    Text(verbatim: "\(day.day)")
+                    Text(day.day, format: .number.grouping(.never))
                         .font(.title3.weight(day == model.today ? .bold : .regular))
                         .foregroundStyle(day == model.today ? LiaisonColor.accent : .primary)
                 }

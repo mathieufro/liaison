@@ -172,6 +172,8 @@ final class AppModel {
     func enter(_ address: ServerAddress) {
         // A calendar Undo of the session left never shows (or runs) in the next one.
         CalendarNotices.shared.reset()
+        // No private mailbox stays unlocked across a server switch (or a return to the tabs).
+        wipeAllMail()
         current = address
         servers.setCurrent(address)
         let client = servers.client(for: address)
@@ -215,6 +217,7 @@ final class AppModel {
                 self.pendingDeletionCheck = nil
                 self.deletionNotice = DeletionNotice(host: client.address.label, outcome: .accountDeleted)
             }
+            client.wipeMail()
             guard self.current == client.address, self.phase == .signedIn else { return }
             self.leaveToSignIn()
             if self.deletionNotice != nil { self.onboarding.email = "" }
@@ -272,9 +275,23 @@ final class AppModel {
         }
     }
 
+    /// Mail of the current server (nil outside the tabs).
+    var mail: MailHandle? { phase == .signedIn ? client?.mail : nil }
+
+    /// Every saved server's private mailbox: keys zeroed, objects forgotten.
+    func wipeAllMail() {
+        for address in servers.servers { servers.client(for: address).wipeMail() }
+    }
+
+    /// The app lock engaged: the current mailbox locks (its keys are zeroed).
+    func lockMail() {
+        for address in servers.servers { servers.client(for: address).lockMail() }
+    }
+
     /// You > Sign out: the server revokes the session, the tokens go, and sign-in shows.
     func signOut() async {
         guard let client else { return }
+        client.wipeMail()
         // A call on this server is left first, while its leave and last chunk can still go.
         await calls?.endCall(onServer: client.address.origin)
         // Decisions still in their Undo window go while the session still authenticates them.
@@ -288,6 +305,7 @@ final class AppModel {
 
     func leaveToSignIn() {
         CalendarNotices.shared.reset()
+        wipeAllMail()
         chatEvents?.cancel()
         chatEvents = nil
         stopWorkspace()
@@ -316,6 +334,8 @@ final class AppModel {
     /// "This server needs an update", or You > Servers > Add: choose another server. The
     /// current server's socket closes; its session stays, so Cancel returns to it.
     func chooseAnotherServer() {
+        // The tabs go: the private mailbox's keys go with them (Cancel unlocks again).
+        wipeAllMail()
         client?.closeRealtime()
         push.cancelOffer()
         onboarding.reset(for: nil)
@@ -377,6 +397,8 @@ final class AppModel {
     /// `background`: the scene went to the background (`.background`), not merely inactive
     /// (Control Center, a banner, the app switcher's peek, the Face ID prompt).
     func scenePhaseChanged(active: Bool, background: Bool = true) {
+        // The private mailbox's client jobs run on this phone only while it is in front.
+        if phase == .signedIn { client?.setMailForeground(active) }
         if active {
             backgroundClose?.cancel()
             backgroundClose = nil

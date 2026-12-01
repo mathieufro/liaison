@@ -223,6 +223,9 @@ class AppModel(
 
     private fun enterOnboarding(initial: SignInStep = SignInStep.CloudEmail) {
         stopRealtime()
+        // MSEC-4: "Add a server" or a link to a signed-out server leaves this workspace:
+        // its unlocked mailbox's keys are zeroed now, not left to the garbage collector.
+        _workspace.value?.lockMailbox()
         _workspace.value = null
         // The desk left behind may still hold a session (a link to another server, back to the
         // sign-in): its queued decisions go now under that session, never dropped; one the
@@ -247,6 +250,8 @@ class AppModel(
     }
 
     private fun enterWorkspace(server: ServerOrigin) {
+        // The server being left keeps no unlocked mailbox: its keys are zeroed now (T4.3).
+        _workspace.value?.lockMailbox()
         stopRealtime()
         val conn = connection(server)
         watch(conn)
@@ -263,6 +268,7 @@ class AppModel(
             deviceAuth = deviceAuth,
             calls = env.calls,
         )
+        ws.setMailboxForeground(foreground)
         _workspace.value = ws
         // Another server's queued decisions go now, under the session that made them; the new
         // desk resends its stored ones only after, so nothing is posted twice (P3A-9).
@@ -529,6 +535,7 @@ class AppModel(
     /** The process came to the foreground (ProcessLifecycleOwner ON_START). */
     fun onForeground() {
         foreground = true
+        _workspace.value?.setMailboxForeground(true)
         backgroundJob?.cancel()
         backgroundJob = null
         if (wasInBackground && _state.value.appLockEnabled && !authenticating) _state.update { it.copy(locked = true) }
@@ -557,6 +564,8 @@ class AppModel(
     /** The process went to the background (ON_STOP): the socket closes after a grace period. */
     fun onBackground() {
         foreground = false
+        // Mailbox client jobs pause in the background (the drain in flight is cancelled).
+        _workspace.value?.setMailboxForeground(false)
         // Recorded even under a lock prompt (P2F-4): Home pressed while it is up is a real
         // trip away, and the return decides with the prompt answered (or gone stale).
         wasInBackground = true

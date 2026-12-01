@@ -8,6 +8,7 @@
 // `LIAISON_ANDROID_CERT_SHA256` (the signing certificates' fingerprints). A
 // server without them answers 404, never an empty list: an app that cannot be
 // verified opens the browser, which is what the person would get anyway.
+// The same files let the apps use the passkeys registered on this domain.
 //
 // The link paths are the ones the apps route (their core router): conversations,
 // sessions, chats, approvals, work, settings, search, help, an invitation
@@ -71,7 +72,9 @@ export function appleAppSiteAssociation(): Record<string, unknown> | null {
       ...(query ? { "?": query } : {}),
     })),
   ]
-  return { applinks: { details: [{ appIDs, components }] } }
+  // webcredentials: the apps may use this server's passkeys (the mailbox unlock's
+  // passkey PRF), the same credentials the web registered for this domain.
+  return { applinks: { details: [{ appIDs, components }] }, webcredentials: { apps: appIDs } }
 }
 
 /** The assetlinks.json statements, or null unless the package and a fingerprint are configured. */
@@ -83,7 +86,12 @@ export function androidAssetLinks(): Array<Record<string, unknown>> | null {
   if (!pkg || fingerprints.length === 0) return null
   return [
     {
-      relation: ["delegate_permission/common.handle_all_urls"],
+      // handle_all_urls: App Links. get_login_creds: the app may use this domain's
+      // passkeys (the mailbox unlock's passkey PRF), as the web registered them.
+      relation: [
+        "delegate_permission/common.handle_all_urls",
+        "delegate_permission/common.get_login_creds",
+      ],
       target: {
         namespace: "android_app",
         package_name: pkg,

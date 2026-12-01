@@ -22,7 +22,7 @@ import sh.liaison.core.server.ServerOrigin
  * - `https://<label>.liaison.sh/<web path>` (A3): `/threads/<id>`, `/sessions[/<id>]`,
  *   `/chats`, `/approvals`, `/work`, `/settings`, `/search`, `/help`, `/` and
  *   `/?route=attention/...`, an invitation `/register?token=<token>` as
- *   [Destination.Join], `/tickets[/<id>]`, `/calendar` and `/calendar/event/<id>`, and any other view path as [Destination.AppView]. The paths the
+ *   [Destination.Join], `/tickets[/<id>]`, `/calendar` and `/calendar/event/<id>`, `/mail[/<id>]`, and any other view path as [Destination.AppView]. The paths the
  *   server keeps in the browser (API, socket, sign-in, signup, payment, assets) are
  *   refused, as its app link files exclude them. A host
  *   other than the current server's asks first ([RouteResult.ConfirmServerSwitch]).
@@ -91,6 +91,8 @@ object Router {
             is Destination.ProjectAutomations -> listOf(Destination.Work, Destination.ProjectsHome, Destination.Project(destination.projectId), destination)
             Destination.Calendar -> listOf(destination)
             is Destination.CalendarEvent -> listOf(Destination.Calendar, destination)
+            Destination.Mail -> listOf(destination)
+            is Destination.MailConversation -> listOf(Destination.Mail, destination)
             Destination.ContactsList -> listOf(Destination.Work, destination)
             is Destination.Contact -> listOf(Destination.Work, Destination.ContactsList, destination)
             Destination.CompaniesList -> listOf(Destination.Work, Destination.ContactsList, destination)
@@ -135,6 +137,7 @@ object Router {
             }
         }
         if (app == "calendar" && type == "event" && threadId == null && EVENT_LINK_ID.matches(entityId)) return Destination.CalendarEvent(entityId)
+        if (app == "mail" && type == "conversation" && threadId == null && LINK_ID.matches(entityId)) return Destination.MailConversation(entityId)
         if ((app == "kernel" || app == "contacts") && threadId == null) {
             // The contacts app names its own rows too (`contacts/contact/<id>`); approvals and
             // Read and sign are the kernel's only.
@@ -234,6 +237,13 @@ object Router {
             return when {
                 segments.size == 1 -> Destination.Calendar
                 segments.size == 3 && segments[1] == "event" && EVENT_LINK_ID.matches(segments[2]) -> Destination.CalendarEvent(segments[2])
+                else -> null
+            }
+        }
+        if (first == "mail") {
+            return when {
+                segments.size == 1 -> Destination.Mail
+                segments.size == 2 && LINK_ID.matches(segments[1]) -> Destination.MailConversation(segments[1])
                 else -> null
             }
         }

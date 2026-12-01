@@ -94,6 +94,48 @@ registerNativeRoute({
 })
 
 // ---------------------------------------------------------------------------
+// A mailbox client job's turn (routes.ts `POST /chat`, the transport route the
+// web's job-turn-transport.ts and the phones' drainer use): an envelope-only
+// prompt and the turn nonce the job's decrypt requests are bound to. The turn's
+// text is the concatenated `text-delta`s; `restart` names the turn to follow.
+// ---------------------------------------------------------------------------
+
+const streamEvent = z.looseObject({})
+
+registerNativeRoute({
+  method: "POST",
+  path: "/api/agent/chat",
+  operationId: "runMailboxJobTurn",
+  summary:
+    "Run one server-side agent turn for a drained mailbox client job and stream it (message-start, text-delta, ..., then done, error or restart). Transport only: the prompt is envelope-only and the mail text reaches the turn through the nonce-bound decrypt answer.",
+  auth: "bearer",
+  requestBody: z.object({
+    threadId: z.guid(),
+    content: z.string().min(1),
+    turnNonce: z.string().min(8).max(128),
+  }),
+  response: null,
+  events: {
+    "message-start": z.looseObject({
+      userMessageId: z.string(),
+      threadId: z.string(),
+      turnId: z.string(),
+    }),
+    "text-delta": z.looseObject({ delta: z.string() }),
+    "reasoning-start": streamEvent,
+    "reasoning-delta": streamEvent,
+    "reasoning-end": streamEvent,
+    "tool-call": streamEvent,
+    "tool-result": streamEvent,
+    "step-finish": streamEvent,
+    done: z.looseObject({ messageId: z.string().nullable().optional() }),
+    error: z.looseObject({ message: z.string(), code: z.string().optional() }),
+    restart: turnRef,
+  },
+  errors: { 503: ["RESTARTING"] },
+})
+
+// ---------------------------------------------------------------------------
 // A private mailbox's answers to the agent (routes.ts): the user's unlocked app
 // opens what the agent asked for, or searches its local index, and posts it back.
 // ---------------------------------------------------------------------------

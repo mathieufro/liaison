@@ -42,6 +42,7 @@ describe("apple-app-site-association", () => {
       expect(res.headers.get("content-type")).toBe("application/json")
       expect(res.headers.get("cache-control")).toContain("max-age=")
       const doc = (await res.json()) as {
+        webcredentials: { apps: string[] }
         applinks: {
           details: Array<{
             appIDs: string[]
@@ -63,6 +64,8 @@ describe("apple-app-site-association", () => {
       expect(components.find((c) => c["/"] === "/register")?.["?"]).toEqual({ token: "?*" })
       expect(components.find((c) => c["/"] === "/")?.["?"]).toEqual({ route: "attention/*" })
       expect(components.at(-1)).toEqual({ "/": "/*" })
+      // The same apps may use the passkeys registered on this domain.
+      expect(doc.webcredentials.apps).toEqual(detail?.appIDs)
     }
   })
 })
@@ -77,7 +80,7 @@ describe("assetlinks.json", () => {
     expect((await get("/.well-known/assetlinks.json")).status).toBe(404)
   })
 
-  test("configured: one handle_all_urls statement for the package and its fingerprints", async () => {
+  test("configured: one statement (app links and passkeys) for the package and its fingerprints", async () => {
     mutableEnv.LIAISON_ANDROID_PACKAGE = "com.example.app"
     mutableEnv.LIAISON_ANDROID_CERT_SHA256 = `${FP.toLowerCase()},${FP}`
     const res = await get("/.well-known/assetlinks.json")
@@ -85,7 +88,10 @@ describe("assetlinks.json", () => {
     expect(res.headers.get("content-type")).toBe("application/json")
     expect(await res.json()).toEqual([
       {
-        relation: ["delegate_permission/common.handle_all_urls"],
+        relation: [
+          "delegate_permission/common.handle_all_urls",
+          "delegate_permission/common.get_login_creds",
+        ],
         target: {
           namespace: "android_app",
           package_name: "com.example.app",

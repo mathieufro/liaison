@@ -49,6 +49,11 @@
       "source": "apps/api/src/modules/users/native-contract.ts"
     },
     {
+      "method": "GET",
+      "path": "/api/user/preferences",
+      "source": "apps/api/src/modules/users/native-contract.ts"
+    },
+    {
       "method": "POST",
       "path": "/api/push/tokens",
       "source": "apps/api/src/modules/push/native-contract.ts"
@@ -96,6 +101,11 @@
     {
       "method": "GET",
       "path": "/api/agent/turns/:turnId/events",
+      "source": "apps/api/src/modules/agent/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/chat",
       "source": "apps/api/src/modules/agent/native-contract.ts"
     },
     {
@@ -1109,9 +1119,29 @@
       "source": "apps/api/src/modules/mailbox-keys/native-contract.ts"
     },
     {
+      "method": "GET",
+      "path": "/api/mailbox/sync-cursor",
+      "source": "apps/api/src/modules/mailbox-keys/native-contract.ts"
+    },
+    {
       "method": "POST",
       "path": "/api/mailbox/verify-nonce",
       "source": "apps/api/src/modules/mailbox-keys/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/mailbox/client-jobs",
+      "source": "apps/api/src/modules/mailbox-jobs/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mailbox/client-jobs/:id/claim",
+      "source": "apps/api/src/modules/mailbox-jobs/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mailbox/client-jobs/:id",
+      "source": "apps/api/src/modules/mailbox-jobs/native-contract.ts"
     },
     {
       "method": "GET",

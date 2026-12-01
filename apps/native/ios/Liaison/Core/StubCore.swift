@@ -73,6 +73,7 @@ final class StubServerClient: ServerClient, AgentClientProvider {
             stubTickets.offline = offline
             stubCalendar.offline = offline
             stubProjects.offline = offline
+            stubMail.offline = offline
         }
     }
     private let stubChat = StubChatClient()
@@ -103,6 +104,12 @@ final class StubServerClient: ServerClient, AgentClientProvider {
         return made
     }()
     var projects: ProjectsClient { stubProjects }
+    /// Mail (StubMail.swift).
+    let stubMail = StubMailService()
+    private(set) lazy var mail = MailHandle(service: stubMail, mailbox: MailboxModel(backend: stubMail.mailbox))
+    func wipeMail() { mail.mailbox.wipe() }
+    func lockMail() { mail.mailbox.lockForAppLock() }
+    func setMailForeground(_ foreground: Bool) { mail.mailbox.backend.setForeground(foreground) }
 
     init(address: ServerAddress) { self.address = address }
 

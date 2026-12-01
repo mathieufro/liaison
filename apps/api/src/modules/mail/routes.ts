@@ -4,6 +4,7 @@ import { HTTPException } from "hono/http-exception"
 import { z } from "zod"
 import type { AppEnv } from "~/app"
 import { searchMailConversations } from "~/apps/mail/search"
+import { clientRequestKeyMiddleware } from "~/lib/client-request-key"
 import { fetchWithRedirectValidation, UnsafeOutboundUrlError } from "~/lib/outbound-fetch"
 import { withRequestRls } from "~/lib/request-rls"
 import { paginated, success } from "~/lib/response"
@@ -323,9 +324,13 @@ mailRoutes.get(
   },
 )
 
+// A draft and its send may be sent again after a lost answer (a phone): the same
+// Idempotency-Key answers the first run (the draft's id; a send's 2xx), never a second
+// draft or a second message (lib/client-request-key.ts). No key: as before.
 mailRoutes.post(
   "/drafts",
   requireScope("mail:conversations:write"),
+  clientRequestKeyMiddleware,
   zValidator("json", createDraftBody),
   async (c) => {
     const body = c.req.valid("json")
@@ -383,6 +388,7 @@ mailRoutes.delete(
 mailRoutes.post(
   "/drafts/:id/send",
   requireScope("mail:conversations:write"),
+  clientRequestKeyMiddleware,
   zValidator("param", idParam),
   zValidator("json", sendDraftBody),
   async (c) => {

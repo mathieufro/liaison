@@ -41,6 +41,34 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
     private let liveProjects: LiveProjectsClient
     var projects: ProjectsClient { liveProjects }
     private var authWatch: Task<Void, Never>?
+    private var mailHandle: MailHandle?
+    /// Made once a session exists (the mailbox belongs to the signed-in person), dropped by
+    /// `wipeMail`.
+    var mail: MailHandle {
+        if let mailHandle { return mailHandle }
+        let service = LiveMailService(connection: connection, chat: liveChat, store: store)
+        let made = MailHandle(service: service, mailbox: MailboxModel(backend: service.mailbox))
+        service.live.attach(openedRealtime)
+        service.live.setForeground(mailForeground)
+        mailHandle = made
+        return made
+    }
+
+    func wipeMail() {
+        mailHandle?.mailbox.wipe()
+        mailHandle = nil
+    }
+
+    func lockMail() { mailHandle?.mailbox.lockForAppLock() }
+
+    /// The socket the mailbox's client jobs use, and the foreground they run in.
+    private var openedRealtime: RealtimeSession?
+    private var mailForeground = true
+
+    func setMailForeground(_ foreground: Bool) {
+        mailForeground = foreground
+        mailHandle?.mailbox.backend.setForeground(foreground)
+    }
 
     init(
         address: ServerAddress, origin: ServerOrigin, client: ClientInfo, store: SecureStore, logger: Logger,
@@ -84,6 +112,8 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
                 let signedIn: Bool
                 if case .signedIn = onEnum(of: state) { signedIn = true } else { signedIn = false }
                 if wasSignedIn && !signedIn {
+                    // The private mailbox's keys go first, whatever else the app does next.
+                    self?.wipeMail()
                     // The session's downloaded attachments go with it (as its cache rows do),
                     // and this server's recent log lines with them.
                     AttachmentFiles.wipe(server: server)
@@ -234,6 +264,8 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
     func openRealtime() {
         guard hasSession, scope != nil else { return }
         let opened = try? realtime.open()
+        openedRealtime = opened
+        (mailHandle?.service as? LiveMailService)?.live.attach(opened)
         liveChat.attach(opened)
         liveWorkspace.attach(opened)
         liveContacts.attach(opened)
@@ -244,6 +276,8 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
     }
 
     func closeRealtime() {
+        openedRealtime = nil
+        (mailHandle?.service as? LiveMailService)?.live.attach(nil)
         liveChat.detach()
         liveWorkspace.detach()
         liveContacts.detach()

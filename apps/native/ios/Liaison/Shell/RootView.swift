@@ -26,6 +26,10 @@ struct RootView: View {
         .onChange(of: scenePhase) { _, phase in
             model.scenePhaseChanged(active: phase == .active, background: phase == .background)
         }
+        // The app lock engaging locks the private mailbox: its keys are zeroed with it.
+        .onChange(of: lock.isLocked) { _, locked in
+            if locked { model.lockMail() }
+        }
     }
 
     @ViewBuilder

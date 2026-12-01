@@ -26,6 +26,16 @@ class FakeServerClient: ServerClient {
     /// The stand-in projects (StubProjects.swift, Debug builds).
     lazy var fakeProjects = StubProjectsClient()
     var projects: ProjectsClient { fakeProjects }
+    /// The stand-in mail (StubMail.swift, Debug builds).
+    lazy var fakeMail = StubMailService()
+    lazy var mail = MailHandle(service: fakeMail, mailbox: MailboxModel(backend: fakeMail.mailbox))
+    private(set) var mailWipes = 0
+    func wipeMail() {
+        mailWipes += 1
+        mail.mailbox.wipe()
+    }
+    func lockMail() { mail.mailbox.lockForAppLock() }
+    func setMailForeground(_ foreground: Bool) { mail.mailbox.backend.setForeground(foreground) }
 
     var checkResult: CoreFailure?
     var codeResult: Result<SignInStep, CoreFailure> = .success(.session)

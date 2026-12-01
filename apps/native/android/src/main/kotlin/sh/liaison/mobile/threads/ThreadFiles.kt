@@ -99,10 +99,14 @@ class ThreadFiles(private val connection: ServerConnection, private val transpor
     suspend fun createSessionFor(targetApp: String, targetEntityType: String, targetEntityId: String): String =
         api.createUploadSession(CreateUploadSessionRequest(targetApp = targetApp, targetEntityId = targetEntityId, targetEntityType = targetEntityType)).id
 
-    suspend fun upload(sessionId: String, file: PickedFile, ordinal: Long, onProgress: (Float) -> Unit): ConfirmFileUploadData {
+    suspend fun upload(sessionId: String, file: PickedFile, ordinal: Long, onProgress: (Float) -> Unit): ConfirmFileUploadData =
+        uploadTo("kernel", "file_upload_session", sessionId, file, ordinal, onProgress)
+
+    /** A file onto [entityId] of [app] directly (a mail draft: `mail` / `draft`, as the web's attach button). */
+    suspend fun uploadTo(app: String, entityType: String, entityId: String, file: PickedFile, ordinal: Long, onProgress: (Float) -> Unit): ConfirmFileUploadData {
         val presign = try {
             api.requestFileUpload(
-                RequestFileUploadRequest(app = "kernel", entityId = sessionId, entityType = "file_upload_session", filename = file.name, mimeType = file.mimeType, sizeBytes = file.bytes.size.toLong()),
+                RequestFileUploadRequest(app = app, entityId = entityId, entityType = entityType, filename = file.name, mimeType = file.mimeType, sizeBytes = file.bytes.size.toLong()),
             )
         } catch (e: ApiError.Http) {
             throw UploadFailed(e.serverMessage.takeIf { it.isNotBlank() })

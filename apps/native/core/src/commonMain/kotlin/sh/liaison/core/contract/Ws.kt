@@ -363,6 +363,15 @@ data class WsClientFrameTyping(
     val threadId: String,
 ) : WsClientFrame
 
+@Serializable
+@SerialName("status")
+data class WsClientFrameStatus(
+    val keyIds: List<Long>,
+    val scope: String,
+    val turns: List<String>,
+    val unlocked: Boolean,
+) : WsClientFrame
+
 @Serializable(with = WsClientFrameHelloClientKindSerializer::class)
 enum class WsClientFrameHelloClientKind(val wire: String) {
     @SerialName("mobile_app") MOBILE_APP("mobile_app"),

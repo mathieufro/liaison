@@ -599,6 +599,13 @@ data class ListThreadMessagesDataItemReplyAuthorsItem(
 )
 
 @Serializable
+data class RunMailboxJobTurnRequest(
+    val content: String,
+    val threadId: String,
+    val turnNonce: String,
+)
+
+@Serializable
 data class RunRoutineNowData(
     val queued: Boolean,
     val requestUuid: String,

@@ -267,10 +267,17 @@ class WorkspaceModel(
     fun attachRealtime(session: RealtimeSession?) {
         _realtime.value = session
         presenceJob?.cancel()
-        presenceJob = session?.let { s -> scope.launch { s.events.collect(::onRealtime) } }
+        presenceJob = session?.let { s ->
+            scope.launch {
+                // Each (re)open of the socket carries no mailbox assertion until one is sent.
+                launch { s.client.opened.collect { synchronized(this@WorkspaceModel) { mailboxRuntime }?.onSocketOpened() } }
+                s.events.collect(::onRealtime)
+            }
+        }
     }
 
     internal fun onRealtime(event: RealtimeEvent) {
+        synchronized(this) { mailboxRuntime }?.onRealtimeEvent(event)
         fanOutP3(event)
         callsHere.onRealtime(event)
         when (event) {
@@ -305,8 +312,77 @@ class WorkspaceModel(
         }
     }
 
+    private var mailboxController: sh.liaison.core.mail.MailboxController? = null
+    private var mailboxRuntime: sh.liaison.core.mailbox.agent.MailboxAgentRuntime? = null
+
+    /** The process is in the foreground: the only time this phone runs mailbox client jobs. */
+    @Volatile
+    private var mailboxForeground = false
+
+    /**
+     * The signed-in person's private mailbox on this server (T4.3): its keys live in
+     * memory only while it is unlocked. [forget] (sign-out, server switch) zeroes them.
+     */
+    val mailbox: sh.liaison.core.mail.MailboxController
+        get() = synchronized(this) {
+            mailboxController ?: run {
+                val userId = _profile.value?.userId ?: connection.sessionScope.value?.userId.orEmpty()
+                val controller = sh.liaison.core.mail.MailboxController(
+                    api = connection.api,
+                    crypto = sh.liaison.core.mailbox.crypto.JcaMailboxCrypto(),
+                    userId = userId,
+                    pins = store,
+                    nowIso = { java.time.Instant.now().toString() },
+                )
+                mailboxController = controller
+                // The client jobs on this phone (T4.3 follow-up): run while unlocked in the foreground.
+                mailboxRuntime = sh.liaison.core.mailbox.agent.MailboxAgentRuntime(
+                    api = connection.api,
+                    mail = sh.liaison.core.mail.MailClient(connection.api),
+                    mailbox = controller,
+                    access = sh.liaison.core.mailbox.agent.AgentMailAccess(store, "mailbox.agentMailAccess|${server.origin}|$userId"),
+                    sendStatus = { frame -> _realtime.value?.client?.sendMailboxStatus(frame) ?: false },
+                    scope = scope,
+                    now = { System.currentTimeMillis() },
+                ).also {
+                    it.start()
+                    it.setForeground(mailboxForeground)
+                }
+                controller
+            }
+        }
+
+    /** The mailbox's client jobs as this phone runs them (null until the mailbox was first read). */
+    val mailboxAgent: sh.liaison.core.mailbox.agent.MailboxAgentRuntime?
+        get() = synchronized(this) {
+            mailbox
+            mailboxRuntime
+        }
+
+    /** The app came to (true) or left (false) the foreground: client jobs run or pause. */
+    fun setMailboxForeground(foreground: Boolean) {
+        mailboxForeground = foreground
+        synchronized(this) { mailboxRuntime }?.setForeground(foreground)
+    }
+
+    /** Leaving this server (a switch, onboarding): the mailbox locks, its keys zeroed; the pinned key stays. */
+    fun lockMailbox() {
+        synchronized(this) {
+            mailboxRuntime?.stop()
+            mailboxRuntime = null
+            mailboxController?.session?.lockNow()
+            mailboxController = null
+        }
+    }
+
     /** Forgets the remembered user of this server (sign-out, session ended). */
     fun forget() {
+        synchronized(this) {
+            mailboxRuntime?.stop()
+            mailboxRuntime = null
+            mailboxController?.wipe()
+            mailboxController = null
+        }
         _profile.value?.let { RecentSearches.clear(store, server, it.userId) }
         store.remove(profileKey(server.origin))
         // A later report to another server, or after the next sign-in, never carries these lines.

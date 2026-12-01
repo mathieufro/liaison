@@ -105,11 +105,26 @@ export const wsTypingFrameSchema = z.looseObject({
   threadId: z.string().min(1),
 })
 
+/**
+ * The mailbox unlock ASSERTION (apps/api/src/lib/mailbox-status-frame.ts): on
+ * unlock, lock, reconnect and every 45 s while unlocked or while a turn this
+ * client started is open. Held for 90 s. `keyIds` is empty when locked; `turns`
+ * are the turn nonces this client started and still has open.
+ */
+export const wsMailboxStatusFrameSchema = z.looseObject({
+  type: z.literal("status"),
+  scope: z.literal("mailbox"),
+  unlocked: z.boolean(),
+  keyIds: z.array(z.number().int()).max(64),
+  turns: z.array(z.string().min(1).max(128)).max(16),
+})
+
 export const wsClientFrameSchema = z.discriminatedUnion("type", [
   wsHelloFrameSchema,
   wsPingFrameSchema,
   wsPresenceFrameSchema,
   wsTypingFrameSchema,
+  wsMailboxStatusFrameSchema,
 ])
 export type WsClientFrame = z.infer<typeof wsClientFrameSchema>
 
@@ -219,7 +234,7 @@ const streamData = {
     }),
     label: z.string(),
   }),
-  /** An encrypted-mailbox read the requester's browser answers (not served by the native apps). */
+  /** An encrypted-mailbox read any of the requester's unlocked apps answers (the phones included). */
   mailbox_decrypt_request: z.looseObject({ threadId: z.string().min(1) }),
   mailbox_search_request: z.looseObject({ threadId: z.string().min(1) }),
 } as const

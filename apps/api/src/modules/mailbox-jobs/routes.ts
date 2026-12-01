@@ -18,6 +18,7 @@ import type { AppEnv } from "~/app"
 import { withRequestRls } from "~/lib/request-rls"
 import { success } from "~/lib/response"
 import { zValidator } from "~/lib/validate"
+import "~/modules/mailbox-jobs/native-contract"
 import * as service from "~/modules/mailbox-jobs/service"
 
 const sessionSchema = z.object({

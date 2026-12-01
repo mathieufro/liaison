@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Alignment
 import sh.liaison.mobile.agent.DecisionToasts
 import sh.liaison.mobile.calendar.calendarGraph
+import sh.liaison.mobile.mail.mailGraph
 import sh.liaison.mobile.agent.LocalAgentDesk
 import sh.liaison.mobile.tickets.ticketsGraph
 import sh.liaison.mobile.agent.LocalEditApproval
@@ -281,12 +282,14 @@ fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, of
     val offlineNow by rememberUpdatedState(offline)
     val ticketsDeps = sh.liaison.mobile.tickets.rememberTicketsDeps(workspace) { offlineNow }
     val calendarDeps = sh.liaison.mobile.calendar.rememberCalendarDeps(workspace) { offlineNow }
+    val mailDeps = sh.liaison.mobile.mail.rememberMailDeps(workspace) { offlineNow }
     val open: (Destination) -> Unit = { d -> navController.applyPlan(Routes.plan(RouteResult.Open(null, d, Router.backStackFor(d)))) }
     NavHost(navController, startDestination = HomeRoute) {
         composable<HomeRoute> { HomeHost(workspace, offline, open, onElsewhere = { navController.navigate(it) }, calendar = calendarDeps) }
         calendarGraph(navController, { calendarDeps }) { offlineNow }
+        mailGraph(navController, { mailDeps }) { offlineNow }
         threadsGraph(navController, threadsDeps) { offlineNow }
-        composable<WorkRoute> { WorkScreen(offline, onSessions = { navController.navigate(SessionsRoute) }, onContacts = { navController.navigate(sh.liaison.mobile.contacts.ContactsRoute) }, onTickets = { navController.navigate(TicketsRoute) }, onCalendar = { navController.navigate(CalendarRoute) }, onProjects = { navController.navigate(sh.liaison.mobile.projects.ProjectsHomeRoute) }) }
+        composable<WorkRoute> { WorkScreen(offline, onSessions = { navController.navigate(SessionsRoute) }, onContacts = { navController.navigate(sh.liaison.mobile.contacts.ContactsRoute) }, onTickets = { navController.navigate(TicketsRoute) }, onCalendar = { navController.navigate(CalendarRoute) }, onMail = { navController.navigate(sh.liaison.mobile.mail.MailRoute) }, onProjects = { navController.navigate(sh.liaison.mobile.projects.ProjectsHomeRoute) }) }
         projectsGraph(navController, workspace, threadsDeps) { offlineNow }
         contactsGraph(navController, workspace) { offlineNow }
         ticketsGraph(navController, { ticketsDeps }) { offlineNow }

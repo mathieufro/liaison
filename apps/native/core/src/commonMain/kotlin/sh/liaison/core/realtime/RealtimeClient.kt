@@ -30,6 +30,7 @@ import sh.liaison.core.contract.WsClientFrameHelloNotificationPermission
 import sh.liaison.core.contract.WsClientFrameHelloViewing
 import sh.liaison.core.contract.WsClientFramePing
 import sh.liaison.core.contract.WsClientFramePresence
+import sh.liaison.core.contract.WsClientFrameStatus
 import sh.liaison.core.contract.WsClientFrameTyping
 import sh.liaison.core.contract.WsCloseCodes
 import sh.liaison.core.server.SessionScope
@@ -185,6 +186,13 @@ class RealtimeClient(
     fun sendPresence() {
         val open = connection ?: return
         scope.launch { trySend(open, presenceFrame()) }
+    }
+
+    /** The mailbox unlock assertion (mailbox-status-frame.ts): false when no socket is open. */
+    fun sendMailboxStatus(frame: WsClientFrameStatus): Boolean {
+        val open = connection ?: return false
+        scope.launch { trySend(open, frame) }
+        return true
     }
 
     fun sendTyping(threadId: String) {

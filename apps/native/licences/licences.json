@@ -30,13 +30,15 @@
     { "name": "Android Jetpack (AndroidX)", "licence": "Apache-2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0", "platforms": ["android"], "maven": ["androidx."] },
     { "name": "Jetpack Compose and Material 3", "licence": "Apache-2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0", "platforms": ["android"], "maven": ["androidx.compose."] },
     { "name": "Firebase Cloud Messaging", "licence": "Apache-2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0", "platforms": ["android"], "maven": ["com.google.firebase:", "com.google.android.datatransport:"] },
-    { "name": "Google Play services", "licence": "Android Software Development Kit License", "url": "https://developer.android.com/studio/terms", "platforms": ["android"], "maven": ["com.google.android.gms:"] },
+    { "name": "Google Play services", "licence": "Android Software Development Kit License", "url": "https://developer.android.com/studio/terms", "platforms": ["android"], "maven": ["com.google.android.gms:", "com.google.android.libraries.identity.googleid:"] },
     { "name": "Play Integrity", "licence": "Play Integrity API Terms of Service", "url": "https://developer.android.com/google/play/integrity/overview#tos", "platforms": ["android"], "maven": ["com.google.android.play:"] },
     { "name": "Guava ListenableFuture", "licence": "Apache-2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0", "platforms": ["android"], "maven": ["com.google.guava:listenablefuture"] },
     { "name": "Error Prone annotations", "licence": "Apache-2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0", "platforms": ["android"], "maven": ["com.google.errorprone:error_prone_annotations"] },
     { "name": "JSpecify", "licence": "Apache-2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0", "platforms": ["android"], "maven": ["org.jspecify:jspecify"] },
     { "name": "javax.inject", "licence": "Apache-2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0", "platforms": ["android"], "maven": ["javax.inject:javax.inject"] },
-    { "name": "SLF4J API", "licence": "MIT", "url": "https://www.slf4j.org/license.html", "platforms": ["android"], "maven": ["org.slf4j:slf4j-api"] }
+    { "name": "SLF4J API", "licence": "MIT", "url": "https://www.slf4j.org/license.html", "platforms": ["android"], "maven": ["org.slf4j:slf4j-api"] },
+    { "name": "Tink", "licence": "Apache-2.0", "url": "https://github.com/tink-crypto/tink-java/blob/main/LICENSE", "platforms": ["android"], "maven": ["com.google.crypto.tink:"] },
+    { "name": "JSR 305 annotations", "licence": "Apache-2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0", "platforms": ["android"], "maven": ["com.google.code.findbugs:jsr305"] }
   ],
   "notShipped": [],
   "buildOnly": [

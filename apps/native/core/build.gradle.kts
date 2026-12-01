@@ -48,13 +48,23 @@ kotlin {
         // Each platform's HTTP engine (platform/HttpEngine.*.kt): OkHttp on Android and
         // on the JVM the tests run on, NSURLSession (Darwin) on iOS. Cookies are off in
         // every engine: native mode never uses them.
+        // The mailbox crypto provider (JcaMailboxCrypto) is one source file compiled into
+        // both JCA targets, so the vectors the JVM tests check run the code the phone runs.
+        androidMain {
+            kotlin.srcDir("src/jcaShared/kotlin")
+        }
+        jvmMain {
+            kotlin.srcDir("src/jcaShared/kotlin")
+        }
         androidMain.dependencies {
+            implementation(libs.tink.android)
             implementation(libs.ktor.client.okhttp)
             implementation(libs.okhttp.get().module.toString()) { version { strictly(libs.versions.okhttp.get()) } }
             implementation(libs.androidx.datastore.preferences)
             implementation(libs.sqldelight.android.driver)
         }
         jvmMain.dependencies {
+            implementation(libs.tink.android)
             implementation(libs.ktor.client.okhttp)
             // The JVM target runs the tests: an in-memory SQLite (JDBC) driver for the cache.
             implementation(libs.sqldelight.sqlite.driver)
@@ -115,4 +125,6 @@ val iosLicenceModulesPath: String = layout.buildDirectory.file("licences/ios-mod
 tasks.named<Test>("jvmTest") {
     dependsOn(iosLicenceModules)
     systemProperty("liaison.iosLicenceModules", iosLicenceModulesPath)
+    // The shared mailbox crypto vectors (generated from the web code; iOS reads the same file).
+    systemProperty("liaison.mailboxVectors", layout.projectDirectory.file("src/commonTest/resources/mailbox-crypto-vectors.json").asFile.absolutePath)
 }

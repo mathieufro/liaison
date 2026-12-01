@@ -61,6 +61,7 @@ object Routes {
     val listAppSkills = RouteSpec("listAppSkills", "GET", "/api/agent/app-skills", RouteAuth.BEARER, listOf(200))
     val getAppSkill = RouteSpec("getAppSkill", "GET", "/api/agent/app-skills/{app}/{name}", RouteAuth.BEARER, listOf(200))
     val toggleAppSkill = RouteSpec("toggleAppSkill", "POST", "/api/agent/app-skills/{app}/{name}/toggle", RouteAuth.BEARER, listOf(200))
+    val runMailboxJobTurn = RouteSpec("runMailboxJobTurn", "POST", "/api/agent/chat", RouteAuth.BEARER, listOf(200))
     val answerMailboxPlaintextRequest = RouteSpec("answerMailboxPlaintextRequest", "POST", "/api/agent/mailbox-plaintext/{requestId}", RouteAuth.BEARER, listOf(200))
     val answerMailboxSearchRequest = RouteSpec("answerMailboxSearchRequest", "POST", "/api/agent/mailbox-search/{requestId}", RouteAuth.BEARER, listOf(200))
     val listMemories = RouteSpec("listMemories", "GET", "/api/agent/memories", RouteAuth.BEARER, listOf(200))
@@ -474,6 +475,9 @@ object Routes {
     val addMailboxWrap = RouteSpec("addMailboxWrap", "POST", "/api/mailbox-keys/wraps", RouteAuth.BEARER, listOf(201))
     val deleteMailboxWrap = RouteSpec("deleteMailboxWrap", "DELETE", "/api/mailbox-keys/wraps/{id}", RouteAuth.BEARER, listOf(200))
     val getMailboxWrapBlob = RouteSpec("getMailboxWrapBlob", "GET", "/api/mailbox-keys/wraps/{id}/blob", RouteAuth.BEARER, listOf(200))
+    val listMailboxClientJobs = RouteSpec("listMailboxClientJobs", "GET", "/api/mailbox/client-jobs", RouteAuth.BEARER, listOf(200))
+    val completeMailboxClientJob = RouteSpec("completeMailboxClientJob", "POST", "/api/mailbox/client-jobs/{id}", RouteAuth.BEARER, listOf(200))
+    val claimMailboxClientJob = RouteSpec("claimMailboxClientJob", "POST", "/api/mailbox/client-jobs/{id}/claim", RouteAuth.BEARER, listOf(200))
     val getMailboxEncryptionSettings = RouteSpec("getMailboxEncryptionSettings", "GET", "/api/mailbox/encryption", RouteAuth.BEARER, listOf(200))
     val makeMailboxPrivate = RouteSpec("makeMailboxPrivate", "POST", "/api/mailbox/encryption/accounts/{accountId}/make-private", RouteAuth.BEARER, listOf(200))
     val getMailboxTransparentProgress = RouteSpec("getMailboxTransparentProgress", "GET", "/api/mailbox/encryption/accounts/{accountId}/make-transparent", RouteAuth.BEARER, listOf(200))
@@ -481,6 +485,7 @@ object Routes {
     val setMailboxEncryptionPolicy = RouteSpec("setMailboxEncryptionPolicy", "PUT", "/api/mailbox/encryption/policy", RouteAuth.BEARER, listOf(200))
     val setMailboxEncryptionPreference = RouteSpec("setMailboxEncryptionPreference", "PUT", "/api/mailbox/encryption/preference", RouteAuth.BEARER, listOf(200))
     val getMailboxMigrationState = RouteSpec("getMailboxMigrationState", "GET", "/api/mailbox/migration-state", RouteAuth.BEARER, listOf(200))
+    val listSealedMailboxMessages = RouteSpec("listSealedMailboxMessages", "GET", "/api/mailbox/sync-cursor", RouteAuth.BEARER, listOf(200))
     val issueMailboxVerifyNonce = RouteSpec("issueMailboxVerifyNonce", "POST", "/api/mailbox/verify-nonce", RouteAuth.BEARER, listOf(200))
     val listMcpManagerConnections = RouteSpec("listMcpManagerConnections", "GET", "/api/mcp-manager/connections", RouteAuth.BEARER, listOf(200))
     val createMcpManagerConnection = RouteSpec("createMcpManagerConnection", "POST", "/api/mcp-manager/connections", RouteAuth.BEARER, listOf(200))
@@ -619,6 +624,7 @@ object Routes {
     val listTrustedSenders = RouteSpec("listTrustedSenders", "GET", "/api/trusted-senders", RouteAuth.BEARER, listOf(200))
     val addTrustedSender = RouteSpec("addTrustedSender", "POST", "/api/trusted-senders", RouteAuth.BEARER, listOf(201))
     val removeTrustedSender = RouteSpec("removeTrustedSender", "DELETE", "/api/trusted-senders/{id}", RouteAuth.BEARER, listOf(200))
+    val getUserPreferences = RouteSpec("getUserPreferences", "GET", "/api/user/preferences", RouteAuth.BEARER, listOf(200))
     val getOwnProfile = RouteSpec("getOwnProfile", "GET", "/api/users/me", RouteAuth.BEARER, listOf(200))
 
     val all: List<RouteSpec> = listOf(
@@ -655,6 +661,7 @@ object Routes {
         listAppSkills,
         getAppSkill,
         toggleAppSkill,
+        runMailboxJobTurn,
         answerMailboxPlaintextRequest,
         answerMailboxSearchRequest,
         listMemories,
@@ -1068,6 +1075,9 @@ object Routes {
         addMailboxWrap,
         deleteMailboxWrap,
         getMailboxWrapBlob,
+        listMailboxClientJobs,
+        completeMailboxClientJob,
+        claimMailboxClientJob,
         getMailboxEncryptionSettings,
         makeMailboxPrivate,
         getMailboxTransparentProgress,
@@ -1075,6 +1085,7 @@ object Routes {
         setMailboxEncryptionPolicy,
         setMailboxEncryptionPreference,
         getMailboxMigrationState,
+        listSealedMailboxMessages,
         issueMailboxVerifyNonce,
         listMcpManagerConnections,
         createMcpManagerConnection,
@@ -1213,6 +1224,7 @@ object Routes {
         listTrustedSenders,
         addTrustedSender,
         removeTrustedSender,
+        getUserPreferences,
         getOwnProfile,
     )
 }

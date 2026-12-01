@@ -637,7 +637,7 @@ registerNativeRoute({
   path: "/api/mail/drafts",
   operationId: "createMailDraft",
   summary:
-    "Start a draft: a new message, or a reply in a conversation (one reply draft per person and conversation: the existing one is answered).",
+    "Start a draft: a new message, or a reply in a conversation (one reply draft per person and conversation: the existing one is answered). Takes an Idempotency-Key: the same key again after a lost answer replays the first draft's id.",
   auth: "bearer",
   requestBody: createDraftBody,
   response: draft,
@@ -670,7 +670,7 @@ registerNativeRoute({
   path: "/api/mail/drafts/:id/send",
   operationId: "sendMailDraft",
   summary:
-    "Send a draft, at most once. 409 mail_send_in_progress: another request is sending it. 409 mail_send_outcome_unknown: it may already have been delivered; send again only with confirmResend once the person said so.",
+    "Send a draft, at most once. 409 mail_send_in_progress: another request is sending it. 409 mail_send_outcome_unknown: it may already have been delivered; send again only with confirmResend once the person said so. Takes an Idempotency-Key: the same key again after a lost answer replays the first 2xx (Idempotent-Replay: true, ids only) and sends nothing.",
   auth: "bearer",
   pathParams: idParam,
   requestBody: sendDraftBody,

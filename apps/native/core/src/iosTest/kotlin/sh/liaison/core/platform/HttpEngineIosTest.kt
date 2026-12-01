@@ -10,6 +10,7 @@ import platform.Foundation.HTTPShouldHandleCookies
 import platform.Foundation.NSHTTPCookieAcceptPolicy
 import platform.Foundation.NSMutableURLRequest
 import platform.Foundation.NSURL
+import platform.Foundation.NSURLRequestReloadIgnoringLocalCacheData
 import platform.Foundation.NSURLSessionConfiguration
 
 /** Cookies are off in the iOS engine (P1C-12): the session keeps none, sends none, accepts none. */
@@ -22,6 +23,9 @@ class HttpEngineIosTest {
         assertNull(config.HTTPCookieStorage)
         assertFalse(config.HTTPShouldSetCookies)
         assertEquals(NSHTTPCookieAcceptPolicy.NSHTTPCookieAcceptPolicyNever, config.HTTPCookieAcceptPolicy)
+        // No URL cache: mail bodies, files and proxied images never land in Library/Caches.
+        assertNull(config.URLCache)
+        assertEquals(NSURLRequestReloadIgnoringLocalCacheData, config.requestCachePolicy)
     }
 
     @Test

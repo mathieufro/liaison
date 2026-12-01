@@ -349,7 +349,7 @@ private struct DayStrip: View {
                         Text(date, format: Date.FormatStyle(timeZone: model.calendar.timeZone).weekday(.abbreviated))
                             .font(.caption2)
                             .foregroundStyle(.secondary)
-                        Text(verbatim: "\(day.day)")
+                        Text(day.day, format: .number.grouping(.never))
                             .font(.callout.weight(isToday ? .bold : .regular))
                             .foregroundStyle(selected ? Color.white : (isToday ? LiaisonColor.accent : .primary))
                             .frame(minWidth: 32, minHeight: 32)
@@ -461,7 +461,7 @@ struct MonthGridView: View {
         let inMonth = day.month == model.focus.month
         return VStack(alignment: .leading, spacing: 2) {
             Button { openDay(day) } label: {
-                Text(verbatim: "\(day.day)")
+                Text(day.day, format: .number.grouping(.never))
                     .font(.callout.weight(day == model.today ? .bold : .regular))
                     .foregroundStyle(day == model.today ? LiaisonColor.accent : (inMonth ? .primary : .secondary))
             }

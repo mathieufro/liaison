@@ -1853,6 +1853,48 @@
               "threadId"
             ],
             "type": "object"
+          },
+          {
+            "additionalProperties": {},
+            "properties": {
+              "keyIds": {
+                "items": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                "maxItems": 64,
+                "type": "array"
+              },
+              "scope": {
+                "const": "mailbox",
+                "type": "string"
+              },
+              "turns": {
+                "items": {
+                  "maxLength": 128,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 16,
+                "type": "array"
+              },
+              "type": {
+                "const": "status",
+                "type": "string"
+              },
+              "unlocked": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "type",
+              "scope",
+              "unlocked",
+              "keyIds",
+              "turns"
+            ],
+            "type": "object"
           }
         ],
         "x-liaison-ws": "client-to-server"
@@ -6054,6 +6096,239 @@
           }
         ],
         "summary": "Turns an app skill on or off for the person (`user`) or the workspace (`org`)."
+      }
+    },
+    "/api/agent/chat": {
+      "post": {
+        "operationId": "runMailboxJobTurn",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "content": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "threadId": {
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+                    "type": "string"
+                  },
+                  "turnNonce": {
+                    "maxLength": 128,
+                    "minLength": 8,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "threadId",
+                  "content",
+                  "turnNonce"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Server-sent events",
+            "x-liaison-sse-events": {
+              "done": {
+                "additionalProperties": {},
+                "properties": {
+                  "messageId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "type": "object"
+              },
+              "error": {
+                "additionalProperties": {},
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "message"
+                ],
+                "type": "object"
+              },
+              "message-start": {
+                "additionalProperties": {},
+                "properties": {
+                  "threadId": {
+                    "type": "string"
+                  },
+                  "turnId": {
+                    "type": "string"
+                  },
+                  "userMessageId": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "userMessageId",
+                  "threadId",
+                  "turnId"
+                ],
+                "type": "object"
+              },
+              "reasoning-delta": {
+                "additionalProperties": {},
+                "properties": {},
+                "type": "object"
+              },
+              "reasoning-end": {
+                "additionalProperties": {},
+                "properties": {},
+                "type": "object"
+              },
+              "reasoning-start": {
+                "additionalProperties": {},
+                "properties": {},
+                "type": "object"
+              },
+              "restart": {
+                "properties": {
+                  "threadId": {
+                    "type": "string"
+                  },
+                  "turnId": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "turnId",
+                  "threadId"
+                ],
+                "type": "object"
+              },
+              "step-finish": {
+                "additionalProperties": {},
+                "properties": {},
+                "type": "object"
+              },
+              "text-delta": {
+                "additionalProperties": {},
+                "properties": {
+                  "delta": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "delta"
+                ],
+                "type": "object"
+              },
+              "tool-call": {
+                "additionalProperties": {},
+                "properties": {},
+                "type": "object"
+              },
+              "tool-result": {
+                "additionalProperties": {},
+                "properties": {},
+                "type": "object"
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "RESTARTING"
+                          ],
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "minimum": {
+                          "type": "string"
+                        },
+                        "workspaceDeletion": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "afterDays": {
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991,
+                                  "type": "integer"
+                                },
+                                "timing": {
+                                  "const": "deferred",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "timing",
+                                "afterDays"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "properties": {
+                                "timing": {
+                                  "const": "immediate",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "timing"
+                              ],
+                              "type": "object"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "code"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Error envelope, error.code one of: RESTARTING"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Run one server-side agent turn for a drained mailbox client job and stream it (message-start, text-delta, ..., then done, error or restart). Transport only: the prompt is envelope-only and the mail text reaches the turn through the nonce-bound decrypt answer."
       }
     },
     "/api/agent/mailbox-plaintext/{requestId}": {
@@ -83011,7 +83286,7 @@
             "bearer": []
           }
         ],
-        "summary": "Start a draft: a new message, or a reply in a conversation (one reply draft per person and conversation: the existing one is answered)."
+        "summary": "Start a draft: a new message, or a reply in a conversation (one reply draft per person and conversation: the existing one is answered). Takes an Idempotency-Key: the same key again after a lost answer replays the first draft's id."
       }
     },
     "/api/mail/drafts/{id}": {
@@ -83848,7 +84123,7 @@
             "bearer": []
           }
         ],
-        "summary": "Send a draft, at most once. 409 mail_send_in_progress: another request is sending it. 409 mail_send_outcome_unknown: it may already have been delivered; send again only with confirmResend once the person said so."
+        "summary": "Send a draft, at most once. 409 mail_send_in_progress: another request is sending it. 409 mail_send_outcome_unknown: it may already have been delivered; send again only with confirmResend once the person said so. Takes an Idempotency-Key: the same key again after a lost answer replays the first 2xx (Idempotent-Replay: true, ids only) and sends nothing."
       }
     },
     "/api/mail/image-proxy": {
@@ -85450,6 +85725,554 @@
         "summary": "One unlock method's wrapped Account Key and its KDF parameters, to unlock the mailbox on this device. Rate limited per user; 404 for a wrap that is not the caller's."
       }
     },
+    "/api/mailbox/client-jobs": {
+      "get": {
+        "operationId": "listMailboxClientJobs",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "properties": {
+                          "accountId": {
+                            "anyOf": [
+                              {
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "attempts": {
+                            "maximum": 9007199254740991,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "claimedAt": {
+                            "anyOf": [
+                              {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "claimedBySession": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "completedAt": {
+                            "anyOf": [
+                              {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "createdAt": {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "expiresAt": {
+                            "anyOf": [
+                              {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "hasResult": {
+                            "type": "boolean"
+                          },
+                          "id": {
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "leaseExpiresAt": {
+                            "anyOf": [
+                              {
+                                "minLength": 1,
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "payload": {
+                            "additionalProperties": {},
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "type": "object"
+                          },
+                          "status": {
+                            "enum": [
+                              "pending",
+                              "claimed",
+                              "done",
+                              "failed",
+                              "expired"
+                            ],
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "status",
+                          "accountId",
+                          "payload",
+                          "attempts",
+                          "claimedBySession",
+                          "claimedAt",
+                          "leaseExpiresAt",
+                          "expiresAt",
+                          "completedAt",
+                          "createdAt",
+                          "hasResult"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The caller's mailbox client jobs, oldest first: pending, claimed, failed and expired by default (status: a comma list to pick others). Envelope only, never a subject or a body."
+      }
+    },
+    "/api/mailbox/client-jobs/{id}": {
+      "post": {
+        "operationId": "completeMailboxClientJob",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "resultCiphertext": {
+                    "anyOf": [
+                      {
+                        "maxLength": 2097152,
+                        "pattern": "^[A-Za-z0-9+/]*={0,2}$",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "sessionId": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "status": {
+                    "enum": [
+                      "done",
+                      "failed"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "sessionId",
+                  "status"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "accountId": {
+                          "anyOf": [
+                            {
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "attempts": {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "claimedAt": {
+                          "anyOf": [
+                            {
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "claimedBySession": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "completedAt": {
+                          "anyOf": [
+                            {
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "createdAt": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "expiresAt": {
+                          "anyOf": [
+                            {
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "hasResult": {
+                          "type": "boolean"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "leaseExpiresAt": {
+                          "anyOf": [
+                            {
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "payload": {
+                          "additionalProperties": {},
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "type": "object"
+                        },
+                        "status": {
+                          "enum": [
+                            "pending",
+                            "claimed",
+                            "done",
+                            "failed",
+                            "expired"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "kind",
+                        "status",
+                        "accountId",
+                        "payload",
+                        "attempts",
+                        "claimedBySession",
+                        "claimedAt",
+                        "leaseExpiresAt",
+                        "expiresAt",
+                        "completedAt",
+                        "createdAt",
+                        "hasResult"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Finish a claimed job: `done` with the result sealed to the caller's own mailbox key (base64), or `failed` with no reason. 409 when the lease is no longer this session's."
+      }
+    },
+    "/api/mailbox/client-jobs/{id}/claim": {
+      "post": {
+        "operationId": "claimMailboxClientJob",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "sessionId": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "sessionId"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "accountId": {
+                          "anyOf": [
+                            {
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "attempts": {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "claimedAt": {
+                          "anyOf": [
+                            {
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "claimedBySession": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "completedAt": {
+                          "anyOf": [
+                            {
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "createdAt": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "expiresAt": {
+                          "anyOf": [
+                            {
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "hasResult": {
+                          "type": "boolean"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "leaseExpiresAt": {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "payload": {
+                          "additionalProperties": {},
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "type": "object"
+                        },
+                        "status": {
+                          "enum": [
+                            "pending",
+                            "claimed",
+                            "done",
+                            "failed",
+                            "expired"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "kind",
+                        "status",
+                        "accountId",
+                        "payload",
+                        "attempts",
+                        "claimedBySession",
+                        "claimedAt",
+                        "leaseExpiresAt",
+                        "expiresAt",
+                        "completedAt",
+                        "createdAt",
+                        "hasResult"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Take a pending job's lease (5 minutes), single winner: 409 when another device holds it or it moved on. The answer's `leaseExpiresAt` is when the result must be posted by."
+      }
+    },
     "/api/mailbox/encryption": {
       "get": {
         "operationId": "getMailboxEncryptionSettings",
@@ -86245,6 +87068,216 @@
           }
         ],
         "summary": "The caller's mailbox encryption ledger (enrollment, backfill, verification and purge milestones), or null before they ever enrolled."
+      }
+    },
+    "/api/mailbox/sync-cursor": {
+      "get": {
+        "operationId": "listSealedMailboxMessages",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "ids",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mode",
+            "required": false,
+            "schema": {
+              "const": "sealed",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "cursor": {
+                          "type": "string"
+                        },
+                        "done": {
+                          "type": "boolean"
+                        },
+                        "items": {
+                          "items": {
+                            "additionalProperties": {},
+                            "properties": {
+                              "envelope": {
+                                "properties": {
+                                  "accountId": {
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+                                    "type": "string"
+                                  },
+                                  "conversationId": {
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+                                    "type": "string"
+                                  },
+                                  "metadata": {
+                                    "type": "string"
+                                  },
+                                  "sentAt": {
+                                    "anyOf": [
+                                      {
+                                        "minLength": 1,
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "accountId",
+                                  "conversationId",
+                                  "sentAt",
+                                  "metadata"
+                                ],
+                                "type": "object"
+                              },
+                              "sealed": {
+                                "properties": {
+                                  "contentKeyEpk": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "contentKeyWrapped": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "encKeyId": {
+                                    "anyOf": [
+                                      {
+                                        "maximum": 9007199254740991,
+                                        "minimum": -9007199254740991,
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "encVersion": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": -9007199254740991,
+                                    "type": "integer"
+                                  },
+                                  "htmlBodyCiphertext": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "id": {
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+                                    "type": "string"
+                                  },
+                                  "snippetCiphertext": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "subjectCiphertext": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "textBodyCiphertext": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "encVersion",
+                                  "encKeyId",
+                                  "contentKeyWrapped",
+                                  "contentKeyEpk",
+                                  "subjectCiphertext",
+                                  "textBodyCiphertext",
+                                  "htmlBodyCiphertext",
+                                  "snippetCiphertext"
+                                ],
+                                "type": "object"
+                              }
+                            },
+                            "required": [
+                              "sealed",
+                              "envelope"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "total": {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "cursor",
+                        "done",
+                        "total",
+                        "items"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The caller's own sealed messages (ciphertext and the cleartext envelope, rows with enc_version > 0 only), for a client that opens them itself: by id (`ids`, at most 200 uuids; an id that is not the caller's simply does not come back) or as a walk over the change cursor (`cursor`, `limit` up to 200). `done` is true on a short page."
       }
     },
     "/api/mailbox/verify-nonce": {
@@ -113505,6 +114538,73 @@
           }
         ],
         "summary": "Stop trusting a sender address or domain (admins)."
+      }
+    },
+    "/api/user/preferences": {
+      "get": {
+        "operationId": "getUserPreferences",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "additionalProperties": {},
+                      "properties": {
+                        "agentMailAccess": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "at": {
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991,
+                                  "type": "integer"
+                                },
+                                "enabled": {
+                                  "type": "boolean"
+                                },
+                                "mac": {
+                                  "maxLength": 128,
+                                  "pattern": "^[A-Za-z0-9+/]+={0,2}$",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "enabled",
+                                "at"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The signed-in person's preferences. The apps read `agentMailAccess` (the relayed agent-mail-access switch: enabled, at, and the MAC an ON carries)."
       }
     },
     "/api/users/me": {

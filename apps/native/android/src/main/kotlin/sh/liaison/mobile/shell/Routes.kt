@@ -164,6 +164,7 @@ object Routes {
             Destination.ThreadsList, is Destination.Thread -> AppTab.THREADS
             Destination.Work, Destination.SessionsList, is Destination.Session, Destination.TicketsInbox, is Destination.Ticket,
             Destination.Calendar, is Destination.CalendarEvent -> AppTab.WORK
+            Destination.Mail, is Destination.MailConversation -> AppTab.WORK
             Destination.ContactsList, is Destination.Contact, Destination.CompaniesList, is Destination.Company -> AppTab.WORK
             // P4 T4.2: the tickets screens replace these placeholders (feat/native-android-p4-tickets).
             Destination.TicketsInbox, is Destination.Ticket -> AppTab.WORK
@@ -187,6 +188,8 @@ object Routes {
             is Destination.Session -> SessionRoute(destination.sessionId)
             Destination.Calendar -> CalendarRoute
             is Destination.CalendarEvent -> CalendarEventRoute(destination.eventId)
+            Destination.Mail -> sh.liaison.mobile.mail.MailRoute
+            is Destination.MailConversation -> sh.liaison.mobile.mail.MailConversationRoute(destination.conversationId)
             Destination.TicketsInbox -> TicketsRoute
             is Destination.Ticket -> TicketRoute(destination.ticketId)
             Destination.ApprovalsList -> ApprovalsRoute
@@ -261,6 +264,7 @@ object Routes {
             ThreadsRoute, is ThreadRoute, is RepliesRoute, is NewConversationRoute, ArchivedThreadsRoute, is CallTranscriptRoute -> AppTab.THREADS
             WorkRoute, SessionsRoute, NewSessionRoute, is SessionRoute, TicketsRoute, is TicketRoute, NewTicketRoute, CalendarRoute, is CalendarEventRoute, is CalendarEditRoute, CalendarsRoute -> AppTab.WORK
             ContactsRoute, is ContactRoute, is EditContactRoute, is MergeContactRoute, CompaniesRoute, is CompanyRoute, NewCompanyRoute -> AppTab.WORK
+            sh.liaison.mobile.mail.MailRoute, is sh.liaison.mobile.mail.MailConversationRoute, is sh.liaison.mobile.mail.MailComposeRoute -> AppTab.WORK
             SearchRoute -> AppTab.SEARCH
             YouRoute, is YouSectionRoute, BugReportRoute, AppSettingsIndexRoute, is AppSettingsRoute -> AppTab.YOU
             is ElsewhereRoute -> route.tab

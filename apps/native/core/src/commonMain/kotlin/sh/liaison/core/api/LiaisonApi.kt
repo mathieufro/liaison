@@ -76,9 +76,12 @@ import sh.liaison.core.contract.AuthorizeSecretRequestResponse
 import sh.liaison.core.contract.CancelSecretRequestResponse
 import sh.liaison.core.contract.CheckMailComposeData
 import sh.liaison.core.contract.CheckMailComposeRequest
+import sh.liaison.core.contract.ClaimMailboxClientJobData
+import sh.liaison.core.contract.ClaimMailboxClientJobRequest
 import sh.liaison.core.contract.CleanDictationRequest
 import sh.liaison.core.contract.CleanDictationResponse
 import sh.liaison.core.contract.ClearDashboardViewerStateData
+import sh.liaison.core.contract.CompleteMailboxClientJobRequest
 import sh.liaison.core.contract.CompleteSecretRequestResponse
 import sh.liaison.core.contract.ConfirmFileUploadData
 import sh.liaison.core.contract.ConfirmFileUploadRequest
@@ -279,6 +282,7 @@ import sh.liaison.core.contract.GetThreadsUnreadCountResponse
 import sh.liaison.core.contract.GetTranscriptionSettingsData
 import sh.liaison.core.contract.GetUserDimensionGrantsData
 import sh.liaison.core.contract.GetUserHiddenAppsData
+import sh.liaison.core.contract.GetUserPreferencesData
 import sh.liaison.core.contract.GetVersionCheckData
 import sh.liaison.core.contract.GrantRoleDimensionData
 import sh.liaison.core.contract.GrantRoleDimensionRequest
@@ -355,8 +359,10 @@ import sh.liaison.core.contract.ListKnowledgeVersionsDataItem
 import sh.liaison.core.contract.ListMailAccountAssigneesDataItem
 import sh.liaison.core.contract.ListMailAccountsDataItem
 import sh.liaison.core.contract.ListMailConversationsDataItem
+import sh.liaison.core.contract.ListSealedMailboxMessagesData
 import sh.liaison.core.contract.ListMailConversationsResponse
 import sh.liaison.core.contract.ListMailDraftsDataItem
+import sh.liaison.core.contract.ListMailboxClientJobsDataItem
 import sh.liaison.core.contract.ListMailProvidersDataItem
 import sh.liaison.core.contract.ListMcpClientConnectionsDataItem
 import sh.liaison.core.contract.ListMcpManagerConnectionAuditResponse
@@ -481,6 +487,7 @@ import sh.liaison.core.contract.RouteAuth
 import sh.liaison.core.contract.RouteSpec
 import sh.liaison.core.contract.Routes
 import sh.liaison.core.contract.RunKnowledgeSyncedSourceNowResponse
+import sh.liaison.core.contract.RunMailboxJobTurnRequest
 import sh.liaison.core.contract.RunRoutineNowRequest
 import sh.liaison.core.contract.RunRoutineNowResponse
 import sh.liaison.core.contract.SaveAiKeyRequest
@@ -802,19 +809,30 @@ class LiaisonApi(
      * re-attaches. Errors before the stream opens throw as for any call.
      */
     fun followAgentTurn(turnId: String, traceId: String = TraceId.next()): Flow<SseEvent> =
+        eventStream(Routes.followAgentTurn, mapOf("turnId" to turnId), null, traceId)
+
+    /**
+     * Runs one server-side turn for a drained mailbox client job (`POST /api/agent/chat`)
+     * and streams it: message-start, text-delta, ..., then done, error or restart. The
+     * prompt is envelope only; the mail text reaches the turn through the decrypt
+     * answer bound to [RunMailboxJobTurnRequest.turnNonce].
+     */
+    fun runMailboxJobTurn(body: RunMailboxJobTurnRequest, traceId: String = TraceId.next()): Flow<SseEvent> =
+        eventStream(Routes.runMailboxJobTurn, emptyMap(), encode(body), traceId)
+
+    private fun eventStream(route: RouteSpec, path: Map<String, String>, body: JsonElement?, traceId: String): Flow<SseEvent> =
         // channelFlow: the engine reads the body on its own dispatcher (Dispatchers.IO on
         // iOS), which a plain flow may not emit from; and a collector's own failure stays
         // the collector's (P1C-7), never wrapped as Offline here.
         channelFlow {
-            val route = Routes.followAgentTurn
-            val url = url(route, mapOf("turnId" to turnId), emptyList())
+            val url = url(route, path, emptyList())
             var bearer = auth.accessToken(refresher, traceId)
             var refreshed = false
             while (true) {
                 logger.log(LogLevel.DEBUG, "→ ${route.method} ${route.path}", traceId)
                 val retry = try {
                     http.prepareRequest(url) {
-                        build(route, bearer, null, null, traceId)
+                        build(route, bearer, body, null, traceId)
                         header(HttpHeaders.Accept, "text/event-stream")
                         timeout {
                             requestTimeoutMillis = HttpTimeoutInfinite
@@ -2288,6 +2306,18 @@ class LiaisonApi(
     ): ListMailDraftsDataItem =
         data(send(Routes.createMailDraft, body = encode(body), traceId = traceId))
 
+    /**
+     * [createMailDraft] with an [idempotencyKey]: the same key again after a lost answer
+     * gets the first draft's id back (a replay carries ids only), never a second draft.
+     */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun createMailDraftOnce(
+        body: CreateMailDraftRequest,
+        idempotencyKey: String,
+        traceId: String = TraceId.next(),
+    ): String =
+        data<CreatedId>(send(Routes.createMailDraft, body = encode(body), headers = idempotencyHeaders(idempotencyKey), traceId = traceId)).id
+
     @Throws(ApiError::class, CancellationException::class)
     suspend fun deleteMailDraft(
         id: String,
@@ -2317,6 +2347,20 @@ class LiaisonApi(
         traceId: String = TraceId.next(),
     ): SendMailDraftData =
         data(send(Routes.sendMailDraft, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    /**
+     * [sendMailDraft] with an [idempotencyKey]: the same key again after a lost answer
+     * replays the first send's 2xx and sends nothing. A replay carries no ids, so the
+     * answer's ids are null then: the message went, where is for the list to show.
+     */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun sendMailDraftOnce(
+        id: String,
+        body: SendMailDraftRequest,
+        idempotencyKey: String,
+        traceId: String = TraceId.next(),
+    ): SentMailIds =
+        data(send(Routes.sendMailDraft, path = mapOf("id" to id), body = encode(body), headers = idempotencyHeaders(idempotencyKey), traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun getMailProxiedImage(
@@ -2364,6 +2408,42 @@ class LiaisonApi(
         traceId: String = TraceId.next(),
     ): GetMailboxKeyringData =
         data(send(Routes.getMailboxKeyring, traceId = traceId))
+
+    /**
+     * The person's own sealed messages, ciphertext and envelope only (the sealed
+     * listing): by id ([ids], at most 200; another person's id does not come back)
+     * or a walk over the change [cursor]. Never the plaintext `verify` mode.
+     */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listSealedMailboxMessages(
+        ids: List<String>? = null,
+        cursor: String? = null,
+        limit: Int? = null,
+        traceId: String = TraceId.next(),
+    ): ListSealedMailboxMessagesData =
+        data(send(Routes.listSealedMailboxMessages, query = query("ids" to ids?.joinToString(","), "cursor" to cursor, "limit" to limit, "mode" to "sealed"), traceId = traceId))
+
+    /** The person's mailbox client jobs (pending, claimed, failed, expired): envelope only. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listMailboxClientJobs(
+        traceId: String = TraceId.next(),
+    ): List<ListMailboxClientJobsDataItem> =
+        data(send(Routes.listMailboxClientJobs, traceId = traceId))
+
+    /** The person's preferences: the apps read the relayed agent-mail-access switch. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getUserPreferences(traceId: String = TraceId.next()): GetUserPreferencesData =
+        data(send(Routes.getUserPreferences, traceId = traceId))
+
+    /** Take a pending job's lease, single winner (409 when another device holds it). */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun claimMailboxClientJob(id: String, body: ClaimMailboxClientJobRequest, traceId: String = TraceId.next()): ClaimMailboxClientJobData =
+        data(send(Routes.claimMailboxClientJob, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    /** Finish a claimed job: `done` with the sealed result, or `failed` (409 when the lease moved on). */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun completeMailboxClientJob(id: String, body: CompleteMailboxClientJobRequest, traceId: String = TraceId.next()): ListMailboxClientJobsDataItem =
+        data(send(Routes.completeMailboxClientJob, path = mapOf("id" to id), body = encode(body), traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun resetMailbox(
@@ -4522,6 +4602,14 @@ class LiaisonApi(
         val headers = if (idempotencyKey != null) mapOf(IDEMPOTENCY_KEY_HEADER to idempotencyKey) else emptyMap()
         return data(send(route, path = mapOf("app" to app), body = body, headers = headers, traceId = traceId))
     }
+
+    /** A created entity's id: the whole answer, or an idempotent replay's minimal one. */
+    @kotlinx.serialization.Serializable
+    class CreatedId(val id: String)
+
+    /** A send's ids: both on the first answer, null on an idempotent replay. */
+    @kotlinx.serialization.Serializable
+    data class SentMailIds(val conversationId: String? = null, val messageId: String? = null)
 
     /**
      * Runs [tool], one of the tools [app]'s settings page names (a list, tree, options or

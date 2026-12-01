@@ -70,6 +70,9 @@ enum AppDestination: Hashable, Sendable {
     case projectTimesheet(projectId: String)
     case projectReconcile(id: String)
     case projectAutomations(projectId: String)
+    /// Mail (P4 T4.3): the folders and the list, and one conversation.
+    case mail
+    case mailConversation(id: String)
 
     /// A tab's own root screen: opening it selects the tab instead of pushing.
     var rootTab: AppTab? {
@@ -121,6 +124,8 @@ enum AppDestination: Hashable, Sendable {
         case .projectTimesheet(let t): self = .projectTimesheet(projectId: t.projectId)
         case .projectReconcile(let r): self = .projectReconcile(id: r.reconciliationId)
         case .projectAutomations(let a): self = .projectAutomations(projectId: a.projectId)
+        case .mail: self = .mail
+        case .mailConversation(let m): self = .mailConversation(id: m.conversationId)
         }
     }
 
@@ -155,7 +160,7 @@ enum CoreRouting {
         guard let root = stack.first else { return .init(tab: .home, path: []) }
         if let tab = root.rootTab { return .init(tab: tab, path: Array(stack.dropFirst())) }
         // A list that is not a tab root (sessions, approvals) lives under Work / Home.
-        let tab: AppTab = [.sessionsList, .ticketsInbox, .contactsList, .calendar, .projects].contains(root) ? .work : .home
+        let tab: AppTab = [.sessionsList, .ticketsInbox, .contactsList, .calendar, .projects, .mail].contains(root) ? .work : .home
         return .init(tab: tab, path: stack)
     }
 

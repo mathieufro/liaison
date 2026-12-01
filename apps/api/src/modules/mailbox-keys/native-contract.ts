@@ -8,12 +8,11 @@
 // Under NODE_ENV=test every answer of these routes is checked against the
 // response declared here.
 //
-// Left out on purpose: the client re-encryption job queue (mailbox-jobs) and
-// the browser's conversion work of a move to transparent (pending, batch,
-// files, finish), which run on desktop and web only; the sealed listing
-// (`GET /api/mailbox/sync-cursor`) and the cutover proof (`verify-decrypt`),
-// which feed the browser's local search index and its verification sweep;
-// and key rotation, which no client offers yet.
+// Left out on purpose: the browser's conversion work of a move to transparent
+// (pending, batch, files, finish), which runs on desktop and web only; the
+// cutover proof (`verify-decrypt`) and the `verify` mode of the sealed listing,
+// which feed the browser's verification sweep (the phones never read the
+// plaintext half); and key rotation, which no client offers yet.
 //
 // PURE: zod and type-only imports, so the contract generator loads it without
 // the database.
@@ -332,6 +331,58 @@ registerNativeRoute({
     "The caller's mailbox encryption ledger (enrollment, backfill, verification and purge milestones), or null before they ever enrolled.",
   auth: "bearer",
   response: migrationState,
+})
+
+/**
+ * sync-cursor.ts `SealedListingItem`, `sealed` mode. Open (loose) on purpose:
+ * the same route's `verify` mode, which only the browser's verification sweep
+ * reads, adds the plaintext half to each item, and that half is not part of
+ * the phones' contract.
+ */
+const sealedListingItem = z.looseObject({
+  sealed: z.object({
+    id: z.guid(),
+    encVersion: z.number().int(),
+    encKeyId: z.number().int().nullable(),
+    contentKeyWrapped: z.string().nullable(),
+    contentKeyEpk: z.string().nullable(),
+    subjectCiphertext: z.string().nullable(),
+    textBodyCiphertext: z.string().nullable(),
+    htmlBodyCiphertext: z.string().nullable(),
+    snippetCiphertext: z.string().nullable(),
+  }),
+  envelope: z.object({
+    accountId: z.guid(),
+    conversationId: z.guid(),
+    sentAt: isoTime.nullable(),
+    /** Correspondents and labels, flattened: cleartext on the server anyway. */
+    metadata: z.string(),
+  }),
+})
+
+registerNativeRoute({
+  method: "GET",
+  path: "/api/mailbox/sync-cursor",
+  operationId: "listSealedMailboxMessages",
+  summary:
+    "The caller's own sealed messages (ciphertext and the cleartext envelope, rows with enc_version > 0 only), for a client that opens them itself: by id (`ids`, at most 200 uuids; an id that is not the caller's simply does not come back) or as a walk over the change cursor (`cursor`, `limit` up to 200). `done` is true on a short page.",
+  auth: "bearer",
+  query: z.object({
+    /** Comma-separated message uuids: the named rows only, at most 200. */
+    ids: z.string().optional(),
+    /** The `cursor` of the previous page; absent starts the walk. */
+    cursor: z.string().optional(),
+    /** Page size, 1 to 200 (default 50). Ignored with `ids`. */
+    limit: z.string().optional(),
+    /** Only the sealed listing: the plaintext `verify` mode is not part of this contract. */
+    mode: z.literal("sealed").optional(),
+  }),
+  response: z.object({
+    cursor: z.string(),
+    done: z.boolean(),
+    total: z.number().int().min(0),
+    items: z.array(sealedListingItem),
+  }),
 })
 
 registerNativeRoute({

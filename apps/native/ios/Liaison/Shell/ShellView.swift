@@ -179,6 +179,8 @@ struct DestinationScreen: View {
         case .projectTimesheet(let id): TimesheetScreen(app: model, projectId: id)
         case .projectReconcile(let id): ReconcileScreen(app: model, reconciliationId: id)
         case .projectAutomations(let id): ProjectAutomationsScreen(app: model, projectId: id)
+        case .mail: MailScreen(app: model)
+        case .mailConversation(let id): MailConversationScreen(app: model, conversationId: id).id(id)
         default:
             EmptyState(
                 title: "native.shell.destinationTitle", systemImage: "arrow.up.forward.app",

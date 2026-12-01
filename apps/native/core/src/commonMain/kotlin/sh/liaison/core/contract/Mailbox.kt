@@ -16,6 +16,53 @@ import kotlinx.serialization.json.JsonClassDiscriminator
 import kotlinx.serialization.json.JsonElement
 
 @Serializable
+data class ClaimMailboxClientJobData(
+    val accountId: String? = null,
+    val attempts: Long,
+    val claimedAt: String? = null,
+    val claimedBySession: String? = null,
+    val completedAt: String? = null,
+    val createdAt: String,
+    val expiresAt: String? = null,
+    val hasResult: Boolean,
+    val id: String,
+    val kind: String,
+    val leaseExpiresAt: String,
+    val payload: Map<String, JsonElement>,
+    val status: ListMailboxClientJobsDataItemStatus,
+)
+
+@Serializable
+data class ClaimMailboxClientJobRequest(
+    val sessionId: String,
+)
+
+typealias ClaimMailboxClientJobResponse = Envelope<ClaimMailboxClientJobData>
+
+@Serializable
+data class CompleteMailboxClientJobRequest(
+    val resultCiphertext: String? = null,
+    val sessionId: String,
+    val status: CompleteMailboxClientJobRequestStatus,
+)
+
+@Serializable(with = CompleteMailboxClientJobRequestStatusSerializer::class)
+enum class CompleteMailboxClientJobRequestStatus(val wire: String) {
+    @SerialName("done") DONE("done"),
+    @SerialName("failed") FAILED("failed"),
+    UNKNOWN(""),
+}
+
+object CompleteMailboxClientJobRequestStatusSerializer : EnumFallbackSerializer<CompleteMailboxClientJobRequestStatus>(
+    "sh.liaison.core.contract.CompleteMailboxClientJobRequestStatus",
+    CompleteMailboxClientJobRequestStatus.entries.toTypedArray(),
+    { it.wire },
+    CompleteMailboxClientJobRequestStatus.UNKNOWN,
+)
+
+typealias CompleteMailboxClientJobResponse = Envelope<ListMailboxClientJobsDataItem>
+
+@Serializable
 data class GetMailboxEncryptionSettingsData(
     val allowManaged: Boolean,
     val allowPrivate: Boolean,
@@ -88,6 +135,79 @@ data class IssueMailboxVerifyNonceData(
 )
 
 typealias IssueMailboxVerifyNonceResponse = Envelope<IssueMailboxVerifyNonceData>
+
+@Serializable
+data class ListMailboxClientJobsDataItem(
+    val accountId: String? = null,
+    val attempts: Long,
+    val claimedAt: String? = null,
+    val claimedBySession: String? = null,
+    val completedAt: String? = null,
+    val createdAt: String,
+    val expiresAt: String? = null,
+    val hasResult: Boolean,
+    val id: String,
+    val kind: String,
+    val leaseExpiresAt: String? = null,
+    val payload: Map<String, JsonElement>,
+    val status: ListMailboxClientJobsDataItemStatus,
+)
+
+@Serializable(with = ListMailboxClientJobsDataItemStatusSerializer::class)
+enum class ListMailboxClientJobsDataItemStatus(val wire: String) {
+    @SerialName("pending") PENDING("pending"),
+    @SerialName("claimed") CLAIMED("claimed"),
+    @SerialName("done") DONE("done"),
+    @SerialName("failed") FAILED("failed"),
+    @SerialName("expired") EXPIRED("expired"),
+    UNKNOWN(""),
+}
+
+object ListMailboxClientJobsDataItemStatusSerializer : EnumFallbackSerializer<ListMailboxClientJobsDataItemStatus>(
+    "sh.liaison.core.contract.ListMailboxClientJobsDataItemStatus",
+    ListMailboxClientJobsDataItemStatus.entries.toTypedArray(),
+    { it.wire },
+    ListMailboxClientJobsDataItemStatus.UNKNOWN,
+)
+
+typealias ListMailboxClientJobsResponse = Envelope<List<ListMailboxClientJobsDataItem>>
+
+@Serializable
+data class ListSealedMailboxMessagesData(
+    val cursor: String,
+    val done: Boolean,
+    val items: List<ListSealedMailboxMessagesDataItemsItem>,
+    val total: Long,
+)
+
+@Serializable
+data class ListSealedMailboxMessagesDataItemsItem(
+    val envelope: ListSealedMailboxMessagesDataItemsItemEnvelope,
+    val sealed: ListSealedMailboxMessagesDataItemsItemSealed,
+)
+
+@Serializable
+data class ListSealedMailboxMessagesDataItemsItemEnvelope(
+    val accountId: String,
+    val conversationId: String,
+    val metadata: String,
+    val sentAt: String? = null,
+)
+
+@Serializable
+data class ListSealedMailboxMessagesDataItemsItemSealed(
+    val contentKeyEpk: String? = null,
+    val contentKeyWrapped: String? = null,
+    val encKeyId: Long? = null,
+    val encVersion: Long,
+    val htmlBodyCiphertext: String? = null,
+    val id: String,
+    val snippetCiphertext: String? = null,
+    val subjectCiphertext: String? = null,
+    val textBodyCiphertext: String? = null,
+)
+
+typealias ListSealedMailboxMessagesResponse = Envelope<ListSealedMailboxMessagesData>
 
 @Serializable
 data class MakeMailboxPrivateData(

@@ -2,14 +2,21 @@
 //
 // A private mailbox's keys and encryption mode are in the native contract, so
 // the phone apps can unlock, enroll, reset and switch a mailbox like the web.
-// The client re-encryption jobs and the browser's conversion work stay out:
-// the phones do not run them.
+// The client job queue is in (the phones run jobs while unlocked and in front:
+// list, claim, complete); the browser's conversion work stays out.
 import { describe, expect, test } from "bun:test"
-import { declaredStatuses, nativeRouteContract, nativeRouteContracts } from "~/lib/native-contract"
+import {
+  assertNativeResponse,
+  declaredStatuses,
+  nativeRouteContract,
+  nativeRouteContracts,
+} from "~/lib/native-contract"
 import {
   mailboxPlaintextAnswerSchema,
   mailboxSearchAnswerSchema,
 } from "~/modules/agent/native-contract"
+// Registers the client job routes: the assertion below never depends on what another file loaded.
+import "~/modules/mailbox-jobs/native-contract"
 import {
   enrollSchema,
   makeTransparentBeginSchema,
@@ -32,6 +39,7 @@ describe("mailbox native contract", () => {
       ["POST", "/api/mailbox-keys/integrity-alarm-cleared", "recordMailboxIntegrityAlarmCleared"],
       ["GET", "/api/mailbox/migration-state", "getMailboxMigrationState"],
       ["POST", "/api/mailbox/verify-nonce", "issueMailboxVerifyNonce"],
+      ["GET", "/api/mailbox/sync-cursor", "listSealedMailboxMessages"],
       ["GET", "/api/mailbox/encryption", "getMailboxEncryptionSettings"],
       ["PUT", "/api/mailbox/encryption/preference", "setMailboxEncryptionPreference"],
       ["PUT", "/api/mailbox/encryption/policy", "setMailboxEncryptionPolicy"],
@@ -66,9 +74,14 @@ describe("mailbox native contract", () => {
     ).toBe(makeTransparentBeginSchema)
   })
 
-  test("the client job queue and the browser's conversion work stay out", () => {
-    const paths = nativeRouteContracts().map((r) => r.path)
-    expect(paths.filter((p) => p.startsWith("/api/mailbox/client-jobs"))).toEqual([])
+  test("the phones get the client job queue they drain, and the browser's conversion work stays out", () => {
+    const paths = nativeRouteContracts().map((r) => `${r.method} ${r.path}`)
+    // The phones run client jobs while unlocked: list, claim, complete. Nothing else of the queue.
+    expect(paths.filter((p) => p.includes(" /api/mailbox/client-jobs")).sort()).toEqual([
+      "GET /api/mailbox/client-jobs",
+      "POST /api/mailbox/client-jobs/:id",
+      "POST /api/mailbox/client-jobs/:id/claim",
+    ])
     expect(paths.filter((p) => /make-transparent\/(pending|batch|files|finish)/.test(p))).toEqual(
       [],
     )
@@ -137,5 +150,43 @@ describe("mailbox native contract", () => {
         .success,
     ).toBe(true)
     expect(mailboxSearchAnswerSchema.safeParse({ messageIds: [ID] }).success).toBe(false)
+  })
+
+  test("the sealed listing is in the contract; its plaintext verify mode is not", () => {
+    const route = nativeRouteContract("GET", "/api/mailbox/sync-cursor")
+    const mode = route?.query?.shape.mode
+    expect(mode?.safeParse("sealed").success).toBe(true)
+    expect(mode?.safeParse("verify").success).toBe(false)
+    const item = {
+      sealed: {
+        id: ID,
+        encVersion: 1,
+        encKeyId: 1,
+        contentKeyWrapped: "AAAA",
+        contentKeyEpk: "AAAA",
+        subjectCiphertext: "AAAA",
+        textBodyCiphertext: null,
+        htmlBodyCiphertext: null,
+        snippetCiphertext: null,
+      },
+      envelope: { accountId: ID, conversationId: ID, sentAt: AT, metadata: "ada@example.com" },
+    }
+    const page = { cursor: `${AT}|${ID}`, done: true, total: 1, items: [item] }
+    expect(() =>
+      assertNativeResponse("GET", "/api/mailbox/sync-cursor", 200, { data: page }),
+    ).not.toThrow()
+    // The browser's verify sweep answers on the same route with the plaintext half:
+    // still a valid answer (the item is open), though the phones' types never name it.
+    const plaintext = { subject: "s", textBody: null, htmlBody: null, snippet: null }
+    const verifyPage = { ...page, items: [{ ...item, hasPlaintext: true, plaintext }] }
+    expect(() =>
+      assertNativeResponse("GET", "/api/mailbox/sync-cursor", 200, { data: verifyPage }),
+    ).not.toThrow()
+    const { envelope: _drop, ...noEnvelope } = item
+    expect(() =>
+      assertNativeResponse("GET", "/api/mailbox/sync-cursor", 200, {
+        data: { ...page, items: [noEnvelope] },
+      }),
+    ).toThrow()
   })
 })
