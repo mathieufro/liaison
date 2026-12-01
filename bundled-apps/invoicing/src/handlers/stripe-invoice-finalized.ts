@@ -8,16 +8,19 @@
 // Steps, in order, each one stopping or parking with its reason:
 //   1. the sale already has a document under any of its names (stripe-sale.ts), or Stripe no longer
 //      holds the invoice open: stop, and close what waited;
-//   1b. with no person deciding: past its last automatic retry, or waiting on its approval card, it
-//      stays with the person; a payment with no Stripe invoice always does;
+//   1b. with no person deciding: past its last automatic retry, it stays with the person; a payment
+//      with no Stripe invoice always does;
 //   2. the card stream: Stripe issues, stop; nobody decided yet, park until a person decides;
 //   3. finalized before Stripe was connected: stop;
 //   4. a zero total: stop; a negative total: park for a person;
 //   5. issuer profile missing: park awaiting_config; buyer's email or address missing: awaiting_data;
 //   6. Stripe's tax per line against Liaison's, more than 1 minor unit apart: park for review;
 //   7. the e-invoicing gate refuses: park on the buyer's identity;
-//   8. above the issuer's approval threshold: a person approves first (the payload waits parked);
-//   9. issue, due on the issue date, paid already when Stripe says so; link the Stripe invoice.
+//   8. issue, due on the issue date, paid already when Stripe says so; link the Stripe invoice.
+//
+// No approval card at any amount: the invoice is made by the product from a paid Stripe invoice,
+// not drafted by an agent, so the issuer's approval threshold (for agent-issued documents) never
+// applies. A park an earlier version left waiting on such a card is retried like any other.
 //
 // A person's click (`byPerson`) that is refused at 4 to 7 leaves the park it was made on as it is:
 // nothing it leaves behind issues later by itself.
@@ -110,14 +113,12 @@ export type FinalizedResult =
   | { status: "ok"; document_id: string; number: string }
   | { status: "skipped"; reason: string; document_id?: string }
   | { status: "deferred"; deferred_id: string; reason: string; why?: string; words?: string }
-  | { status: "pending_approval"; approval_id: string | null }
   | { status: "error"; error: ErrorEnvelope["error"] }
 
 /** Parks of this flow carry `blocked_on.kind` starting with this, so the retry sweep routes them here. */
 export const STRIPE_PARK_PREFIX = "stripe_"
 export { STRIPE_INVOICE_PARK }
 export const STRIPE_UNDECIDED_PARK = "stripe_issuer_undecided"
-export const STRIPE_APPROVAL_PARK = "stripe_invoice_approval"
 export const STRIPE_TAX_PARK = "tax_check"
 
 /** The event's payload: the kernel delivers `{entity, action, data}`, a direct call the payload. */
@@ -365,7 +366,7 @@ export function isInvoiceable(p: { status?: string | null }): boolean {
 }
 
 export interface FinalizedOptions {
-  /** A person decided this invoice (issue-now click, or the approval of the threshold card). */
+  /** A person decided this invoice (the issue-now click). */
   byPerson?: boolean
   /** The park that person decided on. */
   park?: DeferredRow
@@ -412,24 +413,13 @@ export async function closeSale(
 
 /**
  * With no person deciding, the event (a delivery, a retry, the safety job) changes nothing of what
- * a person decides. Its approval card keeps what it showed, only what Stripe says of the payment is
- * brought up to date; an invoice past its last retry keeps the newest payload, for the line.
+ * a person decides: an invoice past its last retry keeps the newest payload, for the line.
  */
 async function leftToAPerson(
   ctx: StripeCtx,
   p: StripeInvoicePayload,
 ): Promise<FinalizedResult | null> {
   const parks = await parksOf(ctx, stripeRef(p.stripe_invoice_id))
-  const card = parks.find(
-    (r) => r.blocked_on.kind === STRIPE_APPROVAL_PARK && r.status !== "permanent_failure",
-  )
-  if (card) {
-    const shown = (card.event_payload_json ?? {}) as StripeInvoicePayload
-    await ctx.db.update("deferred_events", card.id, {
-      event_payload_json: withPaymentOf(shown, p),
-    })
-    return { status: "deferred", deferred_id: card.id, reason: "awaiting_dependency" }
-  }
   const capped = parks.find(
     (r) => isPersonOnly({ ...r, status: "awaiting_data" }) && !isBulkDeadLettered(r.reason),
   )
@@ -445,18 +435,6 @@ async function leftToAPerson(
     return { status: "skipped", reason: "waits_for_a_person" }
   return null
 }
-
-/** What was shown of an invoice, with the payment Stripe reports of it now. */
-export const withPaymentOf = (
-  shown: StripeInvoicePayload,
-  now: StripeInvoicePayload,
-): StripeInvoicePayload => ({
-  ...shown,
-  status: now.status ?? shown.status,
-  paid_at: now.paid_at ?? shown.paid_at,
-  charge_id: now.charge_id ?? shown.charge_id,
-  ...(now.charge_ids ? { charge_ids: now.charge_ids } : {}),
-})
 
 /**
  * A person's click is refused for now: the park it was made on stays the only one, with what was
@@ -771,36 +749,7 @@ export async function onStripeInvoiceFinalized(
     return { status: "deferred", deferred_id: def.id, reason: "awaiting_data" }
   }
 
-  // 8. Above the threshold a person approves first; the payload waits parked under its key.
-  const threshold =
-    issuer.invoice_approval_threshold_minor != null
-      ? toBigInt(issuer.invoice_approval_threshold_minor)
-      : null
-  if (!opts.byPerson && !ctx.approval && threshold != null && total > threshold) {
-    const def = await parkInvoice(
-      ctx,
-      p,
-      "awaiting_dependency",
-      "approval_pending",
-      STRIPE_APPROVAL_PARK,
-    )
-    if (!def.created)
-      return { status: "deferred", deferred_id: def.id, reason: "awaiting_dependency" }
-    const approval = await ctx.requestApproval({
-      tool_name: "invoicing:invoice_from_stripe_payment",
-      summary: `Issue the invoice of Stripe invoice ${p.number ?? p.stripe_invoice_id} (${money(total, p.currency)}) for ${counterparty.legal_name}`,
-      summary_detail: {
-        subtitle: "Above the approval threshold of this issuer",
-        lines: [
-          `It takes the next number of ${issuer.legal_name}'s invoices, dated the day it is approved.`,
-        ],
-      },
-      current_payload: { stripeInvoiceId: p.stripe_invoice_id },
-    })
-    return { status: "pending_approval", approval_id: approval.approval_id }
-  }
-
-  // 9. Issue.
+  // 8. Issue.
   const when = await issueDateParts(ctx, issuer)
   if (!when.ok) return { status: "error", error: when.error.error }
   let settlement: { paid_at: string; source: string } | null = null

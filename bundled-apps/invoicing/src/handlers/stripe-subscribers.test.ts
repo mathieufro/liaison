@@ -250,21 +250,18 @@ describe("Stripe invoices handled by invoicing", () => {
       expect(parks(db)[0]?.status).toBe("resolved")
     })
 
-    test("a person approving the invoice above the threshold issues what the card showed", async () => {
+    test("above the issuer's approval threshold the invoice issues by itself, with no card", async () => {
       const db = stripeDb("liaison", { invoice_approval_threshold_minor: "100" })
+      const asked: unknown[] = []
       const ctx = stripeCtx(db, {
-        requestApproval: (async () => ({ approval_id: "ap-1" })) as never,
-        executeTool: stripeApp({
-          invoice: finalized({ customer: { ...buyer, name: "Renamed since" } }),
-        }),
+        requestApproval: (async (r: unknown) => {
+          asked.push(r)
+          return { approval_id: "ap-1" }
+        }) as never,
       })
-      expect((await onStripeInvoiceFinalized({ data: finalized() }, ctx)).status).toBe(
-        "pending_approval",
-      )
-      expect(await invoiceFromStripePayment(ctx, { stripeInvoiceId: "in_1" })).toMatchObject({
-        status: "completed",
-      })
-      expect(JSON.stringify(invoices(db)[0])).toContain("Lumen Studio")
+      expect((await onStripeInvoiceFinalized({ data: finalized() }, ctx)).status).toBe("ok")
+      expect(asked).toHaveLength(0)
+      expect(invoices(db)).toHaveLength(1)
     })
 
     test("a buyer completed into another wait leaves one open park, not two", async () => {

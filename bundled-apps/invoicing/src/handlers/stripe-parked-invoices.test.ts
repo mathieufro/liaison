@@ -555,18 +555,15 @@ describe("one sale, one invoice, by either key", () => {
         expect(r).toMatchObject({ status: "error", error: { code: "already_invoiced" } })
         expect(r.error.message).toContain("INV-")
       },
-      "the threshold card": async (db) => {
+      "an issuer with an approval threshold": async (db) => {
         await db.update("issuer_profiles", "iss-1", { invoice_approval_threshold_minor: "100" })
         const ctx = stripeCtx(db, {
           executeTool: stripeApp(now),
-          requestApproval: (async () => ({ approval_id: "ap-1" })) as never,
+          requestApproval: (async () => {
+            throw new Error("a card-paid invoice never asks for approval")
+          }) as never,
         })
-        await onStripeInvoiceFinalized({ data: finalized() }, ctx)
-        expect(openParks(db).map((p) => p.blocked_on.kind)).toEqual(["stripe_invoice_approval"])
-        expect(await invoiceFromStripePayment(ctx, { stripeInvoiceId: "in_1" })).toMatchObject({
-          status: "error",
-          error: { code: "already_invoiced" },
-        })
+        await onStripeInvoiceFinalized({ data: finalized(PAID) }, ctx)
       },
     }
     for (const [name, run] of Object.entries(paths)) {
@@ -1492,47 +1489,57 @@ describe("what Home says", () => {
   })
 })
 
-describe("the threshold card", () => {
-  const over = { invoice_approval_threshold_minor: "100" }
-  const asking = { requestApproval: (async () => ({ approval_id: "ap-1" })) as never }
+describe("an invoice paid by card never waits for an approval, whatever its amount", () => {
+  // Issued by the product from a paid Stripe invoice, not drafted by an agent: the issuer's
+  // approval threshold is for the documents an agent issues, never for this.
+  const noCard = (asked: Any[]) =>
+    ({
+      requestApproval: (async (r: Any) => {
+        asked.push(r)
+        return { approval_id: "ap-1" }
+      }) as never,
+    }) as const
 
-  test("issues what it showed, though a redelivered event carried another buyer, with the payment as it is now", async () => {
-    const db = stripeDb("liaison", over)
+  for (const threshold of ["0", "100", "11999"])
+    test(`a threshold of ${threshold} raises no card: the invoice issues at once`, async () => {
+      const db = stripeDb("liaison", { invoice_approval_threshold_minor: threshold })
+      const asked: Any[] = []
+      const ctx = stripeCtx(db, noCard(asked))
+      const r: Any = await onStripeInvoiceFinalized({ data: finalized(PAID) }, ctx)
+      expect(r.status).toBe("ok")
+      expect(asked).toHaveLength(0)
+      expect(invoices(db)).toHaveLength(1)
+      expect(invoices(db)[0]).toMatchObject({ payment_status: "paid" })
+      expect(openParks(db)).toHaveLength(0)
+    })
+
+  test("a park left waiting on a card by an earlier version is issued by the next retry", async () => {
+    const db = stripeDb("liaison", { invoice_approval_threshold_minor: "100" })
+    await db.insert("deferred_events", {
+      event_id: "stripe:in_1",
+      event_payload_json: { ...finalized(), kind: "stripe_invoice" },
+      status: "awaiting_dependency",
+      reason: "approval_pending",
+      blocked_on: { kind: "stripe_invoice_approval", stripe_invoice_id: "in_1" },
+      retry_count: 0,
+      retried_at: null,
+      created_at: new Date(Date.UTC(2026, 10, 20)).toISOString(),
+    })
+    const asked: Any[] = []
     const ctx = stripeCtx(db, {
-      ...asking,
-      executeTool: stripeApp({
-        invoice: finalized({ ...PAID, customer: { ...buyer, name: "Another Buyer" } as Any }),
-      }),
+      ...noCard(asked),
+      executeTool: stripeApp({ buyers: [complete], invoice: finalized(PAID) }),
     })
-    await onStripeInvoiceFinalized({ data: finalized() }, ctx)
-    const other = { ...buyer, name: "Another Buyer" } as Any
-    await onStripeInvoicePaid({ data: finalized({ ...PAID, customer: other }) }, ctx)
-    await onStripeInvoiceFinalized({ data: noAddress() }, ctx)
-    expect(openParks(db)).toHaveLength(1)
-    expect((await invoiceFromStripePayment(ctx, { stripeInvoiceId: "in_1" })).status).toBe(
-      "completed",
-    )
-    expect(invoices(db)[0]).toMatchObject({
-      counterparty_name: "Lumen Studio",
-      payment_status: "paid",
+    await sweep(ctx, 1)
+    expect(asked).toHaveLength(0)
+    expect(invoices(db)).toHaveLength(1)
+    expect(openParks(db)).toHaveLength(0)
+    // Its old card, approved late, takes no second number.
+    expect(await invoiceFromStripePayment(ctx, { stripeInvoiceId: "in_1" })).toMatchObject({
+      status: "error",
+      error: { code: "already_invoiced" },
     })
-  })
-
-  test("refuses a void, an unreadable and a changed invoice, and takes no number", async () => {
-    for (const [invoice, words] of [
-      [finalized({ status: "void" }), "voided"],
-      [undefined, "could not be read"],
-      [finalized({ total_minor: "24000" }), "changed"],
-      [finalized({ currency: "usd" }), "changed"],
-    ] as const) {
-      const db = stripeDb("liaison", over)
-      const ctx = stripeCtx(db, { ...asking, executeTool: stripeApp({ invoice }) })
-      await onStripeInvoiceFinalized({ data: finalized() }, ctx)
-      const r: Any = await invoiceFromStripePayment(ctx, { stripeInvoiceId: "in_1" })
-      expect(r.status).toBe("error")
-      expect(r.error.message).toContain(words)
-      expect(numbersTaken(db)).toBe(0)
-    }
+    expect(invoices(db)).toHaveLength(1)
   })
 })
 

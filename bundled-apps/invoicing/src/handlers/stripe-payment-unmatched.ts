@@ -25,11 +25,9 @@ import {
   noteRefusal,
   onStripeInvoiceFinalized,
   payloadOf,
-  STRIPE_APPROVAL_PARK,
   type StripeCtx,
   type StripeInvoicePayload,
   saleNames,
-  withPaymentOf,
 } from "./stripe-invoice-finalized"
 import type { LinesCtx } from "./stripe-lines"
 import { claimOps, isSaleTaken, saleDocument, stripeRef } from "./stripe-sale"
@@ -160,7 +158,7 @@ export async function onStripePaymentUnmatched(event: unknown, ctx: StripeCtx) {
 }
 
 /** Which park a click is made on, when an event has several. */
-const CLICKED_FIRST = [STRIPE_APPROVAL_PARK, STRIPE_UNMATCHED_PARK, "stripe_issuer_undecided"]
+const CLICKED_FIRST = [STRIPE_UNMATCHED_PARK, "stripe_issuer_undecided"]
 
 /** The park a person decides on: not resolved (a given-up one still is theirs to decide). */
 async function parkToDecide(ctx: StripeCtx, eventId: string): Promise<DeferredRow | null> {
@@ -342,26 +340,12 @@ const SKIPPED: Record<string, string> = {
   zero_total: "its total is zero",
 }
 
-/** What a click on a Stripe invoice issues: the invoice as Stripe answers for it now, or, for the
- *  approval card, what the card showed with the payment as it is now. */
+/** What a click on a Stripe invoice issues: the invoice as Stripe answers for it now. */
 async function invoiceToIssue(
   ctx: StripeCtx,
   id: string,
-  row: DeferredRow,
 ): Promise<StripeInvoicePayload | ReturnType<typeof fail>> {
-  const now = await currentStripeInvoice(ctx, id)
-  if (!now) return unreadable(id)
-  if (row.blocked_on.kind !== STRIPE_APPROVAL_PARK) return now
-  const shown = (row.event_payload_json ?? {}) as StripeInvoicePayload
-  if (
-    toBigInt(now.total_minor) !== toBigInt(shown.total_minor) ||
-    now.currency.toLowerCase() !== shown.currency.toLowerCase()
-  )
-    return fail(
-      "not_issued",
-      `${id} was not invoiced: its amount changed in Stripe since its card was made; no number was taken.`,
-    )
-  return withPaymentOf(shown, now)
+  return (await currentStripeInvoice(ctx, id)) ?? unreadable(id)
 }
 
 /** What a click on a payment issues: the charge and its customer as Stripe answers for them now,
@@ -409,7 +393,7 @@ export async function invoiceFromStripePayment(ctx: StripeCtx, input: InvoiceFro
   if ("status" in found) return found
   const { row, id } = found
   const invoice = input.stripeInvoiceId
-    ? await invoiceToIssue(ctx, id, row)
+    ? await invoiceToIssue(ctx, id)
     : await paymentToIssue(ctx, id, row, input)
   if ("error" in invoice) return invoice
   const outcome: FinalizedResult = await onStripeInvoiceFinalized(invoice, ctx, {
@@ -430,8 +414,6 @@ export async function invoiceFromStripePayment(ctx: StripeCtx, input: InvoiceFro
       summary: `Invoice ${outcome.number} was issued for ${id} and took the next number. Send it with documents_send_to_customer.`,
     }
   }
-  if (outcome.status === "pending_approval")
-    return { status: "pending_approval" as const, approval_id: outcome.approval_id }
   if (outcome.status === "error") return { status: "error" as const, error: outcome.error }
   if (outcome.status === "skipped") {
     await tellDecided(ctx, names, {

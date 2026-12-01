@@ -213,19 +213,15 @@ export async function deferredRetryJobHandler(
     }
 
     // Card payments on Stripe: a parked credit note re-runs the refund path by its refund id; a
-    // parked invoice re-runs its finalized handler (the undecided stream, an unmatched payment and
-    // the approval wait for a person, never this sweep). Never the Shopify order handler.
+    // parked invoice re-runs its finalized handler (the undecided stream and an unmatched payment
+    // wait for a person, never this sweep). Never the Shopify order handler.
     const payloadKind = String(
       (row.event_payload_json as Record<string, unknown> | null)?.kind ?? "",
     )
     if (payloadKind === STRIPE_CREDIT_NOTE_PARK)
       return retryParkedStripeCreditNote(ctx, row.event_payload_json)
     if (payloadKind.startsWith(STRIPE_PARK_PREFIX) || kind.startsWith(STRIPE_PARK_PREFIX)) {
-      if (
-        payloadKind !== "stripe_invoice" ||
-        kind === "stripe_issuer_undecided" ||
-        kind === "stripe_invoice_approval"
-      ) {
+      if (payloadKind !== "stripe_invoice" || kind === "stripe_issuer_undecided") {
         return { status: "still_blocked", reason: row.reason ?? "waits_for_a_person" }
       }
       const stored = (row.event_payload_json ?? {}) as { stripe_invoice_id?: string }
@@ -243,9 +239,7 @@ export async function deferredRetryJobHandler(
       const r = await onStripeInvoiceFinalized(invoice, ctx)
       // Parked again: the row keeps the reason the handler gave it, which a person reads.
       if (r.status === "deferred") return { status: "still_blocked" }
-      return r.status === "error" || r.status === "pending_approval"
-        ? { status: "still_blocked", reason: r.status }
-        : { status: "ok" }
+      return r.status === "error" ? { status: "still_blocked", reason: r.status } : { status: "ok" }
     }
 
     // A Shopify draft order's quote that waited for its issuer's time zone: make that quote, never

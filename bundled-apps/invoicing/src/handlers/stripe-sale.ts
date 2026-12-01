@@ -8,7 +8,7 @@
 // so of two transactions on one sale one commits and the other rolls back with its number.
 //
 // Every path that issues asks `saleDocument` first: the finalized and paid events, the retry, the
-// safety job, a person's click and the approval of the threshold card.
+// safety job and a person's click.
 import type { IssueBatchOp } from "../issue"
 import type { MutationsCtx } from "../mutations/shared"
 
