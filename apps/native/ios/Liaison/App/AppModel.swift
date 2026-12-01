@@ -602,4 +602,12 @@ final class AppModel {
     func path(for tab: AppTab) -> [AppDestination] { paths[tab] ?? [] }
 
     func setPath(_ path: [AppDestination], for tab: AppTab) { paths[tab] = path }
+
+    /// Pushes a screen on the selected tab (a contact's discussion, a timeline line).
+    func push(_ destination: AppDestination) { paths[selectedTab, default: []].append(destination) }
+
+    /// A timeline line's entity, through the detail dispatcher.
+    func openDetail(_ href: ActivityHref) {
+        push(.detail(app: href.app, entity: href.entityType, entityId: href.entityId, orderId: nil))
+    }
 }

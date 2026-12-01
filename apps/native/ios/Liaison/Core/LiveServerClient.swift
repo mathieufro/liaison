@@ -28,6 +28,10 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
     }
     private let liveChat: LiveChatClient
     var chat: ChatClient { liveChat }
+    private let liveContacts: LiveContactsClient
+    var contacts: ContactsClient { liveContacts }
+    private let liveSigning: LiveSigningClient
+    var signing: SigningClient { liveSigning }
     private var authWatch: Task<Void, Never>?
 
     init(
@@ -43,6 +47,8 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
         }
         realtime = RealtimeHost(connection: connection)
         liveChat = LiveChatClient(connection: connection)
+        liveContacts = LiveContactsClient(connection: connection)
+        liveSigning = LiveSigningClient(connection: connection)
         push = PushRegistrar(
             api: connection.api, store: store, platform: .ios,
             environment: pushEnvironment == .sandbox ? PushEnvironment.sandbox : PushEnvironment.production)
@@ -187,6 +193,7 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
 
     func signOut() async {
         liveChat.detach()
+        liveContacts.detach()
         realtime.close()
         AttachmentFiles.wipe(server: connection.origin.origin)
         liveAgent?.attach(nil)
@@ -208,11 +215,13 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
         guard hasSession, scope != nil else { return }
         let opened = try? realtime.open()
         liveChat.attach(opened)
+        liveContacts.attach(opened)
         (agent as? LiveAgentClient)?.attach(opened)
     }
 
     func closeRealtime() {
         liveChat.detach()
+        liveContacts.detach()
         liveAgent?.attach(nil)
         realtime.close()
     }

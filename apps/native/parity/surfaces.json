@@ -1213,7 +1213,9 @@
       "source": "apps/native/contract/routes.json:546",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveContactsClient.deleteContact",
+        "testId": "contact-delete"
       },
       "android": {
         "status": "planned"
@@ -1225,7 +1227,9 @@
       "source": "apps/native/contract/routes.json:666",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveContactsClient.deleteCompany",
+        "testId": "company-delete"
       },
       "android": {
         "status": "planned"
@@ -1495,7 +1499,9 @@
       "source": "apps/native/contract/routes.json:716",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveContactsClient.removeTrust",
+        "testId": "contact-untrust"
       },
       "android": {
         "status": "planned"
@@ -2108,7 +2114,9 @@
       "source": "apps/native/contract/routes.json:521",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveContactsClient.fetchContacts",
+        "testId": "contacts-list"
       },
       "android": {
         "status": "planned"
@@ -2120,7 +2128,9 @@
       "source": "apps/native/contract/routes.json:536",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveContactsClient.fetchContact",
+        "testId": "contact-detail"
       },
       "android": {
         "status": "planned"
@@ -2132,7 +2142,9 @@
       "source": "apps/native/contract/routes.json:566",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveContactsClient.fetchContactActivity",
+        "testId": "contact-activity-older"
       },
       "android": {
         "status": "planned"
@@ -2144,7 +2156,9 @@
       "source": "apps/native/contract/routes.json:611",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveContactsClient.fetchAddresses",
+        "testId": "addresses-read-only"
       },
       "android": {
         "status": "planned"
@@ -2156,7 +2170,9 @@
       "source": "apps/native/contract/routes.json:606",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveContactsClient.fetchGroups(ofContact:)",
+        "testId": "contact-group-g-1"
       },
       "android": {
         "status": "planned"
@@ -2180,7 +2196,9 @@
       "source": "apps/native/contract/routes.json:641",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveContactsClient.fetchCompanies",
+        "testId": "companies-list"
       },
       "android": {
         "status": "planned"
@@ -2192,7 +2210,9 @@
       "source": "apps/native/contract/routes.json:656",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveContactsClient.fetchCompany",
+        "testId": "company-detail"
       },
       "android": {
         "status": "planned"
@@ -2204,7 +2224,9 @@
       "source": "apps/native/contract/routes.json:671",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveContactsClient.fetchCompanyActivity",
+        "testId": "company-activity-older"
       },
       "android": {
         "status": "planned"
@@ -2216,7 +2238,9 @@
       "source": "apps/native/contract/routes.json:781",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveContactsClient.fetchPortalLog",
+        "testId": "company-portal-log"
       },
       "android": {
         "status": "planned"
@@ -2240,7 +2264,9 @@
       "source": "apps/native/contract/routes.json:721",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveContactsClient.fetchPortalPeople",
+        "testId": "company-portal"
       },
       "android": {
         "status": "planned"
@@ -2312,7 +2338,9 @@
       "source": "apps/native/contract/routes.json:646",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveContactsClient.similarCompanies",
+        "testId": "company-duplicate"
       },
       "android": {
         "status": "planned"
@@ -2324,7 +2352,9 @@
       "source": "apps/native/contract/routes.json:571",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveContactsClient.fetchGroups",
+        "testId": "contacts-filter"
       },
       "android": {
         "status": "planned"
@@ -3769,7 +3799,9 @@
       "source": "apps/native/contract/routes.json:706",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveContactsClient.fetchTrustedSenders",
+        "testId": "contact-trust"
       },
       "android": {
         "status": "planned"
@@ -3858,7 +3890,9 @@
       "source": "apps/native/contract/routes.json:541",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveContactsClient.updateContact",
+        "testId": "edit-save"
       },
       "android": {
         "status": "planned"
@@ -5896,7 +5930,9 @@
       "source": "apps/native/contract/routes.json:966",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveSigningClient.myLink",
+        "testId": "sign-steps"
       },
       "android": {
         "status": "planned"
@@ -5932,7 +5968,9 @@
       "source": "apps/native/contract/routes.json:626",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveContactsClient.archiveAddress",
+        "testId": "address-a-1-archive"
       },
       "android": {
         "status": "planned"
@@ -5944,7 +5982,9 @@
       "source": "apps/native/contract/routes.json:631",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveContactsClient.markAddressStale",
+        "testId": "address-a-1-stale"
       },
       "android": {
         "status": "planned"
@@ -5956,7 +5996,9 @@
       "source": "apps/native/contract/routes.json:636",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveContactsClient.verifyAddress",
+        "testId": "verify-submit"
       },
       "android": {
         "status": "planned"
@@ -5968,7 +6010,9 @@
       "source": "apps/native/contract/routes.json:561",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveContactsClient.openContactDiscussion",
+        "testId": "contact-discussion"
       },
       "android": {
         "status": "planned"
@@ -5992,7 +6036,9 @@
       "source": "apps/native/contract/routes.json:681",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveContactsClient.linkPeople",
+        "testId": "company-add-person"
       },
       "android": {
         "status": "planned"
@@ -6016,7 +6062,9 @@
       "source": "apps/native/contract/routes.json:691",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveContactsClient.openCompanyDiscussion",
+        "testId": "company-discussion"
       },
       "android": {
         "status": "planned"
@@ -6028,7 +6076,9 @@
       "source": "apps/native/contract/routes.json:766",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveContactsClient.endPortalAccess",
+        "testId": "portal-end"
       },
       "android": {
         "status": "planned"
@@ -6124,7 +6174,9 @@
       "source": "apps/native/contract/routes.json:576",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveContactsClient.createGroup",
+        "testId": "contacts-new-group-name"
       },
       "android": {
         "status": "planned"
@@ -6136,7 +6188,9 @@
       "source": "apps/native/contract/routes.json:596",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveContactsClient.addToGroup",
+        "testId": "contacts-add-to-group"
       },
       "android": {
         "status": "planned"
@@ -6160,7 +6214,9 @@
       "source": "apps/native/contract/routes.json:531",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveContactsClient.mergeContacts",
+        "testId": "merge-confirm"
       },
       "android": {
         "status": "planned"
@@ -6999,7 +7055,9 @@
       "source": "apps/native/contract/routes.json:1181",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveSigningClient.sendCode",
+        "testId": "sign-send-code"
       },
       "android": {
         "status": "planned"
@@ -7011,7 +7069,9 @@
       "source": "apps/native/contract/routes.json:1191",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveSigningClient.decide",
+        "testId": "sign-confirm"
       },
       "android": {
         "status": "planned"
@@ -7023,7 +7083,9 @@
       "source": "apps/native/contract/routes.json:1176",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveSigningClient.documentText",
+        "testId": "sign-document"
       },
       "android": {
         "status": "planned"
@@ -7035,7 +7097,9 @@
       "source": "apps/native/contract/routes.json:1166",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveSigningClient.open",
+        "testId": "sign-header"
       },
       "android": {
         "status": "planned"
@@ -7059,7 +7123,9 @@
       "source": "apps/native/contract/routes.json:1171",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveSigningClient.markReachedEnd",
+        "testId": "sign-document-end"
       },
       "android": {
         "status": "planned"
@@ -7071,7 +7137,9 @@
       "source": "apps/native/contract/routes.json:1186",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveSigningClient.verify",
+        "testId": "sign-verify"
       },
       "android": {
         "status": "planned"
@@ -7295,7 +7363,9 @@
       "source": "apps/native/contract/routes.json:711",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveContactsClient.trust",
+        "testId": "contact-trust"
       },
       "android": {
         "status": "planned"
@@ -8029,7 +8099,9 @@
       "source": "apps/api/src/apps/contacts/app.manifest.json:195",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "CompanyDetailScreen",
+        "testId": "company-detail"
       },
       "android": {
         "status": "planned"
@@ -8062,7 +8134,9 @@
       "source": "apps/api/src/apps/contacts/app.manifest.json:184",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "CompaniesListScreen",
+        "testId": "companies-list"
       },
       "android": {
         "status": "planned"
@@ -8091,7 +8165,9 @@
       "source": "apps/api/src/apps/contacts/app.manifest.json:174",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ContactDetailScreen",
+        "testId": "contact-detail"
       },
       "android": {
         "status": "planned"
@@ -8125,7 +8201,9 @@
       "source": "apps/api/src/apps/contacts/app.manifest.json:164",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ContactsListScreen",
+        "testId": "contacts-list"
       },
       "android": {
         "status": "planned"
@@ -10001,7 +10079,9 @@
       "source": "apps/web/src/framework/bootstrap.ts:618",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ClientActionScreen",
+        "testId": "sign-steps"
       },
       "android": {
         "status": "planned"
@@ -10072,7 +10152,9 @@
       "source": "apps/web/src/framework/bootstrap.ts:565",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DetailDispatchScreen",
+        "testId": "detail-later"
       },
       "android": {
         "status": "planned"

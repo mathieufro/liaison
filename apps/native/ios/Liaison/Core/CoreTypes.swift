@@ -94,6 +94,10 @@ protocol ServerClient: AnyObject {
     var onSessionEnded: (() -> Void)? { get set }
     /// Conversations: threads, messages, reactions, files and their realtime events.
     var chat: ChatClient { get }
+    /// Contacts, companies and Read and sign (P4 T4.5).
+    var contacts: ContactsClient { get }
+    /// Read and sign (P4 T4.5).
+    var signing: SigningClient { get }
 
     /// Asks the server whether it is a Liaison this app can use (the public client policy).
     func checkServer() async throws(CoreFailure)

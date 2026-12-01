@@ -12,6 +12,10 @@ class FakeServerClient: ServerClient {
     private(set) var isRealtimeOpen = false
     let fakeChat = FakeChatClient()
     var chat: ChatClient { fakeChat }
+    let fakeContacts = StubContactsClient()
+    var contacts: ContactsClient { fakeContacts }
+    let fakeSigning = StubSigningClient()
+    var signing: SigningClient { fakeSigning }
 
     var checkResult: CoreFailure?
     var codeResult: Result<SignInStep, CoreFailure> = .success(.session)

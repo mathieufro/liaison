@@ -135,6 +135,14 @@ struct DestinationScreen: View {
         case .archivedThreads: ArchivedThreadsScreen(app: model)
         case .work: WorkScreen()
         case .search: SearchScreen()
+        case .contactsList: ContactsListScreen(app: model)
+        case .contact(let id): ContactDetailScreen(app: model, contactId: id).id(id)
+        case .companiesList: CompaniesListScreen(app: model)
+        case .company(let id): CompanyDetailScreen(app: model, companyId: id).id(id)
+        case .mergeContact(let id): MergeContactScreen(app: model, contactId: id)
+        case .clientAction(let id): ClientActionScreen(app: model, actionId: id).id(id)
+        case .detail(let app, let entity, let entityId, _):
+            DetailDispatchScreen(model: model, target: DetailTarget(app: app, entity: entity, entityId: entityId))
         case .approvalsList:
             if let desk = model.desk { ApprovalsScreen(desk: desk, workspaceName: model.current?.host) }
         case .approval(let id):
@@ -262,11 +270,23 @@ struct HomeScreen: View {
     }
 }
 
-/// Work: tickets, mail, projects and calendar arrive in P4/P5.
+/// Work: the in-tree apps that are native so far (contacts); tickets, mail, projects and
+/// calendar join as their screens land.
 struct WorkScreen: View {
     var body: some View {
-        EmptyState(title: "native.shell.workTitle", systemImage: "tray.full", message: "native.shell.workMessage", id: "work-coming")
-            .navigationTitle("kernel.shellUi.work")
+        List {
+            Section {
+                NavigationLink(value: AppDestination.contactsList) {
+                    Label("contacts.contacts", systemImage: "person.2")
+                }
+                .accessibilityIdentifier("work-contacts")
+            } footer: {
+                Text("native.shell.workMessage")
+            }
+        }
+        .listStyle(.insetGrouped)
+        .navigationTitle("kernel.shellUi.work")
+        .accessibilityIdentifier("work-list")
     }
 }
 

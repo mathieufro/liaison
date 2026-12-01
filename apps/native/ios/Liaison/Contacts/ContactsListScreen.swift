@@ -1,0 +1,225 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+import SwiftUI
+
+/// The people list (charter `app-tab:contacts:contact-list`).
+struct ContactsListScreen: View {
+    let app: AppModel
+    @State private var model: ContactsListModel?
+
+    var body: some View {
+        Group {
+            if let model {
+                ContactsList(app: app, model: model)
+            } else {
+                ProgressView().accessibilityIdentifier("contacts-loading")
+            }
+        }
+        .navigationTitle("contacts.contacts")
+        .task {
+            guard model == nil, let client = app.client else { return }
+            let made = ContactsListModel(client: client.contacts)
+            model = made
+            await made.start()
+        }
+        .onDisappear { model?.stop() }
+    }
+}
+
+private struct ContactsList: View {
+    let app: AppModel
+    @Bindable var model: ContactsListModel
+    @Environment(\.openURL) private var openURL
+    @State private var newGroupName = ""
+    @State private var naming = false
+
+    var body: some View {
+        List {
+            if !model.selecting, !model.searching {
+                Section {
+                    NavigationLink(value: AppDestination.companiesList) {
+                        Label("contacts.companies.title", systemImage: "building.2")
+                    }
+                    .accessibilityIdentifier("contacts-companies")
+                }
+            }
+            if let group = model.group {
+                Section {
+                    HStack {
+                        Text(String(format: String(localized: "contacts.groups.filteredBy"), group.name))
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer()
+                        Button("contacts.groups.clearFilter") { Task { await model.setGroup(nil) } }
+                            .accessibilityIdentifier("contacts-group-clear")
+                    }
+                    .accessibilityIdentifier("contacts-group-filter")
+                }
+            }
+            Section {
+                ForEach(model.rows) { row in
+                    rowView(row)
+                        .onAppear {
+                            if row.id == model.rows.last?.id { Task { await model.loadMore() } }
+                        }
+                }
+                if model.loadingMore {
+                    ProgressView().frame(maxWidth: .infinity).accessibilityIdentifier("contacts-more")
+                }
+            } header: {
+                if model.loaded, !model.rows.isEmpty {
+                    Text(String(format: String(localized: "contacts.countOf"), "\(model.rows.count)", "\(model.total)"))
+                        .accessibilityIdentifier("contacts-count")
+                }
+            } footer: {
+                if model.searching, model.mode == .people {
+                    Button("contacts.searchAllSendersInstead") { Task { await model.setMode(.all) } }
+                        .accessibilityIdentifier("contacts-search-all")
+                }
+            }
+        }
+        .listStyle(.insetGrouped)
+        .overlay { placeholder }
+        .searchable(text: $model.query, prompt: Text(model.mode == .people ? "contacts.searchPeople" : "contacts.searchAllSenders"))
+        .onSubmit(of: .search) { Task { await model.reload() } }
+        .onChange(of: model.query) { _, new in
+            if new.isEmpty { Task { await model.reload() } }
+        }
+        .refreshable { await model.reload() }
+        .toolbar { toolbar }
+        .safeAreaInset(edge: .bottom) { selectionBar }
+        .toast($model.toast)
+        .alert("contacts.groups.newGroup", isPresented: $naming) {
+            TextField("contacts.groups.groupName", text: $newGroupName)
+                .accessibilityIdentifier("contacts-new-group-name")
+            Button("contacts.groups.create") {
+                let name = newGroupName
+                newGroupName = ""
+                Task { await model.createGroupAndAdd(name: name) }
+            }
+            Button("contacts.cancel", role: .cancel) { newGroupName = "" }
+        }
+        .accessibilityIdentifier("contacts-list")
+    }
+
+    @ViewBuilder
+    private func rowView(_ row: ContactRow) -> some View {
+        let subtitle = [row.email, row.company].compactMap { $0 }.joined(separator: " · ")
+        let content = ListRow(id: "contact-\(row.id)", title: row.displayName, subtitle: subtitle.isEmpty ? nil : subtitle) {
+            Avatar(name: row.displayName, id: nil, baseSize: 36)
+        } accessory: {
+            if model.selecting {
+                Image(systemName: model.selection.contains(row.id) ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(model.selection.contains(row.id) ? LiaisonColor.accent : .secondary)
+                    .accessibilityLabel(String(format: String(localized: "contacts.groups.selectContact"), row.displayName))
+            }
+        }
+        let automated = Group {
+            if row.isAutomated {
+                Text("contacts.detectedAsANotificationOrNo")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("contact-\(row.id)-automated")
+            }
+        }
+        Group {
+            if model.selecting {
+                Button { model.toggle(row.id) } label: { VStack(alignment: .leading) { content; automated } }
+                    .buttonStyle(.plain)
+            } else {
+                NavigationLink(value: AppDestination.contact(id: row.id)) { VStack(alignment: .leading) { content; automated } }
+            }
+        }
+        .swipeActions(edge: .trailing) {
+            if let mail = row.mailURL {
+                Button { openURL(mail) } label: { Label("contacts.fieldEmail", systemImage: "envelope") }
+                    .tint(LiaisonColor.accent)
+                    .accessibilityIdentifier("contact-\(row.id)-email")
+            }
+            if let tel = row.phoneURL {
+                Button { openURL(tel) } label: { Label("native.contacts.call", systemImage: "phone") }
+                    .tint(.green)
+                    .accessibilityIdentifier("contact-\(row.id)-call")
+            }
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var toolbar: some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            Menu {
+                Picker("contacts.contactFilter", selection: Binding(get: { model.mode }, set: { mode in Task { await model.setMode(mode) } })) {
+                    Text("contacts.modePeople").tag(ContactsMode.people)
+                    Text("contacts.modeAll").tag(ContactsMode.all)
+                }
+                .accessibilityIdentifier("contacts-mode")
+                Text(model.mode == .people ? "contacts.modePeopleHint" : "contacts.modeAllHint")
+                if !model.groups.isEmpty {
+                    Section("contacts.groups.title") {
+                        Button("contacts.groups.allContacts") { Task { await model.setGroup(nil) } }
+                        ForEach(model.groups) { group in
+                            Button(group.name) { Task { await model.setGroup(group) } }
+                        }
+                    }
+                }
+            } label: {
+                Label("contacts.contactFilter", systemImage: "line.3.horizontal.decrease.circle")
+            }
+            .accessibilityIdentifier("contacts-filter")
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            Button(model.selecting ? "contacts.groups.clearSelection" : "native.contacts.select") {
+                if model.selecting { model.clearSelection() } else { model.selecting = true }
+            }
+            .accessibilityIdentifier("contacts-select")
+        }
+    }
+
+    @ViewBuilder
+    private var selectionBar: some View {
+        if model.selecting, !model.selection.isEmpty {
+            HStack(spacing: 12) {
+                Text(String(format: String(localized: "contacts.groups.selectedCount"), "\(model.selection.count)"))
+                    .font(.subheadline.weight(.medium))
+                    .accessibilityIdentifier("contacts-selected-count")
+                Spacer()
+                Menu {
+                    ForEach(model.groups) { group in
+                        Button(group.name) { Task { await model.addSelection(to: group) } }
+                    }
+                    Button("contacts.groups.newGroup", systemImage: "plus") { naming = true }
+                } label: {
+                    Label("contacts.groups.addToGroup", systemImage: "person.3")
+                }
+                .accessibilityIdentifier("contacts-add-to-group")
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .glassEffect(.regular, in: Capsule())
+            .padding(.horizontal, 16)
+        }
+    }
+
+    @ViewBuilder
+    private var placeholder: some View {
+        if model.rows.isEmpty {
+            if !model.loaded || model.loading {
+                ProgressView().accessibilityIdentifier("contacts-loading")
+            } else if let failure = model.failure {
+                if failure == .offline {
+                    EmptyState(title: "native.contacts.offlineTitle", systemImage: "icloud.slash", message: "native.contacts.offlineMessage", id: "contacts-offline")
+                } else {
+                    ErrorState(title: "native.contacts.loadFailed", id: "contacts-error") { Task { await model.reload() } }
+                }
+            } else if model.searching {
+                EmptyState(
+                    title: LocalizedStringKey(String(format: String(localized: "contacts.noMatch"), model.query)),
+                    systemImage: "magnifyingglass", id: "contacts-no-match")
+            } else if model.group != nil {
+                EmptyState(title: "contacts.groups.emptyGroup", systemImage: "person.3", id: "contacts-group-empty")
+            } else if model.mode == .people {
+                EmptyState(title: "contacts.noPeopleYet", systemImage: "person.2", message: "contacts.appearAutomatically", id: "contacts-empty")
+            } else {
+                EmptyState(title: "contacts.noContactsYet", systemImage: "person.2", message: "contacts.appearAutomatically", id: "contacts-empty")
+            }
+        }
+    }
+}

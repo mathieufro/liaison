@@ -66,10 +66,17 @@ final class StubServerClient: ServerClient, AgentClientProvider {
     var onSessionEnded: (() -> Void)?
     private(set) var isRealtimeOpen = false
     var offline = false {
-        didSet { stubChat.offline = offline }
+        didSet {
+            stubChat.offline = offline
+            stubContacts.offline = offline
+        }
     }
     private let stubChat = StubChatClient()
     var chat: ChatClient { stubChat }
+    let stubContacts = StubContactsClient()
+    var contacts: ContactsClient { stubContacts }
+    let stubSigning = StubSigningClient()
+    var signing: SigningClient { stubSigning }
 
     init(address: ServerAddress) { self.address = address }
 

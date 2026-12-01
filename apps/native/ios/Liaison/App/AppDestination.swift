@@ -27,6 +27,17 @@ enum AppDestination: Hashable, Sendable {
     /// Chats' own pushed screens (no core link points at them).
     case newConversation(channel: Bool)
     case archivedThreads
+    /// Contacts and companies (P4 T4.5).
+    case contactsList
+    case contact(id: String)
+    case companiesList
+    case company(id: String)
+    /// "Merge with..." of a contact (pushed; no link points at it).
+    case mergeContact(id: String)
+    /// Read and sign of the signed-in signer.
+    case clientAction(id: String)
+    /// An app's entity panel (`/detail/<app>/<entity>/<id>`), dispatched by `DetailDispatch`.
+    case detail(app: String, entity: String, entityId: String, orderId: String?)
 
     /// A tab's own root screen: opening it selects the tab instead of pushing.
     var rootTab: AppTab? {
@@ -60,24 +71,13 @@ enum AppDestination: Hashable, Sendable {
         // An invitation (Android opens the server's join page); iOS gets https links once
         // its associated domains land, and shows the page's path like any other view.
         case .join(let j): self = .appView(path: "/register?token=\(j.token)")
-        // Contacts, companies, Read and sign and app entity panels have no phone screen yet:
-        // they show the web page's path like any other view until their screens land.
-        case .contactsList: self = .appView(path: "/contacts")
-        case .contact(let c): self = .appView(path: "/contacts/\(Self.segment(c.contactId))")
-        case .companiesList: self = .appView(path: "/contacts/companies")
-        case .company(let c): self = .appView(path: "/contacts/companies/\(Self.segment(c.companyId))")
-        case .clientAction(let a): self = .appView(path: "/sign/\(Self.segment(a.actionId))")
-        case .detail(let d):
-            let id = d.orderId.map { "\(Self.segment($0)):\(Self.segment(d.entityId))" } ?? Self.segment(d.entityId)
-            self = .appView(path: "/detail/\(Self.segment(d.app))/\(Self.segment(d.entity))/\(id)")
+        case .contactsList: self = .contactsList
+        case .contact(let c): self = .contact(id: c.contactId)
+        case .companiesList: self = .companiesList
+        case .company(let c): self = .company(id: c.companyId)
+        case .clientAction(let a): self = .clientAction(id: a.actionId)
+        case .detail(let d): self = .detail(app: d.app, entity: d.entity, entityId: d.entityId, orderId: d.orderId)
         }
-    }
-
-    /// One path segment, percent-encoded (an id may hold `/` or `:`, as a GID does).
-    private static func segment(_ value: String) -> String {
-        var allowed = CharacterSet.urlPathAllowed
-        allowed.remove(charactersIn: "/:")
-        return value.addingPercentEncoding(withAllowedCharacters: allowed) ?? value
     }
 }
 
@@ -110,7 +110,7 @@ enum CoreRouting {
         guard let root = stack.first else { return .init(tab: .home, path: []) }
         if let tab = root.rootTab { return .init(tab: tab, path: Array(stack.dropFirst())) }
         // A list that is not a tab root (sessions, approvals) lives under Work / Home.
-        let tab: AppTab = root == .sessionsList ? .work : .home
+        let tab: AppTab = [.sessionsList, .contactsList].contains(root) ? .work : .home
         return .init(tab: tab, path: stack)
     }
 
