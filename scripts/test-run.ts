@@ -1198,6 +1198,8 @@ const SUITES: Record<string, { cmd: string[]; cwd: string; env?: Record<string, 
             // install failed, and that a seeded ticket approval carries the
             // ticket it acts on. Pure and fast.
             "src/seed/world/fiction.test.ts",
+            // Each world's owner agent purpose fits the charter whole (its docs link survives).
+            "src/seed/worlds/owner-purpose.test.ts",
             "src/seed/tiers/demo/seed-profile.test.ts",
             "src/seed/tiers/demo/seed-apps.test.ts",
             "src/seed/tiers/demo/seed-support.test.ts",

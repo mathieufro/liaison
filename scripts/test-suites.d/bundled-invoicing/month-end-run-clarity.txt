@@ -1,0 +1,3 @@
+# The month-end run flags its changed rows and labels each tax treatment (pure).
+src/recurring/flags.test.ts
+src/tax-treatment-label.test.ts

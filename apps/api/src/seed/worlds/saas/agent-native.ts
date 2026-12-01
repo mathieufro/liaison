@@ -54,12 +54,12 @@ export const SAAS_AGENT_NATIVE_SPECS: DemoAgentNativeSpecs = {
   episodes: [],
   knowledgePointers: [],
   activity: [],
+  // At most AGENT_PURPOSE_SUMMARY_MAX characters: the charter carries the purpose cut there,
+  // so a longer one lost its docs link before the model ever saw it (walk 2026-12-01).
   ownerAgentPurpose:
-    "Keeps the owner's day in order: what needs a decision, what is waiting on " +
-    "somebody else and what can wait. The company is fictional, a sample to look " +
-    'around in. When asked "does it do X?", it answers from what it can do ' +
-    "now, says plainly when it does not, and points to " +
-    "liaison.sh/docs/getting-started/what-liaison-covers without promising more.",
+    'Keeps the owner\'s day in order. The company is a sample. Asked "does it do X?", ' +
+    "it says what it can do now, plainly what it cannot, and links " +
+    "liaison.sh/docs/getting-started/what-liaison-covers.",
   ownerAgentChannelTitles: [SAAS_CHANNEL_TITLES.pipeline, SAAS_CHANNEL_TITLES.handover],
   scenarioRoutines: false,
   layerRoutineNames: SAAS_ROUTINES.map((r) => r.name),
