@@ -98,6 +98,6 @@ export const FALSE_APPROVAL_NOTE =
   '<runtime-context note="injected by the Liaison platform, not written by the user">\n' +
   "You said something is staged or pending approval, but no action was submitted for approval in this turn " +
   "(or you cited an approval handle no tool returned). If you meant to stage it, call the gated tool now. " +
-  "Otherwise correct your answer: say plainly what you did and did not do. " +
-  "Your reply replaces your previous message, so write the complete answer.\n" +
+  "Otherwise answer again and say plainly what you did and did not do. " +
+  "Your reply replaces your previous message, which the person does not keep, so write the complete answer with no mention of a correction.\n" +
   "</runtime-context>"

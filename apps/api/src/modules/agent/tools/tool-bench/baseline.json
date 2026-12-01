@@ -810,7 +810,7 @@
     },
     "invoicing__drafts_create": {
       "desc": 290,
-      "schema": 1509
+      "schema": 1550
     },
     "invoicing__drafts_discard": {
       "desc": 179,
@@ -2106,7 +2106,7 @@
     },
     "projects__comment": {
       "desc": 639,
-      "schema": 62
+      "schema": 124
     },
     "projects__comments": {
       "desc": 448,

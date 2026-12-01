@@ -628,7 +628,7 @@ Invoices, quotes, proformas, purchase orders and credit notes.
 | `recurring_item_issue` | Issue one approved row of a month-end run. |  | `invoicing:documents:write` |
 | `recurring_list` | List recurring schedules with their next issue day and draft day. |  | `invoicing:documents:read` |
 | `recurring_run_get` | Read a month-end run: its state, issue and last days, and each row with its draft_id, amounts, account manager, latest change and flags. |  | `invoicing:documents:read` |
-| `recurring_run_issue` | Stage a month-end run's card when it has none: approving records each row and takes no number; the invoices issue on the issue day from 08:00. | yes | `invoicing:documents:write` |
+| `recurring_run_issue` | Stage a month-end run's card when it has none: approving records each row and takes no number; the invoices issue on the issue day from 08:00, at once when approved after that. | yes | `invoicing:documents:write` |
 | `recurring_run_unapprove` | Undo a month-end run's approval before its first number: the run returns to drafted, edits are kept, and a new card asks again. |  | `invoicing:documents:write` |
 | `recurring_schedule_create` | Save a recurring invoice schedule for one customer: cadence, billing day and lines. | yes | `invoicing:documents:write` |
 | `recurring_schedule_documents` | List the drafts and invoices a recurring schedule made, newest period first: each with its number once issued, status, total and the dates it bills. |  | `invoicing:documents:read` |
@@ -978,7 +978,7 @@ Stripe: customers, subscriptions, invoices and payments from your Stripe account
 | `billing_status_for_counterparty` | Whether a contact or company, or a Stripe customer with one of their emails, pays a live Stripe subscription; unavailable until the import is complete. |  | `stripe:internal` |
 | `buyers_list` | Who paid, from the mirror's paid payments: one row per billing email with the name typed at checkout, the number of payments, what they came to per currency net of refunds, and the newest payment. |  | `stripe:customers:read`, `stripe:payments:read` |
 | `card_update_link` | A Stripe page where a customer can pay with a new card: the customer portal login link when set, else their open invoice's page. |  | `stripe:customers:read` |
-| `connection_check` | Check the saved Stripe key: one read per permission Liaison uses and a refund probe that creates nothing. |  | `stripe:admin:connection` |
+| `connection_check` | Check the saved Stripe key when connecting or repairing Stripe: one read per permission Liaison uses and a refund probe that creates nothing. |  | `stripe:admin:connection` |
 | `connection_precheck` | The key check run on a key before it is stored: a key Stripe refuses, of another account or of the other mode is not kept. |  | `stripe:admin:connection` |
 | `customer_context` | The linked Stripe customer's plan, status, masked card and unpaid invoices for the ticket, contact or company in view. |  | `stripe:subscriptions:read` |
 | `customer_link` | Link a Stripe customer to a Liaison company and/or contact, unlink it (unlink), or restore the link it replaced (undo). |  | `stripe:customers:write` |

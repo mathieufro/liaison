@@ -1,6 +1,6 @@
 {
   "name": "stripe",
-  "version": "0.1.46",
+  "version": "0.1.47",
   "kind": "app",
   "iconName": "credit-card",
   "description": "Stripe connector: a read mirror of customers, subscriptions, invoices, payments, refunds and disputes, kept current by a signed webhook.",
@@ -226,7 +226,7 @@
     },
     "connection_check": {
       "deferLoading": true,
-      "description": "Check the saved Stripe key: one read per permission Liaison uses and a refund probe that creates nothing. Says which permission is missing, or that the key is wrong, of another account or of the other mode.",
+      "description": "Check the saved Stripe key when connecting or repairing Stripe: one read per permission Liaison uses and a refund probe that creates nothing. Says which permission is missing, or that the key is wrong, of another account or of the other mode. Not for describing what Liaison does with Stripe.",
       "searchKeywords": [
         "clé",
         "vérifier"

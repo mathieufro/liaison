@@ -160,7 +160,7 @@ export const FALSE_CARD_NOTE =
   "a secure card exists only once your kernel__request_secret call returns, and an approval card only once a gated call of yours returns as pending approval. " +
   "If the person has to enter a secret, call kernel__request_secret now; if an action needs their approval, call its tool now. " +
   "Otherwise say plainly what is done and what is not, and do not mention a card. " +
-  "Your reply replaces your previous message, so write the complete answer.\n" +
+  "Your reply replaces your previous message, which the person does not keep, so write the complete answer with no mention of a correction.\n" +
   "</runtime-context>"
 
 // ── "Connected" claims ──────────────────────────────────────────────────────
@@ -209,7 +209,7 @@ export const FALSE_CONNECTED_NOTE =
   "You told the person something is connected or fully set up, but nothing is: no account is connected, and no card in this conversation was completed. " +
   "A card you posted is a request: nothing is saved or connected until the person completes it, and a line in this conversation says when they do. " +
   "Say plainly what is done and what is still waiting (for example the card they still have to complete), and never call it connected or configured. " +
-  "Your reply replaces your previous message, so write the complete answer.\n" +
+  "Your reply replaces your previous message, which the person does not keep, so write the complete answer with no mention of a correction.\n" +
   "</runtime-context>"
 
 /**

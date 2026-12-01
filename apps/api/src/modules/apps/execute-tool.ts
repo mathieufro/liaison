@@ -11,7 +11,7 @@ import {
   findRefTokens,
 } from "@liaison/shared"
 import type { SchemaObject } from "ajv"
-import { and, sql as drizzleSql, eq } from "drizzle-orm"
+import { and, sql as drizzleSql, eq, inArray } from "drizzle-orm"
 import { HTTPException } from "hono/http-exception"
 import { extractRows, type PrivilegedDb, type RlsClient } from "~/db"
 import { withPrivilegedDb } from "~/db/privileged"
@@ -1396,6 +1396,39 @@ async function findExistingPendingApprovalByDedupeKey(args: {
                 drizzleSql`${approvalRequests.metadata}->>'originRoutineId' IS NOT DISTINCT FROM ${who.routineId}::text`,
               ]
             : []),
+        ),
+      )
+      .orderBy(approvalRequests.createdAt)
+      .limit(1)
+    return rows[0]?.id ?? null
+  })
+}
+
+/**
+ * The approval this exact call already waits under in this conversation: same requester, same
+ * tool, the same params, still pending or a deferred step of a request. Walk 2026-12-01: one
+ * tag edit in a turn of three joined the turn's request as a step AND was staged again as a
+ * card of its own, so the person approved one change twice. The repeat re-surfaces the first.
+ */
+async function findIdenticalWaitingApproval(args: {
+  orgId: string
+  threadId: string
+  toolName: string
+  requestedBy: string
+  toolParams: unknown
+}): Promise<string | null> {
+  return withPrivilegedDb(args.orgId, "gated-approval-identical-lookup", async (tx) => {
+    const rows = await tx
+      .select({ id: approvalRequests.id })
+      .from(approvalRequests)
+      .where(
+        and(
+          eq(approvalRequests.orgId, args.orgId),
+          eq(approvalRequests.originatingThreadId, args.threadId),
+          eq(approvalRequests.toolName, args.toolName),
+          eq(approvalRequests.requestedBy, args.requestedBy),
+          inArray(approvalRequests.status, ["pending", "deferred"]),
+          drizzleSql`${approvalRequests.toolParams} = ${JSON.stringify(args.toolParams ?? {})}::jsonb`,
         ),
       )
       .orderBy(approvalRequests.createdAt)
@@ -6489,6 +6522,15 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
         }
       }
       let joinedTurnBundle = false
+      if (approvalRequestId === null && opts.threadId && opts.stepBundleId == null) {
+        approvalRequestId = await findIdenticalWaitingApproval({
+          orgId: opts.orgId,
+          threadId: opts.threadId,
+          toolName: opts.toolName,
+          requestedBy: userId,
+          toolParams: validatedParams,
+        })
+      }
       if (approvalRequestId === null) {
         const standalone = async () =>
           createApprovalRequest({

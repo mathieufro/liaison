@@ -141,8 +141,12 @@ export function approvalKindLabel(
  */
 export function approvalScopeLabel(scope: string, ctx: ApprovalCopyContext): string {
   const parts = scope.split(":").filter(Boolean)
-  const app = appName(parts[0] ?? scope, ctx.t)
-  return parts[parts.length - 1] === "approve"
+  const approve = parts[parts.length - 1] === "approve"
+  // A workspace permission names its area ("kernel:contacts:write" -> Contacts): "needs
+  // Workspace permission" on a contact's tag edit said nothing (walk 2026-12-01).
+  const area = parts[0] === "kernel" && !approve && parts.length > 2 ? parts[1] : parts[0]
+  const app = appName(area ?? scope, ctx.t)
+  return approve
     ? ctx.t("kernel.approvalsUi.needsAppApproval", { app })
     : ctx.t("kernel.approvalsUi.needsAppPermission", { app })
 }

@@ -124,6 +124,7 @@ describe("approval scope chip in the reader's language", () => {
     expect(approvalScopeLabel("invoicing:approve", en)).toBe("needs Invoicing approval")
     expect(approvalScopeLabel("invoicing:approve", fr)).toBe("requiert l'approbation Facturation")
     expect(approvalScopeLabel("kernel:skills:approve", en)).toBe("needs Workspace approval")
+    expect(approvalScopeLabel("kernel:contacts:write", en)).toBe("needs Contacts permission")
     expect(approvalScopeLabel("tickets:replies:send", en)).toBe("needs Tickets permission")
     expect(approvalScopeLabel("tickets:replies:send", fr)).toBe("requiert une autorisation Tickets")
   })

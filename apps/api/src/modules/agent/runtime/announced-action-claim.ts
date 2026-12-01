@@ -239,5 +239,5 @@ export const ANNOUNCED_ACTION_NOTE =
   "If you can do it, call the tool now (find it with kernel__tool_search if you do not have it). " +
   "If it waits on something from the person, ask them for it. If you cannot do it, tell the person plainly what you cannot do and why. " +
   "No tool has run since your previous message: never say you did, checked, re-checked or verified anything unless a tool you call in this reply does it. " +
-  "Your reply replaces your previous message, so write the complete answer.\n" +
+  "Your reply replaces your previous message, which the person does not keep, so write the complete answer with no mention of a correction.\n" +
   "</runtime-context>"
