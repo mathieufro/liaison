@@ -13,6 +13,7 @@ import { mcpManagerOAuthRoutes } from "~/apps/mcp-manager/oauth-routes"
 import { mcpManagerRoutes } from "~/apps/mcp-manager/routes"
 import { projectsRoutes } from "~/apps/projects/routes"
 import { parseOriginAllowlist, resolveCorsOrigin } from "~/lib/app-origins"
+import { clientRequestKeyMiddleware } from "~/lib/client-request-key"
 import { CORS_ALLOW_HEADERS } from "~/lib/cors-headers"
 import { env, qaSeedRoutesEnabled } from "~/lib/env"
 import { envFlag } from "~/lib/env-boolean"
@@ -1234,6 +1235,9 @@ for (const { app: routeApp, stateApp } of nativeAppToolRoutes().filter(
 }
 app.route("/api/app-tools", appToolRoutes)
 app.use("/api/app-settings/*", authMw, orgLimiter, appSettingsStateGate)
+// A save may be sent again after a lost answer: the same Idempotency-Key answers the first
+// (one approval for a gated tool-backed save, never two).
+app.on("PATCH", "/api/app-settings/*", clientRequestKeyMiddleware)
 app.route("/api/app-settings", appSettingsAliasRoutes)
 // The kernel catalogue reads and mcp-manager's own routes, outside /api/apps for the
 // native apps: the same handlers, scopes and state gate (app-catalog-routes.ts).

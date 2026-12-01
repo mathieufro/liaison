@@ -13,7 +13,7 @@ import { app } from "~/app"
 import { extractRows } from "~/db"
 import { withSystemDb } from "~/db/privileged"
 import { approvalRequests, clientRequestKeys } from "~/db/schema/kernel"
-import { pruneClientRequestKeys } from "~/lib/client-request-key"
+import { minimalReplay, pruneClientRequestKeys } from "~/lib/client-request-key"
 import { setOrgAppAccess, setOrgAppStatus } from "~/modules/apps/org-app-service"
 import { createSession } from "~/modules/auth/auth"
 import * as minimal from "~/seed/tiers/minimal"
@@ -272,6 +272,48 @@ describe("settings: the same handlers as /api/apps/:app/settings", () => {
   }, 60_000)
 })
 
+describe("settings sections: what the native page draws", () => {
+  it("a member sees the user sections, an admin also the org ones, in manifest order", async () => {
+    const ids = async (bearer: string) => {
+      const res = await call("/api/app-settings/tickets/sections", bearer, { method: "GET" })
+      expect(res.status).toBe(200)
+      const data = (await json(res)).data as { sections: Array<{ id: string; scope: string }> }
+      return data.sections.map((s) => `${s.scope}:${s.id}`)
+    }
+    expect(await ids(member.bearer)).toEqual(["user:signature"])
+    expect(await ids(admin.bearer)).toEqual([
+      "user:signature",
+      "org:inboxes",
+      "org:categories",
+      "org:response-times",
+      "org:id-segments",
+      "org:api-keys",
+    ])
+    const page = (await json(
+      await call("/api/app-settings/tickets/sections", admin.bearer, { method: "GET" }),
+    )) as { data: { sections: Array<{ id: string; adminScope?: string; blocks: unknown[] }> } }
+    const ids2 = page.data.sections.find((s) => s.id === "id-segments")
+    expect(ids2?.adminScope).toBe("tickets:settings:admin")
+    expect(ids2?.blocks).toEqual([
+      expect.objectContaining({ block: "custom", component: "TicketsIdSegments" }),
+    ])
+  }, 60_000)
+
+  it("another built-in app's page; a bundled or unknown app's sections answer 404", async () => {
+    const res = await call("/api/app-settings/projects/sections", admin.bearer, { method: "GET" })
+    expect(res.status).toBe(200)
+    const sections = ((await json(res)).data as { sections: Array<{ id: string }> }).sections
+    expect(sections.map((s) => s.id)).toEqual(expect.arrayContaining(["ci", "labels"]))
+    for (const other of ["invoicing", "no-such-app"]) {
+      const refused = await call(`/api/app-settings/${other}/sections`, admin.bearer, {
+        method: "GET",
+      })
+      expect(refused.status).toBe(404)
+      expect((await json(refused)).error?.code).toBe("no_settings")
+    }
+  }, 60_000)
+})
+
 describe("Idempotency-Key", () => {
   const keyRows = (key: string) =>
     withSystemDb("t40a-keys", (db) =>
@@ -314,6 +356,31 @@ describe("Idempotency-Key", () => {
     expect(row?.userId).toBe(admin.userId)
     expect(row?.route).toBe("POST /api/app-tools/tickets/categories.create")
     expect(JSON.stringify(row?.replay)).not.toContain("Once")
+  }, 60_000)
+
+  it("a settings save sent again with its key answers the first; a parked one keeps its approval id", async () => {
+    const key = crypto.randomUUID()
+    const write = { path: "emailTemplate.headerName", value: "Keyed desk" }
+    const save = () =>
+      call("/api/app-settings/tickets/org", admin.bearer, {
+        method: "PATCH",
+        body: write,
+        headers: { "Idempotency-Key": key },
+      })
+    const first = await save()
+    expect(first.status).toBe(200)
+    const again = await save()
+    expect(again.status).toBe(200)
+    expect(again.headers.get("Idempotent-Replay")).toBe("true")
+    const [row] = await keyRows(key)
+    expect(row?.route).toBe("PATCH /api/app-settings/tickets/org")
+    expect(JSON.stringify(row?.replay)).not.toContain("Keyed desk")
+    // A gated save's 202 answer keeps the approval's id, so a replay still reads "waiting".
+    expect(
+      minimalReplay({
+        data: { path: "x", pending: { approvalRequestId: "ap1" }, value: "secret" },
+      }),
+    ).toEqual({ data: { pending: { approvalRequestId: "ap1" } } })
   }, 60_000)
 
   it("a created API key is never kept: the replay carries no secret", async () => {

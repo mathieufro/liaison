@@ -10419,6 +10419,241 @@
         "summary": "Save one workspace setting of an app ({ path, value }), or several fields of one tool-backed section ({ values }); holders of the section's admin scope only. 202 { pending } when the set tool parked for approval."
       }
     },
+    "/api/app-settings/{app}/sections": {
+      "get": {
+        "operationId": "getAppSettingsSections",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "sections": {
+                          "items": {
+                            "properties": {
+                              "adminScope": {
+                                "type": "string"
+                              },
+                              "blocks": {
+                                "items": {},
+                                "type": "array"
+                              },
+                              "description": {
+                                "type": "string"
+                              },
+                              "descriptionKey": {
+                                "type": "string"
+                              },
+                              "feature": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "scope": {
+                                "enum": [
+                                  "user",
+                                  "org"
+                                ],
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "titleKey": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "scope",
+                              "blocks"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "sections"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "no_settings"
+                          ],
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "minimum": {
+                          "type": "string"
+                        },
+                        "workspaceDeletion": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "afterDays": {
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991,
+                                  "type": "integer"
+                                },
+                                "timing": {
+                                  "const": "deferred",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "timing",
+                                "afterDays"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "properties": {
+                                "timing": {
+                                  "const": "immediate",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "timing"
+                              ],
+                              "type": "object"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "code"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Error envelope, error.code one of: no_settings"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "app_disabled"
+                          ],
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "minimum": {
+                          "type": "string"
+                        },
+                        "workspaceDeletion": {
+                          "oneOf": [
+                            {
+                              "properties": {
+                                "afterDays": {
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991,
+                                  "type": "integer"
+                                },
+                                "timing": {
+                                  "const": "deferred",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "timing",
+                                "afterDays"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "properties": {
+                                "timing": {
+                                  "const": "immediate",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "timing"
+                              ],
+                              "type": "object"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "message",
+                        "code"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Error envelope, error.code one of: app_disabled"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The sections of an app's settings page the caller sees: user sections, then the org sections whose adminScope the caller holds; feature-off sections left out."
+      }
+    },
     "/api/app-settings/{app}/user": {
       "get": {
         "operationId": "getAppSettingsUser",

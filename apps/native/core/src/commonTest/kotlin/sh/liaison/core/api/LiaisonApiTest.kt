@@ -862,6 +862,7 @@ class LiaisonApiTest {
             "updateTaskChecklistItem" to { api.updateTaskChecklistItem("pr1", "ta1", "it1", j.decodeFromString(request("UpdateTaskChecklistItemRequest"))) },
             "getAppSettingsOrg" to { api.getAppSettings("tickets", AppSettingsScope.ORG) },
             "getAppSettingsUser" to { api.getAppSettings("tickets", AppSettingsScope.USER) },
+            "getAppSettingsSections" to { api.getAppSettingsSections("tickets") },
             "patchAppSettingsOrg" to { api.patchAppSettings("tickets", AppSettingsScope.ORG, j.parseToJsonElement("""{"path":"a","value":1}""")) },
             "patchAppSettingsUser" to { api.patchAppSettings("tickets", AppSettingsScope.USER, j.parseToJsonElement("""{"path":"a","value":1}""")) },
         ) + Routes.all.filter { it.path.startsWith("/api/app-tools/") }.associate<RouteSpec, String, suspend () -> Unit> { r ->

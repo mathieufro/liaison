@@ -165,6 +165,7 @@ import sh.liaison.core.contract.GetAgentKnowledgeDataItem
 import sh.liaison.core.contract.GetAgentMemoryTreeData
 import sh.liaison.core.contract.GetAiModelsData
 import sh.liaison.core.contract.GetAppSettingsOrgData
+import sh.liaison.core.contract.GetAppSettingsSectionsData
 import sh.liaison.core.contract.GetAppSkillData
 import sh.liaison.core.contract.GetApprovalResultData
 import sh.liaison.core.contract.GetAssistCapabilitiesResponse
@@ -3838,6 +3839,16 @@ class LiaisonApi(
         return AppToolAnswer.of(decode<Envelope<JsonElement>>(answer).data)
     }
 
+    /**
+     * The sections of [app]'s settings page the caller sees (user sections, then the org
+     * sections whose admin scope they hold), blocks as the manifest declares them.
+     */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getAppSettingsSections(
+        app: String,
+        traceId: String = TraceId.next(),
+    ): GetAppSettingsSectionsData = data(send(Routes.getAppSettingsSections, path = mapOf("app" to app), traceId = traceId))
+
     /** An app's workspace (`org`) or own (`user`) settings the caller may read. */
     @Throws(ApiError::class, CancellationException::class)
     suspend fun getAppSettings(
@@ -3852,16 +3863,20 @@ class LiaisonApi(
     /**
      * Saves app settings: `{ path, value }` for one field, `{ values }` for several fields of
      * one tool-backed section. The answer's `pending` (a 202) means the save waits for approval.
+     * [idempotencyKey] (a uuid kept until an answer arrives) makes a save sent again after a
+     * lost answer answer the first one: a gated save parks one approval, never two.
      */
     @Throws(ApiError::class, CancellationException::class)
     suspend fun patchAppSettings(
         app: String,
         scope: AppSettingsScope,
         body: JsonElement,
+        idempotencyKey: String? = null,
         traceId: String = TraceId.next(),
     ): JsonElement {
         val route = if (scope == AppSettingsScope.ORG) Routes.patchAppSettingsOrg else Routes.patchAppSettingsUser
-        return data(send(route, path = mapOf("app" to app), body = body, traceId = traceId))
+        val headers = if (idempotencyKey != null) mapOf(IDEMPOTENCY_KEY_HEADER to idempotencyKey) else emptyMap()
+        return data(send(route, path = mapOf("app" to app), body = body, headers = headers, traceId = traceId))
     }
 
     private fun query(vararg pairs: Pair<String, Any?>): List<Pair<String, String>> =

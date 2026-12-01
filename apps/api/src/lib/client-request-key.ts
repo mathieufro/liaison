@@ -130,7 +130,7 @@ async function claim(scope: ClientRequestKeyScope, key: string, hash: string): P
   })
 }
 
-/** An approval request id, or the created entity's id: ids only, never content. */
+/** An approval request id (a parked call's or a parked settings save's), or the created entity's id: ids only, never content. */
 function minimalOf(value: unknown): Record<string, unknown> {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return {}
   const v = value as Record<string, unknown>
@@ -140,6 +140,11 @@ function minimalOf(value: unknown): Record<string, unknown> {
   const blocked = v.blocked as Record<string, unknown> | null | undefined
   if (blocked && typeof blocked === "object" && typeof blocked.approvalRequestId === "string") {
     out.blocked = { approvalRequestId: blocked.approvalRequestId }
+  }
+  // A settings save parked for approval (`{ pending: { approvalRequestId } }`): its id only.
+  const pending = v.pending as Record<string, unknown> | null | undefined
+  if (pending && typeof pending === "object" && typeof pending.approvalRequestId === "string") {
+    out.pending = { approvalRequestId: pending.approvalRequestId }
   }
   return out
 }

@@ -61,6 +61,12 @@ sealed interface Destination {
      */
     data class AppView(val path: String) : Destination
 
+    /**
+     * An app's settings page (web `/settings/apps/<app>`, `?section=<id>` scrolls to one
+     * section): the declarative sections the person sees, drawn natively.
+     */
+    data class AppSettings(val app: String, val section: String? = null) : Destination
+
     /** The tickets inbox (web `/tickets`): its smart views, inboxes and search. */
     data object TicketsInbox : Destination
 

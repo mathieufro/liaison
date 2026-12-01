@@ -29,6 +29,26 @@ data class GetAppSettingsOrgDataErrorsValue(
 
 typealias GetAppSettingsOrgResponse = Envelope<GetAppSettingsOrgData>
 
+@Serializable
+data class GetAppSettingsSectionsData(
+    val sections: List<GetAppSettingsSectionsDataSectionsItem>,
+)
+
+@Serializable
+data class GetAppSettingsSectionsDataSectionsItem(
+    val adminScope: String? = null,
+    val blocks: List<JsonElement>,
+    val description: String? = null,
+    val descriptionKey: String? = null,
+    val feature: String? = null,
+    val id: String,
+    val scope: ToggleAppSkillRequestScope,
+    val title: String,
+    val titleKey: String? = null,
+)
+
+typealias GetAppSettingsSectionsResponse = Envelope<GetAppSettingsSectionsData>
+
 typealias GetAppSettingsUserResponse = Envelope<GetAppSettingsOrgData>
 
 typealias PatchAppSettingsOrgRequest = JsonElement

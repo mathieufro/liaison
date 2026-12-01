@@ -69,6 +69,7 @@ fun YouScreen(
     onAppLock: (Boolean) -> Unit,
     onSignOut: () -> Unit,
     onReportBug: (() -> Unit)? = null,
+    onAppSettings: (() -> Unit)? = null,
 ) {
     var confirming by rememberSaveable { mutableStateOf(false) }
     TabPage(stringResource(R.string.kernel_youTitle), offline, AppTags.YOU) {
@@ -79,6 +80,7 @@ fun YouScreen(
             YouRow(stringResource(R.string.kernel_security), AppTags.YOU_SECURITY) { onSection(YouSectionRoute.SECURITY) }
             if (state.appLockAvailable) AppLockRow(state.appLockEnabled, onAppLock)
             YouRow(stringResource(R.string.kernel_youRowLanguage), AppTags.YOU_LANGUAGE) { onSection(YouSectionRoute.LANGUAGE) }
+            if (onAppSettings != null) YouRow(stringResource(R.string.native_appSettings_title), YouTags.APP_SETTINGS_ROW) { onAppSettings() }
             if (state.extras.callsSettings) {
                 YouRow(stringResource(R.string.calls_settings_title), sh.liaison.mobile.calls.CallTags.SETTINGS_ROW) { onSection(YouSectionRoute.CALLS) }
             }

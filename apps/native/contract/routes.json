@@ -1635,6 +1635,11 @@
     },
     {
       "method": "GET",
+      "path": "/api/app-settings/:app/sections",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "GET",
       "path": "/api/app-settings/:app/org",
       "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
     },

@@ -698,5 +698,29 @@
   "detail": {
     "laterMessage": "Cette version de l'application ne peut pas encore l'afficher. Il s'ouvrira dans une prochaine version, ou dès maintenant sur le web et l'application de bureau.",
     "laterTitle": "S'ouvre dans une prochaine version"
+  },
+  "appSettings": {
+    "title": "Réglages des apps",
+    "intro": "Les réglages de chaque app que vous utilisez, et ceux que vous gérez pour l'espace de travail.",
+    "accountsOnWeb": "Connecter un compte ouvre la connexion de son fournisseur. Faites-le depuis les réglages de cette app dans votre navigateur.",
+    "accountsOpen": "Gérer les comptes dans le navigateur",
+    "otherBlock": "Cette partie des réglages s'ouvre dans votre navigateur.",
+    "offlineNoSave": "Vous êtes hors ligne. Les modifications ne peuvent pas être enregistrées avant le retour de la connexion.",
+    "problemRequired": "Ce champ est obligatoire.",
+    "problemNumber": "Saisissez un nombre.",
+    "problemTooSmall": "La plus petite valeur permise est {{min}}.",
+    "problemTooLarge": "La plus grande valeur permise est {{max}}.",
+    "problemPattern": "Cette valeur n'a pas la forme attendue.",
+    "problemTime": "Saisissez les heures au format HH:MM.",
+    "idSegmentDuplicate": "Chaque code ne peut servir qu'à une seule valeur.",
+    "inboxApiKeyLabel": "Réception {{name}}",
+    "revealHidden": "Clé masquée. Copiez-la pour l'utiliser.",
+    "revealLost": "Cette clé a été créée, mais elle ne peut plus être affichée. Révoquez-la et créez-en une nouvelle.",
+    "pending": "En attente d'approbation. Rien ne change avant qu'elle soit approuvée.",
+    "saveFailed": "Non enregistré : {{message}}",
+    "loadOffline": "Vous êtes hors ligne. Ces réglages reviennent quand la connexion revient.",
+    "notSavedOffline": "Non enregistré : vous êtes hors ligne.",
+    "ingestUrl": "Adresse de réception",
+    "closeSilent": "Fermer les tickets sans réponse"
   }
 }

@@ -41,7 +41,7 @@
  * status and code.
  */
 
-import { fieldSourceKind } from "@liaison/app-sdk"
+import { DEFAULT_SETTINGS_ADMIN_SCOPE, fieldSourceKind } from "@liaison/app-sdk"
 import { and, eq } from "drizzle-orm"
 import type { Context } from "hono"
 import { Hono } from "hono"
@@ -71,6 +71,7 @@ import { appSettingsRegistry } from "~/modules/apps/app-registries"
 import { NATIVE_SETTINGS_APPS } from "~/modules/apps/app-tool-routes-list"
 import { executeTool } from "~/modules/apps/execute-tool"
 import { ensureAppsForOrg } from "~/modules/apps/init"
+import { isFeatureOffForTool } from "~/modules/apps/org-apps"
 import "~/modules/apps/app-tools-native-contract"
 import { restToolCall } from "~/modules/apps/rest-tool-call"
 import type {
@@ -426,6 +427,36 @@ const writeUser = async (c: Ctx) => {
   return writeValue(c, entry, "user")
 }
 
+/**
+ * The sections of an app's settings page the caller sees, as the web page draws them
+ * (page-model.ts `visibleSections`): every user section, then each org section whose
+ * adminScope the caller holds, each group in manifest order; a section whose feature is
+ * off for the workspace is left out. Blocks are passed as declared, so a client that does
+ * not know a block draws its fallback.
+ */
+const readSections = async (c: Ctx) => {
+  const entry = await settingsEntry(c)
+  if (!entry) return noSettings(c)
+  const orgId = c.get("orgId")
+  const appName = c.req.param("app") ?? ""
+  const scopes = c.get("scopes") ?? []
+  const featureOn = (s: { feature?: string }) =>
+    !s.feature || !isFeatureOffForTool(orgId, { appName, feature: s.feature })
+  const sections = [
+    ...entry.sections.filter((s) => s.scope === "user" && featureOn(s)),
+    ...entry.sections
+      .filter(
+        (s) =>
+          s.scope === "org" &&
+          hasScope(s.adminScope ?? DEFAULT_SETTINGS_ADMIN_SCOPE, scopes) &&
+          featureOn(s),
+      )
+      // The scope that administers it, resolved as the SDK and the web do.
+      .map((s) => ({ ...s, adminScope: s.adminScope ?? DEFAULT_SETTINGS_ADMIN_SCOPE })),
+  ]
+  return success(c, { sections })
+}
+
 appSettingsRoutes
   .get("/:app/settings/org", readOrg)
   .patch("/:app/settings/org", writeOrg)
@@ -434,7 +465,7 @@ appSettingsRoutes
 
 /**
  * The same four handlers at `GET|PATCH /api/app-settings/:app/{org,user}`, the
- * native apps' path (they never call `/api/apps/*`). Mounted behind `authMw`,
+ * native apps' path, plus `GET /api/app-settings/:app/sections` (the sections to draw) (they never call `/api/apps/*`). Mounted behind `authMw`,
  * `orgLimiter` and `appSettingsStateGate` (app-state-gate.ts), which gates it as
  * `/api/apps/:app/settings/<scope>`: same answers, same admin carve-out. Only the
  * built-in apps' settings (NATIVE_SETTINGS_APPS): a bundled or custom app's answer 404
@@ -445,6 +476,7 @@ export const appSettingsAliasRoutes = new Hono<AppEnv>()
     if (!NATIVE_SETTINGS_APPS.has(c.req.param("app") ?? "")) return noSettings(c)
     await next()
   })
+  .get("/:app/sections", readSections)
   .get("/:app/org", readOrg)
   .patch("/:app/org", writeOrg)
   .get("/:app/user", readUser)

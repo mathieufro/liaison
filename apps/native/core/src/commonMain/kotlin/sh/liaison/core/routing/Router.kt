@@ -83,6 +83,7 @@ object Router {
             is Destination.Session -> listOf(Destination.SessionsList, destination)
             Destination.TicketsInbox -> listOf(destination)
             is Destination.Ticket -> listOf(Destination.TicketsInbox, destination)
+            is Destination.AppSettings -> listOf(Destination.Settings, destination)
             Destination.Calendar -> listOf(destination)
             is Destination.CalendarEvent -> listOf(Destination.Calendar, destination)
             Destination.ContactsList -> listOf(Destination.Work, destination)
@@ -199,6 +200,14 @@ object Router {
             val token = query.substring("token=".length)
             return if (INVITE_TOKEN.matches(token)) Destination.Join(token) else null
         }
+        APP_SETTINGS_PATH.matchEntire(path)?.let { m ->
+            // `/settings/apps/<app>[?section=<id>]`: one parameter at most, both identifier-safe.
+            val app = m.groupValues[1]
+            if (query.isEmpty()) return Destination.AppSettings(app)
+            if (!query.startsWith("section=") || query.contains('&')) return null
+            val section = query.substring("section=".length)
+            return if (SETTINGS_SECTION.matches(section)) Destination.AppSettings(app, section) else null
+        }
         if (query.isNotEmpty() || !path.startsWith("/")) return null
         val segments = path.substring(1).split('/')
         val first = segments.first()
@@ -312,6 +321,12 @@ object Router {
 
     /** An id: what the API's own uuids and short ids are made of. */
     private val LINK_ID = Regex("^[A-Za-z0-9_-]{1,64}$")
+
+    /** `/settings/apps/<app>`: an app name as the manifests allow it. */
+    private val APP_SETTINGS_PATH = Regex("^/settings/apps/([a-z][a-z0-9-]{0,63})$")
+
+    /** A settings section id (kebab-case, app-sdk SECTION_ID_REGEX). */
+    private val SETTINGS_SECTION = Regex("^[a-z][a-z0-9-]{0,63}$")
 
     /** An event link's id: an event id, optionally `~` and an occurrence key (`20261116T080000Z`, `20261116`). */
     private val EVENT_LINK_ID = Regex("^[A-Za-z0-9_-]{1,128}(~[0-9]{8}(T[0-9]{6}Z)?)?$")

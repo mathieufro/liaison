@@ -5,6 +5,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.window.DialogProperties
 
 /** True while the app lock covers the app: nothing of the workspace may show (S19, P2A-11). */
 val LocalAppLocked = compositionLocalOf { false }
@@ -23,6 +25,8 @@ fun LiaisonAlertDialog(
     dismissButton: (@Composable () -> Unit)? = null,
     title: (@Composable () -> Unit)? = null,
     text: (@Composable () -> Unit)? = null,
+    /** The dialog window's own properties (a secret's dialog sets its window secure from the start). */
+    properties: DialogProperties = DialogProperties(),
 ) {
     if (LocalAppLocked.current) return
     AlertDialog(
@@ -32,7 +36,41 @@ fun LiaisonAlertDialog(
         dismissButton = dismissButton,
         title = title,
         text = text,
+        properties = properties,
     )
+}
+
+/**
+ * The app's date picker dialog: a calendar with Done and Cancel, hidden under the app lock like
+ * [LiaisonAlertDialog]. [onPick] gets the chosen day as UTC midnight millis (the picker's form).
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun LiaisonDatePickerDialog(
+    initialUtcMillis: Long?,
+    confirmLabel: String,
+    dismissLabel: String,
+    testTag: String,
+    onDismissRequest: () -> Unit,
+    onPick: (Long) -> Unit,
+) {
+    if (LocalAppLocked.current) return
+    val state = androidx.compose.material3.rememberDatePickerState(initialSelectedDateMillis = initialUtcMillis)
+    androidx.compose.material3.DatePickerDialog(
+        onDismissRequest = onDismissRequest,
+        confirmButton = {
+            androidx.compose.material3.TextButton(
+                onClick = { state.selectedDateMillis?.let(onPick) ?: onDismissRequest() },
+                modifier = Modifier.testTag("$testTag.confirm"),
+            ) { androidx.compose.material3.Text(confirmLabel) }
+        },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = onDismissRequest, modifier = Modifier.testTag("$testTag.cancel")) {
+                androidx.compose.material3.Text(dismissLabel)
+            }
+        },
+        modifier = Modifier.testTag(testTag),
+    ) { androidx.compose.material3.DatePicker(state = state) }
 }
 
 /** The app's bottom sheet (fully expanded at once): hidden under the app lock like [LiaisonAlertDialog]. */

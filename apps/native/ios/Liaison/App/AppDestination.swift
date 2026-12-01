@@ -96,6 +96,8 @@ enum AppDestination: Hashable, Sendable {
         case .detail(let d): self = .detail(app: d.app, entity: d.entity, entityId: d.entityId, orderId: d.orderId)
         case .calendar: self = .calendar
         case .calendarEvent(let e): self = .calendarEvent(id: e.eventId)
+        // An app's settings page has no iOS screen yet: say so, with Open in browser.
+        case .appSettings(let a): self = .elsewhere(webPath: "/settings/apps/\(a.app)")
         }
     }
 }

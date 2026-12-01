@@ -89,6 +89,7 @@ object Routes {
     val getAgentSettings = RouteSpec("getAgentSettings", "GET", "/api/agents/{agentId}/settings", RouteAuth.BEARER, listOf(200))
     val getAppSettingsOrg = RouteSpec("getAppSettingsOrg", "GET", "/api/app-settings/{app}/org", RouteAuth.BEARER, listOf(200))
     val patchAppSettingsOrg = RouteSpec("patchAppSettingsOrg", "PATCH", "/api/app-settings/{app}/org", RouteAuth.BEARER, listOf(200, 202))
+    val getAppSettingsSections = RouteSpec("getAppSettingsSections", "GET", "/api/app-settings/{app}/sections", RouteAuth.BEARER, listOf(200))
     val getAppSettingsUser = RouteSpec("getAppSettingsUser", "GET", "/api/app-settings/{app}/user", RouteAuth.BEARER, listOf(200))
     val patchAppSettingsUser = RouteSpec("patchAppSettingsUser", "PATCH", "/api/app-settings/{app}/user", RouteAuth.BEARER, listOf(200, 202))
     val appToolCalendarCreateEvent = RouteSpec("appToolCalendarCreateEvent", "POST", "/api/app-tools/calendar/create_event", RouteAuth.BEARER, listOf(200))
@@ -605,6 +606,7 @@ object Routes {
         getAgentSettings,
         getAppSettingsOrg,
         patchAppSettingsOrg,
+        getAppSettingsSections,
         getAppSettingsUser,
         patchAppSettingsUser,
         appToolCalendarCreateEvent,

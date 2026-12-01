@@ -77,6 +77,8 @@ import sh.liaison.mobile.ui.AppTags
 import sh.liaison.mobile.you.YouScreen
 import sh.liaison.mobile.you.YouSectionScreen
 import sh.liaison.mobile.you.YouState
+import sh.liaison.mobile.appsettings.AppSettingsHost
+import sh.liaison.mobile.appsettings.AppSettingsIndexScreen
 
 /** Selects [tab]: its own back stack is kept and restored, Home stays at the bottom. */
 fun NavController.selectTab(tab: AppTab) {
@@ -115,7 +117,8 @@ fun tabOf(entry: NavBackStackEntry?): AppTab {
         d.hasRoute(WorkRoute::class) || d.hasRoute(SessionsRoute::class) || d.hasRoute(NewSessionRoute::class) || d.hasRoute(SessionRoute::class) ||
             d.hasRoute(TicketsRoute::class) || d.hasRoute(TicketRoute::class) || d.hasRoute(NewTicketRoute::class) -> AppTab.WORK
         d.hasRoute(SearchRoute::class) -> AppTab.SEARCH
-        d.hasRoute(YouRoute::class) || d.hasRoute(YouSectionRoute::class) || d.hasRoute(BugReportRoute::class) -> AppTab.YOU
+        d.hasRoute(YouRoute::class) || d.hasRoute(YouSectionRoute::class) || d.hasRoute(BugReportRoute::class) ||
+            d.hasRoute(AppSettingsIndexRoute::class) || d.hasRoute(AppSettingsRoute::class) -> AppTab.YOU
         d.hasRoute(ElsewhereRoute::class) -> entry.toRoute<ElsewhereRoute>().tab
         else -> AppTab.HOME
     }
@@ -416,7 +419,15 @@ fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, of
                 onAppLock = actions.onAppLock,
                 onSignOut = actions.onSignOut,
                 onReportBug = { navController.navigate(BugReportRoute) },
+                onAppSettings = { navController.navigate(AppSettingsIndexRoute) },
             )
+        }
+        composable<AppSettingsIndexRoute> {
+            AppSettingsIndexScreen(offline, onOpen = { navController.navigate(AppSettingsRoute(it)) }, onBack = { navController.popBackStack() })
+        }
+        composable<AppSettingsRoute> { e ->
+            val route = e.toRoute<AppSettingsRoute>()
+            AppSettingsHost(workspace, route.app, route.section, offline, onBack = { navController.popBackStack() })
         }
         composable<YouSectionRoute> { e ->
             val route = e.toRoute<YouSectionRoute>()

@@ -100,6 +100,12 @@ enum class AppTab {
 
 @Serializable data object YouRoute
 
+/** You > App settings: the apps with a settings page. */
+@Serializable data object AppSettingsIndexRoute
+
+/** One app's settings page, scrolled to [section] when a link names one. */
+@Serializable data class AppSettingsRoute(val app: String, val section: String? = null)
+
 /** This device's live call (ui:call-screen), pushed full-screen over where the user was. */
 @Serializable data object CallRoute
 
@@ -161,7 +167,8 @@ object Routes {
             Destination.ContactsList, is Destination.Contact, Destination.CompaniesList, is Destination.Company -> AppTab.WORK
             is Destination.ClientAction, is Destination.Detail -> AppTab.HOME
             Destination.Search -> AppTab.SEARCH
-            Destination.Settings -> AppTab.YOU
+            Destination.Settings, is Destination.AppSettings -> AppTab.YOU
+            Destination.TicketsInbox, is Destination.Ticket -> AppTab.WORK
         }
 
     fun routeOf(destination: Destination): Any =
@@ -180,6 +187,10 @@ object Routes {
             is Destination.Ticket -> TicketRoute(destination.ticketId)
             Destination.ApprovalsList -> ApprovalsRoute
             is Destination.Approval -> ApprovalRoute(destination.approvalId)
+            is Destination.AppSettings -> AppSettingsRoute(destination.app, destination.section)
+            // The native tickets screens land with their own change; the web opens them meanwhile.
+            Destination.TicketsInbox -> ElsewhereRoute("tickets", AppTab.WORK, webPath = "/tickets")
+            is Destination.Ticket -> ElsewhereRoute("ticket", AppTab.WORK, destination.ticketId, webPath = "/tickets/${destination.ticketId}")
             // The web's Home lists the item and opens it: Open in browser goes there.
             is Destination.AttentionEntity -> ElsewhereRoute("attention", AppTab.HOME, "${destination.app}/${destination.entityType}/${destination.entityId}", webPath = "/")
             Destination.Help -> ElsewhereRoute("help", AppTab.HOME)
@@ -238,7 +249,7 @@ object Routes {
             WorkRoute, SessionsRoute, NewSessionRoute, is SessionRoute, TicketsRoute, is TicketRoute, NewTicketRoute, CalendarRoute, is CalendarEventRoute, is CalendarEditRoute, CalendarsRoute -> AppTab.WORK
             ContactsRoute, is ContactRoute, is EditContactRoute, is MergeContactRoute, CompaniesRoute, is CompanyRoute, NewCompanyRoute -> AppTab.WORK
             SearchRoute -> AppTab.SEARCH
-            YouRoute, is YouSectionRoute, BugReportRoute -> AppTab.YOU
+            YouRoute, is YouSectionRoute, BugReportRoute, AppSettingsIndexRoute, is AppSettingsRoute -> AppTab.YOU
             is ElsewhereRoute -> route.tab
             ApprovalsRoute, is ApprovalRoute, is EditApprovalRoute -> AppTab.HOME
             else -> AppTab.HOME

@@ -147,6 +147,36 @@ const settingsWriteSchema = z.union([
 // tool's own code (settings-routes.ts passes a tool's status and code through).
 const settingsErrors = { 410: ["app_disabled"] } as const
 
+const settingsSectionSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  titleKey: z.string().optional(),
+  description: z.string().optional(),
+  descriptionKey: z.string().optional(),
+  scope: z.enum(["user", "org"]),
+  /** The scope that administers an org section (absent on a user section). */
+  adminScope: z.string().optional(),
+  feature: z.string().optional(),
+  /**
+   * The section's blocks as the manifest declares them (app-sdk app-settings.ts): a
+   * client draws the ones it knows and a block's `fallback` (or a calm "update" line) for
+   * any other, so a newer server never breaks an installed app.
+   */
+  blocks: z.array(z.unknown()),
+})
+
+registerNativeRoute({
+  method: "GET",
+  path: "/api/app-settings/:app/sections",
+  operationId: "getAppSettingsSections",
+  summary:
+    "The sections of an app's settings page the caller sees: user sections, then the org sections whose adminScope the caller holds; feature-off sections left out.",
+  auth: "bearer",
+  pathParams: appParam,
+  response: z.object({ sections: z.array(settingsSectionSchema) }),
+  errors: { 404: ["no_settings"], 410: ["app_disabled"] },
+})
+
 for (const scope of ["org", "user"] as const) {
   const Scope = scope === "org" ? "Org" : "User"
   registerNativeRoute({

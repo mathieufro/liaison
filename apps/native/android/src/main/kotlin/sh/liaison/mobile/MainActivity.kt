@@ -12,6 +12,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import sh.liaison.mobile.appsettings.SecretClipboard
 import sh.liaison.mobile.platform.AndroidAppPlatform
 import sh.liaison.mobile.platform.applyLockPrivacy
 import sh.liaison.mobile.push.PushTaps
@@ -56,6 +57,12 @@ class MainActivity : FragmentActivity() {
     override fun onResume() {
         super.onResume()
         ChallengeReturns.hostResumed()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        // A copied secret that expired while the app was in the background (its clipboard unreadable then).
+        if (hasFocus) SecretClipboard.clearIfExpired(this)
     }
 
     override fun onDestroy() {

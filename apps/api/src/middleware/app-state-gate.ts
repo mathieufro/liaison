@@ -111,7 +111,7 @@ export function kernelPrefixStateGate(app: string) {
  * exactly as `/api/apps/:app/settings/<org|user>`, admin carve-out included.
  */
 export const appSettingsStateGate = createMiddleware<AppEnv>(async (c, next) => {
-  const m = /^\/api\/app-settings\/([^/]+)\/(org|user)$/.exec(c.req.path)
+  const m = /^\/api\/app-settings\/([^/]+)\/(org|user|sections)$/.exec(c.req.path)
   if (m?.[1]) {
     let app: string
     try {
@@ -119,7 +119,8 @@ export const appSettingsStateGate = createMiddleware<AppEnv>(async (c, next) => 
     } catch {
       return c.json({ error: { message: "Not found", code: "not_found" } }, 404)
     }
-    const refused = await gate(c, app, `settings/${m[2]}`)
+    // `sections` reads the page itself: gated as the settings page (GET carve-out included).
+    const refused = await gate(c, app, m[2] === "sections" ? "settings" : `settings/${m[2]}`)
     if (refused) return refused
   }
   await next()

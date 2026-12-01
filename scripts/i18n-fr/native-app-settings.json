@@ -1,0 +1,26 @@
+{
+  "key": {
+    "native.appSettings.title": "Réglages des apps",
+    "native.appSettings.intro": "Les réglages de chaque app que vous utilisez, et ceux que vous gérez pour l'espace de travail.",
+    "native.appSettings.accountsOnWeb": "Connecter un compte ouvre la connexion de son fournisseur. Faites-le depuis les réglages de cette app dans votre navigateur.",
+    "native.appSettings.accountsOpen": "Gérer les comptes dans le navigateur",
+    "native.appSettings.otherBlock": "Cette partie des réglages s'ouvre dans votre navigateur.",
+    "native.appSettings.offlineNoSave": "Vous êtes hors ligne. Les modifications ne peuvent pas être enregistrées avant le retour de la connexion.",
+    "native.appSettings.problemRequired": "Ce champ est obligatoire.",
+    "native.appSettings.problemNumber": "Saisissez un nombre.",
+    "native.appSettings.problemTooSmall": "La plus petite valeur permise est {{min}}.",
+    "native.appSettings.problemTooLarge": "La plus grande valeur permise est {{max}}.",
+    "native.appSettings.problemPattern": "Cette valeur n'a pas la forme attendue.",
+    "native.appSettings.problemTime": "Saisissez les heures au format HH:MM.",
+    "native.appSettings.idSegmentDuplicate": "Chaque code ne peut servir qu'à une seule valeur.",
+    "native.appSettings.inboxApiKeyLabel": "Réception {{name}}",
+    "native.appSettings.revealHidden": "Clé masquée. Copiez-la pour l'utiliser.",
+    "native.appSettings.revealLost": "Cette clé a été créée, mais elle ne peut plus être affichée. Révoquez-la et créez-en une nouvelle.",
+    "native.appSettings.pending": "En attente d'approbation. Rien ne change avant qu'elle soit approuvée.",
+    "native.appSettings.saveFailed": "Non enregistré : {{message}}",
+    "native.appSettings.loadOffline": "Vous êtes hors ligne. Ces réglages reviennent quand la connexion revient.",
+    "native.appSettings.notSavedOffline": "Non enregistré : vous êtes hors ligne.",
+    "native.appSettings.ingestUrl": "Adresse de réception",
+    "native.appSettings.closeSilent": "Fermer les tickets sans réponse"
+  }
+}

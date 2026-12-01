@@ -698,5 +698,29 @@
   "detail": {
     "laterMessage": "This version of the app cannot show it yet. It opens in a later version, or on the web and desktop app now.",
     "laterTitle": "Opens in a later version"
+  },
+  "appSettings": {
+    "title": "App settings",
+    "intro": "The settings of each app you use, and the ones you manage for the workspace.",
+    "accountsOnWeb": "Connecting an account opens the sign-in of its provider. Do it from this app's settings in your browser.",
+    "accountsOpen": "Manage accounts in browser",
+    "otherBlock": "This part of the settings opens in your browser.",
+    "offlineNoSave": "You're offline. Changes can't be saved until you're back online.",
+    "problemRequired": "This is required.",
+    "problemNumber": "Enter a number.",
+    "problemTooSmall": "The smallest allowed is {{min}}.",
+    "problemTooLarge": "The largest allowed is {{max}}.",
+    "problemPattern": "This value isn't in the expected form.",
+    "problemTime": "Enter times as HH:MM.",
+    "idSegmentDuplicate": "Each code can be used for one value only.",
+    "inboxApiKeyLabel": "{{name}} ingest",
+    "revealHidden": "Hidden key. Copy it to use it.",
+    "revealLost": "This key was created, but it can't be shown again. Revoke it and create a new one.",
+    "pending": "Waiting for approval. Nothing changes until it is approved.",
+    "saveFailed": "Not saved: {{message}}",
+    "loadOffline": "You're offline. These settings show again when you're back online.",
+    "notSavedOffline": "Not saved: you're offline.",
+    "ingestUrl": "Ingest address",
+    "closeSilent": "Close silent tickets"
   }
 }

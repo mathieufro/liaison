@@ -60,6 +60,7 @@ object YouSections {
 /** Test tags of the You screens added for T2.9. */
 object YouTags {
     const val SERVERS_ROW = "you.row.servers"
+    const val APP_SETTINGS_ROW = "you.row.appSettings"
     const val SERVERS = "you.servers"
     const val SERVER_ROW = "you.server"
     const val SERVERS_ADD = "you.servers.add"
