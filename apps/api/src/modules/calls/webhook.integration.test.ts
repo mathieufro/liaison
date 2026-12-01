@@ -25,6 +25,7 @@ import { sql } from "~/db"
 import { redis } from "~/lib/redis"
 import type { CallsCapability } from "~/modules/calls/capability"
 import type { LiveKitApi } from "~/modules/calls/livekit"
+import { sweepStaleCalls } from "~/modules/calls/reconcile"
 import { handleParticipantRemoved, withdrawGuestFromCall } from "~/modules/calls/removal"
 import {
   CallError,
@@ -32,6 +33,7 @@ import {
   CallsServiceTestAccess,
   deniedKey,
   joinCall,
+  leaveCall,
   startCall,
 } from "~/modules/calls/service"
 import { handleLiveKitEvent, type LiveKitWebhookEvent } from "~/modules/calls/webhook"
@@ -42,6 +44,7 @@ import { acquireTestLock, releaseTestLock } from "~/tests/route-test-setup"
 const ORG = crypto.randomUUID()
 const ANA = crypto.randomUUID() // caller
 const BEN = crypto.randomUUID() // callee
+const CLEO = crypto.randomUUID() // third member of a group thread, not in its call
 const OUTSIDER = crypto.randomUUID() // same org, not in the thread
 const tag = ORG.slice(0, 8)
 
@@ -53,11 +56,14 @@ const config = {
 }
 
 let calls: Array<{ op: "revoke" | "remove"; room: string; identity: string }> = []
+let deletedRooms: string[] = []
 
 const liveKit: LiveKitApi = {
   createRoom: async () => {},
   listRooms: async () => [],
-  deleteRoom: async () => {},
+  deleteRoom: async (name) => {
+    deletedRooms.push(name)
+  },
   revokeParticipant: async (room, identity) => {
     calls.push({ op: "revoke", room, identity })
   },
@@ -87,6 +93,20 @@ const deps: Partial<CallsDeps> = {
   scheduleRingExpiry: async () => {},
   now: () => Date.now(),
   leaveSecret: "x".repeat(40),
+}
+
+async function makeThreadOf(members: string[]): Promise<string> {
+  const id = crypto.randomUUID()
+  await seedThreadRow({
+    id,
+    orgId: ORG,
+    handle: `calls-wh-${id.slice(0, 8)}`,
+    type: "thread",
+    createdBy: ANA,
+  })
+  for (const user of members)
+    await seedThreadParticipantRow({ threadId: id, userId: user, orgId: ORG })
+  return id
 }
 
 async function makeDm(): Promise<string> {
@@ -171,6 +191,7 @@ beforeAll(async () => {
       [
         [ANA, "Ana"],
         [BEN, "Ben"],
+        [CLEO, "Cleo"],
         [OUTSIDER, "Outsider"],
       ] as const
     ).map(([id, name]) => ({
@@ -185,6 +206,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   calls = []
+  deletedRooms = []
   CallsServiceTestAccess.set(deps)
 })
 
@@ -399,6 +421,55 @@ describe("S26: removal", () => {
       { op: "remove", room: callId, identity: B },
     ])
     expect((await finalState(callId)).people.find((p) => p.who === "B")?.out).toBe(true)
+  })
+
+  it("removing one of two people in a group call leaves the other in it: the removed member's leave and the sweep do not end it", async () => {
+    // Ana, Ben and Cleo in the thread; Ana and Ben in the call; Cleo removes Ben.
+    // The thread is down to two people, but Ben is not one of them: the 1:1 rule
+    // (either side out ends it) is not his to trigger.
+    const threadId = await makeThreadOf([ANA, BEN, CLEO])
+    const started = await startCall({ orgId: ORG, userId: ANA, threadId, deviceId: "desk" })
+    const callId = started.call.id
+    await joinCall({ orgId: ORG, userId: BEN, callId, deviceId: "phone" })
+    const t = Math.floor(Date.now() / 1000)
+    await handleLiveKitEvent(ev(`${callId}-g-a`, "participant_joined", callId, t, A))
+    await handleLiveKitEvent(ev(`${callId}-g-b`, "participant_joined", callId, t, B))
+
+    await sql`DELETE FROM kernel.thread_participants WHERE thread_id = ${threadId} AND user_id = ${BEN}`
+    await handleParticipantRemoved({
+      event: {
+        app: "kernel",
+        entity: "participant",
+        action: "remove",
+        entityId: threadId,
+        orgId: ORG,
+        actorId: CLEO,
+        actorType: "user",
+        data: { threadId, userId: BEN },
+        timestamp: new Date().toISOString(),
+      },
+    })
+    expect((await finalState(callId)).call).toEqual({ status: "active", ended: false })
+
+    // Ben's client, kicked, says it left (and the media server says so too).
+    expect(await leaveCall({ orgId: ORG, userId: BEN, callId, identity: B })).toEqual({
+      left: true,
+      callEnded: false,
+    })
+    await handleLiveKitEvent(
+      ev(`${callId}-g-bl`, "participant_left", callId, Math.floor(Date.now() / 1000), B),
+    )
+    // Past the 1:1 grace, the sweep leaves it alone too.
+    await sql`UPDATE kernel.call_participants SET left_at = now() - interval '40 seconds'
+      WHERE call_id = ${callId} AND identity = ${B}`
+    await sweepStaleCalls()
+
+    const state = await finalState(callId)
+    expect(state.call).toEqual({ status: "active", ended: false })
+    expect(state.people.find((p) => p.who === "A")?.out).toBe(false)
+    expect(deletedRooms).not.toContain(callId)
+    // Only Ben was taken out of the room.
+    expect(calls.map((c) => c.identity)).toEqual([B, B])
   })
 
   it("the last person taken out ends the call", async () => {

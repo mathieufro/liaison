@@ -20,7 +20,7 @@ People in the call can ring more people of the conversation: click **Ring…** i
 
 ## Join and leave
 
-While a call runs, the conversation shows **Call in progress** and who is in it. Click **Join** to enter. Click **Leave call** to leave. A call holds up to 25 people. When the last person leaves, the call ends.
+While a call runs, the conversation shows **Call in progress** and who is in it. Click **Join** to enter. Click **Leave call** to leave. A call holds up to 25 people. When the last person leaves, the call ends. Removing someone from the conversation during a call takes them out of it on every device; the call goes on for the others, even for one person left.
 
 ## Invite someone from outside
 

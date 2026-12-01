@@ -19,7 +19,7 @@ import { CallShellLayer } from "./CallShellLayer"
 import { type CallsHarness, flush, installTestCalls } from "./calls.fixtures"
 import { setToneContextFactory } from "./ring-sound"
 import { activeCall, forwardCallRingCancelFrame, forwardCallRingFrame } from "./store"
-import { noteCallEvent, resetSeenCalls } from "./thread-calls"
+import { forgetThreadCalls, noteCallEvent, resetSeenCalls } from "./thread-calls"
 
 vi.mock("~/modules/auth/auth-store", () => ({
   hasScope: () => true,
@@ -349,6 +349,37 @@ describe("Call in progress, Join bar", () => {
     noteCallEvent("ended", started("ended"))
     await waitFor(() => expect(screen.queryByTestId("call-join-bar")).toBeNull())
   })
+  it("is gone at once for the person removed from the thread, card or event (S26)", async () => {
+    await install()
+    loadMessagesIntoStore("t-g", [
+      {
+        id: "m-card",
+        threadId: "t-g",
+        authorId: "ana",
+        authorName: "Ana Lopez",
+        authorAvatarUrl: null,
+        authorType: "system",
+        content: "Ana Lopez started a call",
+        mentions: null,
+        metadata: { type: "call", callId: "call-g", status: "active", inCallIds: ["ana"] },
+        reactions: [],
+        attachments: [],
+        editedAt: null,
+        deletedAt: null,
+        createdAt: new Date().toISOString(),
+      } as unknown as Message,
+    ])
+    noteCallEvent("updated", started())
+    render(() => <CallJoinBar threadId="t-g" participants={[me, ana, ben]} currentUserId="me" />)
+    await screen.findByTestId("call-join-bar")
+    // My own participant:remove (bootstrap membership-cleanup): no Join, not even from the card.
+    forgetThreadCalls("t-g")
+    await waitFor(() => expect(screen.queryByTestId("call-join-bar")).toBeNull())
+    // Added back later: the thread's call events reach this page again.
+    noteCallEvent("updated", started())
+    await screen.findByTestId("call-join-bar")
+  })
+
   it("a call that started before the page loaded shows from its card", async () => {
     await install()
     const card = (status: string, inCallIds?: string[]) =>

@@ -68,13 +68,25 @@ interface SeenCall {
   startedBy: string | null
 }
 
-const [seen, setSeen] = createStore<{ byThread: Record<string, SeenCall> }>({ byThread: {} })
+const [seen, setSeen] = createStore<{
+  byThread: Record<string, SeenCall>
+  /** Threads this person was just removed from: no call UI there (S26). */
+  removed: Record<string, true>
+}>({ byThread: {}, removed: {} })
 
 /** `kernel:call` events (bootstrap, beside the calls store's own handler). */
 export function noteCallEvent(action: string, data: unknown): void {
   const d = data as CallEventData | null
   if (!d || typeof d.callId !== "string" || typeof d.threadId !== "string") return
   const status: CallStatus = action === "ended" ? "ended" : d.status
+  // A call event of the thread reaches only its members: added back.
+  if (seen.removed[d.threadId])
+    setSeen(
+      "removed",
+      produce((removed) => {
+        delete removed[d.threadId]
+      }),
+    )
   setSeen(
     "byThread",
     produce((byThread) => {
@@ -88,9 +100,23 @@ export function noteCallEvent(action: string, data: unknown): void {
   )
 }
 
+/**
+ * This person was removed from the thread (their own `participant:remove`): its
+ * call is no longer theirs to see or join, whatever the cached call card says.
+ */
+export function forgetThreadCalls(threadId: string): void {
+  setSeen(
+    produce((s) => {
+      delete s.byThread[threadId]
+      s.removed[threadId] = true
+    }),
+  )
+}
+
 /** Forget the calls this page saw: on sign-out, so the next person on this device starts clean. */
 export function resetSeenCalls(): void {
   setSeen("byThread", reconcile({}))
+  setSeen("removed", reconcile({}))
 }
 onSessionTeardown(resetSeenCalls)
 
@@ -113,6 +139,7 @@ function latestCard(threadId: string): { meta: CardMeta } | null {
 
 /** The call running on a thread right now, or null. */
 export function liveCallOnThread(threadId: string): LiveCall | null {
+  if (seen.removed[threadId]) return null
   const event = seen.byThread[threadId]
   const card = latestCard(threadId)
   // Who is in the call now: `inCallIds` (refreshed on every join and leave);

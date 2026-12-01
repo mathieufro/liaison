@@ -4,7 +4,8 @@
 // the calls end-to-end run). "Last one out ends it" alone left the callee in a
 // live call by themselves after the caller hung up. In a call whose thread has
 // exactly two human members and no guest in it, the moment one of them has no
-// identity left in the call (every device out), the call ends for both.
+// identity left in the call (every device out), the call ends for both. A person
+// removed from the thread is not one of the two: their going out never ends it.
 //
 // Two places apply it: `/leave` (and the closing beacon) in service.ts, at
 // once; and the stale sweep (reconcile.ts) for a side the media server's
@@ -83,6 +84,21 @@ export async function oneToOneLeftBehind(
     )
     .limit(1)
   if (stillIn) return false
+  // Only one of the two members going out ends it. Someone removed from the thread
+  // is no longer one of its sides: a group call down to one person after a removal
+  // goes on for that person (S26), like any group call.
+  const [member] = await tx
+    .select({ id: threadParticipants.id })
+    .from(threadParticipants)
+    .where(
+      and(
+        eq(threadParticipants.threadId, call.threadId),
+        eq(threadParticipants.orgId, call.orgId),
+        eq(threadParticipants.userId, userId),
+      ),
+    )
+    .limit(1)
+  if (!member) return false
   return isOneToOne(tx, call)
 }
 
@@ -103,6 +119,9 @@ export function oneToOneSideGoneSql(k: ReturnType<typeof drizzleSql.raw>, cutoff
     AND EXISTS (
       SELECT 1 FROM ${k}.call_participants p
       WHERE p.call_id = c.id AND p.user_id IS NOT NULL AND p.joined_at IS NOT NULL
+        AND EXISTS (
+          SELECT 1 FROM ${k}.thread_participants m
+          WHERE m.thread_id = c.thread_id AND m.org_id = c.org_id AND m.user_id = p.user_id)
       GROUP BY p.user_id
       HAVING bool_and(p.left_at IS NOT NULL) AND max(p.left_at) < ${cutoff}::timestamptz)`
 }

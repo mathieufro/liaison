@@ -2086,6 +2086,14 @@ export class WebSocketManager {
       return this.checkThreadMembership(userId, data?.id)
     }
 
+    // The person removed from a thread gets their own participant:remove: their
+    // membership is dropped before the fan-out, and without it their open thread
+    // (and its live call's Join) stays on screen. It carries only the two ids.
+    if (payload.entity === "participant" && payload.action === "remove") {
+      const data = payload.data as { threadId?: string; userId?: string } | undefined
+      if (data?.userId === userId) return true
+    }
+
     // Thread-scoped entities require membership check
     if (THREAD_SCOPED_ENTITIES.has(payload.entity)) {
       // `sub_run` events carry the parent thread under `parentThreadId` (the

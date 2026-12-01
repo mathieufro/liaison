@@ -1375,6 +1375,50 @@ describe("WebSocketManager", () => {
       expect(ws1.send).not.toHaveBeenCalled()
     })
 
+    it("the person removed from a thread still gets their own participant:remove (and only that)", async () => {
+      // The membership map drops the thread BEFORE the broadcast (event-subscribers.ts), so
+      // without this the removed person's sessions never learn it: their open thread keeps
+      // showing its live call with Join (S26).
+      const removed = { send: mock(() => {}), readyState: 1 } as any
+      const other = { send: mock(() => {}), readyState: 1 } as any
+      const outsider = { send: mock(() => {}), readyState: 1 } as any
+      manager.addConnection("user1", removed, ["kernel"], "org-1")
+      manager.addConnection("user2", other, ["kernel"], "org-1")
+      manager.addConnection("user3", outsider, ["kernel"], "org-1")
+      manager.setThreadMembership(removed, new Set(["t1"]))
+      manager.setThreadMembership(other, new Set(["t1"]))
+      manager.setThreadMembership(outsider, new Set(["t9"]))
+
+      manager.removeThreadMember("user1", "t1")
+      await manager.broadcast({
+        app: "kernel",
+        entity: "participant",
+        action: "remove",
+        data: { threadId: "t1", userId: "user1" },
+      })
+      await manager.broadcast({
+        app: "kernel",
+        entity: "participant",
+        action: "remove",
+        data: { threadId: "t1", userId: "user4" },
+      })
+      await manager.broadcast({
+        app: "kernel",
+        entity: "message",
+        action: "create",
+        data: { threadId: "t1", requiredScopes: [] },
+      })
+
+      // Their own removal, nothing else of the thread.
+      expect(removed.send).toHaveBeenCalledTimes(1)
+      expect(JSON.parse(removed.send.mock.calls[0][0]).payload.data).toEqual({
+        threadId: "t1",
+        userId: "user1",
+      })
+      expect(other.send).toHaveBeenCalledTimes(3)
+      expect(outsider.send).not.toHaveBeenCalled()
+    })
+
     it("bypasses membership check for presence events (org-wide)", async () => {
       const ws1 = { send: mock(() => {}), readyState: 1 } as any
 
@@ -1581,7 +1625,7 @@ describe("WebSocketManager", () => {
       expect(ws.send).toHaveBeenCalledTimes(2)
     })
 
-    it("replay handles participant:remove and blocks subsequent events for that thread", async () => {
+    it("replay delivers the person's own participant:remove and blocks subsequent events for that thread", async () => {
       const events = [
         JSON.stringify({
           type: "event",
@@ -1614,10 +1658,11 @@ describe("WebSocketManager", () => {
       await manager.handleHello(ws, "user1", 1, ["kernel"], "org-1")
 
       // participant:remove dynamically removes thread-old from membership
-      // BEFORE the hasThreadAccess check, so both the participant:remove event
-      // and the subsequent message:create for thread-old are blocked.
-      // This is correct behavior: after removal, all events for that thread are denied.
-      expect(ws.send).toHaveBeenCalledTimes(0)
+      // BEFORE the hasThreadAccess check: the removed person still gets their own
+      // removal (so the client closes the thread and its call UI), and nothing
+      // of the thread after it.
+      expect(ws.send).toHaveBeenCalledTimes(1)
+      expect(JSON.parse(ws.send.mock.calls[0][0]).payload.entity).toBe("participant")
     })
   })
 

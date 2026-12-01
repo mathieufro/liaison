@@ -65,8 +65,8 @@ import {
 } from "~/modules/auth/auth-store"
 import { authManager } from "~/modules/auth/createAuthManager"
 import { registerEntityPreviews as registerUserPreviews } from "~/modules/auth/entity-preview-renderers"
-import { forwardCallEvent } from "~/modules/calls/store"
-import { noteCallEvent } from "~/modules/calls/thread-calls"
+import { activeCall, callsStore, forwardCallEvent } from "~/modules/calls/store"
+import { forgetThreadCalls, noteCallEvent } from "~/modules/calls/thread-calls"
 import { subscribeContactDetailResync } from "~/modules/contacts/contact-detail-store"
 import { subscribeContactsResync } from "~/modules/contacts/contact-list-store"
 import {
@@ -1141,6 +1141,10 @@ export function bootstrapKernelApps(): void {
             if (action !== "remove" || data?.userId !== ctx.currentUserId) return
             removeThread(data.threadId)
             closeTab(makeTabId("thread", data.threadId))
+            // No call UI for a thread I left the membership of: no Join, no card,
+            // and this device out of its call (the server already removed it, S26).
+            forgetThreadCalls(data.threadId)
+            if (activeCall()?.threadId === data.threadId) void callsStore()?.leave()
           },
         },
         {
