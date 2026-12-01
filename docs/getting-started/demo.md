@@ -99,7 +99,7 @@ The scenarios talk to your agent in your one conversation with it, the same one 
 
 Once you have played some scenarios, your workspace holds the mails, approvals and records they made. To get the company back in its starting state, click **Scenarios k/n** in the banner, then **Start over** under the list of scenarios. The question **Start the demo over?** says what goes; click **Start over** to confirm, or **Cancel**.
 
-You land, still signed in, in a fresh copy of the company, with your scenarios back at 0. Your confirmed email, your demo budget and the date your workspace ends stay the same. A model key of your own stays with the old workspace: add it again in the new one.
+You land, still signed in, in a fresh copy of the company, with your scenarios back at 0, and nothing of the old one left behind (not even what the phone apps keep to avoid sending a change twice). Your confirmed email, your demo budget and the date your workspace ends stay the same. A model key of your own stays with the old workspace: add it again in the new one.
 
 ## Know what the demo cannot do
 

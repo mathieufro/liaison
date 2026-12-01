@@ -23,6 +23,8 @@ To retire a project, open its actions and click **Archive project**. Its tasks a
 
 ## Add tasks
 
+A project or a task created from the phone apps is made once, even when a weak connection sends it twice.
+
 1. Open a project and click **New task**, or type in **New task… (Enter to create)** at the bottom of the list.
 2. In the dialog, enter a **Title** ("What needs doing?"), a **Description** (Markdown is supported) and a **Status**. The default is the first status.
 3. Click **Create**.

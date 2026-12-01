@@ -20,6 +20,10 @@ Companies are the second list of Contacts: click **Companies** in the sidebar.
 
 From a row you can start an **Email** or a **Call**.
 
+## Add a contact or a company from a phone
+
+A contact or a company created from the phone apps is made once, even when a weak connection sends it twice.
+
 ## Edit a contact
 
 1. Open the contact. Click any field to edit it: **Name**, **Email**, **Phone**, **Company**.

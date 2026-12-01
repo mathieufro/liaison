@@ -32,7 +32,8 @@ With your own Postgres, either use its owner role, or grant it once:
   after the move is not processed twice.
 
 What does not move: a two-factor setup in progress (the person starts it
-again), file download links issued before the move (they expire within
+again), the keys the phone apps sent to avoid doing a change twice (a retry
+after the move simply runs on the target), file download links issued before the move (they expire within
 minutes), and sign-ins to the organization's MCP connections, which need a
 reconnect. With the plain export and import, files in object storage are
 copied separately, inside the storage; the transfer agents below copy them.

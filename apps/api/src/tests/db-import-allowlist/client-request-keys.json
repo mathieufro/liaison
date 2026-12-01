@@ -1,0 +1,5 @@
+{
+  "privileged": {
+    "lib/client-request-key.ts": "Claims, settles and frees one idempotency key in kernel.client_request_keys (RLS forced, no policy), always pinned to the request's own org and its signed-in user or signing link in SQL; it stores the answer the route already gave that caller and replays it only to the same org, subject, route and key."
+  }
+}

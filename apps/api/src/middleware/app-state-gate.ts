@@ -105,3 +105,22 @@ export function kernelPrefixStateGate(app: string) {
     await next()
   })
 }
+
+/**
+ * `/api/app-settings/:app/<org|user>` (the native apps' settings path): gated
+ * exactly as `/api/apps/:app/settings/<org|user>`, admin carve-out included.
+ */
+export const appSettingsStateGate = createMiddleware<AppEnv>(async (c, next) => {
+  const m = /^\/api\/app-settings\/([^/]+)\/(org|user)$/.exec(c.req.path)
+  if (m?.[1]) {
+    let app: string
+    try {
+      app = decodeURIComponent(m[1])
+    } catch {
+      return c.json({ error: { message: "Not found", code: "not_found" } }, 404)
+    }
+    const refused = await gate(c, app, `settings/${m[2]}`)
+    if (refused) return refused
+  }
+  await next()
+})

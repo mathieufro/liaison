@@ -286,4 +286,5 @@ An omitted basis on a fixed-price project becomes fixed; a basis contradicting t
 A project created with its tasks takes each task's timebox and milestone flag when it turns time and budgets on -> apps/api/src/apps/projects/service/create-project.ts:623 ; apps/api/src/modules/apps/sandbox/bridge/projects.ts:669
 issue approval of a planned-vs-done draft decided by invoicing:approve, not documents:write -> bundled-apps/invoicing/src/mutations/from-reconcile.ts:409
 credit correction from a card decided by invoicing:approve -> bundled-apps/invoicing/src/mutations/credit-from-reconcile.ts:371
+Project and task create take an Idempotency-Key -> apps/api/src/apps/projects/routes.ts:384
 Card says the issuer profile cannot be read without invoicing:settings:read -> apps/api/src/apps/projects/handlers.ts (MISSING_SAID.issuer_profile_hidden) ; bundled-apps/invoicing/src/tools/preview-totals.ts

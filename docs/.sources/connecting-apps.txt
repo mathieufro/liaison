@@ -45,3 +45,4 @@ REST tool call from a device sign-in judged like MCP, one hidden thread per sign
 A message a device sign-in posts is not a typed turn: tools that need one park, the outside-text mark stays -> apps/api/src/modules/agent/runtime/agent-service.ts:1931-1938
 The connect link email is in the member's language -> apps/api/src/modules/apps/connections/connect-links.ts:435
 optionalScopes added when the authorize body names them or the grant holds them -> apps/api/src/modules/apps/connections/routes.ts:387
+Device sign-in judged as MCP on /api/app-tools and /api/app-settings (same runToolForRest / settings handlers) -> apps/api/src/modules/apps/rest-run-tool.ts:22 ; apps/api/src/modules/apps/app-tool-routes.ts:42 ; apps/api/src/modules/apps/settings-routes.ts:443

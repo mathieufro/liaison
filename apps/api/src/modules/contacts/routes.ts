@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
+
 import {
   mergeContactsSchema,
   resolveContactSchema,
@@ -9,6 +10,7 @@ import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
 import { z } from "zod"
 import type { AppEnv } from "~/app"
+import { clientRequestKeyMiddleware } from "~/lib/client-request-key"
 import { extractRlsContext, withRequestRls } from "~/lib/request-rls"
 import { paginated, success } from "~/lib/response"
 import { zValidator } from "~/lib/validate"
@@ -65,28 +67,33 @@ export const contacts = new Hono<AppEnv>()
 // "companies" is never read as a contact id.
 contacts.route("/companies", companyRoutes)
 
-contacts.post("/resolve", zValidator("json", resolveContactSchema), async (c) => {
-  const params = c.req.valid("json")
-  const orgId = c.get("orgId")
-  const userId = c.get("userId")
+contacts.post(
+  "/resolve",
+  clientRequestKeyMiddleware,
+  zValidator("json", resolveContactSchema),
+  async (c) => {
+    const params = c.req.valid("json")
+    const orgId = c.get("orgId")
+    const userId = c.get("userId")
 
-  // A person adding a contact by their own action adds it to the organisation, unless
-  // they choose "private". A restricted session (a device-flow client: a program acting
-  // for them) keeps it theirs, as an agent's create does (contacts_write).
-  const { audience, ...fields } = params
-  const forOrg =
-    audience === "org" || (audience === undefined && c.get("sessionRestricted") !== true)
-  const { contact } = await withRequestRls(c, async (tx) => {
-    return resolveContact(
-      tx,
-      orgId,
-      userId,
-      fields,
-      forOrg ? { audience: "org" } : { audience: "owner", ownerUserId: userId },
-    )
-  })
-  return success(c, contact)
-})
+    // A person adding a contact by their own action adds it to the organisation, unless
+    // they choose "private". A restricted session (a device-flow client: a program acting
+    // for them) keeps it theirs, as an agent's create does (contacts_write).
+    const { audience, ...fields } = params
+    const forOrg =
+      audience === "org" || (audience === undefined && c.get("sessionRestricted") !== true)
+    const { contact } = await withRequestRls(c, async (tx) => {
+      return resolveContact(
+        tx,
+        orgId,
+        userId,
+        fields,
+        forOrg ? { audience: "org" } : { audience: "owner", ownerUserId: userId },
+      )
+    })
+    return success(c, contact)
+  },
+)
 
 // Sharing (modules/sharing): who sees the contact beyond its owner.
 contacts.get("/:id/sharing", zValidator("param", idParam), async (c) => {

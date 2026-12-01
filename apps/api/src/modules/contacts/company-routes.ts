@@ -10,6 +10,7 @@ import { resourceSharingSchema } from "@liaison/shared"
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
 import type { AppEnv } from "~/app"
+import { clientRequestKeyMiddleware } from "~/lib/client-request-key"
 import { extractRlsContext, withRequestRls } from "~/lib/request-rls"
 import { paginated, success } from "~/lib/response"
 import { zValidator } from "~/lib/validate"
@@ -72,14 +73,19 @@ companyRoutes.get("/similar", async (c) => {
   return success(c, rows)
 })
 
-companyRoutes.post("/", zValidator("json", createCompanySchema), async (c) => {
-  const orgId = c.get("orgId")
-  const userId = c.get("userId")
-  const { company, notice } = await withRequestRls(c, (tx) =>
-    createCompany(tx, { orgId, userId, input: c.req.valid("json") }),
-  )
-  return success(c, company, notice ? { notice } : undefined, 201)
-})
+companyRoutes.post(
+  "/",
+  clientRequestKeyMiddleware,
+  zValidator("json", createCompanySchema),
+  async (c) => {
+    const orgId = c.get("orgId")
+    const userId = c.get("userId")
+    const { company, notice } = await withRequestRls(c, (tx) =>
+      createCompany(tx, { orgId, userId, input: c.req.valid("json") }),
+    )
+    return success(c, company, notice ? { notice } : undefined, 201)
+  },
+)
 
 /** A company's timeline page: its people's mail, tickets, invoices, meetings and deals, read from each app. */
 companyRoutes.get(

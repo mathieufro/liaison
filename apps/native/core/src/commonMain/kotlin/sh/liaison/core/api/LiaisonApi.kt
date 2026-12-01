@@ -122,6 +122,7 @@ import sh.liaison.core.contract.ErrorEnvelopeErrorWorkspaceDeletionDeferred
 import sh.liaison.core.contract.ErrorEnvelopeErrorWorkspaceDeletionImmediate
 import sh.liaison.core.contract.FileBugReportRequest
 import sh.liaison.core.contract.FileBugReportResponse
+import sh.liaison.core.contract.GetAppSettingsOrgData
 import sh.liaison.core.contract.GetApprovalResultData
 import sh.liaison.core.contract.GetAssistCapabilitiesResponse
 import sh.liaison.core.contract.GetBadgeData
@@ -2267,6 +2268,61 @@ class LiaisonApi(
         }
     }
 
+    // ---- built-in apps' tools and any app's settings --------------------------------------
+
+    /**
+     * Runs one built-in app tool, [route] being one of the `Routes.appTool…` routes
+     * (`POST /api/app-tools/<app>/<tool>`): the web's run-tool path, the person's scopes
+     * and approvals. [params] is the tool's params (its `AppTool…RequestParams`, encoded);
+     * [idempotencyKey] (a uuid kept until an answer arrives) makes a write sent again after
+     * a lost answer answer the first answer instead of running twice.
+     */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun runAppTool(
+        route: RouteSpec,
+        params: JsonElement = JsonObject(emptyMap()),
+        threadId: String? = null,
+        idempotencyKey: String? = null,
+        traceId: String = TraceId.next(),
+    ): AppToolAnswer {
+        require(route.method == "POST" && route.path.startsWith(APP_TOOLS_PREFIX)) {
+            "runAppTool takes a Routes.appTool… route, not ${route.method} ${route.path}"
+        }
+        val body = buildMap<String, JsonElement> {
+            put("params", params)
+            if (threadId != null) put("threadId", JsonPrimitive(threadId))
+        }
+        val headers = if (idempotencyKey != null) mapOf(IDEMPOTENCY_KEY_HEADER to idempotencyKey) else emptyMap()
+        val answer = send(route, body = JsonObject(body), headers = headers, traceId = traceId)
+        return AppToolAnswer.of(decode<Envelope<JsonElement>>(answer).data)
+    }
+
+    /** An app's workspace (`org`) or own (`user`) settings the caller may read. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun getAppSettings(
+        app: String,
+        scope: AppSettingsScope,
+        traceId: String = TraceId.next(),
+    ): GetAppSettingsOrgData {
+        val route = if (scope == AppSettingsScope.ORG) Routes.getAppSettingsOrg else Routes.getAppSettingsUser
+        return data(send(route, path = mapOf("app" to app), traceId = traceId))
+    }
+
+    /**
+     * Saves app settings: `{ path, value }` for one field, `{ values }` for several fields of
+     * one tool-backed section. The answer's `pending` (a 202) means the save waits for approval.
+     */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun patchAppSettings(
+        app: String,
+        scope: AppSettingsScope,
+        body: JsonElement,
+        traceId: String = TraceId.next(),
+    ): JsonElement {
+        val route = if (scope == AppSettingsScope.ORG) Routes.patchAppSettingsOrg else Routes.patchAppSettingsUser
+        return data(send(route, path = mapOf("app" to app), body = body, traceId = traceId))
+    }
+
     private fun query(vararg pairs: Pair<String, Any?>): List<Pair<String, String>> =
         pairs.mapNotNull { (k, v) -> v?.let { k to it.toString() } }
 
@@ -2274,6 +2330,9 @@ class LiaisonApi(
         const val NATIVE_HEADER: String = "X-Liaison-Native"
         const val CLIENT_HEADER: String = "X-Liaison-Client"
         const val REQUEST_ID_HEADER: String = "X-Request-Id"
+        /** A write's idempotency key (a uuid): the same key answers the first answer. */
+        const val IDEMPOTENCY_KEY_HEADER: String = "Idempotency-Key"
+        private const val APP_TOOLS_PREFIX: String = "/api/app-tools/"
         private const val HttpTimeoutInfinite: Long = Long.MAX_VALUE
     }
 }

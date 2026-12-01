@@ -66,3 +66,5 @@ Device sign-in publish answers 202 pending_approval with approvalId and summary 
 Install, rollback, outbound grant and uninstall routes refuse device sign-ins (403) -> apps/api/src/modules/apps/install-routes.ts (refuseRestrictedInstall)
 ui-approval from a device sign-in needs confirm = app name -> apps/api/src/modules/apps/install-routes.ts (POST /:name/ui-approval)
 Drafts REST create / files / status with kernel:apps:build -> apps/api/src/modules/app-builder/routes.ts
+Built-in app tool routes, body params, run-tool path, 410/403 -> apps/api/src/modules/apps/app-tool-routes.ts:36 ; apps/api/src/modules/apps/rest-run-tool.ts:17 ; apps/api/src/app.ts:1226 ; apps/api/src/modules/apps/settings-routes.ts:443
+Idempotency-Key routes, replay, 409/422/400, 7 days -> apps/api/src/lib/client-request-key.ts:193 ; apps/api/src/lib/client-request-key.ts:300 ; apps/api/src/lib/client-request-key.ts:42 ; apps/api/src/apps/projects/routes.ts:384 ; apps/api/src/modules/contacts/routes.ts:69

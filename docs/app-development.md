@@ -191,6 +191,9 @@ handlers teaches exactly one thing.
   they hold, `*` included; work with no user (a job, an event handler) keeps its
   access. Write `org_access` and the list from one place in the app, and keep
   the list from ever being empty.
+- **Retried writes.** A write sent with an `Idempotency-Key` (see
+  [REST API](developers/rest-api.md)) keeps only the new item's id for 7 days,
+  never its answer; imports skip these keys.
 - **Legal records.** A table declared `immutable` (`retentionYears`, optional
   `writeOnceColumns`, or `insertOnly` for rows that are never updated, an empty
   column included) holds legal originals: the kernel refuses to change its

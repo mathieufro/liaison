@@ -61,6 +61,7 @@ import {
   OrgFeatureError,
   setAdminOrgAppFeature,
 } from "~/modules/apps/org-features"
+import { runToolForRest } from "~/modules/apps/rest-run-tool"
 import { restToolCall } from "~/modules/apps/rest-tool-call"
 import { orgPrivateBundleRefused } from "~/modules/apps/ui-bundle-routes"
 import { boundHost, signUiBundleToken } from "~/modules/apps/ui-bundle-token"
@@ -328,17 +329,7 @@ appRoutes.post("/run-tool", async (c) => {
     throw new HTTPException(400, { message: "toolName is required" })
   }
   // Direct browser UI call, same as /tools/:toolName.
-  const call = await restToolCall(c, body.threadId)
-  const result = await executeTool({
-    toolName: body.toolName,
-    orgId: c.get("orgId"),
-    actor: extractRlsContext(c),
-    threadId: call.threadId,
-    params: body.params ?? {},
-    origin: call.origin,
-    signal: getRequestSignal(c),
-  })
-  return success(c, result.blocked ? { blocked: result.blocked } : result.data)
+  return runToolForRest(c, body.toolName, body)
 })
 
 // Export endpoint — delegates to the shared invokeAppExport path so the HTTP

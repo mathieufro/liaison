@@ -1,0 +1,7 @@
+{
+  "reviewedOutsideRoutes": {
+    "apps/api/src/lib/client-request-key.ts#claim": "the org onceByClientKey was given: the signed-in request's own org (c.get('orgId'), clientRequestKeyMiddleware behind authMw) or, for a signing link's decide, the org of the client action row the link's token hash resolved (public-routes.ts); every statement names that org with the subject, route and key in SQL",
+    "apps/api/src/lib/client-request-key.ts#settle": "the same org as claim (onceByClientKey passes its scope through): it updates or deletes only the one key row claim inserted for that org, subject, route and key",
+    "apps/api/src/lib/client-request-key.ts#onceByClientKey": "its callers pass the request's own org: clientRequestKeyMiddleware reads c.get('orgId') set by authMw, and the client action link's decide passes the org of the row its token hash resolved; it frees only the key row it claimed in that org"
+  }
+}

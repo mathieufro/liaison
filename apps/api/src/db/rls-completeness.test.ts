@@ -102,6 +102,9 @@ const GLOBAL_TABLES_READONLY = [...GLOBAL_TABLES]
  * says what it holds.
  */
 const DENY_ALL_LEDGERS = new Set<string>([
+  // Idempotency keys of writes a person's app may send again (migration 0374): claimed and
+  // settled by lib/client-request-key.ts on the privileged pool, never read through RLS.
+  "kernel.client_request_keys",
   // Deployment-wide decisions taken once (migration 0231), e.g. the default
   // mailbox encryption: no org column, privileged pool only.
   "kernel.instance_settings",

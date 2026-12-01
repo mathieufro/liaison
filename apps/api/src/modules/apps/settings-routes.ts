@@ -68,8 +68,10 @@ import {
   writeAppConfigKey,
 } from "~/modules/apps/app-config"
 import { appSettingsRegistry } from "~/modules/apps/app-registries"
+import { NATIVE_SETTINGS_APPS } from "~/modules/apps/app-tool-routes-list"
 import { executeTool } from "~/modules/apps/execute-tool"
 import { ensureAppsForOrg } from "~/modules/apps/init"
+import "~/modules/apps/app-tools-native-contract"
 import { restToolCall } from "~/modules/apps/rest-tool-call"
 import type {
   ManifestSettingsEntry,
@@ -403,24 +405,47 @@ async function writeValue(c: Ctx, entry: ManifestSettingsEntry, scope: Scope) {
   return success(c, { path, value, result: written.data })
 }
 
+const readOrg = async (c: Ctx) => {
+  const entry = await settingsEntry(c)
+  if (!entry) return noSettings(c)
+  return success(c, await readValues(c, entry, "org"))
+}
+const writeOrg = async (c: Ctx) => {
+  const entry = await settingsEntry(c)
+  if (!entry) return noSettings(c)
+  return writeValue(c, entry, "org")
+}
+const readUser = async (c: Ctx) => {
+  const entry = await settingsEntry(c)
+  if (!entry) return noSettings(c)
+  return success(c, await readValues(c, entry, "user"))
+}
+const writeUser = async (c: Ctx) => {
+  const entry = await settingsEntry(c)
+  if (!entry) return noSettings(c)
+  return writeValue(c, entry, "user")
+}
+
 appSettingsRoutes
-  .get("/:app/settings/org", async (c) => {
-    const entry = await settingsEntry(c)
-    if (!entry) return noSettings(c)
-    return success(c, await readValues(c, entry, "org"))
+  .get("/:app/settings/org", readOrg)
+  .patch("/:app/settings/org", writeOrg)
+  .get("/:app/settings/user", readUser)
+  .patch("/:app/settings/user", writeUser)
+
+/**
+ * The same four handlers at `GET|PATCH /api/app-settings/:app/{org,user}`, the
+ * native apps' path (they never call `/api/apps/*`). Mounted behind `authMw`,
+ * `orgLimiter` and `appSettingsStateGate` (app-state-gate.ts), which gates it as
+ * `/api/apps/:app/settings/<scope>`: same answers, same admin carve-out. Only the
+ * built-in apps' settings (NATIVE_SETTINGS_APPS): a bundled or custom app's answer 404
+ * `no_settings` here, its settings stay behind its own page on the web.
+ */
+export const appSettingsAliasRoutes = new Hono<AppEnv>()
+  .use("/:app/*", async (c, next) => {
+    if (!NATIVE_SETTINGS_APPS.has(c.req.param("app") ?? "")) return noSettings(c)
+    await next()
   })
-  .patch("/:app/settings/org", async (c) => {
-    const entry = await settingsEntry(c)
-    if (!entry) return noSettings(c)
-    return writeValue(c, entry, "org")
-  })
-  .get("/:app/settings/user", async (c) => {
-    const entry = await settingsEntry(c)
-    if (!entry) return noSettings(c)
-    return success(c, await readValues(c, entry, "user"))
-  })
-  .patch("/:app/settings/user", async (c) => {
-    const entry = await settingsEntry(c)
-    if (!entry) return noSettings(c)
-    return writeValue(c, entry, "user")
-  })
+  .get("/:app/org", readOrg)
+  .patch("/:app/org", writeOrg)
+  .get("/:app/user", readUser)
+  .patch("/:app/user", writeUser)

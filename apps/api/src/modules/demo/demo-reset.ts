@@ -296,6 +296,8 @@ export type KernelResetRule = "clear" | "restore" | "keep"
  * documented exception: see its entry below.
  */
 export const KERNEL_RESET_RULES: Record<string, KernelResetRule> = {
+  // A visitor's stored answers to retried writes: they go with the writes they answered.
+  client_request_keys: "clear",
   // The org's furniture. Ids other rows hold; the seed converges the contents.
   // `organizations` itself is not here: it has no `org_id` column, so it is not
   // an org scoped table, and only `purgeDemoOrg` ever deletes it.

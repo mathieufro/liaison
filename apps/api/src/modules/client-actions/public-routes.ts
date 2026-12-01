@@ -17,6 +17,7 @@ import type { AppEnv } from "~/app"
 import { extractRows } from "~/db"
 import { withPrivilegedDb } from "~/db/privileged"
 import { schemaRef } from "~/db/schema-ref"
+import { onceByClientKey, readIdempotencyKey } from "~/lib/client-request-key"
 import { hashToken } from "~/lib/crypto"
 import { env } from "~/lib/env"
 import { rootLogger } from "~/lib/logger"
@@ -628,19 +629,35 @@ clientActionPublicRoutes.post(
     if (!(await staffSessionHolds(row, c))) {
       return caJson(401, { error: { code: "session_required" } })
     }
-    const out = await decideClientAction({
-      via: "link",
-      tokenHash: ctx.hash,
-      proof: parsed.data.proof,
-      decision: parsed.data.decision,
-      typedName: parsed.data.typed_name,
-      typedPhrase: parsed.data.typed_phrase,
-      reason: parsed.data.reason,
-      ip: ctx.ip,
-      userAgent: ctx.userAgent,
-    })
-    if (!out.ok) return caJson(out.status, out.body)
-    return caJson(200, { state: out.state, copy_to: out.copyTo })
+    // A decision an app sends again after a lost answer (its `Idempotency-Key`) answers the
+    // first one's state: the link is signed once, and the second call is not refused as
+    // already decided.
+    return onceByClientKey(
+      {
+        orgId: row.org_id,
+        userId: null,
+        subject: `link:${ctx.hash}`,
+        route: `POST ${c.req.path}`,
+        permissionHash: null,
+      },
+      readIdempotencyKey(c),
+      JSON.stringify(ctx.body ?? null),
+      async () => {
+        const out = await decideClientAction({
+          via: "link",
+          tokenHash: ctx.hash,
+          proof: parsed.data.proof,
+          decision: parsed.data.decision,
+          typedName: parsed.data.typed_name,
+          typedPhrase: parsed.data.typed_phrase,
+          reason: parsed.data.reason,
+          ip: ctx.ip,
+          userAgent: ctx.userAgent,
+        })
+        if (!out.ok) return caJson(out.status, out.body)
+        return caJson(200, { state: out.state, copy_to: out.copyTo })
+      },
+    )
   }),
 )
 

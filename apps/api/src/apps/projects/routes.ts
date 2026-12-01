@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
+
 import { sql as drizzleSql } from "drizzle-orm"
 import { Hono } from "hono"
 import { createMiddleware } from "hono/factory"
@@ -65,6 +66,7 @@ import { getTimePlan } from "~/apps/projects/service/time-plan"
 import { listTaskTransitions } from "~/apps/projects/service/transitions"
 import { updateProject } from "~/apps/projects/service/update-project"
 import { extractRows } from "~/db"
+import { clientRequestKeyMiddleware } from "~/lib/client-request-key"
 import { extractRlsContext, withRequestRls } from "~/lib/request-rls"
 import { success } from "~/lib/response"
 import { UUID_RE } from "~/lib/uuid"
@@ -224,42 +226,48 @@ export const projectsRoutes = new Hono<AppEnv>()
     )
     return success(c, result)
   })
-  .post("/", scopeProjectsWrite, zValidator("json", createProjectSchema), async (c) => {
-    const { timeBudgets, ...input } = c.req.valid("json")
-    const orgId = c.get("orgId")
-    const userId = c.get("userId")
-    try {
-      const actor = {
-        actorType: "user",
-        userId,
-        orgId,
-        scopes: c.get("scopes"),
-        dimensionGrants: c.get("dimensionGrants"),
-      } as never
-      const result = await withRequestRls(c, async (tx) => {
-        const created = await createProject({ tx, orgId, actor, input })
-        if (timeBudgets === undefined) return created
-        return updateProject({ tx, orgId, projectId: created.id, actor, patch: { timeBudgets } })
-      })
-      if (timeBudgets !== undefined) await awaitTimeFeatureSync(orgId)
-      return success(c, result)
-    } catch (err) {
-      const message = String((err as Error)?.message ?? err)
-      if (message.startsWith("invalid_project_key:")) {
-        throw new ProjectsHttpError(400, "invalid_project_key", message)
+  .post(
+    "/",
+    scopeProjectsWrite,
+    clientRequestKeyMiddleware,
+    zValidator("json", createProjectSchema),
+    async (c) => {
+      const { timeBudgets, ...input } = c.req.valid("json")
+      const orgId = c.get("orgId")
+      const userId = c.get("userId")
+      try {
+        const actor = {
+          actorType: "user",
+          userId,
+          orgId,
+          scopes: c.get("scopes"),
+          dimensionGrants: c.get("dimensionGrants"),
+        } as never
+        const result = await withRequestRls(c, async (tx) => {
+          const created = await createProject({ tx, orgId, actor, input })
+          if (timeBudgets === undefined) return created
+          return updateProject({ tx, orgId, projectId: created.id, actor, patch: { timeBudgets } })
+        })
+        if (timeBudgets !== undefined) await awaitTimeFeatureSync(orgId)
+        return success(c, result)
+      } catch (err) {
+        const message = String((err as Error)?.message ?? err)
+        if (message.startsWith("invalid_project_key:")) {
+          throw new ProjectsHttpError(400, "invalid_project_key", message)
+        }
+        if (message.startsWith("invalid_group:")) {
+          throw new ProjectsHttpError(400, "invalid_group", message)
+        }
+        if (message.startsWith("invalid_statuses:")) {
+          throw new ProjectsHttpError(400, "invalid_statuses", message)
+        }
+        if (message.startsWith("project_key_taken:")) {
+          throw new ProjectsHttpError(409, "project_key_taken", message)
+        }
+        throw err
       }
-      if (message.startsWith("invalid_group:")) {
-        throw new ProjectsHttpError(400, "invalid_group", message)
-      }
-      if (message.startsWith("invalid_statuses:")) {
-        throw new ProjectsHttpError(400, "invalid_statuses", message)
-      }
-      if (message.startsWith("project_key_taken:")) {
-        throw new ProjectsHttpError(409, "project_key_taken", message)
-      }
-      throw err
-    }
-  })
+    },
+  )
   .get("/:projectId", scopeProjectsRead, async (c) => {
     const projectId = c.req.param("projectId")
     const orgId = c.get("orgId")
@@ -479,6 +487,7 @@ export const projectsRoutes = new Hono<AppEnv>()
   .post(
     "/:projectId/tasks",
     scopeTasksWrite,
+    clientRequestKeyMiddleware,
     zValidator("json", createTaskBodySchema),
     async (c) => {
       const projectId = c.req.param("projectId")

@@ -568,6 +568,206 @@ object GeneratedSamples {
         addAll(samples550())
         addAll(samples551())
         addAll(samples552())
+        addAll(samples553())
+        addAll(samples554())
+        addAll(samples555())
+        addAll(samples556())
+        addAll(samples557())
+        addAll(samples558())
+        addAll(samples559())
+        addAll(samples560())
+        addAll(samples561())
+        addAll(samples562())
+        addAll(samples563())
+        addAll(samples564())
+        addAll(samples565())
+        addAll(samples566())
+        addAll(samples567())
+        addAll(samples568())
+        addAll(samples569())
+        addAll(samples570())
+        addAll(samples571())
+        addAll(samples572())
+        addAll(samples573())
+        addAll(samples574())
+        addAll(samples575())
+        addAll(samples576())
+        addAll(samples577())
+        addAll(samples578())
+        addAll(samples579())
+        addAll(samples580())
+        addAll(samples581())
+        addAll(samples582())
+        addAll(samples583())
+        addAll(samples584())
+        addAll(samples585())
+        addAll(samples586())
+        addAll(samples587())
+        addAll(samples588())
+        addAll(samples589())
+        addAll(samples590())
+        addAll(samples591())
+        addAll(samples592())
+        addAll(samples593())
+        addAll(samples594())
+        addAll(samples595())
+        addAll(samples596())
+        addAll(samples597())
+        addAll(samples598())
+        addAll(samples599())
+        addAll(samples600())
+        addAll(samples601())
+        addAll(samples602())
+        addAll(samples603())
+        addAll(samples604())
+        addAll(samples605())
+        addAll(samples606())
+        addAll(samples607())
+        addAll(samples608())
+        addAll(samples609())
+        addAll(samples610())
+        addAll(samples611())
+        addAll(samples612())
+        addAll(samples613())
+        addAll(samples614())
+        addAll(samples615())
+        addAll(samples616())
+        addAll(samples617())
+        addAll(samples618())
+        addAll(samples619())
+        addAll(samples620())
+        addAll(samples621())
+        addAll(samples622())
+        addAll(samples623())
+        addAll(samples624())
+        addAll(samples625())
+        addAll(samples626())
+        addAll(samples627())
+        addAll(samples628())
+        addAll(samples629())
+        addAll(samples630())
+        addAll(samples631())
+        addAll(samples632())
+        addAll(samples633())
+        addAll(samples634())
+        addAll(samples635())
+        addAll(samples636())
+        addAll(samples637())
+        addAll(samples638())
+        addAll(samples639())
+        addAll(samples640())
+        addAll(samples641())
+        addAll(samples642())
+        addAll(samples643())
+        addAll(samples644())
+        addAll(samples645())
+        addAll(samples646())
+        addAll(samples647())
+        addAll(samples648())
+        addAll(samples649())
+        addAll(samples650())
+        addAll(samples651())
+        addAll(samples652())
+        addAll(samples653())
+        addAll(samples654())
+        addAll(samples655())
+        addAll(samples656())
+        addAll(samples657())
+        addAll(samples658())
+        addAll(samples659())
+        addAll(samples660())
+        addAll(samples661())
+        addAll(samples662())
+        addAll(samples663())
+        addAll(samples664())
+        addAll(samples665())
+        addAll(samples666())
+        addAll(samples667())
+        addAll(samples668())
+        addAll(samples669())
+        addAll(samples670())
+        addAll(samples671())
+        addAll(samples672())
+        addAll(samples673())
+        addAll(samples674())
+        addAll(samples675())
+        addAll(samples676())
+        addAll(samples677())
+        addAll(samples678())
+        addAll(samples679())
+        addAll(samples680())
+        addAll(samples681())
+        addAll(samples682())
+        addAll(samples683())
+        addAll(samples684())
+        addAll(samples685())
+        addAll(samples686())
+        addAll(samples687())
+        addAll(samples688())
+        addAll(samples689())
+        addAll(samples690())
+        addAll(samples691())
+        addAll(samples692())
+        addAll(samples693())
+        addAll(samples694())
+        addAll(samples695())
+        addAll(samples696())
+        addAll(samples697())
+        addAll(samples698())
+        addAll(samples699())
+        addAll(samples700())
+        addAll(samples701())
+        addAll(samples702())
+        addAll(samples703())
+        addAll(samples704())
+        addAll(samples705())
+        addAll(samples706())
+        addAll(samples707())
+        addAll(samples708())
+        addAll(samples709())
+        addAll(samples710())
+        addAll(samples711())
+        addAll(samples712())
+        addAll(samples713())
+        addAll(samples714())
+        addAll(samples715())
+        addAll(samples716())
+        addAll(samples717())
+        addAll(samples718())
+        addAll(samples719())
+        addAll(samples720())
+        addAll(samples721())
+        addAll(samples722())
+        addAll(samples723())
+        addAll(samples724())
+        addAll(samples725())
+        addAll(samples726())
+        addAll(samples727())
+        addAll(samples728())
+        addAll(samples729())
+        addAll(samples730())
+        addAll(samples731())
+        addAll(samples732())
+        addAll(samples733())
+        addAll(samples734())
+        addAll(samples735())
+        addAll(samples736())
+        addAll(samples737())
+        addAll(samples738())
+        addAll(samples739())
+        addAll(samples740())
+        addAll(samples741())
+        addAll(samples742())
+        addAll(samples743())
+        addAll(samples744())
+        addAll(samples745())
+        addAll(samples746())
+        addAll(samples747())
+        addAll(samples748())
+        addAll(samples749())
+        addAll(samples750())
+        addAll(samples751())
+        addAll(samples752())
     }
 
     private fun samples0(): List<ContractSample> {
@@ -877,6 +1077,2145 @@ object GeneratedSamples {
     }
 
     private fun samples19(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<GetAppSettingsOrgResponse>(it) }
+        return listOf(
+            ContractSample("GetAppSettingsOrgResponse#0", "{\"data\":{\"values\":{}}}", decode),
+            ContractSample("GetAppSettingsOrgResponse#1", "{\"data\":{\"errors\":{\"key\":{\"code\":\"x\",\"message\":\"x\"}},\"values\":{}}}", decode),
+        )
+    }
+
+    private fun samples20(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<PatchAppSettingsOrgRequest>(it) }
+        return listOf(
+            ContractSample("PatchAppSettingsOrgRequest#0", "{\"path\":\"x\",\"value\":null}", decode),
+            ContractSample("PatchAppSettingsOrgRequest#1", "{\"path\":\"x\",\"value\":\"value\"}", decode),
+            ContractSample("PatchAppSettingsOrgRequest#2", "{\"values\":{}}", decode),
+        )
+    }
+
+    private fun samples21(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<PatchAppSettingsOrgResponse>(it) }
+        return listOf(
+            ContractSample("PatchAppSettingsOrgResponse#0", "{\"data\":{\"path\":\"x\",\"value\":null}}", decode),
+            ContractSample("PatchAppSettingsOrgResponse#1", "{\"data\":{\"path\":\"x\",\"result\":\"value\",\"value\":\"value\"}}", decode),
+            ContractSample("PatchAppSettingsOrgResponse#2", "{\"data\":{\"paths\":[\"x\"],\"result\":\"value\",\"values\":{}}}", decode),
+            ContractSample("PatchAppSettingsOrgResponse#3", "{\"data\":{\"path\":\"x\",\"pending\":{\"approvalRequestId\":\"x\"}}}", decode),
+            ContractSample("PatchAppSettingsOrgResponse#4", "{\"data\":{\"paths\":[\"x\"],\"pending\":{\"approvalRequestId\":\"x\"}}}", decode),
+        )
+    }
+
+    private fun samples22(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<GetAppSettingsUserResponse>(it) }
+        return listOf(
+            ContractSample("GetAppSettingsUserResponse#0", "{\"data\":{\"values\":{}}}", decode),
+            ContractSample("GetAppSettingsUserResponse#1", "{\"data\":{\"errors\":{\"key\":{\"code\":\"x\",\"message\":\"x\"}},\"values\":{}}}", decode),
+        )
+    }
+
+    private fun samples23(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<PatchAppSettingsUserRequest>(it) }
+        return listOf(
+            ContractSample("PatchAppSettingsUserRequest#0", "{\"path\":\"x\",\"value\":null}", decode),
+            ContractSample("PatchAppSettingsUserRequest#1", "{\"path\":\"x\",\"value\":\"value\"}", decode),
+            ContractSample("PatchAppSettingsUserRequest#2", "{\"values\":{}}", decode),
+        )
+    }
+
+    private fun samples24(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<PatchAppSettingsUserResponse>(it) }
+        return listOf(
+            ContractSample("PatchAppSettingsUserResponse#0", "{\"data\":{\"path\":\"x\",\"value\":null}}", decode),
+            ContractSample("PatchAppSettingsUserResponse#1", "{\"data\":{\"path\":\"x\",\"result\":\"value\",\"value\":\"value\"}}", decode),
+            ContractSample("PatchAppSettingsUserResponse#2", "{\"data\":{\"paths\":[\"x\"],\"result\":\"value\",\"values\":{}}}", decode),
+            ContractSample("PatchAppSettingsUserResponse#3", "{\"data\":{\"path\":\"x\",\"pending\":{\"approvalRequestId\":\"x\"}}}", decode),
+            ContractSample("PatchAppSettingsUserResponse#4", "{\"data\":{\"paths\":[\"x\"],\"pending\":{\"approvalRequestId\":\"x\"}}}", decode),
+        )
+    }
+
+    private fun samples25(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolCalendarCreateEventRequest>(it) }
+        return listOf(
+            ContractSample("AppToolCalendarCreateEventRequest#0", "{}", decode),
+            ContractSample("AppToolCalendarCreateEventRequest#1", "{\"params\":{\"allDay\":true,\"attendees\":[\"x\"],\"calendarId\":\"x\",\"conference\":\"google_meet\",\"description\":\"x\",\"end\":\"x\",\"location\":\"x\",\"recurrence\":[\"x\"],\"sendUpdates\":\"all\",\"start\":\"x\",\"title\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolCalendarCreateEventRequest#2", "{\"params\":{\"allDay\":true,\"attendees\":[\"x\"],\"calendarId\":\"x\",\"conference\":\"liaison_call\",\"description\":\"x\",\"end\":\"x\",\"location\":\"x\",\"recurrence\":[\"x\"],\"sendUpdates\":\"all\",\"start\":\"x\",\"title\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolCalendarCreateEventRequest#3", "{\"params\":{\"allDay\":true,\"attendees\":[\"x\"],\"calendarId\":\"x\",\"conference\":\"none\",\"description\":\"x\",\"end\":\"x\",\"location\":\"x\",\"recurrence\":[\"x\"],\"sendUpdates\":\"all\",\"start\":\"x\",\"title\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolCalendarCreateEventRequest#4", "{\"params\":{\"allDay\":true,\"attendees\":[\"x\"],\"calendarId\":\"x\",\"conference\":\"google_meet\",\"description\":\"x\",\"end\":\"x\",\"location\":\"x\",\"recurrence\":[\"x\"],\"sendUpdates\":\"none\",\"start\":\"x\",\"title\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolCalendarCreateEventRequest#5", "{\"params\":{\"allDay\":true,\"attendees\":[\"x\"],\"calendarId\":\"x\",\"conference\":\"liaison_call\",\"description\":\"x\",\"end\":\"x\",\"location\":\"x\",\"recurrence\":[\"x\"],\"sendUpdates\":\"none\",\"start\":\"x\",\"title\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolCalendarCreateEventRequest#6", "{\"params\":{\"allDay\":true,\"attendees\":[\"x\"],\"calendarId\":\"x\",\"conference\":\"none\",\"description\":\"x\",\"end\":\"x\",\"location\":\"x\",\"recurrence\":[\"x\"],\"sendUpdates\":\"none\",\"start\":\"x\",\"title\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples26(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolCalendarCreateEventResponse>(it) }
+        return listOf(
+            ContractSample("AppToolCalendarCreateEventResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolCalendarCreateEventResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples27(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolCalendarDeleteEventRequest>(it) }
+        return listOf(
+            ContractSample("AppToolCalendarDeleteEventRequest#0", "{}", decode),
+            ContractSample("AppToolCalendarDeleteEventRequest#1", "{\"params\":{\"calendarId\":\"x\",\"eventId\":\"x\",\"occurrenceStart\":\"x\",\"scope\":\"occurrence\",\"sendUpdates\":\"all\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolCalendarDeleteEventRequest#2", "{\"params\":{\"calendarId\":\"x\",\"eventId\":\"x\",\"occurrenceStart\":\"x\",\"scope\":\"following\",\"sendUpdates\":\"all\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolCalendarDeleteEventRequest#3", "{\"params\":{\"calendarId\":\"x\",\"eventId\":\"x\",\"occurrenceStart\":\"x\",\"scope\":\"series\",\"sendUpdates\":\"all\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolCalendarDeleteEventRequest#4", "{\"params\":{\"calendarId\":\"x\",\"eventId\":\"x\",\"occurrenceStart\":\"x\",\"scope\":\"occurrence\",\"sendUpdates\":\"none\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolCalendarDeleteEventRequest#5", "{\"params\":{\"calendarId\":\"x\",\"eventId\":\"x\",\"occurrenceStart\":\"x\",\"scope\":\"following\",\"sendUpdates\":\"none\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolCalendarDeleteEventRequest#6", "{\"params\":{\"calendarId\":\"x\",\"eventId\":\"x\",\"occurrenceStart\":\"x\",\"scope\":\"series\",\"sendUpdates\":\"none\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples28(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolCalendarDeleteEventResponse>(it) }
+        return listOf(
+            ContractSample("AppToolCalendarDeleteEventResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolCalendarDeleteEventResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples29(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolCalendarFindFreeSlotsRequest>(it) }
+        return listOf(
+            ContractSample("AppToolCalendarFindFreeSlotsRequest#0", "{}", decode),
+            ContractSample("AppToolCalendarFindFreeSlotsRequest#1", "{\"params\":{\"attendees\":[\"x\"],\"durationMinutes\":1,\"maxPerDay\":1,\"maxResults\":1,\"timeMax\":\"x\",\"timeMin\":\"x\",\"timeZone\":\"x\",\"workingHours\":{\"days\":[1],\"end\":\"x\",\"start\":\"x\"}},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples30(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolCalendarFindFreeSlotsResponse>(it) }
+        return listOf(
+            ContractSample("AppToolCalendarFindFreeSlotsResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolCalendarFindFreeSlotsResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples31(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolCalendarGetEventRequest>(it) }
+        return listOf(
+            ContractSample("AppToolCalendarGetEventRequest#0", "{}", decode),
+            ContractSample("AppToolCalendarGetEventRequest#1", "{\"params\":{\"eventId\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples32(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolCalendarGetEventResponse>(it) }
+        return listOf(
+            ContractSample("AppToolCalendarGetEventResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolCalendarGetEventResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples33(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolCalendarListAccountsRequest>(it) }
+        return listOf(
+            ContractSample("AppToolCalendarListAccountsRequest#0", "{}", decode),
+            ContractSample("AppToolCalendarListAccountsRequest#1", "{\"params\":{},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples34(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolCalendarListAccountsResponse>(it) }
+        return listOf(
+            ContractSample("AppToolCalendarListAccountsResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolCalendarListAccountsResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples35(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolCalendarListCalendarsRequest>(it) }
+        return listOf(
+            ContractSample("AppToolCalendarListCalendarsRequest#0", "{}", decode),
+            ContractSample("AppToolCalendarListCalendarsRequest#1", "{\"params\":{},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples36(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolCalendarListCalendarsResponse>(it) }
+        return listOf(
+            ContractSample("AppToolCalendarListCalendarsResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolCalendarListCalendarsResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples37(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolCalendarListEventsRequest>(it) }
+        return listOf(
+            ContractSample("AppToolCalendarListEventsRequest#0", "{}", decode),
+            ContractSample("AppToolCalendarListEventsRequest#1", "{\"params\":{\"attendee\":[\"x\"],\"calendarId\":\"x\",\"timeMax\":\"x\",\"timeMin\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples38(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolCalendarListEventsResponse>(it) }
+        return listOf(
+            ContractSample("AppToolCalendarListEventsResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolCalendarListEventsResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples39(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolCalendarRespondToInvitationRequest>(it) }
+        return listOf(
+            ContractSample("AppToolCalendarRespondToInvitationRequest#0", "{}", decode),
+            ContractSample("AppToolCalendarRespondToInvitationRequest#1", "{\"params\":{\"calendarId\":\"x\",\"eventId\":\"x\",\"occurrenceStart\":\"x\",\"response\":\"accepted\",\"scope\":\"occurrence\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolCalendarRespondToInvitationRequest#2", "{\"params\":{\"calendarId\":\"x\",\"eventId\":\"x\",\"occurrenceStart\":\"x\",\"response\":\"declined\",\"scope\":\"occurrence\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolCalendarRespondToInvitationRequest#3", "{\"params\":{\"calendarId\":\"x\",\"eventId\":\"x\",\"occurrenceStart\":\"x\",\"response\":\"tentative\",\"scope\":\"occurrence\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolCalendarRespondToInvitationRequest#4", "{\"params\":{\"calendarId\":\"x\",\"eventId\":\"x\",\"occurrenceStart\":\"x\",\"response\":\"accepted\",\"scope\":\"series\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolCalendarRespondToInvitationRequest#5", "{\"params\":{\"calendarId\":\"x\",\"eventId\":\"x\",\"occurrenceStart\":\"x\",\"response\":\"declined\",\"scope\":\"series\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolCalendarRespondToInvitationRequest#6", "{\"params\":{\"calendarId\":\"x\",\"eventId\":\"x\",\"occurrenceStart\":\"x\",\"response\":\"tentative\",\"scope\":\"series\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples40(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolCalendarRespondToInvitationResponse>(it) }
+        return listOf(
+            ContractSample("AppToolCalendarRespondToInvitationResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolCalendarRespondToInvitationResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples41(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolCalendarRetryImportRequest>(it) }
+        return listOf(
+            ContractSample("AppToolCalendarRetryImportRequest#0", "{}", decode),
+            ContractSample("AppToolCalendarRetryImportRequest#1", "{\"params\":{\"accountId\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples42(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolCalendarRetryImportResponse>(it) }
+        return listOf(
+            ContractSample("AppToolCalendarRetryImportResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolCalendarRetryImportResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples43(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolCalendarSetSelectedRequest>(it) }
+        return listOf(
+            ContractSample("AppToolCalendarSetSelectedRequest#0", "{}", decode),
+            ContractSample("AppToolCalendarSetSelectedRequest#1", "{\"params\":{\"calendarId\":\"x\",\"selected\":true},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples44(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolCalendarSetSelectedResponse>(it) }
+        return listOf(
+            ContractSample("AppToolCalendarSetSelectedResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolCalendarSetSelectedResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples45(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolCalendarUpdateEventRequest>(it) }
+        return listOf(
+            ContractSample("AppToolCalendarUpdateEventRequest#0", "{}", decode),
+            ContractSample("AppToolCalendarUpdateEventRequest#1", "{\"params\":{\"allDay\":true,\"attendees\":[\"x\"],\"calendarId\":\"x\",\"conference\":\"google_meet\",\"description\":\"x\",\"end\":\"x\",\"eventId\":\"x\",\"location\":\"x\",\"occurrenceStart\":\"x\",\"recurrence\":[\"x\"],\"scope\":\"occurrence\",\"sendUpdates\":\"all\",\"start\":\"x\",\"title\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolCalendarUpdateEventRequest#2", "{\"params\":{\"allDay\":true,\"attendees\":[\"x\"],\"calendarId\":\"x\",\"conference\":\"none\",\"description\":\"x\",\"end\":\"x\",\"eventId\":\"x\",\"location\":\"x\",\"occurrenceStart\":\"x\",\"recurrence\":[\"x\"],\"scope\":\"occurrence\",\"sendUpdates\":\"all\",\"start\":\"x\",\"title\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolCalendarUpdateEventRequest#3", "{\"params\":{\"allDay\":true,\"attendees\":[\"x\"],\"calendarId\":\"x\",\"conference\":\"google_meet\",\"description\":\"x\",\"end\":\"x\",\"eventId\":\"x\",\"location\":\"x\",\"occurrenceStart\":\"x\",\"recurrence\":[\"x\"],\"scope\":\"following\",\"sendUpdates\":\"all\",\"start\":\"x\",\"title\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolCalendarUpdateEventRequest#4", "{\"params\":{\"allDay\":true,\"attendees\":[\"x\"],\"calendarId\":\"x\",\"conference\":\"google_meet\",\"description\":\"x\",\"end\":\"x\",\"eventId\":\"x\",\"location\":\"x\",\"occurrenceStart\":\"x\",\"recurrence\":[\"x\"],\"scope\":\"series\",\"sendUpdates\":\"all\",\"start\":\"x\",\"title\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolCalendarUpdateEventRequest#5", "{\"params\":{\"allDay\":true,\"attendees\":[\"x\"],\"calendarId\":\"x\",\"conference\":\"google_meet\",\"description\":\"x\",\"end\":\"x\",\"eventId\":\"x\",\"location\":\"x\",\"occurrenceStart\":\"x\",\"recurrence\":[\"x\"],\"scope\":\"occurrence\",\"sendUpdates\":\"none\",\"start\":\"x\",\"title\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolCalendarUpdateEventRequest#6", "{\"params\":{\"allDay\":true,\"attendees\":[\"x\"],\"calendarId\":\"x\",\"conference\":\"none\",\"description\":\"x\",\"end\":\"x\",\"eventId\":\"x\",\"location\":\"x\",\"occurrenceStart\":\"x\",\"recurrence\":[\"x\"],\"scope\":\"following\",\"sendUpdates\":\"all\",\"start\":\"x\",\"title\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolCalendarUpdateEventRequest#7", "{\"params\":{\"allDay\":true,\"attendees\":[\"x\"],\"calendarId\":\"x\",\"conference\":\"none\",\"description\":\"x\",\"end\":\"x\",\"eventId\":\"x\",\"location\":\"x\",\"occurrenceStart\":\"x\",\"recurrence\":[\"x\"],\"scope\":\"series\",\"sendUpdates\":\"all\",\"start\":\"x\",\"title\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolCalendarUpdateEventRequest#8", "{\"params\":{\"allDay\":true,\"attendees\":[\"x\"],\"calendarId\":\"x\",\"conference\":\"none\",\"description\":\"x\",\"end\":\"x\",\"eventId\":\"x\",\"location\":\"x\",\"occurrenceStart\":\"x\",\"recurrence\":[\"x\"],\"scope\":\"occurrence\",\"sendUpdates\":\"none\",\"start\":\"x\",\"title\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolCalendarUpdateEventRequest#9", "{\"params\":{\"allDay\":true,\"attendees\":[\"x\"],\"calendarId\":\"x\",\"conference\":\"google_meet\",\"description\":\"x\",\"end\":\"x\",\"eventId\":\"x\",\"location\":\"x\",\"occurrenceStart\":\"x\",\"recurrence\":[\"x\"],\"scope\":\"following\",\"sendUpdates\":\"none\",\"start\":\"x\",\"title\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolCalendarUpdateEventRequest#10", "{\"params\":{\"allDay\":true,\"attendees\":[\"x\"],\"calendarId\":\"x\",\"conference\":\"google_meet\",\"description\":\"x\",\"end\":\"x\",\"eventId\":\"x\",\"location\":\"x\",\"occurrenceStart\":\"x\",\"recurrence\":[\"x\"],\"scope\":\"series\",\"sendUpdates\":\"none\",\"start\":\"x\",\"title\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolCalendarUpdateEventRequest#11", "{\"params\":{\"allDay\":true,\"attendees\":[\"x\"],\"calendarId\":\"x\",\"conference\":\"none\",\"description\":\"x\",\"end\":\"x\",\"eventId\":\"x\",\"location\":\"x\",\"occurrenceStart\":\"x\",\"recurrence\":[\"x\"],\"scope\":\"following\",\"sendUpdates\":\"none\",\"start\":\"x\",\"title\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolCalendarUpdateEventRequest#12", "{\"params\":{\"allDay\":true,\"attendees\":[\"x\"],\"calendarId\":\"x\",\"conference\":\"none\",\"description\":\"x\",\"end\":\"x\",\"eventId\":\"x\",\"location\":\"x\",\"occurrenceStart\":\"x\",\"recurrence\":[\"x\"],\"scope\":\"series\",\"sendUpdates\":\"none\",\"start\":\"x\",\"title\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples46(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolCalendarUpdateEventResponse>(it) }
+        return listOf(
+            ContractSample("AppToolCalendarUpdateEventResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolCalendarUpdateEventResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples47(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolContactsCompaniesFindDuplicatesRequest>(it) }
+        return listOf(
+            ContractSample("AppToolContactsCompaniesFindDuplicatesRequest#0", "{}", decode),
+            ContractSample("AppToolContactsCompaniesFindDuplicatesRequest#1", "{\"params\":{},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples48(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolContactsCompaniesFindDuplicatesResponse>(it) }
+        return listOf(
+            ContractSample("AppToolContactsCompaniesFindDuplicatesResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolContactsCompaniesFindDuplicatesResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples49(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolContactsCompaniesMarkNotSameRequest>(it) }
+        return listOf(
+            ContractSample("AppToolContactsCompaniesMarkNotSameRequest#0", "{}", decode),
+            ContractSample("AppToolContactsCompaniesMarkNotSameRequest#1", "{\"params\":{\"aId\":\"00000000-0000-4000-8000-000000000000\",\"bId\":\"00000000-0000-4000-8000-000000000000\",\"undo\":true},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples50(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolContactsCompaniesMarkNotSameResponse>(it) }
+        return listOf(
+            ContractSample("AppToolContactsCompaniesMarkNotSameResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolContactsCompaniesMarkNotSameResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples51(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolContactsCompaniesMergeRequest>(it) }
+        return listOf(
+            ContractSample("AppToolContactsCompaniesMergeRequest#0", "{}", decode),
+            ContractSample("AppToolContactsCompaniesMergeRequest#1", "{\"params\":{\"sourceId\":\"00000000-0000-4000-8000-000000000000\",\"targetId\":\"00000000-0000-4000-8000-000000000000\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples52(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolContactsCompaniesMergeResponse>(it) }
+        return listOf(
+            ContractSample("AppToolContactsCompaniesMergeResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolContactsCompaniesMergeResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples53(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolContactsCompaniesProposeFromContactsRequest>(it) }
+        return listOf(
+            ContractSample("AppToolContactsCompaniesProposeFromContactsRequest#0", "{}", decode),
+            ContractSample("AppToolContactsCompaniesProposeFromContactsRequest#1", "{\"params\":{\"limit\":1},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples54(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolContactsCompaniesProposeFromContactsResponse>(it) }
+        return listOf(
+            ContractSample("AppToolContactsCompaniesProposeFromContactsResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolContactsCompaniesProposeFromContactsResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples55(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolContactsCompaniesReadRequest>(it) }
+        return listOf(
+            ContractSample("AppToolContactsCompaniesReadRequest#0", "{}", decode),
+            ContractSample("AppToolContactsCompaniesReadRequest#1", "{\"params\":{\"companyId\":\"00000000-0000-4000-8000-000000000000\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples56(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolContactsCompaniesReadResponse>(it) }
+        return listOf(
+            ContractSample("AppToolContactsCompaniesReadResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolContactsCompaniesReadResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples57(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolMailConvertToTicketRequest>(it) }
+        return listOf(
+            ContractSample("AppToolMailConvertToTicketRequest#0", "{}", decode),
+            ContractSample("AppToolMailConvertToTicketRequest#1", "{\"params\":{\"assigneeId\":\"x\",\"categoryId\":\"x\",\"conversationId\":\"x\",\"idempotencyKey\":\"x\",\"inboxId\":\"x\",\"note\":\"x\",\"priority\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples58(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolMailConvertToTicketResponse>(it) }
+        return listOf(
+            ContractSample("AppToolMailConvertToTicketResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolMailConvertToTicketResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples59(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolMailSuppressionCheckRequest>(it) }
+        return listOf(
+            ContractSample("AppToolMailSuppressionCheckRequest#0", "{}", decode),
+            ContractSample("AppToolMailSuppressionCheckRequest#1", "{\"params\":{\"emails\":[\"x\"]},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples60(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolMailSuppressionCheckResponse>(it) }
+        return listOf(
+            ContractSample("AppToolMailSuppressionCheckResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolMailSuppressionCheckResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples61(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsBillingTermsSetRequest>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsBillingTermsSetRequest#0", "{}", decode),
+            ContractSample("AppToolProjectsBillingTermsSetRequest#1", "{\"params\":{\"currency\":\"xxx\",\"fixedPrice\":1,\"projectId\":\"x\",\"projectName\":\"x\",\"rate\":1},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples62(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsBillingTermsSetResponse>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsBillingTermsSetResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolProjectsBillingTermsSetResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples63(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsBudgetGetRequest>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsBudgetGetRequest#0", "{}", decode),
+            ContractSample("AppToolProjectsBudgetGetRequest#1", "{\"params\":{\"projectId\":\"x\",\"projectName\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples64(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsBudgetGetResponse>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsBudgetGetResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolProjectsBudgetGetResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples65(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsCapacityGetRequest>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsCapacityGetRequest#0", "{}", decode),
+            ContractSample("AppToolProjectsCapacityGetRequest#1", "{\"params\":{\"taskId\":\"x\",\"week\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples66(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsCapacityGetResponse>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsCapacityGetResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolProjectsCapacityGetResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples67(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsCapacityMoveRequest>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsCapacityMoveRequest#0", "{}", decode),
+            ContractSample("AppToolProjectsCapacityMoveRequest#1", "{\"params\":{\"taskId\":\"x\",\"toUserId\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples68(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsCapacityMoveResponse>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsCapacityMoveResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolProjectsCapacityMoveResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples69(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsClientReportGetRequest>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsClientReportGetRequest#0", "{}", decode),
+            ContractSample("AppToolProjectsClientReportGetRequest#1", "{\"params\":{\"reportId\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples70(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsClientReportGetResponse>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsClientReportGetResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolProjectsClientReportGetResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples71(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsClientReportSaveDraftRequest>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsClientReportSaveDraftRequest#0", "{}", decode),
+            ContractSample("AppToolProjectsClientReportSaveDraftRequest#1", "{\"params\":{\"leftOut\":[{\"what\":\"x\",\"why\":\"x\"}],\"periodEnd\":\"x\",\"projectId\":\"x\",\"recipientContactId\":\"x\",\"sections\":[{\"heading\":\"x\",\"kind\":\"project_reports\",\"text\":\"x\"}],\"sources\":{},\"threadId\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolProjectsClientReportSaveDraftRequest#2", "{\"params\":{\"leftOut\":[{\"what\":\"x\",\"why\":\"x\"}],\"periodEnd\":\"x\",\"projectId\":\"x\",\"recipientContactId\":\"x\",\"sections\":[{\"heading\":\"x\",\"kind\":\"project_progress\",\"text\":\"x\"}],\"sources\":{},\"threadId\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolProjectsClientReportSaveDraftRequest#3", "{\"params\":{\"leftOut\":[{\"what\":\"x\",\"why\":\"x\"}],\"periodEnd\":\"x\",\"projectId\":\"x\",\"recipientContactId\":\"x\",\"sections\":[{\"heading\":\"x\",\"kind\":\"project_hours\",\"text\":\"x\"}],\"sources\":{},\"threadId\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples72(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsClientReportSaveDraftResponse>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsClientReportSaveDraftResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolProjectsClientReportSaveDraftResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples73(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsClientReportSendRequest>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsClientReportSendRequest#0", "{}", decode),
+            ContractSample("AppToolProjectsClientReportSendRequest#1", "{\"params\":{\"guardKey\":\"x\",\"reportId\":\"x\",\"sendGuard\":{}},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples74(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsClientReportSendResponse>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsClientReportSendResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolProjectsClientReportSendResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples75(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsClientReportsListRequest>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsClientReportsListRequest#0", "{}", decode),
+            ContractSample("AppToolProjectsClientReportsListRequest#1", "{\"params\":{\"limit\":1,\"projectId\":\"x\",\"status\":\"draft\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolProjectsClientReportsListRequest#2", "{\"params\":{\"limit\":1,\"projectId\":\"x\",\"status\":\"approved\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolProjectsClientReportsListRequest#3", "{\"params\":{\"limit\":1,\"projectId\":\"x\",\"status\":\"sent\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolProjectsClientReportsListRequest#4", "{\"params\":{\"limit\":1,\"projectId\":\"x\",\"status\":\"rejected\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolProjectsClientReportsListRequest#5", "{\"params\":{\"limit\":1,\"projectId\":\"x\",\"status\":\"expired\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples76(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsClientReportsListResponse>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsClientReportsListResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolProjectsClientReportsListResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples77(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsCompanyWorkRequest>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsCompanyWorkRequest#0", "{}", decode),
+            ContractSample("AppToolProjectsCompanyWorkRequest#1", "{\"params\":{\"companyId\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples78(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsCompanyWorkResponse>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsCompanyWorkResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolProjectsCompanyWorkResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples79(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsDaysOffListRequest>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsDaysOffListRequest#0", "{}", decode),
+            ContractSample("AppToolProjectsDaysOffListRequest#1", "{\"params\":{\"from\":\"x\",\"to\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples80(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsDaysOffListResponse>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsDaysOffListResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolProjectsDaysOffListResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples81(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsDaysOffRemoveRequest>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsDaysOffRemoveRequest#0", "{}", decode),
+            ContractSample("AppToolProjectsDaysOffRemoveRequest#1", "{\"params\":{\"id\":\"x\",\"on\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples82(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsDaysOffRemoveResponse>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsDaysOffRemoveResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolProjectsDaysOffRemoveResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples83(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsDaysOffSetRequest>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsDaysOffSetRequest#0", "{}", decode),
+            ContractSample("AppToolProjectsDaysOffSetRequest#1", "{\"params\":{\"from\":\"x\",\"label\":\"x\",\"on\":\"x\",\"to\":\"x\",\"week\":1,\"weekYear\":1,\"yearly\":true},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples84(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsDaysOffSetResponse>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsDaysOffSetResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolProjectsDaysOffSetResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples85(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsDealsSearchRequest>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsDealsSearchRequest#0", "{}", decode),
+            ContractSample("AppToolProjectsDealsSearchRequest#1", "{\"params\":{\"closedAfter\":\"x\",\"closedBefore\":\"x\",\"companyId\":\"x\",\"contactId\":\"x\",\"limit\":1,\"outcome\":\"open\",\"projectId\":\"x\",\"taskId\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolProjectsDealsSearchRequest#2", "{\"params\":{\"closedAfter\":\"x\",\"closedBefore\":\"x\",\"companyId\":\"x\",\"contactId\":\"x\",\"limit\":1,\"outcome\":\"won\",\"projectId\":\"x\",\"taskId\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolProjectsDealsSearchRequest#3", "{\"params\":{\"closedAfter\":\"x\",\"closedBefore\":\"x\",\"companyId\":\"x\",\"contactId\":\"x\",\"limit\":1,\"outcome\":\"lost\",\"projectId\":\"x\",\"taskId\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples86(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsDealsSearchResponse>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsDealsSearchResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolProjectsDealsSearchResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples87(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsDealsUpdateRequest>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsDealsUpdateRequest#0", "{}", decode),
+            ContractSample("AppToolProjectsDealsUpdateRequest#1", "{\"params\":{\"amountMinor\":1,\"amountPeriod\":\"once\",\"companyId\":\"x\",\"contactId\":\"x\",\"currency\":\"x\",\"nextStep\":\"x\",\"outcome\":\"won\",\"probability\":1,\"reason\":\"x\",\"taskId\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolProjectsDealsUpdateRequest#2", "{\"params\":{\"amountMinor\":1,\"amountPeriod\":\"month\",\"companyId\":\"x\",\"contactId\":\"x\",\"currency\":\"x\",\"nextStep\":\"x\",\"outcome\":\"won\",\"probability\":1,\"reason\":\"x\",\"taskId\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolProjectsDealsUpdateRequest#3", "{\"params\":{\"amountMinor\":1,\"amountPeriod\":\"year\",\"companyId\":\"x\",\"contactId\":\"x\",\"currency\":\"x\",\"nextStep\":\"x\",\"outcome\":\"won\",\"probability\":1,\"reason\":\"x\",\"taskId\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolProjectsDealsUpdateRequest#4", "{\"params\":{\"amountMinor\":1,\"amountPeriod\":\"once\",\"companyId\":\"x\",\"contactId\":\"x\",\"currency\":\"x\",\"nextStep\":\"x\",\"outcome\":\"lost\",\"probability\":1,\"reason\":\"x\",\"taskId\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolProjectsDealsUpdateRequest#5", "{\"params\":{\"amountMinor\":1,\"amountPeriod\":\"once\",\"companyId\":\"x\",\"contactId\":\"x\",\"currency\":\"x\",\"nextStep\":\"x\",\"outcome\":\"open\",\"probability\":1,\"reason\":\"x\",\"taskId\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolProjectsDealsUpdateRequest#6", "{\"params\":{\"amountMinor\":1,\"amountPeriod\":\"month\",\"companyId\":\"x\",\"contactId\":\"x\",\"currency\":\"x\",\"nextStep\":\"x\",\"outcome\":\"lost\",\"probability\":1,\"reason\":\"x\",\"taskId\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolProjectsDealsUpdateRequest#7", "{\"params\":{\"amountMinor\":1,\"amountPeriod\":\"month\",\"companyId\":\"x\",\"contactId\":\"x\",\"currency\":\"x\",\"nextStep\":\"x\",\"outcome\":\"open\",\"probability\":1,\"reason\":\"x\",\"taskId\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolProjectsDealsUpdateRequest#8", "{\"params\":{\"amountMinor\":1,\"amountPeriod\":\"year\",\"companyId\":\"x\",\"contactId\":\"x\",\"currency\":\"x\",\"nextStep\":\"x\",\"outcome\":\"lost\",\"probability\":1,\"reason\":\"x\",\"taskId\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolProjectsDealsUpdateRequest#9", "{\"params\":{\"amountMinor\":1,\"amountPeriod\":\"year\",\"companyId\":\"x\",\"contactId\":\"x\",\"currency\":\"x\",\"nextStep\":\"x\",\"outcome\":\"open\",\"probability\":1,\"reason\":\"x\",\"taskId\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples88(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsDealsUpdateResponse>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsDealsUpdateResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolProjectsDealsUpdateResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples89(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsGetRequest>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsGetRequest#0", "{}", decode),
+            ContractSample("AppToolProjectsGetRequest#1", "{\"params\":{\"id\":\"x\",\"projectId\":\"x\",\"taskId\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples90(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsGetResponse>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsGetResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolProjectsGetResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples91(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsLabelsArchiveRequest>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsLabelsArchiveRequest#0", "{}", decode),
+            ContractSample("AppToolProjectsLabelsArchiveRequest#1", "{\"params\":{\"archived\":true,\"id\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples92(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsLabelsArchiveResponse>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsLabelsArchiveResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolProjectsLabelsArchiveResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples93(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsLabelsCreateRequest>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsLabelsCreateRequest#0", "{}", decode),
+            ContractSample("AppToolProjectsLabelsCreateRequest#1", "{\"params\":{\"name\":\"x\",\"parentId\":\"x\",\"sortOrder\":1},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples94(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsLabelsCreateResponse>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsLabelsCreateResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolProjectsLabelsCreateResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples95(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsLabelsListRequest>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsLabelsListRequest#0", "{}", decode),
+            ContractSample("AppToolProjectsLabelsListRequest#1", "{\"params\":{\"includeArchived\":true},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples96(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsLabelsListResponse>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsLabelsListResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolProjectsLabelsListResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples97(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsLabelsReorderRequest>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsLabelsReorderRequest#0", "{}", decode),
+            ContractSample("AppToolProjectsLabelsReorderRequest#1", "{\"params\":{\"baseVersion\":\"x\",\"nodes\":[{\"archived\":true,\"id\":\"x\",\"name\":\"x\",\"parentId\":\"x\",\"parentTempId\":\"x\",\"sortOrder\":1,\"tempId\":\"x\"}]},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples98(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsLabelsReorderResponse>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsLabelsReorderResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolProjectsLabelsReorderResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples99(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsLabelsTreeRequest>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsLabelsTreeRequest#0", "{}", decode),
+            ContractSample("AppToolProjectsLabelsTreeRequest#1", "{\"params\":{},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples100(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsLabelsTreeResponse>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsLabelsTreeResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolProjectsLabelsTreeResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples101(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsLabelsUpdateRequest>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsLabelsUpdateRequest#0", "{}", decode),
+            ContractSample("AppToolProjectsLabelsUpdateRequest#1", "{\"params\":{\"id\":\"x\",\"name\":\"x\",\"parentId\":\"x\",\"sortOrder\":1},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples102(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsLabelsUpdateResponse>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsLabelsUpdateResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolProjectsLabelsUpdateResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples103(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsReconcileGetRequest>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsReconcileGetRequest#0", "{}", decode),
+            ContractSample("AppToolProjectsReconcileGetRequest#1", "{\"params\":{\"reconciliationId\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples104(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsReconcileGetResponse>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsReconcileGetResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolProjectsReconcileGetResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples105(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsTaskTimeGetRequest>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsTaskTimeGetRequest#0", "{}", decode),
+            ContractSample("AppToolProjectsTaskTimeGetRequest#1", "{\"params\":{\"taskId\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples106(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsTaskTimeGetResponse>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsTaskTimeGetResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolProjectsTaskTimeGetResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples107(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsTaskTimeSetRequest>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsTaskTimeSetRequest#0", "{}", decode),
+            ContractSample("AppToolProjectsTaskTimeSetRequest#1", "{\"params\":{\"date\":\"x\",\"quote\":\"x\",\"taskId\":\"x\",\"time\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples108(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsTaskTimeSetResponse>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsTaskTimeSetResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolProjectsTaskTimeSetResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples109(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsTimePlanSetRequest>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsTimePlanSetRequest#0", "{}", decode),
+            ContractSample("AppToolProjectsTimePlanSetRequest#1", "{\"params\":{\"basis\":\"none\",\"billerId\":\"x\",\"datedHours\":true,\"projectId\":\"x\",\"projectName\":\"x\",\"sourceRepos\":[{\"provider\":\"github\",\"repo\":\"x\"}],\"timebox\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolProjectsTimePlanSetRequest#2", "{\"params\":{\"basis\":\"hourly\",\"billerId\":\"x\",\"datedHours\":true,\"projectId\":\"x\",\"projectName\":\"x\",\"sourceRepos\":[{\"provider\":\"github\",\"repo\":\"x\"}],\"timebox\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolProjectsTimePlanSetRequest#3", "{\"params\":{\"basis\":\"daily\",\"billerId\":\"x\",\"datedHours\":true,\"projectId\":\"x\",\"projectName\":\"x\",\"sourceRepos\":[{\"provider\":\"github\",\"repo\":\"x\"}],\"timebox\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolProjectsTimePlanSetRequest#4", "{\"params\":{\"basis\":\"fixed\",\"billerId\":\"x\",\"datedHours\":true,\"projectId\":\"x\",\"projectName\":\"x\",\"sourceRepos\":[{\"provider\":\"github\",\"repo\":\"x\"}],\"timebox\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolProjectsTimePlanSetRequest#5", "{\"params\":{\"basis\":\"retainer\",\"billerId\":\"x\",\"datedHours\":true,\"projectId\":\"x\",\"projectName\":\"x\",\"sourceRepos\":[{\"provider\":\"github\",\"repo\":\"x\"}],\"timebox\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolProjectsTimePlanSetRequest#6", "{\"params\":{\"basis\":\"none\",\"billerId\":\"x\",\"datedHours\":true,\"projectId\":\"x\",\"projectName\":\"x\",\"sourceRepos\":[{\"provider\":\"gitlab\",\"repo\":\"x\"}],\"timebox\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolProjectsTimePlanSetRequest#7", "{\"params\":{\"basis\":\"hourly\",\"billerId\":\"x\",\"datedHours\":true,\"projectId\":\"x\",\"projectName\":\"x\",\"sourceRepos\":[{\"provider\":\"gitlab\",\"repo\":\"x\"}],\"timebox\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolProjectsTimePlanSetRequest#8", "{\"params\":{\"basis\":\"daily\",\"billerId\":\"x\",\"datedHours\":true,\"projectId\":\"x\",\"projectName\":\"x\",\"sourceRepos\":[{\"provider\":\"gitlab\",\"repo\":\"x\"}],\"timebox\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolProjectsTimePlanSetRequest#9", "{\"params\":{\"basis\":\"fixed\",\"billerId\":\"x\",\"datedHours\":true,\"projectId\":\"x\",\"projectName\":\"x\",\"sourceRepos\":[{\"provider\":\"gitlab\",\"repo\":\"x\"}],\"timebox\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolProjectsTimePlanSetRequest#10", "{\"params\":{\"basis\":\"retainer\",\"billerId\":\"x\",\"datedHours\":true,\"projectId\":\"x\",\"projectName\":\"x\",\"sourceRepos\":[{\"provider\":\"gitlab\",\"repo\":\"x\"}],\"timebox\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples110(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsTimePlanSetResponse>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsTimePlanSetResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolProjectsTimePlanSetResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples111(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsTimeSettingsGetRequest>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsTimeSettingsGetRequest#0", "{}", decode),
+            ContractSample("AppToolProjectsTimeSettingsGetRequest#1", "{\"params\":{\"userId\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples112(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsTimeSettingsGetResponse>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsTimeSettingsGetResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolProjectsTimeSettingsGetResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples113(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsTimesheetExportRequest>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsTimesheetExportRequest#0", "{}", decode),
+            ContractSample("AppToolProjectsTimesheetExportRequest#1", "{\"params\":{\"acceptPartial\":true,\"format\":\"pdf\",\"month\":\"x\",\"projectId\":\"x\",\"projectName\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolProjectsTimesheetExportRequest#2", "{\"params\":{\"acceptPartial\":true,\"format\":\"csv\",\"month\":\"x\",\"projectId\":\"x\",\"projectName\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples114(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsTimesheetExportResponse>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsTimesheetExportResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolProjectsTimesheetExportResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples115(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsTimesheetGetRequest>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsTimesheetGetRequest#0", "{}", decode),
+            ContractSample("AppToolProjectsTimesheetGetRequest#1", "{\"params\":{\"month\":\"x\",\"projectId\":\"x\",\"projectName\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples116(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsTimesheetGetResponse>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsTimesheetGetResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolProjectsTimesheetGetResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples117(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsUpdateRequest>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsUpdateRequest#0", "{}", decode),
+            ContractSample("AppToolProjectsUpdateRequest#1", "{\"params\":{\"assigneeId\":\"x\",\"blocked\":true,\"description\":\"x\",\"dueDate\":\"x\",\"fields\":{},\"isMilestone\":true,\"labels\":{\"key\":\"x\"},\"priority\":\"low\",\"release\":\"x\",\"startDate\":\"x\",\"statusId\":\"x\",\"statusLabel\":\"x\",\"taskId\":\"x\",\"timebox\":\"x\",\"title\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolProjectsUpdateRequest#2", "{\"params\":{\"assigneeId\":\"x\",\"blocked\":true,\"description\":\"x\",\"dueDate\":\"x\",\"fields\":{},\"isMilestone\":true,\"labels\":{\"key\":\"x\"},\"priority\":\"normal\",\"release\":\"x\",\"startDate\":\"x\",\"statusId\":\"x\",\"statusLabel\":\"x\",\"taskId\":\"x\",\"timebox\":\"x\",\"title\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolProjectsUpdateRequest#3", "{\"params\":{\"assigneeId\":\"x\",\"blocked\":true,\"description\":\"x\",\"dueDate\":\"x\",\"fields\":{},\"isMilestone\":true,\"labels\":{\"key\":\"x\"},\"priority\":\"high\",\"release\":\"x\",\"startDate\":\"x\",\"statusId\":\"x\",\"statusLabel\":\"x\",\"taskId\":\"x\",\"timebox\":\"x\",\"title\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolProjectsUpdateRequest#4", "{\"params\":{\"assigneeId\":\"x\",\"blocked\":true,\"description\":\"x\",\"dueDate\":\"x\",\"fields\":{},\"isMilestone\":true,\"labels\":{\"key\":\"x\"},\"priority\":\"urgent\",\"release\":\"x\",\"startDate\":\"x\",\"statusId\":\"x\",\"statusLabel\":\"x\",\"taskId\":\"x\",\"timebox\":\"x\",\"title\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples118(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolProjectsUpdateResponse>(it) }
+        return listOf(
+            ContractSample("AppToolProjectsUpdateResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolProjectsUpdateResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples119(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsAddNoteRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsAddNoteRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsAddNoteRequest#1", "{\"params\":{\"attachmentSessionId\":\"x\",\"attachments\":[\"x\"],\"idempotencyKey\":\"x\",\"text\":\"x\",\"ticketId\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples120(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsAddNoteResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsAddNoteResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsAddNoteResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples121(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsApiKeysCreateRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsApiKeysCreateRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsApiKeysCreateRequest#1", "{\"params\":{\"allowedOrigins\":[\"x\"],\"inboxId\":\"x\",\"label\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsApiKeysCreateRequest#2", "{\"params\":{\"allowedOrigins\":\"x\",\"inboxId\":\"x\",\"label\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples122(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsApiKeysCreateResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsApiKeysCreateResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsApiKeysCreateResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples123(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsApiKeysListRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsApiKeysListRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsApiKeysListRequest#1", "{\"params\":{},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples124(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsApiKeysListResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsApiKeysListResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsApiKeysListResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples125(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsApiKeysRevokeRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsApiKeysRevokeRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsApiKeysRevokeRequest#1", "{\"params\":{\"id\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples126(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsApiKeysRevokeResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsApiKeysRevokeResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsApiKeysRevokeResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples127(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsAssignRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsAssignRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsAssignRequest#1", "{\"params\":{\"assignedTo\":\"x\",\"expectedAssignee\":\"x\",\"onlyIfUnassigned\":true,\"ticketId\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples128(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsAssignResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsAssignResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsAssignResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples129(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsCategoriesArchiveRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsCategoriesArchiveRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsCategoriesArchiveRequest#1", "{\"params\":{\"id\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples130(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsCategoriesArchiveResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsCategoriesArchiveResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsCategoriesArchiveResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples131(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsCategoriesCreateRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsCategoriesCreateRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsCategoriesCreateRequest#1", "{\"params\":{\"name\":\"x\",\"parentId\":\"x\",\"sortOrder\":1},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples132(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsCategoriesCreateResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsCategoriesCreateResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsCategoriesCreateResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples133(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsCategoriesListRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsCategoriesListRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsCategoriesListRequest#1", "{\"params\":{},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples134(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsCategoriesListResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsCategoriesListResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsCategoriesListResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples135(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsCategoriesReorderRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsCategoriesReorderRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsCategoriesReorderRequest#1", "{\"params\":{\"baseVersion\":\"x\",\"nodes\":[{\"archived\":true,\"id\":\"x\",\"name\":\"x\",\"parentId\":\"x\",\"parentTempId\":\"x\",\"sortOrder\":1,\"tempId\":\"x\"}]},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples136(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsCategoriesReorderResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsCategoriesReorderResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsCategoriesReorderResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples137(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsCategoriesTreeRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsCategoriesTreeRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsCategoriesTreeRequest#1", "{\"params\":{},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples138(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsCategoriesTreeResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsCategoriesTreeResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsCategoriesTreeResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples139(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsCategoriesUpdateRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsCategoriesUpdateRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsCategoriesUpdateRequest#1", "{\"params\":{\"id\":\"x\",\"name\":\"x\",\"parentId\":\"x\",\"sortOrder\":1},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples140(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsCategoriesUpdateResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsCategoriesUpdateResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsCategoriesUpdateResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples141(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsClearFollowupRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsClearFollowupRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsClearFollowupRequest#1", "{\"params\":{\"ticketId\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples142(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsClearFollowupResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsClearFollowupResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsClearFollowupResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples143(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsCloseRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsCloseRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsCloseRequest#1", "{\"params\":{\"closedReason\":\"resolved\",\"htmlBody\":\"x\",\"textBody\":\"x\",\"ticketId\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsCloseRequest#2", "{\"params\":{\"closedReason\":\"duplicate\",\"htmlBody\":\"x\",\"textBody\":\"x\",\"ticketId\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsCloseRequest#3", "{\"params\":{\"closedReason\":\"spam\",\"htmlBody\":\"x\",\"textBody\":\"x\",\"ticketId\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsCloseRequest#4", "{\"params\":{\"closedReason\":\"no_response\",\"htmlBody\":\"x\",\"textBody\":\"x\",\"ticketId\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples144(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsCloseResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsCloseResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsCloseResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples145(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsCompanyTicketsRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsCompanyTicketsRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsCompanyTicketsRequest#1", "{\"params\":{\"companyId\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples146(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsCompanyTicketsResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsCompanyTicketsResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsCompanyTicketsResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples147(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsConvertToMailRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsConvertToMailRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsConvertToMailRequest#1", "{\"params\":{\"accountId\":\"x\",\"idempotencyKey\":\"x\",\"note\":\"x\",\"ticketId\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples148(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsConvertToMailResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsConvertToMailResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsConvertToMailResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples149(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsCreateRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsCreateRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsCreateRequest#1", "{\"params\":{\"assignedTo\":\"x\",\"attachments\":[\"x\"],\"categoryId\":\"x\",\"channel\":\"x\",\"contactEmail\":\"x\",\"contactId\":\"x\",\"contactName\":\"x\",\"idempotencyKey\":\"x\",\"initialMessage\":{\"ccEmails\":[\"value\"],\"externalMessageId\":\"x\",\"fromEmail\":\"x\",\"fromName\":\"x\",\"headerReferences\":[\"value\"],\"htmlBody\":\"x\",\"inReplyTo\":\"x\",\"kind\":\"inbound\",\"sentAt\":\"x\",\"snippet\":\"x\",\"subject\":\"x\",\"textBody\":\"x\",\"toEmails\":[\"value\"]},\"priority\":\"x\",\"sensitivity\":\"x\",\"sourceInboxId\":\"x\",\"subject\":\"x\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsCreateRequest#2", "{\"params\":{\"assignedTo\":\"x\",\"attachments\":[\"x\"],\"categoryId\":\"x\",\"channel\":\"x\",\"contactEmail\":\"x\",\"contactId\":\"x\",\"contactName\":\"x\",\"idempotencyKey\":\"x\",\"initialMessage\":\"x\",\"priority\":\"x\",\"sensitivity\":\"x\",\"sourceInboxId\":\"x\",\"subject\":\"x\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsCreateRequest#3", "{\"params\":{\"assignedTo\":\"x\",\"attachments\":[\"x\"],\"categoryId\":\"x\",\"channel\":\"x\",\"contactEmail\":\"x\",\"contactId\":\"x\",\"contactName\":\"x\",\"idempotencyKey\":\"x\",\"initialMessage\":{\"ccEmails\":[\"value\"],\"externalMessageId\":\"x\",\"fromEmail\":\"x\",\"fromName\":\"x\",\"headerReferences\":[\"value\"],\"htmlBody\":\"x\",\"inReplyTo\":\"x\",\"kind\":\"outbound\",\"sentAt\":\"x\",\"snippet\":\"x\",\"subject\":\"x\",\"textBody\":\"x\",\"toEmails\":[\"value\"]},\"priority\":\"x\",\"sensitivity\":\"x\",\"sourceInboxId\":\"x\",\"subject\":\"x\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsCreateRequest#4", "{\"params\":{\"assignedTo\":\"x\",\"attachments\":[\"x\"],\"categoryId\":\"x\",\"channel\":\"x\",\"contactEmail\":\"x\",\"contactId\":\"x\",\"contactName\":\"x\",\"idempotencyKey\":\"x\",\"initialMessage\":{\"ccEmails\":[\"value\"],\"externalMessageId\":\"x\",\"fromEmail\":\"x\",\"fromName\":\"x\",\"headerReferences\":[\"value\"],\"htmlBody\":\"x\",\"inReplyTo\":\"x\",\"kind\":\"note\",\"sentAt\":\"x\",\"snippet\":\"x\",\"subject\":\"x\",\"textBody\":\"x\",\"toEmails\":[\"value\"]},\"priority\":\"x\",\"sensitivity\":\"x\",\"sourceInboxId\":\"x\",\"subject\":\"x\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples150(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsCreateResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsCreateResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsCreateResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples151(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsDeleteNoteRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsDeleteNoteRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsDeleteNoteRequest#1", "{\"params\":{\"messageId\":\"x\",\"ticketId\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples152(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsDeleteNoteResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsDeleteNoteResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsDeleteNoteResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples153(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsEditNoteRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsEditNoteRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsEditNoteRequest#1", "{\"params\":{\"messageId\":\"x\",\"text\":\"x\",\"ticketId\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples154(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsEditNoteResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsEditNoteResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsEditNoteResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples155(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsEnsureSummaryRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsEnsureSummaryRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsEnsureSummaryRequest#1", "{\"params\":{\"ticketId\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples156(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsEnsureSummaryResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsEnsureSummaryResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsEnsureSummaryResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples157(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsGetRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsGetRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsGetRequest#1", "{\"params\":{\"includeHtml\":true,\"messageId\":\"x\",\"messagesCursor\":\"x\",\"messagesLimit\":1,\"stripQuoted\":true,\"ticketId\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples158(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsGetResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsGetResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsGetResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples159(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsIdSegmentGetRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsIdSegmentGetRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsIdSegmentGetRequest#1", "{\"params\":{},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples160(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsIdSegmentGetResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsIdSegmentGetResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsIdSegmentGetResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples161(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsIdSegmentSetRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsIdSegmentSetRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsIdSegmentSetRequest#1", "{\"params\":{\"by\":\"none\",\"codes\":{\"key\":\"x\"}},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsIdSegmentSetRequest#2", "{\"params\":{\"by\":\"audience\",\"codes\":{\"key\":\"x\"}},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsIdSegmentSetRequest#3", "{\"params\":{\"by\":\"team\",\"codes\":{\"key\":\"x\"}},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsIdSegmentSetRequest#4", "{\"params\":{\"by\":\"category\",\"codes\":{\"key\":\"x\"}},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsIdSegmentSetRequest#5", "{\"params\":{\"by\":\"inbox\",\"codes\":{\"key\":\"x\"}},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples162(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsIdSegmentSetResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsIdSegmentSetResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsIdSegmentSetResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples163(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsInboxCountsRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsInboxCountsRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsInboxCountsRequest#1", "{\"params\":{\"inboxIds\":[\"x\"]},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples164(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsInboxCountsResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsInboxCountsResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsInboxCountsResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples165(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsInboxesCreateRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsInboxesCreateRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsInboxesCreateRequest#1", "{\"params\":{\"ackBodyText\":\"x\",\"ackEnabled\":true,\"connectedAccountId\":\"x\",\"defaultAudience\":\"b2b\",\"defaultSensitivity\":\"x\",\"defaultTeam\":\"x\",\"emailAddress\":\"x\",\"fromDisplayName\":\"x\",\"isDefaultForCreate\":true,\"kind\":\"mailbox\",\"name\":\"x\",\"notifyNewTicket\":true,\"replyFromEmail\":\"x\",\"replyToEmail\":\"x\",\"replyViaInboxId\":\"x\",\"signatureHtml\":\"x\",\"signatureText\":\"x\",\"slaExempt\":true,\"slaPromisePhrase\":\"x\",\"suppressAttention\":true},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsInboxesCreateRequest#2", "{\"params\":{\"ackBodyText\":\"x\",\"ackEnabled\":true,\"connectedAccountId\":\"x\",\"defaultAudience\":\"b2c\",\"defaultSensitivity\":\"x\",\"defaultTeam\":\"x\",\"emailAddress\":\"x\",\"fromDisplayName\":\"x\",\"isDefaultForCreate\":true,\"kind\":\"mailbox\",\"name\":\"x\",\"notifyNewTicket\":true,\"replyFromEmail\":\"x\",\"replyToEmail\":\"x\",\"replyViaInboxId\":\"x\",\"signatureHtml\":\"x\",\"signatureText\":\"x\",\"slaExempt\":true,\"slaPromisePhrase\":\"x\",\"suppressAttention\":true},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsInboxesCreateRequest#3", "{\"params\":{\"ackBodyText\":\"x\",\"ackEnabled\":true,\"connectedAccountId\":\"x\",\"defaultAudience\":\"b2b\",\"defaultSensitivity\":\"x\",\"defaultTeam\":\"x\",\"emailAddress\":\"x\",\"fromDisplayName\":\"x\",\"isDefaultForCreate\":true,\"kind\":\"api\",\"name\":\"x\",\"notifyNewTicket\":true,\"replyFromEmail\":\"x\",\"replyToEmail\":\"x\",\"replyViaInboxId\":\"x\",\"signatureHtml\":\"x\",\"signatureText\":\"x\",\"slaExempt\":true,\"slaPromisePhrase\":\"x\",\"suppressAttention\":true},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsInboxesCreateRequest#4", "{\"params\":{\"ackBodyText\":\"x\",\"ackEnabled\":true,\"connectedAccountId\":\"x\",\"defaultAudience\":\"b2c\",\"defaultSensitivity\":\"x\",\"defaultTeam\":\"x\",\"emailAddress\":\"x\",\"fromDisplayName\":\"x\",\"isDefaultForCreate\":true,\"kind\":\"api\",\"name\":\"x\",\"notifyNewTicket\":true,\"replyFromEmail\":\"x\",\"replyToEmail\":\"x\",\"replyViaInboxId\":\"x\",\"signatureHtml\":\"x\",\"signatureText\":\"x\",\"slaExempt\":true,\"slaPromisePhrase\":\"x\",\"suppressAttention\":true},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples166(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsInboxesCreateResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsInboxesCreateResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsInboxesCreateResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples167(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsInboxesDisconnectRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsInboxesDisconnectRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsInboxesDisconnectRequest#1", "{\"params\":{\"id\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples168(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsInboxesDisconnectResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsInboxesDisconnectResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsInboxesDisconnectResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples169(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsInboxesListRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsInboxesListRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsInboxesListRequest#1", "{\"params\":{},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples170(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsInboxesListResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsInboxesListResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsInboxesListResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples171(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsInboxesUpdateRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsInboxesUpdateRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsInboxesUpdateRequest#1", "{\"params\":{\"ackBodyText\":\"x\",\"ackEnabled\":true,\"attentionCutoffAt\":\"x\",\"closeSilentCloseDays\":1,\"closeSilentEnabled\":true,\"closeSilentNudgeDays\":1,\"closeSilentNudgeText\":\"x\",\"defaultAudience\":\"b2b\",\"defaultSensitivity\":\"x\",\"defaultTeam\":\"x\",\"fromDisplayName\":\"x\",\"id\":\"x\",\"isDefaultForCreate\":true,\"name\":\"x\",\"notifyNewTicket\":true,\"replyFromEmail\":\"x\",\"replyToEmail\":\"x\",\"replyViaInboxId\":\"x\",\"signatureHtml\":\"x\",\"signatureText\":\"x\",\"slaExempt\":true,\"slaPromisePhrase\":\"x\",\"suppressAttention\":true},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsInboxesUpdateRequest#2", "{\"params\":{\"ackBodyText\":\"x\",\"ackEnabled\":true,\"attentionCutoffAt\":\"x\",\"closeSilentCloseDays\":1,\"closeSilentEnabled\":true,\"closeSilentNudgeDays\":1,\"closeSilentNudgeText\":\"x\",\"defaultAudience\":\"b2c\",\"defaultSensitivity\":\"x\",\"defaultTeam\":\"x\",\"fromDisplayName\":\"x\",\"id\":\"x\",\"isDefaultForCreate\":true,\"name\":\"x\",\"notifyNewTicket\":true,\"replyFromEmail\":\"x\",\"replyToEmail\":\"x\",\"replyViaInboxId\":\"x\",\"signatureHtml\":\"x\",\"signatureText\":\"x\",\"slaExempt\":true,\"slaPromisePhrase\":\"x\",\"suppressAttention\":true},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples172(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsInboxesUpdateResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsInboxesUpdateResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsInboxesUpdateResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples173(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsMarkReadRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsMarkReadRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsMarkReadRequest#1", "{\"params\":{\"lastReadMessageId\":\"x\",\"ticketId\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples174(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsMarkReadResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsMarkReadResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsMarkReadResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples175(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsNudgeRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsNudgeRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsNudgeRequest#1", "{\"params\":{\"htmlBody\":\"x\",\"textBody\":\"x\",\"ticketId\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples176(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsNudgeResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsNudgeResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsNudgeResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples177(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsPullMailReplyFromBannerRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsPullMailReplyFromBannerRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsPullMailReplyFromBannerRequest#1", "{\"params\":{\"idempotencyKey\":\"x\",\"mailMessageId\":\"x\",\"ticketId\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples178(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsPullMailReplyFromBannerResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsPullMailReplyFromBannerResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsPullMailReplyFromBannerResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples179(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsRegenerateSummaryRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsRegenerateSummaryRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsRegenerateSummaryRequest#1", "{\"params\":{\"ticketId\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples180(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsRegenerateSummaryResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsRegenerateSummaryResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsRegenerateSummaryResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples181(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsReopenRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsReopenRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsReopenRequest#1", "{\"params\":{\"ticketId\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples182(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsReopenResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsReopenResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsReopenResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples183(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsReplyRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsReplyRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsReplyRequest#1", "{\"params\":{\"attachmentSessionId\":\"x\",\"attachments\":[\"x\"],\"cc\":[\"x\"],\"followup\":{\"at\":\"x\",\"reason\":\"x\",\"trigger\":\"x\"},\"htmlBody\":\"x\",\"textBody\":\"x\",\"ticketId\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples184(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsReplyResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsReplyResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsReplyResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples185(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsSearchRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsSearchRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsSearchRequest#1", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#2", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#3", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#4", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#5", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#6", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#7", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#8", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#9", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#10", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#11", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#12", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#13", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#14", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#15", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#16", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#17", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#18", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#19", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#20", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#21", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#22", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#23", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples186(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsSearchRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsSearchRequest#24", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#25", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#26", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#27", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#28", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#29", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#30", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#31", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#32", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#33", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#34", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#35", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#36", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#37", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#38", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#39", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#40", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#41", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#42", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#43", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#44", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#45", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#46", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#47", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples187(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsSearchRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsSearchRequest#48", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#49", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#50", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#51", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#52", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#53", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#54", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#55", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#56", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#57", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#58", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#59", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"normal\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#60", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"high\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#61", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"urgent\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#62", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#63", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#64", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#65", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#66", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#67", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#68", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#69", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#70", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#71", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples188(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsSearchRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsSearchRequest#72", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#73", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#74", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#75", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#76", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#77", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#78", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#79", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#80", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#81", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#82", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#83", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#84", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#85", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#86", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#87", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#88", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#89", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#90", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#91", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#92", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#93", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#94", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#95", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples189(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsSearchRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsSearchRequest#96", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#97", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#98", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#99", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#100", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#101", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#102", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#103", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#104", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#105", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#106", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#107", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#108", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#109", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#110", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#111", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#112", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#113", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#114", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#115", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#116", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#117", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#118", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#119", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples190(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsSearchRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsSearchRequest#120", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#121", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#122", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#123", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#124", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#125", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#126", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#127", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#128", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#129", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#130", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#131", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#132", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#133", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#134", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#135", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#136", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#137", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#138", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#139", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#140", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#141", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#142", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#143", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples191(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsSearchRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsSearchRequest#144", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#145", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#146", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#147", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#148", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#149", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#150", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#151", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#152", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#153", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#154", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#155", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#156", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#157", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#158", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#159", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#160", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#161", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#162", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#163", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#164", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#165", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#166", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#167", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples192(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsSearchRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsSearchRequest#168", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#169", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#170", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#171", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#172", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#173", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#174", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#175", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#176", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#177", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#178", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#179", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#180", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#181", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#182", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#183", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"awaiting_customer\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#184", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"awaiting_followup\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#185", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"closed\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#186", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#187", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#188", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#189", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#190", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#191", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples193(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsSearchRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsSearchRequest#192", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#193", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#194", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#195", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#196", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#197", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#198", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#199", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#200", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#201", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#202", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#203", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#204", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#205", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#206", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#207", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#208", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"normal\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#209", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"high\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#210", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"urgent\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#211", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#212", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#213", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#214", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#215", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples194(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsSearchRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsSearchRequest#216", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#217", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#218", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#219", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#220", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#221", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#222", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#223", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#224", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#225", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#226", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#227", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#228", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#229", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#230", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#231", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#232", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#233", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#234", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#235", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#236", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#237", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#238", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#239", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples195(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsSearchRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsSearchRequest#240", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#241", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#242", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#243", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#244", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#245", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#246", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#247", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#248", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#249", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#250", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#251", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#252", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#253", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#254", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#255", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#256", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#257", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#258", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#259", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#260", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#261", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#262", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#263", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples196(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsSearchRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsSearchRequest#264", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#265", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#266", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#267", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#268", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#269", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#270", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#271", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#272", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#273", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#274", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#275", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#276", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#277", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#278", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#279", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#280", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#281", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#282", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#283", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#284", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#285", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#286", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#287", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples197(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsSearchRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsSearchRequest#288", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#289", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#290", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#291", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#292", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#293", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#294", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#295", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#296", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#297", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#298", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#299", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#300", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#301", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#302", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#303", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#304", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#305", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#306", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#307", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#308", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#309", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#310", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#311", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples198(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsSearchRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsSearchRequest#312", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#313", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#314", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#315", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#316", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#317", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#318", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#319", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#320", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#321", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#322", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#323", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#324", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#325", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#326", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#327", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#328", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#329", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#330", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#331", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#332", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"awaiting_customer\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#333", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"awaiting_followup\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#334", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"closed\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#335", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples199(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsSearchRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsSearchRequest#336", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#337", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#338", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"due\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#339", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":[\"normal\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#340", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":[\"high\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#341", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":[\"urgent\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#342", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#343", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#344", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#345", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#346", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#347", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#348", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#349", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#350", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#351", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#352", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#353", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#354", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#355", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":[\"low\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#356", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#357", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#358", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#359", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples200(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsSearchRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsSearchRequest#360", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#361", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#362", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#363", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#364", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#365", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#366", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#367", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#368", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#369", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"normal\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#370", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#371", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#372", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#373", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#374", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#375", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#376", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#377", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#378", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#379", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#380", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#381", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#382", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#383", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"high\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples201(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsSearchRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsSearchRequest#384", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#385", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#386", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#387", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#388", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#389", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#390", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#391", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#392", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#393", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#394", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#395", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#396", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#397", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"urgent\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#398", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#399", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#400", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#401", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#402", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#403", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#404", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#405", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#406", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#407", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples202(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsSearchRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsSearchRequest#408", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#409", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#410", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#411", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#412", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#413", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#414", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#415", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#416", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#417", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#418", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#419", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#420", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#421", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#422", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#423", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#424", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#425", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#426", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#427", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#428", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#429", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#430", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#431", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples203(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsSearchRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsSearchRequest#432", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#433", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#434", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#435", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#436", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#437", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#438", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#439", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#440", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#441", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#442", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#443", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#444", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#445", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#446", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#447", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#448", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#449", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#450", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#451", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#452", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#453", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#454", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#455", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples204(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsSearchRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsSearchRequest#456", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#457", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#458", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#459", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#460", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#461", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#462", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#463", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"awaiting_customer\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#464", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"awaiting_followup\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#465", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"closed\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#466", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#467", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#468", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#469", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":[\"x\"],\"limit\":1,\"priority\":\"low\",\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#470", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"normal\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#471", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"normal\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#472", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"normal\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#473", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"normal\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#474", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"normal\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#475", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"normal\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#476", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"normal\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#477", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"normal\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#478", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"normal\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#479", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"normal\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples205(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsSearchRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsSearchRequest#480", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"normal\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#481", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"normal\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#482", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"normal\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#483", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"normal\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#484", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"high\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#485", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"high\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#486", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"high\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"closed\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#487", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"high\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"all-open\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#488", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"high\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"my-backlog\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#489", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"high\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#490", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"high\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"recently_updated\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#491", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"high\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_newest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#492", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"high\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"activity_oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#493", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"high\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":[\"open\"],\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#494", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"high\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_customer\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#495", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"high\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"awaiting_followup\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#496", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"high\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"closed\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#497", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"high\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"needs-attention\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":[\"x\"]},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#498", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"urgent\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"awaiting-customer\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSearchRequest#499", "{\"params\":{\"actorUserId\":\"x\",\"agingThresholdDays\":1,\"assignedTo\":\"x\",\"category\":\"x\",\"categoryId\":\"x\",\"categoryIdIncludingChildren\":\"x\",\"closedAfter\":\"x\",\"contactId\":\"x\",\"countOnly\":true,\"cursor\":\"x\",\"excludeMergedSources\":true,\"followup\":\"scheduled\",\"inboxId\":\"x\",\"includeMerged\":true,\"includeMergedSources\":true,\"language\":\"x\",\"limit\":1,\"priority\":[\"urgent\"],\"q\":\"x\",\"query\":\"x\",\"silentForDays\":1,\"slaApproaching\":true,\"slaBreached\":true,\"smartFilter\":\"follow-ups\",\"sort\":\"oldest\",\"sourceInboxId\":\"x\",\"status\":\"open\",\"team\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples206(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsSearchResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsSearchResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsSearchResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples207(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsSetCategoryRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsSetCategoryRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsSetCategoryRequest#1", "{\"params\":{\"categoryId\":\"x\",\"ticketId\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples208(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsSetCategoryResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsSetCategoryResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsSetCategoryResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples209(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsSetFollowupRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsSetFollowupRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsSetFollowupRequest#1", "{\"params\":{\"at\":\"x\",\"reason\":\"x\",\"ticketId\":\"x\",\"trigger\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples210(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsSetFollowupResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsSetFollowupResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsSetFollowupResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples211(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsSetPriorityRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsSetPriorityRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsSetPriorityRequest#1", "{\"params\":{\"priority\":\"low\",\"ticketId\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSetPriorityRequest#2", "{\"params\":{\"priority\":\"normal\",\"ticketId\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSetPriorityRequest#3", "{\"params\":{\"priority\":\"high\",\"ticketId\":\"x\"},\"threadId\":\"x\"}", decode),
+            ContractSample("AppToolTicketsSetPriorityRequest#4", "{\"params\":{\"priority\":\"urgent\",\"ticketId\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples212(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsSetPriorityResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsSetPriorityResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsSetPriorityResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples213(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsSetStatusRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsSetStatusRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsSetStatusRequest#1", "{\"params\":{\"status\":\"x\",\"ticketId\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples214(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsSetStatusResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsSetStatusResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsSetStatusResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples215(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsTeamsListRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsTeamsListRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsTeamsListRequest#1", "{\"params\":{},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples216(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsTeamsListResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsTeamsListResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsTeamsListResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples217(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsTemplatesListRequest>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsTemplatesListRequest#0", "{}", decode),
+            ContractSample("AppToolTicketsTemplatesListRequest#1", "{\"params\":{\"category\":\"x\"},\"threadId\":\"x\"}", decode),
+        )
+    }
+
+    private fun samples218(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<AppToolTicketsTemplatesListResponse>(it) }
+        return listOf(
+            ContractSample("AppToolTicketsTemplatesListResponse#0", "{\"data\":null}", decode),
+            ContractSample("AppToolTicketsTemplatesListResponse#1", "{\"data\":\"value\"}", decode),
+        )
+    }
+
+    private fun samples219(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#0", "{\"data\":[]}", decode),
@@ -906,7 +3245,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples20(): List<ContractSample> {
+    private fun samples220(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#24", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"denied\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -936,7 +3275,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples21(): List<ContractSample> {
+    private fun samples221(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#48", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"money\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"deferred\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -966,7 +3305,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples22(): List<ContractSample> {
+    private fun samples222(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#72", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"richtext\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"denied\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -996,7 +3335,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples23(): List<ContractSample> {
+    private fun samples223(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#96", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"number\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"withdrawn\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -1026,7 +3365,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples24(): List<ContractSample> {
+    private fun samples224(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#120", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"checkbox-per-line\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"user\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -1056,7 +3395,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples25(): List<ContractSample> {
+    private fun samples225(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#144", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"key-value-list\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"generic_address\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -1086,7 +3425,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples26(): List<ContractSample> {
+    private fun samples226(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#168", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"email-list\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"replied\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -1116,7 +3455,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples27(): List<ContractSample> {
+    private fun samples227(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#192", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"user\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"ref_stop\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -1146,7 +3485,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples28(): List<ContractSample> {
+    private fun samples228(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#216", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"customer\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"cancelled\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -1176,7 +3515,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples29(): List<ContractSample> {
+    private fun samples229(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#240", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"generic_address\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"bounced\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -1206,7 +3545,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples30(): List<ContractSample> {
+    private fun samples230(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#264", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"ticket\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"denied\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -1236,7 +3575,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples31(): List<ContractSample> {
+    private fun samples231(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#288", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"replied\",\"who\":\"x\"},\"status\":\"denied\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -1266,7 +3605,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples32(): List<ContractSample> {
+    private fun samples232(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#312", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"opted_out\",\"who\":\"x\"},\"status\":\"deferred\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -1296,7 +3635,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples33(): List<ContractSample> {
+    private fun samples233(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#336", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"unavailable\",\"who\":\"x\"},\"status\":\"withdrawn\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -1326,7 +3665,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples34(): List<ContractSample> {
+    private fun samples234(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#360", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"money\",\"widget\":\"richtext\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"replied\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -1356,7 +3695,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples35(): List<ContractSample> {
+    private fun samples235(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#384", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"money\",\"widget\":\"number\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"opted_out\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -1386,7 +3725,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples36(): List<ContractSample> {
+    private fun samples236(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#408", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"money\",\"widget\":\"checkbox\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"deferred\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -1416,7 +3755,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples37(): List<ContractSample> {
+    private fun samples237(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#432", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"money\",\"widget\":\"checkbox-per-line\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"denied\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -1446,7 +3785,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples38(): List<ContractSample> {
+    private fun samples238(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#456", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"money\",\"widget\":\"key-value-list\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"withdrawn\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -1476,7 +3815,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples39(): List<ContractSample> {
+    private fun samples239(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#480", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"money\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"user\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"customer\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -1506,7 +3845,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples40(): List<ContractSample> {
+    private fun samples240(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#504", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"money\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"customer\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"held\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -1536,7 +3875,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples41(): List<ContractSample> {
+    private fun samples241(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#528", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"money\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"professional_interest\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"denied\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -1566,7 +3905,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples42(): List<ContractSample> {
+    private fun samples242(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListApprovalsResponse#552", "{\"data\":[{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"money\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"ticket\"},\"source\":\"conversation\",\"state\":\"replied\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}]}", decode),
@@ -1579,7 +3918,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples43(): List<ContractSample> {
+    private fun samples243(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#0", "{\"data\":{\"bundleId\":null,\"bundlePosition\":null,\"createdAt\":\"x\",\"currentPayload\":{},\"dependsOnId\":null,\"editableFields\":[],\"expiresAt\":\"x\",\"handle\":\"x\",\"id\":\"x\",\"lastEdit\":null,\"lastFailure\":null,\"notifyUserIds\":[],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":null,\"status\":\"pending\",\"summary\":null,\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -1609,7 +3948,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples44(): List<ContractSample> {
+    private fun samples244(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#24", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"held\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -1639,7 +3978,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples45(): List<ContractSample> {
+    private fun samples245(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#48", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"user\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"deferred\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -1669,7 +4008,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples46(): List<ContractSample> {
+    private fun samples246(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#72", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"opted_out\",\"who\":\"x\"},\"status\":\"deferred\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -1699,7 +4038,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples47(): List<ContractSample> {
+    private fun samples247(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#96", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"approving\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"label\":\"x\",\"url\":\"https://example.com/x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -1729,7 +4068,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples48(): List<ContractSample> {
+    private fun samples248(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#120", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"checkbox\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"denied\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -1759,7 +4098,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples49(): List<ContractSample> {
+    private fun samples249(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#144", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"customer\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"expired\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -1789,7 +4128,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples50(): List<ContractSample> {
+    private fun samples250(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#168", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"ticket\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"cancelled\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -1819,7 +4158,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples51(): List<ContractSample> {
+    private fun samples251(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#192", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"opted_out\",\"who\":\"x\"},\"status\":\"withdrawn\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -1849,7 +4188,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples52(): List<ContractSample> {
+    private fun samples252(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#216", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"richtext\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"customer\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -1879,7 +4218,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples53(): List<ContractSample> {
+    private fun samples253(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#240", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"number\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"internal\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -1909,7 +4248,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples54(): List<ContractSample> {
+    private fun samples254(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#264", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"checkbox-per-line\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"ref_stop\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -1939,7 +4278,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples55(): List<ContractSample> {
+    private fun samples255(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#288", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"email-list\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"held\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -1969,7 +4308,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples56(): List<ContractSample> {
+    private fun samples256(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#312", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"professional_interest\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"internal\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -1999,7 +4338,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples57(): List<ContractSample> {
+    private fun samples257(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#336", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"agent\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"ticket\",\"state\":\"opted_out\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -2029,7 +4368,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples58(): List<ContractSample> {
+    private fun samples258(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#360", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"money\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"user\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"customer\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -2059,7 +4398,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples59(): List<ContractSample> {
+    private fun samples259(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#384", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"richtext\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"user\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"ticket\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -2089,7 +4428,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples60(): List<ContractSample> {
+    private fun samples260(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#408", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"number\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"user\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"opted_out\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -2119,7 +4458,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples61(): List<ContractSample> {
+    private fun samples261(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#432", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"checkbox\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"user\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"approving\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -2149,7 +4488,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples62(): List<ContractSample> {
+    private fun samples262(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#456", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"checkbox-per-line\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"user\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"cancelled\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -2179,7 +4518,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples63(): List<ContractSample> {
+    private fun samples263(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#480", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"email-list\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"user\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"customer\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -2209,7 +4548,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples64(): List<ContractSample> {
+    private fun samples264(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#504", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"user\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"customer\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"held\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -2239,7 +4578,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples65(): List<ContractSample> {
+    private fun samples265(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#528", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"user\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"professional_interest\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"conversation\"},\"source\":\"conversation\",\"state\":\"clear\",\"who\":\"x\"},\"status\":\"denied\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -2269,7 +4608,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples66(): List<ContractSample> {
+    private fun samples266(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResponse#552", "{\"data\":{\"approveScope\":\"x\",\"bundleId\":\"x\",\"bundlePosition\":1,\"createdAt\":\"x\",\"currentPayload\":{},\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"decidedByName\":\"x\",\"dependsOnId\":\"x\",\"editableFields\":[{\"field\":\"x\",\"invalidates\":[\"x\"],\"label\":\"x\",\"listSource\":\"x\",\"unit\":\"hours\",\"widget\":\"text\"}],\"expiresAt\":\"x\",\"handle\":\"x\",\"heldForOutsideText\":true,\"id\":\"x\",\"lastEdit\":{\"at\":\"x\",\"diff\":[{\"field\":\"x\",\"from\":\"value\",\"to\":\"value\"}],\"editorUserId\":\"x\"},\"lastFailure\":{\"at\":\"x\",\"code\":\"x\",\"message\":\"x\"},\"metadata\":{},\"notifyUserIds\":[\"x\"],\"originatingThreadId\":\"x\",\"payloadHash\":\"x\",\"reason\":\"x\",\"requestedBy\":{\"id\":\"x\"},\"requester\":{\"id\":\"x\",\"kind\":\"user\",\"name\":\"x\"},\"resourceOwnerId\":\"x\",\"sendGuard\":{\"at\":\"x\",\"code\":\"x\",\"holdUntil\":\"x\",\"label\":\"x\",\"optedOut\":[\"x\"],\"quote\":\"x\",\"recipients\":[{\"basis\":\"consent\",\"email\":\"x\",\"isConsumer\":true,\"name\":\"x\",\"optedOutAt\":\"x\"}],\"record\":{\"id\":\"x\",\"kind\":\"ticket\"},\"source\":\"conversation\",\"state\":\"replied\",\"who\":\"x\"},\"status\":\"pending\",\"summary\":{\"consent\":\"x\",\"impact\":\"external\",\"kind\":\"x\",\"latestOn\":\"x\",\"lines\":[\"x\"],\"links\":[{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"label\":\"x\"}],\"names\":[{\"named\":\"x\",\"shown\":\"x\"}],\"namesHeld\":true,\"ref\":\"x\",\"subtitle\":\"x\",\"title\":\"x\"},\"threadId\":\"x\",\"toolName\":\"x\"}}", decode),
@@ -2282,7 +4621,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples67(): List<ContractSample> {
+    private fun samples267(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DecideApprovalRequest>(it) }
         return listOf(
             ContractSample("DecideApprovalRequest#0", "{\"decision\":\"approve\"}", decode),
@@ -2291,7 +4630,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples68(): List<ContractSample> {
+    private fun samples268(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DecideApprovalResponse>(it) }
         return listOf(
             ContractSample("DecideApprovalResponse#0", "{\"data\":{\"decidedAt\":\"x\",\"decidedBy\":\"x\",\"id\":\"x\",\"status\":\"approved\"}}", decode),
@@ -2300,7 +4639,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples69(): List<ContractSample> {
+    private fun samples269(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<EditApprovalPayloadRequest>(it) }
         return listOf(
             ContractSample("EditApprovalPayloadRequest#0", "{\"fields\":{}}", decode),
@@ -2308,7 +4647,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples70(): List<ContractSample> {
+    private fun samples270(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<EditApprovalPayloadResponse>(it) }
         return listOf(
             ContractSample("EditApprovalPayloadResponse#0", "{\"data\":{\"currentPayload\":{},\"id\":\"x\",\"lastEdit\":null,\"payloadHash\":\"x\"}}", decode),
@@ -2316,7 +4655,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples71(): List<ContractSample> {
+    private fun samples271(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetApprovalResultResponse>(it) }
         return listOf(
             ContractSample("GetApprovalResultResponse#0", "{\"data\":{\"result\":null,\"status\":\"pending\"}}", decode),
@@ -2331,14 +4670,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples72(): List<ContractSample> {
+    private fun samples272(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetAssistCapabilitiesResponse>(it) }
         return listOf(
             ContractSample("GetAssistCapabilitiesResponse#0", "{\"data\":{\"autoClean\":true,\"dictation\":true}}", decode),
         )
     }
 
-    private fun samples73(): List<ContractSample> {
+    private fun samples273(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CleanDictationRequest>(it) }
         return listOf(
             ContractSample("CleanDictationRequest#0", "{\"text\":\"x\"}", decode),
@@ -2346,7 +4685,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples74(): List<ContractSample> {
+    private fun samples274(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CleanDictationResponse>(it) }
         return listOf(
             ContractSample("CleanDictationResponse#0", "{\"data\":{\"cleanModel\":null,\"cleaned\":\"x\"}}", decode),
@@ -2354,7 +4693,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples75(): List<ContractSample> {
+    private fun samples275(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ProofreadTextRequest>(it) }
         return listOf(
             ContractSample("ProofreadTextRequest#0", "{\"format\":\"text\",\"text\":\"x\"}", decode),
@@ -2362,14 +4701,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples76(): List<ContractSample> {
+    private fun samples276(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ProofreadTextResponse>(it) }
         return listOf(
             ContractSample("ProofreadTextResponse#0", "{\"data\":{\"text\":\"x\"}}", decode),
         )
     }
 
-    private fun samples77(): List<ContractSample> {
+    private fun samples277(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<TranscribeAudioResponse>(it) }
         return listOf(
             ContractSample("TranscribeAudioResponse#0", "{\"data\":{\"cleanModel\":null,\"cleaned\":\"x\",\"durationSeconds\":null,\"model\":\"x\",\"raw\":\"x\"}}", decode),
@@ -2377,7 +4716,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples78(): List<ContractSample> {
+    private fun samples278(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListAttentionItemsResponse>(it) }
         return listOf(
             ContractSample("ListAttentionItemsResponse#0", "{\"data\":{\"errors\":[],\"items\":[]}}", decode),
@@ -2390,14 +4729,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples79(): List<ContractSample> {
+    private fun samples279(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkAttentionReadRequest>(it) }
         return listOf(
             ContractSample("MarkAttentionReadRequest#0", "{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\"}", decode),
         )
     }
 
-    private fun samples80(): List<ContractSample> {
+    private fun samples280(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkAttentionReadBulkRequest>(it) }
         return listOf(
             ContractSample("MarkAttentionReadBulkRequest#0", "{\"items\":[]}", decode),
@@ -2405,7 +4744,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples81(): List<ContractSample> {
+    private fun samples281(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkAttentionReadBulkResponse>(it) }
         return listOf(
             ContractSample("MarkAttentionReadBulkResponse#0", "{\"data\":{\"eventIds\":[],\"marked\":1}}", decode),
@@ -2413,7 +4752,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples82(): List<ContractSample> {
+    private fun samples282(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkAttentionUnreadRequest>(it) }
         return listOf(
             ContractSample("MarkAttentionUnreadRequest#0", "{\"eventIds\":[]}", decode),
@@ -2421,14 +4760,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples83(): List<ContractSample> {
+    private fun samples283(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkAttentionUnreadResponse>(it) }
         return listOf(
             ContractSample("MarkAttentionUnreadResponse#0", "{\"data\":{\"restored\":1}}", decode),
         )
     }
 
-    private fun samples84(): List<ContractSample> {
+    private fun samples284(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DeleteAccountRequest>(it) }
         return listOf(
             ContractSample("DeleteAccountRequest#0", "{}", decode),
@@ -2436,14 +4775,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples85(): List<ContractSample> {
+    private fun samples285(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DeleteAccountResponse>(it) }
         return listOf(
             ContractSample("DeleteAccountResponse#0", "{\"data\":{\"approvalsCancelled\":1,\"deleted\":true}}", decode),
         )
     }
 
-    private fun samples86(): List<ContractSample> {
+    private fun samples286(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DeleteWorkspaceAndAccountRequest>(it) }
         return listOf(
             ContractSample("DeleteWorkspaceAndAccountRequest#0", "{}", decode),
@@ -2451,7 +4790,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples87(): List<ContractSample> {
+    private fun samples287(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DeleteWorkspaceAndAccountResponse>(it) }
         return listOf(
             ContractSample("DeleteWorkspaceAndAccountResponse#0", "{\"data\":{\"deleteAfter\":\"2026-01-01T00:00:00.000Z\",\"deleted\":true,\"workspace\":\"closed\"}}", decode),
@@ -2459,7 +4798,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples88(): List<ContractSample> {
+    private fun samples288(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<LoginRequest>(it) }
         return listOf(
             ContractSample("LoginRequest#0", "{\"email\":\"person@example.com\",\"password\":\"x\"}", decode),
@@ -2467,7 +4806,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples89(): List<ContractSample> {
+    private fun samples289(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<LoginResponse>(it) }
         return listOf(
             ContractSample("LoginResponse#0", "{\"data\":{\"accessToken\":\"x\"}}", decode),
@@ -2476,7 +4815,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples90(): List<ContractSample> {
+    private fun samples290(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<LogoutRequest>(it) }
         return listOf(
             ContractSample("LogoutRequest#0", "{}", decode),
@@ -2484,14 +4823,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples91(): List<ContractSample> {
+    private fun samples291(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<LogoutResponse>(it) }
         return listOf(
             ContractSample("LogoutResponse#0", "{\"data\":{\"message\":\"x\"}}", decode),
         )
     }
 
-    private fun samples92(): List<ContractSample> {
+    private fun samples292(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RequestMagicLinkRequest>(it) }
         return listOf(
             ContractSample("RequestMagicLinkRequest#0", "{\"email\":\"person@example.com\"}", decode),
@@ -2499,14 +4838,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples93(): List<ContractSample> {
+    private fun samples293(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RequestMagicLinkResponse>(it) }
         return listOf(
             ContractSample("RequestMagicLinkResponse#0", "{\"data\":{\"challengeId\":\"x\",\"message\":\"x\"}}", decode),
         )
     }
 
-    private fun samples94(): List<ContractSample> {
+    private fun samples294(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<VerifyMagicLinkRequest>(it) }
         return listOf(
             ContractSample("VerifyMagicLinkRequest#0", "{\"challengeId\":\"x\"}", decode),
@@ -2516,7 +4855,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples95(): List<ContractSample> {
+    private fun samples295(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<VerifyMagicLinkResponse>(it) }
         return listOf(
             ContractSample("VerifyMagicLinkResponse#0", "{\"data\":{\"accessToken\":\"x\"}}", decode),
@@ -2526,7 +4865,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples96(): List<ContractSample> {
+    private fun samples296(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RefreshSessionRequest>(it) }
         return listOf(
             ContractSample("RefreshSessionRequest#0", "{}", decode),
@@ -2534,7 +4873,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples97(): List<ContractSample> {
+    private fun samples297(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RefreshSessionResponse>(it) }
         return listOf(
             ContractSample("RefreshSessionResponse#0", "{\"data\":{\"accessToken\":\"x\"}}", decode),
@@ -2542,7 +4881,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples98(): List<ContractSample> {
+    private fun samples298(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RequestStepUpCodeRequest>(it) }
         return listOf(
             ContractSample("RequestStepUpCodeRequest#0", "{}", decode),
@@ -2550,7 +4889,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples99(): List<ContractSample> {
+    private fun samples299(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RequestStepUpCodeResponse>(it) }
         return listOf(
             ContractSample("RequestStepUpCodeResponse#0", "{\"data\":{\"sent\":true}}", decode),
@@ -2558,7 +4897,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples100(): List<ContractSample> {
+    private fun samples300(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<VerifyTotpRequest>(it) }
         return listOf(
             ContractSample("VerifyTotpRequest#0", "{\"challengeToken\":\"x\"}", decode),
@@ -2566,7 +4905,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples101(): List<ContractSample> {
+    private fun samples301(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<VerifyTotpResponse>(it) }
         return listOf(
             ContractSample("VerifyTotpResponse#0", "{\"data\":{\"accessToken\":\"x\"}}", decode),
@@ -2574,14 +4913,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples102(): List<ContractSample> {
+    private fun samples302(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateWsTicketResponse>(it) }
         return listOf(
             ContractSample("CreateWsTicketResponse#0", "{\"data\":{\"ticket\":\"x\"}}", decode),
         )
     }
 
-    private fun samples103(): List<ContractSample> {
+    private fun samples303(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<FileBugReportRequest>(it) }
         return listOf(
             ContractSample("FileBugReportRequest#0", "{\"description\":\"x\"}", decode),
@@ -2589,7 +4928,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples104(): List<ContractSample> {
+    private fun samples304(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<FileBugReportResponse>(it) }
         return listOf(
             ContractSample("FileBugReportResponse#0", "{\"data\":{\"attachmentsPersisted\":1,\"attachmentsSkipped\":[]}}", decode),
@@ -2599,7 +4938,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples105(): List<ContractSample> {
+    private fun samples305(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListBugReportDraftsResponse>(it) }
         return listOf(
             ContractSample("ListBugReportDraftsResponse#0", "{\"data\":[]}", decode),
@@ -2608,14 +4947,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples106(): List<ContractSample> {
+    private fun samples306(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DiscardBugReportDraftResponse>(it) }
         return listOf(
             ContractSample("DiscardBugReportDraftResponse#0", "{\"data\":{\"discarded\":true}}", decode),
         )
     }
 
-    private fun samples107(): List<ContractSample> {
+    private fun samples307(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetBugReportDraftResponse>(it) }
         return listOf(
             ContractSample("GetBugReportDraftResponse#0", "{\"data\":{\"attachmentsNotSent\":[],\"createdAt\":\"x\",\"data\":{\"edition\":\"self_hosted\",\"report\":{\"attachments\":[],\"description\":\"x\",\"logs\":[],\"logsTruncated\":true,\"page\":\"x\",\"userAgent\":\"x\"},\"version\":\"x\"},\"digest\":\"x\",\"draftId\":\"x\",\"sentMessageId\":null}}", decode),
@@ -2624,21 +4963,21 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples108(): List<ContractSample> {
+    private fun samples308(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SendBugReportDraftRequest>(it) }
         return listOf(
             ContractSample("SendBugReportDraftRequest#0", "{\"digest\":\"x\"}", decode),
         )
     }
 
-    private fun samples109(): List<ContractSample> {
+    private fun samples309(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SendBugReportDraftResponse>(it) }
         return listOf(
             ContractSample("SendBugReportDraftResponse#0", "{\"data\":{\"forwarded\":\"queued\",\"messageId\":\"x\"}}", decode),
         )
     }
 
-    private fun samples110(): List<ContractSample> {
+    private fun samples310(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<PreviewBugReportForwardRequest>(it) }
         return listOf(
             ContractSample("PreviewBugReportForwardRequest#0", "{\"description\":\"x\"}", decode),
@@ -2646,7 +4985,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples111(): List<ContractSample> {
+    private fun samples311(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<PreviewBugReportForwardResponse>(it) }
         return listOf(
             ContractSample("PreviewBugReportForwardResponse#0", "{\"data\":{\"attachments\":[],\"data\":{\"edition\":\"self_hosted\",\"report\":{\"attachments\":[],\"description\":\"x\",\"logs\":[],\"logsTruncated\":true,\"page\":\"x\",\"userAgent\":\"x\"},\"version\":\"x\"},\"digest\":\"x\",\"snapshotId\":\"x\"}}", decode),
@@ -2655,14 +4994,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples112(): List<ContractSample> {
+    private fun samples312(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetBugReportForwardingResponse>(it) }
         return listOf(
             ContractSample("GetBugReportForwardingResponse#0", "{\"data\":{\"available\":true,\"teamOnly\":true}}", decode),
         )
     }
 
-    private fun samples113(): List<ContractSample> {
+    private fun samples313(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<LeaveCallByBeaconRequest>(it) }
         return listOf(
             ContractSample("LeaveCallByBeaconRequest#0", "{\"leaveToken\":\"xxxxxxxxxx\"}", decode),
@@ -2670,14 +5009,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples114(): List<ContractSample> {
+    private fun samples314(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<LeaveCallByBeaconResponse>(it) }
         return listOf(
             ContractSample("LeaveCallByBeaconResponse#0", "{\"data\":{\"callEnded\":true,\"left\":true}}", decode),
         )
     }
 
-    private fun samples115(): List<ContractSample> {
+    private fun samples315(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetCallsCapabilityResponse>(it) }
         return listOf(
             ContractSample("GetCallsCapabilityResponse#0", "{\"data\":{\"available\":true,\"reason\":null,\"transcription\":true}}", decode),
@@ -2689,7 +5028,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples116(): List<ContractSample> {
+    private fun samples316(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetCallResponse>(it) }
         return listOf(
             ContractSample("GetCallResponse#0", "{\"data\":{\"endedAt\":null,\"id\":\"00000000-0000-4000-8000-000000000000\",\"startedAt\":null,\"startedBy\":null,\"status\":\"scheduled\",\"threadId\":\"00000000-0000-4000-8000-000000000000\",\"transcription\":true,\"transcriptionOffAt\":null}}", decode),
@@ -2703,14 +5042,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples117(): List<ContractSample> {
+    private fun samples317(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<StopCallTranscriptionRequest>(it) }
         return listOf(
             ContractSample("StopCallTranscriptionRequest#0", "{\"transcription\":false}", decode),
         )
     }
 
-    private fun samples118(): List<ContractSample> {
+    private fun samples318(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<StopCallTranscriptionResponse>(it) }
         return listOf(
             ContractSample("StopCallTranscriptionResponse#0", "{\"data\":{\"endedAt\":null,\"id\":\"00000000-0000-4000-8000-000000000000\",\"startedAt\":null,\"startedBy\":null,\"status\":\"scheduled\",\"threadId\":\"00000000-0000-4000-8000-000000000000\",\"transcription\":true,\"transcriptionOffAt\":null}}", decode),
@@ -2724,28 +5063,28 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples119(): List<ContractSample> {
+    private fun samples319(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UploadCallChunkResponse>(it) }
         return listOf(
             ContractSample("UploadCallChunkResponse#0", "{\"data\":{\"seq\":1,\"stored\":true}}", decode),
         )
     }
 
-    private fun samples120(): List<ContractSample> {
+    private fun samples320(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DeclineCallResponse>(it) }
         return listOf(
             ContractSample("DeclineCallResponse#0", "{\"data\":{\"callEnded\":true,\"declined\":true}}", decode),
         )
     }
 
-    private fun samples121(): List<ContractSample> {
+    private fun samples321(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<EndCallResponse>(it) }
         return listOf(
             ContractSample("EndCallResponse#0", "{\"data\":{\"ended\":true}}", decode),
         )
     }
 
-    private fun samples122(): List<ContractSample> {
+    private fun samples322(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ApplyCallFollowupRequest>(it) }
         return listOf(
             ContractSample("ApplyCallFollowupRequest#0", "{}", decode),
@@ -2753,7 +5092,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples123(): List<ContractSample> {
+    private fun samples323(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ApplyCallFollowupResponse>(it) }
         return listOf(
             ContractSample("ApplyCallFollowupResponse#0", "{\"data\":{\"created\":true,\"kind\":\"task\",\"taskId\":\"x\"}}", decode),
@@ -2761,7 +5100,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples124(): List<ContractSample> {
+    private fun samples324(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListCallGuestsResponse>(it) }
         return listOf(
             ContractSample("ListCallGuestsResponse#0", "{\"data\":[]}", decode),
@@ -2773,7 +5112,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples125(): List<ContractSample> {
+    private fun samples325(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<InviteCallGuestRequest>(it) }
         return listOf(
             ContractSample("InviteCallGuestRequest#0", "{\"query\":\"x\"}", decode),
@@ -2781,28 +5120,28 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples126(): List<ContractSample> {
+    private fun samples326(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<InviteCallGuestResponse>(it) }
         return listOf(
             ContractSample("InviteCallGuestResponse#0", "{\"data\":{\"deduped\":true,\"email\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"mailed\":true,\"name\":\"x\"}}", decode),
         )
     }
 
-    private fun samples127(): List<ContractSample> {
+    private fun samples327(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<WithdrawCallGuestResponse>(it) }
         return listOf(
             ContractSample("WithdrawCallGuestResponse#0", "{\"data\":{\"withdrawn\":true}}", decode),
         )
     }
 
-    private fun samples128(): List<ContractSample> {
+    private fun samples328(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<JoinCallRequest>(it) }
         return listOf(
             ContractSample("JoinCallRequest#0", "{\"deviceId\":\"x\"}", decode),
         )
     }
 
-    private fun samples129(): List<ContractSample> {
+    private fun samples329(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<JoinCallResponse>(it) }
         return listOf(
             ContractSample("JoinCallResponse#0", "{\"data\":{\"call\":{\"endedAt\":null,\"id\":\"00000000-0000-4000-8000-000000000000\",\"startedAt\":null,\"startedBy\":null,\"status\":\"scheduled\",\"threadId\":\"00000000-0000-4000-8000-000000000000\",\"transcription\":true,\"transcriptionOffAt\":null},\"identity\":\"x\",\"leaveToken\":\"x\",\"serverNowMs\":1,\"token\":\"x\",\"url\":\"x\"}}", decode),
@@ -2816,7 +5155,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples130(): List<ContractSample> {
+    private fun samples330(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<LeaveCallRequest>(it) }
         return listOf(
             ContractSample("LeaveCallRequest#0", "{\"deviceId\":\"x\"}", decode),
@@ -2824,14 +5163,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples131(): List<ContractSample> {
+    private fun samples331(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<LeaveCallResponse>(it) }
         return listOf(
             ContractSample("LeaveCallResponse#0", "{\"data\":{\"callEnded\":true,\"left\":true}}", decode),
         )
     }
 
-    private fun samples132(): List<ContractSample> {
+    private fun samples332(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetMyCallRingResponse>(it) }
         return listOf(
             ContractSample("GetMyCallRingResponse#0", "{\"data\":{\"callStatus\":\"scheduled\",\"expiresAt\":\"x\",\"state\":\"ringing\"}}", decode),
@@ -2861,7 +5200,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples133(): List<ContractSample> {
+    private fun samples333(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetMyCallRingResponse>(it) }
         return listOf(
             ContractSample("GetMyCallRingResponse#24", "{\"data\":{\"callStatus\":\"missed\",\"expiresAt\":\"x\",\"state\":\"declined\"}}", decode),
@@ -2878,7 +5217,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples134(): List<ContractSample> {
+    private fun samples334(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RingCallMembersRequest>(it) }
         return listOf(
             ContractSample("RingCallMembersRequest#0", "{\"userIds\":[]}", decode),
@@ -2886,7 +5225,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples135(): List<ContractSample> {
+    private fun samples335(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RingCallMembersResponse>(it) }
         return listOf(
             ContractSample("RingCallMembersResponse#0", "{\"data\":{\"rung\":[]}}", decode),
@@ -2894,7 +5233,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples136(): List<ContractSample> {
+    private fun samples336(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetCallSummaryResponse>(it) }
         return listOf(
             ContractSample("GetCallSummaryResponse#0", "{\"data\":{\"callId\":\"00000000-0000-4000-8000-000000000000\",\"documentId\":null,\"followups\":[],\"summary\":{\"capped\":true,\"points\":[],\"text\":\"x\"},\"threadId\":\"00000000-0000-4000-8000-000000000000\"}}", decode),
@@ -2903,14 +5242,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples137(): List<ContractSample> {
+    private fun samples337(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ShareCallSummaryResponse>(it) }
         return listOf(
             ContractSample("ShareCallSummaryResponse#0", "{\"data\":{\"messageId\":\"00000000-0000-4000-8000-000000000000\"}}", decode),
         )
     }
 
-    private fun samples138(): List<ContractSample> {
+    private fun samples338(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetCallTranscriptResponse>(it) }
         return listOf(
             ContractSample("GetCallTranscriptResponse#0", "{\"data\":{\"callId\":\"00000000-0000-4000-8000-000000000000\",\"lines\":[],\"startedAt\":null,\"threadId\":\"00000000-0000-4000-8000-000000000000\"}}", decode),
@@ -2918,7 +5257,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples139(): List<ContractSample> {
+    private fun samples339(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetClientActionSigningResponse>(it) }
         return listOf(
             ContractSample("GetClientActionSigningResponse#0", "{\"data\":{\"available\":true}}", decode),
@@ -2928,21 +5267,21 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples140(): List<ContractSample> {
+    private fun samples340(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetMyClientActionLinkResponse>(it) }
         return listOf(
             ContractSample("GetMyClientActionLinkResponse#0", "{\"data\":{\"token\":\"x\"}}", decode),
         )
     }
 
-    private fun samples141(): List<ContractSample> {
+    private fun samples341(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetClientPolicyResponse>(it) }
         return listOf(
             ContractSample("GetClientPolicyResponse#0", "{\"data\":{\"android\":\"x\",\"desktop\":\"x\",\"ios\":\"x\",\"servedShell\":true,\"settingsSchema\":1}}", decode),
         )
     }
 
-    private fun samples142(): List<ContractSample> {
+    private fun samples342(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListContactsResponse>(it) }
         return listOf(
             ContractSample("ListContactsResponse#0", "{\"data\":[]}", decode),
@@ -2950,7 +5289,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples143(): List<ContractSample> {
+    private fun samples343(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListCompaniesResponse>(it) }
         return listOf(
             ContractSample("ListCompaniesResponse#0", "{\"data\":[]}", decode),
@@ -2960,7 +5299,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples144(): List<ContractSample> {
+    private fun samples344(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateCompanyRequest>(it) }
         return listOf(
             ContractSample("CreateCompanyRequest#0", "{\"name\":\"x\"}", decode),
@@ -2968,7 +5307,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples145(): List<ContractSample> {
+    private fun samples345(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateCompanyResponse>(it) }
         return listOf(
             ContractSample("CreateCompanyResponse#0", "{\"data\":{\"aclRoleIds\":[],\"aclUserIds\":[],\"closedAt\":null,\"createdAt\":\"x\",\"createdBy\":null,\"description\":null,\"domain\":null,\"handle\":\"x\",\"id\":\"x\",\"mainContactId\":null,\"metadata\":null,\"name\":\"x\",\"notSameAs\":[],\"orgAccess\":\"none\",\"orgId\":\"x\",\"orgWide\":null,\"ownerUserId\":null,\"portalEndedAt\":null,\"portalEndedBy\":null,\"portalRequireTotp\":true,\"tags\":[],\"updatedAt\":\"x\"}}", decode),
@@ -2978,7 +5317,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples146(): List<ContractSample> {
+    private fun samples346(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListSimilarCompaniesResponse>(it) }
         return listOf(
             ContractSample("ListSimilarCompaniesResponse#0", "{\"data\":[]}", decode),
@@ -2987,14 +5326,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples147(): List<ContractSample> {
+    private fun samples347(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DeleteCompanyResponse>(it) }
         return listOf(
             ContractSample("DeleteCompanyResponse#0", "{\"data\":{\"dealsCleared\":1,\"id\":\"x\",\"projectsCleared\":1}}", decode),
         )
     }
 
-    private fun samples148(): List<ContractSample> {
+    private fun samples348(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetCompanyResponse>(it) }
         return listOf(
             ContractSample("GetCompanyResponse#0", "{\"data\":{\"aclRoleIds\":[],\"aclUserIds\":[],\"closedAt\":null,\"createdAt\":\"x\",\"createdBy\":null,\"description\":null,\"domain\":null,\"handle\":\"x\",\"id\":\"x\",\"mainContactId\":null,\"metadata\":null,\"name\":\"x\",\"notSameAs\":[],\"openDeal\":null,\"orgAccess\":\"none\",\"orgId\":\"x\",\"orgWide\":null,\"ownerUserId\":null,\"peopleCount\":1,\"portalEndedAt\":null,\"portalEndedBy\":null,\"portalRequireTotp\":true,\"tags\":[],\"updatedAt\":\"x\"}}", decode),
@@ -3004,7 +5343,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples149(): List<ContractSample> {
+    private fun samples349(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateCompanyRequest>(it) }
         return listOf(
             ContractSample("UpdateCompanyRequest#0", "{}", decode),
@@ -3012,7 +5351,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples150(): List<ContractSample> {
+    private fun samples350(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateCompanyResponse>(it) }
         return listOf(
             ContractSample("UpdateCompanyResponse#0", "{\"data\":{\"aclRoleIds\":[],\"aclUserIds\":[],\"closedAt\":null,\"createdAt\":\"x\",\"createdBy\":null,\"description\":null,\"domain\":null,\"handle\":\"x\",\"id\":\"x\",\"mainContactId\":null,\"metadata\":null,\"name\":\"x\",\"notSameAs\":[],\"orgAccess\":\"none\",\"orgId\":\"x\",\"orgWide\":null,\"ownerUserId\":null,\"portalEndedAt\":null,\"portalEndedBy\":null,\"portalRequireTotp\":true,\"tags\":[],\"updatedAt\":\"x\"}}", decode),
@@ -3022,7 +5361,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples151(): List<ContractSample> {
+    private fun samples351(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetCompanyActivityResponse>(it) }
         return listOf(
             ContractSample("GetCompanyActivityResponse#0", "{\"data\":{\"items\":[],\"nextBefore\":null,\"unavailable\":[]}}", decode),
@@ -3031,7 +5370,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples152(): List<ContractSample> {
+    private fun samples352(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<LinkCompanyContactsRequest>(it) }
         return listOf(
             ContractSample("LinkCompanyContactsRequest#0", "{\"contactIds\":[]}", decode),
@@ -3039,7 +5378,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples153(): List<ContractSample> {
+    private fun samples353(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<LinkCompanyContactsResponse>(it) }
         return listOf(
             ContractSample("LinkCompanyContactsResponse#0", "{\"data\":{\"companyId\":\"x\",\"linked\":[],\"skipped\":[]}}", decode),
@@ -3047,7 +5386,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples154(): List<ContractSample> {
+    private fun samples354(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UnlinkCompanyContactsRequest>(it) }
         return listOf(
             ContractSample("UnlinkCompanyContactsRequest#0", "{\"contactIds\":[]}", decode),
@@ -3055,7 +5394,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples155(): List<ContractSample> {
+    private fun samples355(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UnlinkCompanyContactsResponse>(it) }
         return listOf(
             ContractSample("UnlinkCompanyContactsResponse#0", "{\"data\":{\"companyId\":\"x\",\"skipped\":[],\"unlinked\":[]}}", decode),
@@ -3063,14 +5402,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples156(): List<ContractSample> {
+    private fun samples356(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<OpenCompanyDiscussionResponse>(it) }
         return listOf(
             ContractSample("OpenCompanyDiscussionResponse#0", "{\"data\":{\"created\":true,\"threadId\":\"x\"}}", decode),
         )
     }
 
-    private fun samples157(): List<ContractSample> {
+    private fun samples357(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<EndPortalAccessRequest>(it) }
         return listOf(
             ContractSample("EndPortalAccessRequest#0", "{}", decode),
@@ -3078,14 +5417,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples158(): List<ContractSample> {
+    private fun samples358(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<EndPortalAccessResponse>(it) }
         return listOf(
             ContractSample("EndPortalAccessResponse#0", "{\"data\":{\"alreadyEnded\":true,\"cancelledLinks\":1,\"closedShares\":1,\"company\":\"x\",\"signedOut\":1}}", decode),
         )
     }
 
-    private fun samples159(): List<ContractSample> {
+    private fun samples359(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<InvitePortalPersonRequest>(it) }
         return listOf(
             ContractSample("InvitePortalPersonRequest#0", "{}", decode),
@@ -3093,14 +5432,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples160(): List<ContractSample> {
+    private fun samples360(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<InvitePortalPersonResponse>(it) }
         return listOf(
             ContractSample("InvitePortalPersonResponse#0", "{\"data\":{\"company\":\"x\",\"contactId\":\"x\",\"email\":\"x\",\"mailed\":true,\"name\":\"x\",\"userId\":\"x\"}}", decode),
         )
     }
 
-    private fun samples161(): List<ContractSample> {
+    private fun samples361(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListPortalAccessLogResponse>(it) }
         return listOf(
             ContractSample("ListPortalAccessLogResponse#0", "{\"data\":[]}", decode),
@@ -3108,7 +5447,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples162(): List<ContractSample> {
+    private fun samples362(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListPortalLogReadersResponse>(it) }
         return listOf(
             ContractSample("ListPortalLogReadersResponse#0", "{\"data\":{\"company\":\"x\",\"readers\":[]}}", decode),
@@ -3116,7 +5455,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples163(): List<ContractSample> {
+    private fun samples363(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListPortalPeopleResponse>(it) }
         return listOf(
             ContractSample("ListPortalPeopleResponse#0", "{\"data\":[]}", decode),
@@ -3124,28 +5463,28 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples164(): List<ContractSample> {
+    private fun samples364(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RemovePortalPersonResponse>(it) }
         return listOf(
             ContractSample("RemovePortalPersonResponse#0", "{\"data\":{\"cancelledLinks\":1,\"userId\":\"x\"}}", decode),
         )
     }
 
-    private fun samples165(): List<ContractSample> {
+    private fun samples365(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ShowPortalPersonWholeCompanyResponse>(it) }
         return listOf(
             ContractSample("ShowPortalPersonWholeCompanyResponse#0", "{\"data\":{\"message\":\"x\",\"userId\":\"x\",\"widened\":true}}", decode),
         )
     }
 
-    private fun samples166(): List<ContractSample> {
+    private fun samples366(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ResetPortalPersonTotpResponse>(it) }
         return listOf(
             ContractSample("ResetPortalPersonTotpResponse#0", "{\"data\":{\"reset\":true,\"userId\":\"x\"}}", decode),
         )
     }
 
-    private fun samples167(): List<ContractSample> {
+    private fun samples367(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<PreviewPortalPersonResponse>(it) }
         return listOf(
             ContractSample("PreviewPortalPersonResponse#0", "{\"data\":{\"signedInWouldSee\":null,\"userId\":\"x\"}}", decode),
@@ -3153,14 +5492,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples168(): List<ContractSample> {
+    private fun samples368(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RestorePortalAccessResponse>(it) }
         return listOf(
             ContractSample("RestorePortalAccessResponse#0", "{\"data\":{\"company\":\"x\",\"people\":1}}", decode),
         )
     }
 
-    private fun samples169(): List<ContractSample> {
+    private fun samples369(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListPortalSharesResponse>(it) }
         return listOf(
             ContractSample("ListPortalSharesResponse#0", "{\"data\":[]}", decode),
@@ -3176,7 +5515,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples170(): List<ContractSample> {
+    private fun samples370(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetPortalShareRequest>(it) }
         return listOf(
             ContractSample("SetPortalShareRequest#0", "{\"kind\":\"project_progress\",\"open\":true}", decode),
@@ -3192,7 +5531,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples171(): List<ContractSample> {
+    private fun samples371(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetPortalShareResponse>(it) }
         return listOf(
             ContractSample("SetPortalShareResponse#0", "{\"data\":{\"changed\":true,\"company\":\"x\",\"id\":null,\"kind\":\"project_progress\",\"objectId\":null,\"open\":true}}", decode),
@@ -3208,28 +5547,28 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples172(): List<ContractSample> {
+    private fun samples372(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetPortalSignInResponse>(it) }
         return listOf(
             ContractSample("GetPortalSignInResponse#0", "{\"data\":{\"company\":\"x\",\"required\":true}}", decode),
         )
     }
 
-    private fun samples173(): List<ContractSample> {
+    private fun samples373(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetPortalSignInRequest>(it) }
         return listOf(
             ContractSample("SetPortalSignInRequest#0", "{\"requireTotp\":true}", decode),
         )
     }
 
-    private fun samples174(): List<ContractSample> {
+    private fun samples374(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetPortalSignInResponse>(it) }
         return listOf(
             ContractSample("SetPortalSignInResponse#0", "{\"data\":{\"company\":\"x\",\"required\":true}}", decode),
         )
     }
 
-    private fun samples175(): List<ContractSample> {
+    private fun samples375(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetCompanySharingResponse>(it) }
         return listOf(
             ContractSample("GetCompanySharingResponse#0", "{\"data\":{\"canManage\":true,\"createdBy\":null,\"dimensions\":[],\"orgAccess\":\"none\",\"roles\":[],\"users\":[]}}", decode),
@@ -3259,14 +5598,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples176(): List<ContractSample> {
+    private fun samples376(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetCompanySharingResponse>(it) }
         return listOf(
             ContractSample("GetCompanySharingResponse#24", "{\"data\":{\"canManage\":true,\"createdBy\":\"x\",\"dimensions\":[{\"key\":\"x\",\"role\":\"editor\",\"value\":\"x\"}],\"orgAccess\":\"editor\",\"roles\":[{\"role\":\"editor\",\"roleId\":\"x\"}],\"users\":[{\"role\":\"editor\",\"userId\":\"x\"}]}}", decode),
         )
     }
 
-    private fun samples177(): List<ContractSample> {
+    private fun samples377(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetCompanySharingRequest>(it) }
         return listOf(
             ContractSample("SetCompanySharingRequest#0", "{\"orgAccess\":\"none\"}", decode),
@@ -3296,14 +5635,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples178(): List<ContractSample> {
+    private fun samples378(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetCompanySharingRequest>(it) }
         return listOf(
             ContractSample("SetCompanySharingRequest#24", "{\"dimensions\":[{\"key\":\"x\",\"role\":\"editor\",\"value\":\"x\"}],\"orgAccess\":\"editor\",\"roles\":[{\"role\":\"editor\",\"roleId\":\"00000000-0000-4000-8000-000000000000\"}],\"users\":[{\"role\":\"editor\",\"userId\":\"00000000-0000-4000-8000-000000000000\"}]}", decode),
         )
     }
 
-    private fun samples179(): List<ContractSample> {
+    private fun samples379(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetCompanySharingResponse>(it) }
         return listOf(
             ContractSample("SetCompanySharingResponse#0", "{\"data\":{\"canManage\":true,\"createdBy\":null,\"dimensions\":[],\"orgAccess\":\"none\",\"roles\":[],\"users\":[]}}", decode),
@@ -3333,14 +5672,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples180(): List<ContractSample> {
+    private fun samples380(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetCompanySharingResponse>(it) }
         return listOf(
             ContractSample("SetCompanySharingResponse#24", "{\"data\":{\"canManage\":true,\"createdBy\":\"x\",\"dimensions\":[{\"key\":\"x\",\"role\":\"editor\",\"value\":\"x\"}],\"orgAccess\":\"editor\",\"roles\":[{\"role\":\"editor\",\"roleId\":\"x\"}],\"users\":[{\"role\":\"editor\",\"userId\":\"x\"}]}}", decode),
         )
     }
 
-    private fun samples181(): List<ContractSample> {
+    private fun samples381(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListCompanyWaitingApprovalsResponse>(it) }
         return listOf(
             ContractSample("ListCompanyWaitingApprovalsResponse#0", "{\"data\":{\"approvalIds\":[]}}", decode),
@@ -3348,7 +5687,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples182(): List<ContractSample> {
+    private fun samples382(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListContactGroupsResponse>(it) }
         return listOf(
             ContractSample("ListContactGroupsResponse#0", "{\"data\":[]}", decode),
@@ -3356,14 +5695,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples183(): List<ContractSample> {
+    private fun samples383(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateContactGroupRequest>(it) }
         return listOf(
             ContractSample("CreateContactGroupRequest#0", "{\"name\":\"x\"}", decode),
         )
     }
 
-    private fun samples184(): List<ContractSample> {
+    private fun samples384(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateContactGroupResponse>(it) }
         return listOf(
             ContractSample("CreateContactGroupResponse#0", "{\"data\":{\"createdAt\":\"x\",\"createdBy\":null,\"id\":\"x\",\"memberCount\":1,\"name\":\"x\"}}", decode),
@@ -3371,21 +5710,21 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples185(): List<ContractSample> {
+    private fun samples385(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DeleteContactGroupResponse>(it) }
         return listOf(
             ContractSample("DeleteContactGroupResponse#0", "{\"data\":{\"id\":\"x\",\"name\":\"x\"}}", decode),
         )
     }
 
-    private fun samples186(): List<ContractSample> {
+    private fun samples386(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RenameContactGroupRequest>(it) }
         return listOf(
             ContractSample("RenameContactGroupRequest#0", "{\"name\":\"x\"}", decode),
         )
     }
 
-    private fun samples187(): List<ContractSample> {
+    private fun samples387(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RenameContactGroupResponse>(it) }
         return listOf(
             ContractSample("RenameContactGroupResponse#0", "{\"data\":{\"createdAt\":\"x\",\"createdBy\":null,\"id\":\"x\",\"memberCount\":1,\"name\":\"x\"}}", decode),
@@ -3393,7 +5732,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples188(): List<ContractSample> {
+    private fun samples388(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListContactGroupMembersResponse>(it) }
         return listOf(
             ContractSample("ListContactGroupMembersResponse#0", "{\"data\":[]}", decode),
@@ -3423,7 +5762,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples189(): List<ContractSample> {
+    private fun samples389(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListContactGroupMembersResponse>(it) }
         return listOf(
             ContractSample("ListContactGroupMembersResponse#24", "{\"data\":[{\"aclRoleIds\":[\"x\"],\"aclUserIds\":[\"x\"],\"art14NoticeAt\":\"x\",\"audienceKey\":\"x\",\"company\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"createdBy\":\"x\",\"dataSource\":\"direct\",\"email\":\"x\",\"externalIds\":{\"key\":\"x\"},\"handle\":\"x\",\"id\":\"x\",\"isConsumer\":true,\"lawfulBasis\":\"generic_address\",\"lawfulBasisAt\":\"x\",\"lawfulBasisSource\":\"x\",\"metadata\":\"value\",\"name\":\"x\",\"orgAccess\":\"editor\",\"orgId\":\"x\",\"orgWide\":true,\"ownerUserId\":\"x\",\"phone\":\"x\",\"recipientCountry\":\"x\",\"tags\":[\"x\"],\"updatedAt\":\"x\"}],\"meta\":{\"limit\":1,\"page\":1,\"total\":1}}", decode),
@@ -3442,7 +5781,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples190(): List<ContractSample> {
+    private fun samples390(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AddContactGroupMembersRequest>(it) }
         return listOf(
             ContractSample("AddContactGroupMembersRequest#0", "{\"contactIds\":[]}", decode),
@@ -3450,7 +5789,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples191(): List<ContractSample> {
+    private fun samples391(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AddContactGroupMembersResponse>(it) }
         return listOf(
             ContractSample("AddContactGroupMembersResponse#0", "{\"data\":{\"changed\":1,\"groupId\":\"x\",\"groupName\":\"x\",\"notFound\":[],\"unchanged\":1}}", decode),
@@ -3458,7 +5797,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples192(): List<ContractSample> {
+    private fun samples392(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RemoveContactGroupMembersRequest>(it) }
         return listOf(
             ContractSample("RemoveContactGroupMembersRequest#0", "{\"contactIds\":[]}", decode),
@@ -3466,7 +5805,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples193(): List<ContractSample> {
+    private fun samples393(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RemoveContactGroupMembersResponse>(it) }
         return listOf(
             ContractSample("RemoveContactGroupMembersResponse#0", "{\"data\":{\"changed\":1,\"groupId\":\"x\",\"groupName\":\"x\",\"notFound\":[],\"unchanged\":1}}", decode),
@@ -3474,7 +5813,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples194(): List<ContractSample> {
+    private fun samples394(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MergeContactsRequest>(it) }
         return listOf(
             ContractSample("MergeContactsRequest#0", "{\"sourceId\":\"00000000-0000-4000-8000-000000000000\",\"targetId\":\"00000000-0000-4000-8000-000000000000\"}", decode),
@@ -3482,7 +5821,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples195(): List<ContractSample> {
+    private fun samples395(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MergeContactsResponse>(it) }
         return listOf(
             ContractSample("MergeContactsResponse#0", "{\"data\":{\"contact\":{\"aclRoleIds\":[],\"aclUserIds\":[],\"art14NoticeAt\":null,\"audienceKey\":null,\"company\":null,\"companyId\":null,\"createdAt\":\"x\",\"createdBy\":null,\"dataSource\":null,\"email\":null,\"externalIds\":null,\"handle\":\"x\",\"id\":\"x\",\"isConsumer\":null,\"lawfulBasis\":null,\"lawfulBasisAt\":null,\"lawfulBasisSource\":null,\"metadata\":null,\"name\":null,\"orgAccess\":\"none\",\"orgId\":\"x\",\"orgWide\":null,\"ownerUserId\":null,\"phone\":null,\"recipientCountry\":null,\"tags\":[],\"updatedAt\":\"x\"},\"mergedConversationCount\":1}}", decode),
@@ -3512,7 +5851,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples196(): List<ContractSample> {
+    private fun samples396(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MergeContactsResponse>(it) }
         return listOf(
             ContractSample("MergeContactsResponse#24", "{\"data\":{\"contact\":{\"aclRoleIds\":[\"x\"],\"aclUserIds\":[\"x\"],\"art14NoticeAt\":\"x\",\"audienceKey\":\"x\",\"company\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"createdBy\":\"x\",\"dataSource\":\"enrichment\",\"email\":\"x\",\"externalIds\":{\"key\":\"x\"},\"handle\":\"x\",\"id\":\"x\",\"isConsumer\":true,\"lawfulBasis\":\"generic_address\",\"lawfulBasisAt\":\"x\",\"lawfulBasisSource\":\"x\",\"metadata\":\"value\",\"name\":\"x\",\"orgAccess\":\"none\",\"orgId\":\"x\",\"orgWide\":true,\"ownerUserId\":\"x\",\"phone\":\"x\",\"recipientCountry\":\"x\",\"tags\":[\"x\"],\"updatedAt\":\"x\"},\"mergedConversationCount\":1}}", decode),
@@ -3531,7 +5870,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples197(): List<ContractSample> {
+    private fun samples397(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetPortalSettingsResponse>(it) }
         return listOf(
             ContractSample("GetPortalSettingsResponse#0", "{\"data\":{}}", decode),
@@ -3539,7 +5878,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples198(): List<ContractSample> {
+    private fun samples398(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetPortalSettingsRequest>(it) }
         return listOf(
             ContractSample("SetPortalSettingsRequest#0", "{}", decode),
@@ -3547,7 +5886,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples199(): List<ContractSample> {
+    private fun samples399(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetPortalSettingsResponse>(it) }
         return listOf(
             ContractSample("SetPortalSettingsResponse#0", "{\"data\":{}}", decode),
@@ -3555,7 +5894,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples200(): List<ContractSample> {
+    private fun samples400(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ResolveContactRequest>(it) }
         return listOf(
             ContractSample("ResolveContactRequest#0", "{}", decode),
@@ -3564,7 +5903,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples201(): List<ContractSample> {
+    private fun samples401(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ResolveContactResponse>(it) }
         return listOf(
             ContractSample("ResolveContactResponse#0", "{\"data\":{\"aclRoleIds\":[],\"aclUserIds\":[],\"art14NoticeAt\":null,\"audienceKey\":null,\"company\":null,\"companyId\":null,\"createdAt\":\"x\",\"createdBy\":null,\"dataSource\":null,\"email\":null,\"externalIds\":null,\"handle\":\"x\",\"id\":\"x\",\"isConsumer\":null,\"lawfulBasis\":null,\"lawfulBasisAt\":null,\"lawfulBasisSource\":null,\"metadata\":null,\"name\":null,\"orgAccess\":\"none\",\"orgId\":\"x\",\"orgWide\":null,\"ownerUserId\":null,\"phone\":null,\"recipientCountry\":null,\"tags\":[],\"updatedAt\":\"x\"}}", decode),
@@ -3594,7 +5933,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples202(): List<ContractSample> {
+    private fun samples402(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ResolveContactResponse>(it) }
         return listOf(
             ContractSample("ResolveContactResponse#24", "{\"data\":{\"aclRoleIds\":[\"x\"],\"aclUserIds\":[\"x\"],\"art14NoticeAt\":\"x\",\"audienceKey\":\"x\",\"company\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"createdBy\":\"x\",\"dataSource\":\"enrichment\",\"email\":\"x\",\"externalIds\":{\"key\":\"x\"},\"handle\":\"x\",\"id\":\"x\",\"isConsumer\":true,\"lawfulBasis\":\"generic_address\",\"lawfulBasisAt\":\"x\",\"lawfulBasisSource\":\"x\",\"metadata\":\"value\",\"name\":\"x\",\"orgAccess\":\"none\",\"orgId\":\"x\",\"orgWide\":true,\"ownerUserId\":\"x\",\"phone\":\"x\",\"recipientCountry\":\"x\",\"tags\":[\"x\"],\"updatedAt\":\"x\"}}", decode),
@@ -3613,14 +5952,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples203(): List<ContractSample> {
+    private fun samples403(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DeleteContactResponse>(it) }
         return listOf(
             ContractSample("DeleteContactResponse#0", "{\"data\":{\"id\":\"x\"}}", decode),
         )
     }
 
-    private fun samples204(): List<ContractSample> {
+    private fun samples404(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetContactResponse>(it) }
         return listOf(
             ContractSample("GetContactResponse#0", "{\"data\":{\"aclRoleIds\":[],\"aclUserIds\":[],\"art14NoticeAt\":null,\"audienceKey\":null,\"company\":null,\"companyId\":null,\"createdAt\":\"x\",\"createdBy\":null,\"dataSource\":null,\"email\":null,\"externalIds\":null,\"handle\":\"x\",\"id\":\"x\",\"isConsumer\":null,\"lawfulBasis\":null,\"lawfulBasisAt\":null,\"lawfulBasisSource\":null,\"metadata\":null,\"name\":null,\"orgAccess\":\"none\",\"orgId\":\"x\",\"orgWide\":null,\"ownerUserId\":null,\"phone\":null,\"recipientCountry\":null,\"tags\":[],\"updatedAt\":\"x\"}}", decode),
@@ -3650,7 +5989,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples205(): List<ContractSample> {
+    private fun samples405(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetContactResponse>(it) }
         return listOf(
             ContractSample("GetContactResponse#24", "{\"data\":{\"aclRoleIds\":[\"x\"],\"aclUserIds\":[\"x\"],\"art14NoticeAt\":\"x\",\"audienceKey\":\"x\",\"company\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"createdBy\":\"x\",\"dataSource\":\"enrichment\",\"email\":\"x\",\"externalIds\":{\"key\":\"x\"},\"handle\":\"x\",\"id\":\"x\",\"isConsumer\":true,\"lawfulBasis\":\"generic_address\",\"lawfulBasisAt\":\"x\",\"lawfulBasisSource\":\"x\",\"metadata\":\"value\",\"name\":\"x\",\"orgAccess\":\"none\",\"orgId\":\"x\",\"orgWide\":true,\"ownerUserId\":\"x\",\"phone\":\"x\",\"recipientCountry\":\"x\",\"tags\":[\"x\"],\"updatedAt\":\"x\"}}", decode),
@@ -3669,7 +6008,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples206(): List<ContractSample> {
+    private fun samples406(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateContactRequest>(it) }
         return listOf(
             ContractSample("UpdateContactRequest#0", "{}", decode),
@@ -3680,7 +6019,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples207(): List<ContractSample> {
+    private fun samples407(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateContactResponse>(it) }
         return listOf(
             ContractSample("UpdateContactResponse#0", "{\"data\":{\"aclRoleIds\":[],\"aclUserIds\":[],\"art14NoticeAt\":null,\"audienceKey\":null,\"company\":null,\"companyId\":null,\"createdAt\":\"x\",\"createdBy\":null,\"dataSource\":null,\"email\":null,\"externalIds\":null,\"handle\":\"x\",\"id\":\"x\",\"isConsumer\":null,\"lawfulBasis\":null,\"lawfulBasisAt\":null,\"lawfulBasisSource\":null,\"metadata\":null,\"name\":null,\"orgAccess\":\"none\",\"orgId\":\"x\",\"orgWide\":null,\"ownerUserId\":null,\"phone\":null,\"recipientCountry\":null,\"tags\":[],\"updatedAt\":\"x\"}}", decode),
@@ -3710,7 +6049,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples208(): List<ContractSample> {
+    private fun samples408(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateContactResponse>(it) }
         return listOf(
             ContractSample("UpdateContactResponse#24", "{\"data\":{\"aclRoleIds\":[\"x\"],\"aclUserIds\":[\"x\"],\"art14NoticeAt\":\"x\",\"audienceKey\":\"x\",\"company\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"createdBy\":\"x\",\"dataSource\":\"enrichment\",\"email\":\"x\",\"externalIds\":{\"key\":\"x\"},\"handle\":\"x\",\"id\":\"x\",\"isConsumer\":true,\"lawfulBasis\":\"generic_address\",\"lawfulBasisAt\":\"x\",\"lawfulBasisSource\":\"x\",\"metadata\":\"value\",\"name\":\"x\",\"orgAccess\":\"none\",\"orgId\":\"x\",\"orgWide\":true,\"ownerUserId\":\"x\",\"phone\":\"x\",\"recipientCountry\":\"x\",\"tags\":[\"x\"],\"updatedAt\":\"x\"}}", decode),
@@ -3729,7 +6068,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples209(): List<ContractSample> {
+    private fun samples409(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetContactActivityResponse>(it) }
         return listOf(
             ContractSample("GetContactActivityResponse#0", "{\"data\":{\"items\":[],\"nextBefore\":null,\"unavailable\":[]}}", decode),
@@ -3738,7 +6077,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples210(): List<ContractSample> {
+    private fun samples410(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListContactAddressesResponse>(it) }
         return listOf(
             ContractSample("ListContactAddressesResponse#0", "{\"data\":[]}", decode),
@@ -3768,7 +6107,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples211(): List<ContractSample> {
+    private fun samples411(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListContactAddressesResponse>(it) }
         return listOf(
             ContractSample("ListContactAddressesResponse#24", "{\"data\":[{\"archivedAt\":\"x\",\"city\":\"x\",\"company\":\"x\",\"contactId\":\"x\",\"countryIso2\":\"x\",\"createdAt\":\"x\",\"createdBy\":\"x\",\"email\":\"x\",\"id\":\"x\",\"label\":\"x\",\"name\":\"x\",\"origin\":\"legacy_metadata\",\"phone\":\"x\",\"postalCode\":\"x\",\"region\":\"x\",\"role\":\"billing\",\"source\":\"other\",\"sourceFileId\":\"x\",\"sourceNote\":\"x\",\"staleAt\":\"x\",\"street1\":\"x\",\"street2\":\"x\",\"updatedAt\":\"x\",\"verified\":true,\"verifiedAt\":\"x\",\"verifiedBy\":\"x\",\"verifiedByName\":\"x\"}],\"meta\":{\"canEdit\":true}}", decode),
@@ -3798,14 +6137,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples212(): List<ContractSample> {
+    private fun samples412(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListContactAddressesResponse>(it) }
         return listOf(
             ContractSample("ListContactAddressesResponse#48", "{\"data\":[{\"archivedAt\":\"x\",\"city\":\"x\",\"company\":\"x\",\"contactId\":\"x\",\"countryIso2\":\"x\",\"createdAt\":\"x\",\"createdBy\":\"x\",\"email\":\"x\",\"id\":\"x\",\"label\":\"x\",\"name\":\"x\",\"origin\":\"legacy_metadata\",\"phone\":\"x\",\"postalCode\":\"x\",\"region\":\"x\",\"role\":\"other\",\"source\":\"other\",\"sourceFileId\":\"x\",\"sourceNote\":\"x\",\"staleAt\":\"x\",\"street1\":\"x\",\"street2\":\"x\",\"updatedAt\":\"x\",\"verified\":true,\"verifiedAt\":\"x\",\"verifiedBy\":\"x\",\"verifiedByName\":\"x\"}],\"meta\":{\"canEdit\":true}}", decode),
         )
     }
 
-    private fun samples213(): List<ContractSample> {
+    private fun samples413(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AddContactAddressRequest>(it) }
         return listOf(
             ContractSample("AddContactAddressRequest#0", "{}", decode),
@@ -3815,7 +6154,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples214(): List<ContractSample> {
+    private fun samples414(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AddContactAddressResponse>(it) }
         return listOf(
             ContractSample("AddContactAddressResponse#0", "{\"data\":{\"archivedAt\":null,\"city\":null,\"company\":null,\"contactId\":\"x\",\"countryIso2\":null,\"createdAt\":\"x\",\"createdBy\":null,\"email\":null,\"id\":\"x\",\"label\":null,\"name\":null,\"origin\":\"manual\",\"phone\":null,\"postalCode\":null,\"region\":null,\"role\":\"billing\",\"source\":null,\"sourceFileId\":null,\"sourceNote\":null,\"staleAt\":null,\"street1\":null,\"street2\":null,\"updatedAt\":\"x\",\"verified\":true,\"verifiedAt\":null,\"verifiedBy\":null,\"verifiedByName\":null}}", decode),
@@ -3845,7 +6184,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples215(): List<ContractSample> {
+    private fun samples415(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AddContactAddressResponse>(it) }
         return listOf(
             ContractSample("AddContactAddressResponse#24", "{\"data\":{\"archivedAt\":\"x\",\"city\":\"x\",\"company\":\"x\",\"contactId\":\"x\",\"countryIso2\":\"x\",\"createdAt\":\"x\",\"createdBy\":\"x\",\"email\":\"x\",\"id\":\"x\",\"label\":\"x\",\"name\":\"x\",\"origin\":\"legacy_metadata\",\"phone\":\"x\",\"postalCode\":\"x\",\"region\":\"x\",\"role\":\"billing\",\"source\":\"other\",\"sourceFileId\":\"x\",\"sourceNote\":\"x\",\"staleAt\":\"x\",\"street1\":\"x\",\"street2\":\"x\",\"updatedAt\":\"x\",\"verified\":true,\"verifiedAt\":\"x\",\"verifiedBy\":\"x\",\"verifiedByName\":\"x\"}}", decode),
@@ -3875,14 +6214,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples216(): List<ContractSample> {
+    private fun samples416(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AddContactAddressResponse>(it) }
         return listOf(
             ContractSample("AddContactAddressResponse#48", "{\"data\":{\"archivedAt\":\"x\",\"city\":\"x\",\"company\":\"x\",\"contactId\":\"x\",\"countryIso2\":\"x\",\"createdAt\":\"x\",\"createdBy\":\"x\",\"email\":\"x\",\"id\":\"x\",\"label\":\"x\",\"name\":\"x\",\"origin\":\"legacy_metadata\",\"phone\":\"x\",\"postalCode\":\"x\",\"region\":\"x\",\"role\":\"other\",\"source\":\"other\",\"sourceFileId\":\"x\",\"sourceNote\":\"x\",\"staleAt\":\"x\",\"street1\":\"x\",\"street2\":\"x\",\"updatedAt\":\"x\",\"verified\":true,\"verifiedAt\":\"x\",\"verifiedBy\":\"x\",\"verifiedByName\":\"x\"}}", decode),
         )
     }
 
-    private fun samples217(): List<ContractSample> {
+    private fun samples417(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateContactAddressRequest>(it) }
         return listOf(
             ContractSample("UpdateContactAddressRequest#0", "{}", decode),
@@ -3892,7 +6231,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples218(): List<ContractSample> {
+    private fun samples418(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateContactAddressResponse>(it) }
         return listOf(
             ContractSample("UpdateContactAddressResponse#0", "{\"data\":{\"archivedAt\":null,\"city\":null,\"company\":null,\"contactId\":\"x\",\"countryIso2\":null,\"createdAt\":\"x\",\"createdBy\":null,\"email\":null,\"id\":\"x\",\"label\":null,\"name\":null,\"origin\":\"manual\",\"phone\":null,\"postalCode\":null,\"region\":null,\"role\":\"billing\",\"source\":null,\"sourceFileId\":null,\"sourceNote\":null,\"staleAt\":null,\"street1\":null,\"street2\":null,\"updatedAt\":\"x\",\"verified\":true,\"verifiedAt\":null,\"verifiedBy\":null,\"verifiedByName\":null}}", decode),
@@ -3922,7 +6261,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples219(): List<ContractSample> {
+    private fun samples419(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateContactAddressResponse>(it) }
         return listOf(
             ContractSample("UpdateContactAddressResponse#24", "{\"data\":{\"archivedAt\":\"x\",\"city\":\"x\",\"company\":\"x\",\"contactId\":\"x\",\"countryIso2\":\"x\",\"createdAt\":\"x\",\"createdBy\":\"x\",\"email\":\"x\",\"id\":\"x\",\"label\":\"x\",\"name\":\"x\",\"origin\":\"legacy_metadata\",\"phone\":\"x\",\"postalCode\":\"x\",\"region\":\"x\",\"role\":\"billing\",\"source\":\"other\",\"sourceFileId\":\"x\",\"sourceNote\":\"x\",\"staleAt\":\"x\",\"street1\":\"x\",\"street2\":\"x\",\"updatedAt\":\"x\",\"verified\":true,\"verifiedAt\":\"x\",\"verifiedBy\":\"x\",\"verifiedByName\":\"x\"}}", decode),
@@ -3952,14 +6291,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples220(): List<ContractSample> {
+    private fun samples420(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateContactAddressResponse>(it) }
         return listOf(
             ContractSample("UpdateContactAddressResponse#48", "{\"data\":{\"archivedAt\":\"x\",\"city\":\"x\",\"company\":\"x\",\"contactId\":\"x\",\"countryIso2\":\"x\",\"createdAt\":\"x\",\"createdBy\":\"x\",\"email\":\"x\",\"id\":\"x\",\"label\":\"x\",\"name\":\"x\",\"origin\":\"legacy_metadata\",\"phone\":\"x\",\"postalCode\":\"x\",\"region\":\"x\",\"role\":\"other\",\"source\":\"other\",\"sourceFileId\":\"x\",\"sourceNote\":\"x\",\"staleAt\":\"x\",\"street1\":\"x\",\"street2\":\"x\",\"updatedAt\":\"x\",\"verified\":true,\"verifiedAt\":\"x\",\"verifiedBy\":\"x\",\"verifiedByName\":\"x\"}}", decode),
         )
     }
 
-    private fun samples221(): List<ContractSample> {
+    private fun samples421(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ArchiveContactAddressResponse>(it) }
         return listOf(
             ContractSample("ArchiveContactAddressResponse#0", "{\"data\":{\"archivedAt\":null,\"city\":null,\"company\":null,\"contactId\":\"x\",\"countryIso2\":null,\"createdAt\":\"x\",\"createdBy\":null,\"email\":null,\"id\":\"x\",\"label\":null,\"name\":null,\"origin\":\"manual\",\"phone\":null,\"postalCode\":null,\"region\":null,\"role\":\"billing\",\"source\":null,\"sourceFileId\":null,\"sourceNote\":null,\"staleAt\":null,\"street1\":null,\"street2\":null,\"updatedAt\":\"x\",\"verified\":true,\"verifiedAt\":null,\"verifiedBy\":null,\"verifiedByName\":null}}", decode),
@@ -3989,7 +6328,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples222(): List<ContractSample> {
+    private fun samples422(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ArchiveContactAddressResponse>(it) }
         return listOf(
             ContractSample("ArchiveContactAddressResponse#24", "{\"data\":{\"archivedAt\":\"x\",\"city\":\"x\",\"company\":\"x\",\"contactId\":\"x\",\"countryIso2\":\"x\",\"createdAt\":\"x\",\"createdBy\":\"x\",\"email\":\"x\",\"id\":\"x\",\"label\":\"x\",\"name\":\"x\",\"origin\":\"legacy_metadata\",\"phone\":\"x\",\"postalCode\":\"x\",\"region\":\"x\",\"role\":\"billing\",\"source\":\"other\",\"sourceFileId\":\"x\",\"sourceNote\":\"x\",\"staleAt\":\"x\",\"street1\":\"x\",\"street2\":\"x\",\"updatedAt\":\"x\",\"verified\":true,\"verifiedAt\":\"x\",\"verifiedBy\":\"x\",\"verifiedByName\":\"x\"}}", decode),
@@ -4019,21 +6358,21 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples223(): List<ContractSample> {
+    private fun samples423(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ArchiveContactAddressResponse>(it) }
         return listOf(
             ContractSample("ArchiveContactAddressResponse#48", "{\"data\":{\"archivedAt\":\"x\",\"city\":\"x\",\"company\":\"x\",\"contactId\":\"x\",\"countryIso2\":\"x\",\"createdAt\":\"x\",\"createdBy\":\"x\",\"email\":\"x\",\"id\":\"x\",\"label\":\"x\",\"name\":\"x\",\"origin\":\"legacy_metadata\",\"phone\":\"x\",\"postalCode\":\"x\",\"region\":\"x\",\"role\":\"other\",\"source\":\"other\",\"sourceFileId\":\"x\",\"sourceNote\":\"x\",\"staleAt\":\"x\",\"street1\":\"x\",\"street2\":\"x\",\"updatedAt\":\"x\",\"verified\":true,\"verifiedAt\":\"x\",\"verifiedBy\":\"x\",\"verifiedByName\":\"x\"}}", decode),
         )
     }
 
-    private fun samples224(): List<ContractSample> {
+    private fun samples424(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkContactAddressStaleRequest>(it) }
         return listOf(
             ContractSample("MarkContactAddressStaleRequest#0", "{\"stale\":true}", decode),
         )
     }
 
-    private fun samples225(): List<ContractSample> {
+    private fun samples425(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkContactAddressStaleResponse>(it) }
         return listOf(
             ContractSample("MarkContactAddressStaleResponse#0", "{\"data\":{\"archivedAt\":null,\"city\":null,\"company\":null,\"contactId\":\"x\",\"countryIso2\":null,\"createdAt\":\"x\",\"createdBy\":null,\"email\":null,\"id\":\"x\",\"label\":null,\"name\":null,\"origin\":\"manual\",\"phone\":null,\"postalCode\":null,\"region\":null,\"role\":\"billing\",\"source\":null,\"sourceFileId\":null,\"sourceNote\":null,\"staleAt\":null,\"street1\":null,\"street2\":null,\"updatedAt\":\"x\",\"verified\":true,\"verifiedAt\":null,\"verifiedBy\":null,\"verifiedByName\":null}}", decode),
@@ -4063,7 +6402,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples226(): List<ContractSample> {
+    private fun samples426(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkContactAddressStaleResponse>(it) }
         return listOf(
             ContractSample("MarkContactAddressStaleResponse#24", "{\"data\":{\"archivedAt\":\"x\",\"city\":\"x\",\"company\":\"x\",\"contactId\":\"x\",\"countryIso2\":\"x\",\"createdAt\":\"x\",\"createdBy\":\"x\",\"email\":\"x\",\"id\":\"x\",\"label\":\"x\",\"name\":\"x\",\"origin\":\"legacy_metadata\",\"phone\":\"x\",\"postalCode\":\"x\",\"region\":\"x\",\"role\":\"billing\",\"source\":\"other\",\"sourceFileId\":\"x\",\"sourceNote\":\"x\",\"staleAt\":\"x\",\"street1\":\"x\",\"street2\":\"x\",\"updatedAt\":\"x\",\"verified\":true,\"verifiedAt\":\"x\",\"verifiedBy\":\"x\",\"verifiedByName\":\"x\"}}", decode),
@@ -4093,14 +6432,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples227(): List<ContractSample> {
+    private fun samples427(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkContactAddressStaleResponse>(it) }
         return listOf(
             ContractSample("MarkContactAddressStaleResponse#48", "{\"data\":{\"archivedAt\":\"x\",\"city\":\"x\",\"company\":\"x\",\"contactId\":\"x\",\"countryIso2\":\"x\",\"createdAt\":\"x\",\"createdBy\":\"x\",\"email\":\"x\",\"id\":\"x\",\"label\":\"x\",\"name\":\"x\",\"origin\":\"legacy_metadata\",\"phone\":\"x\",\"postalCode\":\"x\",\"region\":\"x\",\"role\":\"other\",\"source\":\"other\",\"sourceFileId\":\"x\",\"sourceNote\":\"x\",\"staleAt\":\"x\",\"street1\":\"x\",\"street2\":\"x\",\"updatedAt\":\"x\",\"verified\":true,\"verifiedAt\":\"x\",\"verifiedBy\":\"x\",\"verifiedByName\":\"x\"}}", decode),
         )
     }
 
-    private fun samples228(): List<ContractSample> {
+    private fun samples428(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<VerifyContactAddressRequest>(it) }
         return listOf(
             ContractSample("VerifyContactAddressRequest#0", "{\"source\":\"purchase_order\"}", decode),
@@ -4111,7 +6450,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples229(): List<ContractSample> {
+    private fun samples429(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<VerifyContactAddressResponse>(it) }
         return listOf(
             ContractSample("VerifyContactAddressResponse#0", "{\"data\":{\"archivedAt\":null,\"city\":null,\"company\":null,\"contactId\":\"x\",\"countryIso2\":null,\"createdAt\":\"x\",\"createdBy\":null,\"email\":null,\"id\":\"x\",\"label\":null,\"name\":null,\"origin\":\"manual\",\"phone\":null,\"postalCode\":null,\"region\":null,\"role\":\"billing\",\"source\":null,\"sourceFileId\":null,\"sourceNote\":null,\"staleAt\":null,\"street1\":null,\"street2\":null,\"updatedAt\":\"x\",\"verified\":true,\"verifiedAt\":null,\"verifiedBy\":null,\"verifiedByName\":null}}", decode),
@@ -4141,7 +6480,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples230(): List<ContractSample> {
+    private fun samples430(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<VerifyContactAddressResponse>(it) }
         return listOf(
             ContractSample("VerifyContactAddressResponse#24", "{\"data\":{\"archivedAt\":\"x\",\"city\":\"x\",\"company\":\"x\",\"contactId\":\"x\",\"countryIso2\":\"x\",\"createdAt\":\"x\",\"createdBy\":\"x\",\"email\":\"x\",\"id\":\"x\",\"label\":\"x\",\"name\":\"x\",\"origin\":\"legacy_metadata\",\"phone\":\"x\",\"postalCode\":\"x\",\"region\":\"x\",\"role\":\"billing\",\"source\":\"other\",\"sourceFileId\":\"x\",\"sourceNote\":\"x\",\"staleAt\":\"x\",\"street1\":\"x\",\"street2\":\"x\",\"updatedAt\":\"x\",\"verified\":true,\"verifiedAt\":\"x\",\"verifiedBy\":\"x\",\"verifiedByName\":\"x\"}}", decode),
@@ -4171,21 +6510,21 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples231(): List<ContractSample> {
+    private fun samples431(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<VerifyContactAddressResponse>(it) }
         return listOf(
             ContractSample("VerifyContactAddressResponse#48", "{\"data\":{\"archivedAt\":\"x\",\"city\":\"x\",\"company\":\"x\",\"contactId\":\"x\",\"countryIso2\":\"x\",\"createdAt\":\"x\",\"createdBy\":\"x\",\"email\":\"x\",\"id\":\"x\",\"label\":\"x\",\"name\":\"x\",\"origin\":\"legacy_metadata\",\"phone\":\"x\",\"postalCode\":\"x\",\"region\":\"x\",\"role\":\"other\",\"source\":\"other\",\"sourceFileId\":\"x\",\"sourceNote\":\"x\",\"staleAt\":\"x\",\"street1\":\"x\",\"street2\":\"x\",\"updatedAt\":\"x\",\"verified\":true,\"verifiedAt\":\"x\",\"verifiedBy\":\"x\",\"verifiedByName\":\"x\"}}", decode),
         )
     }
 
-    private fun samples232(): List<ContractSample> {
+    private fun samples432(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<OpenContactDiscussionResponse>(it) }
         return listOf(
             ContractSample("OpenContactDiscussionResponse#0", "{\"data\":{\"created\":true,\"threadId\":\"x\"}}", decode),
         )
     }
 
-    private fun samples233(): List<ContractSample> {
+    private fun samples433(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListGroupsOfContactResponse>(it) }
         return listOf(
             ContractSample("ListGroupsOfContactResponse#0", "{\"data\":[]}", decode),
@@ -4193,7 +6532,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples234(): List<ContractSample> {
+    private fun samples434(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetContactSharingResponse>(it) }
         return listOf(
             ContractSample("GetContactSharingResponse#0", "{\"data\":{\"canManage\":true,\"dimensions\":[],\"orgAccess\":\"none\",\"ownerUserId\":null,\"roles\":[],\"users\":[]}}", decode),
@@ -4223,14 +6562,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples235(): List<ContractSample> {
+    private fun samples435(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetContactSharingResponse>(it) }
         return listOf(
             ContractSample("GetContactSharingResponse#24", "{\"data\":{\"canManage\":true,\"dimensions\":[{\"key\":\"x\",\"role\":\"editor\",\"value\":\"x\"}],\"orgAccess\":\"editor\",\"ownerUserId\":\"x\",\"roles\":[{\"role\":\"editor\",\"roleId\":\"x\"}],\"users\":[{\"role\":\"editor\",\"userId\":\"x\"}]}}", decode),
         )
     }
 
-    private fun samples236(): List<ContractSample> {
+    private fun samples436(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetContactSharingRequest>(it) }
         return listOf(
             ContractSample("SetContactSharingRequest#0", "{\"orgAccess\":\"none\"}", decode),
@@ -4260,14 +6599,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples237(): List<ContractSample> {
+    private fun samples437(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetContactSharingRequest>(it) }
         return listOf(
             ContractSample("SetContactSharingRequest#24", "{\"dimensions\":[{\"key\":\"x\",\"role\":\"editor\",\"value\":\"x\"}],\"orgAccess\":\"editor\",\"roles\":[{\"role\":\"editor\",\"roleId\":\"00000000-0000-4000-8000-000000000000\"}],\"users\":[{\"role\":\"editor\",\"userId\":\"00000000-0000-4000-8000-000000000000\"}]}", decode),
         )
     }
 
-    private fun samples238(): List<ContractSample> {
+    private fun samples438(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetContactSharingResponse>(it) }
         return listOf(
             ContractSample("SetContactSharingResponse#0", "{\"data\":{\"canManage\":true,\"dimensions\":[],\"orgAccess\":\"none\",\"ownerUserId\":null,\"roles\":[],\"users\":[]}}", decode),
@@ -4297,14 +6636,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples239(): List<ContractSample> {
+    private fun samples439(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetContactSharingResponse>(it) }
         return listOf(
             ContractSample("SetContactSharingResponse#24", "{\"data\":{\"canManage\":true,\"dimensions\":[{\"key\":\"x\",\"role\":\"editor\",\"value\":\"x\"}],\"orgAccess\":\"editor\",\"ownerUserId\":\"x\",\"roles\":[{\"role\":\"editor\",\"roleId\":\"x\"}],\"users\":[{\"role\":\"editor\",\"userId\":\"x\"}]}}", decode),
         )
     }
 
-    private fun samples240(): List<ContractSample> {
+    private fun samples440(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ConfirmFileUploadRequest>(it) }
         return listOf(
             ContractSample("ConfirmFileUploadRequest#0", "{\"fileToken\":\"x\"}", decode),
@@ -4313,7 +6652,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples241(): List<ContractSample> {
+    private fun samples441(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ConfirmFileUploadResponse>(it) }
         return listOf(
             ContractSample("ConfirmFileUploadResponse#0", "{\"data\":{\"app\":\"x\",\"contentId\":null,\"createdAt\":\"x\",\"disposition\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"ordinal\":1,\"originalContentId\":null,\"sizeBytes\":1,\"storageKey\":\"x\",\"thumbnailKey\":null}}", decode),
@@ -4321,7 +6660,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples242(): List<ContractSample> {
+    private fun samples442(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateUploadSessionRequest>(it) }
         return listOf(
             ContractSample("CreateUploadSessionRequest#0", "{\"targetApp\":\"x\",\"targetEntityType\":\"x\"}", decode),
@@ -4329,7 +6668,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples243(): List<ContractSample> {
+    private fun samples443(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateUploadSessionResponse>(it) }
         return listOf(
             ContractSample("CreateUploadSessionResponse#0", "{\"data\":{\"id\":\"x\",\"targetApp\":\"x\",\"targetEntityId\":null,\"targetEntityType\":\"x\"}}", decode),
@@ -4337,14 +6676,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples244(): List<ContractSample> {
+    private fun samples444(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RequestFileUploadRequest>(it) }
         return listOf(
             ContractSample("RequestFileUploadRequest#0", "{\"app\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"filename\":\"x\",\"mimeType\":\"x\",\"sizeBytes\":1}", decode),
         )
     }
 
-    private fun samples245(): List<ContractSample> {
+    private fun samples445(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RequestFileUploadResponse>(it) }
         return listOf(
             ContractSample("RequestFileUploadResponse#0", "{\"data\":{\"fileToken\":\"x\",\"storageKey\":\"x\",\"uploadMode\":\"direct\",\"uploadUrl\":\"x\"}}", decode),
@@ -4352,7 +6691,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples246(): List<ContractSample> {
+    private fun samples446(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetFileDownloadUrlResponse>(it) }
         return listOf(
             ContractSample("GetFileDownloadUrlResponse#0", "{\"data\":{\"app\":\"x\",\"contentId\":null,\"createdAt\":\"x\",\"delivery\":\"direct\",\"disposition\":\"x\",\"downloadUrl\":\"x\",\"entityId\":\"x\",\"entityType\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"ordinal\":1,\"originalContentId\":null,\"sizeBytes\":1,\"storageKey\":\"x\",\"thumbnailKey\":null,\"uploadedBy\":null}}", decode),
@@ -4361,7 +6700,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples247(): List<ContractSample> {
+    private fun samples447(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetFileMetadataResponse>(it) }
         return listOf(
             ContractSample("GetFileMetadataResponse#0", "{\"data\":{\"app\":\"x\",\"contentId\":null,\"disposition\":\"x\",\"encryption\":null,\"entityId\":\"x\",\"entityType\":\"x\",\"filename\":\"x\",\"id\":\"x\",\"mimeType\":\"x\",\"sizeBytes\":1}}", decode),
@@ -4369,7 +6708,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples248(): List<ContractSample> {
+    private fun samples448(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetHomeBriefResponse>(it) }
         return listOf(
             ContractSample("GetHomeBriefResponse#0", "{\"data\":null}", decode),
@@ -4377,7 +6716,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples249(): List<ContractSample> {
+    private fun samples449(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListMailAccountsResponse>(it) }
         return listOf(
             ContractSample("ListMailAccountsResponse#0", "{\"data\":[]}", decode),
@@ -4407,7 +6746,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples250(): List<ContractSample> {
+    private fun samples450(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListMailAccountsResponse>(it) }
         return listOf(
             ContractSample("ListMailAccountsResponse#24", "{\"data\":[{\"allowedImageSenderDomains\":[\"x\"],\"connectedAccountId\":\"00000000-0000-4000-8000-000000000000\",\"connectionHealth\":{\"missingScopes\":[\"x\"],\"reason\":\"x\",\"status\":\"ok\",\"statusMessage\":\"x\"},\"displayName\":\"x\",\"emailAddress\":\"x\",\"encryptionConversion\":\"to_private\",\"encryptionState\":\"ready\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"lastSyncAt\":\"x\",\"lastSyncError\":\"x\",\"messagesSynced\":1,\"nextRetryAt\":\"x\",\"ownerId\":\"00000000-0000-4000-8000-000000000000\",\"ownerType\":\"org\",\"provider\":\"x\",\"serverSync\":{\"archive\":true,\"archiveReadBack\":true,\"pollMinutes\":1,\"readAndStar\":true,\"sent\":true,\"trash\":true},\"syncStatus\":\"x\",\"unreadCount\":1}]}", decode),
@@ -4437,14 +6776,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples251(): List<ContractSample> {
+    private fun samples451(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListMailAccountsResponse>(it) }
         return listOf(
             ContractSample("ListMailAccountsResponse#48", "{\"data\":[{\"allowedImageSenderDomains\":[\"x\"],\"connectedAccountId\":\"00000000-0000-4000-8000-000000000000\",\"connectionHealth\":{\"missingScopes\":[\"x\"],\"reason\":\"x\",\"status\":\"needs_reconnect\",\"statusMessage\":\"x\"},\"displayName\":\"x\",\"emailAddress\":\"x\",\"encryptionConversion\":\"to_managed\",\"encryptionState\":\"managed\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"lastSyncAt\":\"x\",\"lastSyncError\":\"x\",\"messagesSynced\":1,\"nextRetryAt\":\"x\",\"ownerId\":\"00000000-0000-4000-8000-000000000000\",\"ownerType\":\"org\",\"provider\":\"x\",\"serverSync\":{\"archive\":true,\"archiveReadBack\":true,\"pollMinutes\":1,\"readAndStar\":true,\"sent\":true,\"trash\":true},\"syncStatus\":\"x\",\"unreadCount\":1}]}", decode),
         )
     }
 
-    private fun samples252(): List<ContractSample> {
+    private fun samples452(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetMailAccountVisibilityRequest>(it) }
         return listOf(
             ContractSample("SetMailAccountVisibilityRequest#0", "{\"visibility\":\"personal\"}", decode),
@@ -4452,7 +6791,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples253(): List<ContractSample> {
+    private fun samples453(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetMailAccountVisibilityResponse>(it) }
         return listOf(
             ContractSample("SetMailAccountVisibilityResponse#0", "{\"data\":{\"id\":\"00000000-0000-4000-8000-000000000000\",\"owner_type\":\"user\",\"visibility\":\"personal\"}}", decode),
@@ -4462,7 +6801,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples254(): List<ContractSample> {
+    private fun samples454(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListMailAccountAssigneesResponse>(it) }
         return listOf(
             ContractSample("ListMailAccountAssigneesResponse#0", "{\"data\":[]}", decode),
@@ -4470,14 +6809,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples255(): List<ContractSample> {
+    private fun samples455(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AllowMailSenderImagesRequest>(it) }
         return listOf(
             ContractSample("AllowMailSenderImagesRequest#0", "{\"senderDomain\":\"x\"}", decode),
         )
     }
 
-    private fun samples256(): List<ContractSample> {
+    private fun samples456(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AllowMailSenderImagesResponse>(it) }
         return listOf(
             ContractSample("AllowMailSenderImagesResponse#0", "{\"data\":{\"allowedImageSenderDomains\":[]}}", decode),
@@ -4485,14 +6824,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples257(): List<ContractSample> {
+    private fun samples457(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SyncMailAccountResponse>(it) }
         return listOf(
             ContractSample("SyncMailAccountResponse#0", "{\"data\":{\"enqueued\":true}}", decode),
         )
     }
 
-    private fun samples258(): List<ContractSample> {
+    private fun samples458(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetMailAccountSyncStatusResponse>(it) }
         return listOf(
             ContractSample("GetMailAccountSyncStatusResponse#0", "{\"data\":{\"lastSyncAt\":null,\"lastSyncError\":null,\"messagesSynced\":1,\"status\":\"x\"}}", decode),
@@ -4500,7 +6839,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples259(): List<ContractSample> {
+    private fun samples459(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CheckMailComposeRequest>(it) }
         return listOf(
             ContractSample("CheckMailComposeRequest#0", "{}", decode),
@@ -4508,7 +6847,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples260(): List<ContractSample> {
+    private fun samples460(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CheckMailComposeResponse>(it) }
         return listOf(
             ContractSample("CheckMailComposeResponse#0", "{\"data\":{\"commercial\":true,\"footerLines\":null,\"line\":null,\"missingBasis\":null,\"recipients\":[],\"refusal\":null}}", decode),
@@ -4519,7 +6858,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples261(): List<ContractSample> {
+    private fun samples461(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListMailConversationsResponse>(it) }
         return listOf(
             ContractSample("ListMailConversationsResponse#0", "{\"data\":[]}", decode),
@@ -4530,7 +6869,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples262(): List<ContractSample> {
+    private fun samples462(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SearchMailConversationsRequest>(it) }
         return listOf(
             ContractSample("SearchMailConversationsRequest#0", "{\"accountIds\":[]}", decode),
@@ -4540,7 +6879,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples263(): List<ContractSample> {
+    private fun samples463(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SearchMailConversationsResponse>(it) }
         return listOf(
             ContractSample("SearchMailConversationsResponse#0", "{\"data\":[]}", decode),
@@ -4551,7 +6890,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples264(): List<ContractSample> {
+    private fun samples464(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetMailConversationResponse>(it) }
         return listOf(
             ContractSample("GetMailConversationResponse#0", "{\"data\":{\"contact\":null,\"conversation\":{\"accountId\":\"00000000-0000-4000-8000-000000000000\",\"assignedTo\":null,\"contactId\":null,\"contentKeyEpk\":null,\"contentKeyWrapped\":null,\"encKeyId\":null,\"encVersion\":1,\"escalatedTicketHandle\":null,\"escalatedTicketId\":null,\"escalatedTicketStatus\":null,\"id\":\"00000000-0000-4000-8000-000000000000\",\"internalThreadId\":null,\"isRead\":true,\"isStarred\":true,\"labels\":[],\"lastMessageAt\":null,\"messageCount\":1,\"snippet\":null,\"snippetCiphertext\":null,\"snippetSourceMessageId\":null,\"status\":\"open\",\"subject\":null,\"subjectCiphertext\":null},\"discussionMarkers\":[],\"messages\":[],\"nextMessageCursor\":null}}", decode),
@@ -4581,7 +6920,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples265(): List<ContractSample> {
+    private fun samples465(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetMailConversationResponse>(it) }
         return listOf(
             ContractSample("GetMailConversationResponse#24", "{\"data\":{\"contact\":{\"aclRoleIds\":[\"x\"],\"aclUserIds\":[\"x\"],\"art14NoticeAt\":\"x\",\"audienceKey\":\"x\",\"company\":\"x\",\"companyId\":\"00000000-0000-4000-8000-000000000000\",\"createdAt\":\"x\",\"createdBy\":\"00000000-0000-4000-8000-000000000000\",\"dataSource\":\"enrichment\",\"email\":\"x\",\"externalIds\":{\"key\":\"x\"},\"handle\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"isConsumer\":true,\"lawfulBasis\":\"consent\",\"lawfulBasisAt\":\"x\",\"lawfulBasisSource\":\"x\",\"metadata\":\"value\",\"name\":\"x\",\"orgAccess\":\"none\",\"orgId\":\"00000000-0000-4000-8000-000000000000\",\"orgWide\":true,\"ownerUserId\":\"00000000-0000-4000-8000-000000000000\",\"phone\":\"x\",\"recipientCountry\":\"x\",\"tags\":[\"x\"],\"updatedAt\":\"x\"},\"conversation\":{\"accountId\":\"00000000-0000-4000-8000-000000000000\",\"assignedTo\":\"00000000-0000-4000-8000-000000000000\",\"contactId\":\"00000000-0000-4000-8000-000000000000\",\"contentKeyEpk\":\"x\",\"contentKeyWrapped\":\"x\",\"encKeyId\":1,\"encVersion\":1,\"escalatedTicketHandle\":\"x\",\"escalatedTicketId\":\"00000000-0000-4000-8000-000000000000\",\"escalatedTicketStatus\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"internalThreadId\":\"00000000-0000-4000-8000-000000000000\",\"isRead\":true,\"isStarred\":true,\"labels\":[\"x\"],\"lastMessageAt\":\"x\",\"messageCount\":1,\"snippet\":\"x\",\"snippetCiphertext\":\"x\",\"snippetSourceMessageId\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"trashed\",\"subject\":\"x\",\"subjectCiphertext\":\"x\"},\"discussionMarkers\":[{\"anchorMessageId\":\"x\",\"author\":{\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\"},\"createdAt\":\"x\",\"excerpt\":\"x\",\"id\":\"x\",\"markerKind\":\"x\",\"threadMessageId\":\"00000000-0000-4000-8000-000000000000\"}],\"messages\":[{\"accountId\":\"00000000-0000-4000-8000-000000000000\",\"attachments\":[{\"contentId\":\"x\",\"disposition\":\"inline\",\"filename\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1}],\"bccAddresses\":[{\"email\":\"x\",\"name\":\"x\"}],\"ccAddresses\":[{\"email\":\"x\",\"name\":\"x\"}],\"contentKeyEpk\":\"x\",\"contentKeyWrapped\":\"x\",\"conversationId\":\"00000000-0000-4000-8000-000000000000\",\"direction\":\"inbound\",\"encKeyId\":1,\"encVersion\":1,\"externalMessageId\":\"x\",\"externalProviderId\":\"x\",\"fromAddress\":{\"email\":\"x\",\"name\":\"x\"},\"htmlBody\":\"x\",\"htmlBodyCiphertext\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"inReplyTo\":\"x\",\"isRead\":true,\"isStarred\":true,\"labels\":[\"x\"],\"messageReferences\":[\"x\"],\"rawHeadersCiphertext\":\"x\",\"sentAt\":\"x\",\"sentByUser\":{\"avatarUrl\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\"},\"snippet\":\"x\",\"snippetCiphertext\":\"x\",\"subject\":\"x\",\"subjectCiphertext\":\"x\",\"textBody\":\"x\",\"textBodyCiphertext\":\"x\",\"toAddresses\":[{\"email\":\"x\",\"name\":\"x\"}]}],\"nextMessageCursor\":\"x\"}}", decode),
@@ -4611,7 +6950,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples266(): List<ContractSample> {
+    private fun samples466(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetMailConversationResponse>(it) }
         return listOf(
             ContractSample("GetMailConversationResponse#48", "{\"data\":{\"contact\":{\"aclRoleIds\":[\"x\"],\"aclUserIds\":[\"x\"],\"art14NoticeAt\":\"x\",\"audienceKey\":\"x\",\"company\":\"x\",\"companyId\":\"00000000-0000-4000-8000-000000000000\",\"createdAt\":\"x\",\"createdBy\":\"00000000-0000-4000-8000-000000000000\",\"dataSource\":\"enrichment\",\"email\":\"x\",\"externalIds\":{\"key\":\"x\"},\"handle\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"isConsumer\":true,\"lawfulBasis\":\"customer\",\"lawfulBasisAt\":\"x\",\"lawfulBasisSource\":\"x\",\"metadata\":\"value\",\"name\":\"x\",\"orgAccess\":\"none\",\"orgId\":\"00000000-0000-4000-8000-000000000000\",\"orgWide\":true,\"ownerUserId\":\"00000000-0000-4000-8000-000000000000\",\"phone\":\"x\",\"recipientCountry\":\"x\",\"tags\":[\"x\"],\"updatedAt\":\"x\"},\"conversation\":{\"accountId\":\"00000000-0000-4000-8000-000000000000\",\"assignedTo\":\"00000000-0000-4000-8000-000000000000\",\"contactId\":\"00000000-0000-4000-8000-000000000000\",\"contentKeyEpk\":\"x\",\"contentKeyWrapped\":\"x\",\"encKeyId\":1,\"encVersion\":1,\"escalatedTicketHandle\":\"x\",\"escalatedTicketId\":\"00000000-0000-4000-8000-000000000000\",\"escalatedTicketStatus\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"internalThreadId\":\"00000000-0000-4000-8000-000000000000\",\"isRead\":true,\"isStarred\":true,\"labels\":[\"x\"],\"lastMessageAt\":\"x\",\"messageCount\":1,\"snippet\":\"x\",\"snippetCiphertext\":\"x\",\"snippetSourceMessageId\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"open\",\"subject\":\"x\",\"subjectCiphertext\":\"x\"},\"discussionMarkers\":[{\"anchorMessageId\":\"x\",\"author\":{\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\"},\"createdAt\":\"x\",\"excerpt\":\"x\",\"id\":\"x\",\"markerKind\":\"x\",\"threadMessageId\":\"00000000-0000-4000-8000-000000000000\"}],\"messages\":[{\"accountId\":\"00000000-0000-4000-8000-000000000000\",\"attachments\":[{\"contentId\":\"x\",\"disposition\":\"inline\",\"filename\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1}],\"bccAddresses\":[{\"email\":\"x\",\"name\":\"x\"}],\"ccAddresses\":[{\"email\":\"x\",\"name\":\"x\"}],\"contentKeyEpk\":\"x\",\"contentKeyWrapped\":\"x\",\"conversationId\":\"00000000-0000-4000-8000-000000000000\",\"direction\":\"inbound\",\"encKeyId\":1,\"encVersion\":1,\"externalMessageId\":\"x\",\"externalProviderId\":\"x\",\"fromAddress\":{\"email\":\"x\",\"name\":\"x\"},\"htmlBody\":\"x\",\"htmlBodyCiphertext\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"inReplyTo\":\"x\",\"isRead\":true,\"isStarred\":true,\"labels\":[\"x\"],\"messageReferences\":[\"x\"],\"rawHeadersCiphertext\":\"x\",\"sentAt\":\"x\",\"sentByUser\":{\"avatarUrl\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\"},\"snippet\":\"x\",\"snippetCiphertext\":\"x\",\"subject\":\"x\",\"subjectCiphertext\":\"x\",\"textBody\":\"x\",\"textBodyCiphertext\":\"x\",\"toAddresses\":[{\"email\":\"x\",\"name\":\"x\"}]}],\"nextMessageCursor\":\"x\"}}", decode),
@@ -4641,7 +6980,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples267(): List<ContractSample> {
+    private fun samples467(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetMailConversationResponse>(it) }
         return listOf(
             ContractSample("GetMailConversationResponse#72", "{\"data\":{\"contact\":{\"aclRoleIds\":[\"x\"],\"aclUserIds\":[\"x\"],\"art14NoticeAt\":\"x\",\"audienceKey\":\"x\",\"company\":\"x\",\"companyId\":\"00000000-0000-4000-8000-000000000000\",\"createdAt\":\"x\",\"createdBy\":\"00000000-0000-4000-8000-000000000000\",\"dataSource\":\"third_party\",\"email\":\"x\",\"externalIds\":{\"key\":\"x\"},\"handle\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"isConsumer\":true,\"lawfulBasis\":\"customer\",\"lawfulBasisAt\":\"x\",\"lawfulBasisSource\":\"x\",\"metadata\":\"value\",\"name\":\"x\",\"orgAccess\":\"none\",\"orgId\":\"00000000-0000-4000-8000-000000000000\",\"orgWide\":true,\"ownerUserId\":\"00000000-0000-4000-8000-000000000000\",\"phone\":\"x\",\"recipientCountry\":\"x\",\"tags\":[\"x\"],\"updatedAt\":\"x\"},\"conversation\":{\"accountId\":\"00000000-0000-4000-8000-000000000000\",\"assignedTo\":\"00000000-0000-4000-8000-000000000000\",\"contactId\":\"00000000-0000-4000-8000-000000000000\",\"contentKeyEpk\":\"x\",\"contentKeyWrapped\":\"x\",\"encKeyId\":1,\"encVersion\":1,\"escalatedTicketHandle\":\"x\",\"escalatedTicketId\":\"00000000-0000-4000-8000-000000000000\",\"escalatedTicketStatus\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"internalThreadId\":\"00000000-0000-4000-8000-000000000000\",\"isRead\":true,\"isStarred\":true,\"labels\":[\"x\"],\"lastMessageAt\":\"x\",\"messageCount\":1,\"snippet\":\"x\",\"snippetCiphertext\":\"x\",\"snippetSourceMessageId\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"archived\",\"subject\":\"x\",\"subjectCiphertext\":\"x\"},\"discussionMarkers\":[{\"anchorMessageId\":\"x\",\"author\":{\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\"},\"createdAt\":\"x\",\"excerpt\":\"x\",\"id\":\"x\",\"markerKind\":\"x\",\"threadMessageId\":\"00000000-0000-4000-8000-000000000000\"}],\"messages\":[{\"accountId\":\"00000000-0000-4000-8000-000000000000\",\"attachments\":[{\"contentId\":\"x\",\"disposition\":\"inline\",\"filename\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1}],\"bccAddresses\":[{\"email\":\"x\",\"name\":\"x\"}],\"ccAddresses\":[{\"email\":\"x\",\"name\":\"x\"}],\"contentKeyEpk\":\"x\",\"contentKeyWrapped\":\"x\",\"conversationId\":\"00000000-0000-4000-8000-000000000000\",\"direction\":\"inbound\",\"encKeyId\":1,\"encVersion\":1,\"externalMessageId\":\"x\",\"externalProviderId\":\"x\",\"fromAddress\":{\"email\":\"x\",\"name\":\"x\"},\"htmlBody\":\"x\",\"htmlBodyCiphertext\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"inReplyTo\":\"x\",\"isRead\":true,\"isStarred\":true,\"labels\":[\"x\"],\"messageReferences\":[\"x\"],\"rawHeadersCiphertext\":\"x\",\"sentAt\":\"x\",\"sentByUser\":{\"avatarUrl\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\"},\"snippet\":\"x\",\"snippetCiphertext\":\"x\",\"subject\":\"x\",\"subjectCiphertext\":\"x\",\"textBody\":\"x\",\"textBodyCiphertext\":\"x\",\"toAddresses\":[{\"email\":\"x\",\"name\":\"x\"}]}],\"nextMessageCursor\":\"x\"}}", decode),
@@ -4671,7 +7010,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples268(): List<ContractSample> {
+    private fun samples468(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetMailConversationResponse>(it) }
         return listOf(
             ContractSample("GetMailConversationResponse#96", "{\"data\":{\"contact\":{\"aclRoleIds\":[\"x\"],\"aclUserIds\":[\"x\"],\"art14NoticeAt\":\"x\",\"audienceKey\":\"x\",\"company\":\"x\",\"companyId\":\"00000000-0000-4000-8000-000000000000\",\"createdAt\":\"x\",\"createdBy\":\"00000000-0000-4000-8000-000000000000\",\"dataSource\":\"direct\",\"email\":\"x\",\"externalIds\":{\"key\":\"x\"},\"handle\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"isConsumer\":true,\"lawfulBasis\":\"generic_address\",\"lawfulBasisAt\":\"x\",\"lawfulBasisSource\":\"x\",\"metadata\":\"value\",\"name\":\"x\",\"orgAccess\":\"none\",\"orgId\":\"00000000-0000-4000-8000-000000000000\",\"orgWide\":true,\"ownerUserId\":\"00000000-0000-4000-8000-000000000000\",\"phone\":\"x\",\"recipientCountry\":\"x\",\"tags\":[\"x\"],\"updatedAt\":\"x\"},\"conversation\":{\"accountId\":\"00000000-0000-4000-8000-000000000000\",\"assignedTo\":\"00000000-0000-4000-8000-000000000000\",\"contactId\":\"00000000-0000-4000-8000-000000000000\",\"contentKeyEpk\":\"x\",\"contentKeyWrapped\":\"x\",\"encKeyId\":1,\"encVersion\":1,\"escalatedTicketHandle\":\"x\",\"escalatedTicketId\":\"00000000-0000-4000-8000-000000000000\",\"escalatedTicketStatus\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"internalThreadId\":\"00000000-0000-4000-8000-000000000000\",\"isRead\":true,\"isStarred\":true,\"labels\":[\"x\"],\"lastMessageAt\":\"x\",\"messageCount\":1,\"snippet\":\"x\",\"snippetCiphertext\":\"x\",\"snippetSourceMessageId\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"archived\",\"subject\":\"x\",\"subjectCiphertext\":\"x\"},\"discussionMarkers\":[{\"anchorMessageId\":\"x\",\"author\":{\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\"},\"createdAt\":\"x\",\"excerpt\":\"x\",\"id\":\"x\",\"markerKind\":\"x\",\"threadMessageId\":\"00000000-0000-4000-8000-000000000000\"}],\"messages\":[{\"accountId\":\"00000000-0000-4000-8000-000000000000\",\"attachments\":[{\"contentId\":\"x\",\"disposition\":\"attachment\",\"filename\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1}],\"bccAddresses\":[{\"email\":\"x\",\"name\":\"x\"}],\"ccAddresses\":[{\"email\":\"x\",\"name\":\"x\"}],\"contentKeyEpk\":\"x\",\"contentKeyWrapped\":\"x\",\"conversationId\":\"00000000-0000-4000-8000-000000000000\",\"direction\":\"inbound\",\"encKeyId\":1,\"encVersion\":1,\"externalMessageId\":\"x\",\"externalProviderId\":\"x\",\"fromAddress\":{\"email\":\"x\",\"name\":\"x\"},\"htmlBody\":\"x\",\"htmlBodyCiphertext\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"inReplyTo\":\"x\",\"isRead\":true,\"isStarred\":true,\"labels\":[\"x\"],\"messageReferences\":[\"x\"],\"rawHeadersCiphertext\":\"x\",\"sentAt\":\"x\",\"sentByUser\":{\"avatarUrl\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\"},\"snippet\":\"x\",\"snippetCiphertext\":\"x\",\"subject\":\"x\",\"subjectCiphertext\":\"x\",\"textBody\":\"x\",\"textBodyCiphertext\":\"x\",\"toAddresses\":[{\"email\":\"x\",\"name\":\"x\"}]}],\"nextMessageCursor\":\"x\"}}", decode),
@@ -4701,7 +7040,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples269(): List<ContractSample> {
+    private fun samples469(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetMailConversationResponse>(it) }
         return listOf(
             ContractSample("GetMailConversationResponse#120", "{\"data\":{\"contact\":{\"aclRoleIds\":[\"x\"],\"aclUserIds\":[\"x\"],\"art14NoticeAt\":\"x\",\"audienceKey\":\"x\",\"company\":\"x\",\"companyId\":\"00000000-0000-4000-8000-000000000000\",\"createdAt\":\"x\",\"createdBy\":\"00000000-0000-4000-8000-000000000000\",\"dataSource\":\"direct\",\"email\":\"x\",\"externalIds\":{\"key\":\"x\"},\"handle\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"isConsumer\":true,\"lawfulBasis\":\"customer\",\"lawfulBasisAt\":\"x\",\"lawfulBasisSource\":\"x\",\"metadata\":\"value\",\"name\":\"x\",\"orgAccess\":\"none\",\"orgId\":\"00000000-0000-4000-8000-000000000000\",\"orgWide\":true,\"ownerUserId\":\"00000000-0000-4000-8000-000000000000\",\"phone\":\"x\",\"recipientCountry\":\"x\",\"tags\":[\"x\"],\"updatedAt\":\"x\"},\"conversation\":{\"accountId\":\"00000000-0000-4000-8000-000000000000\",\"assignedTo\":\"00000000-0000-4000-8000-000000000000\",\"contactId\":\"00000000-0000-4000-8000-000000000000\",\"contentKeyEpk\":\"x\",\"contentKeyWrapped\":\"x\",\"encKeyId\":1,\"encVersion\":1,\"escalatedTicketHandle\":\"x\",\"escalatedTicketId\":\"00000000-0000-4000-8000-000000000000\",\"escalatedTicketStatus\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"internalThreadId\":\"00000000-0000-4000-8000-000000000000\",\"isRead\":true,\"isStarred\":true,\"labels\":[\"x\"],\"lastMessageAt\":\"x\",\"messageCount\":1,\"snippet\":\"x\",\"snippetCiphertext\":\"x\",\"snippetSourceMessageId\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"trashed\",\"subject\":\"x\",\"subjectCiphertext\":\"x\"},\"discussionMarkers\":[{\"anchorMessageId\":\"x\",\"author\":{\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\"},\"createdAt\":\"x\",\"excerpt\":\"x\",\"id\":\"x\",\"markerKind\":\"x\",\"threadMessageId\":\"00000000-0000-4000-8000-000000000000\"}],\"messages\":[{\"accountId\":\"00000000-0000-4000-8000-000000000000\",\"attachments\":[{\"contentId\":\"x\",\"disposition\":\"inline\",\"filename\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1}],\"bccAddresses\":[{\"email\":\"x\",\"name\":\"x\"}],\"ccAddresses\":[{\"email\":\"x\",\"name\":\"x\"}],\"contentKeyEpk\":\"x\",\"contentKeyWrapped\":\"x\",\"conversationId\":\"00000000-0000-4000-8000-000000000000\",\"direction\":\"outbound\",\"encKeyId\":1,\"encVersion\":1,\"externalMessageId\":\"x\",\"externalProviderId\":\"x\",\"fromAddress\":{\"email\":\"x\",\"name\":\"x\"},\"htmlBody\":\"x\",\"htmlBodyCiphertext\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"inReplyTo\":\"x\",\"isRead\":true,\"isStarred\":true,\"labels\":[\"x\"],\"messageReferences\":[\"x\"],\"rawHeadersCiphertext\":\"x\",\"sentAt\":\"x\",\"sentByUser\":{\"avatarUrl\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\"},\"snippet\":\"x\",\"snippetCiphertext\":\"x\",\"subject\":\"x\",\"subjectCiphertext\":\"x\",\"textBody\":\"x\",\"textBodyCiphertext\":\"x\",\"toAddresses\":[{\"email\":\"x\",\"name\":\"x\"}]}],\"nextMessageCursor\":\"x\"}}", decode),
@@ -4731,7 +7070,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples270(): List<ContractSample> {
+    private fun samples470(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetMailConversationResponse>(it) }
         return listOf(
             ContractSample("GetMailConversationResponse#144", "{\"data\":{\"contact\":{\"aclRoleIds\":[\"x\"],\"aclUserIds\":[\"x\"],\"art14NoticeAt\":\"x\",\"audienceKey\":\"x\",\"company\":\"x\",\"companyId\":\"00000000-0000-4000-8000-000000000000\",\"createdAt\":\"x\",\"createdBy\":\"00000000-0000-4000-8000-000000000000\",\"dataSource\":\"enrichment\",\"email\":\"x\",\"externalIds\":{\"key\":\"x\"},\"handle\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"isConsumer\":true,\"lawfulBasis\":\"consent\",\"lawfulBasisAt\":\"x\",\"lawfulBasisSource\":\"x\",\"metadata\":\"value\",\"name\":\"x\",\"orgAccess\":\"viewer\",\"orgId\":\"00000000-0000-4000-8000-000000000000\",\"orgWide\":true,\"ownerUserId\":\"00000000-0000-4000-8000-000000000000\",\"phone\":\"x\",\"recipientCountry\":\"x\",\"tags\":[\"x\"],\"updatedAt\":\"x\"},\"conversation\":{\"accountId\":\"00000000-0000-4000-8000-000000000000\",\"assignedTo\":\"00000000-0000-4000-8000-000000000000\",\"contactId\":\"00000000-0000-4000-8000-000000000000\",\"contentKeyEpk\":\"x\",\"contentKeyWrapped\":\"x\",\"encKeyId\":1,\"encVersion\":1,\"escalatedTicketHandle\":\"x\",\"escalatedTicketId\":\"00000000-0000-4000-8000-000000000000\",\"escalatedTicketStatus\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"internalThreadId\":\"00000000-0000-4000-8000-000000000000\",\"isRead\":true,\"isStarred\":true,\"labels\":[\"x\"],\"lastMessageAt\":\"x\",\"messageCount\":1,\"snippet\":\"x\",\"snippetCiphertext\":\"x\",\"snippetSourceMessageId\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"escalated\",\"subject\":\"x\",\"subjectCiphertext\":\"x\"},\"discussionMarkers\":[{\"anchorMessageId\":\"x\",\"author\":{\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\"},\"createdAt\":\"x\",\"excerpt\":\"x\",\"id\":\"x\",\"markerKind\":\"x\",\"threadMessageId\":\"00000000-0000-4000-8000-000000000000\"}],\"messages\":[{\"accountId\":\"00000000-0000-4000-8000-000000000000\",\"attachments\":[{\"contentId\":\"x\",\"disposition\":\"inline\",\"filename\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1}],\"bccAddresses\":[{\"email\":\"x\",\"name\":\"x\"}],\"ccAddresses\":[{\"email\":\"x\",\"name\":\"x\"}],\"contentKeyEpk\":\"x\",\"contentKeyWrapped\":\"x\",\"conversationId\":\"00000000-0000-4000-8000-000000000000\",\"direction\":\"inbound\",\"encKeyId\":1,\"encVersion\":1,\"externalMessageId\":\"x\",\"externalProviderId\":\"x\",\"fromAddress\":{\"email\":\"x\",\"name\":\"x\"},\"htmlBody\":\"x\",\"htmlBodyCiphertext\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"inReplyTo\":\"x\",\"isRead\":true,\"isStarred\":true,\"labels\":[\"x\"],\"messageReferences\":[\"x\"],\"rawHeadersCiphertext\":\"x\",\"sentAt\":\"x\",\"sentByUser\":{\"avatarUrl\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\"},\"snippet\":\"x\",\"snippetCiphertext\":\"x\",\"subject\":\"x\",\"subjectCiphertext\":\"x\",\"textBody\":\"x\",\"textBodyCiphertext\":\"x\",\"toAddresses\":[{\"email\":\"x\",\"name\":\"x\"}]}],\"nextMessageCursor\":\"x\"}}", decode),
@@ -4761,7 +7100,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples271(): List<ContractSample> {
+    private fun samples471(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetMailConversationResponse>(it) }
         return listOf(
             ContractSample("GetMailConversationResponse#168", "{\"data\":{\"contact\":{\"aclRoleIds\":[\"x\"],\"aclUserIds\":[\"x\"],\"art14NoticeAt\":\"x\",\"audienceKey\":\"x\",\"company\":\"x\",\"companyId\":\"00000000-0000-4000-8000-000000000000\",\"createdAt\":\"x\",\"createdBy\":\"00000000-0000-4000-8000-000000000000\",\"dataSource\":\"third_party\",\"email\":\"x\",\"externalIds\":{\"key\":\"x\"},\"handle\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"isConsumer\":true,\"lawfulBasis\":\"customer\",\"lawfulBasisAt\":\"x\",\"lawfulBasisSource\":\"x\",\"metadata\":\"value\",\"name\":\"x\",\"orgAccess\":\"none\",\"orgId\":\"00000000-0000-4000-8000-000000000000\",\"orgWide\":true,\"ownerUserId\":\"00000000-0000-4000-8000-000000000000\",\"phone\":\"x\",\"recipientCountry\":\"x\",\"tags\":[\"x\"],\"updatedAt\":\"x\"},\"conversation\":{\"accountId\":\"00000000-0000-4000-8000-000000000000\",\"assignedTo\":\"00000000-0000-4000-8000-000000000000\",\"contactId\":\"00000000-0000-4000-8000-000000000000\",\"contentKeyEpk\":\"x\",\"contentKeyWrapped\":\"x\",\"encKeyId\":1,\"encVersion\":1,\"escalatedTicketHandle\":\"x\",\"escalatedTicketId\":\"00000000-0000-4000-8000-000000000000\",\"escalatedTicketStatus\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"internalThreadId\":\"00000000-0000-4000-8000-000000000000\",\"isRead\":true,\"isStarred\":true,\"labels\":[\"x\"],\"lastMessageAt\":\"x\",\"messageCount\":1,\"snippet\":\"x\",\"snippetCiphertext\":\"x\",\"snippetSourceMessageId\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"open\",\"subject\":\"x\",\"subjectCiphertext\":\"x\"},\"discussionMarkers\":[{\"anchorMessageId\":\"x\",\"author\":{\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\"},\"createdAt\":\"x\",\"excerpt\":\"x\",\"id\":\"x\",\"markerKind\":\"x\",\"threadMessageId\":\"00000000-0000-4000-8000-000000000000\"}],\"messages\":[{\"accountId\":\"00000000-0000-4000-8000-000000000000\",\"attachments\":[{\"contentId\":\"x\",\"disposition\":\"inline\",\"filename\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1}],\"bccAddresses\":[{\"email\":\"x\",\"name\":\"x\"}],\"ccAddresses\":[{\"email\":\"x\",\"name\":\"x\"}],\"contentKeyEpk\":\"x\",\"contentKeyWrapped\":\"x\",\"conversationId\":\"00000000-0000-4000-8000-000000000000\",\"direction\":\"outbound\",\"encKeyId\":1,\"encVersion\":1,\"externalMessageId\":\"x\",\"externalProviderId\":\"x\",\"fromAddress\":{\"email\":\"x\",\"name\":\"x\"},\"htmlBody\":\"x\",\"htmlBodyCiphertext\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"inReplyTo\":\"x\",\"isRead\":true,\"isStarred\":true,\"labels\":[\"x\"],\"messageReferences\":[\"x\"],\"rawHeadersCiphertext\":\"x\",\"sentAt\":\"x\",\"sentByUser\":{\"avatarUrl\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\"},\"snippet\":\"x\",\"snippetCiphertext\":\"x\",\"subject\":\"x\",\"subjectCiphertext\":\"x\",\"textBody\":\"x\",\"textBodyCiphertext\":\"x\",\"toAddresses\":[{\"email\":\"x\",\"name\":\"x\"}]}],\"nextMessageCursor\":\"x\"}}", decode),
@@ -4791,7 +7130,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples272(): List<ContractSample> {
+    private fun samples472(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetMailConversationResponse>(it) }
         return listOf(
             ContractSample("GetMailConversationResponse#192", "{\"data\":{\"contact\":{\"aclRoleIds\":[\"x\"],\"aclUserIds\":[\"x\"],\"art14NoticeAt\":\"x\",\"audienceKey\":\"x\",\"company\":\"x\",\"companyId\":\"00000000-0000-4000-8000-000000000000\",\"createdAt\":\"x\",\"createdBy\":\"00000000-0000-4000-8000-000000000000\",\"dataSource\":\"enrichment\",\"email\":\"x\",\"externalIds\":{\"key\":\"x\"},\"handle\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"isConsumer\":true,\"lawfulBasis\":\"generic_address\",\"lawfulBasisAt\":\"x\",\"lawfulBasisSource\":\"x\",\"metadata\":\"value\",\"name\":\"x\",\"orgAccess\":\"none\",\"orgId\":\"00000000-0000-4000-8000-000000000000\",\"orgWide\":true,\"ownerUserId\":\"00000000-0000-4000-8000-000000000000\",\"phone\":\"x\",\"recipientCountry\":\"x\",\"tags\":[\"x\"],\"updatedAt\":\"x\"},\"conversation\":{\"accountId\":\"00000000-0000-4000-8000-000000000000\",\"assignedTo\":\"00000000-0000-4000-8000-000000000000\",\"contactId\":\"00000000-0000-4000-8000-000000000000\",\"contentKeyEpk\":\"x\",\"contentKeyWrapped\":\"x\",\"encKeyId\":1,\"encVersion\":1,\"escalatedTicketHandle\":\"x\",\"escalatedTicketId\":\"00000000-0000-4000-8000-000000000000\",\"escalatedTicketStatus\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"internalThreadId\":\"00000000-0000-4000-8000-000000000000\",\"isRead\":true,\"isStarred\":true,\"labels\":[\"x\"],\"lastMessageAt\":\"x\",\"messageCount\":1,\"snippet\":\"x\",\"snippetCiphertext\":\"x\",\"snippetSourceMessageId\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"open\",\"subject\":\"x\",\"subjectCiphertext\":\"x\"},\"discussionMarkers\":[{\"anchorMessageId\":\"x\",\"author\":{\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\"},\"createdAt\":\"x\",\"excerpt\":\"x\",\"id\":\"x\",\"markerKind\":\"x\",\"threadMessageId\":\"00000000-0000-4000-8000-000000000000\"}],\"messages\":[{\"accountId\":\"00000000-0000-4000-8000-000000000000\",\"attachments\":[{\"contentId\":\"x\",\"disposition\":\"attachment\",\"filename\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1}],\"bccAddresses\":[{\"email\":\"x\",\"name\":\"x\"}],\"ccAddresses\":[{\"email\":\"x\",\"name\":\"x\"}],\"contentKeyEpk\":\"x\",\"contentKeyWrapped\":\"x\",\"conversationId\":\"00000000-0000-4000-8000-000000000000\",\"direction\":\"inbound\",\"encKeyId\":1,\"encVersion\":1,\"externalMessageId\":\"x\",\"externalProviderId\":\"x\",\"fromAddress\":{\"email\":\"x\",\"name\":\"x\"},\"htmlBody\":\"x\",\"htmlBodyCiphertext\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"inReplyTo\":\"x\",\"isRead\":true,\"isStarred\":true,\"labels\":[\"x\"],\"messageReferences\":[\"x\"],\"rawHeadersCiphertext\":\"x\",\"sentAt\":\"x\",\"sentByUser\":{\"avatarUrl\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\"},\"snippet\":\"x\",\"snippetCiphertext\":\"x\",\"subject\":\"x\",\"subjectCiphertext\":\"x\",\"textBody\":\"x\",\"textBodyCiphertext\":\"x\",\"toAddresses\":[{\"email\":\"x\",\"name\":\"x\"}]}],\"nextMessageCursor\":\"x\"}}", decode),
@@ -4821,7 +7160,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples273(): List<ContractSample> {
+    private fun samples473(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetMailConversationResponse>(it) }
         return listOf(
             ContractSample("GetMailConversationResponse#216", "{\"data\":{\"contact\":{\"aclRoleIds\":[\"x\"],\"aclUserIds\":[\"x\"],\"art14NoticeAt\":\"x\",\"audienceKey\":\"x\",\"company\":\"x\",\"companyId\":\"00000000-0000-4000-8000-000000000000\",\"createdAt\":\"x\",\"createdBy\":\"00000000-0000-4000-8000-000000000000\",\"dataSource\":\"third_party\",\"email\":\"x\",\"externalIds\":{\"key\":\"x\"},\"handle\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"isConsumer\":true,\"lawfulBasis\":\"customer\",\"lawfulBasisAt\":\"x\",\"lawfulBasisSource\":\"x\",\"metadata\":\"value\",\"name\":\"x\",\"orgAccess\":\"viewer\",\"orgId\":\"00000000-0000-4000-8000-000000000000\",\"orgWide\":true,\"ownerUserId\":\"00000000-0000-4000-8000-000000000000\",\"phone\":\"x\",\"recipientCountry\":\"x\",\"tags\":[\"x\"],\"updatedAt\":\"x\"},\"conversation\":{\"accountId\":\"00000000-0000-4000-8000-000000000000\",\"assignedTo\":\"00000000-0000-4000-8000-000000000000\",\"contactId\":\"00000000-0000-4000-8000-000000000000\",\"contentKeyEpk\":\"x\",\"contentKeyWrapped\":\"x\",\"encKeyId\":1,\"encVersion\":1,\"escalatedTicketHandle\":\"x\",\"escalatedTicketId\":\"00000000-0000-4000-8000-000000000000\",\"escalatedTicketStatus\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"internalThreadId\":\"00000000-0000-4000-8000-000000000000\",\"isRead\":true,\"isStarred\":true,\"labels\":[\"x\"],\"lastMessageAt\":\"x\",\"messageCount\":1,\"snippet\":\"x\",\"snippetCiphertext\":\"x\",\"snippetSourceMessageId\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"archived\",\"subject\":\"x\",\"subjectCiphertext\":\"x\"},\"discussionMarkers\":[{\"anchorMessageId\":\"x\",\"author\":{\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\"},\"createdAt\":\"x\",\"excerpt\":\"x\",\"id\":\"x\",\"markerKind\":\"x\",\"threadMessageId\":\"00000000-0000-4000-8000-000000000000\"}],\"messages\":[{\"accountId\":\"00000000-0000-4000-8000-000000000000\",\"attachments\":[{\"contentId\":\"x\",\"disposition\":\"inline\",\"filename\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1}],\"bccAddresses\":[{\"email\":\"x\",\"name\":\"x\"}],\"ccAddresses\":[{\"email\":\"x\",\"name\":\"x\"}],\"contentKeyEpk\":\"x\",\"contentKeyWrapped\":\"x\",\"conversationId\":\"00000000-0000-4000-8000-000000000000\",\"direction\":\"inbound\",\"encKeyId\":1,\"encVersion\":1,\"externalMessageId\":\"x\",\"externalProviderId\":\"x\",\"fromAddress\":{\"email\":\"x\",\"name\":\"x\"},\"htmlBody\":\"x\",\"htmlBodyCiphertext\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"inReplyTo\":\"x\",\"isRead\":true,\"isStarred\":true,\"labels\":[\"x\"],\"messageReferences\":[\"x\"],\"rawHeadersCiphertext\":\"x\",\"sentAt\":\"x\",\"sentByUser\":{\"avatarUrl\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\"},\"snippet\":\"x\",\"snippetCiphertext\":\"x\",\"subject\":\"x\",\"subjectCiphertext\":\"x\",\"textBody\":\"x\",\"textBodyCiphertext\":\"x\",\"toAddresses\":[{\"email\":\"x\",\"name\":\"x\"}]}],\"nextMessageCursor\":\"x\"}}", decode),
@@ -4851,7 +7190,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples274(): List<ContractSample> {
+    private fun samples474(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetMailConversationResponse>(it) }
         return listOf(
             ContractSample("GetMailConversationResponse#240", "{\"data\":{\"contact\":{\"aclRoleIds\":[\"x\"],\"aclUserIds\":[\"x\"],\"art14NoticeAt\":\"x\",\"audienceKey\":\"x\",\"company\":\"x\",\"companyId\":\"00000000-0000-4000-8000-000000000000\",\"createdAt\":\"x\",\"createdBy\":\"00000000-0000-4000-8000-000000000000\",\"dataSource\":\"enrichment\",\"email\":\"x\",\"externalIds\":{\"key\":\"x\"},\"handle\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"isConsumer\":true,\"lawfulBasis\":\"professional_interest\",\"lawfulBasisAt\":\"x\",\"lawfulBasisSource\":\"x\",\"metadata\":\"value\",\"name\":\"x\",\"orgAccess\":\"none\",\"orgId\":\"00000000-0000-4000-8000-000000000000\",\"orgWide\":true,\"ownerUserId\":\"00000000-0000-4000-8000-000000000000\",\"phone\":\"x\",\"recipientCountry\":\"x\",\"tags\":[\"x\"],\"updatedAt\":\"x\"},\"conversation\":{\"accountId\":\"00000000-0000-4000-8000-000000000000\",\"assignedTo\":\"00000000-0000-4000-8000-000000000000\",\"contactId\":\"00000000-0000-4000-8000-000000000000\",\"contentKeyEpk\":\"x\",\"contentKeyWrapped\":\"x\",\"encKeyId\":1,\"encVersion\":1,\"escalatedTicketHandle\":\"x\",\"escalatedTicketId\":\"00000000-0000-4000-8000-000000000000\",\"escalatedTicketStatus\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"internalThreadId\":\"00000000-0000-4000-8000-000000000000\",\"isRead\":true,\"isStarred\":true,\"labels\":[\"x\"],\"lastMessageAt\":\"x\",\"messageCount\":1,\"snippet\":\"x\",\"snippetCiphertext\":\"x\",\"snippetSourceMessageId\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"archived\",\"subject\":\"x\",\"subjectCiphertext\":\"x\"},\"discussionMarkers\":[{\"anchorMessageId\":\"x\",\"author\":{\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\"},\"createdAt\":\"x\",\"excerpt\":\"x\",\"id\":\"x\",\"markerKind\":\"x\",\"threadMessageId\":\"00000000-0000-4000-8000-000000000000\"}],\"messages\":[{\"accountId\":\"00000000-0000-4000-8000-000000000000\",\"attachments\":[{\"contentId\":\"x\",\"disposition\":\"inline\",\"filename\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1}],\"bccAddresses\":[{\"email\":\"x\",\"name\":\"x\"}],\"ccAddresses\":[{\"email\":\"x\",\"name\":\"x\"}],\"contentKeyEpk\":\"x\",\"contentKeyWrapped\":\"x\",\"conversationId\":\"00000000-0000-4000-8000-000000000000\",\"direction\":\"outbound\",\"encKeyId\":1,\"encVersion\":1,\"externalMessageId\":\"x\",\"externalProviderId\":\"x\",\"fromAddress\":{\"email\":\"x\",\"name\":\"x\"},\"htmlBody\":\"x\",\"htmlBodyCiphertext\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"inReplyTo\":\"x\",\"isRead\":true,\"isStarred\":true,\"labels\":[\"x\"],\"messageReferences\":[\"x\"],\"rawHeadersCiphertext\":\"x\",\"sentAt\":\"x\",\"sentByUser\":{\"avatarUrl\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\"},\"snippet\":\"x\",\"snippetCiphertext\":\"x\",\"subject\":\"x\",\"subjectCiphertext\":\"x\",\"textBody\":\"x\",\"textBodyCiphertext\":\"x\",\"toAddresses\":[{\"email\":\"x\",\"name\":\"x\"}]}],\"nextMessageCursor\":\"x\"}}", decode),
@@ -4881,7 +7220,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples275(): List<ContractSample> {
+    private fun samples475(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetMailConversationResponse>(it) }
         return listOf(
             ContractSample("GetMailConversationResponse#264", "{\"data\":{\"contact\":{\"aclRoleIds\":[\"x\"],\"aclUserIds\":[\"x\"],\"art14NoticeAt\":\"x\",\"audienceKey\":\"x\",\"company\":\"x\",\"companyId\":\"00000000-0000-4000-8000-000000000000\",\"createdAt\":\"x\",\"createdBy\":\"00000000-0000-4000-8000-000000000000\",\"dataSource\":\"direct\",\"email\":\"x\",\"externalIds\":{\"key\":\"x\"},\"handle\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"isConsumer\":true,\"lawfulBasis\":\"generic_address\",\"lawfulBasisAt\":\"x\",\"lawfulBasisSource\":\"x\",\"metadata\":\"value\",\"name\":\"x\",\"orgAccess\":\"none\",\"orgId\":\"00000000-0000-4000-8000-000000000000\",\"orgWide\":true,\"ownerUserId\":\"00000000-0000-4000-8000-000000000000\",\"phone\":\"x\",\"recipientCountry\":\"x\",\"tags\":[\"x\"],\"updatedAt\":\"x\"},\"conversation\":{\"accountId\":\"00000000-0000-4000-8000-000000000000\",\"assignedTo\":\"00000000-0000-4000-8000-000000000000\",\"contactId\":\"00000000-0000-4000-8000-000000000000\",\"contentKeyEpk\":\"x\",\"contentKeyWrapped\":\"x\",\"encKeyId\":1,\"encVersion\":1,\"escalatedTicketHandle\":\"x\",\"escalatedTicketId\":\"00000000-0000-4000-8000-000000000000\",\"escalatedTicketStatus\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"internalThreadId\":\"00000000-0000-4000-8000-000000000000\",\"isRead\":true,\"isStarred\":true,\"labels\":[\"x\"],\"lastMessageAt\":\"x\",\"messageCount\":1,\"snippet\":\"x\",\"snippetCiphertext\":\"x\",\"snippetSourceMessageId\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"archived\",\"subject\":\"x\",\"subjectCiphertext\":\"x\"},\"discussionMarkers\":[{\"anchorMessageId\":\"x\",\"author\":{\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\"},\"createdAt\":\"x\",\"excerpt\":\"x\",\"id\":\"x\",\"markerKind\":\"x\",\"threadMessageId\":\"00000000-0000-4000-8000-000000000000\"}],\"messages\":[{\"accountId\":\"00000000-0000-4000-8000-000000000000\",\"attachments\":[{\"contentId\":\"x\",\"disposition\":\"attachment\",\"filename\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1}],\"bccAddresses\":[{\"email\":\"x\",\"name\":\"x\"}],\"ccAddresses\":[{\"email\":\"x\",\"name\":\"x\"}],\"contentKeyEpk\":\"x\",\"contentKeyWrapped\":\"x\",\"conversationId\":\"00000000-0000-4000-8000-000000000000\",\"direction\":\"outbound\",\"encKeyId\":1,\"encVersion\":1,\"externalMessageId\":\"x\",\"externalProviderId\":\"x\",\"fromAddress\":{\"email\":\"x\",\"name\":\"x\"},\"htmlBody\":\"x\",\"htmlBodyCiphertext\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"inReplyTo\":\"x\",\"isRead\":true,\"isStarred\":true,\"labels\":[\"x\"],\"messageReferences\":[\"x\"],\"rawHeadersCiphertext\":\"x\",\"sentAt\":\"x\",\"sentByUser\":{\"avatarUrl\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\"},\"snippet\":\"x\",\"snippetCiphertext\":\"x\",\"subject\":\"x\",\"subjectCiphertext\":\"x\",\"textBody\":\"x\",\"textBodyCiphertext\":\"x\",\"toAddresses\":[{\"email\":\"x\",\"name\":\"x\"}]}],\"nextMessageCursor\":\"x\"}}", decode),
@@ -4911,7 +7250,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples276(): List<ContractSample> {
+    private fun samples476(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetMailConversationResponse>(it) }
         return listOf(
             ContractSample("GetMailConversationResponse#288", "{\"data\":{\"contact\":{\"aclRoleIds\":[\"x\"],\"aclUserIds\":[\"x\"],\"art14NoticeAt\":\"x\",\"audienceKey\":\"x\",\"company\":\"x\",\"companyId\":\"00000000-0000-4000-8000-000000000000\",\"createdAt\":\"x\",\"createdBy\":\"00000000-0000-4000-8000-000000000000\",\"dataSource\":\"enrichment\",\"email\":\"x\",\"externalIds\":{\"key\":\"x\"},\"handle\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"isConsumer\":true,\"lawfulBasis\":\"professional_interest\",\"lawfulBasisAt\":\"x\",\"lawfulBasisSource\":\"x\",\"metadata\":\"value\",\"name\":\"x\",\"orgAccess\":\"viewer\",\"orgId\":\"00000000-0000-4000-8000-000000000000\",\"orgWide\":true,\"ownerUserId\":\"00000000-0000-4000-8000-000000000000\",\"phone\":\"x\",\"recipientCountry\":\"x\",\"tags\":[\"x\"],\"updatedAt\":\"x\"},\"conversation\":{\"accountId\":\"00000000-0000-4000-8000-000000000000\",\"assignedTo\":\"00000000-0000-4000-8000-000000000000\",\"contactId\":\"00000000-0000-4000-8000-000000000000\",\"contentKeyEpk\":\"x\",\"contentKeyWrapped\":\"x\",\"encKeyId\":1,\"encVersion\":1,\"escalatedTicketHandle\":\"x\",\"escalatedTicketId\":\"00000000-0000-4000-8000-000000000000\",\"escalatedTicketStatus\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"internalThreadId\":\"00000000-0000-4000-8000-000000000000\",\"isRead\":true,\"isStarred\":true,\"labels\":[\"x\"],\"lastMessageAt\":\"x\",\"messageCount\":1,\"snippet\":\"x\",\"snippetCiphertext\":\"x\",\"snippetSourceMessageId\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"trashed\",\"subject\":\"x\",\"subjectCiphertext\":\"x\"},\"discussionMarkers\":[{\"anchorMessageId\":\"x\",\"author\":{\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\"},\"createdAt\":\"x\",\"excerpt\":\"x\",\"id\":\"x\",\"markerKind\":\"x\",\"threadMessageId\":\"00000000-0000-4000-8000-000000000000\"}],\"messages\":[{\"accountId\":\"00000000-0000-4000-8000-000000000000\",\"attachments\":[{\"contentId\":\"x\",\"disposition\":\"inline\",\"filename\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1}],\"bccAddresses\":[{\"email\":\"x\",\"name\":\"x\"}],\"ccAddresses\":[{\"email\":\"x\",\"name\":\"x\"}],\"contentKeyEpk\":\"x\",\"contentKeyWrapped\":\"x\",\"conversationId\":\"00000000-0000-4000-8000-000000000000\",\"direction\":\"inbound\",\"encKeyId\":1,\"encVersion\":1,\"externalMessageId\":\"x\",\"externalProviderId\":\"x\",\"fromAddress\":{\"email\":\"x\",\"name\":\"x\"},\"htmlBody\":\"x\",\"htmlBodyCiphertext\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"inReplyTo\":\"x\",\"isRead\":true,\"isStarred\":true,\"labels\":[\"x\"],\"messageReferences\":[\"x\"],\"rawHeadersCiphertext\":\"x\",\"sentAt\":\"x\",\"sentByUser\":{\"avatarUrl\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\"},\"snippet\":\"x\",\"snippetCiphertext\":\"x\",\"subject\":\"x\",\"subjectCiphertext\":\"x\",\"textBody\":\"x\",\"textBodyCiphertext\":\"x\",\"toAddresses\":[{\"email\":\"x\",\"name\":\"x\"}]}],\"nextMessageCursor\":\"x\"}}", decode),
@@ -4941,7 +7280,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples277(): List<ContractSample> {
+    private fun samples477(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetMailConversationResponse>(it) }
         return listOf(
             ContractSample("GetMailConversationResponse#312", "{\"data\":{\"contact\":{\"aclRoleIds\":[\"x\"],\"aclUserIds\":[\"x\"],\"art14NoticeAt\":\"x\",\"audienceKey\":\"x\",\"company\":\"x\",\"companyId\":\"00000000-0000-4000-8000-000000000000\",\"createdAt\":\"x\",\"createdBy\":\"00000000-0000-4000-8000-000000000000\",\"dataSource\":\"direct\",\"email\":\"x\",\"externalIds\":{\"key\":\"x\"},\"handle\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"isConsumer\":true,\"lawfulBasis\":\"generic_address\",\"lawfulBasisAt\":\"x\",\"lawfulBasisSource\":\"x\",\"metadata\":\"value\",\"name\":\"x\",\"orgAccess\":\"viewer\",\"orgId\":\"00000000-0000-4000-8000-000000000000\",\"orgWide\":true,\"ownerUserId\":\"00000000-0000-4000-8000-000000000000\",\"phone\":\"x\",\"recipientCountry\":\"x\",\"tags\":[\"x\"],\"updatedAt\":\"x\"},\"conversation\":{\"accountId\":\"00000000-0000-4000-8000-000000000000\",\"assignedTo\":\"00000000-0000-4000-8000-000000000000\",\"contactId\":\"00000000-0000-4000-8000-000000000000\",\"contentKeyEpk\":\"x\",\"contentKeyWrapped\":\"x\",\"encKeyId\":1,\"encVersion\":1,\"escalatedTicketHandle\":\"x\",\"escalatedTicketId\":\"00000000-0000-4000-8000-000000000000\",\"escalatedTicketStatus\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"internalThreadId\":\"00000000-0000-4000-8000-000000000000\",\"isRead\":true,\"isStarred\":true,\"labels\":[\"x\"],\"lastMessageAt\":\"x\",\"messageCount\":1,\"snippet\":\"x\",\"snippetCiphertext\":\"x\",\"snippetSourceMessageId\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"trashed\",\"subject\":\"x\",\"subjectCiphertext\":\"x\"},\"discussionMarkers\":[{\"anchorMessageId\":\"x\",\"author\":{\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\"},\"createdAt\":\"x\",\"excerpt\":\"x\",\"id\":\"x\",\"markerKind\":\"x\",\"threadMessageId\":\"00000000-0000-4000-8000-000000000000\"}],\"messages\":[{\"accountId\":\"00000000-0000-4000-8000-000000000000\",\"attachments\":[{\"contentId\":\"x\",\"disposition\":\"inline\",\"filename\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1}],\"bccAddresses\":[{\"email\":\"x\",\"name\":\"x\"}],\"ccAddresses\":[{\"email\":\"x\",\"name\":\"x\"}],\"contentKeyEpk\":\"x\",\"contentKeyWrapped\":\"x\",\"conversationId\":\"00000000-0000-4000-8000-000000000000\",\"direction\":\"outbound\",\"encKeyId\":1,\"encVersion\":1,\"externalMessageId\":\"x\",\"externalProviderId\":\"x\",\"fromAddress\":{\"email\":\"x\",\"name\":\"x\"},\"htmlBody\":\"x\",\"htmlBodyCiphertext\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"inReplyTo\":\"x\",\"isRead\":true,\"isStarred\":true,\"labels\":[\"x\"],\"messageReferences\":[\"x\"],\"rawHeadersCiphertext\":\"x\",\"sentAt\":\"x\",\"sentByUser\":{\"avatarUrl\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\"},\"snippet\":\"x\",\"snippetCiphertext\":\"x\",\"subject\":\"x\",\"subjectCiphertext\":\"x\",\"textBody\":\"x\",\"textBodyCiphertext\":\"x\",\"toAddresses\":[{\"email\":\"x\",\"name\":\"x\"}]}],\"nextMessageCursor\":\"x\"}}", decode),
@@ -4971,7 +7310,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples278(): List<ContractSample> {
+    private fun samples478(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetMailConversationResponse>(it) }
         return listOf(
             ContractSample("GetMailConversationResponse#336", "{\"data\":{\"contact\":{\"aclRoleIds\":[\"x\"],\"aclUserIds\":[\"x\"],\"art14NoticeAt\":\"x\",\"audienceKey\":\"x\",\"company\":\"x\",\"companyId\":\"00000000-0000-4000-8000-000000000000\",\"createdAt\":\"x\",\"createdBy\":\"00000000-0000-4000-8000-000000000000\",\"dataSource\":\"enrichment\",\"email\":\"x\",\"externalIds\":{\"key\":\"x\"},\"handle\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"isConsumer\":true,\"lawfulBasis\":\"customer\",\"lawfulBasisAt\":\"x\",\"lawfulBasisSource\":\"x\",\"metadata\":\"value\",\"name\":\"x\",\"orgAccess\":\"editor\",\"orgId\":\"00000000-0000-4000-8000-000000000000\",\"orgWide\":true,\"ownerUserId\":\"00000000-0000-4000-8000-000000000000\",\"phone\":\"x\",\"recipientCountry\":\"x\",\"tags\":[\"x\"],\"updatedAt\":\"x\"},\"conversation\":{\"accountId\":\"00000000-0000-4000-8000-000000000000\",\"assignedTo\":\"00000000-0000-4000-8000-000000000000\",\"contactId\":\"00000000-0000-4000-8000-000000000000\",\"contentKeyEpk\":\"x\",\"contentKeyWrapped\":\"x\",\"encKeyId\":1,\"encVersion\":1,\"escalatedTicketHandle\":\"x\",\"escalatedTicketId\":\"00000000-0000-4000-8000-000000000000\",\"escalatedTicketStatus\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"internalThreadId\":\"00000000-0000-4000-8000-000000000000\",\"isRead\":true,\"isStarred\":true,\"labels\":[\"x\"],\"lastMessageAt\":\"x\",\"messageCount\":1,\"snippet\":\"x\",\"snippetCiphertext\":\"x\",\"snippetSourceMessageId\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"escalated\",\"subject\":\"x\",\"subjectCiphertext\":\"x\"},\"discussionMarkers\":[{\"anchorMessageId\":\"x\",\"author\":{\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\"},\"createdAt\":\"x\",\"excerpt\":\"x\",\"id\":\"x\",\"markerKind\":\"x\",\"threadMessageId\":\"00000000-0000-4000-8000-000000000000\"}],\"messages\":[{\"accountId\":\"00000000-0000-4000-8000-000000000000\",\"attachments\":[{\"contentId\":\"x\",\"disposition\":\"inline\",\"filename\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1}],\"bccAddresses\":[{\"email\":\"x\",\"name\":\"x\"}],\"ccAddresses\":[{\"email\":\"x\",\"name\":\"x\"}],\"contentKeyEpk\":\"x\",\"contentKeyWrapped\":\"x\",\"conversationId\":\"00000000-0000-4000-8000-000000000000\",\"direction\":\"inbound\",\"encKeyId\":1,\"encVersion\":1,\"externalMessageId\":\"x\",\"externalProviderId\":\"x\",\"fromAddress\":{\"email\":\"x\",\"name\":\"x\"},\"htmlBody\":\"x\",\"htmlBodyCiphertext\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"inReplyTo\":\"x\",\"isRead\":true,\"isStarred\":true,\"labels\":[\"x\"],\"messageReferences\":[\"x\"],\"rawHeadersCiphertext\":\"x\",\"sentAt\":\"x\",\"sentByUser\":{\"avatarUrl\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\"},\"snippet\":\"x\",\"snippetCiphertext\":\"x\",\"subject\":\"x\",\"subjectCiphertext\":\"x\",\"textBody\":\"x\",\"textBodyCiphertext\":\"x\",\"toAddresses\":[{\"email\":\"x\",\"name\":\"x\"}]}],\"nextMessageCursor\":\"x\"}}", decode),
@@ -5001,7 +7340,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples279(): List<ContractSample> {
+    private fun samples479(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetMailConversationResponse>(it) }
         return listOf(
             ContractSample("GetMailConversationResponse#360", "{\"data\":{\"contact\":{\"aclRoleIds\":[\"x\"],\"aclUserIds\":[\"x\"],\"art14NoticeAt\":\"x\",\"audienceKey\":\"x\",\"company\":\"x\",\"companyId\":\"00000000-0000-4000-8000-000000000000\",\"createdAt\":\"x\",\"createdBy\":\"00000000-0000-4000-8000-000000000000\",\"dataSource\":\"direct\",\"email\":\"x\",\"externalIds\":{\"key\":\"x\"},\"handle\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"isConsumer\":true,\"lawfulBasis\":\"professional_interest\",\"lawfulBasisAt\":\"x\",\"lawfulBasisSource\":\"x\",\"metadata\":\"value\",\"name\":\"x\",\"orgAccess\":\"editor\",\"orgId\":\"00000000-0000-4000-8000-000000000000\",\"orgWide\":true,\"ownerUserId\":\"00000000-0000-4000-8000-000000000000\",\"phone\":\"x\",\"recipientCountry\":\"x\",\"tags\":[\"x\"],\"updatedAt\":\"x\"},\"conversation\":{\"accountId\":\"00000000-0000-4000-8000-000000000000\",\"assignedTo\":\"00000000-0000-4000-8000-000000000000\",\"contactId\":\"00000000-0000-4000-8000-000000000000\",\"contentKeyEpk\":\"x\",\"contentKeyWrapped\":\"x\",\"encKeyId\":1,\"encVersion\":1,\"escalatedTicketHandle\":\"x\",\"escalatedTicketId\":\"00000000-0000-4000-8000-000000000000\",\"escalatedTicketStatus\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"internalThreadId\":\"00000000-0000-4000-8000-000000000000\",\"isRead\":true,\"isStarred\":true,\"labels\":[\"x\"],\"lastMessageAt\":\"x\",\"messageCount\":1,\"snippet\":\"x\",\"snippetCiphertext\":\"x\",\"snippetSourceMessageId\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"escalated\",\"subject\":\"x\",\"subjectCiphertext\":\"x\"},\"discussionMarkers\":[{\"anchorMessageId\":\"x\",\"author\":{\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\"},\"createdAt\":\"x\",\"excerpt\":\"x\",\"id\":\"x\",\"markerKind\":\"x\",\"threadMessageId\":\"00000000-0000-4000-8000-000000000000\"}],\"messages\":[{\"accountId\":\"00000000-0000-4000-8000-000000000000\",\"attachments\":[{\"contentId\":\"x\",\"disposition\":\"inline\",\"filename\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"mimeType\":\"x\",\"ordinal\":1,\"sizeBytes\":1}],\"bccAddresses\":[{\"email\":\"x\",\"name\":\"x\"}],\"ccAddresses\":[{\"email\":\"x\",\"name\":\"x\"}],\"contentKeyEpk\":\"x\",\"contentKeyWrapped\":\"x\",\"conversationId\":\"00000000-0000-4000-8000-000000000000\",\"direction\":\"outbound\",\"encKeyId\":1,\"encVersion\":1,\"externalMessageId\":\"x\",\"externalProviderId\":\"x\",\"fromAddress\":{\"email\":\"x\",\"name\":\"x\"},\"htmlBody\":\"x\",\"htmlBodyCiphertext\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"inReplyTo\":\"x\",\"isRead\":true,\"isStarred\":true,\"labels\":[\"x\"],\"messageReferences\":[\"x\"],\"rawHeadersCiphertext\":\"x\",\"sentAt\":\"x\",\"sentByUser\":{\"avatarUrl\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"name\":\"x\"},\"snippet\":\"x\",\"snippetCiphertext\":\"x\",\"subject\":\"x\",\"subjectCiphertext\":\"x\",\"textBody\":\"x\",\"textBodyCiphertext\":\"x\",\"toAddresses\":[{\"email\":\"x\",\"name\":\"x\"}]}],\"nextMessageCursor\":\"x\"}}", decode),
@@ -5016,7 +7355,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples280(): List<ContractSample> {
+    private fun samples480(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateMailConversationRequest>(it) }
         return listOf(
             ContractSample("UpdateMailConversationRequest#0", "{}", decode),
@@ -5027,7 +7366,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples281(): List<ContractSample> {
+    private fun samples481(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateMailConversationResponse>(it) }
         return listOf(
             ContractSample("UpdateMailConversationResponse#0", "{\"data\":{\"account_id\":\"00000000-0000-4000-8000-000000000000\",\"assigned_to\":null,\"contact_id\":null,\"content_key_epk\":null,\"content_key_wrapped\":null,\"created_at\":\"x\",\"enc_key_id\":null,\"enc_version\":1,\"escalated_ticket_id\":null,\"external_thread_id\":\"x\",\"from_email\":null,\"id\":\"00000000-0000-4000-8000-000000000000\",\"internal_thread_id\":null,\"is_read\":true,\"is_starred\":true,\"labels\":[],\"last_message_at\":null,\"message_count\":1,\"org_id\":\"00000000-0000-4000-8000-000000000000\",\"owner_id\":null,\"owner_type\":\"user\",\"snippet\":null,\"snippet_ciphertext\":null,\"snippet_source_message_id\":null,\"status\":\"open\",\"subject\":null,\"subject_ciphertext\":null,\"updated_at\":\"x\"}}", decode),
@@ -5042,7 +7381,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples282(): List<ContractSample> {
+    private fun samples482(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListMailDraftsResponse>(it) }
         return listOf(
             ContractSample("ListMailDraftsResponse#0", "{\"data\":[]}", decode),
@@ -5050,7 +7389,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples283(): List<ContractSample> {
+    private fun samples483(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateMailDraftRequest>(it) }
         return listOf(
             ContractSample("CreateMailDraftRequest#0", "{\"accountId\":\"00000000-0000-4000-8000-000000000000\"}", decode),
@@ -5058,7 +7397,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples284(): List<ContractSample> {
+    private fun samples484(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateMailDraftResponse>(it) }
         return listOf(
             ContractSample("CreateMailDraftResponse#0", "{\"data\":{\"accountId\":\"00000000-0000-4000-8000-000000000000\",\"bcc\":[],\"bodyCiphertext\":null,\"cc\":[],\"contentKeyEpk\":null,\"contentKeyWrapped\":null,\"conversationId\":null,\"encKeyId\":null,\"encVersion\":1,\"htmlBody\":\"x\",\"htmlBodyCiphertext\":null,\"id\":\"00000000-0000-4000-8000-000000000000\",\"orgId\":\"00000000-0000-4000-8000-000000000000\",\"replyToMessageId\":null,\"subject\":\"x\",\"subjectCiphertext\":null,\"textBody\":\"x\",\"to\":[],\"updatedAt\":\"x\"}}", decode),
@@ -5066,14 +7405,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples285(): List<ContractSample> {
+    private fun samples485(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DeleteMailDraftResponse>(it) }
         return listOf(
             ContractSample("DeleteMailDraftResponse#0", "{\"data\":{\"deleted\":true}}", decode),
         )
     }
 
-    private fun samples286(): List<ContractSample> {
+    private fun samples486(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetMailDraftResponse>(it) }
         return listOf(
             ContractSample("GetMailDraftResponse#0", "{\"data\":{\"accountId\":\"00000000-0000-4000-8000-000000000000\",\"bcc\":[],\"bodyCiphertext\":null,\"cc\":[],\"contentKeyEpk\":null,\"contentKeyWrapped\":null,\"conversationId\":null,\"encKeyId\":null,\"encVersion\":1,\"htmlBody\":\"x\",\"htmlBodyCiphertext\":null,\"id\":\"00000000-0000-4000-8000-000000000000\",\"orgId\":\"00000000-0000-4000-8000-000000000000\",\"replyToMessageId\":null,\"subject\":\"x\",\"subjectCiphertext\":null,\"textBody\":\"x\",\"to\":[],\"updatedAt\":\"x\"}}", decode),
@@ -5081,7 +7420,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples287(): List<ContractSample> {
+    private fun samples487(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateMailDraftRequest>(it) }
         return listOf(
             ContractSample("UpdateMailDraftRequest#0", "{}", decode),
@@ -5089,7 +7428,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples288(): List<ContractSample> {
+    private fun samples488(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateMailDraftResponse>(it) }
         return listOf(
             ContractSample("UpdateMailDraftResponse#0", "{\"data\":{\"accountId\":\"00000000-0000-4000-8000-000000000000\",\"bcc\":[],\"bodyCiphertext\":null,\"cc\":[],\"contentKeyEpk\":null,\"contentKeyWrapped\":null,\"conversationId\":null,\"encKeyId\":null,\"encVersion\":1,\"htmlBody\":\"x\",\"htmlBodyCiphertext\":null,\"id\":\"00000000-0000-4000-8000-000000000000\",\"orgId\":\"00000000-0000-4000-8000-000000000000\",\"replyToMessageId\":null,\"subject\":\"x\",\"subjectCiphertext\":null,\"textBody\":\"x\",\"to\":[],\"updatedAt\":\"x\"}}", decode),
@@ -5097,7 +7436,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples289(): List<ContractSample> {
+    private fun samples489(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SendMailDraftRequest>(it) }
         return listOf(
             ContractSample("SendMailDraftRequest#0", "{\"htmlBody\":\"x\",\"textBody\":\"x\"}", decode),
@@ -5105,14 +7444,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples290(): List<ContractSample> {
+    private fun samples490(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SendMailDraftResponse>(it) }
         return listOf(
             ContractSample("SendMailDraftResponse#0", "{\"data\":{\"conversationId\":\"00000000-0000-4000-8000-000000000000\",\"messageId\":\"x\"}}", decode),
         )
     }
 
-    private fun samples291(): List<ContractSample> {
+    private fun samples491(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListMailProvidersResponse>(it) }
         return listOf(
             ContractSample("ListMailProvidersResponse#0", "{\"data\":[]}", decode),
@@ -5123,14 +7462,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples292(): List<ContractSample> {
+    private fun samples492(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetMailProviderEnabledRequest>(it) }
         return listOf(
             ContractSample("SetMailProviderEnabledRequest#0", "{\"enabled\":true}", decode),
         )
     }
 
-    private fun samples293(): List<ContractSample> {
+    private fun samples493(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetMailProviderEnabledResponse>(it) }
         return listOf(
             ContractSample("SetMailProviderEnabledResponse#0", "{\"data\":{\"configurationSource\":null,\"enabled\":true,\"id\":\"gmail\",\"integrationConfigured\":true,\"kind\":\"oauth2\",\"label\":\"x\",\"supportedOwnerTypes\":[]}}", decode),
@@ -5141,7 +7480,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples294(): List<ContractSample> {
+    private fun samples494(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ArmMailboxesResponse>(it) }
         return listOf(
             ContractSample("ArmMailboxesResponse#0", "{\"data\":{\"moved\":[]}}", decode),
@@ -5149,7 +7488,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples295(): List<ContractSample> {
+    private fun samples495(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<EnrollMailboxKeyringRequest>(it) }
         return listOf(
             ContractSample("EnrollMailboxKeyringRequest#0", "{\"attestation\":\"x\",\"ecdhPublicKey\":\"x\",\"keyId\":1,\"signPublicKey\":\"x\",\"wraps\":[]}", decode),
@@ -5158,7 +7497,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples296(): List<ContractSample> {
+    private fun samples496(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<EnrollMailboxKeyringResponse>(it) }
         return listOf(
             ContractSample("EnrollMailboxKeyringResponse#0", "{\"data\":{\"identities\":[],\"identityId\":\"00000000-0000-4000-8000-000000000000\",\"keyId\":1,\"wraps\":[]}}", decode),
@@ -5171,7 +7510,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples297(): List<ContractSample> {
+    private fun samples497(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RecordMailboxIntegrityAlarmClearedRequest>(it) }
         return listOf(
             ContractSample("RecordMailboxIntegrityAlarmClearedRequest#0", "{\"findings\":[]}", decode),
@@ -5179,14 +7518,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples298(): List<ContractSample> {
+    private fun samples498(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RecordMailboxIntegrityAlarmClearedResponse>(it) }
         return listOf(
             ContractSample("RecordMailboxIntegrityAlarmClearedResponse#0", "{\"data\":{\"clearedAt\":\"x\",\"recorded\":true}}", decode),
         )
     }
 
-    private fun samples299(): List<ContractSample> {
+    private fun samples499(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetMailboxKeyringResponse>(it) }
         return listOf(
             ContractSample("GetMailboxKeyringResponse#0", "{\"data\":{\"identities\":[],\"wraps\":[]}}", decode),
@@ -5199,7 +7538,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples300(): List<ContractSample> {
+    private fun samples500(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ResetMailboxRequest>(it) }
         return listOf(
             ContractSample("ResetMailboxRequest#0", "{}", decode),
@@ -5207,7 +7546,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples301(): List<ContractSample> {
+    private fun samples501(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ResetMailboxResponse>(it) }
         return listOf(
             ContractSample("ResetMailboxResponse#0", "{\"data\":{\"accountIds\":[],\"counts\":{\"accounts\":1,\"approvalEventsCleared\":1,\"approvalEventsDeleted\":1,\"approvalPayloadsCleared\":1,\"approvalsCancelled\":1,\"clientJobs\":1,\"conversations\":1,\"drafts\":1,\"files\":1,\"identities\":1,\"messages\":1,\"threadsDeleted\":1,\"threadsNeutralised\":1,\"ticketLinksCleared\":1,\"wraps\":1},\"searchDocumentsDeleted\":true}}", decode),
@@ -5215,7 +7554,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples302(): List<ContractSample> {
+    private fun samples502(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AddMailboxWrapRequest>(it) }
         return listOf(
             ContractSample("AddMailboxWrapRequest#0", "{\"wrapType\":\"passkey_prf\",\"wrappedAccountKey\":\"x\"}", decode),
@@ -5224,7 +7563,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples303(): List<ContractSample> {
+    private fun samples503(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AddMailboxWrapResponse>(it) }
         return listOf(
             ContractSample("AddMailboxWrapResponse#0", "{\"data\":{\"createdAt\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"label\":null,\"lastUsedAt\":null,\"type\":\"passkey_prf\"}}", decode),
@@ -5234,14 +7573,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples304(): List<ContractSample> {
+    private fun samples504(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DeleteMailboxWrapResponse>(it) }
         return listOf(
             ContractSample("DeleteMailboxWrapResponse#0", "{\"data\":{\"deleted\":true}}", decode),
         )
     }
 
-    private fun samples305(): List<ContractSample> {
+    private fun samples505(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetMailboxWrapBlobResponse>(it) }
         return listOf(
             ContractSample("GetMailboxWrapBlobResponse#0", "{\"data\":{\"kdfParams\":null,\"wrappedAccountKey\":\"x\"}}", decode),
@@ -5249,7 +7588,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples306(): List<ContractSample> {
+    private fun samples506(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetMailboxEncryptionSettingsResponse>(it) }
         return listOf(
             ContractSample("GetMailboxEncryptionSettingsResponse#0", "{\"data\":{\"allowManaged\":true,\"allowPrivate\":true,\"canMakeTransparent\":true,\"canSetPolicy\":true,\"deploymentDefault\":\"managed\",\"effective\":\"managed\",\"preference\":null}}", decode),
@@ -5264,14 +7603,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples307(): List<ContractSample> {
+    private fun samples507(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MakeMailboxPrivateResponse>(it) }
         return listOf(
             ContractSample("MakeMailboxPrivateResponse#0", "{\"data\":{\"conversations\":1,\"done\":true,\"drafts\":1,\"files\":1,\"messages\":1}}", decode),
         )
     }
 
-    private fun samples308(): List<ContractSample> {
+    private fun samples508(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetMailboxTransparentProgressResponse>(it) }
         return listOf(
             ContractSample("GetMailboxTransparentProgressResponse#0", "{\"data\":{\"conversion\":null,\"counts\":{\"conversations\":1,\"drafts\":1,\"files\":1,\"messages\":1},\"remaining\":1}}", decode),
@@ -5280,7 +7619,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples309(): List<ContractSample> {
+    private fun samples509(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<StartMailboxTransparentRequest>(it) }
         return listOf(
             ContractSample("StartMailboxTransparentRequest#0", "{}", decode),
@@ -5288,7 +7627,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples310(): List<ContractSample> {
+    private fun samples510(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<StartMailboxTransparentResponse>(it) }
         return listOf(
             ContractSample("StartMailboxTransparentResponse#0", "{\"data\":{\"conversion\":null,\"counts\":{\"conversations\":1,\"drafts\":1,\"files\":1,\"messages\":1},\"remaining\":1}}", decode),
@@ -5297,14 +7636,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples311(): List<ContractSample> {
+    private fun samples511(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetMailboxEncryptionPolicyRequest>(it) }
         return listOf(
             ContractSample("SetMailboxEncryptionPolicyRequest#0", "{\"allowPrivate\":true}", decode),
         )
     }
 
-    private fun samples312(): List<ContractSample> {
+    private fun samples512(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetMailboxEncryptionPolicyResponse>(it) }
         return listOf(
             ContractSample("SetMailboxEncryptionPolicyResponse#0", "{\"data\":{\"allowManaged\":true,\"allowPrivate\":true,\"canMakeTransparent\":true,\"deploymentDefault\":\"managed\",\"effective\":\"managed\",\"preference\":null}}", decode),
@@ -5319,7 +7658,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples313(): List<ContractSample> {
+    private fun samples513(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetMailboxEncryptionPreferenceRequest>(it) }
         return listOf(
             ContractSample("SetMailboxEncryptionPreferenceRequest#0", "{\"mode\":\"managed\"}", decode),
@@ -5327,7 +7666,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples314(): List<ContractSample> {
+    private fun samples514(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetMailboxEncryptionPreferenceResponse>(it) }
         return listOf(
             ContractSample("SetMailboxEncryptionPreferenceResponse#0", "{\"data\":{\"allowManaged\":true,\"allowPrivate\":true,\"canMakeTransparent\":true,\"deploymentDefault\":\"managed\",\"effective\":\"managed\",\"preference\":null}}", decode),
@@ -5342,7 +7681,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples315(): List<ContractSample> {
+    private fun samples515(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetMailboxMigrationStateResponse>(it) }
         return listOf(
             ContractSample("GetMailboxMigrationStateResponse#0", "{\"data\":null}", decode),
@@ -5350,14 +7689,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples316(): List<ContractSample> {
+    private fun samples516(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<IssueMailboxVerifyNonceResponse>(it) }
         return listOf(
             ContractSample("IssueMailboxVerifyNonceResponse#0", "{\"data\":{\"backfillCursor\":\"x\",\"expiresAt\":\"x\",\"messageCount\":1,\"nonce\":\"x\"}}", decode),
         )
     }
 
-    private fun samples317(): List<ContractSample> {
+    private fun samples517(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListNodeSessionsResponse>(it) }
         return listOf(
             ContractSample("ListNodeSessionsResponse#0", "{\"data\":{\"nextCursor\":null,\"sessions\":[]}}", decode),
@@ -5365,7 +7704,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples318(): List<ContractSample> {
+    private fun samples518(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateNodeSessionRequest>(it) }
         return listOf(
             ContractSample("CreateNodeSessionRequest#0", "{\"model\":\"x\",\"prompt\":\"x\"}", decode),
@@ -5373,7 +7712,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples319(): List<ContractSample> {
+    private fun samples519(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateNodeSessionResponse>(it) }
         return listOf(
             ContractSample("CreateNodeSessionResponse#0", "{\"data\":{\"agentId\":\"x\",\"atelier\":null,\"autonomy\":\"x\",\"branch\":null,\"claudeCode\":null,\"configKind\":\"x\",\"createdAt\":\"x\",\"cwdSubdir\":null,\"effort\":null,\"endedAt\":null,\"error\":null,\"finishWith\":null,\"folderName\":null,\"following\":true,\"id\":\"x\",\"importFrom\":null,\"importMode\":null,\"jobId\":null,\"lastSeq\":1,\"latestActivity\":null,\"level\":\"x\",\"model\":\"x\",\"muted\":true,\"nodeId\":null,\"ownerUserId\":\"x\",\"pendingCount\":1,\"prUrl\":null,\"prompt\":\"x\",\"pushed\":true,\"reasonCode\":null,\"repo\":null,\"resultSummary\":null,\"source\":\"x\",\"sourceMessageId\":null,\"sourceThreadId\":null,\"startedAt\":null,\"state\":\"x\",\"status\":\"x\",\"title\":\"x\",\"tokensCacheRead\":1,\"tokensCacheWrite1h\":1,\"tokensCacheWrite5m\":1,\"tokensIn\":1,\"tokensOut\":1,\"updatedAt\":\"x\",\"waitingReason\":null,\"worktreePath\":null}}", decode),
@@ -5381,7 +7720,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples320(): List<ContractSample> {
+    private fun samples520(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetNodeSessionResponse>(it) }
         return listOf(
             ContractSample("GetNodeSessionResponse#0", "{\"data\":{\"agentId\":\"x\",\"atelier\":null,\"autonomy\":\"x\",\"branch\":null,\"claudeCode\":null,\"configKind\":\"x\",\"createdAt\":\"x\",\"cwdSubdir\":null,\"effort\":null,\"endedAt\":null,\"error\":null,\"finishWith\":null,\"folderName\":null,\"following\":true,\"id\":\"x\",\"importFrom\":null,\"importMode\":null,\"jobId\":null,\"lastSeq\":1,\"latestActivity\":null,\"level\":\"x\",\"model\":\"x\",\"muted\":true,\"nodeId\":null,\"ownerUserId\":\"x\",\"pendingCount\":1,\"prUrl\":null,\"prompt\":\"x\",\"pushed\":true,\"reasonCode\":null,\"repo\":null,\"resultSummary\":null,\"source\":\"x\",\"sourceMessageId\":null,\"sourceThreadId\":null,\"startedAt\":null,\"state\":\"x\",\"status\":\"x\",\"title\":\"x\",\"tokensCacheRead\":1,\"tokensCacheWrite1h\":1,\"tokensCacheWrite5m\":1,\"tokensIn\":1,\"tokensOut\":1,\"updatedAt\":\"x\",\"waitingReason\":null,\"worktreePath\":null}}", decode),
@@ -5389,7 +7728,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples321(): List<ContractSample> {
+    private fun samples521(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SendNodeSessionCommandRequest>(it) }
         return listOf(
             ContractSample("SendNodeSessionCommandRequest#0", "{\"payload\":{\"text\":\"x\"},\"type\":\"message\"}", decode),
@@ -5415,7 +7754,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples322(): List<ContractSample> {
+    private fun samples522(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SendNodeSessionCommandResponse>(it) }
         return listOf(
             ContractSample("SendNodeSessionCommandResponse#0", "{\"data\":{\"commandId\":\"x\",\"seq\":1}}", decode),
@@ -5423,7 +7762,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples323(): List<ContractSample> {
+    private fun samples523(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListNodeSessionEventsResponse>(it) }
         return listOf(
             ContractSample("ListNodeSessionEventsResponse#0", "{\"data\":{\"events\":[],\"lastSeq\":1}}", decode),
@@ -5431,7 +7770,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples324(): List<ContractSample> {
+    private fun samples524(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SearchMentionsResponse>(it) }
         return listOf(
             ContractSample("SearchMentionsResponse#0", "{\"data\":[]}", decode),
@@ -5439,7 +7778,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples325(): List<ContractSample> {
+    private fun samples525(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListMembersResponse>(it) }
         return listOf(
             ContractSample("ListMembersResponse#0", "{\"data\":[]}", decode),
@@ -5447,7 +7786,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples326(): List<ContractSample> {
+    private fun samples526(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListMyNodesResponse>(it) }
         return listOf(
             ContractSample("ListMyNodesResponse#0", "{\"data\":{\"nodes\":[],\"queuedJobs\":1}}", decode),
@@ -5469,14 +7808,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples327(): List<ContractSample> {
+    private fun samples527(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetBadgeResponse>(it) }
         return listOf(
             ContractSample("GetBadgeResponse#0", "{\"data\":{\"count\":1}}", decode),
         )
     }
 
-    private fun samples328(): List<ContractSample> {
+    private fun samples528(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SyncBadgeRequest>(it) }
         return listOf(
             ContractSample("SyncBadgeRequest#0", "{\"settle\":[]}", decode),
@@ -5484,7 +7823,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples329(): List<ContractSample> {
+    private fun samples529(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SyncBadgeResponse>(it) }
         return listOf(
             ContractSample("SyncBadgeResponse#0", "{\"data\":{\"count\":1,\"settled\":[]}}", decode),
@@ -5492,7 +7831,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples330(): List<ContractSample> {
+    private fun samples530(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<PostNotificationReceiptRequest>(it) }
         return listOf(
             ContractSample("PostNotificationReceiptRequest#0", "{\"notificationId\":\"00000000-0000-4000-8000-000000000000\",\"outcome\":\"received\"}", decode),
@@ -5514,7 +7853,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples331(): List<ContractSample> {
+    private fun samples531(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<PostNotificationReceiptResponse>(it) }
         return listOf(
             ContractSample("PostNotificationReceiptResponse#0", "{\"data\":{\"notificationId\":\"x\",\"outcome\":\"received\"}}", decode),
@@ -5523,7 +7862,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples332(): List<ContractSample> {
+    private fun samples532(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListProjectsResponse>(it) }
         return listOf(
             ContractSample("ListProjectsResponse#0", "{\"data\":{\"items\":[],\"nextCursor\":null}}", decode),
@@ -5531,7 +7870,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples333(): List<ContractSample> {
+    private fun samples533(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateProjectRequest>(it) }
         return listOf(
             ContractSample("CreateProjectRequest#0", "{\"name\":\"x\"}", decode),
@@ -5539,7 +7878,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples334(): List<ContractSample> {
+    private fun samples534(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateProjectResponse>(it) }
         return listOf(
             ContractSample("CreateProjectResponse#0", "{\"data\":{\"archivedAt\":null,\"checklistOnCards\":true,\"color\":null,\"createdAt\":\"x\",\"description\":null,\"fields\":[],\"group\":null,\"icon\":null,\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":null,\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[],\"taskCount\":1,\"updatedAt\":\"x\",\"validationLevels\":[]}}", decode),
@@ -5569,7 +7908,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples335(): List<ContractSample> {
+    private fun samples535(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateProjectResponse>(it) }
         return listOf(
             ContractSample("CreateProjectResponse#24", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"number\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"amount\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -5599,7 +7938,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples336(): List<ContractSample> {
+    private fun samples536(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateProjectResponse>(it) }
         return listOf(
             ContractSample("CreateProjectResponse#48", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"date\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -5629,7 +7968,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples337(): List<ContractSample> {
+    private fun samples537(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateProjectResponse>(it) }
         return listOf(
             ContractSample("CreateProjectResponse#72", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"number\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -5659,7 +7998,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples338(): List<ContractSample> {
+    private fun samples538(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateProjectResponse>(it) }
         return listOf(
             ContractSample("CreateProjectResponse#96", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"lookup\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -5689,7 +8028,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples339(): List<ContractSample> {
+    private fun samples539(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateProjectResponse>(it) }
         return listOf(
             ContractSample("CreateProjectResponse#120", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"months\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -5719,7 +8058,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples340(): List<ContractSample> {
+    private fun samples540(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateProjectResponse>(it) }
         return listOf(
             ContractSample("CreateProjectResponse#144", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"months\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -5749,7 +8088,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples341(): List<ContractSample> {
+    private fun samples541(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateProjectResponse>(it) }
         return listOf(
             ContractSample("CreateProjectResponse#168", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"number\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"person\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -5779,7 +8118,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples342(): List<ContractSample> {
+    private fun samples542(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateProjectResponse>(it) }
         return listOf(
             ContractSample("CreateProjectResponse#192", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"person\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -5802,7 +8141,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples343(): List<ContractSample> {
+    private fun samples543(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListInvolvedTasksResponse>(it) }
         return listOf(
             ContractSample("ListInvolvedTasksResponse#0", "{\"data\":{\"days\":1,\"items\":[],\"totalCount\":1}}", decode),
@@ -5832,7 +8171,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples344(): List<ContractSample> {
+    private fun samples544(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListInvolvedTasksResponse>(it) }
         return listOf(
             ContractSample("ListInvolvedTasksResponse#24", "{\"data\":{\"days\":1,\"items\":[{\"assigneeId\":\"x\",\"assigneeName\":\"x\",\"dueDate\":\"x\",\"id\":\"x\",\"involvement\":{\"actorName\":\"x\",\"assigneeName\":\"x\",\"at\":\"x\",\"fields\":[\"x\"],\"kind\":\"mentioned\",\"projectName\":\"x\",\"statusLabel\":\"x\",\"summary\":\"x\",\"viaAgent\":true},\"involvementKinds\":[\"assigned_self\"],\"isMilestone\":true,\"key\":\"x\",\"priority\":\"x\",\"projectId\":\"x\",\"projectKey\":\"x\",\"projectName\":\"x\",\"realTotalMinutes\":1,\"release\":\"x\",\"statusId\":\"x\",\"statusLabel\":\"x\",\"statusTerminal\":true,\"threadId\":\"x\",\"timeboxMinutes\":1,\"title\":\"x\",\"updatedAt\":\"x\"}],\"totalCount\":1}}", decode),
@@ -5862,7 +8201,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples345(): List<ContractSample> {
+    private fun samples545(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListInvolvedTasksResponse>(it) }
         return listOf(
             ContractSample("ListInvolvedTasksResponse#48", "{\"data\":{\"days\":1,\"items\":[{\"assigneeId\":\"x\",\"assigneeName\":\"x\",\"dueDate\":\"x\",\"id\":\"x\",\"involvement\":{\"actorName\":\"x\",\"assigneeName\":\"x\",\"at\":\"x\",\"fields\":[\"x\"],\"kind\":\"assigned_self\",\"projectName\":\"x\",\"statusLabel\":\"x\",\"summary\":\"x\",\"viaAgent\":true},\"involvementKinds\":[\"edited\"],\"isMilestone\":true,\"key\":\"x\",\"priority\":\"x\",\"projectId\":\"x\",\"projectKey\":\"x\",\"projectName\":\"x\",\"realTotalMinutes\":1,\"release\":\"x\",\"statusId\":\"x\",\"statusLabel\":\"x\",\"statusTerminal\":true,\"threadId\":\"x\",\"timeboxMinutes\":1,\"title\":\"x\",\"updatedAt\":\"x\"}],\"totalCount\":1}}", decode),
@@ -5892,7 +8231,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples346(): List<ContractSample> {
+    private fun samples546(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListInvolvedTasksResponse>(it) }
         return listOf(
             ContractSample("ListInvolvedTasksResponse#72", "{\"data\":{\"days\":1,\"items\":[{\"assigneeId\":\"x\",\"assigneeName\":\"x\",\"dueDate\":\"x\",\"id\":\"x\",\"involvement\":{\"actorName\":\"x\",\"assigneeName\":\"x\",\"at\":\"x\",\"fields\":[\"x\"],\"kind\":\"moved_project\",\"projectName\":\"x\",\"statusLabel\":\"x\",\"summary\":\"x\",\"viaAgent\":true},\"involvementKinds\":[\"mentioned\"],\"isMilestone\":true,\"key\":\"x\",\"priority\":\"x\",\"projectId\":\"x\",\"projectKey\":\"x\",\"projectName\":\"x\",\"realTotalMinutes\":1,\"release\":\"x\",\"statusId\":\"x\",\"statusLabel\":\"x\",\"statusTerminal\":true,\"threadId\":\"x\",\"timeboxMinutes\":1,\"title\":\"x\",\"updatedAt\":\"x\"}],\"totalCount\":1}}", decode),
@@ -5922,7 +8261,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples347(): List<ContractSample> {
+    private fun samples547(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListInvolvedTasksResponse>(it) }
         return listOf(
             ContractSample("ListInvolvedTasksResponse#96", "{\"data\":{\"days\":1,\"items\":[{\"assigneeId\":\"x\",\"assigneeName\":\"x\",\"dueDate\":\"x\",\"id\":\"x\",\"involvement\":{\"actorName\":\"x\",\"assigneeName\":\"x\",\"at\":\"x\",\"fields\":[\"x\"],\"kind\":\"assigned_by\",\"projectName\":\"x\",\"statusLabel\":\"x\",\"summary\":\"x\",\"viaAgent\":true},\"involvementKinds\":[\"unassigned\"],\"isMilestone\":true,\"key\":\"x\",\"priority\":\"x\",\"projectId\":\"x\",\"projectKey\":\"x\",\"projectName\":\"x\",\"realTotalMinutes\":1,\"release\":\"x\",\"statusId\":\"x\",\"statusLabel\":\"x\",\"statusTerminal\":true,\"threadId\":\"x\",\"timeboxMinutes\":1,\"title\":\"x\",\"updatedAt\":\"x\"}],\"totalCount\":1}}", decode),
@@ -5952,7 +8291,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples348(): List<ContractSample> {
+    private fun samples548(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListInvolvedTasksResponse>(it) }
         return listOf(
             ContractSample("ListInvolvedTasksResponse#120", "{\"data\":{\"days\":1,\"items\":[{\"assigneeId\":\"x\",\"assigneeName\":\"x\",\"dueDate\":\"x\",\"id\":\"x\",\"involvement\":{\"actorName\":\"x\",\"assigneeName\":\"x\",\"at\":\"x\",\"fields\":[\"x\"],\"kind\":\"assignee\",\"projectName\":\"x\",\"statusLabel\":\"x\",\"summary\":\"x\",\"viaAgent\":true},\"involvementKinds\":[\"created\"],\"isMilestone\":true,\"key\":\"x\",\"priority\":\"x\",\"projectId\":\"x\",\"projectKey\":\"x\",\"projectName\":\"x\",\"realTotalMinutes\":1,\"release\":\"x\",\"statusId\":\"x\",\"statusLabel\":\"x\",\"statusTerminal\":true,\"threadId\":\"x\",\"timeboxMinutes\":1,\"title\":\"x\",\"updatedAt\":\"x\"}],\"totalCount\":1}}", decode),
@@ -5960,7 +8299,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples349(): List<ContractSample> {
+    private fun samples549(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListProjectReleasesResponse>(it) }
         return listOf(
             ContractSample("ListProjectReleasesResponse#0", "{\"data\":[]}", decode),
@@ -5968,7 +8307,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples350(): List<ContractSample> {
+    private fun samples550(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetProjectResponse>(it) }
         return listOf(
             ContractSample("GetProjectResponse#0", "{\"data\":{\"archivedAt\":null,\"checklistOnCards\":true,\"color\":null,\"createdAt\":\"x\",\"description\":null,\"fields\":[],\"group\":null,\"icon\":null,\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":null,\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[],\"taskCount\":1,\"updatedAt\":\"x\",\"validationLevels\":[]}}", decode),
@@ -5998,7 +8337,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples351(): List<ContractSample> {
+    private fun samples551(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetProjectResponse>(it) }
         return listOf(
             ContractSample("GetProjectResponse#24", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"number\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"amount\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -6028,7 +8367,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples352(): List<ContractSample> {
+    private fun samples552(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetProjectResponse>(it) }
         return listOf(
             ContractSample("GetProjectResponse#48", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"date\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -6058,7 +8397,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples353(): List<ContractSample> {
+    private fun samples553(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetProjectResponse>(it) }
         return listOf(
             ContractSample("GetProjectResponse#72", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"number\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -6088,7 +8427,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples354(): List<ContractSample> {
+    private fun samples554(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetProjectResponse>(it) }
         return listOf(
             ContractSample("GetProjectResponse#96", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"lookup\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -6118,7 +8457,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples355(): List<ContractSample> {
+    private fun samples555(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetProjectResponse>(it) }
         return listOf(
             ContractSample("GetProjectResponse#120", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"months\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -6148,7 +8487,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples356(): List<ContractSample> {
+    private fun samples556(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetProjectResponse>(it) }
         return listOf(
             ContractSample("GetProjectResponse#144", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"months\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -6178,7 +8517,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples357(): List<ContractSample> {
+    private fun samples557(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetProjectResponse>(it) }
         return listOf(
             ContractSample("GetProjectResponse#168", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"number\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"person\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -6208,7 +8547,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples358(): List<ContractSample> {
+    private fun samples558(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetProjectResponse>(it) }
         return listOf(
             ContractSample("GetProjectResponse#192", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"person\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -6231,7 +8570,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples359(): List<ContractSample> {
+    private fun samples559(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateProjectRequest>(it) }
         return listOf(
             ContractSample("UpdateProjectRequest#0", "{}", decode),
@@ -6239,7 +8578,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples360(): List<ContractSample> {
+    private fun samples560(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateProjectResponse>(it) }
         return listOf(
             ContractSample("UpdateProjectResponse#0", "{\"data\":{\"archivedAt\":null,\"checklistOnCards\":true,\"color\":null,\"createdAt\":\"x\",\"description\":null,\"fields\":[],\"group\":null,\"icon\":null,\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":null,\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[],\"taskCount\":1,\"updatedAt\":\"x\",\"validationLevels\":[]}}", decode),
@@ -6269,7 +8608,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples361(): List<ContractSample> {
+    private fun samples561(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateProjectResponse>(it) }
         return listOf(
             ContractSample("UpdateProjectResponse#24", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"number\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"amount\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -6299,7 +8638,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples362(): List<ContractSample> {
+    private fun samples562(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateProjectResponse>(it) }
         return listOf(
             ContractSample("UpdateProjectResponse#48", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"date\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -6329,7 +8668,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples363(): List<ContractSample> {
+    private fun samples563(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateProjectResponse>(it) }
         return listOf(
             ContractSample("UpdateProjectResponse#72", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"number\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -6359,7 +8698,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples364(): List<ContractSample> {
+    private fun samples564(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateProjectResponse>(it) }
         return listOf(
             ContractSample("UpdateProjectResponse#96", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"lookup\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -6389,7 +8728,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples365(): List<ContractSample> {
+    private fun samples565(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateProjectResponse>(it) }
         return listOf(
             ContractSample("UpdateProjectResponse#120", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"months\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -6419,7 +8758,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples366(): List<ContractSample> {
+    private fun samples566(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateProjectResponse>(it) }
         return listOf(
             ContractSample("UpdateProjectResponse#144", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"months\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -6449,7 +8788,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples367(): List<ContractSample> {
+    private fun samples567(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateProjectResponse>(it) }
         return listOf(
             ContractSample("UpdateProjectResponse#168", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"number\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"person\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -6479,7 +8818,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples368(): List<ContractSample> {
+    private fun samples568(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateProjectResponse>(it) }
         return listOf(
             ContractSample("UpdateProjectResponse#192", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"person\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -6502,7 +8841,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples369(): List<ContractSample> {
+    private fun samples569(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ArchiveProjectResponse>(it) }
         return listOf(
             ContractSample("ArchiveProjectResponse#0", "{\"data\":{\"archivedAt\":null,\"checklistOnCards\":true,\"color\":null,\"createdAt\":\"x\",\"description\":null,\"fields\":[],\"group\":null,\"icon\":null,\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":null,\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[],\"taskCount\":1,\"updatedAt\":\"x\",\"validationLevels\":[]}}", decode),
@@ -6532,7 +8871,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples370(): List<ContractSample> {
+    private fun samples570(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ArchiveProjectResponse>(it) }
         return listOf(
             ContractSample("ArchiveProjectResponse#24", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"number\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"amount\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -6562,7 +8901,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples371(): List<ContractSample> {
+    private fun samples571(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ArchiveProjectResponse>(it) }
         return listOf(
             ContractSample("ArchiveProjectResponse#48", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"date\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -6592,7 +8931,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples372(): List<ContractSample> {
+    private fun samples572(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ArchiveProjectResponse>(it) }
         return listOf(
             ContractSample("ArchiveProjectResponse#72", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"number\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -6622,7 +8961,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples373(): List<ContractSample> {
+    private fun samples573(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ArchiveProjectResponse>(it) }
         return listOf(
             ContractSample("ArchiveProjectResponse#96", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"lookup\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -6652,7 +8991,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples374(): List<ContractSample> {
+    private fun samples574(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ArchiveProjectResponse>(it) }
         return listOf(
             ContractSample("ArchiveProjectResponse#120", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"months\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -6682,7 +9021,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples375(): List<ContractSample> {
+    private fun samples575(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ArchiveProjectResponse>(it) }
         return listOf(
             ContractSample("ArchiveProjectResponse#144", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"months\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -6712,7 +9051,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples376(): List<ContractSample> {
+    private fun samples576(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ArchiveProjectResponse>(it) }
         return listOf(
             ContractSample("ArchiveProjectResponse#168", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"number\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"person\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -6742,7 +9081,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples377(): List<ContractSample> {
+    private fun samples577(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ArchiveProjectResponse>(it) }
         return listOf(
             ContractSample("ArchiveProjectResponse#192", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"person\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -6765,7 +9104,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples378(): List<ContractSample> {
+    private fun samples578(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetDealBoardResponse>(it) }
         return listOf(
             ContractSample("GetDealBoardResponse#0", "{\"data\":{\"closedMonth\":\"x\",\"columns\":[],\"projectId\":\"x\",\"timeZone\":\"x\"}}", decode),
@@ -6774,7 +9113,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples379(): List<ContractSample> {
+    private fun samples579(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetProjectFieldsResponse>(it) }
         return listOf(
             ContractSample("GetProjectFieldsResponse#0", "{\"data\":{\"fields\":[],\"projectId\":\"x\"}}", decode),
@@ -6804,7 +9143,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples380(): List<ContractSample> {
+    private fun samples580(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetProjectFieldsResponse>(it) }
         return listOf(
             ContractSample("GetProjectFieldsResponse#24", "{\"data\":{\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"number\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"amount\"}],\"projectId\":\"x\"}}", decode),
@@ -6834,7 +9173,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples381(): List<ContractSample> {
+    private fun samples581(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetProjectFieldsResponse>(it) }
         return listOf(
             ContractSample("GetProjectFieldsResponse#48", "{\"data\":{\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"date\"}],\"projectId\":\"x\"}}", decode),
@@ -6864,7 +9203,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples382(): List<ContractSample> {
+    private fun samples582(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetProjectFieldsResponse>(it) }
         return listOf(
             ContractSample("GetProjectFieldsResponse#72", "{\"data\":{\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"number\"}],\"projectId\":\"x\"}}", decode),
@@ -6894,7 +9233,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples383(): List<ContractSample> {
+    private fun samples583(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetProjectFieldsResponse>(it) }
         return listOf(
             ContractSample("GetProjectFieldsResponse#96", "{\"data\":{\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"lookup\"}],\"projectId\":\"x\"}}", decode),
@@ -6924,7 +9263,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples384(): List<ContractSample> {
+    private fun samples584(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetProjectFieldsResponse>(it) }
         return listOf(
             ContractSample("GetProjectFieldsResponse#120", "{\"data\":{\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"months\"}],\"projectId\":\"x\"}}", decode),
@@ -6954,7 +9293,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples385(): List<ContractSample> {
+    private fun samples585(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetProjectFieldsResponse>(it) }
         return listOf(
             ContractSample("GetProjectFieldsResponse#144", "{\"data\":{\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"months\"}],\"projectId\":\"x\"}}", decode),
@@ -6984,7 +9323,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples386(): List<ContractSample> {
+    private fun samples586(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetProjectFieldsResponse>(it) }
         return listOf(
             ContractSample("GetProjectFieldsResponse#168", "{\"data\":{\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"number\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"person\"}],\"projectId\":\"x\"}}", decode),
@@ -7014,7 +9353,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples387(): List<ContractSample> {
+    private fun samples587(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetProjectFieldsResponse>(it) }
         return listOf(
             ContractSample("GetProjectFieldsResponse#192", "{\"data\":{\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"person\"}],\"projectId\":\"x\"}}", decode),
@@ -7037,7 +9376,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples388(): List<ContractSample> {
+    private fun samples588(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetProjectFieldsRequest>(it) }
         return listOf(
             ContractSample("SetProjectFieldsRequest#0", "{\"fields\":[]}", decode),
@@ -7045,7 +9384,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples389(): List<ContractSample> {
+    private fun samples589(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetProjectFieldsResponse>(it) }
         return listOf(
             ContractSample("SetProjectFieldsResponse#0", "{\"data\":{\"fields\":[],\"projectId\":\"x\"}}", decode),
@@ -7075,7 +9414,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples390(): List<ContractSample> {
+    private fun samples590(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetProjectFieldsResponse>(it) }
         return listOf(
             ContractSample("SetProjectFieldsResponse#24", "{\"data\":{\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"number\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"amount\"}],\"projectId\":\"x\"}}", decode),
@@ -7105,7 +9444,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples391(): List<ContractSample> {
+    private fun samples591(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetProjectFieldsResponse>(it) }
         return listOf(
             ContractSample("SetProjectFieldsResponse#48", "{\"data\":{\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"date\"}],\"projectId\":\"x\"}}", decode),
@@ -7135,7 +9474,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples392(): List<ContractSample> {
+    private fun samples592(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetProjectFieldsResponse>(it) }
         return listOf(
             ContractSample("SetProjectFieldsResponse#72", "{\"data\":{\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"number\"}],\"projectId\":\"x\"}}", decode),
@@ -7165,7 +9504,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples393(): List<ContractSample> {
+    private fun samples593(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetProjectFieldsResponse>(it) }
         return listOf(
             ContractSample("SetProjectFieldsResponse#96", "{\"data\":{\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"lookup\"}],\"projectId\":\"x\"}}", decode),
@@ -7195,7 +9534,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples394(): List<ContractSample> {
+    private fun samples594(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetProjectFieldsResponse>(it) }
         return listOf(
             ContractSample("SetProjectFieldsResponse#120", "{\"data\":{\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"months\"}],\"projectId\":\"x\"}}", decode),
@@ -7225,7 +9564,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples395(): List<ContractSample> {
+    private fun samples595(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetProjectFieldsResponse>(it) }
         return listOf(
             ContractSample("SetProjectFieldsResponse#144", "{\"data\":{\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"months\"}],\"projectId\":\"x\"}}", decode),
@@ -7255,7 +9594,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples396(): List<ContractSample> {
+    private fun samples596(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetProjectFieldsResponse>(it) }
         return listOf(
             ContractSample("SetProjectFieldsResponse#168", "{\"data\":{\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"number\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"person\"}],\"projectId\":\"x\"}}", decode),
@@ -7285,7 +9624,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples397(): List<ContractSample> {
+    private fun samples597(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetProjectFieldsResponse>(it) }
         return listOf(
             ContractSample("SetProjectFieldsResponse#192", "{\"data\":{\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"person\"}],\"projectId\":\"x\"}}", decode),
@@ -7308,7 +9647,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples398(): List<ContractSample> {
+    private fun samples598(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RestoreProjectResponse>(it) }
         return listOf(
             ContractSample("RestoreProjectResponse#0", "{\"data\":{\"archivedAt\":null,\"checklistOnCards\":true,\"color\":null,\"createdAt\":\"x\",\"description\":null,\"fields\":[],\"group\":null,\"icon\":null,\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":null,\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[],\"taskCount\":1,\"updatedAt\":\"x\",\"validationLevels\":[]}}", decode),
@@ -7338,7 +9677,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples399(): List<ContractSample> {
+    private fun samples599(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RestoreProjectResponse>(it) }
         return listOf(
             ContractSample("RestoreProjectResponse#24", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"number\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"amount\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -7368,7 +9707,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples400(): List<ContractSample> {
+    private fun samples600(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RestoreProjectResponse>(it) }
         return listOf(
             ContractSample("RestoreProjectResponse#48", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"date\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -7398,7 +9737,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples401(): List<ContractSample> {
+    private fun samples601(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RestoreProjectResponse>(it) }
         return listOf(
             ContractSample("RestoreProjectResponse#72", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"number\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -7428,7 +9767,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples402(): List<ContractSample> {
+    private fun samples602(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RestoreProjectResponse>(it) }
         return listOf(
             ContractSample("RestoreProjectResponse#96", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"lookup\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -7458,7 +9797,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples403(): List<ContractSample> {
+    private fun samples603(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RestoreProjectResponse>(it) }
         return listOf(
             ContractSample("RestoreProjectResponse#120", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"sum\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"months\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -7488,7 +9827,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples404(): List<ContractSample> {
+    private fun samples604(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RestoreProjectResponse>(it) }
         return listOf(
             ContractSample("RestoreProjectResponse#144", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":0,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"months\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -7518,7 +9857,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples405(): List<ContractSample> {
+    private fun samples605(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RestoreProjectResponse>(it) }
         return listOf(
             ContractSample("RestoreProjectResponse#168", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"negative\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"number\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"person\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -7548,7 +9887,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples406(): List<ContractSample> {
+    private fun samples606(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RestoreProjectResponse>(it) }
         return listOf(
             ContractSample("RestoreProjectResponse#192", "{\"data\":{\"archivedAt\":\"x\",\"checklistOnCards\":true,\"color\":\"x\",\"companyId\":\"x\",\"createdAt\":\"x\",\"description\":\"x\",\"fields\":[{\"choiceColors\":{\"key\":\"x\"},\"choices\":[\"x\"],\"currency\":\"x\",\"deadline\":true,\"emphasis\":\"nonzero\",\"formula\":{\"expr\":\"x\"},\"fromOffset\":1,\"horizon\":1,\"key\":\"x\",\"label\":\"x\",\"linkTo\":{\"app\":\"x\",\"entityType\":\"x\",\"table\":\"x\"},\"lookup\":{\"match\":{\"field\":\"x\",\"on\":\"x\"},\"source\":{\"params\":{},\"rowsPath\":\"x\",\"tool\":\"x\"},\"value\":\"x\",\"valueType\":\"text\"},\"required\":true,\"rollup\":{\"agg\":\"count\",\"byMonth\":\"x\",\"link\":\"x\",\"table\":\"x\",\"value\":\"x\",\"where\":{}},\"type\":\"person\"}],\"group\":\"x\",\"icon\":\"x\",\"id\":\"x\",\"key\":\"x\",\"keyLocked\":true,\"kind\":\"pipeline\",\"name\":\"x\",\"orgId\":\"x\",\"owner\":{\"avatarUrl\":\"x\",\"id\":\"x\",\"name\":\"x\"},\"ownerId\":\"x\",\"statuses\":[{\"color\":\"x\",\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}],\"taskCount\":1,\"timeBudgets\":true,\"timeBudgetsChangedAt\":\"x\",\"timeBudgetsChangedBy\":{\"id\":\"x\",\"name\":\"x\"},\"updatedAt\":\"x\",\"validationLevels\":[{\"id\":\"x\",\"name\":\"x\"}]}}", decode),
@@ -7571,7 +9910,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples407(): List<ContractSample> {
+    private fun samples607(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AddProjectStatusRequest>(it) }
         return listOf(
             ContractSample("AddProjectStatusRequest#0", "{\"label\":\"x\"}", decode),
@@ -7579,7 +9918,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples408(): List<ContractSample> {
+    private fun samples608(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AddProjectStatusResponse>(it) }
         return listOf(
             ContractSample("AddProjectStatusResponse#0", "{\"data\":{\"color\":null,\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}}", decode),
@@ -7587,7 +9926,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples409(): List<ContractSample> {
+    private fun samples609(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ReorderProjectStatusesRequest>(it) }
         return listOf(
             ContractSample("ReorderProjectStatusesRequest#0", "{\"orderedStatusIds\":[]}", decode),
@@ -7595,7 +9934,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples410(): List<ContractSample> {
+    private fun samples610(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ReorderProjectStatusesResponse>(it) }
         return listOf(
             ContractSample("ReorderProjectStatusesResponse#0", "{\"data\":[]}", decode),
@@ -7603,14 +9942,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples411(): List<ContractSample> {
+    private fun samples611(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DeleteProjectStatusResponse>(it) }
         return listOf(
             ContractSample("DeleteProjectStatusResponse#0", "{\"data\":{\"deleted\":true}}", decode),
         )
     }
 
-    private fun samples412(): List<ContractSample> {
+    private fun samples612(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateProjectStatusRequest>(it) }
         return listOf(
             ContractSample("UpdateProjectStatusRequest#0", "{}", decode),
@@ -7618,7 +9957,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples413(): List<ContractSample> {
+    private fun samples613(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateProjectStatusResponse>(it) }
         return listOf(
             ContractSample("UpdateProjectStatusResponse#0", "{\"data\":{\"color\":null,\"id\":\"x\",\"label\":\"x\",\"order\":1,\"projectId\":\"x\",\"terminal\":true}}", decode),
@@ -7626,21 +9965,21 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples414(): List<ContractSample> {
+    private fun samples614(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MigrateProjectStatusTasksRequest>(it) }
         return listOf(
             ContractSample("MigrateProjectStatusTasksRequest#0", "{\"targetStatusId\":\"00000000-0000-4000-8000-000000000000\"}", decode),
         )
     }
 
-    private fun samples415(): List<ContractSample> {
+    private fun samples615(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MigrateProjectStatusTasksResponse>(it) }
         return listOf(
             ContractSample("MigrateProjectStatusTasksResponse#0", "{\"data\":{\"movedCount\":1}}", decode),
         )
     }
 
-    private fun samples416(): List<ContractSample> {
+    private fun samples616(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListProjectTasksResponse>(it) }
         return listOf(
             ContractSample("ListProjectTasksResponse#0", "{\"data\":{\"items\":[]}}", decode),
@@ -7648,7 +9987,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples417(): List<ContractSample> {
+    private fun samples617(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateTaskRequest>(it) }
         return listOf(
             ContractSample("CreateTaskRequest#0", "{\"title\":\"x\"}", decode),
@@ -7659,7 +9998,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples418(): List<ContractSample> {
+    private fun samples618(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateTaskResponse>(it) }
         return listOf(
             ContractSample("CreateTaskResponse#0", "{\"data\":{\"assignee\":null,\"assigneeId\":null,\"blocked\":true,\"childCount\":1,\"completedAt\":null,\"createdAt\":\"x\",\"createdBy\":\"x\",\"createdByAgentLabel\":null,\"createdByName\":null,\"depth\":1,\"description\":null,\"dueDate\":null,\"fields\":{},\"id\":\"x\",\"key\":null,\"labels\":[],\"orgId\":\"x\",\"parentTaskId\":null,\"position\":1,\"priority\":\"x\",\"projectId\":\"x\",\"release\":null,\"startDate\":null,\"statusEnteredAt\":null,\"statusId\":\"x\",\"threadId\":\"x\",\"title\":\"x\",\"updatedAt\":\"x\"}}", decode),
@@ -7667,14 +10006,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples419(): List<ContractSample> {
+    private fun samples619(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DeleteTaskResponse>(it) }
         return listOf(
             ContractSample("DeleteTaskResponse#0", "{\"data\":{\"deleted\":true}}", decode),
         )
     }
 
-    private fun samples420(): List<ContractSample> {
+    private fun samples620(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetTaskResponse>(it) }
         return listOf(
             ContractSample("GetTaskResponse#0", "{\"data\":{\"assignee\":null,\"assigneeId\":null,\"blocked\":true,\"checklist\":{\"blocking\":[],\"complete\":1,\"failing\":1,\"perLevel\":[],\"total\":1},\"childCount\":1,\"completedAt\":null,\"createdAt\":\"x\",\"createdBy\":\"x\",\"createdByAgentLabel\":null,\"createdByName\":null,\"depth\":1,\"description\":null,\"dueDate\":null,\"fields\":{},\"id\":\"x\",\"key\":null,\"labels\":[],\"orgId\":\"x\",\"parentTaskId\":null,\"position\":1,\"priority\":\"x\",\"projectId\":\"x\",\"release\":null,\"startDate\":null,\"statusEnteredAt\":null,\"statusId\":\"x\",\"threadId\":\"x\",\"title\":\"x\",\"transitions\":[],\"updatedAt\":\"x\"}}", decode),
@@ -7685,7 +10024,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples421(): List<ContractSample> {
+    private fun samples621(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateTaskRequest>(it) }
         return listOf(
             ContractSample("UpdateTaskRequest#0", "{}", decode),
@@ -7696,7 +10035,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples422(): List<ContractSample> {
+    private fun samples622(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateTaskResponse>(it) }
         return listOf(
             ContractSample("UpdateTaskResponse#0", "{\"data\":{\"assignee\":null,\"assigneeId\":null,\"blocked\":true,\"childCount\":1,\"completedAt\":null,\"createdAt\":\"x\",\"createdBy\":\"x\",\"createdByAgentLabel\":null,\"createdByName\":null,\"depth\":1,\"description\":null,\"dueDate\":null,\"fields\":{},\"id\":\"x\",\"key\":null,\"labels\":[],\"orgId\":\"x\",\"parentTaskId\":null,\"position\":1,\"priority\":\"x\",\"projectId\":\"x\",\"release\":null,\"startDate\":null,\"statusEnteredAt\":null,\"statusId\":\"x\",\"threadId\":\"x\",\"title\":\"x\",\"updatedAt\":\"x\"}}", decode),
@@ -7704,7 +10043,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples423(): List<ContractSample> {
+    private fun samples623(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetTaskChecklistResponse>(it) }
         return listOf(
             ContractSample("GetTaskChecklistResponse#0", "{\"data\":{\"items\":[],\"levels\":[],\"status\":{\"blocking\":[],\"complete\":1,\"failing\":1,\"perLevel\":[],\"total\":1}}}", decode),
@@ -7719,7 +10058,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples424(): List<ContractSample> {
+    private fun samples624(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AddTaskChecklistItemsRequest>(it) }
         return listOf(
             ContractSample("AddTaskChecklistItemsRequest#0", "{\"items\":[]}", decode),
@@ -7727,7 +10066,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples425(): List<ContractSample> {
+    private fun samples625(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AddTaskChecklistItemsResponse>(it) }
         return listOf(
             ContractSample("AddTaskChecklistItemsResponse#0", "{\"data\":{\"items\":[]}}", decode),
@@ -7742,7 +10081,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples426(): List<ContractSample> {
+    private fun samples626(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetTaskChecklistValidationsRequest>(it) }
         return listOf(
             ContractSample("SetTaskChecklistValidationsRequest#0", "{\"validations\":[]}", decode),
@@ -7757,7 +10096,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples427(): List<ContractSample> {
+    private fun samples627(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetTaskChecklistValidationsResponse>(it) }
         return listOf(
             ContractSample("SetTaskChecklistValidationsResponse#0", "{\"data\":{\"items\":[]}}", decode),
@@ -7772,14 +10111,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples428(): List<ContractSample> {
+    private fun samples628(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RemoveTaskChecklistItemResponse>(it) }
         return listOf(
             ContractSample("RemoveTaskChecklistItemResponse#0", "{\"data\":{\"deleted\":true,\"id\":\"x\",\"taskId\":\"x\"}}", decode),
         )
     }
 
-    private fun samples429(): List<ContractSample> {
+    private fun samples629(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateTaskChecklistItemRequest>(it) }
         return listOf(
             ContractSample("UpdateTaskChecklistItemRequest#0", "{}", decode),
@@ -7787,7 +10126,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples430(): List<ContractSample> {
+    private fun samples630(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateTaskChecklistItemResponse>(it) }
         return listOf(
             ContractSample("UpdateTaskChecklistItemResponse#0", "{\"data\":{\"checked\":true,\"createdAt\":\"x\",\"createdBy\":\"x\",\"details\":null,\"id\":\"x\",\"position\":1,\"taskId\":\"x\",\"title\":\"x\",\"updatedAt\":\"x\",\"validations\":{}}}", decode),
@@ -7802,7 +10141,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples431(): List<ContractSample> {
+    private fun samples631(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MoveTaskRequest>(it) }
         return listOf(
             ContractSample("MoveTaskRequest#0", "{}", decode),
@@ -7810,7 +10149,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples432(): List<ContractSample> {
+    private fun samples632(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MoveTaskResponse>(it) }
         return listOf(
             ContractSample("MoveTaskResponse#0", "{\"data\":{\"assignee\":null,\"assigneeId\":null,\"blocked\":true,\"childCount\":1,\"completedAt\":null,\"createdAt\":\"x\",\"createdBy\":\"x\",\"createdByAgentLabel\":null,\"createdByName\":null,\"depth\":1,\"description\":null,\"dueDate\":null,\"fields\":{},\"id\":\"x\",\"key\":null,\"labels\":[],\"orgId\":\"x\",\"parentTaskId\":null,\"position\":1,\"priority\":\"x\",\"projectId\":\"x\",\"release\":null,\"startDate\":null,\"statusEnteredAt\":null,\"statusId\":\"x\",\"threadId\":\"x\",\"title\":\"x\",\"updatedAt\":\"x\"}}", decode),
@@ -7818,7 +10157,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples433(): List<ContractSample> {
+    private fun samples633(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RestoreTaskResponse>(it) }
         return listOf(
             ContractSample("RestoreTaskResponse#0", "{\"data\":{\"assignee\":null,\"assigneeId\":null,\"blocked\":true,\"childCount\":1,\"completedAt\":null,\"createdAt\":\"x\",\"createdBy\":\"x\",\"createdByAgentLabel\":null,\"createdByName\":null,\"depth\":1,\"description\":null,\"dueDate\":null,\"fields\":{},\"id\":\"x\",\"key\":null,\"labels\":[],\"orgId\":\"x\",\"parentTaskId\":null,\"position\":1,\"priority\":\"x\",\"projectId\":\"x\",\"release\":null,\"startDate\":null,\"statusEnteredAt\":null,\"statusId\":\"x\",\"threadId\":\"x\",\"title\":\"x\",\"updatedAt\":\"x\"}}", decode),
@@ -7826,7 +10165,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples434(): List<ContractSample> {
+    private fun samples634(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetProjectTimePlanResponse>(it) }
         return listOf(
             ContractSample("GetProjectTimePlanResponse#0", "{\"data\":{\"basis\":\"fixed\",\"billerId\":null,\"billerName\":null,\"datedHours\":true,\"projectId\":\"x\"}}", decode),
@@ -7838,7 +10177,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples435(): List<ContractSample> {
+    private fun samples635(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetProjectValidationLevelsRequest>(it) }
         return listOf(
             ContractSample("SetProjectValidationLevelsRequest#0", "{\"levels\":[]}", decode),
@@ -7846,7 +10185,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples436(): List<ContractSample> {
+    private fun samples636(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SetProjectValidationLevelsResponse>(it) }
         return listOf(
             ContractSample("SetProjectValidationLevelsResponse#0", "{\"data\":{\"levels\":[]}}", decode),
@@ -7854,21 +10193,21 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples437(): List<ContractSample> {
+    private fun samples637(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SendClientActionCodeRequest>(it) }
         return listOf(
             ContractSample("SendClientActionCodeRequest#0", "{\"t\":\"xxxxxxxxxxxxxxxx\"}", decode),
         )
     }
 
-    private fun samples438(): List<ContractSample> {
+    private fun samples638(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SendClientActionCodeResponse>(it) }
         return listOf(
             ContractSample("SendClientActionCodeResponse#0", "{\"next_at\":\"2026-01-01T00:00:00.000Z\",\"sent_to\":\"x\"}", decode),
         )
     }
 
-    private fun samples439(): List<ContractSample> {
+    private fun samples639(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SendClientActionCodeError403>(it) }
         return listOf(
             ContractSample("SendClientActionCodeError403#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -7895,7 +10234,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples440(): List<ContractSample> {
+    private fun samples640(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SendClientActionCodeError404>(it) }
         return listOf(
             ContractSample("SendClientActionCodeError404#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -7922,7 +10261,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples441(): List<ContractSample> {
+    private fun samples641(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SendClientActionCodeError409>(it) }
         return listOf(
             ContractSample("SendClientActionCodeError409#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -7949,7 +10288,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples442(): List<ContractSample> {
+    private fun samples642(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SendClientActionCodeError410>(it) }
         return listOf(
             ContractSample("SendClientActionCodeError410#0", "{\"next\":\"email_copy\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"expired\"}", decode),
@@ -7979,7 +10318,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples443(): List<ContractSample> {
+    private fun samples643(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SendClientActionCodeError413>(it) }
         return listOf(
             ContractSample("SendClientActionCodeError413#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -8006,7 +10345,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples444(): List<ContractSample> {
+    private fun samples644(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SendClientActionCodeError423>(it) }
         return listOf(
             ContractSample("SendClientActionCodeError423#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -8033,7 +10372,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples445(): List<ContractSample> {
+    private fun samples645(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SendClientActionCodeError429>(it) }
         return listOf(
             ContractSample("SendClientActionCodeError429#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -8060,7 +10399,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples446(): List<ContractSample> {
+    private fun samples646(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SendClientActionCodeError502>(it) }
         return listOf(
             ContractSample("SendClientActionCodeError502#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -8087,14 +10426,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples447(): List<ContractSample> {
+    private fun samples647(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SendClientActionCodeError503>(it) }
         return listOf(
             ContractSample("SendClientActionCodeError503#0", "{\"state\":\"down\"}", decode),
         )
     }
 
-    private fun samples448(): List<ContractSample> {
+    private fun samples648(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DecideClientActionRequest>(it) }
         return listOf(
             ContractSample("DecideClientActionRequest#0", "{\"decision\":\"sign\",\"t\":\"xxxxxxxxxxxxxxxx\"}", decode),
@@ -8105,7 +10444,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples449(): List<ContractSample> {
+    private fun samples649(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DecideClientActionResponse>(it) }
         return listOf(
             ContractSample("DecideClientActionResponse#0", "{\"copy_to\":\"x\",\"state\":\"signed\"}", decode),
@@ -8115,7 +10454,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples450(): List<ContractSample> {
+    private fun samples650(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DecideClientActionError400>(it) }
         return listOf(
             ContractSample("DecideClientActionError400#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -8142,7 +10481,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples451(): List<ContractSample> {
+    private fun samples651(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DecideClientActionError401>(it) }
         return listOf(
             ContractSample("DecideClientActionError401#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -8169,7 +10508,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples452(): List<ContractSample> {
+    private fun samples652(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DecideClientActionError404>(it) }
         return listOf(
             ContractSample("DecideClientActionError404#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -8196,7 +10535,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples453(): List<ContractSample> {
+    private fun samples653(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DecideClientActionError409>(it) }
         return listOf(
             ContractSample("DecideClientActionError409#0", "{\"next\":\"email_copy\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"expired\"}", decode),
@@ -8226,7 +10565,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples454(): List<ContractSample> {
+    private fun samples654(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DecideClientActionError409>(it) }
         return listOf(
             ContractSample("DecideClientActionError409#24", "{\"error\":{\"code\":\"invalid_text\",\"expected\":\"x\",\"left\":1,\"retry_at\":\"x\"}}", decode),
@@ -8256,7 +10595,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples455(): List<ContractSample> {
+    private fun samples655(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DecideClientActionError409>(it) }
         return listOf(
             ContractSample("DecideClientActionError409#48", "{\"next\":\"ask_sender\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"declined\"}", decode),
@@ -8267,7 +10606,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples456(): List<ContractSample> {
+    private fun samples656(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DecideClientActionError410>(it) }
         return listOf(
             ContractSample("DecideClientActionError410#0", "{\"next\":\"email_copy\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"expired\"}", decode),
@@ -8297,7 +10636,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples457(): List<ContractSample> {
+    private fun samples657(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DecideClientActionError413>(it) }
         return listOf(
             ContractSample("DecideClientActionError413#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -8324,7 +10663,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples458(): List<ContractSample> {
+    private fun samples658(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DecideClientActionError422>(it) }
         return listOf(
             ContractSample("DecideClientActionError422#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -8351,7 +10690,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples459(): List<ContractSample> {
+    private fun samples659(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DecideClientActionError429>(it) }
         return listOf(
             ContractSample("DecideClientActionError429#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -8378,14 +10717,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples460(): List<ContractSample> {
+    private fun samples660(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DecideClientActionError503>(it) }
         return listOf(
             ContractSample("DecideClientActionError503#0", "{\"state\":\"down\"}", decode),
         )
     }
 
-    private fun samples461(): List<ContractSample> {
+    private fun samples661(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetClientActionDocumentRequest>(it) }
         return listOf(
             ContractSample("GetClientActionDocumentRequest#0", "{\"format\":\"blocks\",\"t\":\"xxxxxxxxxxxxxxxx\"}", decode),
@@ -8397,7 +10736,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples462(): List<ContractSample> {
+    private fun samples662(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetClientActionDocumentResponse>(it) }
         return listOf(
             ContractSample("GetClientActionDocumentResponse#0", "{\"content\":[],\"format\":\"pages\"}", decode),
@@ -8407,7 +10746,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples463(): List<ContractSample> {
+    private fun samples663(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetClientActionDocumentError400>(it) }
         return listOf(
             ContractSample("GetClientActionDocumentError400#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -8434,7 +10773,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples464(): List<ContractSample> {
+    private fun samples664(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetClientActionDocumentError404>(it) }
         return listOf(
             ContractSample("GetClientActionDocumentError404#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -8461,7 +10800,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples465(): List<ContractSample> {
+    private fun samples665(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetClientActionDocumentError410>(it) }
         return listOf(
             ContractSample("GetClientActionDocumentError410#0", "{\"next\":\"email_copy\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"expired\"}", decode),
@@ -8491,7 +10830,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples466(): List<ContractSample> {
+    private fun samples666(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetClientActionDocumentError413>(it) }
         return listOf(
             ContractSample("GetClientActionDocumentError413#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -8518,7 +10857,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples467(): List<ContractSample> {
+    private fun samples667(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetClientActionDocumentError429>(it) }
         return listOf(
             ContractSample("GetClientActionDocumentError429#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -8545,21 +10884,21 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples468(): List<ContractSample> {
+    private fun samples668(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetClientActionDocumentError503>(it) }
         return listOf(
             ContractSample("GetClientActionDocumentError503#0", "{\"state\":\"down\"}", decode),
         )
     }
 
-    private fun samples469(): List<ContractSample> {
+    private fun samples669(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<OpenClientActionRequest>(it) }
         return listOf(
             ContractSample("OpenClientActionRequest#0", "{\"t\":\"xxxxxxxxxxxxxxxx\"}", decode),
         )
     }
 
-    private fun samples470(): List<ContractSample> {
+    private fun samples670(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<OpenClientActionResponse>(it) }
         return listOf(
             ContractSample("OpenClientActionResponse#0", "{\"invited_email_masked\":\"x\",\"kind\":\"sign\",\"phrase\":null,\"ref\":\"x\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"open\",\"steps\":[],\"summary\":[],\"title\":\"x\",\"valid_until\":\"2026-01-01T00:00:00.000Z\"}", decode),
@@ -8589,7 +10928,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples471(): List<ContractSample> {
+    private fun samples671(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<OpenClientActionResponse>(it) }
         return listOf(
             ContractSample("OpenClientActionResponse#24", "{\"next\":\"ask_sender\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"replaced\"}", decode),
@@ -8612,7 +10951,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples472(): List<ContractSample> {
+    private fun samples672(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<OpenClientActionError404>(it) }
         return listOf(
             ContractSample("OpenClientActionError404#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -8639,7 +10978,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples473(): List<ContractSample> {
+    private fun samples673(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<OpenClientActionError413>(it) }
         return listOf(
             ContractSample("OpenClientActionError413#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -8666,7 +11005,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples474(): List<ContractSample> {
+    private fun samples674(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<OpenClientActionError429>(it) }
         return listOf(
             ContractSample("OpenClientActionError429#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -8693,14 +11032,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples475(): List<ContractSample> {
+    private fun samples675(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<OpenClientActionError503>(it) }
         return listOf(
             ContractSample("OpenClientActionError503#0", "{\"state\":\"down\"}", decode),
         )
     }
 
-    private fun samples476(): List<ContractSample> {
+    private fun samples676(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RequestClientActionHelpRequest>(it) }
         return listOf(
             ContractSample("RequestClientActionHelpRequest#0", "{\"t\":\"xxxxxxxxxxxxxxxx\",\"type\":\"new_link\"}", decode),
@@ -8713,14 +11052,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples477(): List<ContractSample> {
+    private fun samples677(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RequestClientActionHelpResponse>(it) }
         return listOf(
             ContractSample("RequestClientActionHelpResponse#0", "{\"accepted\":true}", decode),
         )
     }
 
-    private fun samples478(): List<ContractSample> {
+    private fun samples678(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RequestClientActionHelpError400>(it) }
         return listOf(
             ContractSample("RequestClientActionHelpError400#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -8747,7 +11086,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples479(): List<ContractSample> {
+    private fun samples679(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RequestClientActionHelpError404>(it) }
         return listOf(
             ContractSample("RequestClientActionHelpError404#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -8774,7 +11113,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples480(): List<ContractSample> {
+    private fun samples680(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RequestClientActionHelpError413>(it) }
         return listOf(
             ContractSample("RequestClientActionHelpError413#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -8801,7 +11140,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples481(): List<ContractSample> {
+    private fun samples681(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RequestClientActionHelpError429>(it) }
         return listOf(
             ContractSample("RequestClientActionHelpError429#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -8828,14 +11167,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples482(): List<ContractSample> {
+    private fun samples682(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RequestClientActionHelpError503>(it) }
         return listOf(
             ContractSample("RequestClientActionHelpError503#0", "{\"state\":\"down\"}", decode),
         )
     }
 
-    private fun samples483(): List<ContractSample> {
+    private fun samples683(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkClientActionSeenRequest>(it) }
         return listOf(
             ContractSample("MarkClientActionSeenRequest#0", "{\"t\":\"xxxxxxxxxxxxxxxx\"}", decode),
@@ -8843,7 +11182,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples484(): List<ContractSample> {
+    private fun samples684(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkClientActionSeenError404>(it) }
         return listOf(
             ContractSample("MarkClientActionSeenError404#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -8870,7 +11209,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples485(): List<ContractSample> {
+    private fun samples685(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkClientActionSeenError410>(it) }
         return listOf(
             ContractSample("MarkClientActionSeenError410#0", "{\"next\":\"email_copy\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"expired\"}", decode),
@@ -8900,7 +11239,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples486(): List<ContractSample> {
+    private fun samples686(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkClientActionSeenError413>(it) }
         return listOf(
             ContractSample("MarkClientActionSeenError413#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -8927,7 +11266,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples487(): List<ContractSample> {
+    private fun samples687(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkClientActionSeenError429>(it) }
         return listOf(
             ContractSample("MarkClientActionSeenError429#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -8954,14 +11293,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples488(): List<ContractSample> {
+    private fun samples688(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkClientActionSeenError503>(it) }
         return listOf(
             ContractSample("MarkClientActionSeenError503#0", "{\"state\":\"down\"}", decode),
         )
     }
 
-    private fun samples489(): List<ContractSample> {
+    private fun samples689(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<VerifyClientActionCodeRequest>(it) }
         return listOf(
             ContractSample("VerifyClientActionCodeRequest#0", "{\"code\":\"x\",\"name\":\"x\",\"t\":\"xxxxxxxxxxxxxxxx\"}", decode),
@@ -8969,7 +11308,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples490(): List<ContractSample> {
+    private fun samples690(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<VerifyClientActionCodeResponse>(it) }
         return listOf(
             ContractSample("VerifyClientActionCodeResponse#0", "{\"proof\":\"x\",\"words\":\"x\",\"words_key\":\"x\"}", decode),
@@ -8977,7 +11316,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples491(): List<ContractSample> {
+    private fun samples691(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<VerifyClientActionCodeError400>(it) }
         return listOf(
             ContractSample("VerifyClientActionCodeError400#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -9004,7 +11343,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples492(): List<ContractSample> {
+    private fun samples692(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<VerifyClientActionCodeError401>(it) }
         return listOf(
             ContractSample("VerifyClientActionCodeError401#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -9031,7 +11370,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples493(): List<ContractSample> {
+    private fun samples693(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<VerifyClientActionCodeError404>(it) }
         return listOf(
             ContractSample("VerifyClientActionCodeError404#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -9058,7 +11397,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples494(): List<ContractSample> {
+    private fun samples694(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<VerifyClientActionCodeError410>(it) }
         return listOf(
             ContractSample("VerifyClientActionCodeError410#0", "{\"call_ended\":true,\"next\":\"email_copy\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"ended\"}", decode),
@@ -9088,7 +11427,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples495(): List<ContractSample> {
+    private fun samples695(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<VerifyClientActionCodeError410>(it) }
         return listOf(
             ContractSample("VerifyClientActionCodeError410#24", "{\"next\":\"ask_sender\",\"sender\":{\"name\":\"x\",\"org\":\"x\"},\"state\":\"attempts\"}", decode),
@@ -9097,7 +11436,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples496(): List<ContractSample> {
+    private fun samples696(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<VerifyClientActionCodeError413>(it) }
         return listOf(
             ContractSample("VerifyClientActionCodeError413#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -9124,7 +11463,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples497(): List<ContractSample> {
+    private fun samples697(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<VerifyClientActionCodeError423>(it) }
         return listOf(
             ContractSample("VerifyClientActionCodeError423#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -9151,7 +11490,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples498(): List<ContractSample> {
+    private fun samples698(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<VerifyClientActionCodeError429>(it) }
         return listOf(
             ContractSample("VerifyClientActionCodeError429#0", "{\"error\":{\"code\":\"not_found\"}}", decode),
@@ -9178,14 +11517,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples499(): List<ContractSample> {
+    private fun samples699(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<VerifyClientActionCodeError503>(it) }
         return listOf(
             ContractSample("VerifyClientActionCodeError503#0", "{\"state\":\"down\"}", decode),
         )
     }
 
-    private fun samples500(): List<ContractSample> {
+    private fun samples700(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DeletePushTokenRequest>(it) }
         return listOf(
             ContractSample("DeletePushTokenRequest#0", "{\"platform\":\"ios\",\"token\":\"x\"}", decode),
@@ -9193,7 +11532,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples501(): List<ContractSample> {
+    private fun samples701(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RegisterPushTokenRequest>(it) }
         return listOf(
             ContractSample("RegisterPushTokenRequest#0", "{\"platform\":\"ios\",\"token\":\"x\"}", decode),
@@ -9216,7 +11555,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples502(): List<ContractSample> {
+    private fun samples702(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RegisterPushTokenResponse>(it) }
         return listOf(
             ContractSample("RegisterPushTokenResponse#0", "{\"data\":{\"id\":\"00000000-0000-4000-8000-000000000000\",\"receiptCredential\":null}}", decode),
@@ -9224,7 +11563,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples503(): List<ContractSample> {
+    private fun samples703(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListScopeRequestsResponse>(it) }
         return listOf(
             ContractSample("ListScopeRequestsResponse#0", "{\"data\":[]}", decode),
@@ -9232,7 +11571,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples504(): List<ContractSample> {
+    private fun samples704(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetScopeRequestResponse>(it) }
         return listOf(
             ContractSample("GetScopeRequestResponse#0", "{\"data\":{\"agentId\":null,\"createdAt\":\"x\",\"decidedAt\":null,\"decidedBy\":null,\"decisionReason\":null,\"grantedScopes\":null,\"id\":\"x\",\"orgId\":\"x\",\"originatingThreadId\":null,\"reason\":null,\"requestedBy\":\"x\",\"requestedByType\":\"x\",\"requestedScopes\":[],\"status\":\"x\",\"summary\":null,\"targetUserId\":\"x\",\"updatedAt\":\"x\"}}", decode),
@@ -9240,7 +11579,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples505(): List<ContractSample> {
+    private fun samples705(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DecideScopeRequestRequest>(it) }
         return listOf(
             ContractSample("DecideScopeRequestRequest#0", "{\"decision\":\"approve\"}", decode),
@@ -9248,7 +11587,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples506(): List<ContractSample> {
+    private fun samples706(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DecideScopeRequestResponse>(it) }
         return listOf(
             ContractSample("DecideScopeRequestResponse#0", "{\"data\":{\"agentGrantedScopes\":[],\"agentId\":null,\"agentName\":null,\"decidedBy\":\"x\",\"decisionReason\":null,\"grantedScopes\":[],\"id\":\"x\",\"originatingThreadId\":null,\"requestedByType\":\"x\",\"requestedScopes\":[],\"status\":\"approved\",\"targetUserId\":\"x\",\"userGrantedScopes\":[]}}", decode),
@@ -9257,7 +11596,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples507(): List<ContractSample> {
+    private fun samples707(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SearchAllResponse>(it) }
         return listOf(
             ContractSample("SearchAllResponse#0", "{\"data\":{\"contacts\":[],\"entities\":[],\"externalCursors\":{},\"threads\":[],\"users\":[]}}", decode),
@@ -9265,7 +11604,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples508(): List<ContractSample> {
+    private fun samples708(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SearchPageResponse>(it) }
         return listOf(
             ContractSample("SearchPageResponse#0", "{\"data\":[]}", decode),
@@ -9273,7 +11612,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples509(): List<ContractSample> {
+    private fun samples709(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetSecretRequestResponse>(it) }
         return listOf(
             ContractSample("GetSecretRequestResponse#0", "{\"data\":{\"agentId\":null,\"agentName\":null,\"canCancel\":true,\"canSubmit\":true,\"completedAt\":null,\"connect\":null,\"createdAt\":\"x\",\"destination\":[],\"expiresAt\":\"x\",\"fields\":[],\"fixed\":{},\"guide\":null,\"hint\":null,\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":null,\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
@@ -9292,7 +11631,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples510(): List<ContractSample> {
+    private fun samples710(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AuthorizeSecretRequestRequest>(it) }
         return listOf(
             ContractSample("AuthorizeSecretRequestRequest#0", "{}", decode),
@@ -9301,14 +11640,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples511(): List<ContractSample> {
+    private fun samples711(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AuthorizeSecretRequestResponse>(it) }
         return listOf(
             ContractSample("AuthorizeSecretRequestResponse#0", "{\"data\":{\"redirectUrl\":\"x\"}}", decode),
         )
     }
 
-    private fun samples512(): List<ContractSample> {
+    private fun samples712(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CancelSecretRequestResponse>(it) }
         return listOf(
             ContractSample("CancelSecretRequestResponse#0", "{\"data\":{\"agentId\":null,\"agentName\":null,\"canCancel\":true,\"canSubmit\":true,\"completedAt\":null,\"connect\":null,\"createdAt\":\"x\",\"destination\":[],\"expiresAt\":\"x\",\"fields\":[],\"fixed\":{},\"guide\":null,\"hint\":null,\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":null,\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
@@ -9327,7 +11666,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples513(): List<ContractSample> {
+    private fun samples713(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CompleteSecretRequestResponse>(it) }
         return listOf(
             ContractSample("CompleteSecretRequestResponse#0", "{\"data\":{\"agentId\":null,\"agentName\":null,\"canCancel\":true,\"canSubmit\":true,\"completedAt\":null,\"connect\":null,\"createdAt\":\"x\",\"destination\":[],\"expiresAt\":\"x\",\"fields\":[],\"fixed\":{},\"guide\":null,\"hint\":null,\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":null,\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}", decode),
@@ -9346,7 +11685,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples514(): List<ContractSample> {
+    private fun samples714(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SubmitSecretRequestRequest>(it) }
         return listOf(
             ContractSample("SubmitSecretRequestRequest#0", "{\"values\":{}}", decode),
@@ -9354,7 +11693,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples515(): List<ContractSample> {
+    private fun samples715(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<SubmitSecretRequestResponse>(it) }
         return listOf(
             ContractSample("SubmitSecretRequestResponse#0", "{\"data\":{\"reconnectToMove\":1,\"request\":{\"agentId\":null,\"agentName\":null,\"canCancel\":true,\"canSubmit\":true,\"completedAt\":null,\"connect\":null,\"createdAt\":\"x\",\"destination\":[],\"expiresAt\":\"x\",\"fields\":[],\"fixed\":{},\"guide\":null,\"hint\":null,\"id\":\"x\",\"kind\":\"x\",\"requestedBy\":\"x\",\"requesterName\":null,\"status\":\"x\",\"target\":{},\"threadId\":\"x\",\"title\":\"x\"}}}", decode),
@@ -9373,7 +11712,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples516(): List<ContractSample> {
+    private fun samples716(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetCallSettingsResponse>(it) }
         return listOf(
             ContractSample("GetCallSettingsResponse#0", "{\"data\":{\"available\":true,\"healthReason\":null,\"reason\":null,\"ringing\":{\"apns\":true,\"fcm\":true},\"settings\":{\"enabled\":true,\"transcriptionDefault\":true},\"transcription\":{\"available\":true,\"reasons\":[]}}}", decode),
@@ -9395,7 +11734,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples517(): List<ContractSample> {
+    private fun samples717(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateCallSettingsRequest>(it) }
         return listOf(
             ContractSample("UpdateCallSettingsRequest#0", "{}", decode),
@@ -9403,7 +11742,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples518(): List<ContractSample> {
+    private fun samples718(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateCallSettingsResponse>(it) }
         return listOf(
             ContractSample("UpdateCallSettingsResponse#0", "{\"data\":{\"available\":true,\"healthReason\":null,\"reason\":null,\"ringing\":{\"apns\":true,\"fcm\":true},\"settings\":{\"enabled\":true,\"transcriptionDefault\":true},\"transcription\":{\"available\":true,\"reasons\":[]}}}", decode),
@@ -9425,7 +11764,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples519(): List<ContractSample> {
+    private fun samples719(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListShareMembersResponse>(it) }
         return listOf(
             ContractSample("ListShareMembersResponse#0", "{\"data\":[]}", decode),
@@ -9433,7 +11772,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples520(): List<ContractSample> {
+    private fun samples720(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListShareRolesResponse>(it) }
         return listOf(
             ContractSample("ListShareRolesResponse#0", "{\"data\":[]}", decode),
@@ -9441,7 +11780,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples521(): List<ContractSample> {
+    private fun samples721(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListThreadsResponse>(it) }
         return listOf(
             ContractSample("ListThreadsResponse#0", "{\"data\":[]}", decode),
@@ -9450,7 +11789,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples522(): List<ContractSample> {
+    private fun samples722(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateThreadRequest>(it) }
         return listOf(
             ContractSample("CreateThreadRequest#0", "{\"participantIds\":[]}", decode),
@@ -9459,7 +11798,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples523(): List<ContractSample> {
+    private fun samples723(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateThreadResponse>(it) }
         return listOf(
             ContractSample("CreateThreadResponse#0", "{\"data\":{\"createdAt\":\"x\",\"createdFrom\":null,\"deduplicated\":false,\"discoverable\":true,\"handle\":\"x\",\"id\":\"x\",\"isPinned\":true,\"participants\":[],\"title\":null,\"updatedAt\":\"x\"}}", decode),
@@ -9468,7 +11807,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples524(): List<ContractSample> {
+    private fun samples724(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateAgentDmRequest>(it) }
         return listOf(
             ContractSample("CreateAgentDmRequest#0", "{}", decode),
@@ -9476,21 +11815,21 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples525(): List<ContractSample> {
+    private fun samples725(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<CreateAgentDmResponse>(it) }
         return listOf(
             ContractSample("CreateAgentDmResponse#0", "{\"data\":{\"created\":true,\"handle\":\"x\",\"id\":\"x\"}}", decode),
         )
     }
 
-    private fun samples526(): List<ContractSample> {
+    private fun samples726(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetThreadsUnreadCountResponse>(it) }
         return listOf(
             ContractSample("GetThreadsUnreadCountResponse#0", "{\"data\":{\"count\":1}}", decode),
         )
     }
 
-    private fun samples527(): List<ContractSample> {
+    private fun samples727(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetThreadResponse>(it) }
         return listOf(
             ContractSample("GetThreadResponse#0", "{\"data\":{\"access\":\"member\",\"agentContextAgentId\":null,\"agentContextAgentName\":null,\"agentContextFrom\":null,\"agentDefaultModelId\":null,\"agentModelId\":null,\"agentReasoningLevels\":{},\"anchor\":null,\"createdAt\":\"x\",\"createdBy\":\"x\",\"createdFrom\":null,\"description\":null,\"discoverable\":true,\"handle\":\"x\",\"hiddenFromList\":true,\"id\":\"x\",\"isArchived\":true,\"isMuted\":true,\"isPinned\":true,\"isPinnedByUser\":true,\"notifyAllPosts\":true,\"participants\":[],\"references\":[],\"tainted\":true,\"title\":null,\"topic\":null,\"type\":\"x\",\"updatedAt\":\"x\"}}", decode),
@@ -9500,7 +11839,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples528(): List<ContractSample> {
+    private fun samples728(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<StartCallRequest>(it) }
         return listOf(
             ContractSample("StartCallRequest#0", "{\"deviceId\":\"x\"}", decode),
@@ -9508,7 +11847,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples529(): List<ContractSample> {
+    private fun samples729(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<StartCallResponse>(it) }
         return listOf(
             ContractSample("StartCallResponse#0", "{\"data\":{\"call\":{\"endedAt\":null,\"id\":\"00000000-0000-4000-8000-000000000000\",\"startedAt\":null,\"startedBy\":null,\"status\":\"scheduled\",\"threadId\":\"00000000-0000-4000-8000-000000000000\",\"transcription\":true,\"transcriptionOffAt\":null},\"created\":true,\"identity\":\"x\",\"leaveToken\":\"x\",\"serverNowMs\":1,\"token\":\"x\",\"url\":\"x\"}}", decode),
@@ -9522,7 +11861,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples530(): List<ContractSample> {
+    private fun samples730(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListThreadMessagesResponse>(it) }
         return listOf(
             ContractSample("ListThreadMessagesResponse#0", "{\"data\":[]}", decode),
@@ -9533,7 +11872,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples531(): List<ContractSample> {
+    private fun samples731(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<PostThreadMessageRequest>(it) }
         return listOf(
             ContractSample("PostThreadMessageRequest#0", "{}", decode),
@@ -9543,7 +11882,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples532(): List<ContractSample> {
+    private fun samples732(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<PostThreadMessageResponse>(it) }
         return listOf(
             ContractSample("PostThreadMessageResponse#0", "{\"data\":{\"alsoInChannel\":true,\"attachments\":[],\"authorAgentId\":null,\"authorAvatarUrl\":null,\"authorId\":\"x\",\"authorName\":null,\"authorType\":\"x\",\"content\":\"x\",\"createdAt\":\"x\",\"deletedAt\":null,\"editedAt\":null,\"id\":\"x\",\"mentions\":null,\"metadata\":null,\"parentMessageId\":null,\"reactions\":[],\"replyRootId\":null,\"threadId\":\"x\",\"threadType\":\"x\"}}", decode),
@@ -9554,7 +11893,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples533(): List<ContractSample> {
+    private fun samples733(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<DeleteThreadMessageResponse>(it) }
         return listOf(
             ContractSample("DeleteThreadMessageResponse#0", "{\"data\":{\"deletedAt\":null,\"id\":\"x\"}}", decode),
@@ -9562,14 +11901,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples534(): List<ContractSample> {
+    private fun samples734(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<EditThreadMessageRequest>(it) }
         return listOf(
             ContractSample("EditThreadMessageRequest#0", "{\"content\":\"x\"}", decode),
         )
     }
 
-    private fun samples535(): List<ContractSample> {
+    private fun samples735(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<EditThreadMessageResponse>(it) }
         return listOf(
             ContractSample("EditThreadMessageResponse#0", "{\"data\":{\"content\":\"x\",\"createdAt\":\"x\",\"editedAt\":null,\"id\":\"x\",\"mentions\":null}}", decode),
@@ -9580,28 +11919,28 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples536(): List<ContractSample> {
+    private fun samples736(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AddMessageReactionRequest>(it) }
         return listOf(
             ContractSample("AddMessageReactionRequest#0", "{\"emoji\":\"x\"}", decode),
         )
     }
 
-    private fun samples537(): List<ContractSample> {
+    private fun samples737(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AddMessageReactionResponse>(it) }
         return listOf(
             ContractSample("AddMessageReactionResponse#0", "{\"data\":{\"added\":true}}", decode),
         )
     }
 
-    private fun samples538(): List<ContractSample> {
+    private fun samples738(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RemoveMessageReactionResponse>(it) }
         return listOf(
             ContractSample("RemoveMessageReactionResponse#0", "{\"data\":{\"removed\":true}}", decode),
         )
     }
 
-    private fun samples539(): List<ContractSample> {
+    private fun samples739(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListMessageRepliesResponse>(it) }
         return listOf(
             ContractSample("ListMessageRepliesResponse#0", "{\"data\":{\"replies\":[],\"root\":{\"alsoInChannel\":true,\"attachments\":[],\"authorAgentId\":null,\"authorAvatarUrl\":null,\"authorId\":\"x\",\"authorName\":null,\"authorType\":\"x\",\"content\":null,\"createdAt\":\"x\",\"deletedAt\":null,\"editedAt\":null,\"id\":\"x\",\"lastReplyAt\":null,\"mentions\":null,\"metadata\":null,\"parentMessageId\":null,\"reactions\":[],\"replyAuthors\":[],\"replyCount\":1,\"replyRootId\":null,\"threadId\":\"x\"}}}", decode),
@@ -9624,14 +11963,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples540(): List<ContractSample> {
+    private fun samples740(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkRepliesReadResponse>(it) }
         return listOf(
             ContractSample("MarkRepliesReadResponse#0", "{\"data\":{\"following\":true,\"ok\":true}}", decode),
         )
     }
 
-    private fun samples541(): List<ContractSample> {
+    private fun samples741(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AddThreadParticipantRequest>(it) }
         return listOf(
             ContractSample("AddThreadParticipantRequest#0", "{}", decode),
@@ -9639,7 +11978,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples542(): List<ContractSample> {
+    private fun samples742(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AddThreadParticipantResponse>(it) }
         return listOf(
             ContractSample("AddThreadParticipantResponse#0", "{\"data\":{\"added\":true}}", decode),
@@ -9647,14 +11986,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples543(): List<ContractSample> {
+    private fun samples743(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RemoveThreadParticipantResponse>(it) }
         return listOf(
             ContractSample("RemoveThreadParticipantResponse#0", "{\"data\":{\"removed\":true}}", decode),
         )
     }
 
-    private fun samples544(): List<ContractSample> {
+    private fun samples744(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkThreadReadRequest>(it) }
         return listOf(
             ContractSample("MarkThreadReadRequest#0", "{}", decode),
@@ -9662,14 +12001,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples545(): List<ContractSample> {
+    private fun samples745(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<MarkThreadReadResponse>(it) }
         return listOf(
             ContractSample("MarkThreadReadResponse#0", "{\"data\":{\"ok\":true,\"unreadCount\":1}}", decode),
         )
     }
 
-    private fun samples546(): List<ContractSample> {
+    private fun samples746(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateThreadStateRequest>(it) }
         return listOf(
             ContractSample("UpdateThreadStateRequest#0", "{}", decode),
@@ -9677,14 +12016,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples547(): List<ContractSample> {
+    private fun samples747(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<UpdateThreadStateResponse>(it) }
         return listOf(
             ContractSample("UpdateThreadStateResponse#0", "{\"data\":{\"ok\":true}}", decode),
         )
     }
 
-    private fun samples548(): List<ContractSample> {
+    private fun samples748(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListTrustedSendersResponse>(it) }
         return listOf(
             ContractSample("ListTrustedSendersResponse#0", "{\"data\":[]}", decode),
@@ -9693,7 +12032,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples549(): List<ContractSample> {
+    private fun samples749(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AddTrustedSenderRequest>(it) }
         return listOf(
             ContractSample("AddTrustedSenderRequest#0", "{\"kind\":\"address\",\"value\":\"x\"}", decode),
@@ -9701,7 +12040,7 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples550(): List<ContractSample> {
+    private fun samples750(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<AddTrustedSenderResponse>(it) }
         return listOf(
             ContractSample("AddTrustedSenderResponse#0", "{\"data\":{\"createdAt\":\"x\",\"createdBy\":null,\"id\":\"x\",\"kind\":\"address\",\"value\":\"x\"}}", decode),
@@ -9710,14 +12049,14 @@ object GeneratedSamples {
         )
     }
 
-    private fun samples551(): List<ContractSample> {
+    private fun samples751(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<RemoveTrustedSenderResponse>(it) }
         return listOf(
             ContractSample("RemoveTrustedSenderResponse#0", "{\"data\":{\"removed\":true}}", decode),
         )
     }
 
-    private fun samples552(): List<ContractSample> {
+    private fun samples752(): List<ContractSample> {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<GetOwnProfileResponse>(it) }
         return listOf(
             ContractSample("GetOwnProfileResponse#0", "{\"data\":{\"avatarUrl\":null,\"createdAt\":\"2026-01-01T00:00:00.000Z\",\"email\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"locale\":null,\"name\":\"x\",\"orgId\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"active\",\"timezone\":null,\"totpEnabled\":true,\"updatedAt\":\"2026-01-01T00:00:00.000Z\"}}", decode),

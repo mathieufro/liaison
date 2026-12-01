@@ -37,7 +37,11 @@ import {
   requestHostBinding,
 } from "~/lib/org-host"
 import { redis } from "~/lib/redis"
-import { appRouteStateGate, kernelPrefixStateGate } from "~/middleware/app-state-gate"
+import {
+  appRouteStateGate,
+  appSettingsStateGate,
+  kernelPrefixStateGate,
+} from "~/middleware/app-state-gate"
 import { authMiddleware } from "~/middleware/auth"
 import { errorHandler } from "~/middleware/error-handler"
 import { maintenanceMiddleware } from "~/middleware/maintenance"
@@ -71,6 +75,8 @@ import { approvals } from "~/modules/approvals/routes"
 import { initAppActivationSync } from "~/modules/apps/activation"
 import { serveAppFrameHost } from "~/modules/apps/app-frame-host-route"
 import { appPageLinkRoutes, appPageRoutes } from "~/modules/apps/app-pages"
+import { appToolRoutes } from "~/modules/apps/app-tool-routes"
+import { nativeAppToolRoutes } from "~/modules/apps/app-tool-routes-list"
 import { attentionRoutes } from "~/modules/apps/attention-routes"
 import { bulkRoutes } from "~/modules/apps/bulk-routes"
 import { connectionRoutes } from "~/modules/apps/connections/routes"
@@ -80,7 +86,7 @@ import { initOrgAppsInvalidation, UUID_RE } from "~/modules/apps/org-apps"
 import { restrictedClaimRoutes } from "~/modules/apps/restricted-claim"
 import { appRoutes, hostApiRoutes } from "~/modules/apps/routes"
 import { registerKernelAttentionProvider } from "~/modules/apps/runtime"
-import { appSettingsRoutes } from "~/modules/apps/settings-routes"
+import { appSettingsAliasRoutes, appSettingsRoutes } from "~/modules/apps/settings-routes"
 import { uiBundleRoutes } from "~/modules/apps/ui-bundle-routes"
 import { APP_BRIDGE_BODY_MAX_BYTES } from "~/modules/apps/workers/bridge-call"
 import { APP_BRIDGE_PATH_PREFIX, appBridgeRoutes } from "~/modules/apps/workers/bridge-route"
@@ -1208,6 +1214,20 @@ app.route("/api/apps", appPageLinkRoutes)
 // POST /api/apps/agreements/agreements/:id/claim: an admin's one way in to a restricted agreement whose people are all gone (restricted-claim.ts).
 app.route("/api/apps", restrictedClaimRoutes)
 app.route("/api/apps", appRoutes)
+
+// The native apps' path to the built-in apps' tools and to any app's settings,
+// outside /api/apps (which only an app's own frame calls). One literal route per
+// listed tool, gated by its app's state; run-tool's execution path
+// (app-tool-routes.ts). Settings: the same handlers as /api/apps/:app/settings.
+app.use("/api/app-tools/*", authMw, orgLimiter)
+for (const { app: routeApp, stateApp } of nativeAppToolRoutes().filter(
+  (r, i, all) => all.findIndex((o) => o.app === r.app) === i,
+)) {
+  app.use(`/api/app-tools/${routeApp}/*`, kernelPrefixStateGate(stateApp))
+}
+app.route("/api/app-tools", appToolRoutes)
+app.use("/api/app-settings/*", authMw, orgLimiter, appSettingsStateGate)
+app.route("/api/app-settings", appSettingsAliasRoutes)
 
 // Aggregated attention feed (authenticated — providers self-authorize per-row)
 app.use("/api/attention-items", authMw, orgLimiter)

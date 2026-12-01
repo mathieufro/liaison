@@ -22,3 +22,4 @@ Step limits table -> apps/api/src/modules/org/transfer/ceilings.ts:31
 After the commit: jobs, Gmail, MCP, search, files -> apps/api/src/modules/org/transfer/after-commit.ts:1 ; apps/api/src/modules/org/transfer/agent-source.ts:1
 One notification for MCP reconnect -> apps/api/src/modules/attention/kernel-translations.ts:338
 Lease 2 s / 15 s, resolver asks from 5 s (commit served at once, purge and alert at 45 s), stays frozen when unreachable -> apps/api/src/modules/org/transfer/agent-source.ts:1 ; apps/api/src/modules/org/transfer-state/resolver.ts:1
+Retry keys do not move -> apps/api/src/modules/org/transfer/classification.ts:38 ; apps/api/src/modules/org/transfer-state/orgless-jobs.ts:53

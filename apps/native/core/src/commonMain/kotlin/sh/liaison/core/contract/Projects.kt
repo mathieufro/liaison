@@ -258,27 +258,11 @@ data class CreateTaskRequest(
     val fields: Map<String, JsonElement>? = null,
     val labels: Map<String, String?>? = null,
     val parentTaskId: String? = null,
-    val priority: CreateTaskRequestPriority? = null,
+    val priority: AppToolProjectsUpdateRequestParamsPriority? = null,
     val release: String? = null,
     val startDate: String? = null,
     val statusId: String? = null,
     val title: String,
-)
-
-@Serializable(with = CreateTaskRequestPrioritySerializer::class)
-enum class CreateTaskRequestPriority(val wire: String) {
-    @SerialName("low") LOW("low"),
-    @SerialName("normal") NORMAL("normal"),
-    @SerialName("high") HIGH("high"),
-    @SerialName("urgent") URGENT("urgent"),
-    UNKNOWN(""),
-}
-
-object CreateTaskRequestPrioritySerializer : EnumFallbackSerializer<CreateTaskRequestPriority>(
-    "sh.liaison.core.contract.CreateTaskRequestPriority",
-    CreateTaskRequestPriority.entries.toTypedArray(),
-    { it.wire },
-    CreateTaskRequestPriority.UNKNOWN,
 )
 
 typealias CreateTaskResponse = Envelope<ListProjectTasksDataItemsItem>
@@ -831,7 +815,7 @@ data class UpdateTaskRequest(
     val dueDate: String? = null,
     val fields: Map<String, JsonElement>? = null,
     val labels: Map<String, String?>? = null,
-    val priority: CreateTaskRequestPriority? = null,
+    val priority: AppToolProjectsUpdateRequestParamsPriority? = null,
     val release: String? = null,
     val startDate: String? = null,
     val statusId: String? = null,

@@ -45,6 +45,7 @@ export const REDACTED_COLUMNS: Readonly<Record<string, string>> = {
   "kernel.suppression_links.token_hash": "opt-out link token hash",
   "kernel.buyer_invoice_keys.key_hash": "buyer invoices API key hash",
   "kernel.buyer_invoice_links.token_hash": "invoice download link token hash",
+  "kernel.client_request_keys.replay": "the ids a retried write's replay answers with",
   "kernel.push_tokens.token": "push notification token",
   "kernel.browser_push_subscriptions.auth": "web push subscription secret",
   "kernel.browser_push_subscriptions.p256dh": "web push subscription key",
@@ -190,6 +191,10 @@ export const KEPT_COLUMNS: Readonly<Record<string, string>> = {
   "app_tickets.api_keys.key_prefix": "first characters shown in the UI to recognise a key",
   "kernel.buyer_invoice_keys.key_prefix": "first characters shown in the UI to recognise a key",
   "kernel.buyer_invoice_links.key_id": "the id of the key that minted a link, not a key",
+  "kernel.client_request_keys.request_hash": "the hash of a request body, to match a retry",
+  "kernel.client_request_keys.permission_hash":
+    "the hash of a caller's scopes, to refuse a replay after a change",
+  "kernel.client_request_keys.client_key": "a random uuid an app chose for one write, not a secret",
   "app_invoicing.sales.state": STATUS,
   "app_tickets.inboxes.signature_html": "email signature text",
   "app_tickets.inboxes.signature_text": "email signature text",

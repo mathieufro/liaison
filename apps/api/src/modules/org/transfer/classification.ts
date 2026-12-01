@@ -35,6 +35,8 @@ export const GLOBAL_TABLES: Record<string, string> = {
  * entry says why, and what the target does instead.
  */
 export const EXCLUDED_TABLES: Record<string, string> = {
+  "kernel.client_request_keys":
+    "seven-day idempotency keys of writes retried against the source; an app retries against the target with new keys",
   "kernel.call_webhook_events":
     "the media server's delivery ids seen by the source, to drop redeliveries; the target's media server sends its own",
   "kernel.org_transfer_ledger":

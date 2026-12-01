@@ -174,6 +174,7 @@ export const KERNEL_JOBS: Readonly<Record<string, KernelJobSpec>> = {
   "portal-log-retention": { queueClass: "cron", priority: YIELD },
   "agent-turn-retention": { queueClass: "cron", priority: YIELD },
   "effect-ledger-retention": { queueClass: "cron", priority: YIELD },
+  "client-request-key-retention": { queueClass: "cron", priority: YIELD },
   "away-ranges-prune": { queueClass: "cron", priority: YIELD },
   "calendar-away-refresh": { queueClass: "cron", priority: YIELD },
   "reconcile-sweep": { queueClass: "cron", priority: YIELD },

@@ -1197,6 +1197,461 @@
       "method": "POST",
       "path": "/api/public/client-actions/request",
       "source": "apps/api/src/modules/client-actions/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/addNote",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/assign",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/categories.list",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/clearFollowup",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/close",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/company_tickets",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/convertToMail",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/create",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/deleteNote",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/editNote",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/ensureSummary",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/get",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/inboxCounts",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/inboxes.list",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/inboxes.update",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/markRead",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/nudge",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/pullMailReplyFromBanner",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/regenerateSummary",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/reopen",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/reply",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/search",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/setCategory",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/setFollowup",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/setPriority",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/setStatus",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/teams.list",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/templates.list",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/apiKeys.create",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/apiKeys.list",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/apiKeys.revoke",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/categories.archive",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/categories.create",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/categories.reorder",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/categories.tree",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/categories.update",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/idSegment.get",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/idSegment.set",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/inboxes.create",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/tickets/inboxes.disconnect",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/calendar/create_event",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/calendar/delete_event",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/calendar/find_free_slots",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/calendar/get_event",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/calendar/list_accounts",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/calendar/list_calendars",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/calendar/list_events",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/calendar/respond_to_invitation",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/calendar/retry_import",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/calendar/set_selected",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/calendar/update_event",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/projects/billing_terms_set",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/projects/budget_get",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/projects/capacity_get",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/projects/capacity_move",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/projects/client_report_get",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/projects/client_report_save_draft",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/projects/client_report_send",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/projects/client_reports_list",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/projects/company_work",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/projects/deals_search",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/projects/deals_update",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/projects/get",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/projects/labels.list",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/projects/reconcile_get",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/projects/task_time_get",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/projects/task_time_set",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/projects/time_plan_set",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/projects/time_settings_get",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/projects/timesheet_export",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/projects/timesheet_get",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/projects/update",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/projects/days_off_list",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/projects/days_off_remove",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/projects/days_off_set",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/projects/labels.archive",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/projects/labels.create",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/projects/labels.reorder",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/projects/labels.tree",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/projects/labels.update",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/contacts/companies_find_duplicates",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/contacts/companies_mark_not_same",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/contacts/companies_merge",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/contacts/companies_propose_from_contacts",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/contacts/companies_read",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/mail/convertToTicket",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/app-tools/mail/suppression_check",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/app-settings/:app/org",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/app-settings/:app/org",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/app-settings/:app/user",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/app-settings/:app/user",
+      "source": "apps/api/src/modules/apps/app-tools-native-contract.ts"
     }
   ]
 }

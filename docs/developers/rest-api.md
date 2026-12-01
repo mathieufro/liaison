@@ -115,6 +115,10 @@ The `liaison` command line signs in this way under the client id `liaison-cli`, 
 
 The app builder's drafts also take `POST /api/apps/builder/drafts` (`base_name`, `title`, `template` or `files`), `PUT /api/apps/builder/drafts/:id/files` (`files`, `mode`, `message`) and `GET /api/apps/builder/drafts/:id/status` (the version installed and the past publishes), all with `kernel:apps:build`.
 
+The built-in apps' tools also have a route each, `POST /api/app-tools/<app>/<tool>` (for example `/api/app-tools/tickets/reply`), with the body `{ "params": { … } }`: the same scopes, approvals and answers as the web's `POST /api/apps/run-tool`. Their settings are at `GET|PATCH /api/app-settings/<app>/org` and `…/user`. A tool or settings route of an app turned off answers `410` (`app_disabled`); one the person is kept out of, `403` (`app_restricted`).
+
+A write you may send again after a lost answer takes an `Idempotency-Key` header, a uuid you keep until you get an answer: tool routes that write, `POST /api/projects`, `POST /api/projects/:projectId/tasks`, `POST /api/contacts/resolve` and `POST /api/contacts/companies`. The same key and body again run nothing and answer the first status with a short replay (the new item's `id`, or `{ "blocked": { "approvalRequestId" } }`) and the header `Idempotent-Replay: true`: read the item again by its id. While the first is still running the answer is `409` `idempotency_in_flight`; after your permissions changed, `409` `idempotency_permissions_changed`; with another body, `422` `idempotency_conflict`. A read-only tool refuses the header (`400` `idempotency_not_supported`). A key lasts 7 days.
+
 For automation, prefer the tools made for it:
 
 - [`liaison` CLI](../provisioning-cli.md) for provisioning: org, users, roles, mailboxes, API keys, connectors (`liaison config apply`).

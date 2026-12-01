@@ -40,6 +40,7 @@ import sh.liaison.core.contract.MarkThreadReadRequest
 import sh.liaison.core.contract.PreviewBugReportForwardRequest
 import sh.liaison.core.contract.ProofreadTextRequest
 import sh.liaison.core.contract.RouteAuth
+import sh.liaison.core.contract.RouteSpec
 import sh.liaison.core.contract.Routes
 import sh.liaison.core.contract.SendBugReportDraftRequest
 import sh.liaison.core.contract.SendNodeSessionCommandRequest
@@ -435,7 +436,7 @@ class LiaisonApiTest {
         val api = server.api(this)
         api.auth.saveSession("A0", "R0")
         val j = ContractJson
-        val calls: Map<String, suspend () -> Unit> = mapOf(
+        val calls: Map<String, suspend () -> Unit> = mapOf<String, suspend () -> Unit>(
             "getAgentStreamState" to { api.getAgentStreamState("th1") },
             "followAgentTurn" to { api.followAgentTurn("t1").toList() },
             "listApprovals" to { api.listApprovals(ApprovalsQuery.decidableByMe()) },
@@ -675,7 +676,13 @@ class LiaisonApiTest {
             "updateProjectStatus" to { api.updateProjectStatus("pr1", "st1", j.decodeFromString(request("UpdateProjectStatusRequest"))) },
             "updateTask" to { api.updateTask("pr1", "ta1", j.decodeFromString(request("UpdateTaskRequest"))) },
             "updateTaskChecklistItem" to { api.updateTaskChecklistItem("pr1", "ta1", "it1", j.decodeFromString(request("UpdateTaskChecklistItemRequest"))) },
-        )
+            "getAppSettingsOrg" to { api.getAppSettings("tickets", AppSettingsScope.ORG) },
+            "getAppSettingsUser" to { api.getAppSettings("tickets", AppSettingsScope.USER) },
+            "patchAppSettingsOrg" to { api.patchAppSettings("tickets", AppSettingsScope.ORG, j.parseToJsonElement("""{"path":"a","value":1}""")) },
+            "patchAppSettingsUser" to { api.patchAppSettings("tickets", AppSettingsScope.USER, j.parseToJsonElement("""{"path":"a","value":1}""")) },
+        ) + Routes.all.filter { it.path.startsWith("/api/app-tools/") }.associate<RouteSpec, String, suspend () -> Unit> { r ->
+            r.operationId to { api.runAppTool(r) }
+        }
         assertEquals(Routes.all.map { it.operationId }.toSet(), calls.keys, "one typed call per contract route")
         for (route in Routes.all) {
             val before = server.seen.size

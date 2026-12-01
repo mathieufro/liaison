@@ -1142,6 +1142,12 @@ export async function registerKernelJobs(): Promise<void> {
     const { pruneEffectLedger } = await import("~/lib/effect-once")
     log.info(await pruneEffectLedger(), "effect_ledger_retention")
   })
+  // Idempotency keys of retried writes (lib/client-request-key.ts) past their 7 days:
+  // no retry still needs them, and a key's row must not outlive its window.
+  await registerScheduledJob("kernel", "client-request-key-retention", "41 * * * *", async () => {
+    const { pruneClientRequestKeys } = await import("~/lib/client-request-key")
+    log.info(await pruneClientRequestKeys(), "client_request_key_retention")
+  })
   // Away ranges 90 days past their last day (or the day they were ended): dates about a
   // person are kept no longer than capacity and routing can use them.
   await registerScheduledJob("kernel", "away-ranges-prune", "37 4 * * *", async () => {

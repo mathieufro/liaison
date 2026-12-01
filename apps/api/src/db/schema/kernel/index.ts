@@ -118,6 +118,7 @@ export {
   portalPeople,
   portalShares,
 } from "./client-actions"
+export { clientRequestKeys } from "./client-request-keys"
 export type { CloudRequestOutcomeRow } from "./cloud-request-outcomes"
 export { cloudRequestOutcomes } from "./cloud-request-outcomes"
 export { type Company, companies, type NewCompany } from "./companies"

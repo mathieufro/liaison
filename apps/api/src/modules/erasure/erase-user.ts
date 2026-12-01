@@ -341,6 +341,10 @@ export const KERNEL_USER_COLUMN_DISPOSITION: Record<string, KernelColumnDisposit
   //    sessions with prompts and folder paths, level confirmations: personal ──
   "nodes.owner_user_id": { kind: "handled", reason: "delete (the person's own computers)" },
   "node_jobs.owner_user_id": { kind: "handled", reason: "delete (jobs run on the person's node)" },
+  "client_request_keys.user_id": {
+    kind: "handled",
+    reason: "delete (the person's idempotency keys of retried writes)",
+  },
   "node_jobs.requester_user_id": {
     kind: "handled",
     reason: "anonymize → NULL (who asked another person's node; column SET NULL-able)",
@@ -1299,6 +1303,8 @@ export async function eraseUser(
       // node the person asked for survives without its requester.
       await tx.execute(drizzleSql`DELETE FROM ${K}.node_sessions WHERE owner_user_id = ${userId}`)
       await tx.execute(drizzleSql`DELETE FROM ${K}.node_jobs WHERE owner_user_id = ${userId}`)
+      // The person's idempotency keys of retried writes (lib/client-request-key.ts).
+      await tx.execute(drizzleSql`DELETE FROM ${K}.client_request_keys WHERE user_id = ${userId}`)
       await tx.execute(drizzleSql`
         UPDATE ${K}.node_jobs SET requester_user_id = NULL WHERE requester_user_id = ${userId}
       `)
