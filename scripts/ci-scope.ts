@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
-// `bun run scripts/ci-scope.ts scope|tests|biome|typecheck|typecheck-apps [--base <ref>] [--all] [--tool tsgo|tsc]`
+// `bun run scripts/ci-scope.ts scope|biome|typecheck|typecheck-apps [--base <ref>] [--all] [--tool tsgo|tsc]`
 //
 // What a pull request has to check, and the checks themselves run on that
 // scope. A pull request (GITHUB_BASE_REF set, or --base given) is scoped to the
@@ -10,15 +10,6 @@
 //
 //   scope      prints the scope; under Actions, writes `docs=true|false` to
 //              $GITHUB_OUTPUT so the docs step can be skipped.
-//   tests      which of the `ci` workflow's test jobs run ({@link testScope}). The
-//              merge queue is the one gate: a pull request runs none, a merge
-//              group runs the api unit suite, the relation cells and the web unit
-//              suite in full, split over several runners, and the native jobs
-//              its diff against the group's base attributes to them through the
-//              test map (.claude/test-map.ts): Android paths `native-jvm`, iOS
-//              paths `native-ios`, shared inputs and the CI wiring both. A push
-//              to main runs none. Writes the outputs of `testOutputs` to
-//              $GITHUB_OUTPUT.
 //   biome      Biome on the changed files (all files on a full run).
 //   typecheck  every TypeScript project whose program contains a changed file.
 //              The program is the project's own file list (`tsgo --listFilesOnly`),
@@ -127,14 +118,14 @@ export function classify(changed: Change[], base?: string): Scope {
   }
 }
 
-// ── Test jobs ─────────────────────────────────────────────────────────────
+// ── Native test tasks ─────────────────────────────────────────────────────
 
 /**
  * What the native apps' builds read beyond apps/native: the shared strings they
  * are generated from (namespace `native`), the scripts that generate and check
  * them, and the contract the generated clients follow. A change to one of these,
  * or to a route source routes.json registers ({@link nativeContractSources}),
- * runs the `native-jvm` and `native-ios` jobs.
+ * needs the native test tasks of both platforms.
  */
 export const NATIVE_INPUT_GLOBS = [
   "apps/native/**",
@@ -180,42 +171,6 @@ export function isNativeInput(
 /** The path prefix of the call engine's SwiftPM package, whose own tests are a step of `native-ios`. */
 export const IOS_CALLS_PACKAGE = "apps/native/ios/Packages/LiaisonCalls/"
 
-export type TestScope = {
-  /** The api unit suite (the `unit` jobs). */
-  unit: boolean
-  /** The web unit suite (the `web-unit` jobs). */
-  web: boolean
-  /** The relation cells: a step of the first `unit` job. */
-  relations: boolean
-  /** The Android and shared-core job (`native-jvm`). */
-  nativeJvm: boolean
-  /** The iOS job (`native-ios`). */
-  nativeIos: boolean
-  /** The call engine package's tests, a step of `native-ios`. */
-  iosCalls: boolean
-  reason: string
-}
-
-/** Runners each suite is split over (TEST_UNIT_PART, vitest --shard). */
-export const GATE_PARTS = { unit: 5, web: 2 }
-
-/** The `ci` workflow's view of a {@link TestScope}, written to $GITHUB_OUTPUT. */
-export function testOutputs(t: TestScope): Record<string, string> {
-  const parts = (n: number) => JSON.stringify(Array.from({ length: n }, (_, i) => i + 1))
-  return {
-    unit: String(t.unit),
-    relations: String(t.relations),
-    native_jvm: String(t.nativeJvm),
-    native_ios: String(t.nativeIos),
-    ios_calls: String(t.iosCalls),
-    unit_of: String(GATE_PARTS.unit),
-    unit_parts: parts(GATE_PARTS.unit),
-    web: String(t.web),
-    web_of: String(GATE_PARTS.web),
-    web_parts: parts(GATE_PARTS.web),
-  }
-}
-
 /**
  * Which native jobs a change needs. The test map says which platform a path
  * under apps/native belongs to (`native`: Android and the shared core on the
@@ -250,63 +205,6 @@ export function nativeJobsFor(
     }
   }
   return { jvm, ios, iosCalls }
-}
-
-/**
- * Which test jobs a run needs. `event` is GITHUB_EVENT_NAME; `base` is the
- * merge group's base commit (or `--base` on a local run).
- *
- * The merge queue is the one gate: a pull request runs no test job (its
- * author ran the targeted tests before pushing; `gitleaks` and `checks` still
- * report), a merge group runs the api unit suite, the relation cells and the
- * web unit suite in full, and the native jobs its diff attributes to them. A
- * push to main runs none: the merge group tested that tree. Anything else (a
- * local run) runs everything.
- */
-export function testScope(
-  event: string | undefined,
-  changed: Change[],
-  base: string | undefined,
-  mapFor: (file: string) => string[] | null = suitesFor,
-  contractSources: () => string[] = nativeContractSources,
-): TestScope {
-  const none = { unit: false, web: false, relations: false }
-  const noNative = { nativeJvm: false, nativeIos: false, iosCalls: false }
-  if (event === "push") {
-    return { ...none, ...noNative, reason: "push: the merge queue tested this tree" }
-  }
-  if (event === "pull_request") {
-    return { ...none, ...noNative, reason: "pull request: the merge queue is the gate" }
-  }
-  const all = { unit: true, web: true, relations: true }
-  if (!base) {
-    return {
-      ...all,
-      nativeJvm: true,
-      nativeIos: true,
-      iosCalls: true,
-      reason:
-        event === "merge_group" ? "merge group with no base: everything" : "not CI: everything",
-    }
-  }
-  const n = nativeJobsFor(changed, mapFor, contractSources())
-  return {
-    ...all,
-    nativeJvm: n.jvm,
-    nativeIos: n.ios,
-    iosCalls: n.iosCalls,
-    reason: `${changed.length} changed files vs ${base.slice(0, 12)}`,
-  }
-}
-
-/**
- * The base the `tests` command diffs against: a merge group's base commit
- * (MERGE_GROUP_BASE_SHA, set by the workflow), or `--base` on a local run.
- */
-export function testBase(argv: string[], env = process.env): string | undefined {
-  const at = argv.indexOf("--base")
-  if (at !== -1 && argv[at + 1]) return argv[at + 1]
-  return env.GITHUB_EVENT_NAME === "merge_group" ? env.MERGE_GROUP_BASE_SHA || undefined : undefined
 }
 
 function git(args: string[]): string {
@@ -437,31 +335,6 @@ function describe(scope: Scope): string {
 async function main(argv: string[]): Promise<number> {
   const [command] = argv
   const scope = computeScope(argv)
-  if (command === "tests") {
-    const event = process.env.GITHUB_EVENT_NAME
-    const base = testBase(argv)
-    let changed: Change[] = []
-    let effectiveBase = base
-    if (base) {
-      try {
-        changed = changedFiles(base)
-      } catch (e) {
-        // No diff, no attribution: the full gate (fail-safe).
-        console.log(`could not diff against ${base} (${(e as Error).message}); running everything`)
-        effectiveBase = undefined
-      }
-    }
-    const t = testScope(event, changed, effectiveBase)
-    const out = testOutputs(t)
-    console.log(
-      `api unit: ${t.unit ? `runs on ${out.unit_of} runner(s)` : "skipped"}; web unit: ${t.web ? `runs on ${out.web_of} runner(s)` : "skipped"}; relations: ${t.relations ? "runs" : "skipped"}; native-jvm: ${t.nativeJvm}; native-ios: ${t.nativeIos} (call engine package: ${t.iosCalls}) (${t.reason})`,
-    )
-    if (process.env.GITHUB_OUTPUT) {
-      const lines = Object.entries(out).map(([k, v]) => `${k}=${v}\n`)
-      appendFileSync(process.env.GITHUB_OUTPUT, lines.join(""))
-    }
-    return 0
-  }
   if (command === "scope") {
     console.log(`scope: ${describe(scope)}`)
     console.log(
@@ -527,7 +400,7 @@ async function main(argv: string[]): Promise<number> {
     return failed === 0 ? 0 : 1
   }
   console.error(
-    "Usage: bun run scripts/ci-scope.ts scope|tests|biome|typecheck|typecheck-apps [--base <ref>] [--all] [--tool tsgo|tsc]",
+    "Usage: bun run scripts/ci-scope.ts scope|biome|typecheck|typecheck-apps [--base <ref>] [--all] [--tool tsgo|tsc]",
   )
   return 2
 }

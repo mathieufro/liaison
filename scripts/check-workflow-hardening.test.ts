@@ -311,82 +311,48 @@ describe("ignore files", () => {
   })
 })
 
-// The merge queue merges only when every required check reports on the merge
-// group: `checks` (ci.yml), `codeql` and `gitleaks` (codeql.yml). A required
-// check missing from a merge_group run stalls the whole queue.
-describe("merge queue", () => {
-  type QueueJob = Job & { needs?: string[]; if?: string; name?: string }
-  const ci = load("ci.yml") as Workflow & { jobs: Record<string, QueueJob> }
-  const codeql = load("codeql.yml") as Workflow & { jobs: Record<string, QueueJob> }
+// No merge queue and no test job per change: pull requests and pushes to main
+// run ci.yml's `static` (and its `checks`) and codeql.yml's `gitleaks`; every
+// suite and the native builds run in the nightly test run on main's head.
+describe("per-change checks", () => {
+  type CiJob = Job & { needs?: string[]; if?: string; name?: string }
+  const ci = load("ci.yml") as Workflow & { jobs: Record<string, CiJob> }
+  const codeql = load("codeql.yml") as Workflow & { jobs: Record<string, CiJob> }
 
-  it("ci.yml and codeql.yml run on merge groups", () => {
-    for (const wf of [ci, codeql]) {
-      expect(wf.on?.merge_group).toEqual({ types: ["checks_requested"] })
+  it("no workflow runs on merge groups", () => {
+    for (const f of readdirSync(WORKFLOW_DIR).filter((n) => n.endsWith(".yml"))) {
+      expect((load(f) as Workflow).on?.merge_group, f).toBeUndefined()
     }
   })
 
-  it("the required jobs keep their names and no job-level skip on a merge group", () => {
+  it("ci.yml runs `static` and its required `checks` only, on pull requests and pushes to main", () => {
+    expect(Object.keys(ci.jobs).sort()).toEqual(["checks", "static"])
+    expect(Object.keys(ci.on ?? {}).sort()).toEqual(["pull_request", "push"])
+    expect(ci.jobs.static?.if).toBeUndefined()
     expect(ci.jobs.checks?.name).toBeUndefined()
-    expect(codeql.jobs.gitleaks?.name).toBeUndefined()
-    expect(codeql.jobs.gitleaks?.if).toBeUndefined()
-    expect(codeql.jobs.codeql?.if).toBe(
-      "github.event.repository.private == false && github.event_name != 'pull_request'",
-    )
-  })
-
-  // The merge queue is the one gate: a pull request runs `checks` and the secret
-  // scan only; every other job is skipped there, never on a merge group.
-  it("a pull request skips every ci.yml job but `checks`; a merge group skips none of them by event", () => {
-    for (const job of ["scope", "static"]) {
-      expect(ci.jobs[job]?.if, job).toBe("github.event_name != 'pull_request'")
-    }
-    for (const [name, job] of Object.entries(ci.jobs)) {
-      expect(job.if ?? "", name).not.toContain("merge_group")
-      if (name !== "checks" && name !== "scope" && name !== "static")
-        expect(job.needs ?? [], name).toContain("scope")
-    }
-  })
-
-  it("ci.yml's `checks` waits for every other job and runs whatever they did", () => {
-    const others = Object.keys(ci.jobs).filter((j) => j !== "checks")
-    expect([...(ci.jobs.checks?.needs ?? [])].sort()).toEqual(others.sort())
+    expect(ci.jobs.checks?.needs).toEqual(["static"])
     expect(ci.jobs.checks?.if).toBe("always()")
   })
 
-  // Fail fast: each test job has a `stop-<job>` that cancels the run when it
-  // fails, holds `actions: write` and runs no repository code (no checkout, no
-  // bun), and `checks` still runs after the cancel and reports the failure.
-  it("every test job's failure cancels the rest of its run", () => {
-    const watched = ["static", "unit", "web-unit", "native-jvm", "native-ios"]
-    for (const name of watched) {
-      const stop = ci.jobs[`stop-${name}`]
-      expect(stop?.needs, name).toEqual(["scope", name])
-      expect(stop?.if, name).toBe("failure()")
-      expect(stop?.permissions, name).toEqual({ actions: "write" })
-      expect(
-        stop?.steps?.map((s) => s.run),
-        name,
-      ).toEqual(['gh run cancel "$RUN_ID" -R "$REPO"'])
-      expect(
-        stop?.steps?.some((s) => s.uses),
-        name,
-      ).toBe(false)
-    }
-    const stops = Object.keys(ci.jobs).filter((j) => j.startsWith("stop-"))
-    expect(stops.sort()).toEqual(watched.map((w) => `stop-${w}`).sort())
-    for (const name of ["unit", "web-unit"]) {
-      const job = ci.jobs[name] as QueueJob & { strategy?: { "fail-fast"?: boolean } }
-      expect(job.strategy?.["fail-fast"], name).toBe(true)
-    }
-    // Only the stop jobs may cancel: no other job holds actions: write.
-    for (const [name, job] of Object.entries(ci.jobs))
-      if (!name.startsWith("stop-")) expect(job.permissions?.actions, name).toBeUndefined()
+  it("gitleaks runs on every pull request and push; CodeQL only on its weekly schedule", () => {
+    expect(codeql.jobs.gitleaks?.name).toBeUndefined()
+    expect(codeql.jobs.gitleaks?.if).toBeUndefined()
+    expect(codeql.jobs.codeql?.if).toBe(
+      "github.event.repository.private == false && github.event_name == 'schedule'",
+    )
   })
 
-  it("concurrency cancels only superseded pull request runs, never a merge group", () => {
+  it("no workflow but codeql.yml's gitleaks and ci.yml's static runs on a pull request", () => {
+    const onPr = readdirSync(WORKFLOW_DIR)
+      .filter((n) => n.endsWith(".yml"))
+      .filter((f) => (load(f) as Workflow).on?.pull_request !== undefined)
+      .sort()
+    expect(onPr).toEqual(["ci.yml", "codeql.yml"])
+  })
+
+  it("concurrency cancels only superseded pull request runs", () => {
     for (const f of ["ci.yml", "codeql.yml"]) {
       const c = (load(f) as Workflow & { concurrency?: Record<string, string> }).concurrency
-      // Per ref: each merge group has its own, so groups never cancel each other.
       expect(c?.group).toContain("github.ref }}")
       expect(c?.["cancel-in-progress"]).toContain("github.event_name == 'pull_request' }}")
     }
@@ -464,21 +430,7 @@ describe("the repository's action policy", () => {
   })
 })
 
-describe("ci.yml native jobs", () => {
-  const ci = load("ci.yml")
-  const steps = (job: string) => ci.jobs[job]?.steps ?? []
-
-  for (const job of ["native-jvm", "native-ios"]) {
-    it(`${job}: verifies the Gradle wrapper jar before any Gradle run, against the pinned sha256`, () => {
-      const all = steps(job)
-      const verify = all.findIndex((s) => s.run?.includes("gradle-wrapper.jar.sha256"))
-      const firstGradle = all.findIndex((s) => /gradlew|xcodebuild test/.test(s.run ?? ""))
-      expect(verify).toBeGreaterThan(-1)
-      expect(firstGradle).toBeGreaterThan(verify)
-      expect(all[verify]?.run).toContain("shasum -a 256 -c")
-    })
-  }
-
+describe("native Gradle wrapper", () => {
   it("the pinned wrapper sha256 is the committed jar's", () => {
     const [pinned, file] = readFileSync(
       join(ROOT, "apps/native/gradle/wrapper/gradle-wrapper.jar.sha256"),
@@ -489,23 +441,5 @@ describe("ci.yml native jobs", () => {
     expect(file).toBe("apps/native/gradle/wrapper/gradle-wrapper.jar")
     const jar = readFileSync(join(ROOT, "apps/native/gradle/wrapper/gradle-wrapper.jar"))
     expect(new Bun.CryptoHasher("sha256").update(jar).digest("hex")).toBe(pinned as string)
-  })
-
-  it("native-ios selects exactly the catalog's Xcode, never the newest on the image", () => {
-    const select = steps("native-ios").find((s) => s.run?.includes("xcode-select"))
-    expect(select?.run).toContain("libs.versions.toml")
-    // The shell variable, not a JS placeholder.
-    expect(select?.run).toContain(`/Applications/Xcode_${"$"}{pin}.app`)
-    expect(select?.run).not.toMatch(/sort -V|tail -n 1/)
-  })
-
-  it("native-ios picks its simulator with the shared picker and boots it before the tests", () => {
-    const all = steps("native-ios")
-    const pick = all.findIndex((s) => s.run?.includes("scripts/lib/ios-simulator.ts"))
-    const boot = all.findIndex((s) => s.run?.includes("simctl bootstatus"))
-    const test = all.findIndex((s) => s.run?.includes("xcodebuild test"))
-    expect(pick).toBeGreaterThan(-1)
-    expect(boot).toBeGreaterThan(pick)
-    expect(test).toBeGreaterThan(boot)
   })
 })

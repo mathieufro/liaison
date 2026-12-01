@@ -8,8 +8,8 @@ import { readFileSync } from "node:fs"
  * Keep entries specific → general.
  *
  * A path no entry matches runs every core suite (fail-safe), unless it carries
- * no code ({@link NO_CODE_PATHS}): scripts/test-gate.ts locally, and the per-PR
- * `ci` workflow's test jobs (scripts/ci-scope.ts `tests`).
+ * no code ({@link NO_CODE_PATHS}): scripts/test-gate.ts, and the native test
+ * tasks a change needs (scripts/ci-scope.ts `nativeJobsFor`).
  */
 
 /** Paths that carry no code: a change to them alone runs no test. */

@@ -1,98 +1,47 @@
 # SPDX-License-Identifier: FSL-1.1-ALv2
 #
-# Per-PR and merge-queue checks. `static`: lint, typecheck, the cheap `check:*`
-# guards and the tour suites, none of which needs a database or other service,
-# as ONE job (one checkout and one `bun install` instead of four). Beside it:
-# the api `unit` suite (each job with its own Postgres, Redis, MeiliSearch and
-# SeaweedFS from docker-compose.yml) and the web unit suite. Integration, e2e
-# and Playwright stay out (see scripts/test-run.ts).
+# Per-PR and main checks: `static` only. Lint, typecheck, the cheap `check:*`
+# guards, the repo-root and guards suites and the tour suites, none of which
+# needs a database or other service, as ONE job (one checkout and one
+# `bun install`). The secret scan is codeql.yml's `gitleaks`.
 #
-# The merge queue is the one gate. What each event runs (scripts/ci-scope.ts
-# `tests`, in the `scope` job):
-#   - pull_request: no test job and no `static`: the author ran the targeted
-#     tests and checks the change needs before pushing. Only `checks` runs here
-#     (every job above it skipped), so the PR can join the queue as soon as the
-#     secret scan (codeql.yml `gitleaks`) and the CLA have passed.
-#   - merge_group: the full gate, on the exact tree main gets. `static`, the
-#     api unit suite over five `unit` jobs (balanced by the wall times in
-#     scripts/unit-timings.json; the relation cells run in the first one), the
-#     web unit suite over two `web-unit` jobs, and the native jobs the group's
-#     diff attributes through the test map: Android and shared-core paths
-#     `native-jvm`, iOS paths `native-ios` (its call engine package's tests only
-#     when that package changed), shared native inputs and this CI wiring both.
-#     Simulator and emulator UI tests never run here: a flaky simulator must
-#     not eject a server PR (nightly or by hand only).
-#   - push to main: `static` only. The merge group already tested that tree.
+# No test suite runs here, on a pull request or on main, and there is no merge
+# queue. A change's targeted tests run before it lands (the test files it
+# touches or that import what it touches, through .claude/test-map.ts), and
+# every suite, the native builds included, runs once a night on main's head;
+# the nightly tag marks a commit whose whole suite passed (docs/testing.md).
 #
-# `checks` is the one job branch protection and the merge queue require: it
-# passes only when every job of the run that had to run passed. A skipped job
-# never leaves a required check pending.
+#   - pull_request: `static`, scoped to the PR's diff (Biome, TypeScript and the
+#     docs and bundled-app version guards look at the changed files only).
+#   - push to main: `static` over everything.
+#
+# `checks` is the job branch protection requires: it passes when `static` did.
 name: ci
 
 on:
-  # Every pull request gets `checks` (and nothing else here). The docs guard
-  # reads a Docs-skip line from the squash commit in the merge group, whose
-  # message is the PR body.
   pull_request:
     types: [opened, synchronize, reopened]
-  merge_group:
-    types: [checks_requested]
   push:
     branches: [main]
 
 permissions:
   contents: read
 
-# Each merge group has its own ref (gh-readonly-queue/main/pr-<n>-<sha>), so no
-# group cancels another. A new push to a PR cancels its older run; a run on main
-# always finishes (the nightly builds the newest green one).
+# A new push to a PR cancels its older run; a run on main always finishes.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Which test jobs this run needs. No dependency install: the scope script
-  # reads git and the two maps only.
-  scope:
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    outputs:
-      unit: ${{ steps.tests.outputs.unit }}
-      relations: ${{ steps.tests.outputs.relations }}
-      native_jvm: ${{ steps.tests.outputs.native_jvm }}
-      native_ios: ${{ steps.tests.outputs.native_ios }}
-      ios_calls: ${{ steps.tests.outputs.ios_calls }}
-      unit_of: ${{ steps.tests.outputs.unit_of }}
-      unit_parts: ${{ steps.tests.outputs.unit_parts }}
-      web: ${{ steps.tests.outputs.web }}
-      web_of: ${{ steps.tests.outputs.web_of }}
-      web_parts: ${{ steps.tests.outputs.web_parts }}
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-          # The scope diffs the merge group against its base commit.
-          fetch-depth: 0
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-        with:
-          bun-version: "1.4.x"
-      - name: Test jobs this run needs
-        id: tests
-        env:
-          MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
-        run: bun run scripts/ci-scope.ts tests
-
   static:
-    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-          # The docs and bundled-app version guards diff the merge group
-          # against its base commit.
+          # Biome, TypeScript, the docs and bundled-app version guards diff a
+          # pull request against its base.
           fetch-depth: 0
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
@@ -103,9 +52,9 @@ jobs:
         # real ffmpeg, only the live, keyed media scenario. Same fallback as
         # apps/api/Dockerfile.
         run: bun install --frozen-lockfile || { echo "install scripts failed (CDN outage?), retrying with --ignore-scripts"; bun install --frozen-lockfile --ignore-scripts; }
-      # A merge group and a push to main check everything (scripts/ci-scope.ts
-      # scopes Biome, the TypeScript projects and the docs guard only for a run
-      # with a pull request base, which no longer runs this job).
+      # A pull request is scoped to its diff against its base
+      # (scripts/ci-scope.ts: Biome, the TypeScript projects, the docs guard); a
+      # push to main checks everything.
       - name: Scope
         id: scope
         run: bun run scripts/ci-scope.ts scope
@@ -151,8 +100,8 @@ jobs:
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: bun run check:no-ai-coauthor
       - name: Migration baseline
         run: bun run check:migration-baseline
@@ -167,12 +116,12 @@ jobs:
         run: bun run check:raw-insert
       # A changed bundled app raises its version: an installed version directory
       # is never rewritten, so the same version with other files fails the deploy.
-      # A merge group checks its diff against its base commit; a push to main has
-      # no base, so the check is skipped there (its merge group ran it).
+      # A pull request checks its diff against its base; a push to main has no
+      # base, so the check is skipped there (the pull request ran it).
       - name: Bundled-app version raised
         env:
-          MG_BASE: ${{ github.event.merge_group.base_sha }}
-        run: bun run check:bundled-app-version ${MG_BASE:+--base "$MG_BASE"}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: bun run check:bundled-app-version ${PR_BASE:+--base "$PR_BASE"}
       - name: Runbook sections
         run: bun run check:runbook-sections
       - name: Readonly-role grants in sync
@@ -185,15 +134,16 @@ jobs:
         run: bun run check:tour-anchors
       # Generated reference pages fresh, nav and links intact, every app,
       # CLI command, env var, setting and scope documented, and (on a PR) every
-      # mapped change paired with its page (.claude/docs-map.ts). A merge group
-      # applies that rule to its diff against its base commit, and reads a
-      # `Docs-skip:` line from the squash commit's message (the PR body); a push
-      # to main has no base, so the diff rule is skipped there.
+      # mapped change paired with its page (.claude/docs-map.ts). A pull request
+      # applies that rule to its diff against its base, and reads a `Docs-skip:`
+      # line from the PR body; a push to main has no base, so the diff rule is
+      # skipped there.
       - name: Docs up to date
         if: steps.scope.outputs.docs == 'true'
         env:
-          MG_BASE: ${{ github.event.merge_group.base_sha }}
-        run: bun run check:docs ${MG_BASE:+--base "$MG_BASE"}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: bun run check:docs ${PR_BASE:+--base "$PR_BASE"}
       # The repo-root script tests (lints, runner helpers, seeds): pure file reads
       # and small spawns, no database or service. test-run.ts takes a slot and
       # the namespace lock itself, in the runner's own temp dir.
@@ -299,490 +249,16 @@ jobs:
         working-directory: apps/web
         run: bunx vitest run src/modules/tours
 
-  # The api unit suite, split over five jobs by file (TEST_UNIT_PART in
-  # scripts/test-unit-parallel.ts; one runner takes 35 minutes for all of it),
-  # balanced by the wall times in scripts/unit-timings.json. The first part
-  # takes fewer files: it also runs the relation cells.
-  # `test:unit` would also rerun guards and root, which `static` already runs.
-  unit:
-    name: unit ${{ matrix.part }}/${{ needs.scope.outputs.unit_of }}
-    needs: scope
-    if: needs.scope.outputs.unit == 'true' || needs.scope.outputs.relations == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    strategy:
-      # One failed part fails the group: the others stop at once (see `stop-*`).
-      fail-fast: true
-      matrix:
-        part: ${{ fromJSON(needs.scope.outputs.unit_parts) }}
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-        with:
-          bun-version: "1.4.x"
-      - name: Install dependencies
-        # A package postinstall that cannot reach its CDN (ffmpeg-static fetches its
-        # binary from a GitHub release) must not fail the job: no CI test spawns a
-        # real ffmpeg, only the live, keyed media scenario. Same fallback as
-        # apps/api/Dockerfile.
-        run: bun install --frozen-lockfile || { echo "install scripts failed (CDN outage?), retrying with --ignore-scripts"; bun install --frozen-lockfile --ignore-scripts; }
-      - name: Install postgresql-common
-        uses: ./.github/actions/apt-install
-        with:
-          packages: postgresql-common
-      - name: Add the PostgreSQL apt repository
-        # The client's major matches docker-compose's postgres: pg_dump refuses a
-        # newer server, and the runner's own packages stop at an older major.
-        run: sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
-      - name: Install postgres/redis CLIs
-        uses: ./.github/actions/apt-install
-        with:
-          packages: postgresql-client-17 redis-tools libxml2-utils
-      - name: Put the PostgreSQL 17 client first on PATH
-        run: |
-          # pg_wrapper in /usr/bin picks the runner's own older cluster, not the newest client.
-          echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
-      - name: Write .env.test
-        # The documented test env with throwaway secrets that never leave this runner.
-        run: |
-          set -euo pipefail
-          cp .env.test.example .env.test
-          sed -i "s|^JWT_SECRET=.*|JWT_SECRET=$(openssl rand -hex 32)|; s|^ENCRYPTION_KEY=.*|ENCRYPTION_KEY=$(openssl rand -hex 32)|" .env.test
-      - name: Bring up test infra (Postgres, Redis, MeiliSearch, SeaweedFS)
-        run: bun run infra:up
-      - name: Unit tests (part ${{ matrix.part }} of ${{ needs.scope.outputs.unit_of }})
-        if: needs.scope.outputs.unit == 'true'
-        # The default memory reserve doesn't fit a hosted runner, and the runner
-        # runs nothing else, so the whole budget is this job's.
-        env:
-          TEST_MEM_RESERVE_MB: "2048"
-          LIAISON_TEST_SLOTS: "1"
-          TEST_UNIT_PART: ${{ matrix.part }}/${{ needs.scope.outputs.unit_of }}
-          # The same in every part: it shapes the split.
-          TEST_UNIT_PART_RELATIONS: ${{ needs.scope.outputs.relations }}
-        run: bun run scripts/test-run.ts unit
-      # The relation cells (scripts/test-run.ts `relations`): every link between objects the
-      # tree builds, against each event that can break it, and the schema guard that fails
-      # on a reference column no link names. About 120 tests in under two minutes.
-      - name: Relation cells
-        if: needs.scope.outputs.relations == 'true' && matrix.part == 1
-        env:
-          TEST_MEM_RESERVE_MB: "2048"
-          LIAISON_TEST_SLOTS: "1"
-        run: bun run scripts/test-run.ts relations
-      # This part's per-file wall times (the unit runner keeps them in the git
-      # dir), which scripts/unit-timings-refresh.ts folds into the checked-in
-      # file the split is balanced by.
-      - name: Keep the per-file wall times
-        if: success() && needs.scope.outputs.unit == 'true'
-        run: |
-          mkdir -p "$RUNNER_TEMP/unit-timings"
-          cp "$(git rev-parse --path-format=absolute --git-common-dir)/liaison-unit-timings.json" "$RUNNER_TEMP/unit-timings/part-${{ matrix.part }}.json"
-      - name: Upload the per-file wall times
-        if: success() && needs.scope.outputs.unit == 'true'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: unit-timings-${{ matrix.part }}
-          path: ${{ runner.temp }}/unit-timings/
-          retention-days: 14
-      - name: Keep the run's logs
-        if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: unit-logs-${{ matrix.part }}
-          path: logs/
-      - name: Tear down test infra
-        if: always()
-        run: docker compose down -v
-
-  # The whole web unit suite (vitest, jsdom), split two ways (one runner takes
-  # 12 minutes for it): no database or service.
-  web-unit:
-    name: web unit ${{ matrix.part }}/${{ needs.scope.outputs.web_of }}
-    needs: scope
-    if: needs.scope.outputs.web == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    strategy:
-      # One failed part fails the group: the others stop at once (see `stop-*`).
-      fail-fast: true
-      matrix:
-        part: ${{ fromJSON(needs.scope.outputs.web_parts) }}
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-        with:
-          bun-version: "1.4.x"
-      - name: Install dependencies
-        # A package postinstall that cannot reach its CDN (ffmpeg-static fetches its
-        # binary from a GitHub release) must not fail the job: no CI test spawns a
-        # real ffmpeg, only the live, keyed media scenario. Same fallback as
-        # apps/api/Dockerfile.
-        run: bun install --frozen-lockfile || { echo "install scripts failed (CDN outage?), retrying with --ignore-scripts"; bun install --frozen-lockfile --ignore-scripts; }
-      - name: Web unit tests (part ${{ matrix.part }} of ${{ needs.scope.outputs.web_of }})
-        working-directory: apps/web
-        run: bunx --bun vitest run --shard=${{ matrix.part }}/${{ needs.scope.outputs.web_of }}
-
-  # The native apps on Linux: the shared Kotlin core's JVM tests, the Android
-  # app's unit tests, its Roborazzi screenshot goldens, Android lint and a debug
-  # build. No google-services.json here, so the build has push off. No
-  # emulator: UI tests run nightly or by hand. Budget 20 minutes in the merge
-  # group.
-  native-jvm:
-    needs: scope
-    if: needs.scope.outputs.native_jvm == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
-        with:
-          distribution: temurin
-          java-version: "21"
-      # The wrapper jar runs first and fetches everything else, so it must be
-      # the one Gradle publishes: its sha256 is pinned beside it
-      # (gradle-wrapper.jar.sha256, Gradle's published checksum for the
-      # distribution in gradle-wrapper.properties, which pins the zip's own).
-      - name: Verify the Gradle wrapper jar
-        run: shasum -a 256 -c apps/native/gradle/wrapper/gradle-wrapper.jar.sha256
-      # The Gradle distribution and dependency caches. Restore only: a cache a
-      # merge group saves is scoped to its own gh-readonly-queue ref and no later
-      # group can read it. native-cache.yml saves them on main (same keys and
-      # paths), where every merge group can read them.
-      - name: Restore the Gradle caches
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/native/**/*.gradle.kts', 'apps/native/gradle/**') }}
-          restore-keys: gradle-${{ runner.os }}-${{ runner.arch }}-
-      - name: Android SDK present
-        run: |
-          [ -d "${ANDROID_HOME:-}" ] || { echo "::error::ANDROID_HOME is not set on this image"; exit 1; }
-          echo "ANDROID_HOME=$ANDROID_HOME"
-      # The Gradle plugin portal now and then answers a plugin lookup with an
-      # error ("Plugin [id: 'co.touchlab.skie' ...] was not found"), which
-      # failed whole merge groups on a download. Resolve the build's plugins
-      # first, retried with a pause; the build below then runs from the
-      # cache. Only this resolution is retried, never a test or the build.
-      - name: Resolve the Gradle plugins (retried)
-        run: |
-          for attempt in 1 2 3; do
-            if apps/native/gradlew -p apps/native --console=plain help > /dev/null; then exit 0; fi
-            echo "::warning::Gradle plugin resolution failed (attempt $attempt of 3)"
-            [ "$attempt" -lt 3 ] && sleep $((attempt * 20))
-          done
-          echo "::error::Gradle could not resolve the build's plugins three times"
-          exit 1
-      - name: Core JVM tests, Android and call engine unit tests, screenshot goldens, lint, debug build
-        run: apps/native/gradlew -p apps/native core:jvmTest android:testDebugUnitTest android:verifyRoborazziDebug android:lintDebug android:assembleDebug calls:testDebugUnitTest calls:lintDebug
-      - name: Keep the test and lint reports
-        if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: native-jvm-reports
-          path: |
-            apps/native/*/build/reports/
-            apps/native/*/build/test-results/
-
-  # The iOS app on a hosted Mac: its XCTests on a simulator, which compiles the
-  # shared core through Gradle (the Xcode build phase runs
-  # :core:embedAndSignAppleFrameworkForXcode). Ad-hoc signed ("Sign to Run
-  # Locally", no team), as a local simulator build is: an unsigned build has no
-  # keychain access group, so the Keychain-backed tests would fail with -34018.
-  # The scheme `Liaison` runs the unit tests only; the UI tests have their own
-  # scheme (LiaisonUITests) and do not run here. Budget 30 minutes.
-  native-ios:
-    needs: scope
-    if: needs.scope.outputs.native_ios == 'true'
-    runs-on: macos-26
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      # Exactly the Xcode the catalog pins (apps/native/gradle/libs.versions.toml
-      # `xcode`, which scripts/native-toolchain-check.ts holds to its own pin),
-      # never the image's newest: a runner image update must not change the
-      # compiler under a green toolchain check.
-      - name: Select the pinned Xcode
-        run: |
-          set -euo pipefail
-          pin=$(sed -nE 's/^xcode[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' apps/native/gradle/libs.versions.toml)
-          [ -n "$pin" ] || { echo "::error::no xcode pin in apps/native/gradle/libs.versions.toml"; exit 1; }
-          xcode=""
-          for app in "/Applications/Xcode_${pin}.app" "/Applications/Xcode_${pin}.0.app"; do
-            if [ -d "$app" ]; then xcode="$app"; break; fi
-          done
-          if [ -z "$xcode" ]; then
-            echo "::error::Xcode $pin (the pin) is not on this image; installed:"; ls -d /Applications/Xcode*.app || true
-            exit 1
-          fi
-          sudo xcode-select -s "$xcode/Contents/Developer"
-          version=$(xcodebuild -version)
-          echo "$version"
-          [ "$(echo "$version" | head -n 1)" = "Xcode $pin" ] || { echo "::error::the selected Xcode is not $pin"; exit 1; }
-      # Bun runs the simulator picker the local native-ios suite uses
-      # (scripts/lib/ios-simulator.ts, node builtins only, no install).
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-        with:
-          bun-version: "1.4.x"
-      # An available iPhone on the newest iOS runtime the pinned Xcode can run.
-      - name: Pick an iPhone simulator
-        id: sim
-        run: |
-          set -euo pipefail
-          udid=$(bun scripts/lib/ios-simulator.ts)
-          echo "udid=$udid" >> "$GITHUB_OUTPUT"
-      # Start the boot now and let it run while Gradle resolves and the build
-      # compiles; `Wait for the simulator` below waits for it. `boot` fails on
-      # an already booted device, which is fine here.
-      - name: Start booting the simulator
-        env:
-          UDID: ${{ steps.sim.outputs.udid }}
-        run: xcrun simctl boot "$UDID" || true
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
-        with:
-          distribution: temurin
-          java-version: "21"
-      # The wrapper jar runs first and fetches everything else, so it must be
-      # the one Gradle publishes: its sha256 is pinned beside it
-      # (gradle-wrapper.jar.sha256, Gradle's published checksum for the
-      # distribution in gradle-wrapper.properties, which pins the zip's own).
-      - name: Verify the Gradle wrapper jar
-        run: shasum -a 256 -c apps/native/gradle/wrapper/gradle-wrapper.jar.sha256
-      # The Gradle distribution and dependency caches. Restore only: a cache a
-      # merge group saves is scoped to its own gh-readonly-queue ref and no later
-      # group can read it, so saving here only spent minutes uploading and
-      # evicted useful entries. native-cache.yml saves them on main (same keys
-      # and paths), where every merge group can read them.
-      - name: Restore the Gradle caches
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: |
-            ~/.gradle/caches
-            !~/.gradle/caches/build-cache-1
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/native/**/*.gradle.kts', 'apps/native/gradle/**') }}
-          restore-keys: gradle-${{ runner.os }}-${{ runner.arch }}-
-      # The Kotlin/Native toolchain and its dependencies (about 1 GB), which the
-      # Gradle cache above does not hold. Restore only, as above.
-      - name: Restore the Kotlin/Native toolchain
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: ~/.konan
-          key: konan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/native/gradle/libs.versions.toml') }}
-      # Gradle's build cache: the shared core's compiled Kotlin/Native klib
-      # (compileKotlinIosSimulatorArm64, the costly task; the framework link
-      # is not cacheable and reruns). Keyed on the core's inputs; the newest
-      # entry main saved is restored when the key misses, and Gradle reuses
-      # whatever task outputs still match (entries are content-addressed, so a
-      # stale entry is a miss, never a wrong output).
-      - name: Restore the Gradle build cache (Kotlin core)
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: ~/.gradle/caches/build-cache-1
-          key: gradle-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/native/core/**', 'apps/native/build-logic/**', 'apps/native/**/*.gradle.kts', 'apps/native/gradle/**', 'apps/native/gradle.properties') }}
-          restore-keys: gradle-build-${{ runner.os }}-${{ runner.arch }}-
-      # Gradle configures the Android module too, so the SDK must be there.
-      - name: Android SDK present
-        run: |
-          [ -d "${ANDROID_HOME:-}" ] || { echo "::error::ANDROID_HOME is not set on this image"; exit 1; }
-          echo "ANDROID_HOME=$ANDROID_HOME"
-      # The Gradle plugin portal now and then answers a plugin lookup with an
-      # error ("Plugin [id: 'co.touchlab.skie' ...] was not found"), which
-      # failed whole merge groups on a download. Resolve the build's plugins
-      # first, retried with a pause; the build below then runs from the
-      # cache. Only this resolution is retried, never a test or the build.
-      - name: Resolve the Gradle plugins (retried)
-        run: |
-          for attempt in 1 2 3; do
-            if apps/native/gradlew -p apps/native --console=plain help > /dev/null; then exit 0; fi
-            echo "::warning::Gradle plugin resolution failed (attempt $attempt of 3)"
-            [ "$attempt" -lt 3 ] && sleep $((attempt * 20))
-          done
-          echo "::error::Gradle could not resolve the build's plugins three times"
-          exit 1
-      # The boot started above has been running meanwhile; wait for it here, so a
-      # hosted simulator's slow or failed boot is retried once and never counted
-      # as a test failure. The tests themselves are never retried.
-      - name: Wait for the simulator
-        env:
-          UDID: ${{ steps.sim.outputs.udid }}
-        run: |
-          set -uo pipefail
-          if ! xcrun simctl bootstatus "$UDID" -b; then
-            echo "::warning::simulator boot failed, retrying once"
-            xcrun simctl shutdown "$UDID" 2>/dev/null || true
-            { xcrun simctl boot "$UDID" 2>/dev/null; xcrun simctl bootstatus "$UDID" -b; } || { echo "::error::the simulator did not boot twice"; exit 1; }
-          fi
-      - name: iOS unit tests
-        working-directory: apps/native
-        env:
-          UDID: ${{ steps.sim.outputs.udid }}
-        run: |
-          set -euo pipefail
-          xcodebuild test \
-            -project ios/Liaison.xcodeproj \
-            -scheme Liaison \
-            -destination "id=$UDID" \
-            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
-            -resultBundlePath "$RUNNER_TEMP/native-ios.xcresult" \
-            CODE_SIGN_IDENTITY=- \
-            CODE_SIGNING_REQUIRED=YES \
-            CODE_SIGNING_ALLOWED=YES \
-            DEVELOPMENT_TEAM=""
-      # The call engine's SwiftPM package (apps/native/ios/Packages/LiaisonCalls):
-      # its Foundation-only core and the reference API run on the Mac itself,
-      # with the pinned Xcode's toolchain selected above. Only when the package
-      # (or the CI wiring) changed: the app's own tests above build it anyway.
-      - name: Call engine package tests
-        if: needs.scope.outputs.ios_calls == 'true'
-        run: |
-          set -euo pipefail
-          swift test \
-            --package-path apps/native/ios/Packages/LiaisonCalls \
-            --scratch-path "$RUNNER_TEMP/liaison-calls-build"
-      - name: Keep the test results
-        if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: native-ios-xcresult
-          path: ${{ runner.temp }}/native-ios.xcresult
-
-  # Fail fast. A merge group's `checks` waits for every job, so a group whose
-  # `static` failed in 8 minutes still held its runners and kept its PR in the
-  # queue until its slowest unit part ended, half an hour later on a busy queue,
-  # and every group behind it was rebuilt that much later. The first failed job
-  # now cancels the rest of the run: its `stop-*` job (which runs no repository
-  # code, so it alone holds `actions: write`) cancels the run, and `checks`
-  # (`always()`) still runs and fails on the failed job, so the queue ejects the
-  # PR at once. A matrix job fails as a whole as soon as one part fails
-  # (`fail-fast`). Skipped unless a job failed, so it costs no runner otherwise.
-  stop-static:
-    needs: [scope, static]
-    if: failure()
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      actions: write
-    steps:
-      - name: Cancel the rest of this run
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUN_ID: ${{ github.run_id }}
-          REPO: ${{ github.repository }}
-        run: gh run cancel "$RUN_ID" -R "$REPO"
-
-  stop-unit:
-    needs: [scope, unit]
-    if: failure()
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      actions: write
-    steps:
-      - name: Cancel the rest of this run
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUN_ID: ${{ github.run_id }}
-          REPO: ${{ github.repository }}
-        run: gh run cancel "$RUN_ID" -R "$REPO"
-
-  stop-web-unit:
-    needs: [scope, web-unit]
-    if: failure()
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      actions: write
-    steps:
-      - name: Cancel the rest of this run
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUN_ID: ${{ github.run_id }}
-          REPO: ${{ github.repository }}
-        run: gh run cancel "$RUN_ID" -R "$REPO"
-
-  stop-native-jvm:
-    needs: [scope, native-jvm]
-    if: failure()
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      actions: write
-    steps:
-      - name: Cancel the rest of this run
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUN_ID: ${{ github.run_id }}
-          REPO: ${{ github.repository }}
-        run: gh run cancel "$RUN_ID" -R "$REPO"
-
-  stop-native-ios:
-    needs: [scope, native-ios]
-    if: failure()
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      actions: write
-    steps:
-      - name: Cancel the rest of this run
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUN_ID: ${{ github.run_id }}
-          REPO: ${{ github.repository }}
-        run: gh run cancel "$RUN_ID" -R "$REPO"
-
-  # The required check. It runs whatever happened above (`always()`), and fails
-  # when a job that ran did not pass. On a merge group, `scope`, `static`, the
-  # unit and web unit jobs must have passed (a skip there is a broken scope);
-  # the native jobs may be skipped when the diff did not attribute them. On a
-  # pull request every job above is skipped and this passes: the merge queue is
-  # the gate.
+  # The required check: passes only when `static` passed.
   checks:
-    needs:
-      [scope, static, unit, web-unit, native-jvm, native-ios, stop-static, stop-unit, stop-web-unit, stop-native-jvm, stop-native-ios]
+    needs: [static]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Every job that had to run passed
+      - name: static passed
         env:
-          EVENT_NAME: ${{ github.event_name }}
-          SCOPE: ${{ needs.scope.result }}
           STATIC: ${{ needs.static.result }}
-          UNIT: ${{ needs.unit.result }}
-          WEB_UNIT: ${{ needs['web-unit'].result }}
-          NATIVE_JVM: ${{ needs['native-jvm'].result }}
-          NATIVE_IOS: ${{ needs['native-ios'].result }}
         run: |
-          set -euo pipefail
-          case "$EVENT_NAME" in
-            merge_group) required="scope=$SCOPE static=$STATIC unit=$UNIT web-unit=$WEB_UNIT" ;;
-            push) required="scope=$SCOPE static=$STATIC" ;;
-            *) required="" ;;
-          esac
-          fail=0
-          for job in $required; do
-            echo "$job (required)"
-            [ "${job#*=}" = success ] || fail=1
-          done
-          for job in "scope=$SCOPE" "static=$STATIC" "unit=$UNIT" "web-unit=$WEB_UNIT" "native-jvm=$NATIVE_JVM" "native-ios=$NATIVE_IOS"; do
-            echo "$job"
-            case "${job#*=}" in
-              success|skipped) ;;
-              *) fail=1 ;;
-            esac
-          done
-          if [ "$fail" -ne 0 ]; then
-            echo "::error::a job of this run did not pass (see above)"
-            exit 1
-          fi
+          echo "static=$STATIC"
+          [ "$STATIC" = success ] || { echo "::error::static did not pass"; exit 1; }

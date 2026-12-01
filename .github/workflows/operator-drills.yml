@@ -1,25 +1,15 @@
 # SPDX-License-Identifier: FSL-1.1-ALv2
 #
-# Phase 14 operator-tier drills (E2E plan O1 and O5). Triggered only when infra
-# files change to keep the Docker-heavy work out of the per-PR happy path.
+# Phase 14 operator-tier drills (E2E plan O1 and O5), started by hand when a
+# change touches the deploy files (compose, Dockerfile, sandbox supervisor).
 # Each job leaves no orphaned containers because every script wraps its work
 # in a finally / down -v.
 name: operator-drills
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - "deploy/docker-compose.yml"
-      - "deploy/.env.example"
-      - "apps/api/Dockerfile"
-      - ".github/workflows/release.yml"
-      - ".github/actions/build-image/**"
-      - "scripts/validate-compose.ts"
-      - ".github/workflows/operator-drills.yml"
-      - "deploy/sandbox-firewall.sh"
-      - "apps/api/scripts/entrypoint.sh"
-      - "packages/sandbox-supervisor/**"
+  # Started by hand (`gh workflow run operator-drills.yml --ref <branch>`) for a
+  # change to the deploy files: pull requests run gitleaks and `static` only.
+  workflow_dispatch:
 
 permissions:
   contents: read

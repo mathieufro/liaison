@@ -6,9 +6,8 @@ import {
   classify,
   docsRelevant,
   nativeContractSources,
+  nativeJobsFor,
   projects,
-  testOutputs,
-  testScope,
 } from "./ci-scope"
 
 const m = (path: string) => ({ status: "M", path })
@@ -62,57 +61,12 @@ describe("ci-scope classify", () => {
   })
 })
 
-describe("ci-scope testScope", () => {
-  // A merge group whose diff against its base holds `paths`.
-  const mg = (...paths: string[]) => testScope("merge_group", paths.map(m), "0123456789ab")
-
-  it("runs no test job on a pull request: the merge queue is the gate", () => {
-    for (const paths of [["apps/api/src/modules/threads/service.ts"], ["package.json"], []]) {
-      const t = testScope("pull_request", paths.map(m), "origin/main")
-      expect(t).toMatchObject({
-        unit: false,
-        web: false,
-        relations: false,
-        nativeJvm: false,
-        nativeIos: false,
-      })
-      expect(testOutputs(t)).toMatchObject({ unit: "false", web: "false", native_ios: "false" })
-    }
-  })
-
-  it("runs no test job on a push to main: the merge group tested that tree", () => {
-    expect(testScope("push", [], undefined)).toMatchObject({ unit: false, web: false })
-  })
-
-  it("runs the api unit suite, the relation cells and the web unit suite in full on every merge group", () => {
-    for (const t of [mg("docs/a.md"), mg("apps/native/ios/Liaison/ContentView.swift")]) {
-      expect(t).toMatchObject({ unit: true, web: true, relations: true })
-      expect(testOutputs(t)).toMatchObject({
-        unit: "true",
-        relations: "true",
-        unit_of: "5",
-        unit_parts: "[1,2,3,4,5]",
-        web: "true",
-        web_parts: "[1,2]",
-      })
-    }
-  })
-
-  it("runs everything, both native jobs included, on a merge group it cannot diff or a local run", () => {
-    for (const t of [
-      testScope("merge_group", [], undefined),
-      testScope(undefined, [], undefined),
-    ]) {
-      expect(t).toMatchObject({
-        unit: true,
-        web: true,
-        relations: true,
-        nativeJvm: true,
-        nativeIos: true,
-        iosCalls: true,
-      })
-    }
-  })
+describe("ci-scope nativeJobsFor", () => {
+  // The native test tasks a change with `paths` needs.
+  const nat = (...paths: string[]) => {
+    const n = nativeJobsFor(paths.map(m))
+    return { nativeJvm: n.jvm, nativeIos: n.ios, iosCalls: n.iosCalls }
+  }
 
   it("attributes a change under apps/native to the native suites only", () => {
     const paths = [
@@ -139,13 +93,13 @@ describe("ci-scope testScope", () => {
 
   it("runs only the native job of the platform a change touches", () => {
     expect(
-      mg("apps/native/android/src/main/kotlin/sh/liaison/mobile/MainActivity.kt"),
+      nat("apps/native/android/src/main/kotlin/sh/liaison/mobile/MainActivity.kt"),
     ).toMatchObject({ nativeJvm: true, nativeIos: false, iosCalls: false })
-    expect(mg("apps/native/android-calls/build.gradle.kts")).toMatchObject({
+    expect(nat("apps/native/android-calls/build.gradle.kts")).toMatchObject({
       nativeJvm: true,
       nativeIos: false,
     })
-    expect(mg("apps/native/ios/Liaison/ContentView.swift")).toMatchObject({
+    expect(nat("apps/native/ios/Liaison/ContentView.swift")).toMatchObject({
       nativeJvm: false,
       nativeIos: true,
       iosCalls: false,
@@ -157,19 +111,19 @@ describe("ci-scope testScope", () => {
       "apps/native/contract/openapi.json",
       "apps/native/strings/keys.json",
     ]) {
-      expect(mg(path), path).toMatchObject({ nativeJvm: true, nativeIos: true })
+      expect(nat(path), path).toMatchObject({ nativeJvm: true, nativeIos: true })
     }
   })
 
   it("runs the call engine package's tests only when the package changes", () => {
     expect(
-      mg("apps/native/ios/Packages/LiaisonCalls/Sources/LiaisonCalls/Engine.swift"),
+      nat("apps/native/ios/Packages/LiaisonCalls/Sources/LiaisonCalls/Engine.swift"),
     ).toMatchObject({ nativeJvm: false, nativeIos: true, iosCalls: true })
-    expect(testOutputs(mg("apps/native/ios/Packages/LiaisonCalls/Package.swift"))).toMatchObject({
-      native_ios: "true",
-      ios_calls: "true",
+    expect(nat("apps/native/ios/Packages/LiaisonCalls/Package.swift")).toMatchObject({
+      nativeIos: true,
+      iosCalls: true,
     })
-    expect(mg("apps/native/ios/Liaison/ContentView.swift").iosCalls).toBe(false)
+    expect(nat("apps/native/ios/Liaison/ContentView.swift").iosCalls).toBe(false)
   })
 
   it("runs both native jobs for a native input outside apps/native, and neither for a web or api change", () => {
@@ -181,7 +135,7 @@ describe("ci-scope testScope", () => {
       "scripts/native-toolchain-check.ts",
       "apps/api/src/lib/native-contract.ts",
     ]) {
-      expect(mg(path), path).toMatchObject({ nativeJvm: true, nativeIos: true })
+      expect(nat(path), path).toMatchObject({ nativeJvm: true, nativeIos: true })
     }
     for (const path of [
       "apps/web/src/ui/Button.tsx",
@@ -191,29 +145,19 @@ describe("ci-scope testScope", () => {
       "package.json",
       "bun.lock",
     ]) {
-      expect(mg(path), path).toMatchObject({ nativeJvm: false, nativeIos: false })
+      expect(nat(path), path).toMatchObject({ nativeJvm: false, nativeIos: false })
     }
-    expect(testOutputs(mg("apps/web/src/ui/Button.tsx"))).toMatchObject({
-      native_jvm: "false",
-      native_ios: "false",
-    })
   })
 
   it("runs both native jobs when a route registered in the native contract changes", () => {
-    expect(mg("apps/api/src/modules/auth/native-contract.ts")).toMatchObject({
+    expect(nat("apps/api/src/modules/auth/native-contract.ts")).toMatchObject({
       nativeJvm: true,
       nativeIos: true,
     })
     expect(nativeContractSources()).toContain("apps/api/src/modules/auth/native-contract.ts")
     const sources = () => ["apps/api/src/modules/odd/routes.ts"]
-    const t = testScope(
-      "merge_group",
-      [m("apps/api/src/modules/odd/routes.ts")],
-      "0123456789ab",
-      suitesFor,
-      sources,
-    )
-    expect(t).toMatchObject({ unit: true, nativeJvm: true, nativeIos: true })
+    const t = nativeJobsFor([m("apps/api/src/modules/odd/routes.ts")], suitesFor, sources())
+    expect(t).toMatchObject({ jvm: true, ios: true })
   })
 
   it.each([
@@ -224,7 +168,7 @@ describe("ci-scope testScope", () => {
   ])(
     "runs both native jobs and the call engine package when %s changes (CI wiring, fail-safe)",
     (path) => {
-      expect(mg("docs/a.md", path)).toMatchObject({
+      expect(nat("docs/a.md", path)).toMatchObject({
         nativeJvm: true,
         nativeIos: true,
         iosCalls: true,

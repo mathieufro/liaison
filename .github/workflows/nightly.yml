@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: FSL-1.1-ALv2
 #
-# The nightly channel: once a day, build the newest commit of main whose `ci`
-# run is green, publish it as `ghcr.io/liaison-sh/liaison:nightly` and
+# The nightly channel: once a day, build the commit the day's `nightly-YYYYMMDD`
+# tag names when a maintainer's full test run already pushed that tag (the
+# whole suite passed on it), else the newest commit of main whose `ci` run is
+# green, publish it as `ghcr.io/liaison-sh/liaison:nightly` and
 # `:nightly-YYYYMMDD`, sign it, and publish a GitHub pre-release `nightly-YYYYMMDD`
 # carrying the pinned compose file and `.env.example`. A nightly is one per UTC
 # day: its tag never moves. Later on the same day, a newer green commit waits
@@ -64,6 +66,23 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
+          day=$(date -u +%Y%m%d)
+          tag="nightly-$day"
+          # The day's tag pushed by a full local test run, with no release yet:
+          # build that commit (the tag already marks it as tested).
+          tagged=$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq 'select(.object.type == "commit") | .object.sha' 2>/dev/null || true)
+          if [ -n "$tagged" ] && ! gh release view "$tag" -R "$GH_REPO" > /dev/null 2>&1; then
+            echo "$tag was pushed by a test run, with no release yet: building $tagged."
+            {
+              echo "build=true"
+              echo "sha=$tagged"
+              echo "tag=$tag"
+              echo "version=$tag-${tagged:0:7}"
+              echo "previous=$(gh api --paginate "repos/$GH_REPO/git/matching-refs/tags/nightly-" --jq '.[].ref' |
+                sed 's#^refs/tags/##' | grep -E '^nightly-[0-9]{8}$' | grep -v "^$tag$" | sort | tail -n 1 || true)"
+            } >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           sha=$(gh api "repos/$GH_REPO/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // ""')
           if [ -z "$sha" ]; then
             echo "::error::no green ci run on main"
@@ -78,8 +97,6 @@ jobs:
               ;;
           esac
 
-          day=$(date -u +%Y%m%d)
-          tag="nightly-$day"
           version="$tag-${sha:0:7}"
           previous=$(gh api --paginate "repos/$GH_REPO/git/matching-refs/tags/nightly-" --jq '.[].ref' |
             sed 's#^refs/tags/##' | grep -E '^nightly-[0-9]{8}$' | sort | tail -n 1 || true)
