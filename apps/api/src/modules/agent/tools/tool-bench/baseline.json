@@ -434,7 +434,7 @@
     },
     "boxtal__quote": {
       "desc": 501,
-      "schema": 1070
+      "schema": 1227
     },
     "boxtal__quote_batch": {
       "desc": 257,
@@ -518,7 +518,7 @@
     },
     "boxtal__shipment_draft_get": {
       "desc": 558,
-      "schema": 43
+      "schema": 188
     },
     "boxtal__shipment_draft_set_customs": {
       "desc": 435,
@@ -966,7 +966,7 @@
     },
     "invoicing__settings_issuer_profile_create": {
       "desc": 194,
-      "schema": 930
+      "schema": 929
     },
     "invoicing__settings_issuer_profile_delete": {
       "desc": 114,
@@ -1461,7 +1461,7 @@
       "schema": 28
     },
     "kernel__files_read": {
-      "desc": 217,
+      "desc": 210,
       "schema": 29
     },
     "kernel__files_upload_confirm": {
@@ -1866,7 +1866,7 @@
     },
     "knowledge__create": {
       "desc": 501,
-      "schema": 827
+      "schema": 820
     },
     "knowledge__find_by_title": {
       "desc": 599,
@@ -2398,7 +2398,7 @@
     },
     "shopify__order_cancel": {
       "desc": 225,
-      "schema": 51
+      "schema": 87
     },
     "shopify__order_note_set": {
       "desc": 769,
@@ -3050,7 +3050,7 @@
     "C136|send client report": "15tl",
     "C137|report sources": "15tl",
     "C137|sources compte rendu": "15tl",
-    "C138|restricted document signature": "5",
+    "C138|restricted document signature": "",
     "C138|send for signature": "15tl",
     "C138|send pdf for signature": "15t",
     "C138|sign document": "",
@@ -3131,7 +3131,7 @@
     "C19|card update link": "15tl",
     "C19|payment method link": "",
     "C19|update card": "15tl",
-    "C190|accept invite": "15tl",
+    "C190|accept invite": "5t",
     "C190|decline invitation": "15tl",
     "C190|rsvp no": "15tl",
     "C191|accepter l'invitation": "15tl",
@@ -3146,9 +3146,9 @@
     "C194|dismiss parked order": "15tl",
     "C194|écarter commande test": "15t",
     "C194|ignorer commande en attente": "5t",
-    "C195|call follow-up": "",
+    "C195|call follow-up": "5t",
     "C195|call with Nico": "15tl",
-    "C195|calls I was in": "5tl",
+    "C195|calls I was in": "15tl",
     "C195|last call": "5t",
     "C195|my call with": "5tl",
     "C196|appel d'hier": "15t",
@@ -3723,6 +3723,9 @@
     "M09|undo month-end approval": "15tl",
     "M10|échéancier de facturation": "5t",
     "M10|factures récurrentes": "",
+    "M11|documents of a subscription": "15tl",
+    "M11|recurring schedule invoices": "5t",
+    "M11|schedule documents": "15tl",
     "N01|next steps": "15tl",
     "N01|propose follow-up actions": "15tl",
     "N01|suggest next steps": "15tl",

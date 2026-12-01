@@ -332,7 +332,7 @@
       }
     ]
   },
-  "version": "0.48.13",
+  "version": "0.48.14",
   "iconName": "receipt",
   "description": "Liaison Invoicing app: invoices, quotes, proformas, purchase orders, credit notes.",
   "listing": {
@@ -3950,7 +3950,7 @@
     "recurring_schedule_documents": {
       "feature": "recurring",
       "description": "List the drafts and invoices a recurring schedule made, newest period first: each with its number once issued, status, total and the dates it bills.",
-      "searchKeywords": ["récurrent", "échéancier", "factures", "brouillons", "recurring", "invoices"],
+      "searchKeywords": ["récurrent", "échéancier", "abonnement", "brouillons", "recurring", "schedule", "subscription"],
       "requiredScopes": ["invoicing:documents:read"],
       "handler": "recurringScheduleDocumentsHandler",
       "readOnly": true,

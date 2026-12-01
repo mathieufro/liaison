@@ -3092,6 +3092,15 @@
     "modelRun": true
   },
   {
+    "id": "M11",
+    "set": "seed",
+    "lang": "en",
+    "say": "what did the Maison Nord subscription bill so far",
+    "typed": ["schedule documents", "recurring schedule invoices", "documents of a subscription"],
+    "any": ["invoicing__recurring_schedule_documents"],
+    "modelRun": true
+  },
+  {
     "id": "WI6",
     "set": "seed",
     "lang": "fr",
