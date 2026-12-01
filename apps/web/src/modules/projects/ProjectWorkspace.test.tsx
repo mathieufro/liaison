@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@solidjs/testing-library"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { registerTabType, resetRegistry } from "~/framework/app-registry"
+import { setEnabledOrgFeatures } from "~/framework/org-features"
 import { ApiContext } from "~/modules/shell/ApiContext"
 import { setShellTier } from "~/tests/helpers/shell-tier"
 import { ProjectsSelectionTestAccess, selectedIds } from "./projects-selection-store"
@@ -20,6 +21,8 @@ const state = vi.hoisted(() => ({
   release: null as string | null,
   taskLabels: {} as Record<string, string>,
   involvedWithinDays: null as number | null,
+  /** Scopes the viewer lacks; every other scope is held. */
+  deniedScopes: new Set<string>(),
   replaceTask: (_row: unknown): void => {},
   clearAllFilters: vi.fn(() => {
     state.dueBuckets = []
@@ -71,7 +74,7 @@ const state = vi.hoisted(() => ({
 vi.mock("~/modules/auth/auth-store", () => ({
   onAuthCleared: () => () => {},
   userFromToken: () => ({ userId: "u1" }),
-  hasScope: () => true,
+  hasScope: (s: string) => !state.deniedScopes.has(s),
 }))
 vi.mock("~/modules/shell/tab-store", () => ({
   openTab: state.openTab,
@@ -994,5 +997,48 @@ describe("ProjectWorkspace time and budgets", () => {
     state.api.post.mockResolvedValue({ code: "planning_off" })
     mount()
     await waitFor(() => expect(state.refresh).toHaveBeenCalledWith(state.api, "p1"))
+  })
+})
+
+describe("ProjectWorkspace client reports", () => {
+  const mount = () =>
+    render(() => (
+      <ApiContext.Provider value={state.api}>
+        <ProjectWorkspace entityId="p1" />
+      </ApiContext.Provider>
+    ))
+  const askedForReports = () =>
+    state.api.post.mock.calls.some(
+      (c: unknown[]) =>
+        (c[1] as { toolName?: string } | undefined)?.toolName === "projects:client_reports_list",
+    )
+
+  beforeEach(() => {
+    state.api.post.mockReset()
+    state.api.post.mockResolvedValue({ reports: [] })
+    state.api.get.mockReset()
+    state.api.get.mockResolvedValue({ name: "Client" })
+    ;(state.project as { companyId?: string }).companyId = "c1"
+    setEnabledOrgFeatures([{ app: "projects", feature: "client_reports" }])
+  })
+  afterEach(() => {
+    cleanup()
+    state.deniedScopes = new Set()
+    setEnabledOrgFeatures([])
+    delete (state.project as { companyId?: string }).companyId
+  })
+
+  it("a viewer who may not read client reports is never asked for them on opening a project", async () => {
+    state.deniedScopes = new Set(["projects:reports:read"])
+    mount()
+    await screen.findByTestId("project-workspace.title")
+    await Promise.resolve()
+    expect(askedForReports()).toBe(false)
+  })
+
+  it("a viewer who may read them gets the project's client reports read", async () => {
+    mount()
+    await screen.findByTestId("project-workspace.title")
+    await waitFor(() => expect(askedForReports()).toBe(true))
   })
 })

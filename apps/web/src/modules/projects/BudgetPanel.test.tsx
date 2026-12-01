@@ -11,8 +11,10 @@ vi.mock("~/modules/auth/auth-store", async (importOriginal) => ({
   hasScope: (s: string) => scopes.granted.has(s),
 }))
 
-const dockMock = vi.hoisted(() => ({ prefill: vi.fn(async (_text: string) => "dm-1") }))
-vi.mock("~/modules/shell/dock-prefill", () => ({ dock: dockMock }))
+const askMock = vi.hoisted(() => ({ ask: vi.fn(async (_text: string) => {}) }))
+vi.mock("~/modules/threads/personal-dm-store", () => ({ askPersonalAgent: askMock.ask }))
+const toastMock = vi.hoisted(() => ({ add: vi.fn() }))
+vi.mock("~/modules/shell/toast-store", () => ({ addToast: toastMock.add }))
 
 const data = (over: Partial<BudgetData> = {}): BudgetData => ({
   projectId: "p1",
@@ -203,19 +205,78 @@ describe("BudgetLine", () => {
     expect(retry).toHaveBeenCalled()
   })
 
-  it("the ask box fills the chat's composer with the question and sends nothing", async () => {
-    dockMock.prefill.mockClear()
-    const post = vi.fn(async () => ({}))
-    panel(ready(data()), { api: { post } as never })
+  it("Ask posts the question to the person's own agent, so it is never left in a composer", async () => {
+    askMock.ask.mockClear()
+    panel(ready(data()))
     fireEvent.click(screen.getByTestId("budget-ask.suggest-0"))
-    expect(dockMock.prefill).toHaveBeenCalledWith("Maison Delorme: Does the rest still fit?")
+    await waitFor(() =>
+      expect(askMock.ask).toHaveBeenCalledWith("Maison Delorme: Does the rest still fit?"),
+    )
     const input = screen.getByTestId("budget-ask.input") as HTMLInputElement
     fireEvent.input(input, { target: { value: "  Is design over?  " } })
     fireEvent.click(screen.getByTestId("budget-ask.submit"))
     await waitFor(() =>
-      expect(dockMock.prefill).toHaveBeenLastCalledWith("Maison Delorme: Is design over?"),
+      expect(askMock.ask).toHaveBeenLastCalledWith("Maison Delorme: Is design over?"),
     )
     await waitFor(() => expect(input.value).toBe(""))
-    expect(post).not.toHaveBeenCalled()
+  })
+
+  it("a question that could not be posted stays in the box and says so", async () => {
+    askMock.ask.mockClear()
+    askMock.ask.mockRejectedValueOnce(new Error("network"))
+    toastMock.add.mockClear()
+    panel(ready(data()))
+    const input = screen.getByTestId("budget-ask.input") as HTMLInputElement
+    fireEvent.input(input, { target: { value: "How many days in November?" } })
+    fireEvent.click(screen.getByTestId("budget-ask.submit"))
+    await waitFor(() => expect(toastMock.add).toHaveBeenCalled())
+    expect(input.value).toBe("How many days in November?")
+  })
+
+  it("a project read by period names the period and shows the earlier ones and the project total", () => {
+    const y = new Date().getFullYear()
+    panel(
+      ready(
+        data({
+          line: "December so far 2.5 of 6 d. November: 8 of 7 d. Project total 15.5 d real.",
+          timebox: 2520,
+          real: 1050,
+          left: 1470,
+          partial: false,
+          milestones: [],
+          periods: [
+            { start: `${y}-12-01`, end: `${y}-12-31`, timebox: 2520, real: 1050, current: true },
+            { start: `${y}-11-01`, end: `${y}-11-30`, timebox: 2940, real: 3360, current: false },
+            { start: `${y}-10-01`, end: `${y}-10-31`, timebox: 2100, real: 2100, current: false },
+            {
+              start: `${y - 1}-11-01`,
+              end: `${y - 1}-11-30`,
+              timebox: 600,
+              real: 600,
+              current: false,
+            },
+          ],
+          toDate: 7110,
+        }),
+      ),
+    )
+    expect(screen.getByTestId("budget-panel.time-heading").textContent).toBe(
+      "Time, December so far",
+    )
+    expect(screen.getByTestId("budget-panel.real").textContent).toContain("17 h 30")
+    const rows = screen.getAllByTestId("budget-panel.period").map((r) => r.textContent)
+    // A month of another year says its year, so two Novembers never read as one.
+    expect(rows).toEqual([
+      "November56 h of 49 h",
+      "October35 h of 35 h",
+      `November ${y - 1}10 h of 10 h`,
+    ])
+    expect(screen.getByTestId("budget-panel.total").textContent).toBe("Project total118 h 30")
+  })
+
+  it("a project not read by period keeps its plain Time heading and no period rows", () => {
+    panel(ready(data()))
+    expect(screen.getByTestId("budget-panel.time-heading").textContent).toBe("Time")
+    expect(screen.queryByTestId("budget-panel.periods")).toBeNull()
   })
 })

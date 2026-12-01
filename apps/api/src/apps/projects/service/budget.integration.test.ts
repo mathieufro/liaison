@@ -326,6 +326,64 @@ describe("the line", () => {
     expect(bareOut.left).toBeUndefined()
   })
 
+  it("a project billed by the day reads every period with its own real time and the project total", async () => {
+    const today = todayIn("UTC")
+    const month = today.slice(0, 7)
+    const first = new Date(`${month}-01T12:00:00Z`)
+    const monthName = first.toLocaleString("en-GB", { month: "long", timeZone: "UTC" })
+    const prev = new Date(first)
+    prev.setUTCMonth(prev.getUTCMonth() - 1)
+    const prevMonth = prev.toISOString().slice(0, 7)
+    const prevName = prev.toLocaleString("en-GB", { month: "long", timeZone: "UTC" })
+    const before = new Date(first)
+    before.setUTCMonth(before.getUTCMonth() - 2)
+    const beforeMonth = before.toISOString().slice(0, 7)
+
+    const projectId = await newProject("Studio periods")
+    await call("projects_timePlanSet", { projectId, basis: "daily" })
+    await call("projects_periodTimeboxSet", { projectId, month: beforeMonth, timebox: "5 days" })
+    await call("projects_periodTimeboxSet", { projectId, month: prevMonth, timebox: "7 days" })
+    await call("projects_periodTimeboxSet", { projectId, month, timebox: "6 days" })
+    const old = await newTask(projectId, "Data model", { statusLabel: "done" })
+    const last = await newTask(projectId, "Connector", { statusLabel: "done" })
+    const now = await newTask(projectId, "Dashboards", { statusLabel: "in_progress" })
+    await enter(projectId, old, 5 * 420, `${beforeMonth}-10`)
+    await enter(projectId, last, 8 * 420, `${prevMonth}-12`)
+    await enter(projectId, now, 2.5 * 420)
+
+    const out = await call("projects_budgetGet", { projectId })
+    // The current period's figures name their period, and the earlier ones sit beside them.
+    expect(out.real).toBe(2.5 * 420)
+    expect(out.toDate).toBe(15.5 * 420)
+    expect(out.line).toContain(`${monthName} so far 2.5 of 6 d. ${prevName}: 8 of 7 d.`)
+    expect(out.line).toContain("Project total 15.5 d real.")
+    expect(
+      out.periods.map((p: any) => [p.start.slice(0, 7), p.real, p.timebox, p.current]),
+    ).toEqual([
+      [month, 2.5 * 420, 6 * 420, true],
+      [prevMonth, 8 * 420, 7 * 420, false],
+      [beforeMonth, 5 * 420, 5 * 420, false],
+    ])
+    expect(out.periods[1].text).toBe("8 of 7 d")
+    expect(out.totals.map((t: any) => [t.k, t.text])).toEqual([
+      [`Planned, ${monthName}`, "6 d"],
+      [`Real, ${monthName}`, "2.5 d"],
+      [`Left, ${monthName}`, "3.5 d"],
+      [prevName, "8 of 7 d"],
+      [before.toLocaleString("en-GB", { month: "long", timeZone: "UTC" }), "5 of 5 d"],
+      ["Project total", "15.5 d real"],
+    ])
+  })
+
+  it("a milestone's time reads in the project's unit, not in minutes", async () => {
+    const projectId = await newProject("Studio milestone unit")
+    const m = await newTask(projectId, "Beta", { isMilestone: true, timebox: "200 h" })
+    await enter(projectId, m, hours(189))
+    const out = await call("projects_budgetGet", { projectId })
+    const beta = out.milestones.find((x: any) => x.name === "Beta")
+    expect(beta.time).toBe("189 h of 200 h planned")
+  })
+
   it("an archived task's time is not counted and is said not to be", async () => {
     const projectId = await newProject("Studio archive")
     const kept = await newTask(projectId, "Kept", { statusLabel: "done" })

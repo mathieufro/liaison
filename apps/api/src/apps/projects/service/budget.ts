@@ -49,6 +49,23 @@ export interface BudgetMilestone {
   state: "todo" | "started" | "done"
   plannedMinutes?: number
   realMinutes: number
+  /** The same figures in the project's unit ("189 h of 200 h planned"), as a person says them. */
+  time: string
+}
+
+/** One timebox period of a retainer or a project billed by the day, with its own real time. */
+export interface BudgetPeriod {
+  start: string
+  end: string
+  /** "November", or "3 Nov 2026 to 16 Nov 2026" for a period that is not a whole month. */
+  label: string
+  /** Minutes. */
+  timebox: number
+  real: number
+  /** The period today is in; the line, `timebox`, `real` and `left` are its figures. */
+  current: boolean
+  /** Its figures in the project's unit: "8 of 7 d". */
+  text: string
 }
 
 export interface BudgetRate {
@@ -64,6 +81,7 @@ export interface BudgetResult {
   line: string
   /** Minutes. Absent when nothing is planned to compare with. */
   timebox?: number
+  /** Minutes: the current period's on a project read by period, else the whole project's. */
   real: number
   left?: number
   partial: boolean
@@ -75,6 +93,13 @@ export interface BudgetResult {
     /** Billed by a monthly retainer: its fee is on its schedule in invoicing. */
     | { retainer: true; currency: string | null }
   state?: "hours-only"
+  /**
+   * A retainer or a project billed by the day: every timebox period up to today, newest first,
+   * each with its own real time, so no period's figure reads as the project's.
+   */
+  periods?: BudgetPeriod[]
+  /** Minutes: all real time on the project, every period, when its figures are a period's. */
+  toDate?: number
   milestones: BudgetMilestone[]
   notInNumbers: Array<{ text: string }>
   offUntil?: string
@@ -91,11 +116,13 @@ function plainDate(iso: string): string {
   return `${d} ${MONTHS[(m ?? 1) - 1]?.slice(0, 3)} ${y}`
 }
 
-function periodLabel(start: string, end: string): string {
+/** "November", "November 2025" outside the year of `today`, else the period's dates. */
+function periodLabel(start: string, end: string, today?: string): string {
   const [y, m, d] = start.split("-").map(Number)
   const last = new Date(Date.UTC(y ?? 1970, m ?? 1, 0)).getUTCDate()
   if (d === 1 && end === `${start.slice(0, 8)}${String(last).padStart(2, "0")}`) {
-    return MONTHS[(m ?? 1) - 1] ?? start
+    const month = MONTHS[(m ?? 1) - 1] ?? start
+    return today && today.slice(0, 4) !== start.slice(0, 4) ? `${month} ${y}` : month
   }
   return `${plainDate(start)} to ${plainDate(end)}`
 }
@@ -162,6 +189,49 @@ function unitOf(basis: Basis, hpd: number) {
   return (minutes: number) => `${trim(minutes / per)} ${unit}`
 }
 
+/** "8 of 7 d": real against planned, the unit said once. */
+function ofUnit(basis: Basis, hpd: number) {
+  const per = basis === "daily" ? hpd : 60
+  const unit = basis === "daily" ? "d" : "h"
+  return (real: number, planned: number) => `${trim(real / per)} of ${trim(planned / per)} ${unit}`
+}
+
+/** The most periods a budget reads back: two years of months. */
+const PERIODS_MAX = 24
+
+/**
+ * Every timebox period of the project that has started, newest first, each with the real time
+ * of its own dates on the project's live tasks.
+ */
+async function readPeriods(tx: Tx, orgId: string, projectId: string, today: string) {
+  return extractRows<{ start: string; end: string; timebox: number; real: string | number }>(
+    await tx.execute(drizzleSql`
+      SELECT b.period_start::text AS start, b.period_end::text AS "end", b.minutes AS timebox,
+             coalesce((SELECT sum(tt.minutes)
+                         FROM ${projectsRel("task_time_totals")}(${projectId}::uuid,
+                                b.period_start, b.period_end) tt
+                         JOIN ${projectsRel("tasks")} t ON t.id = tt.task_id
+                        WHERE t.archived_at IS NULL), 0) AS real
+        FROM ${projectsRel("project_timeboxes")} b
+       WHERE b.project_id = ${projectId}::uuid AND b.org_id = ${orgId}::uuid
+         AND b.period_start <= ${today}::date
+       ORDER BY b.period_start DESC
+       LIMIT ${PERIODS_MAX}`),
+  ).map((r) => ({ ...r, timebox: Number(r.timebox), real: Number(r.real) }))
+}
+
+/** All real time on the project's live tasks, whatever its date. */
+async function realToDate(tx: Tx, projectId: string): Promise<number> {
+  const row = extractRows<{ real: string | number | null }>(
+    await tx.execute(drizzleSql`
+      SELECT sum(tt.minutes) AS real
+        FROM ${projectsRel("task_time_totals")}(${projectId}::uuid, NULL::date, NULL::date) tt
+        JOIN ${projectsRel("tasks")} t ON t.id = tt.task_id
+       WHERE t.archived_at IS NULL`),
+  )[0]
+  return Number(row?.real ?? 0)
+}
+
 export async function getBudget(args: {
   tx: Tx
   orgId: string
@@ -193,18 +263,14 @@ export async function getBudget(args: {
   const basis = plan.basis
 
   // A retainer or a project billed by the day reads the period it is in; its real time is that
-  // period's too.
-  const period =
-    basis === "retainer" || basis === "daily"
-      ? extractRows<{ minutes: number; start: string; end: string }>(
-          await tx.execute(drizzleSql`
-            SELECT minutes, period_start::text AS start, period_end::text AS "end"
-              FROM ${projectsRel("project_timeboxes")}
-             WHERE project_id = ${projectId}::uuid AND org_id = ${orgId}::uuid
-               AND period_start <= ${today}::date AND period_end >= ${today}::date
-             ORDER BY period_start DESC LIMIT 1`),
-        )[0]
-      : undefined
+  // period's too. Its earlier periods come with it, each with its own real time, and so does
+  // the project's whole real time: a period's figure is never the only one on the screen.
+  const byPeriod = basis === "retainer" || basis === "daily"
+  const periodRows = byPeriod ? await readPeriods(tx, orgId, projectId, today) : []
+  const currentRow = periodRows.find((p) => p.end >= today)
+  const period = currentRow
+    ? { minutes: currentRow.timebox, start: currentRow.start, end: currentRow.end }
+    : undefined
 
   const rows = await readTasks(tx, orgId, projectId, tz)
   const tasks: BudgetTask[] = rows.map((r) => ({
@@ -266,6 +332,7 @@ export async function getBudget(args: {
     ? period.minutes
     : (plan.timebox_minutes ?? (plannedOfLine(live) > 0 ? plannedOfLine(live) : null))
 
+  const fmt = unitOf(basis, hpd)
   const milestoneState = (t: BudgetTask) => (t.closed ? "done" : t.started ? "started" : "todo")
   const milestones: BudgetMilestone[] = live
     .filter((t) => t.isMilestone)
@@ -274,16 +341,17 @@ export async function getBudget(args: {
     .sort((a, b) => a.number - b.number)
     .map((t) => {
       const p = planned.get(t.id) ?? 0
+      const r = realOf.get(t.id) ?? 0
       return {
         id: t.id,
         name: t.name,
         state: milestoneState(t),
         ...(p > 0 ? { plannedMinutes: p } : {}),
-        realMinutes: realOf.get(t.id) ?? 0,
+        realMinutes: r,
+        time: p > 0 ? `${fmt(r)} of ${fmt(p)} planned` : `${fmt(r)} real`,
       }
     })
 
-  const fmt = unitOf(basis, hpd)
   // What a person reading the figures should know is not in them.
   const notInNumbers: Array<{ text: string }> = []
   const changed = plan.changed_at ? new Date(plan.changed_at) : null
@@ -303,14 +371,33 @@ export async function getBudget(args: {
     })
   }
 
+  // The periods, newest first; the current one's real time is the one counted above.
+  const of = ofUnit(basis, hpd)
+  const periods: BudgetPeriod[] = periodRows.map((p) => {
+    const current = p === currentRow
+    const r = current ? real : p.real
+    return {
+      start: p.start,
+      end: p.end,
+      label: periodLabel(p.start, p.end, today),
+      timebox: p.timebox,
+      real: r,
+      current,
+      text: of(r, p.timebox),
+    }
+  })
+  const previous = periods.find((p) => !p.current)
+  // Every real minute on the project's live tasks, whatever its date.
+  const toDate = period ? await realToDate(tx, projectId) : undefined
+
   // The one line.
   const coverText = `real time entered on ${coverage.withEntries} of ${coverage.total} tasks`
   const tail = partial ? ` Partial: ${coverText}.` : ""
   let line: string
   if (period && plannedLine !== null) {
-    const per = basis === "daily" ? hpd : 60
-    const u = basis === "daily" ? "d" : "h"
-    line = `${periodLabel(period.start, period.end)} so far ${trim(real / per)} of ${trim(plannedLine / per)} ${u}.${tail}`
+    const earlier = previous ? ` ${previous.label}: ${previous.text}.` : ""
+    const total = toDate !== undefined ? ` Project total ${fmt(toDate)} real.` : ""
+    line = `${periodLabel(period.start, period.end)} so far ${of(real, plannedLine)}.${earlier}${total}${tail}`
   } else if (plannedLine === null) {
     line = `Nothing to compare: no timebox is set. ${fmt(real)} real so far.${tail}`
   } else if (real > plannedLine) {
@@ -355,9 +442,15 @@ export async function getBudget(args: {
   }
 
   const totalsOut: Array<{ k: string; text: string }> = []
-  if (plannedLine !== null) totalsOut.push({ k: "Planned", text: fmt(plannedLine) })
-  totalsOut.push({ k: "Real", text: fmt(real) })
-  if (plannedLine !== null) totalsOut.push({ k: "Left", text: fmt(plannedLine - real) })
+  // A period's figures say whose they are, then the earlier periods and the project's total.
+  const whose = period ? `, ${periodLabel(period.start, period.end)}` : ""
+  if (plannedLine !== null) totalsOut.push({ k: `Planned${whose}`, text: fmt(plannedLine) })
+  totalsOut.push({ k: `Real${whose}`, text: fmt(real) })
+  if (plannedLine !== null) totalsOut.push({ k: `Left${whose}`, text: fmt(plannedLine - real) })
+  for (const p of periods.filter((x) => !x.current).slice(0, 2)) {
+    totalsOut.push({ k: p.label, text: p.text })
+  }
+  if (toDate !== undefined) totalsOut.push({ k: "Project total", text: `${fmt(toDate)} real` })
   if (moneyOut && "rate" in moneyOut) {
     totalsOut.push({
       k: "Rate",
@@ -379,6 +472,8 @@ export async function getBudget(args: {
     coverage,
     ...(moneyOut ? { money: moneyOut } : {}),
     ...(canMoney ? {} : { state: "hours-only" as const }),
+    ...(periods.length > 0 ? { periods } : {}),
+    ...(toDate !== undefined ? { toDate } : {}),
     milestones,
     notInNumbers,
     ...(offUntil ? { offUntil } : {}),

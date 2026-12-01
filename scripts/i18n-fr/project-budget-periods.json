@@ -1,0 +1,9 @@
+{
+  "key": {
+    "projects.time.panelTimePeriod": "Temps, {{period}} à ce jour",
+    "projects.time.earlierPeriods": "Périodes précédentes",
+    "projects.time.projectTotal": "Total du projet",
+    "projects.time.periodFigures": "{{real}} sur {{planned}}",
+    "projects.time.periodRange": "du {{from}} au {{to}}"
+  }
+}

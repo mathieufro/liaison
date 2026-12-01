@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 // The project's budget panel: Time, Money, what is not in these numbers, and the dated hours
-// switch, and an ask box that fills the chat's composer. A right rail over the board on a wide workspace (a rail, not a split pane: the board
+// switch, and an ask box that asks the person's own agent. A right rail over the board on a wide workspace (a rail, not a split pane: the board
 // keeps its width) and a block under the budget line on a narrow one. Never a figure for a
 // person, never red when over, no gauge. Every partial figure sits beside its coverage line;
 // without the money scope the panel shows hours only.
@@ -10,13 +10,16 @@ import { hasScope } from "~/modules/auth/auth-store"
 import { useI18n } from "~/modules/i18n/i18n-context"
 import {
   type BudgetData,
+  type BudgetPeriod,
   type BudgetState,
   formatMinutes,
   savePlan,
 } from "~/modules/projects/time-budgets"
-import { dock } from "~/modules/shell/dock-prefill"
 import { openTab } from "~/modules/shell/tab-store"
+import { addToast } from "~/modules/shell/toast-store"
 import { DISCUSSION_RAIL_BOTTOM_PAD } from "~/modules/threads/discussion-rail"
+import { askPersonalAgent } from "~/modules/threads/personal-dm-store"
+import { sendFailureToast } from "~/modules/threads/thread-send"
 import { Button } from "~/ui/Button"
 
 const Row: Component<{ testid: string; label: string; value: string; note?: string }> = (p) => (
@@ -35,14 +38,51 @@ export function invoicedNote(why: string | { message?: string } | undefined): st
   return why?.message ?? null
 }
 
+/** A period's name: its month ("November", "November 2025" in another year) or its dates. */
+export function periodName(
+  p: Pick<BudgetPeriod, "start" | "end">,
+  i18n: Pick<ReturnType<typeof useI18n>, "t" | "fmtDate">,
+  now?: Date,
+): string {
+  const [y, m, d] = p.start.split("-").map(Number)
+  const day = (iso: string) => {
+    const [yy, mm, dd] = iso.split("-").map(Number)
+    return new Date(Date.UTC(yy ?? 1970, (mm ?? 1) - 1, dd ?? 1, 12))
+  }
+  const lastOfMonth = new Date(Date.UTC(y ?? 1970, m ?? 1, 0)).getUTCDate()
+  if (d === 1 && p.end === `${p.start.slice(0, 8)}${String(lastOfMonth).padStart(2, "0")}`) {
+    // A month of another year says its year: two Novembers are never one name.
+    const otherYear = y !== (now ?? new Date()).getFullYear()
+    return i18n.fmtDate(day(p.start), {
+      month: "long",
+      ...(otherYear ? { year: "numeric" } : {}),
+      timeZone: "UTC",
+    })
+  }
+  const opts = { day: "numeric", month: "short", timeZone: "UTC" } as const
+  return i18n.t("projects.time.periodRange", {
+    from: i18n.fmtDate(day(p.start), opts),
+    to: i18n.fmtDate(day(p.end), opts),
+  })
+}
+
 const Figures: Component<{ data: BudgetData }> = (props) => {
   const i18n = useI18n()
   const d = () => props.data
+  const current = () => d().periods?.find((p) => p.current)
+  const earlier = () => (d().periods ?? []).filter((p) => !p.current)
   return (
     <>
       <section data-testid="budget-panel.time" class="flex flex-col gap-1.5">
-        <h3 class="text-[11px] font-medium uppercase tracking-[0.04em] text-text-tertiary">
-          {i18n.t("projects.time.panelTime")}
+        <h3
+          data-testid="budget-panel.time-heading"
+          class="text-[11px] font-medium uppercase tracking-[0.04em] text-text-tertiary"
+        >
+          {current()
+            ? i18n.t("projects.time.panelTimePeriod", {
+                period: periodName(current() as BudgetPeriod, i18n),
+              })
+            : i18n.t("projects.time.panelTime")}
         </h3>
         <dl class="flex flex-col gap-1">
           <Show when={d().timebox !== undefined}>
@@ -85,6 +125,42 @@ const Figures: Component<{ data: BudgetData }> = (props) => {
           </p>
         </Show>
       </section>
+      <Show when={earlier().length > 0 || d().toDate !== undefined}>
+        <section data-testid="budget-panel.periods" class="flex flex-col gap-1.5">
+          <Show when={earlier().length > 0}>
+            <h3 class="text-[11px] font-medium uppercase tracking-[0.04em] text-text-tertiary">
+              {i18n.t("projects.time.earlierPeriods")}
+            </h3>
+            <ul class="flex flex-col gap-1">
+              <For each={earlier()}>
+                {(p) => (
+                  <li
+                    data-testid="budget-panel.period"
+                    class="flex items-baseline justify-between gap-2 text-[12.5px]"
+                  >
+                    <span class="min-w-0 truncate text-text-secondary">{periodName(p, i18n)}</span>
+                    <span class="shrink-0 text-text-tertiary">
+                      {i18n.t("projects.time.periodFigures", {
+                        real: formatMinutes(p.real),
+                        planned: formatMinutes(p.timebox),
+                      })}
+                    </span>
+                  </li>
+                )}
+              </For>
+            </ul>
+          </Show>
+          <Show when={d().toDate !== undefined}>
+            <p
+              data-testid="budget-panel.total"
+              class="flex items-baseline justify-between gap-2 text-[12.5px]"
+            >
+              <span class="text-text-secondary">{i18n.t("projects.time.projectTotal")}</span>
+              <span class="shrink-0 text-text">{formatMinutes(d().toDate as number)}</span>
+            </p>
+          </Show>
+        </section>
+      </Show>
       <Show when={d().milestones.length > 0}>
         <section data-testid="budget-panel.milestones" class="flex flex-col gap-1.5">
           <h3 class="text-[11px] font-medium uppercase tracking-[0.04em] text-text-tertiary">
@@ -198,19 +274,29 @@ const Figures: Component<{ data: BudgetData }> = (props) => {
 }
 
 /**
- * The ask box: a question about this budget goes to the person's own agent. It only fills the
- * chat's composer (`dock.prefill`) and opens the conversation; the person sends it themselves.
+ * The ask box: a question about this budget goes to the person's own agent. Ask posts it in
+ * their conversation and opens it, so the agent answers; a question that could not be posted
+ * stays in the box.
  */
 const AskBox: Component<{ projectName: string }> = (props) => {
   const i18n = useI18n()
   const [text, setText] = createSignal("")
-  const ask = (question: string): void => {
+  const [asking, setAsking] = createSignal(false)
+  const ask = async (question: string): Promise<void> => {
     const q = question.trim()
-    if (!q) return
-    void dock
-      .prefill(i18n.t("projects.time.askAbout", { project: props.projectName, question: q }))
-      .then(() => setText(""))
-      .catch(() => {})
+    if (!q || asking()) return
+    setAsking(true)
+    try {
+      await askPersonalAgent(
+        i18n.t("projects.time.askAbout", { project: props.projectName, question: q }),
+      )
+      setText("")
+    } catch (err) {
+      setText(q)
+      addToast(sendFailureToast(err, i18n.t))
+    } finally {
+      setAsking(false)
+    }
   }
   const suggestions = () => [i18n.t("projects.time.askFits"), i18n.t("projects.time.askCheck")]
   return (
@@ -221,7 +307,8 @@ const AskBox: Component<{ projectName: string }> = (props) => {
             <button
               type="button"
               data-testid={`budget-ask.suggest-${i()}`}
-              onClick={() => ask(label)}
+              disabled={asking()}
+              onClick={() => void ask(label)}
               class="rounded-sm border border-border-subtle px-2 py-0.5 text-[12px] text-text-secondary transition-colors hover:bg-surface-hover/50 hover:text-text"
             >
               {label}
@@ -233,7 +320,7 @@ const AskBox: Component<{ projectName: string }> = (props) => {
         class="flex items-center gap-1.5"
         onSubmit={(e) => {
           e.preventDefault()
-          ask(text())
+          void ask(text())
         }}
       >
         <input
@@ -245,7 +332,7 @@ const AskBox: Component<{ projectName: string }> = (props) => {
           onInput={(e) => setText(e.currentTarget.value)}
           class="min-w-0 flex-1 rounded-sm border border-border bg-bg px-2 py-1 text-[12.5px] text-text outline-none focus:border-accent-muted"
         />
-        <Button type="submit" variant="outline" size="sm">
+        <Button type="submit" variant="outline" size="sm" disabled={asking()}>
           <span data-testid="budget-ask.submit">{i18n.t("projects.time.askButton")}</span>
         </Button>
       </form>

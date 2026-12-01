@@ -47,6 +47,7 @@ vi.mock("~/modules/shell/attention-store", () => ({
 import { DESKTOP_QUERY, PHONE_QUERY, syncShellTier } from "~/modules/shell/shell-tier"
 import { resetAgentDirectory } from "~/modules/threads/agent-directory"
 import {
+  askPersonalAgent,
   discussionMessage,
   discussWithPersonalAgent,
   dmWithAgent,
@@ -284,6 +285,22 @@ describe("discuss with the personal agent (P4c-T12)", () => {
     })
     expect(mocks.openConversation).not.toHaveBeenCalled()
     expect(mocks.sendMessage).toHaveBeenCalledTimes(1)
+  })
+
+  it("asking from a page posts the question in the personal DM with the page's view and opens it", async () => {
+    const api = fakeApi()
+    mocks.tabStore.tabs = [{ id: "projects:project:p1", type: "projects:project", entityId: "p1" }]
+    mocks.tabStore.activeTabId = "projects:project:p1"
+
+    await askPersonalAgent("Alpha: Does the rest still fit?", api)
+
+    expect(mocks.sendMessage).toHaveBeenCalledTimes(1)
+    const [, threadId, text, author, opts] = mocks.sendMessage.mock.calls[0]!
+    expect(threadId).toBe("thread-dm-1")
+    expect(text).toBe("Alpha: Does the rest still fit?")
+    expect(author).toEqual({ id: "u1", name: "Test" })
+    expect(opts).toEqual({ currentView: { tabType: "projects:project", entityId: "p1" } })
+    expect(mocks.openConversation).toHaveBeenCalledWith("thread-dm-1")
   })
 
   it("discussing at phone tier opens the thread route rather than the Chats sheet", async () => {

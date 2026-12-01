@@ -17,6 +17,7 @@ import { openTab, tabStore } from "~/modules/shell/tab-store"
 import { localizeAgentName } from "~/modules/threads/agent-name"
 import { agentDirectoryLoaded, loadAgentDirectory, personalAgentFor } from "./agent-directory"
 import { sendMessage } from "./message-store"
+import { currentViewForTurn } from "./thread-send"
 
 export interface PersonalDmApi {
   get: (path: string) => Promise<any>
@@ -279,6 +280,27 @@ export async function discussWithPersonalAgent(
     threadId,
     discussionMessage(subject),
     { id: user?.userId ?? "", name: user?.name ?? "" },
+  )
+}
+
+/**
+ * Ask the person's own agent a question from a page (the project budget's Ask box): the question
+ * is posted in their conversation as their message, with the view they are looking at, and the
+ * conversation opens on it. Nothing waits in a composer to be lost on the way to another page.
+ */
+export async function askPersonalAgent(question: string, api?: PersonalDmApi): Promise<void> {
+  const client = resolveApi(api)
+  // The view is read before the conversation opens: on Home it opens as a tab of its own.
+  const currentView = currentViewForTurn()
+  const threadId = await ensurePersonalAgentDm(client)
+  revealThread(threadId)
+  const user = userFromToken()
+  await sendMessage(
+    client as { post: (path: string, body: unknown) => Promise<any> },
+    threadId,
+    question,
+    { id: user?.userId ?? "", name: user?.name ?? "" },
+    currentView ? { currentView } : {},
   )
 }
 

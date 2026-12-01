@@ -41,7 +41,7 @@ import {
 import { isFeatureOff } from "~/framework/org-features"
 import { ApiError } from "~/lib/api-error"
 import { formatDay } from "~/lib/relative-time"
-import { userFromToken } from "~/modules/auth/auth-store"
+import { hasScope, userFromToken } from "~/modules/auth/auth-store"
 import { useI18n } from "~/modules/i18n/i18n-context"
 import { fetchAssignableMembers } from "~/modules/members/assignable-members"
 import { BudgetLine } from "~/modules/projects/BudgetLine"
@@ -860,10 +860,14 @@ export const ProjectWorkspace: Component<ProjectWorkspaceProps> = (props) => {
           entityId={props.entityId}
           class="flex shrink-0 flex-col gap-3 px-6 pb-3"
         />
-        {/* The project's weekly client reports, read and sent by a person. */}
+        {/* The project's weekly client reports, read and sent by a person: only for a viewer who
+            may read them, so opening a project never asks for what they cannot see. */}
         <Show
           when={
-            project()?.companyId && !isPipeline() && !isFeatureOff("projects", "client_reports")
+            project()?.companyId &&
+            !isPipeline() &&
+            !isFeatureOff("projects", "client_reports") &&
+            hasScope("projects:reports:read")
           }
         >
           <ClientReportsPanel projectId={props.entityId} />

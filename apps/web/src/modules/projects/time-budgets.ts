@@ -102,6 +102,15 @@ export const saveTook = (api: ApiClient, taskId: string, time: string | null, da
 
 // ─── A project: budget and plan ───────────────────────────────────────────────
 
+/** One timebox period with its own real time (minutes); `current` is the one today is in. */
+export interface BudgetPeriod {
+  start: string
+  end: string
+  timebox: number
+  real: number
+  current: boolean
+}
+
 export interface BudgetData {
   projectId: string
   projectName: string
@@ -124,6 +133,10 @@ export interface BudgetData {
     invoicedUnavailable?: string | { message?: string }
   }
   state?: "hours-only"
+  /** A retainer or a project billed by the day: its periods up to today, newest first. */
+  periods?: BudgetPeriod[]
+  /** All real time on the project when `real` is the current period's. */
+  toDate?: number
   milestones: Array<{
     id: string
     name: string

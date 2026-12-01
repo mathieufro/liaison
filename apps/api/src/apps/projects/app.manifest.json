@@ -2389,7 +2389,7 @@
       }
     },
     "budget_get": {
-      "description": "A project's planned time against its real time, in one line, with how many tasks have real time entered. Price only with the money scope.",
+      "description": "A project's planned time against its real time, in one line, with how many tasks have real time entered. A retainer or a project billed by the day reads by period: the current period, each earlier period with its own real time, and the project total. Price only with the money scope.",
       "searchKeywords": [
         "budget",
         "budgets",

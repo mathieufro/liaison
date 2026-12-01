@@ -12,8 +12,7 @@ vi.mock("~/modules/auth/auth-store", async (importOriginal) => ({
   hasScope: (s: string) => scopes.granted.has(s),
 }))
 
-const dockMock = vi.hoisted(() => ({ prefill: vi.fn(async (_text: string) => "dm-1") }))
-vi.mock("~/modules/shell/dock-prefill", () => ({ dock: dockMock }))
+vi.mock("~/modules/threads/personal-dm-store", () => ({ askPersonalAgent: vi.fn(async () => {}) }))
 
 const data = (over: Partial<BudgetData> = {}): BudgetData => ({
   projectId: "p1",
