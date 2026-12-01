@@ -3608,6 +3608,7 @@
   },
   "apiErrors": {
     "forbidden": "You don't have permission for this action.",
+    "wayForward": "Way forward: {{way}}",
     "rateLimited": "Too many requests. Please slow down.",
     "serverUnavailable": "Server temporarily unavailable. Try again.",
     "serverFault": "Something went wrong. Try again.",

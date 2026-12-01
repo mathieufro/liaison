@@ -56,7 +56,7 @@ Ask the agent why it cannot do something. It has two tools for this:
 - `list_locked_capabilities` lists the tools in your organization that it has no scope to use, with the exact scope each one needs.
 - `tool_search` finds the tools it can load. Only tools inside its access are loaded.
 
-When you try something in the app and are refused, the toast reads **Permission denied. You need the "scope" scope for this.** If the scope can be requested, the toast has a **Request access** button, which asks for every scope the refusal names. A refusal that is not about a scope (a record only its owner may change) shows the server's own reason instead of a bare "no permission".
+When you try something in the app and are refused, the toast reads **Permission denied. You need the "scope" scope for this.** If the scope can be requested, the toast has a **Request access** button, which asks for every scope the refusal names. A refusal that is not about a scope (a record only its owner may change) shows the server's own reason instead of a bare "no permission", followed by its **Way forward:** sentence.
 
 Every refusal for a missing scope, in the app or to an agent, names the scopes and says how to ask for them (`kernel__request_scope`), so the agent can tell you what you lack and offer to ask for it.
 

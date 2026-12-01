@@ -373,14 +373,43 @@ const APP_RESTRICTED_CODE = "app_restricted"
 /** Server words that say nothing about what was refused: the generic line stands for them. */
 const BARE_FORBIDDEN = new Set(["", "request failed", "forbidden", "permission denied"])
 
-/** What a 403 toast says: the server's own words when they name what was refused (which
- *  access is missing, whose record it is), never an unnamed "no permission". */
-function forbiddenMessage(code: string | undefined, serverMessage: string): string {
+/** The marker an explained refusal's words carry before its way forward (permissions/refusal.ts). */
+const WAY_FORWARD = "Way forward:"
+
+/**
+ * What a 403 toast says: the server's own words when they name what was refused (which
+ * access is missing, whose record it is), never an unnamed "no permission"; then the way
+ * forward the server gave in `details.refusal` when its words do not say it already. Missing
+ * access is the exception: its way forward is the toast's Request access action, so its
+ * `details.refusal` (written for the agent) is not repeated.
+ */
+export function forbiddenMessage(
+  code: string | undefined,
+  serverMessage: string,
+  details?: Record<string, unknown>,
+): string {
   if (code === APP_RESTRICTED_CODE) return tNow("kernel.appManagement.noLongerAccess")
   const said = serverMessage.trim()
-  return BARE_FORBIDDEN.has(said.toLowerCase().replace(/[.!]+$/, ""))
+  const text = BARE_FORBIDDEN.has(said.toLowerCase().replace(/[.!]+$/, ""))
     ? tNow("kernel.apiErrors.forbidden")
     : said
+  const way = wayForwardOf(details)
+  if (!way || text.includes(WAY_FORWARD)) return text
+  return `${text} ${tNow("kernel.apiErrors.wayForward", { way: sentence(way) })}`
+}
+
+/** `details.refusal.wayForward` of a refusal that is not about missing access, else null. */
+function wayForwardOf(details: Record<string, unknown> | undefined): string | null {
+  const refusal = details?.refusal as { kind?: unknown; wayForward?: unknown } | undefined
+  if (!refusal || refusal.kind === "access" || typeof refusal.wayForward !== "string") return null
+  const way = refusal.wayForward.trim()
+  return way === "" ? null : way
+}
+
+/** A way forward as a sentence: capital first letter, closing stop. */
+function sentence(way: string): string {
+  const first = way.charAt(0).toUpperCase() + way.slice(1)
+  return /[.!?]$/.test(first) ? first : `${first}.`
 }
 
 function errorDetails(error: {
@@ -749,7 +778,7 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
         } else if (response.status === 403) {
           // Pass `details` so the UI can name the missing scope and offer a
           // "Request access" action (see ApiContext); falls back to generic copy.
-          config.onError?.(403, forbiddenMessage(code, message), details)
+          config.onError?.(403, forbiddenMessage(code, message, details), details)
         }
       }
       throw error
@@ -807,13 +836,11 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
         if (response.status >= 500) {
           config.onError?.(response.status, serverFaultMessage(error.ref))
         } else if (response.status === 403) {
-          config.onError?.(
-            403,
-            forbiddenMessage(code, message),
+          const refusalDetails =
             rawError && typeof rawError === "object"
               ? errorDetails(rawError as { details?: unknown })
-              : undefined,
-          )
+              : undefined
+          config.onError?.(403, forbiddenMessage(code, message, refusalDetails), refusalDetails)
         }
       }
       throw error
@@ -871,7 +898,7 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
           // (lib/server-pause.ts), not a fault toast.
           config.onError?.(response.status, serverFaultMessage(error.ref))
         } else if (response.status === 403) {
-          config.onError?.(403, forbiddenMessage(code, message), details)
+          config.onError?.(403, forbiddenMessage(code, message, details), details)
         }
       }
       throw error
