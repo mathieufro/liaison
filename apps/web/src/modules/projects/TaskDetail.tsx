@@ -67,7 +67,7 @@ import {
 import { TimeboxChip } from "~/modules/projects/TimeboxChip"
 import { TookField } from "~/modules/projects/TookField"
 import type { TaskLabel } from "~/modules/projects/task-labels"
-import { type EntityRun, taskDeadline } from "~/modules/projects/task-time"
+import { currentStatusSince, type EntityRun, taskDeadline } from "~/modules/projects/task-time"
 import { budgetFor, loadBudget, timeOn } from "~/modules/projects/time-budgets"
 import { useApi } from "~/modules/shell/ApiContext"
 import { copyLink, entityRoute } from "~/modules/shell/entity-link"
@@ -655,7 +655,7 @@ export const TaskDetail: Component<TaskDetailProps> = (props) => {
                       />
                     </span>
                     <TaskStatusSince
-                      since={t().statusEnteredAt}
+                      since={currentStatusSince(t().statusId, t().statusEnteredAt, t().transitions)}
                       deadline={taskDeadline(entityRuns(), t().statusEnteredAt)}
                     />
                   </Show>

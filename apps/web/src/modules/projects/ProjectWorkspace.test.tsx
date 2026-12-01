@@ -154,6 +154,7 @@ vi.mock("~/modules/projects/label-catalog-store", () => ({
   resetLabelCatalogStore: vi.fn(),
 }))
 vi.mock("~/modules/projects/projects-filter-store", () => ({
+  activeFilterWords: () => state.dueBuckets.map((b: string) => (b === "overdue" ? "Overdue" : b)),
   projectsFilterStore: {
     get query() {
       return state.query
@@ -495,7 +496,11 @@ describe("ProjectWorkspace", () => {
     expect(rows.map((r) => r.getAttribute("data-task-id"))).toEqual(["c", "b", "a"])
     const dates = screen.getAllByTestId("project-list-view.updated-at")
     // The last-edit day in the reader's words, not raw ISO.
-    expect(dates.map((d) => d.textContent)).toEqual(["May 1, 2026", "May 2, 2026", "May 3, 2026"])
+    expect(dates.map((d) => d.textContent)).toEqual([
+      "Edited May 1, 2026",
+      "Edited May 2, 2026",
+      "Edited May 3, 2026",
+    ])
   })
 
   it("renders the task key on each list row", () => {
@@ -627,6 +632,10 @@ describe("ProjectWorkspace", () => {
     ))
 
     expect(screen.getByTestId("project-list-view.no-matches")).toBeTruthy()
+    // Which filters hide the rows is said: they carry from one project to the next.
+    expect(screen.getByTestId("project-list-view.no-matches-filters").textContent).toBe(
+      "Filters on: Overdue.",
+    )
     fireEvent.click(screen.getByTestId("project-list-view.no-matches-clear"))
     expect(state.clearAllFilters).toHaveBeenCalled()
   })

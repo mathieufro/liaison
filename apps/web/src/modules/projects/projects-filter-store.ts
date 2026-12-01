@@ -12,6 +12,7 @@
 // match-any.
 import { createStore } from "solid-js/store"
 import { onSessionTeardown } from "~/lib/session-lifecycle"
+import type { Translate } from "~/modules/i18n/i18n-context"
 import { INVOLVED_DEFAULT_DAYS, parseInvolvedDays } from "~/modules/projects/involved"
 
 /** Filterable due-status buckets — mirrors the API's `due` query param minus "done" (a terminal task is never shown by a due bucket). */
@@ -268,6 +269,29 @@ export const projectsFilterStore = {
   currentParams,
   applyParams,
   setReloadHook,
+}
+
+/**
+ * The filters that are on, in words, for an empty result to say why it is empty: filters
+ * carry from one project to the next, and "0 of 31" with nothing highlighted read as an empty
+ * project (walk 2026-12-01).
+ */
+export function activeFilterWords(t: Translate): string[] {
+  const out: string[] = []
+  if (state.query.length > 0) out.push(t("projects.filterSearch", { query: state.query }))
+  if (state.assignedToMe) out.push(t("projects.assignedToMe"))
+  out.push(...state.statusLabels)
+  const due: Record<DueBucket, string> = {
+    overdue: t("projects.dueOverdue"),
+    due_soon: t("projects.dueSoon"),
+    later: t("projects.dueLater"),
+    none: t("projects.dueNone"),
+  }
+  for (const b of state.dueBuckets) out.push(due[b])
+  if (state.release !== null) out.push(t("projects.filterRelease", { release: state.release }))
+  if (state.involvedWithinDays !== null) out.push(t("projects.recentlyInvolved"))
+  if (Object.keys(effectiveTaskLabels()).length > 0) out.push(t("projects.filterLabels"))
+  return out
 }
 
 /** Reset on logout so filters don't carry across users. */

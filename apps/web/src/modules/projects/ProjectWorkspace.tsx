@@ -60,7 +60,7 @@ import { ProjectEditForm } from "~/modules/projects/ProjectEditForm"
 import { ProjectKanbanView } from "~/modules/projects/ProjectKanbanView"
 import { archiveProject, restoreProject } from "~/modules/projects/project-archive"
 import { projectStore, type Task } from "~/modules/projects/project-store"
-import { projectsFilterStore } from "~/modules/projects/projects-filter-store"
+import { activeFilterWords, projectsFilterStore } from "~/modules/projects/projects-filter-store"
 import { selectedIds, toggleSelection } from "~/modules/projects/projects-selection-store"
 import { ReleaseFilterChip } from "~/modules/projects/ReleaseFilterChip"
 import { matchesRelease } from "~/modules/projects/release-filter"
@@ -161,13 +161,16 @@ export const ProjectWorkspace: Component<ProjectWorkspaceProps> = (props) => {
   )
   // Reading an errored resource throws; the board then shows its error state.
   const board = () => (dealBoard.error ? undefined : dealBoard.latest)
+  // Who has each task: the list view names the assignee, a pipeline's deal its owner.
   const [members] = createResource(
-    () => isPipeline(),
+    () => !!project(),
     async () => {
       const { items } = await fetchAssignableMembers(api, "")
       return new Map(items.map((m) => [m.id, m.name]))
     },
   )
+  const memberNameOf = (id: string): string | null =>
+    (members.error ? null : members.latest?.get(id)) ?? null
   const dealSubline = () => {
     const current = board()
     if (!current) return null
@@ -1179,16 +1182,29 @@ export const ProjectWorkspace: Component<ProjectWorkspaceProps> = (props) => {
                         <Show when={t.dueDate}>
                           <DueDateChip due={t.dueDate!} terminal={isTerminal(t.statusId)} />
                         </Show>
+                        <Show when={!phone() && t.assigneeId && memberNameOf(t.assigneeId)}>
+                          {(name) => (
+                            <span
+                              data-testid={`project-list-view.assignee-${t.id}`}
+                              title={i18n.t("projects.assigneeTitle")}
+                              class="max-w-[9rem] shrink-0 truncate text-[11px] text-text-secondary"
+                            >
+                              {name()}
+                            </span>
+                          )}
+                        </Show>
                         <Show when={!phone()}>
                           <span
                             data-testid="project-list-view.updated-at"
                             title={i18n.t("projects.lastEdited")}
-                            class="font-mono text-[11px] tabular-nums text-text-tertiary"
+                            class="text-[11px] tabular-nums text-text-tertiary"
                           >
-                            {formatDay(t.updatedAt, i18n.locale(), {
-                              day: "numeric",
-                              month: "short",
-                              year: "numeric",
+                            {i18n.t("projects.editedOn", {
+                              date: formatDay(t.updatedAt, i18n.locale(), {
+                                day: "numeric",
+                                month: "short",
+                                year: "numeric",
+                              }),
                             })}
                           </span>
                         </Show>
@@ -1229,6 +1245,11 @@ export const ProjectWorkspace: Component<ProjectWorkspaceProps> = (props) => {
                     class="flex flex-col items-center gap-2 px-6 py-10 text-center text-[12.5px] text-text-tertiary"
                   >
                     <span>{i18n.t("projects.noTasksMatchFilters")}</span>
+                    <span data-testid="project-list-view.no-matches-filters">
+                      {i18n.t("projects.activeFiltersLine", {
+                        filters: activeFilterWords(i18n.t).join(", "),
+                      })}
+                    </span>
                     <button
                       type="button"
                       data-testid="project-list-view.no-matches-clear"

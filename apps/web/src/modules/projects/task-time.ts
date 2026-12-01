@@ -54,6 +54,23 @@ export function timeInStatuses(
   return out
 }
 
+/**
+ * Since when the task has been in its current status: the latest transition into it, the
+ * same clock "Where the time went" reads, else the task's own `statusEnteredAt`. A status
+ * pill and the strip under it once disagreed (58 min against 1 min, walk 2026-12-01).
+ */
+export function currentStatusSince(
+  statusId: string,
+  statusEnteredAt: string | null | undefined,
+  transitions: readonly TaskTransition[] | undefined,
+): string | null {
+  const last = [...(transitions ?? [])].sort(
+    (a, b) => new Date(b.at).getTime() - new Date(a.at).getTime(),
+  )[0]
+  if (last && last.toStatusId === statusId) return last.at
+  return statusEnteredAt ?? null
+}
+
 /** A flow run fired on this task, as GET /agent/routines/entity-runs serves it. */
 export interface EntityRun {
   id: string
