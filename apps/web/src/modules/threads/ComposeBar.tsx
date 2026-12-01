@@ -12,6 +12,7 @@ import {
   Show,
   useContext,
 } from "solid-js"
+import { parseMentions } from "~/lib/mention-format"
 import { nativeHaptic } from "~/lib/native-bridge"
 import { registerUnsavedWork } from "~/lib/unsaved-work"
 import { ComposerAssist } from "~/modules/assist/ComposerAssist"
@@ -132,7 +133,14 @@ const ComposeBar: Component<ComposeBarProps> = (props) => {
   // and the line under the field says why (the server masks one anyway).
   const [keyBlocked, setKeyBlocked] = createSignal(false)
   const hasContent = () => text().trim() !== ""
-  const [mention, setMention] = createSignal<MentionQuery | null>(null)
+  const [mention, setMentionQuery] = createSignal<MentionQuery | null>(null)
+  // The picker opened from the silent-channel line lists the org's agents
+  // only, until it closes; one opened by typing `@` lists everyone.
+  const [agentsOnly, setAgentsOnly] = createSignal(false)
+  const setMention = (query: MentionQuery | null): void => {
+    if (!query) setAgentsOnly(false)
+    setMentionQuery(query)
+  }
   // Staged files, the upload session they ride and the send hold: shared
   // with every message composer (files/composer-attachments.ts).
   const attachments = createComposerAttachments({ api, disabled: () => props.disabled })
@@ -224,6 +232,31 @@ const ComposeBar: Component<ComposeBarProps> = (props) => {
       lastTypingEmit = Date.now()
       props.onTyping()
     }
+  }
+
+  /** THE SILENT CHANNEL. An agent answers in a thread only when one takes part
+   *  (is seated there) or the message mentions one (the server's
+   *  posted-message dispatch), so a question written into a room of people
+   *  alone reaches no agent. The line under the field says so, in a room of
+   *  people only (`thread`: an agent chat, the personal agent DM, approvals
+   *  and routine runs always have their agent), while the draft names no agent.
+   *  Unknown until the store has the thread, and then not shown. */
+  const silentChannel = (): boolean => {
+    const id = props.threadId
+    if (!id || props.disabled || personalAgent() === "true") return false
+    const thread = getThread(id)
+    if (thread?.type !== "thread") return false
+    if (thread.participants.some((p) => p.participantType === "agent")) return false
+    return !parseMentions(text()).some((m) => m.type === "agent")
+  }
+
+  /** The line's affordance: an `@` typed at the end of the draft, which opens
+   *  the same mention picker, narrowed to the agents. */
+  function askAnAgent(): void {
+    if (!editor) return
+    setAgentsOnly(true)
+    const draft = editor.markdown()
+    editor.insertText(draft.length === 0 || /\s$/.test(draft) ? "@" : " @")
   }
 
   function handleMentionSelect(item: MentionResult) {
@@ -566,6 +599,25 @@ const ComposeBar: Component<ComposeBarProps> = (props) => {
       {/* A refused local start stays said here, where the draft came back
           to, with what can be done about it (LocalStartRefusal.tsx). Renders
           nothing in a browser or without a refusal for this conversation. */}
+      <Show when={silentChannel()}>
+        <div
+          data-testid="compose-silent-channel-hint"
+          // Calm: one muted line, no colour, no icon. It informs; nothing is wrong.
+          class="mb-1 truncate px-1 text-xs text-text-tertiary"
+        >
+          {i18n.t("kernel.composerSilentChannel")}{" "}
+          <button
+            type="button"
+            data-testid="compose-silent-channel-ask"
+            // The caret stays in the text.
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={askAnAgent}
+            class="text-text-secondary underline decoration-dotted underline-offset-2 hover:text-text"
+          >
+            {i18n.t("kernel.composerSilentChannelAsk")}
+          </button>
+        </div>
+      </Show>
       <LocalStartRefusal threadId={props.threadId} />
       {/* Claude on this computer is not signed in: the sign-in, offered where
           the person is typing (ClaudeSignInNotice.tsx). Nothing in a browser. */}
@@ -575,6 +627,7 @@ const ComposeBar: Component<ComposeBarProps> = (props) => {
           <MentionAutocomplete
             query={query().text}
             trigger={query().trigger}
+            only={agentsOnly() ? "agent" : undefined}
             // ABOVE THE CARD, not over it: the popup's bottom is the bar's top
             // edge, 4px over the card (the bar's pt-1), so the line being typed
             // stays visible however tall the card has grown (a long draft,

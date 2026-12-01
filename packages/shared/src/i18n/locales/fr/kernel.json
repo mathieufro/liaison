@@ -894,6 +894,8 @@
   "composeAttach": "Joindre",
   "composeEmoji": "Emoji",
   "composerKeyBlocked": "Cela ressemble à une clé Stripe, le message n’a donc pas été envoyé.",
+  "composerSilentChannel": "Aucun agent ne lit cette conversation.",
+  "composerSilentChannelAsk": "Mentionnez un agent pour lui demander",
   "stripeSecretKeyRefused": "C’est votre clé secrète, je ne l’ai donc pas gardée. Créez une clé restreinte dans Stripe (Développeurs, Clés API, Créer une clé restreinte : elle commence par rk_) et collez celle-ci.",
   "configureOidcProvidersForSingleSign": "Configurez les fournisseurs OIDC pour l'authentification unique.",
   "confirmSetup": "Confirmer la configuration",

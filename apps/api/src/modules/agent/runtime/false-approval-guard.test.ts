@@ -5,6 +5,7 @@
 // takes its place), so what a live viewer saw of the rewrite is what the
 // stored reply keeps.
 import { describe, expect, it } from "bun:test"
+import { announcesImminentAction } from "./announced-action-claim"
 import { claimedCards } from "./card-claim"
 import {
   CORRECTION_SEPARATOR,
@@ -287,5 +288,82 @@ describe("an answer closed by its next steps is still judged", () => {
     })
     expect(asked).toEqual([{ text: "I'll book it now, as I said.", calledTool: false }])
     expect(streamed).not.toContain("as I said")
+  })
+})
+
+// A provider stream that closes without a finish reason reads "other", and one
+// can report "tool-calls" without sending a call: either way the turn ends on
+// the step's text. A turn that stopped on "Let me do the search." that way
+// was never judged, so nothing nudged it.
+describe("a final step that ran no tool is judged whatever its finish reason", () => {
+  const ending = (text: string, finishReason: string | undefined): Chunk[] => [
+    { type: "text-delta", text },
+    { type: "finish-step", finishReason },
+    { type: "finish", finishReason },
+  ]
+  const toolThen = (text: string): Chunk[] => [
+    { type: "tool-call", toolCallId: "s1", toolName: "knowledge__search" },
+    { type: "tool-result", toolCallId: "s1", output: { results: [] } },
+    { type: "finish-step", finishReason: "tool-calls" },
+    ...ending(text, "stop"),
+  ]
+
+  /** The guard as the chat turn wires it for an announced action, counting its model runs. */
+  async function chatTurn(runs: Chunk[][]) {
+    let calls = 0
+    const next = () => run(runs[++calls] ?? [])
+    let streamed = ""
+    const cuts: Array<Retraction | null> = []
+    for await (const raw of withFalseApprovalGuard({
+      first: run(runs[0]),
+      shouldCorrect: async (r) => announcesImminentAction(r.finalText),
+      continueWith: next,
+      onRetract: (r) => cuts.push(r),
+      correctAgain: {
+        shouldCorrect: async (c) => announcesImminentAction(c.finalText),
+        continueWith: next,
+      },
+    })) {
+      const chunk = raw as Chunk
+      if (chunk.type === "text-delta") streamed += chunk.text as string
+    }
+    const stored = cuts.reduce<string>((t, cut) => (cut ? retractFromText(t, cut) : t), streamed)
+    return { modelRuns: calls + 1, stored }
+  }
+
+  for (const reason of ["other", "tool-calls", "stop", undefined]) {
+    it(`a stall on "${reason}" gets one nudge, and the search then runs`, async () => {
+      const { modelRuns, stored } = await chatTurn([
+        ending("Let me do the search.", reason),
+        toolThen("No article covers it."),
+      ])
+      expect(modelRuns).toBe(2)
+      expect(stored).toBe("No article covers it.")
+    })
+  }
+
+  for (const reason of ["length", "content-filter", "error"]) {
+    it(`an answer cut short ("${reason}") is not judged`, async () => {
+      const { modelRuns } = await chatTurn([ending("Let me do the search.", reason)])
+      expect(modelRuns).toBe(1)
+    })
+  }
+
+  it("an ordinary closing triggers nothing", async () => {
+    const { modelRuns, stored } = await chatTurn([
+      ending("Done. Let me know if you need anything else.", "other"),
+    ])
+    expect(modelRuns).toBe(1)
+    expect(stored).toBe("Done. Let me know if you need anything else.")
+  })
+
+  it("stalls again and again: never more than the bounded follow-ups", async () => {
+    const { modelRuns } = await chatTurn([
+      ending("Let me do the search.", "other"),
+      ending("Je vais vérifier…", "other"),
+      ending("Let me check…", "other"),
+      ending("never reached", "stop"),
+    ])
+    expect(modelRuns).toBe(3)
   })
 })

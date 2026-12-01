@@ -3,16 +3,19 @@
 import type { MessageQuote, ReasoningLevel } from "@liaison/shared"
 import { OUT_OF_CREDITS_CODE, PERSONAL_AGENT_DISPLAY_NAME } from "@liaison/shared"
 import { Copy, Ellipsis, MessageSquareReply, Pencil, Quote, Trash2 } from "lucide-solid"
-import { type Component, createSignal, For, Show } from "solid-js"
+import { type Component, createMemo, createResource, createSignal, For, Show } from "solid-js"
+import { absoluteApiBase } from "~/lib/env"
 import { getModelLabel } from "~/lib/model-groups"
 import AgentActivity from "~/modules/agent/AgentActivity"
 import ThinkingBlock from "~/modules/agent/ThinkingBlock"
 import ToolCallRow, { splitCardCalls } from "~/modules/agent/ToolCallRow"
 import ApprovalCard from "~/modules/approvals/ApprovalCard"
 import { CallCard } from "~/modules/calls/CallCard"
+import type { AttachmentFile } from "~/modules/files/AttachmentCard"
 import { AttachmentStrip } from "~/modules/files/AttachmentStrip"
 import { downloadFile } from "~/modules/files/file-service"
 import { tNow, useI18n } from "~/modules/i18n/i18n-context"
+import { resolvePageFile } from "~/modules/knowledge/page-files"
 import { MailboxLockedPanel } from "~/modules/mailbox/MailboxLockedPanel"
 import { mailboxStore } from "~/modules/mailbox/mailbox-store"
 import SecretRequestToolCard from "~/modules/secret-request/SecretRequestToolCard"
@@ -29,6 +32,11 @@ import {
   ReactionsCard,
 } from "~/modules/threads/MessageTouchSheets"
 import { turnHitLockedMailbox } from "~/modules/threads/mailbox-locked-turn"
+import {
+  extractMessageFileRefs,
+  type MessageFileRef,
+  serverOrigins,
+} from "~/modules/threads/message-file-refs"
 import type { Message, SubRunMetadata } from "~/modules/threads/message-store"
 import {
   isMessageDeleted,
@@ -311,22 +319,80 @@ function formatTime(dateStr: string): string {
   return new Date(dateStr).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })
 }
 
+/** The files a message's text names (a `kernel:file:` reference, or a relay download
+ *  link of this server, whose token expires), and the text with each link as its label. */
+function messageFileRefs(content: string | null | undefined) {
+  let origins: Set<string>
+  try {
+    origins = serverOrigins(absoluteApiBase())
+  } catch {
+    origins = serverOrigins("/")
+  }
+  return extractMessageFileRefs(content ?? "", origins)
+}
+
+/** The message text as it is drawn: file links become their label, the file a chip. */
+function messageBodyText(content: string): string {
+  return messageFileRefs(content).content
+}
+
+/** A file the text names, described through the authorized metadata route. One the
+ *  reader may not see still shows a chip under its label; opening it gets the refusal. */
+async function resolveTextFiles(
+  api: ReturnType<typeof useApi>,
+  refs: MessageFileRef[],
+  fallbackName: string,
+): Promise<AttachmentFile[]> {
+  return Promise.all(
+    refs.map(async (ref) => {
+      const info = await resolvePageFile(api, ref.id)
+      return info
+        ? {
+            id: info.id,
+            filename: info.filename,
+            mimeType: info.mimeType,
+            sizeBytes: info.sizeBytes,
+          }
+        : {
+            id: ref.id,
+            filename: ref.label ?? fallbackName,
+            mimeType: "application/octet-stream",
+            sizeBytes: 0,
+          }
+    }),
+  )
+}
+
 /** A message's files, human or agent row alike (a deleted message has none,
- *  whatever a live copy still holds). */
+ *  whatever a live copy still holds), plus the files its text names. */
 function MessageAttachments(props: { message: Message }) {
   const api = useApi()
+  const i18n = useI18n()
+  const textRefs = createMemo(() => {
+    const attached = new Set((props.message.attachments ?? []).map((a) => a.id.toLowerCase()))
+    return messageFileRefs(props.message.content).files.filter((f) => !attached.has(f.id))
+  })
+  const [textFiles] = createResource(textRefs, (refs) =>
+    refs.length > 0
+      ? resolveTextFiles(api, refs, i18n.t("kernel.editor.file"))
+      : Promise.resolve([]),
+  )
+  const files = (): AttachmentFile[] => [
+    ...(props.message.attachments ?? []).map((a) => ({
+      id: a.id,
+      filename: a.filename,
+      mimeType: a.mimeType,
+      sizeBytes: a.sizeBytes,
+      thumbnailUrl: a.thumbnailUrl ?? null,
+      disposition: a.disposition,
+      contentId: a.contentId ?? null,
+    })),
+    ...(textFiles.latest ?? []),
+  ]
   return (
-    <Show when={!props.message.deletedAt && (props.message.attachments ?? []).length > 0}>
+    <Show when={!props.message.deletedAt && files().length > 0}>
       <AttachmentStrip
-        files={(props.message.attachments ?? []).map((a) => ({
-          id: a.id,
-          filename: a.filename,
-          mimeType: a.mimeType,
-          sizeBytes: a.sizeBytes,
-          thumbnailUrl: a.thumbnailUrl ?? null,
-          disposition: a.disposition,
-          contentId: a.contentId ?? null,
-        }))}
+        files={files()}
         onDownload={(f) => {
           void downloadFile(api, f).catch(() => {
             /* swallowed: user can retry */
@@ -707,7 +773,7 @@ function AgentMessageRow(
               when={editing()}
               fallback={
                 <div ref={contentEl} class="text-[13.5px] leading-relaxed text-text">
-                  {props.renderContent(props.message.content!)}
+                  {props.renderContent(messageBodyText(props.message.content!))}
                   <Show when={props.message.editedAt}>
                     <span class="ml-1 text-[11px] text-text-tertiary">
                       {i18n.t("kernel.threadsUi.edited")}
@@ -752,7 +818,9 @@ function AgentMessageRow(
         {/* The web pages the answer cites (a web search's sources). */}
         <Show when={!props.message.deletedAt && !editing()}>
           <MessageCitations
-            content={props.message.content}
+            content={
+              props.message.content ? messageBodyText(props.message.content) : props.message.content
+            }
             turnId={props.message.metadata?.turnId}
             askId={props.message.metadata?.askId}
           />
@@ -1358,7 +1426,7 @@ const MessageRow: Component<MessageRowProps> = (props) => {
                                 i18n.t,
                                 props.message.metadata as Record<string, unknown> | undefined,
                               )
-                            : props.message.content,
+                            : messageBodyText(props.message.content),
                         )
                       : null}
                     <Show when={props.message.editedAt}>

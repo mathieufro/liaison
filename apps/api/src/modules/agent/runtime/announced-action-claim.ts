@@ -11,7 +11,8 @@
  * This module is the text half: the LAST two sentences of the answer are read
  * for a first-person announcement of an imminent action in English or French
  * ("I'll create the invoice now", "Let me set that up", "Je vais créer la
- * facture", "Je m'en occupe"). There the verb must be an action verb, so "I'll
+ * facture", "Je m'en occupe"), or ends on a short French present that is the
+ * step itself ("Un instant, je vérifie."). There the verb must be an action verb, so "I'll
  * be glad to help" never matches. The FINAL sentence counts whatever its verb
  * when it opens on the agent's own next step ("Let's do the scope lookup
  * first."), unless the words address or wait on the person ("Let me know",
@@ -74,6 +75,10 @@ const ANNOUNCEMENT_PATTERNS: readonly RegExp[] = [
   new RegExp(`\\bje vais\\s+${ADV_FR}${OBJ_FR}(?:${FR_VERBS})\\b`),
   new RegExp(`\\b(?:laissez|laisse)-moi\\s+${ADV_FR}${OBJ_FR}(?:${FR_VERBS})\\b`),
   /\bje m'(?:en )?occupe\b/,
+  // "Give me a moment while I look that up", "One second as I check".
+  new RegExp(
+    `\\b(?:moment|second|sec|minute)\\b[^.!?\\n]{0,20}\\b(?:while|as) i(?:'ll| will)?\\s+${ADV_EN}(?:${EN_VERBS}|look)\\b`,
+  ),
   /\bje (?:lance|procede a|prepare|cree|reserve|envoie|programme)\b[^.!?\n]{0,60}\b(?:maintenant|tout de suite|immediatement|de ce pas)\b/,
 ]
 
@@ -99,7 +104,22 @@ const NEXT_STEP_OPENING = new RegExp(
 const NOT_A_STEP =
   /^(?:know|hear|be|wait|await|stay|remain|keep|hope|leave|stop|thank|talk|discuss|chat|meet|need|say|note|mention|remind|savoir|attendre|patienter|rester|etre|tenir|esperer|laisser)$/
 
+/**
+ * A short final sentence in the French present that IS the step: "Je regarde
+ * ça.", "Un instant, je vérifie.", "Parfait, je lance la recherche." Only as
+ * the last words of the answer, where nothing follows to report its result.
+ */
+const FR_PRESENT_STEP = new RegExp(
+  "^(?:[-*>#\\s]*)(?:(?:un (?:petit )?(?:instant|moment)|une (?:seconde|minute)|ok|bon|alors|d'accord|parfait|" +
+    "tres bien|bien sur|entendu|c'est note|maintenant|ensuite)[,!.\\s]+)*" +
+    "je (?:(?:vous|le|la|les|l'|y|m'en|m'y)\\s*)?" +
+    "(?:verifie|regarde|cherche|recherche|lance|consulte|charge|mets|interroge|prepare)\\b" +
+    // A habit, not a step: "Je vérifie toujours avec vous avant d'envoyer."
+    "(?!\\s+(?:toujours|systematiquement|regulierement|souvent|chaque|tous les|toutes les|habituellement|d'habitude|en general))",
+)
+
 function announcesNextStep(sentence: string): boolean {
+  if (FR_PRESENT_STEP.test(sentence) && sentence.length <= 80) return true
   const m = NEXT_STEP_OPENING.exec(sentence)
   return m !== null && !NOT_A_STEP.test(m[1] ?? "")
 }

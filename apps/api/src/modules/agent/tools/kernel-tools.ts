@@ -1040,7 +1040,7 @@ When NOT to use: to browse a conversation (kernel__memory_search finds the right
     name: "files_read",
     readOnly: true,
     description:
-      "Read one file by id. A text file (.md, .txt, .csv, .json, .yaml, .xml, .html, a log, code) returns its text, the first 100 KB. Any other file (image, PDF, archive) returns a short lived download URL plus its metadata.",
+      "Read one file by id. A text file (.md, .txt, .csv, .json, .yaml, .xml, .html, a log, code) returns its text, the first 100 KB. Any other file (image, PDF, archive) returns its metadata and a fileRef to show it.",
     searchKeywords: ["lire", "fichier", "pièce jointe", "markdown", "texte"],
     requiredScopes: ["kernel:files:read"],
     params: z.object({
@@ -2652,7 +2652,7 @@ When NOT to use: to browse a conversation (kernel__memory_search finds the right
     deferLoading: true,
     searchKeywords: [...DOCUMENT_WORDS, "template", "test", "try", "sample", "check"],
     description:
-      "Preview a document template as a PDF before saving or using it: a saved one (templateId), a saved one with a draft body (templateId + body), or a draft (body + recordType). With recordId it fills in that real record (read from its app); without it, SAMPLE values built from the record type's fields, and every page says SAMPLE. Returns { fileId, pageCount, sample, blanks, unknownFields, expiresAt }: open the file with kernel__files_read and show it to the person. The preview is yours alone and expires after 24 hours; it is never stored on a record.",
+      "Preview a document template as a PDF before saving or using it: a saved one (templateId), a saved one with a draft body (templateId + body), or a draft (body + recordType). With recordId it fills in that real record (read from its app); without it, SAMPLE values built from the record type's fields, and every page says SAMPLE. Returns { fileId, pageCount, sample, blanks, unknownFields, expiresAt }: show it by writing [name](kernel:file:<fileId>) in your message. The preview is yours alone and expires after 24 hours; it is never stored on a record.",
     requiredScopes: ["kernel:files:read"],
     params: DocumentToolParams.previewParams,
     handler: handleDocumentTemplatePreview as (params: unknown, ctx: any) => Promise<unknown>,

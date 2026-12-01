@@ -44,6 +44,18 @@ const ANNOUNCEMENTS: Array<[string, string]> = [
   ["fr", "Le cron est 0 8 * * 1. Je vais m'atteler à la consigne."],
   ["fr", "Laisse-moi jeter un œil aux tickets ouverts."],
   ["fr", "Bon, on va s'attaquer aux droits d'abord."],
+  // Chat turns that stopped on their own next step, as reported.
+  ["en", "Let me do the search."],
+  ["en", "I found two matching customers. Let me check…"],
+  ["en", "I'll now look into the failed sync."],
+  ["en", "OK. Let me pull the orders for that customer:"],
+  ["en", "Give me a moment while I look that up."],
+  ["en", "Just a moment while I pull the orders."],
+  ["fr", "Je vais vérifier…"],
+  ["fr", "Laisse-moi chercher dans la base de connaissances."],
+  ["fr", "Je regarde ça."],
+  ["fr", "Un instant, je vérifie."],
+  ["fr", "Parfait, je lance la recherche."],
 ]
 
 const NOT_ANNOUNCEMENTS: Array<[string, string]> = [
@@ -101,6 +113,18 @@ const NOT_ANNOUNCEMENTS: Array<[string, string]> = [
   ["fr", "Laissez-moi savoir si cela vous convient."],
   ["fr", "Faites-moi savoir quelle équipe doit recevoir le résumé."],
   ["fr", "Je reste à votre disposition."],
+  // Closings, habits and conditions: nothing for the agent to do now.
+  ["en", "Let me know if you need anything else."],
+  ["en", "I'll keep you posted."],
+  ["en", "I checked the order: it shipped yesterday."],
+  ["en", "Tell me when you're ready and I'll look it up."],
+  ["fr", "Je reste disponible."],
+  ["fr", "N'hésitez pas si vous avez d'autres questions."],
+  ["fr", "Je vérifie toujours avec vous avant d'envoyer quoi que ce soit."],
+  ["fr", "Je regarde ça dès que vous m'envoyez le fichier."],
+  ["fr", "Si vous voulez, je regarde."],
+  ["fr", "Je ne vérifie pas les commandes annulées."],
+  ["fr", "Je vous laisse vérifier."],
   // A finished answer that mentions its plan.
   [
     "en",

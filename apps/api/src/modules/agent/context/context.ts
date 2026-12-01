@@ -3288,7 +3288,7 @@ export function attachedFilesNote(
   opts: { fenced?: boolean } = {},
 ): string {
   if (atts.length === 0) return ""
-  return `\n\n[Attached files: ${attachmentNames(atts, opts.fenced ?? true)}. kernel__files_read returns the text of a text file (.md, .txt, .csv, .json) and a download link for anything else; kernel__analyze_media views an image, video or PDF.]`
+  return `\n\n[Attached files: ${attachmentNames(atts, opts.fenced ?? true)}. kernel__files_read returns the text of a text file (.md, .txt, .csv, .json) and a file reference for anything else (show a file to people as [name](kernel:file:<id>), never a download link); kernel__analyze_media views an image, video or PDF.]`
 }
 
 export function convertToCoreMessages(

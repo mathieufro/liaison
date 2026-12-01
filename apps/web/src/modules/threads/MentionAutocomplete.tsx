@@ -42,6 +42,9 @@ interface MentionAutocompleteProps {
    *  anywhere in a scrolling page, where a fixed upward popup is cut off by
    *  whatever clips the page (fitMentionPopup). */
   fit?: boolean
+  /** Lists only rows of this kind (the composer's "mention an agent", which
+   *  opens the picker on the org's agents). */
+  only?: "agent"
 }
 
 /** The rows' own cap, as the list always had it. */
@@ -91,7 +94,11 @@ const MentionAutocomplete: Component<MentionAutocompleteProps> = (props) => {
   const i18n = useI18n()
   const [results, setResults] = createSignal<MentionResult[]>([])
   // Grouped by kind, the trigger's own kinds first, every other kind capped.
-  const groups = () => groupMentionResults(results(), props.trigger)
+  const groups = () =>
+    groupMentionResults(
+      props.only ? results().filter((row) => row.type === props.only) : results(),
+      props.trigger,
+    )
   // What the arrow keys walk: the grouped rows in display order. Selecting by
   // index over the RAW list picked a row the writer could not see once the
   // caps started dropping rows.

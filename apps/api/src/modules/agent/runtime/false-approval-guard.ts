@@ -274,11 +274,23 @@ type Chunk = {
 /** A call that works, rather than closing the reply with its next steps. */
 const works = (chunk: Chunk): boolean => !closesReply(chunk.toolName ?? "")
 
-/** A step that ended a reply: the model stopped, or its only calls closed the reply. */
-const endedReply = (finishReason: string | undefined, closedReply: boolean): boolean =>
-  finishReason === undefined ||
-  finishReason === "stop" ||
-  (closedReply && finishReason === "tool-calls")
+/**
+ * Finish reasons that cut the answer short rather than end it: its last words
+ * are not the model's last word, so no guard reads them.
+ */
+const CUT_SHORT = new Set(["length", "content-filter", "error"])
+
+/**
+ * A step that ran no working tool ended the reply, whatever finish reason the
+ * provider gave it, unless that reason cut it short: the loop only goes on
+ * after a tool call. "stop" is not the only such reason: a provider stream that
+ * closes without a finish reason reads "other", and one that reports
+ * "tool-calls" without sending a call (or whose only calls close the reply)
+ * stops the turn the same way. Read as unfinished, such a turn ended on an
+ * announced action nothing acted on, and the guard never saw it.
+ */
+const endedReply = (finishReason: string | undefined): boolean =>
+  finishReason === undefined || !CUT_SHORT.has(finishReason)
 
 type StreamLike = {
   fullStream: AsyncIterable<unknown>
@@ -340,7 +352,6 @@ export async function* withFalseApprovalGuard(opts: {
   let sawError = false
   let lastStepCalledTool = false
   let stepCalledTool = false
-  let closedReply = false
   let lastFinishReason: string | undefined
   let heldFinish: unknown = null
 
@@ -353,8 +364,7 @@ export async function* withFalseApprovalGuard(opts: {
         allText += chunk.text ?? ""
         break
       case "tool-call":
-        closedReply = !works(chunk)
-        if (closedReply) break
+        if (!works(chunk)) break
         stepCalledTool = true
         finalText = ""
         break
@@ -380,7 +390,7 @@ export async function* withFalseApprovalGuard(opts: {
   const eligible =
     !sawError &&
     !lastStepCalledTool &&
-    endedReply(lastFinishReason, closedReply) &&
+    endedReply(lastFinishReason) &&
     finalText.trim().length > 0 &&
     opts.first.responseMessages !== undefined
   const verdict = eligible ? await opts.shouldCorrect({ finalText, allText, toolOutputs }) : false
@@ -409,7 +419,6 @@ export async function* withFalseApprovalGuard(opts: {
     let contFinalText = ""
     let contStepCalledTool = false
     let contLastStepCalledTool = false
-    let contClosedReply = false
     let contFinishReason: string | undefined
     let contError = false
     // Turn text streamed so far, the separator included.
@@ -425,10 +434,7 @@ export async function* withFalseApprovalGuard(opts: {
           continue
         }
         streamedLength += chunk.text?.length ?? 0
-      } else if (chunk.type === "tool-call" && !works(chunk)) {
-        contClosedReply = true
-      } else if (chunk.type === "tool-call") {
-        contClosedReply = false
+      } else if (chunk.type === "tool-call" && works(chunk)) {
         calledTool = true
         contStepCalledTool = true
         contFinalText = ""
@@ -455,7 +461,7 @@ export async function* withFalseApprovalGuard(opts: {
       opts.correctAgain &&
       !contError &&
       !contLastStepCalledTool &&
-      endedReply(contFinishReason, contClosedReply) &&
+      endedReply(contFinishReason) &&
       contFinalText.trim().length > 0 &&
       continuation.responseMessages !== undefined &&
       (await opts.correctAgain.shouldCorrect({ finalText: contFinalText }))

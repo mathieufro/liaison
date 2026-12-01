@@ -1,0 +1,6 @@
+{
+  "key": {
+    "kernel.composerSilentChannel": "Aucun agent ne lit cette conversation.",
+    "kernel.composerSilentChannelAsk": "Mentionnez un agent pour lui demander"
+  }
+}

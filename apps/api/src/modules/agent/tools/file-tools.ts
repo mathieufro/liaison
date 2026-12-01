@@ -93,6 +93,28 @@ export async function handleFilesList(
   }
 }
 
+/**
+ * A binary file as the in-app agent sees it: its description and the reference that shows it
+ * to people, never a download URL. A relay URL expires within minutes, so one pasted into a
+ * message opened nothing later; the reference is drawn as the file's chip, which reads the file
+ * through the reader's own rights whenever it is opened.
+ */
+export interface AgentFileReference {
+  fileId: string
+  filename: string
+  mimeType: string
+  sizeBytes: number
+  /** Write this in a message to show the file: `[name](kernel:file:<id>)`. */
+  fileRef: string
+  note: string
+}
+
+/** The markdown reference a message uses to show a file as its chip. */
+export function fileRefMarkdown(fileId: string, filename: string): string {
+  const label = filename.replace(/[[\]\\]/g, "").trim() || "file"
+  return `[${label}](kernel:file:${fileId})`
+}
+
 /** A text file's content, read in the turn: no URL to fetch. */
 export interface AgentFileText {
   fileId: string
@@ -157,7 +179,7 @@ export async function handleFilesRead(
   params: { fileId: string; expiresInSec?: number },
   ctx: FileToolContext,
   deps: FilesReadDeps = defaultFilesReadDeps,
-): Promise<AgentFileDownload | AgentFileText | FileReadError> {
+): Promise<AgentFileDownload | AgentFileReference | AgentFileText | FileReadError> {
   const row = extractRows<VisibleFileRow>(
     await ctx.db.execute(
       sql`SELECT id, app, filename, mime_type AS "mimeType", size_bytes AS "sizeBytes",
@@ -170,6 +192,18 @@ export async function handleFilesRead(
     ? await readTextFile(row, ctx, deps)
     : null
   if (text) return text
+  // The in-app agent writes messages people read later: it gets the file's reference, never a
+  // short-lived URL it could paste. An MCP client or a direct call still gets the URL to fetch.
+  if (ctx.actorType === "agent") {
+    return {
+      fileId: row.id,
+      filename: row.filename,
+      mimeType: row.mimeType,
+      sizeBytes: Number(row.sizeBytes),
+      fileRef: fileRefMarkdown(row.id, row.filename),
+      note: "To show this file to people, write fileRef in your message (it is drawn as the file, opened with the reader's own rights) or pass fileId in a send tool's attachments. To see what it holds, use kernel__analyze_media with this fileId.",
+    }
+  }
   const result = await getRelayDownloadUrl(params.fileId, {
     rlsTx: ctx.db,
     ttlSeconds: params.expiresInSec,

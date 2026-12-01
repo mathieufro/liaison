@@ -3,7 +3,12 @@ import { afterEach, describe, expect, it, mock, spyOn } from "bun:test"
 import * as fileService from "~/modules/files/service"
 import { isTextLikeFile, TEXT_READ_MAX_BYTES } from "~/modules/files/text-read"
 import * as mergeService from "~/modules/pdf/merge"
-import { handleFilesList, handleFilesMergePdfs, handleFilesRead } from "./file-tools"
+import {
+  fileRefMarkdown,
+  handleFilesList,
+  handleFilesMergePdfs,
+  handleFilesRead,
+} from "./file-tools"
 
 /** A result's fields, for asserting on whichever shape came back. */
 function fields(res: object): Record<string, unknown> {
@@ -110,6 +115,27 @@ describe("handleFilesRead", () => {
     expect(JSON.stringify(res)).toContain("/api/file-relay-dl/")
     expect(JSON.stringify(res)).not.toContain("TESSERA LAB LOG")
     expect(spy).toHaveBeenCalledWith("f-log", expect.objectContaining({ ttlSeconds: undefined }))
+  })
+
+  it("gives the in-app agent a file reference, never a relay URL it could paste", async () => {
+    const spy = spyOn(fileService, "getRelayDownloadUrl")
+    const res = await handleFilesRead({ fileId: "f-log" }, {
+      ...(ctx as object),
+      actorType: "agent",
+    } as never)
+    expect(res).toMatchObject({
+      fileId: "f-log",
+      filename: "preset.espreset",
+      fileRef: "[preset.espreset](kernel:file:f-log)",
+    })
+    expect(JSON.stringify(res)).not.toContain("file-relay-dl")
+    expect(res).not.toHaveProperty("downloadUrl")
+    expect(spy).not.toHaveBeenCalled()
+  })
+
+  it("strips brackets from the label of a file reference", () => {
+    expect(fileRefMarkdown("id-1", "a [draft] \\x.pdf")).toBe("[a draft x.pdf](kernel:file:id-1)")
+    expect(fileRefMarkdown("id-1", "[]")).toBe("[file](kernel:file:id-1)")
   })
 
   it("forwards a requested TTL to the relay-url builder", async () => {
