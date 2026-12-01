@@ -152,7 +152,9 @@ describe("projects.manifest", () => {
     //   time and budgets is marked as derived from a project's own switch.
     // 1.47.1: time_settings_set declares a preflight, so a days-per-week change for someone
     //   else by a caller who may not make it is refused before anything is staged.
-    expect(projectsManifest.version).toBe("1.47.1")
+    // 1.47.2: the agent's guide says what time and budgets records (timebox, Took, the dated
+    //   timesheet; no timer, no weekly grid).
+    expect(projectsManifest.version).toBe("1.47.2")
   })
 
   it("puts deals and client reports behind admin switches, off until turned on", () => {

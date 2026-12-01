@@ -67,7 +67,7 @@ export function planningOffBody(
       next: "Say so. Do not offer to turn it on.",
     }
   }
-  const message = `${project.name} does not use time and budgets, so it has no planned time or budget.`
+  const message = `${project.name} does not use time and budgets, so its tasks record no planned or real time and it has no budget.`
   const lead = project.leadName ? { lead: { name: project.leadName } } : {}
   if (hasScope(TURN_ON_SCOPE, [...askerScopes])) {
     return {
@@ -75,7 +75,7 @@ export function planningOffBody(
       message,
       canTurnOn: true,
       ...lead,
-      next: "Offer to turn it on. If the person agrees, call update_project with timeBudgets:true, then repeat the request. Never work out a figure another way.",
+      next: `Offer to turn it on: it changes the project for everyone${project.leadName ? `, and ${project.leadName} leads it` : ""}. If the person agrees, call update_project with timeBudgets:true, then repeat the request. Never work out a figure another way.`,
     }
   }
   const who = project.leadName

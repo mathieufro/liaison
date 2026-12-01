@@ -38,10 +38,10 @@ describe("planning on a project", () => {
     expect(can).toEqual({
       project: { id: work.id, key: "HOUSE", name: "Studio internal" },
       message:
-        "Studio internal does not use time and budgets, so it has no planned time or budget.",
+        "Studio internal does not use time and budgets, so its tasks record no planned or real time and it has no budget.",
       canTurnOn: true,
       lead: { name: "Claire Martin" },
-      next: "Offer to turn it on. If the person agrees, call update_project with timeBudgets:true, then repeat the request. Never work out a figure another way.",
+      next: "Offer to turn it on: it changes the project for everyone, and Claire Martin leads it. If the person agrees, call update_project with timeBudgets:true, then repeat the request. Never work out a figure another way.",
     })
     const cannot = planningOffBody(work, ["projects:projects:read"])
     expect(cannot.canTurnOn).toBe(false)

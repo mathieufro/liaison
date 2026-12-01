@@ -1,7 +1,7 @@
 {
   "name": "projects",
   "agentInstructions": {
-    "core": "Projects tracks assignable work: projects, tasks, status, and owners. Reach for it when work needs an owner, a status, and a due date (rather than living as a thread or a ticket). A task is not mute once filed: each one carries its OWN discussion, written with `comment` and read with `comments`. A sales/dealer PIPELINE or DEALS board lives HERE: it is modeled as a project whose tasks are the individual deals/stages, so 'the state of the dealer-deals pipeline' / 'how are the deals going' = find that project (search by its name) and read its tasks (tasks_byProject) per status, do NOT answer a pipeline question from Shopify draft orders, which are unrelated draft carts. Key handles: project id, task id, status, assignee, due date. Use tool_search to discover the deferred read tools (list/get) before answering. Silent-failure gotcha: a task outside your dimension or scope returns empty, not an error, say so rather than inventing one. Planned time, time spent, budgets, capacity and margin are per project and off by default. If someone asks for one on a project that has none, say so and offer `update_project` with `timeBudgets:true`. Never work out a figure from other sources. Turn it on or off only when the person asks in their own message.",
+    "core": "Projects tracks assignable work: projects, tasks, status, and owners. Reach for it when work needs an owner, a status, and a due date (rather than living as a thread or a ticket). A task is not mute once filed: each one carries its OWN discussion, written with `comment` and read with `comments`. A sales/dealer PIPELINE or DEALS board lives HERE: it is modeled as a project whose tasks are the individual deals/stages, so 'the state of the dealer-deals pipeline' / 'how are the deals going' = find that project (search by its name) and read its tasks (tasks_byProject) per status, do NOT answer a pipeline question from Shopify draft orders, which are unrelated draft carts. Use tool_search to discover the deferred read tools (list/get) before answering. Silent-failure gotcha: a task outside your dimension or scope returns empty, not an error, say so rather than inventing one. Time and budgets are per project and off by default (`update_project` with `timeBudgets:true` turns them on). On, a task gets a timebox, each person says afterwards how long it took (`task_time_set`), budgets, capacity and margin follow, and dated hours give the lead and finance a monthly timesheet (`timesheet_get`). There is no timer and no weekly grid. Turn it on or off only when the person asks in their own message.",
     "sections": [
       {
         "tools": [
@@ -139,7 +139,7 @@
       }
     ]
   },
-  "version": "1.47.1",
+  "version": "1.47.2",
   "description": "Projects + tasks (Phase 8)",
   "license": "FSL-1.1-ALv2",
   "listing": {
