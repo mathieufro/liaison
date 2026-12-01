@@ -92,6 +92,7 @@ import {
   type Where,
 } from "~/modules/data-store/service"
 import { hasScope } from "~/modules/permissions/permissions"
+import { ownerOnlyText } from "~/modules/permissions/refusal"
 import {
   canManageSharing,
   listGrants,
@@ -2328,7 +2329,11 @@ export async function deleteTable(viewer: UserContext, id: string, tx?: RlsClien
       if (!mayDelete) {
         throw new TableError(
           "forbidden",
-          `only its owner deletes this table (or ${ADMIN_SCOPE} when the whole organisation sees it)`,
+          ownerOnlyText({
+            refused: "deleting this table",
+            owner: "its owner",
+            alternative: `a holder of ${ADMIN_SCOPE} when the whole organisation sees it`,
+          }),
         )
       }
       const audience = await tableAudience(viewer.orgId, r)

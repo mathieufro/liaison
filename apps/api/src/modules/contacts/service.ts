@@ -24,6 +24,7 @@ import { clearContactSoftReferences } from "~/modules/contacts/erasure"
 import { memberOfGroupCondition } from "~/modules/contacts/groups"
 import { runAfterContactMergeFailpoint } from "~/modules/contacts/merge-failpoint"
 import { buildStorageKey, loadOrgSettings, wouldExceedOrgQuota } from "~/modules/files/service"
+import { ownerOnlyText } from "~/modules/permissions/refusal"
 import { endPortalForContact } from "~/modules/portal/access"
 import { asAdmin, canManageSharing, recomputeSearchAcl } from "~/modules/sharing/service"
 
@@ -1314,8 +1315,10 @@ async function authorizeMerge(db: RlsClient, params: MergeContactsParams): Promi
   )
   if (broadens && !(await canManageSharing(db, "kernel.contact", params.sourceId))) {
     throw new HTTPException(403, {
-      message:
-        "Merging this contact would show it to more people than it is shared with: only its owner can do that",
+      message: ownerOnlyText({
+        refused: "merging this contact, which would show it to more people than it is shared with",
+        owner: "its owner",
+      }),
     })
   }
 }

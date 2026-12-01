@@ -38,6 +38,7 @@ import { withRequestRls } from "~/lib/request-rls"
 import { success } from "~/lib/response"
 import { zValidator } from "~/lib/validate"
 import { isMentionableAgent } from "~/modules/agent/directory/listing"
+import { ownerOnlyText } from "~/modules/permissions/refusal"
 
 export const threadNodeSettingsRoutes = new Hono<AppEnv>()
 
@@ -181,7 +182,13 @@ threadNodeSettingsRoutes.put(
     }
     await requireThread(c, threadId)
     if (!(await isMentionableAgent(orgId, userId, body.agentId))) {
-      throw new HTTPException(403, { message: "this agent is not yours to run" })
+      throw new HTTPException(403, {
+        message: ownerOnlyText({
+          refused: "running this agent",
+          owner: "its owner",
+          alternative: "an administrator to give you an agent of your own",
+        }),
+      })
     }
     const existing = await loadThreadNodeSetting(orgId, threadId, body.agentId)
     if (existing && existing.ownerUserId !== userId) {

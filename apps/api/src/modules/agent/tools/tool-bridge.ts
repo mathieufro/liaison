@@ -50,8 +50,8 @@ import { executeTool } from "~/modules/apps/execute-tool"
 import { isAppOffForOrg, isAppUnavailableFor, isFeatureOffForTool } from "~/modules/apps/org-apps"
 import { getHealthGate } from "~/modules/mcp-client/health-gate"
 import { slugIndex } from "~/modules/mcp-client/slug-index"
-import { withAccessRoute } from "~/modules/permissions/missing-access"
 import { hasScope } from "~/modules/permissions/permissions"
+import { explainRefusal } from "~/modules/permissions/refusal"
 
 const log = rootLogger.child({ module: "tool-bridge" })
 
@@ -632,7 +632,7 @@ async function executeWrapper(
     // same here. A caller/agent matter, not a server fault: warn, don't page the watchdog.
     const refusal =
       err instanceof Error
-        ? withAccessRoute({
+        ? explainRefusal({
             message: err.message,
             status: (err as { status?: unknown }).status === 403 ? 403 : undefined,
             code:

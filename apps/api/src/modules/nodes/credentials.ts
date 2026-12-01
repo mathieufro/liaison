@@ -17,6 +17,7 @@ import { HTTPException } from "hono/http-exception"
 import type { AppEnv } from "~/app"
 import { withSystemDb } from "~/db/privileged"
 import { nodes } from "~/db/schema/kernel"
+import { ownerOnlyText } from "~/modules/permissions/refusal"
 
 /** Prefix of a node credential: recognisable in a log, never a session token. */
 export const NODE_CREDENTIAL_PREFIX = "lnn_"
@@ -69,7 +70,13 @@ export async function requireNodeCredential(c: Context<AppEnv>): Promise<NodeRow
   const node = token ? await verifyNodeCredential(token) : null
   if (!node) throw new HTTPException(401, { message: "a valid node credential is required" })
   if (node.ownerUserId !== c.get("userId") || node.orgId !== c.get("orgId")) {
-    throw new HTTPException(403, { message: "this node credential is not yours" })
+    throw new HTTPException(403, {
+      message: ownerOnlyText({
+        refused: "using this node credential",
+        owner: "the person it was issued to",
+        alternative: "pair this machine again under your own account",
+      }),
+    })
   }
   return node
 }

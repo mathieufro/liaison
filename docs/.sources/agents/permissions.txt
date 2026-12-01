@@ -91,3 +91,5 @@ A shared agent's mail scope request is refused, nothing filed -> apps/api/src/mo
 Request access asks for every scope the refusal names -> apps/web/src/modules/shell/ApiContext.tsx (missingScopesOf)
 A refusal not about a scope shows the server's own reason -> apps/web/src/lib/api-client.ts (forbiddenMessage)
 Every refusal for a missing scope names the scopes and the request route -> apps/api/src/modules/permissions/missing-access.ts (withAccessRoute) ; apps/api/src/modules/apps/execute-tool.ts (executeTool) ; apps/api/src/middleware/error-handler.ts
+Every other refusal ends with a Way forward sentence -> apps/api/src/modules/permissions/refusal.ts (explainRefusal, ownerOnlyText) ; apps/api/src/modules/apps/execute-tool.ts (executeTool) ; apps/api/src/middleware/error-handler.ts
+A write some other room member cannot see parks for the requester alone -> apps/api/src/modules/apps/execute-tool.ts (taintMemberGapRefusal) ; apps/api/src/modules/agent/scopes/scope-taint.ts (taintWayForward)

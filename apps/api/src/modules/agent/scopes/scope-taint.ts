@@ -502,6 +502,8 @@ import { resolveRequiredScopes } from "~/modules/agent/scopes/required-scopes"
 import { isExactOnlyScope } from "~/modules/agent/scopes/scope-coverage"
 import { approvalResourceOwnerRegistry, entityRegistry } from "~/modules/apps/app-registries"
 import { connectionToolNamespace, isValidSlug } from "~/modules/mcp-client/naming"
+import { accessRouteSentence, missingAccessError } from "~/modules/permissions/missing-access"
+import { refusalText } from "~/modules/permissions/refusal"
 import { isRestrictedScope, RESTRICTED_SCOPE_PREFIX } from "~/modules/permissions/restricted-scope"
 
 // The three enforcing sinks, named so a tool registration's `writesToTable` imports the exact
@@ -623,6 +625,8 @@ export type ScopeTaintBlockedError = {
   reason: "scope_taint_blocked"
   /** What the model must tell the user: the refusal rides on the result, where it is read. */
   message: string
+  /** Its way forward, and the access the person lacks when the refusal is theirs (D348). */
+  details?: Record<string, unknown>
 }
 
 /**
@@ -733,7 +737,59 @@ export const SCOPE_TAINT_BLOCKED_MESSAGE = (
   sinkReadScope?: string,
   gap?: ScopeTaintGap,
 ): string =>
-  `NOT EXECUTED: this conversation has read ${describeTaintScopes(taintScopes)}, and ${describeAudience(writeTargetTable, audience, sinkReadScope)}, so the write to ${writeTargetTable} could disclose it. ${describeGap(taintScopes, audience, gap)} Reads are not affected. Nothing was sent, created or changed. Tell the user the action was blocked by scope taint and why, in the past tense of the attempt ("my attempt to reply was blocked"), never as done; do not retry it this turn. The only remedies are: a person who holds the missing scope(s) performs the action themselves in the app, or an admin adjusts scopes (grants the missing scope(s) to the people lacking them, or removes their access to where this would be written). Starting a new conversation is NOT possible: it does not clear this, so never suggest a new, fresh or separate conversation.`
+  refusalText(
+    `NOT EXECUTED: this conversation has read ${describeTaintScopes(taintScopes)}, and ${describeAudience(writeTargetTable, audience, sinkReadScope)}, so the write to ${writeTargetTable} could disclose it. ${describeGap(taintScopes, audience, gap)} Reads are not affected. Nothing was sent, created or changed. Tell the user the action was blocked by scope taint and why, in the past tense of the attempt ("my attempt to reply was blocked"), never as done; do not retry it this turn. Starting a new conversation is NOT possible: it does not clear this, so never suggest a new, fresh or separate conversation.`,
+    taintWayForward(taintScopes, audience, gap),
+  )
+
+/**
+ * The scopes the PERSON asking lacks, when the refusal is theirs (they are the audience that
+ * lacks what the turn read): what they can ask an administrator for. Empty otherwise.
+ */
+export function taintRequesterMissing(
+  taintScopes: readonly string[],
+  audience: ScopeTaintAudience,
+  gap?: ScopeTaintGap,
+): string[] {
+  if (audience !== "requester" && audience !== "poster") return []
+  const real = taintScopes.filter((s) => !UNKNOWN_TURN_TAINT.includes(s))
+  const missing = gap && gap.missingScopes.length > 0 ? gap.missingScopes : real
+  return [...missing].filter((s) => !isRestrictedScope(s))
+}
+
+/**
+ * The way forward of a taint refusal, per who lacks what the turn read (D348): the person
+ * asking lacks it (they may request it), the person asking holds it but someone else who would
+ * see the write does not (they can act in the app themselves), or the write's readers lack it.
+ */
+export function taintWayForward(
+  taintScopes: readonly string[],
+  audience: ScopeTaintAudience,
+  gap?: ScopeTaintGap,
+): string {
+  const own = taintRequesterMissing(taintScopes, audience, gap)
+  if (own.length > 0) {
+    return `the person you act for does not hold ${own.join(", ")}, so they cannot share it. ${accessRouteSentence(own)} Offer to request it for them; once granted, the action can be asked again. Or a person who holds it performs the action themselves in the app.`
+  }
+  if (audience === "member" || audience === "participants") {
+    return "the person you act for holds this access, so they can perform the action themselves in the app; or an admin adjusts scopes (grants the missing scope(s) to the people lacking them)."
+  }
+  return "a person who holds the missing scope(s) performs the action themselves in the app, or an admin adjusts scopes (grants the missing scope(s) to the people lacking them, or removes their access to where this would be written)."
+}
+
+/**
+ * The details a taint refusal carries (refusal.ts): its way forward, and the access the person
+ * asking lacks with its request route (missing-access.ts) when the refusal is theirs.
+ */
+export function taintRefusalDetails(
+  taintScopes: readonly string[],
+  audience: ScopeTaintAudience,
+  gap?: ScopeTaintGap,
+): Record<string, unknown> {
+  const own = taintRequesterMissing(taintScopes, audience, gap)
+  const refusal = { kind: "taint", wayForward: taintWayForward(taintScopes, audience, gap) }
+  return own.length > 0 ? { ...missingAccessError({ scopes: own }).details, refusal } : { refusal }
+}
 
 /**
  * The one refusal left for a tainted gated write's audience (rule 8): nobody who may decide it
@@ -743,7 +799,10 @@ export const SCOPE_TAINT_NO_DECIDER_MESSAGE = (
   taintScopes: readonly string[],
   approveScope: string,
 ): string =>
-  `NOT EXECUTED: this conversation has read ${describeTaintScopes(taintScopes)}, so this action needs the approval of someone who holds those scopes, and nobody holding ${approveScope} (who may approve it) holds all of them. No approval was created. Nothing was sent, created or changed. Tell the user the action was blocked by scope taint and why, in the past tense of the attempt, never as done; do not retry it this turn. The only remedy is that an admin adjusts scopes: grants those scopes to an approver, or ${approveScope} to someone who holds them. Starting a new conversation is NOT possible: it does not clear this, so never suggest a new, fresh or separate conversation.`
+  refusalText(
+    `NOT EXECUTED: this conversation has read ${describeTaintScopes(taintScopes)}, so this action needs the approval of someone who holds those scopes, and nobody holding ${approveScope} (who may approve it) holds all of them. No approval was created. Nothing was sent, created or changed. Tell the user the action was blocked by scope taint and why, in the past tense of the attempt, never as done; do not retry it this turn. Starting a new conversation is NOT possible: it does not clear this, so never suggest a new, fresh or separate conversation.`,
+    `the only remedy is that an admin adjusts scopes: grants those scopes to an approver, or ${approveScope} to someone who holds them.`,
+  )
 
 /** The apps a taint's data came from, in plain words ("shopify, boxtal, contacts"). */
 export function taintSourceApps(taintScopes: readonly string[]): string[] {
@@ -878,6 +937,7 @@ export function toScopeTaintBlockedError(
     writeTargetTable,
     reason: "scope_taint_blocked",
     message: SCOPE_TAINT_BLOCKED_MESSAGE(writeTargetTable, taintScopes, audience, undefined, gap),
+    details: taintRefusalDetails(taintScopes, audience, gap),
   }
 }
 

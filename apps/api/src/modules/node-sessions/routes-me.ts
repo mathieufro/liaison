@@ -56,6 +56,7 @@ import { success } from "~/lib/response"
 import { zValidator } from "~/lib/validate"
 import { requireScope } from "~/middleware/require-scope"
 import { assertUnrestrictedSession } from "~/modules/auth/session-ceiling"
+import { ownerOnlyText } from "~/modules/permissions/refusal"
 import { createAppSession } from "./create"
 // The native apps' contract for these routes.
 import { nodeSessionStartSchema } from "./native-contract"
@@ -435,7 +436,14 @@ meNodeSessionRoutes.get(
 )
 
 const START_REFUSALS = {
-  agent_not_yours: { status: 403, message: "This agent is not yours to run." },
+  agent_not_yours: {
+    status: 403,
+    message: ownerOnlyText({
+      refused: "running this agent",
+      owner: "its owner",
+      alternative: "an administrator to give you an agent of your own",
+    }),
+  },
   no_node: { status: 409, message: "None of your computers can run this session." },
   node_not_found: { status: 404, message: "That computer is not one of yours." },
   folder_unresolved: { status: 422, message: "No shared folder has that name." },

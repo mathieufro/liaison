@@ -39,6 +39,7 @@ import type { WithheldMessageMetadata } from "~/modules/agent/scopes/withheld-ca
 import { assertUnrestrictedSession } from "~/modules/auth/session-ceiling"
 import { FileServiceError, moveFilesToParent } from "~/modules/files/service"
 import { hasScope } from "~/modules/permissions/permissions"
+import { ownerOnlyText } from "~/modules/permissions/refusal"
 import { computeUnreadMessageCount } from "~/modules/push/badge-count"
 import { entityDiscussionRoutes } from "~/modules/threads/entity-discussion-routes"
 import {
@@ -537,7 +538,10 @@ threads.post(
     if (!withheld) throw new HTTPException(404, { message: "Nothing was withheld on that message" })
     if (withheld.requesterId !== userId) {
       throw new HTTPException(403, {
-        message: "only the member whose turn withheld can share it",
+        message: ownerOnlyText({
+          refused: "sharing what this turn withheld",
+          owner: "the member whose turn it was",
+        }),
       })
     }
     if (withheld.items.some((item) => item.scopeTainted)) {

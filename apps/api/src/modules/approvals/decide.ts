@@ -52,6 +52,7 @@ import {
 } from "~/modules/apps/run-approved-handler"
 import { isManagedApprovalPayload } from "~/modules/mailbox-crypto/managed-approval"
 import { loadEffectivePermissions } from "~/modules/permissions/permissions"
+import { ownerOnlyText } from "~/modules/permissions/refusal"
 
 const K = drizzleSql.raw(schemaRef("kernel"))
 
@@ -183,7 +184,10 @@ export function notYoursToDecide(row: {
   metadata?: unknown
 }): string {
   if (row.resource_owner_id)
-    return "This request is routed to one person, who decides it alone; it is not yours to decide."
+    return ownerOnlyText({
+      refused: "deciding this request, which is routed to one person who decides it alone",
+      owner: "that person",
+    })
   const app = row.tool_name.split(":")[0] ?? row.tool_name
   const scope = row.approve_scope ?? `${app}:approve`
   const mustHold = (row.metadata as { taintAudienceMustHold?: unknown } | null)

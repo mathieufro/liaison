@@ -64,6 +64,7 @@ import {
   MCP_TAINT_LEDGER_TTL_SECONDS,
   openConnectionTurnTaint,
 } from "~/modules/mcp/connection-service"
+import { ownerOnlyText } from "~/modules/permissions/refusal"
 import {
   filterByVisibility,
   isMessageVisible,
@@ -170,7 +171,13 @@ async function loadOwnAgent(
       .limit(1),
   )
   if (!agent || agent.orgId !== orgId) {
-    throw new HTTPException(403, { message: "this agent is not yours to run" })
+    throw new HTTPException(403, {
+      message: ownerOnlyText({
+        refused: "running this agent",
+        owner: "its owner",
+        alternative: "an administrator to give you an agent of your own",
+      }),
+    })
   }
   return {
     id: agent.id,
@@ -236,7 +243,14 @@ async function requireRoomBoundViewer(
     userId: actor.userId,
     userScopes: actor.scopes,
   })
-  if (!viewer) throw new HTTPException(403, { message: "this agent is not yours to run" })
+  if (!viewer)
+    throw new HTTPException(403, {
+      message: ownerOnlyText({
+        refused: "running this agent",
+        owner: "its owner",
+        alternative: "an administrator to give you an agent of your own",
+      }),
+    })
   return viewer
 }
 
@@ -451,7 +465,13 @@ async function requireClaimableAgent(
 ): Promise<string> {
   const id = await requireOwnAgent(orgId, agentId)
   if (!(await isMentionableAgent(orgId, userId, id))) {
-    throw new HTTPException(403, { message: "this agent is not yours to run" })
+    throw new HTTPException(403, {
+      message: ownerOnlyText({
+        refused: "running this agent",
+        owner: "its owner",
+        alternative: "an administrator to give you an agent of your own",
+      }),
+    })
   }
   return id
 }
@@ -715,7 +735,12 @@ localSessionRoutes.post("/:agentId/local-claims", zValidator("json", claimSchema
         409,
       )
     }
-    throw new HTTPException(403, { message: "this conversation is not yours to claim" })
+    throw new HTTPException(403, {
+      message: ownerOnlyText({
+        refused: "claiming this conversation",
+        owner: "the person who started it",
+      }),
+    })
   }
 
   const isHeartbeat = live !== null && live.userId === userId && live.holderKey === holder
@@ -1376,7 +1401,13 @@ localSessionRoutes.post(
       replyRootId: replyRootId ?? null,
     })
     if (!sent) {
-      throw new HTTPException(403, { message: "this conversation is not yours to post in" })
+      throw new HTTPException(403, {
+        message: ownerOnlyText({
+          refused: "posting in this conversation",
+          owner: "the people in it",
+          alternative: "to be added to it",
+        }),
+      })
     }
 
     await withPrivilegedDb(orgId, "local-session-reply", (tx) =>

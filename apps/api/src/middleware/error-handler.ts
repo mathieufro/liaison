@@ -7,7 +7,7 @@ import { env } from "~/lib/env"
 import { trackError } from "~/lib/error-tracker"
 import { rootLogger } from "~/lib/logger"
 import { pgErrorFacts } from "~/lib/transient-db-error"
-import { withAccessRoute } from "~/modules/permissions/missing-access"
+import { explainRefusal } from "~/modules/permissions/refusal"
 
 const STATUS_CODES: Record<number, string> = {
   400: "BAD_REQUEST",
@@ -90,7 +90,9 @@ export function errorHandler(err: Error, c: Context) {
         : {}
     // A 403 naming the scopes it lacks says how to ask for them (missing-access.ts).
     const routed =
-      err.status === 403 ? withAccessRoute({ message: err.message, status: 403 }) : null
+      err.status === 403
+        ? explainRefusal({ message: err.message, status: 403 }, { say: false })
+        : null
     return c.json(
       {
         error: {
@@ -109,14 +111,17 @@ export function errorHandler(err: Error, c: Context) {
     rootLogger.warn({ err, path: c.req.path, method: c.req.method }, err.message)
     // A 403 naming the scopes it lacks says how to ask for them, and carries them for the web's
     // Request access action (missing-access.ts).
-    const routed = withAccessRoute({
-      message: err.message,
-      status: typedErr.status,
-      code: typedErr.code,
-      ...(typedErr.details && typeof typedErr.details === "object"
-        ? { details: typedErr.details as Record<string, unknown> }
-        : {}),
-    })
+    const routed = explainRefusal(
+      {
+        message: err.message,
+        status: typedErr.status,
+        code: typedErr.code,
+        ...(typedErr.details && typeof typedErr.details === "object"
+          ? { details: typedErr.details as Record<string, unknown> }
+          : {}),
+      },
+      { say: false },
+    )
     // A provider refusing ITS credentials (Gmail, a model API: 401) is not this
     // session expiring: passed through, the web client read it as one and
     // signed the person out. Our own auth answers through HTTPException above.

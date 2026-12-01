@@ -35,6 +35,7 @@ import { withRequestRls } from "~/lib/request-rls"
 import { success } from "~/lib/response"
 import { zValidator } from "~/lib/validate"
 import { isMentionableAgent } from "~/modules/agent/directory/listing"
+import { ownerOnlyText } from "~/modules/permissions/refusal"
 import { publishOwnerNodesChange } from "./node-broadcast"
 
 export const nodeAttachmentRoutes = new Hono<AppEnv>()
@@ -209,7 +210,13 @@ nodeAttachmentRoutes.post("/me/attachments", zValidator("json", createSchema), a
     throw new HTTPException(404, { message: "no such node" })
   }
   if (!(await isMentionableAgent(orgId, userId, body.agentId))) {
-    throw new HTTPException(403, { message: "this agent is not yours to run" })
+    throw new HTTPException(403, {
+      message: ownerOnlyText({
+        refused: "running this agent",
+        owner: "its owner",
+        alternative: "an administrator to give you an agent of your own",
+      }),
+    })
   }
   const requesters = body.allowedRequesters ?? []
   if (!(await requestersExist(orgId, requesters))) {

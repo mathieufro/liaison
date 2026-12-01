@@ -137,6 +137,7 @@ import {
   TransformError,
 } from "~/modules/dashboards/transform"
 import { hasScope } from "~/modules/permissions/permissions"
+import { ownerOnlyText } from "~/modules/permissions/refusal"
 
 export type DashboardVisibility = "personal" | "org"
 
@@ -1284,7 +1285,11 @@ export async function deleteDashboard(
       "SCOPE_DENIED",
       current.ownerUserId === viewer.userId
         ? `deleting your dashboard needs ${WRITE_SCOPE}`
-        : `only its owner deletes this dashboard (or ${ADMIN_SCOPE} when the whole organisation sees it)`,
+        : ownerOnlyText({
+            refused: "deleting this dashboard",
+            owner: "its owner",
+            alternative: `a holder of ${ADMIN_SCOPE} when the whole organisation sees it`,
+          }),
     )
   }
   const before = {

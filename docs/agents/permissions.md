@@ -60,6 +60,8 @@ When you try something in the app and are refused, the toast reads **Permission 
 
 Every refusal for a missing scope, in the app or to an agent, names the scopes and says how to ask for them (`kernel__request_scope`), so the agent can tell you what you lack and offer to ask for it.
 
+Every other refusal ends with a **Way forward:** sentence that says who can do it or what to do instead: ask the record's owner, ask in a direct message, or do it yourself in the app. When you hold the access but someone else in a group conversation does not, the agent's write waits on an approval card that only you see, instead of being refused.
+
 ## Ask for more access
 
 ### From the app

@@ -61,6 +61,7 @@ import {
 } from "~/modules/agent/scopes/scope-coverage"
 import { PermissionDeniedError } from "~/modules/permissions/errors"
 import { hasScope, loadEffectivePermissions } from "~/modules/permissions/permissions"
+import { ownerOnlyText } from "~/modules/permissions/refusal"
 import { isDmShapedThread } from "~/modules/threads/dm-shape"
 import {
   AVATAR_STORED_MIME,
@@ -976,7 +977,18 @@ definitionRoutes.get("/:agentId/activity", async (c) => {
   const isAdmin = hasScope("kernel:agents:admin", (c.get("scopes") as string[]) ?? [])
   const isOwner = row.kind === "personal" && row.ownerUserId === userId
   if (!isAdmin && !isOwner) {
-    return c.json({ error: { message: "this agent's activity is not yours to read" } }, 403)
+    return c.json(
+      {
+        error: {
+          message: ownerOnlyText({
+            refused: "reading this agent's activity",
+            owner: "its owner",
+            alternative: "an administrator",
+          }),
+        },
+      },
+      403,
+    )
   }
 
   const requested = Number.parseInt(c.req.query("limit") ?? "", 10)
@@ -1266,7 +1278,18 @@ definitionRoutes.get("/:agentId/settings", async (c) => {
   const isOwner = row.kind === "personal" && row.ownerUserId === c.get("userId")
   if (!isAdmin && !isOwner) {
     if (row.kind === "personal") return notFound()
-    return c.json({ error: { message: "this agent is not yours to edit" } }, 403)
+    return c.json(
+      {
+        error: {
+          message: ownerOnlyText({
+            refused: "editing this agent",
+            owner: "its owner",
+            alternative: "an administrator",
+          }),
+        },
+      },
+      403,
+    )
   }
   return success(c, definitionPayload(row, isAdmin))
 })
@@ -1294,7 +1317,18 @@ definitionRoutes.patch("/:agentId", async (c) => {
     // see at all is a 404 (another colleague's personal agent is not theirs to
     // learn about), one they can see but may not administer is a 403.
     if (row.kind === "personal") return notFound()
-    return c.json({ error: { message: "this agent is not yours to edit" } }, 403)
+    return c.json(
+      {
+        error: {
+          message: ownerOnlyText({
+            refused: "editing this agent",
+            owner: "its owner",
+            alternative: "an administrator",
+          }),
+        },
+      },
+      403,
+    )
   }
 
   const body = (await c.req.json().catch(() => null)) as Record<string, unknown> | null
@@ -1413,7 +1447,20 @@ async function agentAvatarTarget(
   const isOwner = row.kind === "personal" && row.ownerUserId === c.get("userId")
   if (!isAdmin && !isOwner) {
     if (row.kind === "personal") return notFound()
-    return { refusal: c.json({ error: { message: "this agent is not yours to edit" } }, 403) }
+    return {
+      refusal: c.json(
+        {
+          error: {
+            message: ownerOnlyText({
+              refused: "editing this agent",
+              owner: "its owner",
+              alternative: "an administrator",
+            }),
+          },
+        },
+        403,
+      ),
+    }
   }
   return { row }
 }

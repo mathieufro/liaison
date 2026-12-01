@@ -42,6 +42,7 @@ import {
 import { pathForRow } from "~/modules/agent/memory/memory-tree"
 import { writeAuditLog } from "~/modules/audit/service"
 import { hasScope } from "~/modules/permissions/permissions"
+import { ownerOnlyText } from "~/modules/permissions/refusal"
 import { filterByVisibility } from "~/services/security/visibility"
 
 export const agentMemoryRoutes = new Hono<AppEnv>()
@@ -102,7 +103,7 @@ async function resolveAgent(
       throw new HTTPException(403, {
         message:
           row.kind === "personal"
-            ? "Only the owner can change this agent's memory"
+            ? ownerOnlyText({ refused: "changing this agent's memory", owner: "its owner" })
             : "Changing a shared agent's memory needs the agents admin scope",
       })
     }

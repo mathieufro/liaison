@@ -75,6 +75,7 @@ import {
 import { runLimits } from "~/modules/apps/run-limits"
 import { withAppDimensionAliases } from "~/modules/apps/runtime-helpers"
 import { hasScope, loadEffectivePermissions } from "~/modules/permissions/permissions"
+import { ownerOnlyText } from "~/modules/permissions/refusal"
 
 const TICKET_TTL_SECONDS = 5 * 60
 const HANDLE_TTL_SECONDS = 5 * 60
@@ -458,7 +459,15 @@ async function pageWidgetConfig(
           actor.scopes ?? [],
         ))
   if (!account || !mayUse) {
-    throw new AppPageError(403, "page_account_forbidden", "This page's account is not yours")
+    throw new AppPageError(
+      403,
+      "page_account_forbidden",
+      ownerOnlyText({
+        refused: "using this page's account",
+        owner: "the account's owner",
+        alternative: "open the page from your own account",
+      }),
+    )
   }
   const beyond = grantBeyondWidget(widget, recordedGrant(account.metadata))
   if (beyond === "unknown" || beyond.length > 0) {

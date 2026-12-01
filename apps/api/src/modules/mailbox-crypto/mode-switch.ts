@@ -71,6 +71,7 @@ import {
 } from "~/modules/mailbox-crypto/managed-keys"
 import { openManagedFile, openManagedMailRows } from "~/modules/mailbox-crypto/managed-open"
 import { sealManagedAttachment } from "~/modules/mailbox-crypto/managed-seal"
+import { ownerOnlyText } from "~/modules/permissions/refusal"
 
 export class MailboxModeSwitchError extends Error {
   constructor(
@@ -144,7 +145,10 @@ async function ownedAccount(
   if (row.owner_type !== "user" || row.owner_id !== userId) {
     throw new MailboxModeSwitchError(
       "MAILBOX_NOT_OWNER",
-      "only the owner of a personal mailbox can change how it is encrypted",
+      ownerOnlyText({
+        refused: "changing how a personal mailbox is encrypted",
+        owner: "its owner",
+      }),
     )
   }
   return row

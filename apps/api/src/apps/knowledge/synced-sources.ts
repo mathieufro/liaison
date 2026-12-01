@@ -17,6 +17,7 @@ import { extractRows, type PrivilegedDb, type RlsClient } from "~/db"
 import { withPrivilegedDb } from "~/db/privileged"
 import { boundedBy } from "~/lib/bounded"
 import { hasScope } from "~/modules/permissions/permissions"
+import { ownerOnlyText } from "~/modules/permissions/refusal"
 
 // ---------------------------------------------------------------------------
 // Types
@@ -195,7 +196,10 @@ export function assertCanForceSyncedSource(source: SyncedSourceRow, actor: Knowl
     return
   }
   if (source.ownerUserId !== actor.userId) {
-    throw new KnowledgeError("FORBIDDEN", "Not the owner of this personal source")
+    throw new KnowledgeError(
+      "FORBIDDEN",
+      ownerOnlyText({ refused: "changing this personal source", owner: "its owner" }),
+    )
   }
 }
 
@@ -632,7 +636,10 @@ export async function updateSyncedSource(
     // Org-shared: needs manage scope to edit.
     requireSourcesManage(actor)
   } else if (existing.ownerUserId !== actor.userId) {
-    throw new KnowledgeError("FORBIDDEN", "Not the owner of this personal source")
+    throw new KnowledgeError(
+      "FORBIDDEN",
+      ownerOnlyText({ refused: "changing this personal source", owner: "its owner" }),
+    )
   }
 
   const sets: ReturnType<typeof drizzleSql>[] = []
@@ -687,7 +694,10 @@ export async function archiveSyncedSource(
   if (existing.ownerUserId == null) {
     requireSourcesManage(actor)
   } else if (existing.ownerUserId !== actor.userId) {
-    throw new KnowledgeError("FORBIDDEN", "Not the owner of this personal source")
+    throw new KnowledgeError(
+      "FORBIDDEN",
+      ownerOnlyText({ refused: "changing this personal source", owner: "its owner" }),
+    )
   }
 
   await tx.execute(drizzleSql`

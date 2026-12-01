@@ -100,11 +100,13 @@ describe("a refusal for missing access: one shape", () => {
 
   it("leaves the server through withAccessRoute at every exit", () => {
     const read = (rel: string) => readFileSync(path.join(API_SRC, rel), "utf8")
+    // Every exit applies explainRefusal (refusal.ts, its own guard), which routes missing access.
+    expect(read("modules/permissions/refusal.ts")).toContain("const routed = withAccessRoute(err)")
     const executeTool = read("modules/apps/execute-tool.ts")
     const exit = executeTool.slice(executeTool.indexOf("export async function executeTool<"))
-    expect(exit).toContain("envelope.error = withAccessRoute(envelope.error)")
-    expect(read("middleware/error-handler.ts").match(/withAccessRoute\(/g)?.length).toBe(2)
-    expect(read("modules/agent/tools/tool-bridge.ts")).toContain("withAccessRoute(")
+    expect(exit).toContain("envelope.error = explainRefusal(envelope.error)")
+    expect(read("middleware/error-handler.ts").match(/explainRefusal\(/g)?.length).toBe(2)
+    expect(read("modules/agent/tools/tool-bridge.ts")).toContain("explainRefusal(")
     expect(read("modules/permissions/errors.ts")).toContain("missingAccessError(")
   })
 

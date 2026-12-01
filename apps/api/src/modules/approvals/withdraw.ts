@@ -15,6 +15,7 @@ import {
   lockedUpdateApproval,
   postDualSystemMessages,
 } from "~/modules/approvals/event-data"
+import { ownerOnlyText } from "~/modules/permissions/refusal"
 import { resolveAgentAuthorName } from "~/modules/threads/message"
 
 const K = drizzleSql.raw(schemaRef("kernel"))
@@ -121,7 +122,11 @@ export async function withdrawApproval(
     throw new WithdrawApprovalError(
       403,
       "forbidden",
-      "only the requester may withdraw their own approval request; an approver who disagrees with it must deny it instead",
+      ownerOnlyText({
+        refused: "withdrawing this approval request",
+        owner: "the person who asked for it",
+        alternative: "deny it if you may decide it",
+      }),
     )
   }
 

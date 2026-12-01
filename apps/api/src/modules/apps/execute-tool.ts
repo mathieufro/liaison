@@ -218,6 +218,7 @@ import {
   taintDisclosureLine,
   taintOriginOf,
   taintPostDisclosureLine,
+  taintRefusalDetails,
   taintSurfaceLabelForTool,
   targetRowIds,
   UNDECLARED_WRITE_TARGET,
@@ -310,12 +311,9 @@ import {
   eligibleApprovers,
   eligibleApproversWithDimension,
 } from "~/modules/permissions/eligible-approvers"
-import {
-  type MissingAccessDetails,
-  missingAccessError,
-  withAccessRoute,
-} from "~/modules/permissions/missing-access"
+import { type MissingAccessDetails, missingAccessError } from "~/modules/permissions/missing-access"
 import { hasScope, loadEffectivePermissions } from "~/modules/permissions/permissions"
+import { explainedRefusal, explainRefusal, refusalText } from "~/modules/permissions/refusal"
 import { filterResponse, returnsDimensionDefs } from "~/modules/permissions/response-filter"
 import {
   restrictedListNotice,
@@ -4448,12 +4446,13 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
         roomFrame.withheld = [...new Set([...(roomFrame.withheld ?? []), withheldScope])]
         log.info({ toolName: opts.toolName }, "Shared resource read withheld by the room")
         return {
-          error: {
+          error: explainedRefusal({
+            kind: "room",
             code: "E_ROOM_WITHHELD_RESOURCE",
-            message: `tool ${opts.toolName}: NOT READ: this is shared with some people only, and not everyone in this conversation may read it, so it is not read here. Tell the person you cannot show it in this conversation: they can ask you in a direct message, or share your answer with this conversation from the card under it.`,
-            retryable: false,
-            status: 403,
-          },
+            reason: `tool ${opts.toolName}: NOT READ: this is shared with some people only, and not everyone in this conversation may read it, so it is not read here. Tell the person you cannot show it in this conversation.`,
+            wayForward:
+              "they can ask you in a direct message, or share your answer with this conversation from the card under it",
+          }),
         }
       }
     }
@@ -4578,6 +4577,15 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
   // (counted, never empty when set). A disclosure decision over that resource demands these only:
   // every reader, the resource's deciders among them, holds the rest. Its card names these.
   let resourceReadersMissing: string[] | null = null
+  // D348 (2026-12-01): a write the person asking may make, holding everything the turn read, that
+  // some OTHER member of the conversation lacks. Its card would have surfaced in the room, so it was
+  // refused; it now parks for the requester alone (rule 8h, below), where nobody else sees it. Kept
+  // here so a park that cannot be routed to them alone (another gate decides it) is refused as before.
+  let taintMemberGapRefusal: {
+    code: string
+    message: string
+    details: Record<string, unknown>
+  } | null = null
   // What a judged tainted turn read, whatever the sink check answered (rule 13, 2026-11-03): a
   // write the taint lets through (an enforcing sink such as memory, readers who hold it, the
   // same-resource allowance) can still park for another reason (the outside-content hold, a host
@@ -4903,6 +4911,23 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
                 readerScopes: taintTool.taintCardAppReaders,
                 taintScopes: knownTaint,
               })) !== null)
+        } else if (
+          roomGap.audience === "member" &&
+          roomGap.lacking !== null &&
+          opts.actor.actorType === "user" &&
+          !taintTool.sinkReadersResource
+        ) {
+          // The requester holds what the turn read (the audience check answers "requester" first);
+          // only another member of the room lacks it. The card goes to the requester alone (rule
+          // 8h, D348), hidden from the room by the approval row's owner-only visibility, instead
+          // of a refusal of a write they may make.
+          taintForcedApprovalScopes = [...new Set(knownTaint)].sort()
+          taintDisclosedToReaders = !returnsToOwnApp(appName, taintTool, knownTaint, undefined)
+          taintMemberGapRefusal = {
+            code: err.code,
+            message: `taintTool ${opts.toolName}: ${SCOPE_TAINT_BLOCKED_MESSAGE(err.writeTargetTable, knownTaint, "member", undefined, roomGap)}${contentParamsRetryHint(taintTool)}`,
+            details: taintRefusalDetails(knownTaint, "member", roomGap),
+          }
         } else {
           audience = roomGap.audience
           gap = roomGap
@@ -4922,6 +4947,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
             code: err.code,
             message: `taintTool ${opts.toolName}: ${noDeciderRefusal ?? SCOPE_TAINT_BLOCKED_MESSAGE(err.writeTargetTable, knownTaint, audience, audience === "readers" ? (sharedSurfaceDraftReadScope(opts.toolName) ?? taintTool.sinkReadScope) : taintTool.sinkReadScope, gap)}${contentParamsRetryHint(taintTool)}`,
             retryable: false,
+            details: taintRefusalDetails(knownTaint, noDeciderRefusal ? "sink" : audience, gap),
             // A refusal, not a fault: the seams log a 4xx at warn, and the agent is told why.
             status: 403,
           }),
@@ -4965,6 +4991,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
             code: "E_SCOPE_TAINT_BLOCKED",
             message: `taintTool ${opts.toolName}: ${SCOPE_TAINT_BLOCKED_MESSAGE(SINK_KERNEL_MESSAGES, knownTaint, "poster", undefined, decision)}`,
             retryable: false,
+            details: taintRefusalDetails(knownTaint, "poster", decision),
             status: 403,
           }),
         }
@@ -4991,6 +5018,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
               code: "E_SCOPE_TAINT_BLOCKED",
               message: `taintTool ${opts.toolName}: ${SCOPE_TAINT_BLOCKED_MESSAGE(SINK_KERNEL_MESSAGES, knownTaint, roomGap.audience, undefined, roomGap)}`,
               retryable: false,
+              details: taintRefusalDetails(knownTaint, roomGap.audience, roomGap),
               status: 403,
             }),
           }
@@ -5078,7 +5106,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
         return {
           error: markPlatformTaintRefusal({
             code: "E_SCOPE_TAINT_BLOCKED",
-            message: `taintTool ${opts.toolName}: NOT EXECUTED: this conversation read a dashboard table shared with some people only, and this write would reach people it is not shared with. Nobody acting for a person asked for it, so nobody may decide it. Nothing was written.`,
+            message: `taintTool ${opts.toolName}: ${refusalText("NOT EXECUTED: this conversation read a dashboard table shared with some people only, and this write would reach people it is not shared with. Nobody acting for a person asked for it, so nobody may decide it. Nothing was written.", "a person the table is shared with asks for this write themselves, in a conversation of theirs, where it parks for them to decide")}`,
             retryable: false,
             status: 403,
           }),
@@ -5856,6 +5884,15 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
     userId !== "system"
   ) {
     resourceReadRoutesToRequester = true
+  }
+  // A member-gap park (D348, above) the requester cannot decide alone (another gate, an org
+  // policy, a routine) would surface to the room's approvers: refused as before, explained.
+  if (taintMemberGapRefusal !== null && !resourceReadRoutesToRequester) {
+    log.warn({ toolName: opts.toolName }, "Tool dispatch refused by scope taint: member gap")
+    if (taintFrame) taintFrame.scopeTaintRefused = true
+    return {
+      error: markPlatformTaintRefusal({ ...taintMemberGapRefusal, retryable: false, status: 403 }),
+    }
   }
   const disclosureAuthority =
     taintDisclosureOnly &&
@@ -7509,9 +7546,10 @@ export async function executeTool<TData = unknown>(
     ...(agentId !== undefined ? { actingAgentId: agentId } : {}),
   })
   if ("error" in envelope) {
-    // Every refusal for missing access names it and the way to ask for it (missing-access.ts):
-    // the one exit every agent, MCP and REST call leaves through.
-    envelope.error = withAccessRoute(envelope.error)
+    // Every refusal says what blocks it and the way forward (refusal.ts); one for missing access
+    // names it and the way to ask for it (missing-access.ts): the one exit every agent, MCP and
+    // REST call leaves through.
+    envelope.error = explainRefusal(envelope.error)
     // Not connected is a read's answer, not a failure: see isNotConnectedToolErrorCode. A write
     // or a gated act (a send) that found its connection gone did nothing, so it stays a refusal.
     if (isNotConnectedToolErrorCode(envelope.error.code) && !actsOnSomething(params)) {

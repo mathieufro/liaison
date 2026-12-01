@@ -24,6 +24,7 @@ import {
 import {
   SCOPE_TAINT_BLOCKED_MESSAGE,
   SINK_KERNEL_MESSAGES,
+  taintRefusalDetails,
   taintSourceApps,
   toScopeTaintBlockedError,
   UNKNOWN_TURN_TAINT,
@@ -210,7 +211,7 @@ type PostVisibility =
       /** An approved post a person's external client requested: who it wakes agents as. */
       externalClient?: ExternalClientPoster
     }
-  | { error: { code: string; message: string } }
+  | { error: { code: string; message: string; details?: Record<string, unknown> } }
 
 /**
  * Who a post stamped `stamp` is written for (scope-taint.ts, rules 11 and 14). An approved
@@ -275,6 +276,7 @@ async function resolvePostVisibility(
           undefined,
           decision,
         ),
+        details: taintRefusalDetails(stamp, "poster", decision),
       },
     }
   }

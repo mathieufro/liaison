@@ -59,6 +59,7 @@ import {
   writeRows,
 } from "~/modules/dashboards/tables/service"
 import { viewerOf } from "~/modules/dashboards/tools"
+import { ownerOnlyText } from "~/modules/permissions/refusal"
 
 /** Where a table's rows live: the scope taint's write target for row writes. */
 const ROWS_SINK = "kernel.app_documents"
@@ -831,7 +832,10 @@ export function registerTableTools(orgId: string): void {
             t.myRole !== "owner" &&
             !(t.orgAccess !== "none" && viewer.scopes.some((s) => s === "*" || s === ADMIN_SCOPE))
           ) {
-            throw new TableError("forbidden", "only its owner deletes this table")
+            throw new TableError(
+              "forbidden",
+              ownerOnlyText({ refused: "deleting this table", owner: "its owner" }),
+            )
           }
           return null
         }

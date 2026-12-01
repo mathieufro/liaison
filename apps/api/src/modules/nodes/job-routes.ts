@@ -72,6 +72,7 @@ import {
   voidProfileConfirmationsAbove,
 } from "~/modules/node-sessions/confirmations"
 import { loadEffectivePermissions } from "~/modules/permissions/permissions"
+import { ownerOnlyText } from "~/modules/permissions/refusal"
 import { requireNodeCredential } from "./credentials"
 import { nodeJobReplyScope } from "./job-taint"
 import {
@@ -347,7 +348,11 @@ nodeJobRoutes.post("/jobs/:id/claim", zValidator("param", jobIdParam), async (c)
         {
           error: {
             code: "bad_connection",
-            message: "that MCP connection is not yours for this job's agent",
+            message: ownerOnlyText({
+              refused: "using that MCP connection for this job's agent",
+              owner: "the connection's owner",
+              alternative: "connect your own",
+            }),
           },
         },
         422,
@@ -385,7 +390,11 @@ nodeJobRoutes.post(
         {
           error: {
             code: "bad_connection",
-            message: "that MCP connection is not yours for this job's agent",
+            message: ownerOnlyText({
+              refused: "using that MCP connection for this job's agent",
+              owner: "the connection's owner",
+              alternative: "connect your own",
+            }),
           },
         },
         422,
@@ -561,7 +570,13 @@ nodeJobRoutes.post(
         metadata,
       })
       if (!sent)
-        throw new HTTPException(403, { message: "this conversation is not yours to post in" })
+        throw new HTTPException(403, {
+          message: ownerOnlyText({
+            refused: "posting in this conversation",
+            owner: "the people in it",
+            alternative: "to be added to it",
+          }),
+        })
       await completeNodeJob(job, body.leaseGeneration, {
         messageId: sent.id,
         requiredScopes,
@@ -954,7 +969,13 @@ nodeJobRoutes.put(
     const { agentId } = c.req.valid("param")
     const body = c.req.valid("json")
     if (!(await isMentionableAgent(orgId, userId, agentId))) {
-      throw new HTTPException(403, { message: "this agent is not yours to run" })
+      throw new HTTPException(403, {
+        message: ownerOnlyText({
+          refused: "running this agent",
+          owner: "its owner",
+          alternative: "an administrator to give you an agent of your own",
+        }),
+      })
     }
     const [saved, owned, pins] = await Promise.all([
       loadNodeProfile(orgId, userId, agentId),

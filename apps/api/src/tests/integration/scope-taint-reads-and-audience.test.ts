@@ -311,13 +311,15 @@ describe("scope taint: reads run, gated writes park for a scoped audience", () =
     ])
   })
 
-  it("after a scoped read, creating a project is still refused: only task tables are low sensitivity", async () => {
+  it("after a scoped read, creating a project does not run inline: only task tables are low sensitivity, so it parks for the requester (D348)", async () => {
     ran.length = 0
     const frame = turnFrame()
     await call(frame, SHARED, "kpi__kpi_run")
     const r = await call(frame, SHARED, "projects__createProject")
-    expect(refused(r)).toBe(true)
-    expect(refusalText(r)).toContain("app_projects.projects")
+    // The requester holds what the turn read; a member of the room does not: never refused, never
+    // run inline, a card for the requester alone.
+    expect(refused(r)).toBe(false)
+    expect(r.blocked).toBe(true)
     expect(ran).toEqual(["kpi:kpi_run"])
   })
 
@@ -359,9 +361,37 @@ describe("scope taint: reads run, gated writes park for a scoped audience", () =
     // A refusal by design is a 4xx: the tool bridge logs 4xx at warn, while a
     // statusless refusal came through as HTTP 500 and paged the watchdog.
     expect(text).toContain("HTTP 403 E_SCOPE_TAINT_BLOCKED")
+    // D348: the person asking holds the access, so the way forward says they can act themselves.
+    expect(text).toContain("Way forward: the person you act for holds this access")
     expect(ran).toEqual(["kpi:kpi_run"])
     const rows = await sql`SELECT id FROM kernel.approval_requests WHERE org_id = ${ORG}`
     expect(rows).toHaveLength(0)
+  })
+
+  it("an ungated write the requester may make, in a shared thread where a member lacks what the turn read, parks for the requester alone (D348)", async () => {
+    ran.length = 0
+    await sql`DELETE FROM kernel.approval_requests WHERE org_id = ${ORG}`
+    const frame = turnFrame()
+    await call(frame, SHARED, "kpi__kpi_run")
+    const write = await call(frame, SHARED, "aud__write")
+    // Not refused: the requester holds everything the turn read; only the colleague lacks it.
+    expect(refused(write)).toBe(false)
+    expect(write.blocked).toBe(true)
+    expect(ran).toEqual(["kpi:kpi_run"])
+    const [row] = (await sql`SELECT resource_owner_id, requested_by, notify_user_ids
+      FROM kernel.approval_requests WHERE id = ${write.approvalRequestId as string}`) as Array<{
+      resource_owner_id: string | null
+      requested_by: string
+      notify_user_ids: string[]
+    }>
+    // Routed to the requester alone: the owner-only row is hidden from the room's other members.
+    expect(row?.resource_owner_id).toBe(USER)
+    expect(row?.requested_by).toBe(USER)
+    expect(row?.notify_user_ids ?? []).not.toContain(OTHER)
+    const seenByOther = await sql`SELECT id FROM kernel.approval_requests
+      WHERE org_id = ${ORG} AND (requested_by = ${OTHER} OR resource_owner_id = ${OTHER}
+        OR ${OTHER} = ANY(notify_user_ids))`
+    expect(seenByOther).toHaveLength(0)
   })
 
   it("an ungated write to an app table parks in the DM instead of running, and its card says where the data would go (rule 8)", async () => {
