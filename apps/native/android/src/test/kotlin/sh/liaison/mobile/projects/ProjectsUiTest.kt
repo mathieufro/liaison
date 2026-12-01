@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+package sh.liaison.mobile.projects
+
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import sh.liaison.core.contract.MoveTaskRequest
+import sh.liaison.core.projects.ChecklistState
+import sh.liaison.core.projects.ProjectPermissions
+import sh.liaison.mobile.designsystem.LiaisonTheme
+
+/** The projects screens' behaviour: moves by menu, the Fail note, read only without scopes, the partial export ask. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], qualifiers = "w400dp-h860dp-xhdpi")
+class ProjectsUiTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    @Test
+    fun aCardMovesThroughItsMenuNeverByDragAlone() {
+        val moves = mutableListOf<Pair<String, MoveTaskRequest>>()
+        val actions = ProjectActions({}, {}, {}, {}, { id, m -> moves += id to m }, { _, _ -> }, {}, {}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, {})
+        compose.setContent { LiaisonTheme(dynamicColor = false) { ProjectScreen(ProjectState(board = Loaded(Px.BOARD, loading = false), permissions = Px.ALL), emptyList(), false, actions) } }
+        compose.onNodeWithTag(ProjectTags.cardMenu("2")).performClick()
+        compose.onNodeWithTag(ProjectTags.moveTo("doing")).performClick()
+        assertEquals(listOf("2" to MoveTaskRequest(statusId = "doing")), moves)
+        compose.onNodeWithTag(ProjectTags.cardMenu("2")).performClick()
+        compose.onNodeWithTag(ProjectTags.moveTo("up")).performClick()
+        assertEquals(MoveTaskRequest(statusId = "todo", beforeTaskId = "1"), moves[1].second)
+    }
+
+    @Test
+    fun withoutTheWriteScopeNothingIsOffered() {
+        val readOnly = ProjectPermissions(tasksRead = true, projectsRead = true)
+        compose.setContent { LiaisonTheme(dynamicColor = false) { ProjectScreen(ProjectState(board = Loaded(Px.BOARD, loading = false), permissions = readOnly), emptyList(), false, NO_PROJECT) } }
+        compose.onAllNodesWithTag(ProjectTags.cardMenu("2")).assertCountEquals(0)
+        compose.onAllNodesWithTag(ProjectTags.NEW_TASK).assertCountEquals(0)
+    }
+
+    @Test
+    fun failAsksForTheNotePostedToTheDiscussion() {
+        val set = mutableListOf<List<Any?>>()
+        val actions = TaskActions({}, {}, {}, {}, {}, {}, {}, {}, {}, { i, l, s, n -> set += listOf(i, l, s, n) }, {})
+        compose.setContent { LiaisonTheme(dynamicColor = false) { TaskScreen(TaskState(task = Loaded(Px.TASK_SNAPSHOT, loading = false), permissions = Px.ALL), Px.ME, false, actions) } }
+        compose.onNodeWithTag(ProjectTags.TASK_LIST).performScrollToNode(hasTestTag(ProjectTags.checklistCell("i3", "l1")))
+        compose.onNodeWithTag(ProjectTags.checklistCell("i3", "l1")).performClick()
+        compose.onNodeWithTag("${ProjectTags.checklistCell("i3", "l1")}.fail").performClick()
+        // Nothing is sent before the note.
+        assertEquals(0, set.size)
+        compose.onNodeWithTag(ProjectTags.TASK_LIST).performScrollToNode(hasTestTag("projects.task.checklist.failNote"))
+        compose.onNodeWithTag("projects.task.checklist.failNote").performTextInput("Cut on small screens")
+        compose.onNodeWithTag(ProjectTags.TASK_LIST).performScrollToNode(hasTestTag("projects.task.checklist.failSubmit"))
+        compose.onNodeWithTag("projects.task.checklist.failSubmit").performClick()
+        assertEquals(listOf("i3", "l1", ChecklistState.FAIL, "Cut on small screens"), set.single())
+    }
+
+    @Test
+    fun removingAChecklistItemAsksFirst() {
+        val removed = mutableListOf<String>()
+        val actions = TaskActions({}, {}, {}, {}, {}, {}, {}, {}, {}, { _, _, _, _ -> }, { removed += it })
+        compose.setContent { LiaisonTheme(dynamicColor = false) { TaskScreen(TaskState(task = Loaded(Px.TASK_SNAPSHOT, loading = false), permissions = Px.ALL), Px.ME, false, actions) } }
+        compose.onNodeWithTag(ProjectTags.TASK_LIST).performScrollToNode(hasTestTag(ProjectTags.checklistRemove("i3")))
+        compose.onNodeWithTag(ProjectTags.checklistRemove("i3")).performClick()
+        assertEquals(0, removed.size)
+        compose.onNodeWithTag("projects.task.checklist.removeConfirm").performClick()
+        assertEquals(listOf("i3"), removed)
+    }
+
+    @Test
+    fun aPartialMonthAsksBeforeTheExport() {
+        val exports = mutableListOf<Pair<String, Boolean>>()
+        compose.setContent {
+            LiaisonTheme(dynamicColor = false) {
+                TimesheetScreen(
+                    TimesheetState("2026-11", sheet = Loaded(Px.SHEET, loading = false), confirm = "pdf" to "Covers 3 of the month's 4 weeks."),
+                    false,
+                    TimesheetActions({}, {}, {}, { f, a -> exports += f to a }, {}),
+                )
+            }
+        }
+        compose.onNodeWithTag(ProjectTags.TIMESHEET_CONFIRM).performClick()
+        assertEquals(listOf("pdf" to true), exports)
+    }
+}

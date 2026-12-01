@@ -165,6 +165,10 @@ object Routes {
             Destination.Work, Destination.SessionsList, is Destination.Session, Destination.TicketsInbox, is Destination.Ticket,
             Destination.Calendar, is Destination.CalendarEvent -> AppTab.WORK
             Destination.ContactsList, is Destination.Contact, Destination.CompaniesList, is Destination.Company -> AppTab.WORK
+            // P4 T4.2: the tickets screens replace these placeholders (feat/native-android-p4-tickets).
+            Destination.TicketsInbox, is Destination.Ticket -> AppTab.WORK
+            Destination.ProjectsHome, is Destination.Project, is Destination.Task, Destination.ProjectsCapacity,
+            is Destination.ProjectTimesheet, is Destination.ProjectReconcile, is Destination.ProjectAutomations -> AppTab.WORK
             is Destination.ClientAction, is Destination.Detail -> AppTab.HOME
             Destination.Search -> AppTab.SEARCH
             Destination.Settings, is Destination.AppSettings -> AppTab.YOU
@@ -203,6 +207,15 @@ object Routes {
             is Destination.Company -> CompanyRoute(destination.companyId)
             is Destination.ClientAction -> SignRoute(destination.actionId)
             is Destination.Detail -> detailRoute(destination)
+            Destination.ProjectsHome -> sh.liaison.mobile.projects.ProjectsHomeRoute
+            is Destination.Project -> sh.liaison.mobile.projects.ProjectRoute(destination.projectId)
+            is Destination.Task -> sh.liaison.mobile.projects.TaskRoute(destination.taskId)
+            Destination.ProjectsCapacity -> sh.liaison.mobile.projects.CapacityRoute
+            is Destination.ProjectTimesheet -> sh.liaison.mobile.projects.TimesheetRoute(destination.projectId)
+            is Destination.ProjectReconcile -> sh.liaison.mobile.projects.ReconcileRoute(destination.reconciliationId)
+            // The automations list reads the routine routes, which land with P5: the web meanwhile.
+            is Destination.ProjectAutomations ->
+                ElsewhereRoute("automations", AppTab.WORK, destination.projectId, webPath = "/projects/automations/${destination.projectId}")
         }
 
     /**
@@ -252,6 +265,6 @@ object Routes {
             YouRoute, is YouSectionRoute, BugReportRoute, AppSettingsIndexRoute, is AppSettingsRoute -> AppTab.YOU
             is ElsewhereRoute -> route.tab
             ApprovalsRoute, is ApprovalRoute, is EditApprovalRoute -> AppTab.HOME
-            else -> AppTab.HOME
+            else -> if (sh.liaison.mobile.projects.isProjectsRoute(route)) AppTab.WORK else AppTab.HOME
         }
 }

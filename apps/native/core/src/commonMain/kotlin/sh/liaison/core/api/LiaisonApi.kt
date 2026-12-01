@@ -1636,16 +1636,23 @@ class LiaisonApi(
         data(send(Routes.archiveProject, path = mapOf("projectId" to projectId), traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
-    suspend fun createProject(body: CreateProjectRequest, traceId: String = TraceId.next()): CreateProjectData =
-        data(send(Routes.createProject, body = encode(body), traceId = traceId))
+    suspend fun createProject(
+        body: CreateProjectRequest,
+        /** A uuid kept until an answer arrives: a create pressed again after a lost answer runs once. */
+        idempotencyKey: String? = null,
+        traceId: String = TraceId.next(),
+    ): CreateProjectData =
+        data(send(Routes.createProject, body = encode(body), headers = idempotencyHeaders(idempotencyKey), traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun createTask(
         projectId: String,
         body: CreateTaskRequest,
+        /** A uuid kept until an answer arrives: a create pressed again after a lost answer runs once. */
+        idempotencyKey: String? = null,
         traceId: String = TraceId.next(),
     ): ListProjectTasksDataItemsItem =
-        data(send(Routes.createTask, path = mapOf("projectId" to projectId), body = encode(body), traceId = traceId))
+        data(send(Routes.createTask, path = mapOf("projectId" to projectId), body = encode(body), headers = idempotencyHeaders(idempotencyKey), traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun deleteContactGroup(id: String, traceId: String = TraceId.next()): ListAdminUsersDataItemRolesItem =
@@ -1719,8 +1726,17 @@ class LiaisonApi(
         decode(send(Routes.listContactGroupMembers, path = mapOf("id" to id), traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
-    suspend fun listInvolvedTasks(traceId: String = TraceId.next()): ListInvolvedTasksData =
-        data(send(Routes.listInvolvedTasks, traceId = traceId))
+    suspend fun listInvolvedTasks(
+        days: Int? = null,
+        projectId: String? = null,
+        q: String? = null,
+        release: String? = null,
+        /** A JSON object: label group id to value id. */
+        labels: String? = null,
+        limit: Int? = null,
+        traceId: String = TraceId.next(),
+    ): ListInvolvedTasksData =
+        data(send(Routes.listInvolvedTasks, query = query("days" to days, "projectId" to projectId, "q" to q, "release" to release, "labels" to labels, "limit" to limit), traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun listPortalLogReaders(id: String, traceId: String = TraceId.next()): ListPortalLogReadersData =
@@ -1735,12 +1751,35 @@ class LiaisonApi(
         data(send(Routes.listProjectReleases, traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
-    suspend fun listProjectTasks(projectId: String, traceId: String = TraceId.next()): ListProjectTasksData =
-        data(send(Routes.listProjectTasks, path = mapOf("projectId" to projectId), traceId = traceId))
+    suspend fun listProjectTasks(
+        projectId: String,
+        /** "only": the project's trash. */
+        archived: String? = null,
+        release: String? = null,
+        /** A JSON object: label group id to value id. */
+        labels: String? = null,
+        view: String? = null,
+        traceId: String = TraceId.next(),
+    ): ListProjectTasksData =
+        data(
+            send(
+                Routes.listProjectTasks,
+                path = mapOf("projectId" to projectId),
+                query = query("archived" to archived, "release" to release, "labels" to labels, "view" to view),
+                traceId = traceId,
+            ),
+        )
 
     @Throws(ApiError::class, CancellationException::class)
-    suspend fun listProjects(traceId: String = TraceId.next()): ListProjectsData =
-        data(send(Routes.listProjects, traceId = traceId))
+    suspend fun listProjects(
+        /** exclude (default), only or include. */
+        archived: String? = null,
+        q: String? = null,
+        cursor: String? = null,
+        limit: Int? = null,
+        traceId: String = TraceId.next(),
+    ): ListProjectsData =
+        data(send(Routes.listProjects, query = query("archived" to archived, "q" to q, "cursor" to cursor, "limit" to limit), traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun listShareMembers(traceId: String = TraceId.next()): List<ListKnowledgeShareMembersDataItem> =
@@ -3878,6 +3917,9 @@ class LiaisonApi(
         val headers = if (idempotencyKey != null) mapOf(IDEMPOTENCY_KEY_HEADER to idempotencyKey) else emptyMap()
         return data(send(route, path = mapOf("app" to app), body = body, headers = headers, traceId = traceId))
     }
+
+    private fun idempotencyHeaders(key: String?): Map<String, String> =
+        if (key != null) mapOf(IDEMPOTENCY_KEY_HEADER to key) else emptyMap()
 
     private fun query(vararg pairs: Pair<String, Any?>): List<Pair<String, String>> =
         pairs.mapNotNull { (k, v) -> v?.let { k to it.toString() } }

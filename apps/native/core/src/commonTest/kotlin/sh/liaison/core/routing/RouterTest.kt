@@ -105,8 +105,10 @@ class RouterTest {
         val open = opened("liaison://attention/kernel/approval_request/$id")
         assertEquals(Approval(id), open.destination)
         assertEquals(listOf(Home, Approval(id)), open.backStack)
-        assertEquals(AttentionEntity("projects", "task", "t-42"), dest("liaison://attention/projects/task/t-42"))
-        assertEquals(listOf(Home, AttentionEntity("projects", "task", "t-42")), opened("liaison://attention/projects/task/t-42").backStack)
+        // An entity with no native screen of its own opens over Home; a project task has its screen.
+        assertEquals(AttentionEntity("monitoring", "incident", "i-42"), dest("liaison://attention/monitoring/incident/i-42"))
+        assertEquals(listOf(Home, AttentionEntity("monitoring", "incident", "i-42")), opened("liaison://attention/monitoring/incident/i-42").backStack)
+        assertEquals(sh.liaison.core.routing.Destination.Task("t-42"), dest("liaison://attention/projects/task/t-42"))
     }
 
     @Test

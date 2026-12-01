@@ -821,7 +821,7 @@ private fun decisionLine(item: TranscriptItem.Request): String {
 
 /** The Work tab's root: Sessions now; tickets, mail, projects and calendar arrive in later versions. */
 @Composable
-fun WorkScreen(offline: Boolean, onSessions: () -> Unit, onContacts: (() -> Unit)? = null, onTickets: (() -> Unit)? = null, onCalendar: (() -> Unit)? = null) {
+fun WorkScreen(offline: Boolean, onSessions: () -> Unit, onContacts: (() -> Unit)? = null, onTickets: (() -> Unit)? = null, onCalendar: (() -> Unit)? = null, onProjects: () -> Unit = {}) {
     TabPage(stringResource(R.string.kernel_phoneTabWork), offline, AppTags.WORK) {
         Column(Modifier.fillMaxSize()) {
             if (onContacts != null) {
@@ -848,6 +848,12 @@ fun WorkScreen(offline: Boolean, onSessions: () -> Unit, onContacts: (() -> Unit
                     testTag = WORK_CALENDAR,
                 )
             }
+            ListRow(
+                title = stringResource(R.string.projects_projects),
+                leading = { Icon(AppIcons.Work, contentDescription = null) },
+                onClick = onProjects,
+                testTag = sh.liaison.mobile.projects.ProjectTags.WORK_ROW,
+            )
             ListRow(
                 title = stringResource(R.string.kernel_nodeSessions_phone_back),
                 leading = { Icon(P3Icons.Computer, contentDescription = null) },

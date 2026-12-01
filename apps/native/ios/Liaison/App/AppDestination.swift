@@ -86,6 +86,14 @@ enum AppDestination: Hashable, Sendable {
         case .help: self = .help
         case .appView(let v): self = .appView(path: v.path)
         case .appSettings(let a): self = .appSettings(app: a.app, section: a.section)
+        // Projects have no iOS screens yet: say so, with Open in browser.
+        case .projectsHome: self = .elsewhere(webPath: "/projects")
+        case .project(let p): self = .elsewhere(webPath: "/projects/\(p.projectId)")
+        case .task(let t): self = .elsewhere(webPath: "/projects/tasks/\(t.taskId)")
+        case .projectsCapacity: self = .elsewhere(webPath: "/projects/capacity")
+        case .projectTimesheet(let p): self = .elsewhere(webPath: "/projects/timesheet/\(p.projectId)")
+        case .projectReconcile(let r): self = .elsewhere(webPath: "/projects/reconcile/\(r.reconciliationId)")
+        case .projectAutomations(let p): self = .elsewhere(webPath: "/projects/automations/\(p.projectId)")
         // An invitation (Android opens the server's join page); iOS gets https links once
         // its associated domains land, and shows the page's path like any other view.
         case .join(let j): self = .appView(path: "/register?token=\(j.token)")

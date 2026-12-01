@@ -435,6 +435,15 @@ registerNativeRoute({
   summary:
     "Projects the caller sees (`archived` only|include|exclude, `q`, `cursor`, `limit` up to 100); `nextCursor` null at the end.",
   auth: "bearer",
+  query: z.object({
+    /** exclude (default), only or include. */
+    archived: z.enum(["exclude", "only", "include"]).optional(),
+    q: z.string().optional(),
+    /** The previous page's nextCursor. */
+    cursor: z.string().optional(),
+    /** 1-100, default 25. */
+    limit: z.string().optional(),
+  }),
   response: z.object({
     items: z.array(z.object(projectRowFields)),
     nextCursor: z.string().nullable(),
@@ -458,6 +467,16 @@ registerNativeRoute({
   summary:
     "Tasks the caller was recently involved in (`days`, `projectId`, `q`, `release`, `labels` as a JSON object, `limit`), each with how.",
   auth: "bearer",
+  query: z.object({
+    /** Default 14, at most 90. */
+    days: z.string().optional(),
+    projectId: z.guid().optional(),
+    q: z.string().optional(),
+    release: z.string().optional(),
+    /** A JSON object: label group id to value id. */
+    labels: z.string().optional(),
+    limit: z.string().optional(),
+  }),
   response: z.object({
     items: z.array(
       z.object({
@@ -694,6 +713,20 @@ registerNativeRoute({
   summary:
     "The project's tasks (`statusId`, `assigneeId`, `due`, `priority`, `parentTaskId` or `root`, `view` flat|tree, `archived`, `release`, `labels` as a JSON object).",
   auth: "bearer",
+  query: z.object({
+    statusId: z.string().optional(),
+    assigneeId: z.string().optional(),
+    due: z.string().optional(),
+    priority: z.string().optional(),
+    parentTaskId: z.string().optional(),
+    /** flat (default) or tree. */
+    view: z.string().optional(),
+    /** "only": the project's trash (deleted tasks). */
+    archived: z.string().optional(),
+    release: z.string().optional(),
+    /** A JSON object: label group id to value id. */
+    labels: z.string().optional(),
+  }),
   response: z.object({ items: z.array(taskSchema) }),
 })
 

@@ -73,6 +73,30 @@ sealed interface Destination {
     /** One ticket (web `/tickets/<id>`, attention `tickets/ticket/<id>`, a ticket push). */
     data class Ticket(val ticketId: String) : Destination
 
+    /** The projects home (web `/projects`): the directory and the cross-project task list. */
+    data object ProjectsHome : Destination
+
+    /** One project's board (web `/projects/<id>`, attention `projects/project/<id>`). */
+    data class Project(val projectId: String) : Destination
+
+    /**
+     * One task (web `/projects/tasks/<id>`, attention `projects/task/<id>`, a task push):
+     * the screen finds its project and keeps it underneath.
+     */
+    data class Task(val taskId: String) : Destination
+
+    /** The capacity board (web `/projects/capacity`). */
+    data object ProjectsCapacity : Destination
+
+    /** A project's dated hours (web `/projects/timesheet/<projectId>`). */
+    data class ProjectTimesheet(val projectId: String) : Destination
+
+    /** A planned vs done card (web `/projects/reconcile/<reconciliationId>`). */
+    data class ProjectReconcile(val reconciliationId: String) : Destination
+
+    /** A project's automations (web `/projects/automations/<projectId>`). */
+    data class ProjectAutomations(val projectId: String) : Destination
+
     /** The calendar (web `/calendar`): the phone agenda, the tablet month / week grids. */
     data object Calendar : Destination
 

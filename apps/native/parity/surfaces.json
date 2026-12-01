@@ -1421,7 +1421,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectsClient.delete",
+        "testId": "projects.task.delete"
       }
     },
     {
@@ -1433,7 +1435,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectsClient.removeChecklistItem",
+        "testId": "projects.task.checklist.remove"
       }
     },
     {
@@ -3493,7 +3497,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectsClient.allProjects",
+        "testId": "projects.home"
       }
     },
     {
@@ -3505,7 +3511,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectsClient.project",
+        "testId": "projects.project"
       }
     },
     {
@@ -3517,7 +3525,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectsClient.dealBoard",
+        "testId": "projects.project.deal"
       }
     },
     {
@@ -3541,7 +3551,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectsClient.tasks",
+        "testId": "projects.project.lane"
       }
     },
     {
@@ -3553,7 +3565,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectsClient.task",
+        "testId": "projects.task"
       }
     },
     {
@@ -3565,7 +3579,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectsClient.checklist",
+        "testId": "projects.task.checklist"
       }
     },
     {
@@ -3589,7 +3605,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectsClient.involved",
+        "testId": "projects.home.involved"
       }
     },
     {
@@ -3601,7 +3619,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectsClient.releases",
+        "testId": "projects.home.release"
       }
     },
     {
@@ -4781,7 +4801,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectsClient.capacity",
+        "testId": "projects.capacity"
       }
     },
     {
@@ -4793,7 +4815,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectsClient.capacityMove",
+        "testId": "projects.capacity.moveTo"
       }
     },
     {
@@ -4913,7 +4937,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectsClient.setLostReason",
+        "testId": "projects.project.lostReason"
       }
     },
     {
@@ -4925,7 +4951,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectsClient.projectOfTask",
+        "testId": "projects.task"
       }
     },
     {
@@ -4961,7 +4989,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectsClient.labels",
+        "testId": "projects.project"
       }
     },
     {
@@ -5009,7 +5039,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectsClient.reconcile",
+        "testId": "projects.reconcile"
       }
     },
     {
@@ -5069,7 +5101,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectsClient.exportTimesheet",
+        "testId": "projects.timesheet.pdf"
       }
     },
     {
@@ -5081,7 +5115,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectsClient.timesheet",
+        "testId": "projects.timesheet"
       }
     },
     {
@@ -5093,7 +5129,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectsClient.update",
+        "testId": "projects.task.status"
       }
     },
     {
@@ -7228,7 +7266,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectsClient.createProject",
+        "testId": "projects.newProject.create"
       }
     },
     {
@@ -7240,7 +7280,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectsClient.archive",
+        "testId": "projects.project.action.archive"
       }
     },
     {
@@ -7252,7 +7294,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectsClient.restore",
+        "testId": "projects.project.action.restore"
       }
     },
     {
@@ -7300,7 +7344,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectsClient.createTask",
+        "testId": "projects.newTask.create"
       }
     },
     {
@@ -7312,7 +7358,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectsClient.addChecklistItem",
+        "testId": "projects.task.checklist.add"
       }
     },
     {
@@ -7324,7 +7372,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectsClient.setValidation",
+        "testId": "projects.task.checklist"
       }
     },
     {
@@ -7336,7 +7386,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectsClient.move",
+        "testId": "projects.project.moveTo"
       }
     },
     {
@@ -7348,7 +7400,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectsClient.restoreTask",
+        "testId": "projects.project.trash"
       }
     },
     {
@@ -8852,7 +8906,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "CapacityScreen",
+        "testId": "projects.capacity"
       },
       "charter": {
         "mustShow": [
@@ -8883,7 +8939,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectsHomeScreen",
+        "testId": "projects.home"
       },
       "charter": {
         "mustShow": [
@@ -8915,7 +8973,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ProjectScreen",
+        "testId": "projects.project"
       },
       "charter": {
         "mustShow": [
@@ -8954,7 +9014,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ReconcileScreen",
+        "testId": "projects.reconcile"
       },
       "charter": {
         "mustShow": [
@@ -8983,7 +9045,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TaskScreen",
+        "testId": "projects.task"
       },
       "charter": {
         "mustShow": [
@@ -9018,7 +9082,9 @@
         "status": "planned"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TimesheetScreen",
+        "testId": "projects.timesheet"
       },
       "charter": {
         "mustShow": [

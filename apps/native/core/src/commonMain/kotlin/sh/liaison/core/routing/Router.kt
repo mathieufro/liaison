@@ -84,6 +84,11 @@ object Router {
             Destination.TicketsInbox -> listOf(destination)
             is Destination.Ticket -> listOf(Destination.TicketsInbox, destination)
             is Destination.AppSettings -> listOf(Destination.Settings, destination)
+            Destination.ProjectsHome -> listOf(Destination.Work, destination)
+            is Destination.Project, is Destination.Task, Destination.ProjectsCapacity, is Destination.ProjectReconcile ->
+                listOf(Destination.Work, Destination.ProjectsHome, destination)
+            is Destination.ProjectTimesheet -> listOf(Destination.Work, Destination.ProjectsHome, Destination.Project(destination.projectId), destination)
+            is Destination.ProjectAutomations -> listOf(Destination.Work, Destination.ProjectsHome, Destination.Project(destination.projectId), destination)
             Destination.Calendar -> listOf(destination)
             is Destination.CalendarEvent -> listOf(Destination.Calendar, destination)
             Destination.ContactsList -> listOf(Destination.Work, destination)
@@ -123,6 +128,12 @@ object Router {
         val (app, type, rawId) = match.destructured
         val entityId = safeEntityId(rawId) ?: return null
         if (app == "tickets" && type == "ticket" && threadId == null && LINK_ID.matches(entityId)) return Destination.Ticket(entityId)
+        if (app == "projects" && threadId == null && LINK_ID.matches(entityId)) {
+            when (type) {
+                "task" -> return Destination.Task(entityId)
+                "project" -> return Destination.Project(entityId)
+            }
+        }
         if (app == "calendar" && type == "event" && threadId == null && EVENT_LINK_ID.matches(entityId)) return Destination.CalendarEvent(entityId)
         if ((app == "kernel" || app == "contacts") && threadId == null) {
             // The contacts app names its own rows too (`contacts/contact/<id>`); approvals and
@@ -218,6 +229,7 @@ object Router {
                 else -> null
             }
         }
+        if (first == "projects") return parseProjects(segments.drop(1))
         if (first == "calendar") {
             return when {
                 segments.size == 1 -> Destination.Calendar
@@ -243,6 +255,30 @@ object Router {
         if (first in NOT_VIEWS || NOT_VIEW_PREFIXES.any { first.startsWith(it) } || segments.size > MAX_VIEW_SEGMENTS || path.length > MAX_VIEW_PATH) return null
         if (segments.any { !VIEW_SEGMENT.matches(it) || it == "." || it.contains("..") }) return null
         return Destination.AppView(path)
+    }
+
+    /**
+     * `/projects`, `/projects/<id>`, `/projects/capacity`, `/projects/tasks/<id>`,
+     * `/projects/timesheet/<id>`, `/projects/reconcile/<id>`, `/projects/automations/<id>`
+     * (the projects manifest's tab URLs).
+     */
+    private fun parseProjects(rest: List<String>): Destination? {
+        if (rest.isEmpty()) return Destination.ProjectsHome
+        if (rest.size == 1) {
+            return when {
+                rest[0] == "capacity" -> Destination.ProjectsCapacity
+                LINK_ID.matches(rest[0]) && rest[0] !in PROJECTS_SECTIONS -> Destination.Project(rest[0])
+                else -> null
+            }
+        }
+        if (rest.size != 2 || !LINK_ID.matches(rest[1])) return null
+        return when (rest[0]) {
+            "tasks" -> Destination.Task(rest[1])
+            "timesheet" -> Destination.ProjectTimesheet(rest[1])
+            "reconcile" -> Destination.ProjectReconcile(rest[1])
+            "automations" -> Destination.ProjectAutomations(rest[1])
+            else -> null
+        }
     }
 
     /** `/contacts`, `/contacts/<id>`, `/contacts/companies`, `/contacts/companies/<id>` (the contacts manifest). */
@@ -327,6 +363,9 @@ object Router {
 
     /** A settings section id (kebab-case, app-sdk SECTION_ID_REGEX). */
     private val SETTINGS_SECTION = Regex("^[a-z][a-z0-9-]{0,63}$")
+
+    /** `/projects/<section>` words that are not a project id. */
+    private val PROJECTS_SECTIONS: Set<String> = setOf("tasks", "timesheet", "reconcile", "automations", "capacity")
 
     /** An event link's id: an event id, optionally `~` and an occurrence key (`20261116T080000Z`, `20261116`). */
     private val EVENT_LINK_ID = Regex("^[A-Za-z0-9_-]{1,128}(~[0-9]{8}(T[0-9]{6}Z)?)?$")

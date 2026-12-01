@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.mobile.shell
 
+import sh.liaison.mobile.projects.projectsGraph
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -116,6 +117,7 @@ fun tabOf(entry: NavBackStackEntry?): AppTab {
             d.hasRoute(CallTranscriptRoute::class) || d.hasRoute(CallRoute::class) -> AppTab.THREADS
         d.hasRoute(WorkRoute::class) || d.hasRoute(SessionsRoute::class) || d.hasRoute(NewSessionRoute::class) || d.hasRoute(SessionRoute::class) ||
             d.hasRoute(TicketsRoute::class) || d.hasRoute(TicketRoute::class) || d.hasRoute(NewTicketRoute::class) -> AppTab.WORK
+        sh.liaison.mobile.projects.isProjectsDestination(d) -> AppTab.WORK
         d.hasRoute(SearchRoute::class) -> AppTab.SEARCH
         d.hasRoute(YouRoute::class) || d.hasRoute(YouSectionRoute::class) || d.hasRoute(BugReportRoute::class) ||
             d.hasRoute(AppSettingsIndexRoute::class) || d.hasRoute(AppSettingsRoute::class) -> AppTab.YOU
@@ -284,7 +286,8 @@ fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, of
         composable<HomeRoute> { HomeHost(workspace, offline, open, onElsewhere = { navController.navigate(it) }, calendar = calendarDeps) }
         calendarGraph(navController, { calendarDeps }) { offlineNow }
         threadsGraph(navController, threadsDeps) { offlineNow }
-        composable<WorkRoute> { WorkScreen(offline, onSessions = { navController.navigate(SessionsRoute) }, onContacts = { navController.navigate(sh.liaison.mobile.contacts.ContactsRoute) }, onTickets = { navController.navigate(TicketsRoute) }, onCalendar = { navController.navigate(CalendarRoute) }) }
+        composable<WorkRoute> { WorkScreen(offline, onSessions = { navController.navigate(SessionsRoute) }, onContacts = { navController.navigate(sh.liaison.mobile.contacts.ContactsRoute) }, onTickets = { navController.navigate(TicketsRoute) }, onCalendar = { navController.navigate(CalendarRoute) }, onProjects = { navController.navigate(sh.liaison.mobile.projects.ProjectsHomeRoute) }) }
+        projectsGraph(navController, workspace, threadsDeps) { offlineNow }
         contactsGraph(navController, workspace) { offlineNow }
         ticketsGraph(navController, { ticketsDeps }) { offlineNow }
         composable<NewTicketRoute> {

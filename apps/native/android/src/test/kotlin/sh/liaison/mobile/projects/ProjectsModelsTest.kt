@@ -1,0 +1,128 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+package sh.liaison.mobile.projects
+
+import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import sh.liaison.core.projects.ProjectBoard
+import sh.liaison.core.projects.TaskEdit
+import sh.liaison.mobile.eventually
+import sh.liaison.mobile.json
+
+/** The projects models: moves shown at once and put back, request keys kept, offline refused, gone vs failed. */
+class ProjectsModelsTest {
+    private val world = ProjectsWorld()
+
+    @After
+    fun tearDown() = world.close()
+
+    private fun boardRoutes() {
+        world.server.ok("/api/projects/p1", """{"data":${Px.project()}}""")
+        world.server.ok("/api/projects/p1/tasks", """{"data":{"items":[${Px.TASKS.joinToString(",")}]}}""")
+        world.server.ok("/api/users/me/scopes", """{"data":{}}""")
+    }
+
+    private fun projectModel() = ProjectModel(world.deps, "p1", world.scope, { world.offline }) { world.notices += it }
+
+    @Test
+    fun aRefusedMovePutsTheBoardBackAndSaysSo() {
+        boardRoutes()
+        world.server.fail("/api/projects/p1/tasks/2/move", HttpStatusCode.Conflict, "status_closed")
+        val model = projectModel()
+        runBlocking(world.scope.coroutineContext) { model.load() }
+        val before = model.state.value.board.value!!.tasks
+        model.move("2", ProjectBoard.moveToStatus("doing"))
+        eventually { world.notices.contains(ProjectNotice.MoveFailed) }
+        eventually { !model.state.value.busy }
+        assertEquals(before, model.state.value.board.value!!.tasks)
+    }
+
+    @Test
+    fun aMoveIsShownAtOnceAndTheEchoReplacesIt() {
+        boardRoutes()
+        world.server.routes["/api/projects/p1/tasks/2/move"] = { json("""{"data":${Px.task("2", "doing", 7.0, "Pick the photo set")}}""") }
+        val model = projectModel()
+        runBlocking(world.scope.coroutineContext) { model.load() }
+        model.move("2", ProjectBoard.moveToStatus("doing"))
+        eventually { !model.state.value.busy && model.state.value.board.value!!.tasks.first { it.id == "2" }.position == 7.0 }
+        assertEquals("doing", model.state.value.board.value!!.tasks.first { it.id == "2" }.statusId)
+        assertTrue(world.notices.isEmpty())
+    }
+
+    @Test
+    fun aCreateSentAgainAfterNoAnswerKeepsItsKey() {
+        boardRoutes()
+        val model = projectModel()
+        runBlocking(world.scope.coroutineContext) { model.load() }
+        val keys = java.util.Collections.synchronizedList(mutableListOf<String?>())
+        // The server may have run it (a 503 is no answer): the next press sends the same key.
+        world.server.routes["/api/projects/p1/tasks"] = { req ->
+            if (req.method == io.ktor.http.HttpMethod.Post) {
+                keys += req.headers["Idempotency-Key"]
+                json("""{"error":{"message":"busy"}}""", HttpStatusCode.ServiceUnavailable)
+            } else {
+                json("""{"data":{"items":[]}}""")
+            }
+        }
+        model.createTask("New copy", "todo") {}
+        eventually { keys.size == 1 && !model.state.value.busy }
+        model.createTask("New copy", "todo") {}
+        eventually { keys.size == 2 && !model.state.value.busy }
+        assertTrue(keys[0] != null)
+        assertEquals(keys[0], keys[1])
+        // Another title is another request.
+        model.createTask("Other copy", "todo") {}
+        eventually { keys.size == 3 && !model.state.value.busy }
+        assertTrue(keys[2] != keys[0])
+    }
+
+    @Test
+    fun anOfflineWriteIsRefusedWithAMessage() {
+        boardRoutes()
+        val model = projectModel()
+        runBlocking(world.scope.coroutineContext) { model.load() }
+        world.offline = true
+        model.move("2", ProjectBoard.moveToStatus("doing"))
+        eventually { world.notices.contains(ProjectNotice.Offline) }
+        assertTrue(world.server.seen.none { it.endsWith("/move") })
+    }
+
+    @Test
+    fun aTaskThatIsGoneSaysSoAndAFailureOffersRetry() {
+        world.server.fail("/api/app-tools/projects/get", HttpStatusCode.NotFound, "not_found")
+        val gone = TaskModel(world.deps, "t9", world.scope, { false }) { world.notices += it }
+        runBlocking(world.scope.coroutineContext) { gone.load() }
+        assertEquals(LoadProblem.GONE, gone.state.value.task.problem)
+        world.server.fail("/api/app-tools/projects/get", HttpStatusCode.InternalServerError, "boom")
+        val failed = TaskModel(world.deps, "t8", world.scope, { false }) { world.notices += it }
+        runBlocking(world.scope.coroutineContext) { failed.load() }
+        assertEquals(LoadProblem.FAILED, failed.state.value.task.problem)
+        assertNull(failed.state.value.task.value)
+    }
+
+    @Test
+    fun aTaskLinkFindsItsProjectThenReadsTheTask() {
+        world.server.ok("/api/app-tools/projects/get", """{"data":{"id":"1","projectId":"p1","title":"x"}}""")
+        world.server.ok("/api/projects/p1/tasks/1", """{"data":${Px.DETAIL.let { sh.liaison.core.contract.ContractJson.encodeToString(sh.liaison.core.projects.TaskDetail.serializer(), it) }}}""")
+        world.server.ok("/api/projects/p1", """{"data":${Px.project()}}""")
+        world.server.ok("/api/projects/p1/tasks/1/checklist", """{"data":${sh.liaison.core.contract.ContractJson.encodeToString(sh.liaison.core.projects.TaskChecklist.serializer(), Px.CHECKLIST)}}""")
+        val model = TaskModel(world.deps, "1", world.scope, { false }) { world.notices += it }
+        runBlocking(world.scope.coroutineContext) { model.load() }
+        val snap = model.state.value.task.value!!
+        assertEquals("p1", snap.project.id)
+        assertEquals(3, snap.checklist!!.items.size)
+    }
+
+    @Test
+    fun anEditWithoutTheWriteScopeIsNotSent() {
+        world.server.ok("/api/app-tools/projects/get", """{"data":{"id":"1","projectId":"p1"}}""")
+        val model = TaskModel(world.deps, "1", world.scope, { false }) { world.notices += it }
+        model.edit(TaskEdit(blocked = true))
+        Thread.sleep(200)
+        assertTrue(world.server.seen.none { it == "/api/app-tools/projects/update" })
+    }
+}
