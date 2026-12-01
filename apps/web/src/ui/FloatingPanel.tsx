@@ -199,10 +199,22 @@ interface ContentProps {
   // Called once the panel has closed, before focus returns to the trigger;
   // preventDefault keeps focus where a follow-up surface put it.
   onCloseAutoFocus?: (event: Event) => void
+  // A caller that owns its own hover lifecycle (a hover card opened from an anchor, not a
+  // Trigger) passes these, and they REPLACE the panel's hover grace: the anchor and the panel
+  // then share one close timer, so moving between them never closes it.
+  onPointerEnter?: (event: PointerEvent) => void
+  onPointerLeave?: (event: PointerEvent) => void
+  // Focus leaving the panel (a keyboard user tabbing out of a hover card).
+  onFocusOut?: (event: FocusEvent) => void
+  ref?: (el: HTMLDivElement) => void
 }
 
 const Content: ParentComponent<ContentProps> = (props) => {
-  const [local, others] = splitProps(props, ["children", "class"])
+  const [local, hover, others] = splitProps(
+    props,
+    ["children", "class"],
+    ["onPointerEnter", "onPointerLeave"],
+  )
   const ctx = useFloatingPanelContext()
 
   return (
@@ -217,9 +229,11 @@ const Content: ParentComponent<ContentProps> = (props) => {
           local.class,
         )}
         onPointerEnter={(event: PointerEvent) => {
+          if (hover.onPointerEnter) return hover.onPointerEnter(event)
           if (event.pointerType !== "touch") ctx.hoverIn()
         }}
         onPointerLeave={(event: PointerEvent) => {
+          if (hover.onPointerLeave) return hover.onPointerLeave(event)
           if (event.pointerType !== "touch") ctx.hoverOut()
         }}
         {...others}

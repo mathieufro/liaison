@@ -10,6 +10,13 @@ export async function listDecidableByMe(api: ApiClient): Promise<ApprovalRequest
   )
 }
 
+/** The caller's own pending requests (theirs and their agents'), whoever decides them. */
+export async function listRequestedByMe(api: ApiClient): Promise<ApprovalRequestSummary[]> {
+  return (
+    (await api.get<ApprovalRequestSummary[]>("/approvals?status=pending&requestedByMe=true")) ?? []
+  )
+}
+
 export async function getApproval(api: ApiClient, id: string): Promise<ApprovalRequestSummary> {
   return await api.get<ApprovalRequestSummary>(`/approvals/${id}`)
 }

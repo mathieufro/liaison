@@ -430,6 +430,89 @@ describe("kernel-admin reads — audit_search / approvals_list", () => {
     })
   })
 
+  it("approvals_list with a requester lists the caller's own requests: theirs (me), their agents' (my_agents) or both (mine)", async () => {
+    await withAdminToolTest({ scopes: ["kernel:approvals:read"] }, async (t) => {
+      const { seedApprovalRequests } = await import("~/seed/factories/approvals/requests")
+      const { seedContext } = await import("~/seed/context")
+      const { seedPersonalAgent } = await import("~/seed/factories/agent/agents")
+      const agentId = (await seedPersonalAgent(t.orgId, t.userId, "requester-agent")).agentId
+      const otherId = await t.seedUser(`other-${crypto.randomUUID()}@t.co`)
+      const threadId = await minimal.thread(t.orgId, t.userId, { title: "Requester filter" })
+      const ids = {
+        mine: crypto.randomUUID(),
+        myAgent: crypto.randomUUID(),
+        other: crypto.randomUUID(),
+        myAgentDecided: crypto.randomUUID(),
+      }
+      const base = {
+        threadId,
+        toolName: "kernel:memory_create",
+        payload: { path: "project/x.md", body: "x" },
+        notifyUserIds: [otherId],
+        createdAt: new Date(Date.now() - 60_000),
+      }
+      await seedApprovalRequests(
+        seedContext({ orgId: t.orgId, now: new Date() }),
+        [
+          {
+            ...base,
+            id: ids.mine,
+            handle: "request-9101",
+            requestedBy: t.userId,
+            agentId: null,
+            status: "pending",
+          },
+          {
+            ...base,
+            id: ids.myAgent,
+            handle: "request-9102",
+            requestedBy: t.userId,
+            agentId,
+            status: "pending",
+          },
+          {
+            ...base,
+            id: ids.other,
+            handle: "request-9103",
+            requestedBy: otherId,
+            agentId: null,
+            status: "pending",
+          },
+          {
+            ...base,
+            id: ids.myAgentDecided,
+            handle: "request-9104",
+            requestedBy: t.userId,
+            agentId,
+            status: "approved",
+            decidedBy: otherId,
+            decidedAt: new Date(),
+          },
+        ],
+        { seeded: false },
+      )
+      const idsOf = (r: { approvals: Array<{ id: string }> }) => r.approvals.map((a) => a.id).sort()
+      const decidedOf = (r: { recentlyDecided: Array<{ id: string }> }) =>
+        r.recentlyDecided.map((a) => a.id).sort()
+
+      // Without a requester: the default queue, never a teammate's request the caller cannot decide.
+      expect(idsOf(await t.callHandler("approvals_list", {}))).not.toContain(ids.other)
+
+      const mine = await t.callHandler("approvals_list", { requester: "mine" })
+      expect(idsOf(mine)).toEqual([ids.mine, ids.myAgent].sort())
+      expect(mine.total).toBe(2)
+      expect(decidedOf(mine)).toEqual([ids.myAgentDecided])
+
+      const me = await t.callHandler("approvals_list", { requester: "me" })
+      expect(idsOf(me)).toEqual([ids.mine])
+      expect(decidedOf(me)).toEqual([])
+
+      const agents = await t.callHandler("approvals_list", { requester: "my_agents" })
+      expect(idsOf(agents)).toEqual([ids.myAgent])
+      expect(decidedOf(agents)).toEqual([ids.myAgentDecided])
+    })
+  })
+
   it("approvals_list names a request someone else decides when the caller could make that call, and nothing of the rest", async () => {
     // A finance person who requests refunds but does not decide them: a refund another person's
     // agent staged, decided by an admin, is neither in their queue nor theirs. They may still be

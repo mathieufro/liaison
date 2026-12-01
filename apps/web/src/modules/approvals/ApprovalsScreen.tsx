@@ -12,6 +12,10 @@
 // the person can grant (Grant / Deny) and a run of their own routine waiting
 // for their private mailbox (Run now / Dismiss). Everything that waits on the
 // person is in one list, the same one Home's Approvals card and badge count.
+//
+// A filter above the list switches it to "Mine": what the person and the agents acting for them
+// asked for, whoever decides it, so a requester can follow their own requests. "Waiting on me"
+// stays the default.
 import {
   type Component,
   createEffect,
@@ -28,7 +32,12 @@ import {
   isExpiredMailboxWait,
 } from "~/modules/agent/routine-mailbox-wait-item"
 import ApprovalCard, { minutesLeft } from "~/modules/approvals/ApprovalCard"
-import { decidableByMe, loadDecidableByMe } from "~/modules/approvals/approvals-store"
+import {
+  decidableByMe,
+  loadDecidableByMe,
+  loadRequestedByMe,
+  requestedByMe,
+} from "~/modules/approvals/approvals-store"
 import { useI18n } from "~/modules/i18n/i18n-context"
 import { useApi } from "~/modules/shell/ApiContext"
 import AttentionRow from "~/modules/shell/AttentionRow"
@@ -40,6 +49,9 @@ import {
   orgName,
 } from "~/modules/shell/branding-store"
 import { currentHomeViewer } from "~/modules/shell/home-action-count"
+
+/** Which approvals the screen lists: what waits on the person, or what they and their agents asked. */
+export type ApprovalsFilter = "waiting" | "mine"
 
 /** How long a decided card keeps its place while it collapses. */
 export const COLLAPSE_MS = 220
@@ -82,11 +94,18 @@ export const ApprovalsScreen: Component = () => {
 
   void loadDecidableByMe(api)
 
-  const rows = createMemo(() => decidableByMe())
+  const [filter, setFilter] = createSignal<ApprovalsFilter>("waiting")
+  const chooseFilter = (next: ApprovalsFilter) => {
+    setFilter(next)
+    if (next === "mine") void loadRequestedByMe(api).catch(() => {})
+  }
+
+  const rows = createMemo(() => (filter() === "mine" ? requestedByMe() : decidableByMe()))
   // Access requests the person can grant, and runs of their own routines
   // waiting for their private mailbox: the same attention rows Home's
   // approvals list shows (homeApprovalItems' rules), the lapsed waits gone.
   const waits = createMemo(() => {
+    if (filter() === "mine") return []
     const viewer = currentHomeViewer()
     return collapseMailboxWaits(
       attentionStore.items.filter((item) =>
@@ -107,8 +126,20 @@ export const ApprovalsScreen: Component = () => {
     for (const t of timers.values()) clearTimeout(t)
   })
 
+  let shownFilter: ApprovalsFilter = filter()
   createEffect(() => {
     const current = rows()
+    // Switching the filter swaps the list at once: the other list's cards were not decided, so
+    // none of them collapses.
+    if (filter() !== shownFilter) {
+      shownFilter = filter()
+      for (const t of timers.values()) clearTimeout(t)
+      timers.clear()
+      setCollapsing({})
+      previous = [...current]
+      setDisplayed(previous)
+      return
+    }
     const currentIds = new Set(current.map((r) => r.id))
     const merged = [...current]
     const leaving: string[] = []
@@ -185,6 +216,32 @@ export const ApprovalsScreen: Component = () => {
         </Show>
       </div>
 
+      <fieldset
+        class="mx-3 mb-2 flex w-fit min-w-0 gap-1 rounded-lg border border-border-subtle bg-surface p-0.5"
+        data-testid="approvals-filter"
+      >
+        <legend class="sr-only">{i18n.t("kernel.approvalsFilterLabel")}</legend>
+        <For each={["waiting", "mine"] as const}>
+          {(value) => (
+            <button
+              type="button"
+              data-testid={`approvals-filter-${value}`}
+              aria-pressed={filter() === value}
+              class={`rounded-md px-2.5 py-1 text-[13px] transition-colors ${
+                filter() === value
+                  ? "bg-surface-active font-medium text-text"
+                  : "text-text-secondary hover:text-text"
+              }`}
+              onClick={() => chooseFilter(value)}
+            >
+              {i18n.t(
+                value === "mine" ? "kernel.approvalsFilterMine" : "kernel.approvalsFilterWaiting",
+              )}
+            </button>
+          )}
+        </For>
+      </fieldset>
+
       <Show when={waits().length > 0}>
         <ul
           class="mx-3 mb-2 flex flex-col divide-y divide-border-subtle overflow-hidden rounded-lg border border-border-subtle bg-surface"
@@ -200,7 +257,7 @@ export const ApprovalsScreen: Component = () => {
             class="px-4 py-8 text-center text-[15px] text-text-secondary"
             data-testid="approvals-empty"
           >
-            {i18n.t("kernel.approvalsEmpty")}
+            {i18n.t(filter() === "mine" ? "kernel.approvalsMineEmpty" : "kernel.approvalsEmpty")}
           </p>
         }
       >

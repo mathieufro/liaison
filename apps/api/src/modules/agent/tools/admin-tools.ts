@@ -29,7 +29,7 @@ import {
 } from "~/db/schema/kernel"
 import { type OrgConfigToolCtx, resolveActor } from "~/modules/agent/tools/org-config-tools"
 import { splitToolName } from "~/modules/approvals/event-data"
-import { listApprovals } from "~/modules/approvals/list"
+import { type ApprovalRequesterFilter, listApprovals } from "~/modules/approvals/list"
 import { listWaitingOnOthers, type WaitingOnOthers } from "~/modules/approvals/waiting-on-others"
 import { queryAuditLogPage } from "~/modules/audit/service"
 import { emailHeldByPortalUser } from "~/modules/auth/auth"
@@ -276,7 +276,7 @@ const RETRYABLE_FAILURE_STATE =
   "It was approved and its call was attempted, but the call failed, so it is waiting for a decision again. Approving it again makes the same call."
 
 export async function handleApprovalsList(
-  params: { status?: string; sort?: "oldest" | "newest" },
+  params: { status?: string; sort?: "oldest" | "newest"; requester?: ApprovalRequesterFilter },
   ctx: OrgConfigToolCtx,
 ): Promise<{
   // The AUTHORITATIVE count of the caller's pending decidable queue — the exact
@@ -344,12 +344,20 @@ export async function handleApprovalsList(
     actor,
     async (tx) =>
       [
-        await listApprovals(tx, { orgId: ctx.orgId, userId: ctx.userId, scopes: actor.scopes }),
+        // With a requester filter the pending list is the caller's own requests (theirs, their
+        // agents', or both), whoever decides them; without one, what waits on the caller.
+        await listApprovals(tx, {
+          orgId: ctx.orgId,
+          userId: ctx.userId,
+          scopes: actor.scopes,
+          ...(params.requester ? { requestedByMe: true, requester: params.requester } : {}),
+        }),
         await listApprovals(tx, {
           orgId: ctx.orgId,
           userId: ctx.userId,
           scopes: actor.scopes,
           recentlyDecided: true,
+          ...(params.requester ? { requester: params.requester } : {}),
         }),
       ] as const,
   )

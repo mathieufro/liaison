@@ -11,6 +11,7 @@ import {
   getApproval as getApi,
   listDecidableByMe as listApi,
   listBundle as listBundleApi,
+  listRequestedByMe as listMineApi,
   updatePayload as updatePayloadApi,
 } from "~/modules/approvals/approvals-service"
 import type { DecisionLabel } from "~/modules/approvals/decision-queue"
@@ -39,6 +40,8 @@ function statusRank(status: ApprovalRequestSummary["status"]): number {
 interface ApprovalsState {
   byId: Record<string, ApprovalRequestSummary>
   decidableIds: string[]
+  /** The person's own pending requests (theirs and their agents'), for the "Mine" filter. */
+  mineIds: string[]
   loadingByMe: boolean
   needsDecidableRefresh: boolean
   /** Ordered step ids for a bundle, keyed by the bundle's UUID. Under
@@ -56,6 +59,7 @@ interface ApprovalsState {
 const [approvalsStore, setApprovalsStore] = createStore<ApprovalsState>({
   byId: {},
   decidableIds: [],
+  mineIds: [],
   loadingByMe: false,
   needsDecidableRefresh: false,
   bundleStepsByBundleId: {},
@@ -146,6 +150,23 @@ export function decidableByMe(): ApprovalRequestSummary[] {
   return approvalsStore.decidableIds
     .map((id) => approvalsStore.byId[id])
     .filter((r): r is ApprovalRequestSummary => Boolean(r) && r.status === "pending")
+}
+
+/** What the person and their agents asked for that still waits on a decision, newest first. */
+export function requestedByMe(): ApprovalRequestSummary[] {
+  return approvalsStore.mineIds
+    .map((id) => approvalsStore.byId[id])
+    .filter((r): r is ApprovalRequestSummary => Boolean(r) && r.status === "pending")
+}
+
+export async function loadRequestedByMe(api: ApiClient): Promise<void> {
+  const rows = await listMineApi(api)
+  setApprovalsStore(
+    produce((s) => {
+      for (const row of rows) mergeRow(s, row)
+      s.mineIds = rows.filter((r) => r.status === "pending").map((r) => r.id)
+    }),
+  )
 }
 
 export function hasPendingDecisions(): boolean {
@@ -546,6 +567,14 @@ export function handleWsCreate(row: ApprovalRequestSummary, currentUserId: strin
           )
         }
       }
+      // The person's own new request joins the "Mine" list as it is raised.
+      if (
+        row.requestedBy?.id === currentUserId &&
+        row.status === "pending" &&
+        !s.mineIds.includes(row.id)
+      ) {
+        s.mineIds.unshift(row.id)
+      }
       if (!Array.isArray(row.notifyUserIds)) {
         s.needsDecidableRefresh = true
         return
@@ -620,6 +649,7 @@ export function resetApprovalsStore(): void {
   setApprovalsStore({
     byId: {},
     decidableIds: [],
+    mineIds: [],
     loadingByMe: false,
     needsDecidableRefresh: false,
     bundleStepsByBundleId: {},

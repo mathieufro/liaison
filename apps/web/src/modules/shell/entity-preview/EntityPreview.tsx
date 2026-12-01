@@ -29,12 +29,22 @@ interface EntityPreviewProps {
   inline?: boolean
 }
 
+/**
+ * How long a hover preview stays open after the pointer leaves the mention or the panel. The
+ * panel is portaled and sits a few pixels off the mention, so closing on the anchor's own
+ * pointerout closed it before the pointer could cross the gap to reach "Open". Entering either
+ * the mention or the panel within this window keeps it open: one timer, a hover bridge.
+ */
+export const HOVER_CLOSE_DELAY_MS = 300
+
 const EntityPreview: ParentComponent<EntityPreviewProps> = (props) => {
   const i18n = useI18n()
   const api = useApi()
   const [open, setOpen] = createSignal(false)
   const [pinned, setPinned] = createSignal(false)
   let hoverTimer: number | undefined
+  let closeTimer: number | undefined
+  let contentEl: HTMLDivElement | undefined
   const cacheKey = () => `${props.app}:${props.entityType}:${props.entityId}`
   const entry = () => previewStore.byKey[cacheKey()]
   const renderer = () => getEntityPreviewRenderer(props.app, props.entityType)
@@ -47,6 +57,27 @@ const EntityPreview: ParentComponent<EntityPreviewProps> = (props) => {
     }
   }
 
+  function cancelClose(): void {
+    if (closeTimer) {
+      clearTimeout(closeTimer)
+      closeTimer = undefined
+    }
+  }
+
+  function scheduleClose(): void {
+    cancelClose()
+    if (pinned()) return
+    closeTimer = window.setTimeout(() => {
+      closeTimer = undefined
+      if (!pinned()) setOpen(false)
+    }, HOVER_CLOSE_DELAY_MS)
+  }
+
+  /** Whether the pointer or focus is moving into the open panel (portaled, so not a child). */
+  function intoPanel(target: EventTarget | null | undefined): boolean {
+    return Boolean(contentEl && target instanceof Node && contentEl.contains(target))
+  }
+
   function onPointerEnter(event?: PointerEvent | MouseEvent | FocusEvent): void {
     const currentTarget = event?.currentTarget
     const relatedTarget = event?.relatedTarget
@@ -56,6 +87,8 @@ const EntityPreview: ParentComponent<EntityPreviewProps> = (props) => {
       currentTarget.contains(relatedTarget)
     )
       return
+    cancelClose()
+    if (open()) return
     if (hoverTimer) clearTimeout(hoverTimer)
     hoverTimer = window.setTimeout(() => {
       ensureLoaded()
@@ -76,7 +109,8 @@ const EntityPreview: ParentComponent<EntityPreviewProps> = (props) => {
       clearTimeout(hoverTimer)
       hoverTimer = undefined
     }
-    if (!pinned()) setOpen(false)
+    if (intoPanel(relatedTarget)) return
+    scheduleClose()
   }
 
   function onChildClick(event: MouseEvent): void {
@@ -91,6 +125,16 @@ const EntityPreview: ParentComponent<EntityPreviewProps> = (props) => {
     if (event.key === "Escape" && pinned()) {
       setPinned(false)
       setOpen(false)
+      return
+    }
+    // Keyboard reach: Enter or Space opens the preview and keeps it open (like a click), so
+    // its "Open" button can be tabbed to.
+    if ((event.key === "Enter" || event.key === " ") && !props.interactiveChild) {
+      event.preventDefault()
+      event.stopPropagation()
+      ensureLoaded()
+      setPinned(true)
+      setOpen(true)
     }
   }
 
@@ -117,6 +161,7 @@ const EntityPreview: ParentComponent<EntityPreviewProps> = (props) => {
 
   onCleanup(() => {
     if (hoverTimer) clearTimeout(hoverTimer)
+    cancelClose()
   })
 
   // Anchor element for the popover. Without it (no FloatingPanel.Trigger in this
@@ -143,7 +188,22 @@ const EntityPreview: ParentComponent<EntityPreviewProps> = (props) => {
         {props.children}
       </span>
       <Show when={open()}>
-        <FloatingPanel.Content class="w-80 p-3" data-testid="entity-preview-content">
+        <FloatingPanel.Content
+          class="w-80 p-3"
+          data-testid="entity-preview-content"
+          ref={(el: HTMLDivElement) => {
+            contentEl = el
+          }}
+          onPointerEnter={(event: PointerEvent) => {
+            if (event.pointerType !== "touch") cancelClose()
+          }}
+          onPointerLeave={(event: PointerEvent) => {
+            if (event.pointerType !== "touch") scheduleClose()
+          }}
+          onFocusOut={(event: FocusEvent) => {
+            if (!intoPanel(event.relatedTarget)) scheduleClose()
+          }}
+        >
           <Show when={entry()?.loading}>
             <div class="text-[12px] text-text-tertiary">{i18n.t("kernel.common.loading3")}</div>
           </Show>

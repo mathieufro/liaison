@@ -150,6 +150,23 @@ export async function readLastPayloadEdits(
   return out
 }
 
+/** Whose requests a list keeps: the caller alone, the agents acting for them, or both. */
+export type ApprovalRequesterFilter = "me" | "my_agents" | "mine"
+
+/** The caller's own requests, split by whether an agent raised them (`agent_id`). */
+export function filterByRequester<R extends { requested_by: string; agent_id: string | null }>(
+  rows: R[],
+  userId: string,
+  requester: ApprovalRequesterFilter | undefined,
+): R[] {
+  if (!requester) return rows
+  return rows.filter(
+    (r) =>
+      r.requested_by === userId &&
+      (requester === "mine" || (requester === "my_agents") === (r.agent_id !== null)),
+  )
+}
+
 export async function listApprovals(
   db: RlsClient,
   args: {
@@ -171,6 +188,10 @@ export async function listApprovals(
     recentlyDecided?: boolean
     /** The cards' surface: each agent mail draft carries what the send check says now. */
     sendGuards?: boolean
+    /** Keep only the caller's own requests (with requestedByMe or recentlyDecided): "me", the
+     *  ones they raised with no agent acting; "my_agents", the ones an agent raised for them;
+     *  "mine", both. */
+    requester?: ApprovalRequesterFilter
   },
 ): Promise<ApprovalRequestSummary[]> {
   // Bundle mode: return every step of one bundle in position order.
@@ -308,7 +329,7 @@ export async function listApprovals(
           ${args.app ? drizzleSql`AND starts_with(tool_name, ${`${args.app}:`})` : drizzleSql``}
         ORDER BY created_at ASC
       `)
-  const rows = extractRows<RawApprovalRow>(result)
+  const rows = filterByRequester(extractRows<RawApprovalRow>(result), args.userId, args.requester)
 
   // Visibility is the shared authority answer (`canSeeInList`): owner-routed
   // rows stay requester/owner-private in EVERY mode; ticket/conversation modes

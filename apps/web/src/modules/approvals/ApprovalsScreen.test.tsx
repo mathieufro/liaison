@@ -7,6 +7,7 @@ import { cleanup, render, screen, waitFor } from "@solidjs/testing-library"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 let currentScope: string[] = ["mail:approve"]
+let mineRows: any[] = []
 const apiMocks = { get: vi.fn().mockResolvedValue(undefined), post: vi.fn() }
 
 vi.mock("~/modules/shell/ApiContext", () => ({
@@ -28,6 +29,7 @@ vi.mock("~/modules/shell/tab-store", () => ({
 }))
 vi.mock("~/modules/approvals/approvals-service", () => ({
   listDecidableByMe: vi.fn(async () => []),
+  listRequestedByMe: vi.fn(async () => mineRows),
   getApproval: vi.fn(),
   decideApproval: vi.fn(),
   listBundle: vi.fn(async () => []),
@@ -111,6 +113,51 @@ describe("ApprovalsScreen", () => {
     expect(screen.getByTestId("approvals-summary").textContent).toContain("9m")
     expect(screen.getByTestId("approvals-item-ar-1")).toBeTruthy()
     expect(screen.getByTestId("approvals-item-ar-2")).toBeTruthy()
+  })
+
+  it("defaults to what waits on me, and Mine lists what I and my agents asked for", async () => {
+    // Waiting on me: a teammate's request I decide.
+    handleWsCreate(row({ id: "ar-decide" }), "u-approver")
+    // Mine: my own request and one my agent raised, decided by someone else.
+    mineRows = [
+      row({
+        id: "ar-own",
+        requestedBy: { id: "u-approver" },
+        notifyUserIds: ["u-other"],
+      }),
+      row({
+        id: "ar-agent",
+        requestedBy: { id: "u-approver" },
+        requester: { kind: "agent", id: "a-1", name: "Support" },
+        notifyUserIds: ["u-other"],
+      }),
+    ]
+    renderScreen()
+    await waitFor(() => expect(screen.getByTestId("approvals-item-ar-decide")).toBeTruthy())
+    expect(screen.getByTestId("approvals-filter-waiting").getAttribute("aria-pressed")).toBe("true")
+    expect(screen.getByTestId("approvals-filter-mine").getAttribute("aria-pressed")).toBe("false")
+    expect(screen.queryByTestId("approvals-item-ar-own")).toBeNull()
+
+    screen.getByTestId("approvals-filter-mine").click()
+    await waitFor(() => expect(screen.getByTestId("approvals-item-ar-own")).toBeTruthy())
+    expect(screen.getByTestId("approvals-item-ar-agent")).toBeTruthy()
+    expect(screen.queryByTestId("approvals-item-ar-decide")).toBeNull()
+    expect(screen.getByTestId("approvals-count").textContent).toBe("2")
+    expect(screen.getByTestId("approvals-filter-mine").getAttribute("aria-pressed")).toBe("true")
+
+    screen.getByTestId("approvals-filter-waiting").click()
+    await waitFor(() => expect(screen.getByTestId("approvals-item-ar-decide")).toBeTruthy())
+    expect(screen.queryByTestId("approvals-item-ar-own")).toBeNull()
+    mineRows = []
+  })
+
+  it("Mine says so plainly when nothing of mine is waiting", async () => {
+    mineRows = []
+    renderScreen()
+    screen.getByTestId("approvals-filter-mine").click()
+    await waitFor(() =>
+      expect(screen.getByTestId("approvals-empty").textContent).toContain("your agents"),
+    )
   })
 
   it("says so plainly when nothing is waiting", async () => {

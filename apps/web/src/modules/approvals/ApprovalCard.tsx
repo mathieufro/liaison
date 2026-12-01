@@ -147,6 +147,28 @@ const CANCEL_REASON_KEYS: Record<string, string> = {
   "Cancelled: the task it would change was deleted": "kernel.approvalsUi.cancelledWhy.taskDeleted",
 }
 
+/**
+ * The quiet cue a DECIDED card carries (calm UI: no loud colour): a faint green border once
+ * approved, a faint red one once denied, the plain border for everything else (pending,
+ * withdrawn, expired, cancelled). Its buttons are already gone; this only says which way it went.
+ */
+export function decidedCue(status: string | undefined): "approved" | "denied" | "none" {
+  if (status === "approved") return "approved"
+  if (status === "denied") return "denied"
+  return "none"
+}
+
+export function decidedCueClass(status: string | undefined): string {
+  switch (decidedCue(status)) {
+    case "approved":
+      return "border-success/30"
+    case "denied":
+      return "border-danger/30"
+    default:
+      return "border-border"
+  }
+}
+
 const TERMINAL_STATUSES = new Set(["approved", "denied", "expired", "cancelled", "withdrawn"])
 
 function relativeFromNow(iso: string | undefined, locale: string): string {
@@ -2172,10 +2194,11 @@ const ApprovalCard: Component<ApprovalCardProps> = (props) => {
     <Show when={!isDecisionQueued("approval", props.requestId)}>
       <div
         ref={cardEl}
-        class={`my-2 rounded-lg border border-border bg-elevated text-[13px] ${
+        class={`my-2 rounded-lg border ${decidedCueClass(current()?.status)} bg-elevated text-[13px] ${
           compact() ? "p-3" : "p-4"
         }`}
         data-testid="approval-card"
+        data-decision-cue={decidedCue(current()?.status)}
         data-request-id={props.requestId}
         /* Which tool the request runs, so a guided tour can point at one kind of card. */
         data-tool-name={current()?.toolName}

@@ -1037,8 +1037,8 @@
       "schema": 86
     },
     "kernel__approvals_list": {
-      "desc": 203,
-      "schema": 27
+      "desc": 195,
+      "schema": 79
     },
     "kernel__apps_build_check": {
       "desc": 165,

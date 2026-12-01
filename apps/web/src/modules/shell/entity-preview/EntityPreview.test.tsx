@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { fireEvent, render, screen } from "@solidjs/testing-library"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import EntityPreview from "./EntityPreview"
+import EntityPreview, { HOVER_CLOSE_DELAY_MS } from "./EntityPreview"
 import { entityPreviewRegistry, registerEntityPreview } from "./registry"
 
 const mocks = vi.hoisted(() => ({
@@ -56,6 +56,80 @@ describe("EntityPreview", () => {
     await vi.waitFor(() => expect(screen.getByText("Alice")).toBeInTheDocument())
     fireEvent.pointerOut(screen.getByText("Alice trigger"))
     await vi.waitFor(() => expect(screen.queryByText("Alice")).toBeNull())
+  })
+
+  it("stays open while the pointer crosses from the mention into the panel, and Open works there", async () => {
+    registerEntityPreview({
+      app: "kernel",
+      entityType: "contact",
+      fetch: vi.fn().mockResolvedValue({ id: "c1", name: "Alice" }),
+      render: (data: any) => <div>{data.name}</div>,
+    })
+    render(() => (
+      <EntityPreview app="kernel" entityType="contact" entityId="c1">
+        <span>Alice trigger</span>
+      </EntityPreview>
+    ))
+    fireEvent.pointerOver(screen.getByText("Alice trigger"))
+    await vi.advanceTimersByTimeAsync(500)
+    await flushPreviewLoad()
+    await vi.waitFor(() => expect(screen.getByTestId("entity-preview-open")).toBeInTheDocument())
+
+    // The pointer leaves the mention and reaches the panel inside the grace window.
+    fireEvent.pointerOut(screen.getByText("Alice trigger"))
+    await vi.advanceTimersByTimeAsync(HOVER_CLOSE_DELAY_MS - 100)
+    fireEvent.pointerEnter(screen.getByTestId("entity-preview-content"), { pointerType: "mouse" })
+    await vi.advanceTimersByTimeAsync(HOVER_CLOSE_DELAY_MS * 3)
+    expect(screen.getByTestId("entity-preview-content")).toBeInTheDocument()
+
+    fireEvent.click(screen.getByTestId("entity-preview-open"))
+    expect(mocks.openEntity).toHaveBeenCalledWith(mocks.api, "kernel", "contact", "c1")
+  })
+
+  it("closes once the pointer leaves the panel and does not come back", async () => {
+    registerEntityPreview({
+      app: "kernel",
+      entityType: "contact",
+      fetch: vi.fn().mockResolvedValue({ id: "c1", name: "Alice" }),
+      render: (data: any) => <div>{data.name}</div>,
+    })
+    render(() => (
+      <EntityPreview app="kernel" entityType="contact" entityId="c1">
+        <span>Alice trigger</span>
+      </EntityPreview>
+    ))
+    fireEvent.pointerOver(screen.getByText("Alice trigger"))
+    await vi.advanceTimersByTimeAsync(500)
+    await flushPreviewLoad()
+    await vi.waitFor(() => expect(screen.getByText("Alice")).toBeInTheDocument())
+    fireEvent.pointerOut(screen.getByText("Alice trigger"))
+    fireEvent.pointerEnter(screen.getByTestId("entity-preview-content"), { pointerType: "mouse" })
+    fireEvent.pointerLeave(screen.getByTestId("entity-preview-content"), { pointerType: "mouse" })
+    await vi.advanceTimersByTimeAsync(HOVER_CLOSE_DELAY_MS + 50)
+    await vi.waitFor(() => expect(screen.queryByText("Alice")).toBeNull())
+  })
+
+  it("opens from the keyboard with Enter and keeps the panel open so Open can be reached", async () => {
+    registerEntityPreview({
+      app: "kernel",
+      entityType: "contact",
+      fetch: vi.fn().mockResolvedValue({ id: "c1", name: "Alice" }),
+      render: (data: any) => <div>{data.name}</div>,
+    })
+    render(() => (
+      <EntityPreview app="kernel" entityType="contact" entityId="c1">
+        <span>Alice trigger</span>
+      </EntityPreview>
+    ))
+    const anchor = screen.getByTestId("entity-preview")
+    expect(anchor.getAttribute("tabindex")).toBe("0")
+    fireEvent.keyDown(anchor, { key: "Enter" })
+    await flushPreviewLoad()
+    await vi.waitFor(() => expect(screen.getByTestId("entity-preview-open")).toBeInTheDocument())
+    // Focus leaving the mention for the panel's button does not close it.
+    fireEvent.blur(anchor, { relatedTarget: screen.getByTestId("entity-preview-open") })
+    await vi.advanceTimersByTimeAsync(HOVER_CLOSE_DELAY_MS * 3)
+    expect(screen.getByTestId("entity-preview-open").tagName).toBe("BUTTON")
   })
 
   it("pins on click and dismisses on Escape", async () => {

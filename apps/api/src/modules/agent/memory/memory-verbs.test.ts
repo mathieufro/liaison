@@ -104,6 +104,19 @@ describe("memory verbs", () => {
     })
   })
 
+  it("memory_str_replace run after the file changed says so, so an approved edit fails clearly", async () => {
+    // A parked replace runs when a person approves it, maybe days later: the file may no longer
+    // hold the text it was staged against.
+    const { memoryCreate, memoryStrReplace, memoryWriteFile } = await import("./memory")
+    await withRlsContext(actorA, async (tx) => {
+      await memoryCreate({ path: "project/q3.md", body: "Ship with DHL." }, ctxFor(tx))
+      await memoryWriteFile({ path: "project/q3.md", content: "Ship with FedEx." }, ctxFor(tx))
+      await expect(
+        memoryStrReplace({ path: "project/q3.md", old: "Ship with DHL.", new: "UPS" }, ctxFor(tx)),
+      ).rejects.toThrow(/not found in project\/q3\.md\. The file may have changed/)
+    })
+  })
+
   it("memory_view on a directory lists its files and on a file returns the frontmatter and body", async () => {
     const { memoryCreate, memoryView } = await import("./memory")
     await withRlsContext(actorA, async (tx) => {

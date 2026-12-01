@@ -22,6 +22,7 @@ import {
   normalizeRequiredScopes,
   scopeUnknownError,
 } from "~/modules/agent/scopes/write-required-scopes"
+import { hasScope } from "~/modules/permissions/permissions"
 import { filterByVisibility } from "~/services/security/visibility"
 
 const _log = rootLogger.child({ module: "agent-memory" })
@@ -973,6 +974,110 @@ export async function memoryWriteFile(
   return { path }
 }
 
+/**
+ * Why this replace cannot apply to `content`, or null when the old text appears exactly once.
+ * Anthropic's contract: zero matches and several are both errors, never a guess. The same answer
+ * is given when the call is staged (`memoryWritePreflight`) and when it runs, which for a parked
+ * call can be days later: the file may have changed in between, so the message says so.
+ */
+export function strReplaceRefusal(content: string, old: string, path: string): string | null {
+  const occurrences = content.split(old).length - 1
+  if (occurrences === 0) {
+    return `The text to replace was not found in ${path}. The file may have changed since this edit was written: read it again with kernel__memory_view and replace text it contains now.`
+  }
+  if (occurrences > 1) {
+    return `The text to replace appears more than once in ${path}; include more surrounding text`
+  }
+  return null
+}
+
+/** Who may write a shared (role or system) agent's memory: what kernel.agent_memory_writable
+ *  (migration 0147) accepts, read hierarchically. It also decides a parked write to that tree. */
+export const SHARED_AGENT_MEMORY_WRITE_SCOPE = "kernel:agents:admin"
+
+/**
+ * Why this caller may not write the tree `ctx` addresses, or null when it may. The application
+ * twin of kernel.agent_memory_writable (0147): a personal agent's memory is its owner's; a role
+ * or system agent's memory, read by everyone who uses that agent, is written by agent
+ * administrators only. Asked BEFORE a write is run or parked, so a write RLS would refuse is
+ * refused with this message instead of being queued for a person who could never make it pass.
+ */
+export async function memoryTreeWriteRefusal(ctx: MemoryContext): Promise<string | null> {
+  if (!ctx.ownerAgentId) return null
+  const [agent] = await ctx.db
+    .select({ kind: agents.kind, ownerUserId: agents.ownerUserId, handle: agents.handle })
+    .from(agents)
+    .where(and(eq(agents.orgId, ctx.orgId), eq(agents.id, ctx.ownerAgentId)))
+    .limit(1)
+  if (!agent) return null
+  const handle = agent.handle.startsWith("@") ? agent.handle : `@${agent.handle}`
+  if (agent.kind === "personal") {
+    return agent.ownerUserId === ctx.userId
+      ? null
+      : `The memory of ${handle} belongs to its owner; only they can change it. Nothing was saved or queued.`
+  }
+  if (hasScope(SHARED_AGENT_MEMORY_WRITE_SCOPE, ctx.scopes ?? [])) return null
+  return `Only an agent administrator can change the memory of ${handle}, which every user of that agent reads. Nothing was saved or queued for approval. Ask an agent administrator to make the change from the agent's Memory tab, or record shared company knowledge with kernel__capture_business_knowledge.`
+}
+
+/**
+ * Stage-time check of a memory write (the tools' `preflight`): the caller may write the tree, and
+ * the edit applies to the file as it is now (a replace finds its text exactly once, an insert or
+ * a rename finds its file, a create finds its path free). Read only; refuses only what the verb
+ * itself would refuse, so a write that cannot run is never parked for a person.
+ */
+export async function memoryWritePreflight(
+  verb: "create" | "str_replace" | "insert" | "delete" | "rename" | "tree",
+  params: Record<string, unknown>,
+  ctx: MemoryVerbContext,
+): Promise<{ ok: true } | { error: { code: string; message: string } }> {
+  const refused = (code: string, message: string) => ({ error: { code, message } })
+  const authority = await memoryTreeWriteRefusal(ctx)
+  if (authority) return refused("E_MEMORY_WRITE_REFUSED", authority)
+  if (verb === "tree") return { ok: true }
+  const handle = await resolveOwnerHandle(ctx)
+  const at = (raw: unknown) => resolvePath(handle, String(raw ?? ""))
+  try {
+    if (verb === "create") {
+      const path = at(params.path)
+      assertTopicPath(path, "memory_create")
+      if (await pathIsTaken(ctx, path)) {
+        return refused(
+          "E_MEMORY_EXISTS",
+          `A memory file already exists at ${path}; update it instead`,
+        )
+      }
+      return { ok: true }
+    }
+    if (verb === "rename") {
+      const from = at(params.from)
+      const to = at(params.to)
+      assertTopicPath(from, "memory_rename")
+      assertTopicPath(to, "memory_rename")
+      if (!(await rowAtPath(ctx, from)))
+        return refused("E_MEMORY_NOT_FOUND", `No memory file at ${from}`)
+      if (await pathIsTaken(ctx, to)) {
+        return refused("E_MEMORY_EXISTS", `A memory file already exists at ${to}`)
+      }
+      return { ok: true }
+    }
+    if (verb === "delete") {
+      assertTopicPath(at(params.path), "memory_delete")
+      return { ok: true }
+    }
+    const path = at(params.path)
+    const row = await rowAtPath(ctx, path)
+    if (!row) return refused("E_MEMORY_NOT_FOUND", `No memory file at ${path}`)
+    if (verb === "str_replace") {
+      const refusal = strReplaceRefusal(row.content, String(params.old ?? ""), path)
+      if (refusal) return refused("E_MEMORY_REPLACE_MISMATCH", refusal)
+    }
+    return { ok: true }
+  } catch (err) {
+    return refused("E_MEMORY_INVALID_PATH", err instanceof Error ? err.message : String(err))
+  }
+}
+
 export async function memoryStrReplace(
   params: { path: string; old: string; new: string },
   ctx: MemoryVerbContext,
@@ -983,16 +1088,8 @@ export async function memoryStrReplace(
   const row = await rowAtPath(ctx, path)
   if (!row) throw new MemoryNotFoundError(path)
 
-  const occurrences = row.content.split(params.old).length - 1
-  if (occurrences === 0) {
-    throw new Error(`The text to replace was not found in ${path}`)
-  }
-  if (occurrences > 1) {
-    // Anthropic's contract: an ambiguous replace is an error, not a guess.
-    throw new Error(
-      `The text to replace appears more than once in ${path}; include more surrounding text`,
-    )
-  }
+  const refusal = strReplaceRefusal(row.content, params.old, path)
+  if (refusal) throw new Error(refusal)
   await rewriteFile(ctx, path, row, row.content.replace(params.old, params.new), requiredScopes)
   return { replaced: true, path }
 }

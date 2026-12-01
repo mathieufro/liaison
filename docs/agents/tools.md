@@ -125,6 +125,8 @@ A mail tool that reads a private mailbox (`mail__read`, `mail__search`) asks you
 | `memory_open` | Read the messages around a search hit. | `kernel:agent:memory` | No |
 | `memory_episode` | Read one closed episode of a conversation. | `kernel:agent:memory` | No |
 
+A memory write is checked before it runs or waits for approval: a role or system agent's memory is written only by agent administrators (`kernel:agents:admin`), who also decide its approvals, and an edit that does not apply to the file as it is now is refused with the reason.
+
 ### Data store
 
 The data store keeps JSON documents in named collections. Apps write their own collections; the agent keeps its own under the app `agent`. An app's collection can be read by these tools only when its manifest declares it readable by agents, and only by someone who holds the collection's read scope. Declared searchable collections also show up in search, to people who hold that scope.
@@ -241,7 +243,7 @@ Rules that say which document templates a record needs (a customs declaration, a
 
 | Tool | What it does | Scope | Approval |
 | --- | --- | --- | --- |
-| `approvals_list` | List the approvals waiting on you. | `kernel:approvals:read` | No |
+| `approvals_list` | List the approvals waiting on you, or with `requester` (`me`, `my_agents`, `mine`) your own requests. | `kernel:approvals:read` | No |
 | `approval_update_payload` | Edit the editable fields of a pending approval you raised. Editing someone else's also needs `kernel:approvals:write`, and every edit asks approvers to review the new version. | `kernel:approvals:read` | No |
 | `approval_withdraw` | Retract an approval you raised. | `kernel:approvals:read` | No |
 | `outside_text_sources` | Explain why actions wait because of outside text. | `kernel:threads:read` | No |

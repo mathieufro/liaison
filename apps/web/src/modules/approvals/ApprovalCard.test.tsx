@@ -1418,6 +1418,28 @@ describe("ApprovalCard", () => {
 // `<app>:approve` (= admin-grade kernel:approve) from the tool name. Decide
 // eligibility now comes from the shared authority module over the row's own
 // persisted approveScope.
+describe("ApprovalCard: a decided card's quiet status cue", () => {
+  const cases: Array<[string, string, string]> = [
+    ["approved", "approved", "border-success/30"],
+    ["denied", "denied", "border-danger/30"],
+    ["withdrawn", "none", "border-border"],
+    ["expired", "none", "border-border"],
+    ["pending", "none", "border-border"],
+  ]
+  for (const [status, cue, border] of cases) {
+    it(`a ${status} card carries the ${cue} cue`, async () => {
+      currentScope = ["mail:approve"]
+      handleWsCreate(baseRow({ id: `ar-cue-${status}`, status }), "u-approver")
+      render(() => <ApprovalCard requestId={`ar-cue-${status}`} />)
+      const card = await screen.findByTestId("approval-card")
+      await waitFor(() => expect(card.getAttribute("data-decision-cue")).toBe(cue))
+      expect(card.className).toContain(border)
+      // Calm: a border tint only, never a loud fill.
+      expect(card.className).not.toMatch(/\bbg-(success|danger)\b/)
+    })
+  }
+})
+
 describe("ApprovalCard custom deciding scope", () => {
   const skillRow = (over: Partial<any> = {}): any =>
     baseRow({

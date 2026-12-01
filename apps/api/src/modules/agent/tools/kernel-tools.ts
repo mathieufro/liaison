@@ -42,6 +42,8 @@ import {
   memoryRename,
   memoryStrReplace,
   memoryView,
+  memoryWritePreflight,
+  SHARED_AGENT_MEMORY_WRITE_SCOPE,
 } from "~/modules/agent/memory/memory"
 import { memoryOpen, memorySearch } from "~/modules/agent/memory/memory-search"
 import { currentRunContext } from "~/modules/agent/runtime/run-context"
@@ -435,6 +437,15 @@ export async function refreshWebSearchToolRegistration(orgId: string): Promise<v
  * happened to own the session. The REST route builds its own context and is
  * untouched.
  */
+/** A memory write's stage-time check, on the tree the turn acts in (memoryWritePreflight). */
+function memoryPreflight(
+  verb: Parameters<typeof memoryWritePreflight>[0],
+): (params: unknown, ctx: any) => Promise<unknown> {
+  return inActingAgentTree((params: unknown, ctx: never) =>
+    memoryWritePreflight(verb, (params ?? {}) as Record<string, unknown>, ctx),
+  ) as (params: unknown, ctx: any) => Promise<unknown>
+}
+
 function inActingAgentTree<P, R>(
   verb: (params: P, ctx: never) => Promise<R>,
 ): (params: P, ctx: never) => Promise<R> {
@@ -643,6 +654,11 @@ async function buildKernelAgentTools(orgId: string): Promise<void> {
     // Org-internal and reversible: an auto-approve policy may cover it, including after the
     // turn read outside content (scopes/host-approval-gates.ts). Same for the memory writes below.
     approvalImpact: "internal",
+    // A write to a shared agent's tree is decided by that agent's administrators, the only
+    // people RLS lets write it (kernel.agent_memory_writable, 0147); a personal tree is
+    // owner-routed and decided by its owner whatever this scope (resource-owner.ts).
+    approveScope: SHARED_AGENT_MEMORY_WRITE_SCOPE,
+    preflight: memoryPreflight("tree"),
     trustBoundary: "user",
     params: z.object({
       type: z.enum(["user", "feedback", "project", "reference"]),
@@ -690,6 +706,11 @@ async function buildKernelAgentTools(orgId: string): Promise<void> {
     // the delete was ungated while the symmetric `user_memory_set` write was
     // gated — letting injected tool/email/MCP content silently erase memory.
     approvalImpact: "internal",
+    // A write to a shared agent's tree is decided by that agent's administrators, the only
+    // people RLS lets write it (kernel.agent_memory_writable, 0147); a personal tree is
+    // owner-routed and decided by its owner whatever this scope (resource-owner.ts).
+    approveScope: SHARED_AGENT_MEMORY_WRITE_SCOPE,
+    preflight: memoryPreflight("tree"),
     trustBoundary: "user",
     params: z.object({
       type: z.enum(["user", "feedback", "project", "reference"]),
@@ -742,6 +763,11 @@ async function buildKernelAgentTools(orgId: string): Promise<void> {
       "Create a memory file at <type>/<slug>.md about the user or how you work with them, only when they ask or correct you. Never task details or app data, and never how the company works: that goes to a skill or a Knowledge document.",
     requiredScopes: ["kernel:agent:memory"],
     approvalImpact: "internal",
+    // A write to a shared agent's tree is decided by that agent's administrators, the only
+    // people RLS lets write it (kernel.agent_memory_writable, 0147); a personal tree is
+    // owner-routed and decided by its owner whatever this scope (resource-owner.ts).
+    approveScope: SHARED_AGENT_MEMORY_WRITE_SCOPE,
+    preflight: memoryPreflight("create"),
     trustBoundary: "user",
     params: MemoryCreateParamsSchema,
     handler: inActingAgentTree(memoryCreate) as (params: unknown, ctx: any) => Promise<unknown>,
@@ -755,6 +781,11 @@ async function buildKernelAgentTools(orgId: string): Promise<void> {
       "Replace one exact passage in a memory file, including a line of MEMORY.md. The old text must appear EXACTLY ONCE: zero matches and several matches are both refused rather than guessed, so include enough surrounding text.",
     requiredScopes: ["kernel:agent:memory"],
     approvalImpact: "internal",
+    // A write to a shared agent's tree is decided by that agent's administrators, the only
+    // people RLS lets write it (kernel.agent_memory_writable, 0147); a personal tree is
+    // owner-routed and decided by its owner whatever this scope (resource-owner.ts).
+    approveScope: SHARED_AGENT_MEMORY_WRITE_SCOPE,
+    preflight: memoryPreflight("str_replace"),
     trustBoundary: "user",
     params: MemoryStrReplaceParamsSchema,
     handler: inActingAgentTree(memoryStrReplace) as (params: unknown, ctx: any) => Promise<unknown>,
@@ -777,6 +808,11 @@ async function buildKernelAgentTools(orgId: string): Promise<void> {
     ],
     requiredScopes: ["kernel:agent:memory"],
     approvalImpact: "internal",
+    // A write to a shared agent's tree is decided by that agent's administrators, the only
+    // people RLS lets write it (kernel.agent_memory_writable, 0147); a personal tree is
+    // owner-routed and decided by its owner whatever this scope (resource-owner.ts).
+    approveScope: SHARED_AGENT_MEMORY_WRITE_SCOPE,
+    preflight: memoryPreflight("insert"),
     trustBoundary: "user",
     params: MemoryInsertParamsSchema,
     handler: inActingAgentTree(memoryInsert) as (params: unknown, ctx: any) => Promise<unknown>,
@@ -791,6 +827,11 @@ async function buildKernelAgentTools(orgId: string): Promise<void> {
       "Remove a memory file and its line in MEMORY.md. Prefer correcting over deleting: delete only when a memory is wrong with no replacement, or the user asks to forget it. Never on MEMORY.md, episodes/ or checkpoints/.",
     requiredScopes: ["kernel:agent:memory"],
     approvalImpact: "internal",
+    // A write to a shared agent's tree is decided by that agent's administrators, the only
+    // people RLS lets write it (kernel.agent_memory_writable, 0147); a personal tree is
+    // owner-routed and decided by its owner whatever this scope (resource-owner.ts).
+    approveScope: SHARED_AGENT_MEMORY_WRITE_SCOPE,
+    preflight: memoryPreflight("delete"),
     trustBoundary: "user",
     params: MemoryDeleteParamsSchema,
     handler: inActingAgentTree(memoryDelete) as (params: unknown, ctx: any) => Promise<unknown>,
@@ -805,6 +846,11 @@ async function buildKernelAgentTools(orgId: string): Promise<void> {
       "Move a memory file to another path and rewrite its line in MEMORY.md, for when a file's subject narrowed or widened. Both paths must be <type>/<slug>.md; a rename into, out of, or onto an existing path is refused.",
     requiredScopes: ["kernel:agent:memory"],
     approvalImpact: "internal",
+    // A write to a shared agent's tree is decided by that agent's administrators, the only
+    // people RLS lets write it (kernel.agent_memory_writable, 0147); a personal tree is
+    // owner-routed and decided by its owner whatever this scope (resource-owner.ts).
+    approveScope: SHARED_AGENT_MEMORY_WRITE_SCOPE,
+    preflight: memoryPreflight("rename"),
     trustBoundary: "user",
     params: MemoryRenameParamsSchema,
     handler: inActingAgentTree(memoryRename) as (params: unknown, ctx: any) => Promise<unknown>,
@@ -3221,7 +3267,7 @@ When NOT to use: to browse a conversation (kernel__memory_search finds the right
     name: "approvals_list",
     readOnly: true,
     description:
-      "List the approvals waiting on this user to decide, oldest first, with origin app, requester, summary and age, plus recentlyDecided (last 24 hours) to check whether a requested action happened. Read-only.",
+      "List approvals waiting on this user to decide (with requester: their own requests), oldest first: app, requester, summary, age, plus recentlyDecided (24 h) to check an action happened. Read-only.",
     searchKeywords: [
       "attente",
       "approbation",
@@ -3238,6 +3284,12 @@ When NOT to use: to browse a conversation (kernel__memory_search finds the right
     params: z.object({
       status: z.string().optional(),
       sort: z.enum(["oldest", "newest"]).optional(),
+      requester: z
+        .enum(["me", "my_agents", "mine"])
+        .optional()
+        .describe(
+          "The user's own requests, whoever decides: me (no agent), my_agents, or mine (both)",
+        ),
     }),
     handler: handleApprovalsList as (p: unknown, c: any) => Promise<unknown>,
   })
