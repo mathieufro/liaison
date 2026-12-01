@@ -197,7 +197,24 @@ data class TicketDetail(
     val ticket: Ticket? = null,
     val messages: TicketMessagePage = TicketMessagePage(),
     val composeSignatureText: String? = null,
+    /** Replies drafted for this ticket and waiting for approval (oldest first): approval cards in the stream. */
+    val pendingReplyDrafts: List<TicketReplyDraft> = emptyList(),
 )
+
+/** A reply drafted on the ticket that waits for a person's approval (`tickets:get` `pendingReplyDrafts`). */
+@Serializable
+data class TicketReplyDraft(
+    val approvalId: String,
+    val textBody: String = "",
+    val requestedBy: TicketDraftPerson? = null,
+    /** The agent that drafted it (its display name, e.g. "Elodie's agent"); null for a person's draft. */
+    val agent: TicketDraftPerson? = null,
+    val createdAt: String? = null,
+)
+
+/** Who drafted a reply: a person (`userId`) or an agent (`id`), with the name the server stores. */
+@Serializable
+data class TicketDraftPerson(val userId: String? = null, val id: String? = null, val name: String? = null)
 
 /** `tickets:search`: one page and the view's total. */
 @Serializable

@@ -42,6 +42,10 @@ enum AppDestination: Hashable, Sendable {
     case clientAction(id: String)
     /// An app's entity panel (`/detail/<app>/<entity>/<id>`), dispatched by `DetailDispatch`.
     case detail(app: String, entity: String, entityId: String, orderId: String?)
+    /// Tickets (P4 T4.2): the inbox, one ticket, and "New ticket" (pushed; no link points at it).
+    case ticketsInbox
+    case ticket(id: String)
+    case newTicket
 
     /// A tab's own root screen: opening it selects the tab instead of pushing.
     var rootTab: AppTab? {
@@ -75,6 +79,8 @@ enum AppDestination: Hashable, Sendable {
         // An invitation (Android opens the server's join page); iOS gets https links once
         // its associated domains land, and shows the page's path like any other view.
         case .join(let j): self = .appView(path: "/register?token=\(j.token)")
+        case .ticketsInbox: self = .ticketsInbox
+        case .ticket(let t): self = .ticket(id: t.ticketId)
         case .contactsList: self = .contactsList
         case .contact(let c): self = .contact(id: c.contactId)
         case .companiesList: self = .companiesList
@@ -114,7 +120,7 @@ enum CoreRouting {
         guard let root = stack.first else { return .init(tab: .home, path: []) }
         if let tab = root.rootTab { return .init(tab: tab, path: Array(stack.dropFirst())) }
         // A list that is not a tab root (sessions, approvals) lives under Work / Home.
-        let tab: AppTab = [.sessionsList, .contactsList].contains(root) ? .work : .home
+        let tab: AppTab = [.sessionsList, .ticketsInbox, .contactsList].contains(root) ? .work : .home
         return .init(tab: tab, path: stack)
     }
 

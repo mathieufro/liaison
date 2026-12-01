@@ -149,6 +149,9 @@ struct DestinationScreen: View {
         case .clientAction(let id): ClientActionScreen(app: model, actionId: id).id(id)
         case .detail(let app, let entity, let entityId, _):
             DetailDispatchScreen(model: model, target: DetailTarget(app: app, entity: entity, entityId: entityId))
+        case .ticketsInbox: TicketsInboxScreen(app: model)
+        case .ticket(let id): TicketScreen(app: model, ticketId: id).id(id)
+        case .newTicket: NewTicketScreen(app: model)
         case .approvalsList:
             if let desk = model.desk { ApprovalsScreen(desk: desk, workspaceName: model.current?.host) }
         case .approval(let id):

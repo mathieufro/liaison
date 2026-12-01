@@ -111,6 +111,8 @@ protocol ServerClient: AnyObject {
     var contacts: ContactsClient { get }
     /// Read and sign (P4 T4.5).
     var signing: SigningClient { get }
+    /// Tickets: the inbox, a ticket and its actions (P4 T4.2).
+    var tickets: TicketsClient { get }
 
     /// Asks the server whether it is a Liaison this app can use (the public client policy).
     func checkServer() async throws(CoreFailure)
@@ -159,4 +161,22 @@ protocol ServerStore: AnyObject {
     func setCurrent(_ address: ServerAddress)
     /// The one client of a server: the same object for every call with that origin.
     func client(for address: ServerAddress) -> ServerClient
+}
+
+extension CoreFailure {
+    /// The HTTP answer this failure stands for (status 0: no answer at all), as the core's
+    /// `RequestKeys` reads it to decide whether a write may have run.
+    var httpAnswer: (status: Int, code: String?) {
+        switch self {
+        case .offline: (0, nil)
+        case .server: (500, nil)
+        // A success body the app could not read: the write ran.
+        case .invalidAnswer: (200, nil)
+        case .rateLimited(_, let code): (429, code)
+        case .rejected(let status, let code): (status, code)
+        case .signedOut: (401, nil)
+        case .clientUpdateRequired: (426, nil)
+        case .serverUpdateRequired: (400, nil)
+        }
+    }
 }

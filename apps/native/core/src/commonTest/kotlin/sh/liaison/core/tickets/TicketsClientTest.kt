@@ -102,6 +102,17 @@ class TicketsClientTest {
     }
 
     @Test
+    fun aDraftWaitingForApprovalIsRead() = runTest {
+        val server = FakeServer { json(DETAIL_WITH_DRAFT) }
+        val tickets = TicketsClient(server.api(this).also { it.auth.saveSession("A0", "R0") })
+        val draft = tickets.get("t1").pendingReplyDrafts.single()
+        assertEquals("ap-1", draft.approvalId)
+        assertEquals("Hello Ada, we found it.", draft.textBody)
+        assertEquals("Lin's agent", draft.agent?.name)
+        assertEquals("u1", draft.requestedBy?.userId)
+    }
+
+    @Test
     fun snakeCaseAdminRowsAreRead() = runTest {
         val server = FakeServer { seen ->
             when (seen.path) {
@@ -232,6 +243,7 @@ class TicketsClientTest {
     companion object {
         // The camelCase projection tickets:search and tickets:get answer (projection.ts).
         const val SEARCH = """{"data":{"items":[{"id":"t1","handle":"ACME-T-12","subject":"Parcel lost","status":"open","priority":"normal","channel":"email","team":null,"audience":"b2c","sensitivity":"normal","categoryId":null,"categoryName":null,"contactId":"c1","assignedTo":null,"replyToken":"rt","sourceAccountId":"ca1","sourceInboxId":"in1","slaTargetSeconds":86400,"slaDeadline":"2026-12-02T10:00:00.000Z","slaElapsedSeconds":10,"slaBreachedAt":null,"lastInboundAt":"2026-12-01T09:00:00.000Z","lastOutboundAt":null,"lastMessageAt":"2026-12-01T09:00:00.000Z","messageCount":1,"summaryStatus":"none","summaryMessageCount":0,"createdAt":"2026-12-01T09:00:00.000Z","updatedAt":"2026-12-01T09:00:00.000Z","unread":true,"readByCount":0,"readByRecent":[],"contact":{"id":"c1","name":"Ada Customer","email":"ada@example.com","avatarUrl":null},"requester":{"name":"Ada","email":"ada@example.com"}}],"nextCursor":"cur-2","totalCount":31}}"""
+        const val DETAIL_WITH_DRAFT = """{"data":{"ticket":{"id":"t1","handle":"ACME-T-12"},"messages":{"items":[],"nextCursor":null},"composeSignatureText":null,"totalMessageCount":0,"pendingReplyDrafts":[{"approvalId":"ap-1","textBody":"Hello Ada, we found it.","requestedBy":{"userId":"u1","name":"Lin"},"agent":{"id":"ag-1","name":"Lin's agent"},"createdAt":"2026-12-01T09:40:00.000Z"}]}}"""
         const val DETAIL = """{"data":{"ticket":{"id":"t1","handle":"ACME-T-12","subject":"Parcel lost","status":"awaiting_customer","priority":"high","categoryId":"c9","categoryName":"Shipping","category":{"id":"c9","name":"Shipping"},"assignedTo":"u1","assignee":{"id":"u1","name":"Lin"},"readByCount":1,"readByRecent":[{"userId":"u2","name":"Sam","readAt":"2026-12-01T10:00:00.000Z"}],"summaryStatus":"ready","summaryText":"Lost parcel."},"messages":{"items":[{"id":"m2","ticketId":"t1","kind":"outbound","fromEmail":"help@acme.test","fromName":"Acme","authorName":"Lin's agent","approvedBy":"u1","approverName":"Lin","toEmails":["ada@example.com"],"ccEmails":[{"email":"cc@example.com","name":null}],"textBody":"We are on it.","htmlBody":"<p>We are on it.</p>","sentAt":"2026-12-01T09:30:00.000Z","createdBy":"u1","createdAt":"2026-12-01T09:30:00.000Z","attachments":[{"id":"f1","filename":"invoice.pdf","mimeType":"application/pdf","sizeBytes":2048,"disposition":"attachment"}]},{"id":"n1","ticketId":"t1","kind":"note","authorName":"Lin","toEmails":[],"ccEmails":["x@example.com"],"textBody":"Checked the carrier.","createdAt":"2026-12-01T09:20:00.000Z","createdBy":"u1"}],"nextCursor":null},"composeSignatureText":"-- Acme"}}"""
     }
 }

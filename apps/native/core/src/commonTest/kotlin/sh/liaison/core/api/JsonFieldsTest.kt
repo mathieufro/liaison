@@ -47,4 +47,12 @@ class JsonFieldsTest {
         assertNull(JsonFields.string(ContractJson.parseToJsonElement("[1,2]"), "id"))
         assertNull(JsonFields.boolean(ContractJson.parseToJsonElement("\"x\""), "id"))
     }
+
+    @Test
+    fun aBareStringIsReadAlone() {
+        assertEquals("t-1", JsonFields.text(ContractJson.parseToJsonElement("\"t-1\"")))
+        assertNull(JsonFields.text(ContractJson.parseToJsonElement("3")))
+        assertNull(JsonFields.text(JsonNull))
+        assertNull(JsonFields.text(null))
+    }
 }

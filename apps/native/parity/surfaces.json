@@ -4660,7 +4660,9 @@
       "source": "apps/native/contract/routes.json:2571",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveTicketsClient.fetchMailAccounts",
+        "testId": "convert-sheet"
       },
       "android": {
         "status": "implemented",
@@ -5034,7 +5036,9 @@
       "source": "apps/native/contract/routes.json:1201",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveTicketsClient.addNote",
+        "testId": "ticket-composer-send"
       },
       "android": {
         "status": "implemented",
@@ -5084,7 +5088,9 @@
       "source": "apps/native/contract/routes.json:1206",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveTicketsClient.assign",
+        "testId": "assign-sheet"
       },
       "android": {
         "status": "implemented",
@@ -5122,7 +5128,9 @@
       "source": "apps/native/contract/routes.json:1211",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveTicketsClient.fetchCategories",
+        "testId": "ticket-category-sheet"
       },
       "android": {
         "status": "implemented",
@@ -5172,7 +5180,9 @@
       "source": "apps/native/contract/routes.json:1216",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveTicketsClient.setFollowup",
+        "testId": "more-followup-clear"
       },
       "android": {
         "status": "implemented",
@@ -5186,7 +5196,9 @@
       "source": "apps/native/contract/routes.json:1221",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveTicketsClient.close",
+        "testId": "close-confirm"
       },
       "android": {
         "status": "implemented",
@@ -5212,7 +5224,9 @@
       "source": "apps/native/contract/routes.json:1231",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveTicketsClient.convertToMail",
+        "testId": "convert-sheet"
       },
       "android": {
         "status": "implemented",
@@ -5226,7 +5240,9 @@
       "source": "apps/native/contract/routes.json:1236",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveTicketsClient.create",
+        "testId": "new-ticket-create"
       },
       "android": {
         "status": "implemented",
@@ -5240,7 +5256,9 @@
       "source": "apps/native/contract/routes.json:1241",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveTicketsClient.deleteNote",
+        "testId": "note-delete-confirm"
       },
       "android": {
         "status": "implemented",
@@ -5254,7 +5272,9 @@
       "source": "apps/native/contract/routes.json:1246",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveTicketsClient.editNote",
+        "testId": "note-edit"
       },
       "android": {
         "status": "implemented",
@@ -5268,7 +5288,9 @@
       "source": "apps/native/contract/routes.json:1251",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveTicketsClient.summary",
+        "testId": "ticket-summary-generate"
       },
       "android": {
         "status": "implemented",
@@ -5282,7 +5304,9 @@
       "source": "apps/native/contract/routes.json:1256",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveTicketsClient.fetchTicket",
+        "testId": "ticket-stream"
       },
       "android": {
         "status": "implemented",
@@ -5320,7 +5344,9 @@
       "source": "apps/native/contract/routes.json:1261",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveTicketsClient.fetchInboxes",
+        "testId": "tickets-navigator-sheet"
       },
       "android": {
         "status": "implemented",
@@ -5358,7 +5384,9 @@
       "source": "apps/native/contract/routes.json:1266",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveTicketsClient.fetchInboxes",
+        "testId": "tickets-navigator-sheet"
       },
       "android": {
         "status": "implemented",
@@ -5384,7 +5412,9 @@
       "source": "apps/native/contract/routes.json:1276",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveTicketsClient.markRead",
+        "testId": "ticket-read-receipts"
       },
       "android": {
         "status": "implemented",
@@ -5398,7 +5428,9 @@
       "source": "apps/native/contract/routes.json:2551",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveTicketsClient.merge",
+        "testId": "ticket-merge-submit"
       },
       "android": {
         "status": "implemented",
@@ -5412,7 +5444,9 @@
       "source": "apps/native/contract/routes.json:1281",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveTicketsClient.nudge",
+        "testId": "ticket-nudge-submit"
       },
       "android": {
         "status": "implemented",
@@ -5438,7 +5472,9 @@
       "source": "apps/native/contract/routes.json:1291",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveTicketsClient.summary",
+        "testId": "ticket-summary-generate"
       },
       "android": {
         "status": "implemented",
@@ -5452,7 +5488,9 @@
       "source": "apps/native/contract/routes.json:1296",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveTicketsClient.reopen",
+        "testId": "more-reopen"
       },
       "android": {
         "status": "implemented",
@@ -5466,7 +5504,9 @@
       "source": "apps/native/contract/routes.json:1301",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveTicketsClient.reply",
+        "testId": "ticket-composer-send"
       },
       "android": {
         "status": "implemented",
@@ -5480,7 +5520,9 @@
       "source": "apps/native/contract/routes.json:1306",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveTicketsClient.fetchPage",
+        "testId": "tickets-list"
       },
       "android": {
         "status": "implemented",
@@ -5494,7 +5536,9 @@
       "source": "apps/native/contract/routes.json:2556",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TicketsClient.setAudience",
+        "testId": "tickets-bulk-audience"
       },
       "android": {
         "status": "implemented",
@@ -5508,7 +5552,9 @@
       "source": "apps/native/contract/routes.json:1311",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveTicketsClient.setCategory",
+        "testId": "ticket-category-sheet"
       },
       "android": {
         "status": "implemented",
@@ -5522,7 +5568,9 @@
       "source": "apps/native/contract/routes.json:1316",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveTicketsClient.setFollowup",
+        "testId": "more-followup-tomorrow"
       },
       "android": {
         "status": "implemented",
@@ -5536,7 +5584,9 @@
       "source": "apps/native/contract/routes.json:1321",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveTicketsClient.setPriority",
+        "testId": "ticket-priority-sheet"
       },
       "android": {
         "status": "implemented",
@@ -5550,7 +5600,9 @@
       "source": "apps/native/contract/routes.json:1326",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveTicketsClient.setStatus",
+        "testId": "ticket-status-sheet"
       },
       "android": {
         "status": "implemented",
@@ -5592,7 +5644,9 @@
       "source": "apps/native/contract/routes.json:1336",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveTicketsClient.fetchTemplates",
+        "testId": "ticket-composer-templates"
       },
       "android": {
         "status": "implemented",
@@ -5606,7 +5660,9 @@
       "source": "apps/native/contract/routes.json:2566",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveTicketsClient.move",
+        "testId": "ticket-move-sheet"
       },
       "android": {
         "status": "implemented",
@@ -8859,7 +8915,9 @@
       "source": "apps/api/src/apps/tickets/app.manifest.json:4087",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TicketsInboxScreen",
+        "testId": "tickets-list"
       },
       "android": {
         "status": "implemented",
@@ -8903,7 +8961,9 @@
       "source": "apps/api/src/apps/tickets/app.manifest.json:4098",
       "phase": "P4",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TicketScreen",
+        "testId": "ticket-stream"
       },
       "android": {
         "status": "implemented",

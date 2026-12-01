@@ -70,6 +70,7 @@ final class StubServerClient: ServerClient, AgentClientProvider {
             stubChat.offline = offline
             stubWorkspace.offline = offline
             stubContacts.offline = offline
+            stubTickets.offline = offline
         }
     }
     private let stubChat = StubChatClient()
@@ -80,6 +81,8 @@ final class StubServerClient: ServerClient, AgentClientProvider {
     var contacts: ContactsClient { stubContacts }
     let stubSigning = StubSigningClient()
     var signing: SigningClient { stubSigning }
+    let stubTickets = StubTicketsClient()
+    var tickets: TicketsClient { stubTickets }
 
     init(address: ServerAddress) { self.address = address }
 

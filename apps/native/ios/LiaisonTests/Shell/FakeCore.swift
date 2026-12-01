@@ -18,6 +18,8 @@ class FakeServerClient: ServerClient {
     var contacts: ContactsClient { fakeContacts }
     let fakeSigning = StubSigningClient()
     var signing: SigningClient { fakeSigning }
+    let fakeTickets = StubTicketsClient()
+    var tickets: TicketsClient { fakeTickets }
 
     var checkResult: CoreFailure?
     var codeResult: Result<SignInStep, CoreFailure> = .success(.session)

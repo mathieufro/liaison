@@ -288,4 +288,5 @@ issue approval of a planned-vs-done draft decided by invoicing:approve, not docu
 credit correction from a card decided by invoicing:approve -> bundled-apps/invoicing/src/mutations/credit-from-reconcile.ts:371
 Project and task create take an Idempotency-Key -> apps/api/src/apps/projects/routes.ts:384
 Project and task create take an Idempotency-Key -> apps/api/src/apps/projects/routes.ts:384
+Project and task create take an Idempotency-Key -> apps/api/src/apps/projects/routes.ts:384
 Card says the issuer profile cannot be read without invoicing:settings:read -> apps/api/src/apps/projects/handlers.ts (MISSING_SAID.issuer_profile_hidden) ; bundled-apps/invoicing/src/tools/preview-totals.ts

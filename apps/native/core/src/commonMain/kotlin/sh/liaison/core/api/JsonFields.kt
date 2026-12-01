@@ -20,6 +20,12 @@ object JsonFields {
         return if (value.isString) value.content else null
     }
 
+    /** The string [element] itself is (a map value such as an approval payload's `ticketId`); null otherwise. */
+    fun text(element: JsonElement?): String? {
+        val value = element as? JsonPrimitive ?: return null
+        return if (value.isString) value.content else null
+    }
+
     /** The boolean at [key] (`"isArchived"`); null when it is not one. */
     fun boolean(element: JsonElement?, key: String): Boolean? {
         val value = (element as? JsonObject)?.get(key) as? JsonPrimitive ?: return null
