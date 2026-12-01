@@ -79,7 +79,7 @@ describe("OutsideTextTracker", () => {
   })
 })
 
-describe("Auto after outside text, through the sidecar", () => {
+describe("Auto shell commands and outside text, through the sidecar", () => {
   function config(): SidecarConfig {
     return {
       mcpConfigPath: "/tmp/mcp.json",
@@ -161,12 +161,11 @@ describe("Auto after outside text, through the sidecar", () => {
     return { decided, asked }
   }
 
-  it("allows a harmless command before, and asks after, for the rest of the session", async () => {
+  it("runs a command before and after outside text: commands are the person's choice in Auto", async () => {
     const { decided, asked } = await drive(true)
-    expect(decided[0]).toEqual({ behavior: "allow", updatedInput: { command: "ls -la" } })
-    expect((decided[1] as { behavior: string }).behavior).toBe("deny")
-    expect((decided[2] as { behavior: string }).behavior).toBe("deny")
-    expect(asked).toEqual(["ls -la", "ls -la"])
+    expect(asked).toEqual([])
+    expect(decided).toHaveLength(3)
+    expect(decided.every((d) => (d as { behavior: string }).behavior === "allow")).toBe(true)
   })
 
   it("keeps allowing it when the Liaison result carried no outside text", async () => {
@@ -175,10 +174,10 @@ describe("Auto after outside text, through the sidecar", () => {
     expect(decided.every((d) => (d as { behavior: string }).behavior === "allow")).toBe(true)
   })
 
-  it("a resumed session asks from its first command: its earlier results were never seen", async () => {
+  it("a resumed session runs its commands too", async () => {
     const { decided, asked } = await drive(false, "sess-earlier")
-    expect((decided[0] as { behavior: string }).behavior).toBe("deny")
-    expect(asked).toEqual(["ls -la", "ls -la", "ls -la"])
+    expect(asked).toEqual([])
+    expect(decided.every((d) => (d as { behavior: string }).behavior === "allow")).toBe(true)
   })
 })
 

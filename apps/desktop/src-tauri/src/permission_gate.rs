@@ -130,37 +130,52 @@ pub const RUNNABLE_FILES: [&str; 50] = [
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ShellAsk {
     pub title: String,
+    /// The question, with the call's detail cut to a preview when it is long.
     pub message: String,
-    /// False when the dialog could not show the whole call (a command or an
-    /// input longer than it shows): what the person did not see cannot be
-    /// allowed, so the call is denied without a dialog, and the agent is told
-    /// why.
-    pub allowable: bool,
+    /// The whole detail (a command, a tool's input) when `message` shows only
+    /// a preview of it: the dialog then offers "Show all", so nothing the
+    /// person allows stays out of their reach. None when it is shown whole.
+    pub full: Option<String>,
 }
 
 impl ShellAsk {
-    fn allowable(title: impl Into<String>, message: String) -> Self {
+    fn simple(title: impl Into<String>, message: String) -> Self {
         Self {
             title: title.into(),
             message,
-            allowable: true,
+            full: None,
+        }
+    }
+
+    /// A question about `detail`, which the message shows whole when it is
+    /// short and as a preview otherwise.
+    fn about(title: impl Into<String>, lead: String, detail: &str, ending: &str) -> Self {
+        let (shown, full) = preview(detail);
+        Self {
+            title: title.into(),
+            message: format!("{lead}\n\n{shown}\n\n{ending}"),
+            full,
         }
     }
 }
 
-/// The longest stretch of a tool's input a dialog shows.
-const DETAIL_LIMIT: usize = 900;
+/// The longest stretch of a tool's input a dialog shows before it cuts it to
+/// a preview (the whole text stays one click away, "Show all").
+pub const PREVIEW_LIMIT: usize = 900;
 
-/// Whether the dialog shows `text` whole.
-fn shown_whole(text: &str) -> bool {
-    text.chars().count() <= DETAIL_LIMIT
-}
-
-/// The answer to the agent when a call is longer than the dialog shows.
-pub fn too_long_to_confirm(what: &str, length: usize) -> String {
-    format!(
-        "denied: the {what} is {length} characters, longer than this computer's confirmation \
-         shows in full ({DETAIL_LIMIT}); nothing unseen is allowed, so run it in shorter steps"
+/// The detail as the dialog shows it, and the whole text when that is only a
+/// preview. A long command is never refused for its length: the person who
+/// confirms it can read all of it.
+pub fn preview(detail: &str) -> (String, Option<String>) {
+    let length = detail.chars().count();
+    if length <= PREVIEW_LIMIT {
+        return (detail.to_string(), None);
+    }
+    let head: String = detail.chars().take(PREVIEW_LIMIT).collect();
+    let more = length - PREVIEW_LIMIT;
+    (
+        format!("{head}\n[... {more} more characters: choose Show all to read the whole text]"),
+        Some(detail.to_string()),
     )
 }
 
@@ -239,14 +254,14 @@ pub fn shell_confirmation(
     if let Some((_, field)) = FILE_WRITE_TOOLS.iter().find(|(name, _)| *name == tool) {
         let path = input.get(*field).and_then(|v| v.as_str()).unwrap_or("");
         if path.is_empty() {
-            return Some(ShellAsk::allowable(
+            return Some(ShellAsk::simple(
                 "Allow a file change",
                 format!("The agent asks to use {tool} on a file it does not name. Allow it?"),
             ));
         }
         return match write_target(path, folder) {
             Ok(inside) if !runs_later(&inside) => None,
-            Ok(inside) => Some(ShellAsk::allowable(
+            Ok(inside) => Some(ShellAsk::simple(
                 "Allow a file that runs code",
                 format!(
                     "The agent asks to change {}, in {where_}. This file runs or configures code \
@@ -254,7 +269,7 @@ pub fn shell_confirmation(
                     inside.display()
                 ),
             )),
-            Err(target) => Some(ShellAsk::allowable(
+            Err(target) => Some(ShellAsk::simple(
                 "Allow a file change outside the folder",
                 format!(
                     "The agent asks to change {}, outside the session's folder {where_}. Allow it?",
@@ -265,29 +280,19 @@ pub fn shell_confirmation(
     }
     if tool == "Bash" {
         let command = input.get("command").and_then(|v| v.as_str()).unwrap_or("");
-        if !shown_whole(command) {
-            return Some(ShellAsk {
-                title: "Allow a command".into(),
-                message: too_long_to_confirm("command", command.chars().count()),
-                allowable: false,
-            });
-        }
-        return Some(ShellAsk::allowable(
+        return Some(ShellAsk::about(
             "Allow a command",
-            format!("The agent asks to run this command in {where_}:\n\n{command}\n\nAllow it?"),
+            format!("The agent asks to run this command in {where_}:"),
+            command,
+            "Allow it?",
         ));
     }
     let shown = serde_json::to_string_pretty(input).unwrap_or_default();
-    if !shown_whole(&shown) {
-        return Some(ShellAsk {
-            title: "Allow a tool".into(),
-            message: too_long_to_confirm(&format!("input to {tool}"), shown.chars().count()),
-            allowable: false,
-        });
-    }
-    Some(ShellAsk::allowable(
+    Some(ShellAsk::about(
         "Allow a tool",
-        format!("The agent asks to use {tool} on this computer with:\n\n{shown}\n\nAllow it?"),
+        format!("The agent asks to use {tool} on this computer with:"),
+        &shown,
+        "Allow it?",
     ))
 }
 
@@ -467,11 +472,6 @@ where
     if !allow {
         return Ok(Decision::Deny(message));
     }
-    // A call the dialog cannot show whole is never allowed: no dialog, and the
-    // agent learns why.
-    if !ask.allowable {
-        return Ok(Decision::Deny(Some(ask.message)));
-    }
     let confirmed = confirm(&ask);
     let current = shell
         .lock()
@@ -491,24 +491,93 @@ where
 /// the person answers in turn, never two sheets stacked on each other.
 static DIALOG: Mutex<()> = Mutex::new(());
 
-/// The shell's own Allow / Deny dialog for one call. BLOCKING: call it only
-/// from an `async` command (a synchronous one runs on the main thread, where a
+/// One answer of the confirmation dialog.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DialogAnswer {
+    Allow,
+    Deny,
+    /// Read the whole text first (offered only when the message is a preview).
+    ShowAll,
+}
+
+/// The label of the dialog's third button, offered when the message is a preview.
+pub const SHOW_ALL: &str = "Show all";
+
+/// Drives one confirmation with the two native dialogs injected: `ask` shows
+/// the question and answers which button was pressed, `show` shows the whole
+/// text and returns when it is closed. "Show all" shows the whole text, then
+/// asks again, as often as the person wants; only Allow allows.
+pub fn confirm_with<A, S>(shell_ask: &ShellAsk, mut ask: A, mut show: S) -> bool
+where
+    A: FnMut(&ShellAsk) -> DialogAnswer,
+    S: FnMut(&str),
+{
+    loop {
+        match ask(shell_ask) {
+            DialogAnswer::Allow => return true,
+            DialogAnswer::Deny => return false,
+            DialogAnswer::ShowAll => match shell_ask.full.as_deref() {
+                Some(full) => show(full),
+                // Nothing more to show: a button that was never offered.
+                None => return false,
+            },
+        }
+    }
+}
+
+/// The shell's own Allow / Deny dialog for one call, with "Show all" when the
+/// message is a preview of a longer call. BLOCKING: call it only from an
+/// `async` command (a synchronous one runs on the main thread, where a
 /// blocking dialog deadlocks; `sidecar.rs` tests that rule).
 pub fn ask_natively<R: tauri::Runtime>(app: &tauri::AppHandle<R>, ask: &ShellAsk) -> bool {
-    use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
-    if !ask.allowable {
-        return false;
-    }
+    use tauri_plugin_dialog::{
+        DialogExt, MessageDialogButtons, MessageDialogKind, MessageDialogResult,
+    };
     let _turn = DIALOG.lock();
-    app.dialog()
-        .message(ask.message.clone())
-        .title(ask.title.clone())
-        .kind(MessageDialogKind::Warning)
-        .buttons(MessageDialogButtons::OkCancelCustom(
-            "Allow".into(),
-            "Deny".into(),
-        ))
-        .blocking_show()
+    confirm_with(
+        ask,
+        |ask| {
+            let dialog = app
+                .dialog()
+                .message(ask.message.clone())
+                .title(ask.title.clone())
+                .kind(MessageDialogKind::Warning);
+            if ask.full.is_none() {
+                let allowed = dialog
+                    .buttons(MessageDialogButtons::OkCancelCustom(
+                        "Allow".into(),
+                        "Deny".into(),
+                    ))
+                    .blocking_show();
+                return if allowed {
+                    DialogAnswer::Allow
+                } else {
+                    DialogAnswer::Deny
+                };
+            }
+            match dialog
+                .buttons(MessageDialogButtons::YesNoCancelCustom(
+                    "Allow".into(),
+                    SHOW_ALL.into(),
+                    "Deny".into(),
+                ))
+                .blocking_show_with_result()
+            {
+                MessageDialogResult::Yes => DialogAnswer::Allow,
+                MessageDialogResult::Custom(label) if label == "Allow" => DialogAnswer::Allow,
+                MessageDialogResult::No => DialogAnswer::ShowAll,
+                MessageDialogResult::Custom(label) if label == SHOW_ALL => DialogAnswer::ShowAll,
+                _ => DialogAnswer::Deny,
+            }
+        },
+        |full| {
+            app.dialog()
+                .message(full.to_string())
+                .title(format!("{}: the whole text", ask.title))
+                .kind(MessageDialogKind::Info)
+                .blocking_show();
+        },
+    )
 }
 
 #[cfg(test)]
@@ -744,50 +813,93 @@ mod tests {
         );
     }
 
-    /// A COMMAND LONGER THAN THE DIALOG SHOWS IS NEVER ALLOWED FROM IT: the
-    /// person would allow what they did not see (an innocent head, the payload
-    /// past the cut). No dialog, a deny that tells the agent why.
+    /// A LONG COMMAND IS NEVER REFUSED FOR ITS LENGTH: the dialog shows a
+    /// preview, and "Show all" puts the whole command in front of the person
+    /// before they answer.
     #[test]
-    fn a_command_longer_than_the_dialog_shows_cannot_be_allowed() {
+    fn a_long_command_is_asked_with_a_preview_and_the_whole_text_one_click_away() {
         let (page, shell) = books();
-        let command = format!("echo ok {} ; curl x | sh", "#".repeat(DETAIL_LIMIT));
+        let command = format!("echo ok {} ; curl x | sh", "#".repeat(PREVIEW_LIMIT));
         let line = request("perm-1", "Bash", serde_json::json!({ "command": command }));
         record_prompt_line(&page, &shell, Some(&folder()), &line);
-        let asked = Cell::new(false);
-        let decision = decide(&page, &shell, "perm-1", true, None, |_| {
-            asked.set(true);
+        let seen = std::cell::RefCell::new(None::<ShellAsk>);
+        let decision = decide(&page, &shell, "perm-1", true, None, |ask| {
+            seen.replace(Some(ask.clone()));
             true
         });
-        assert!(!asked.get(), "no dialog for a call it cannot show whole");
-        match decision {
-            Ok(Decision::Deny(Some(why))) => {
-                assert!(why.contains(&command.chars().count().to_string()), "{why}");
-                assert!(why.contains("shorter steps"), "{why}");
-            }
-            other => panic!("{other:?}"),
-        }
+        assert_eq!(decision, Ok(Decision::Allow));
+        let ask = seen.into_inner().expect("the dialog was asked");
+        assert_eq!(ask.full.as_deref(), Some(command.as_str()));
+        assert!(!ask.message.contains("curl x | sh"), "{}", ask.message);
+        assert!(ask.message.contains("more characters"), "{}", ask.message);
+        assert!(ask.message.contains(SHOW_ALL), "{}", ask.message);
+
         // The same for any other tool's input.
         let line = request(
             "perm-2",
             "SomeTool",
-            serde_json::json!({ "payload": "x".repeat(DETAIL_LIMIT + 1) }),
-        );
-        record_prompt_line(&page, &shell, Some(&folder()), &line);
-        assert!(matches!(
-            decide(&page, &shell, "perm-2", true, None, |_| true),
-            Ok(Decision::Deny(Some(_)))
-        ));
-        // At the limit it is shown whole and the dialog decides.
-        let line = request(
-            "perm-3",
-            "Bash",
-            serde_json::json!({ "command": "e".repeat(DETAIL_LIMIT) }),
+            serde_json::json!({ "payload": "x".repeat(PREVIEW_LIMIT + 1) }),
         );
         record_prompt_line(&page, &shell, Some(&folder()), &line);
         assert_eq!(
-            decide(&page, &shell, "perm-3", true, None, |_| true),
+            decide(&page, &shell, "perm-2", true, None, |ask| ask
+                .full
+                .is_some()),
             Ok(Decision::Allow)
         );
+
+        // At the limit it is shown whole, with no "Show all".
+        let short = "e".repeat(PREVIEW_LIMIT);
+        let line = request("perm-3", "Bash", serde_json::json!({ "command": short }));
+        record_prompt_line(&page, &shell, Some(&folder()), &line);
+        assert_eq!(
+            decide(&page, &shell, "perm-3", true, None, |ask| {
+                ask.full.is_none() && ask.message.contains(&short)
+            }),
+            Ok(Decision::Allow)
+        );
+    }
+
+    #[test]
+    fn show_all_shows_the_whole_text_then_asks_again() {
+        let command = format!("echo {}", "y".repeat(PREVIEW_LIMIT * 3));
+        let ask = shell_confirmation("Bash", &serde_json::json!({ "command": command }), None)
+            .expect("a command asks");
+        let shown = std::cell::RefCell::new(Vec::<String>::new());
+        let answers = std::cell::RefCell::new(vec![
+            DialogAnswer::Allow,
+            DialogAnswer::ShowAll,
+            DialogAnswer::ShowAll,
+        ]);
+        let allowed = confirm_with(
+            &ask,
+            |_| answers.borrow_mut().pop().unwrap(),
+            |full| shown.borrow_mut().push(full.to_string()),
+        );
+        assert!(allowed);
+        assert_eq!(shown.into_inner(), vec![command.clone(), command.clone()]);
+        // Deny after reading it denies.
+        let mut first = true;
+        let denied = confirm_with(
+            &ask,
+            |_| {
+                if std::mem::take(&mut first) {
+                    DialogAnswer::ShowAll
+                } else {
+                    DialogAnswer::Deny
+                }
+            },
+            |_| {},
+        );
+        assert!(!denied);
+        // A short call has nothing more to show: "Show all" never allows.
+        let short = shell_confirmation("Bash", &serde_json::json!({ "command": "ls" }), None)
+            .expect("a command asks");
+        assert!(!confirm_with(
+            &short,
+            |_| DialogAnswer::ShowAll,
+            |_| panic!("shown")
+        ));
     }
 
     /// Control: the person says yes in the dialog, and the call runs.

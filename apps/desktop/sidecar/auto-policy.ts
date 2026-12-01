@@ -18,10 +18,15 @@
 //   gated tool still creates a pending approval a human decides on the server:
 //   allowing the CALL is not approving the ACTION, and nothing here touches
 //   that.
-// - a shell command is allowed unless it is clearly destructive (see
-//   `destructiveShellReason`), which still asks.
-// - anything the CLI itself flagged as dangerous (`defaultToNo`), outside the
-//   folder (`blockedPath`) or forced by a user's own ask rule still asks.
+// - a shell command is allowed. The person chose Auto for this folder (the
+//   shell asks once, when the session starts in Auto or switches to it), so
+//   no command asks again, whatever it does or whatever the session read
+//   before: the person who picked Auto owns what it runs. Only an ask rule of
+//   the person's own still asks. Manual, Edit and Plan are unchanged: every
+//   command asks there.
+// - any other call the CLI itself flagged as dangerous (`defaultToNo`),
+//   outside the folder (`blockedPath`) or forced by a user's own ask rule
+//   still asks.
 // - a file tool the CLI asked about only because it could not place a path
 //   that IS inside the folder (see below) runs, as acceptEdits meant it to.
 // - every other tool asks, exactly as Manual would.
@@ -36,7 +41,6 @@
 // folder is not a reason to ask.
 
 import { existsSync, lstatSync, readdirSync, readlinkSync, realpathSync } from "node:fs"
-import { homedir } from "node:os"
 import { dirname, isAbsolute, join, basename as pathBasename, resolve, sep } from "node:path"
 
 /** The name the sidecar registers the Liaison MCP server under (sdk-runner.ts). */
@@ -54,9 +58,9 @@ export interface AskContext {
  * What this policy knows about the session as a whole, beyond the one call.
  * `readOutsideText`: a tool result earlier in the session carried text written
  * outside the organisation (outside-text.ts). That text stays in the model's
- * context for the rest of the session, so from then on a shell command is a
- * question for a person, as in Manual: what the model was shown may be what
- * chose it.
+ * context for the rest of the session, so from then on an edit of a file that
+ * runs code later asks (`editRunsLater`): what the model was shown may be what
+ * chose it. Shell commands are the person's own choice in Auto and do not ask.
  */
 export interface SessionFacts {
   readOutsideText?: boolean
@@ -80,17 +84,12 @@ export function autoAllows(
   // the folder, or one a user's ask rule forced is a question for a human. A
   // blocked path that resolves INSIDE the folder is the CLI misreading another
   // spelling of it, not a reach outside, so the call is judged on its merits.
-  if (context.defaultToNo || context.matchedAskRule) return false
+  if (context.matchedAskRule) return false
+  // A shell command runs: the person chose Auto (see the header).
+  if (toolName === "Bash") return true
+  if (context.defaultToNo) return false
   if (context.blockedPath && !isPlainFolderPath(context.blockedPath, cwd)) return false
   if (toolName.startsWith(LIAISON_TOOL_PREFIX)) return true
-  if (toolName === "Bash") {
-    if (session.readOutsideText) return false
-    const command = typeof input.command === "string" ? input.command : ""
-    return (
-      command.trim().length > 0 &&
-      destructiveShellReason(command, cwd, session.ownOrigin ?? null) === null
-    )
-  }
   if (session.readOutsideText && editRunsLater(toolName, input, cwd)) return false
   // acceptEdits already runs these inside the folder without asking; the CLI
   // only asked because the path was spelled through a symlink.
@@ -342,134 +341,15 @@ export function folderSpellings(folder: string, home: string): string[] {
   return [...spellings]
 }
 
-/** Commands that are never run without a human saying so, wherever they point. */
-const ALWAYS_ASK = new Set([
-  "sudo",
-  "su",
-  "doas",
-  "mkfs",
-  "dd",
-  "shred",
-  "diskutil",
-  "shutdown",
-  "reboot",
-  "halt",
-  "poweroff",
-  "launchctl",
-  "crontab",
-  "chown",
-])
-
-/** Removers whose targets are checked against the folder. */
-const REMOVERS = new Set(["rm", "rmdir", "unlink", "trash"])
-
 /** Shells whose `-c` argument is itself a command to check. */
 const SHELLS = new Set(["sh", "bash", "zsh", "dash", "fish"])
-
-/**
- * Why a shell command is clearly destructive, or null when Auto may run it.
- * Deliberately conservative: anything it cannot resolve (a variable, a home
- * path, a directory change before a removal) asks rather than guesses.
- */
-export function destructiveShellReason(
-  command: string,
-  cwd: string,
-  ownOrigin: string | null = null,
-): string | null {
-  // Piping a download straight into a shell runs code nobody has read.
-  if (/\b(curl|wget)\b[^|;&]*\|\s*(sudo\s+)?(ba|z|da|fi)?sh\b/.test(command)) {
-    return "pipes a download into a shell"
-  }
-  if (/:\s*\(\s*\)\s*\{/.test(command)) return "defines a fork bomb"
-  if (/>\s*\/dev\/(disk|sd|nvme|rdisk)/.test(command)) return "writes to a raw disk"
-  // A removal whose path is computed by the shell cannot be checked here.
-  if (/`|\$\(/.test(command) && /\b(rm|rmdir|unlink|trash|shred)\b/.test(command)) {
-    return "removes a path the shell computes"
-  }
-
-  // `${HOME}` reads as `$HOME`: the splitter cuts at braces.
-  const segments = splitSegments(command.replace(/\$\{HOME\}/g, "$HOME"))
-  const downloaded = downloadedCodeReason(command, segments, cwd, ownOrigin)
-  if (downloaded) return downloaded
-  // Where a later removal runs from. A `cd` into a path this can resolve moves
-  // it; one it cannot resolve (a variable, `~`, `-`, no argument, or a cd
-  // inside a subshell whose scope this does not track) makes it unknown, and
-  // every removal after that asks.
-  const subshell = /[(){}]/.test(command)
-  let directory: string | null = resolve(cwd)
-  for (const { words } of segments) {
-    const { program, args, viaXargs } = programOf(words)
-    // Checked before the program: a redirection can stand on its own segment
-    // (`echo x &> file` splits at the `&`).
-    for (const target of writeTargets(program, args, words)) {
-      const what = startupFileKind(target, directory, cwd)
-      if (what) return `writes to ${what} outside the session folder`
-    }
-    if (!program) continue
-    if (ALWAYS_ASK.has(program)) return `runs ${program}`
-    if (program === "eval") return "evaluates a constructed command"
-    if (SHELLS.has(program)) {
-      const flag = args.indexOf("-c")
-      if (flag !== -1 && args[flag + 1] !== undefined) {
-        const inner = destructiveShellReason(args[flag + 1], cwd, ownOrigin)
-        if (inner) return inner
-      }
-      continue
-    }
-    if (program === "cd" || program === "pushd") {
-      const destination = args.find((arg) => !arg.startsWith("-"))
-      directory =
-        directory === null || subshell || destination === undefined || /[$`~]/.test(destination)
-          ? null
-          : resolve(directory, destination)
-      continue
-    }
-    if (program === "chmod" && args.some((arg) => /^-\w*R/.test(arg))) {
-      return "changes permissions recursively"
-    }
-    if (
-      program === "find" &&
-      args.some((arg) => arg === "-delete" || arg === "-exec" || arg === "-execdir")
-    ) {
-      if (args.includes("-delete") || args.some((arg) => REMOVERS.has(basename(arg)))) {
-        return "deletes files through find"
-      }
-    }
-    if (program === "git") {
-      const joined = args.join(" ")
-      if (/\bpush\b.*(--force\b|-f\b|--force-with-lease\b|--mirror\b|--delete\b)/.test(joined)) {
-        return "force-pushes or deletes a remote branch"
-      }
-      if (/\breset\b.*--hard\b/.test(joined)) return "discards work with git reset --hard"
-      if (/\bclean\b.*-\w*f/.test(joined)) return "deletes untracked files with git clean"
-    }
-    if (REMOVERS.has(program)) {
-      if (viaXargs) return `runs ${program} on paths piped in`
-      const targets = args.filter((arg) => !arg.startsWith("-"))
-      if (targets.length === 0) continue
-      if (directory === null)
-        return `runs ${program} after changing to a directory it cannot resolve`
-      // Real paths on both sides: the folder may be addressed through a symlink.
-      const root = realLocation(cwd)
-      for (const target of targets) {
-        if (/[$`~]/.test(target)) return `runs ${program} on a path it cannot resolve`
-        const absolute = realLocation(isAbsolute(target) ? target : resolve(directory, target))
-        if (absolute === root || !isInsideFolder(absolute, cwd)) {
-          return `runs ${program} outside the session folder`
-        }
-      }
-    }
-  }
-  return null
-}
 
 /** Shell keywords a simple command may follow in a compound one (`do curl …`). */
 const SHELL_KEYWORDS = new Set(["if", "then", "else", "elif", "do", "while", "until", "!"])
 
 /** The program a simple command runs, past environment assignments and wrappers. */
-function programOf(words: string[]): { program: string; args: string[]; viaXargs: boolean } {
+function programOf(words: string[]): { program: string; args: string[] } {
   let index = 0
-  let viaXargs = false
   // Leading environment assignments, wrappers that run the next word, and the
   // keywords of a loop or a condition.
   while (
@@ -478,10 +358,9 @@ function programOf(words: string[]): { program: string; args: string[]; viaXargs
       SHELL_KEYWORDS.has(words[index]) ||
       ["env", "command", "nohup", "time", "exec", "xargs", "nice"].includes(words[index]))
   ) {
-    if (words[index] === "xargs") viaXargs = true
     index++
   }
-  return { program: basename(words[index] ?? ""), args: words.slice(index + 1), viaXargs }
+  return { program: basename(words[index] ?? ""), args: words.slice(index + 1) }
 }
 
 // ---------------------------------------------------------------------------
@@ -494,65 +373,6 @@ function programOf(words: string[]): { program: string; args: string[]; viaXargs
 
 /** Programs that fetch from the network. */
 const FETCHERS = new Set(["curl", "wget", "fetch", "http", "https", "xh", "aria2c", "curlie"])
-
-/** Programs that run the code they are given, and the flags that give it inline. */
-const INTERPRETERS: Array<{ match: RegExp; inline: string[] }> = [
-  { match: /^(ba|z|da|fi|k|c|tc)?sh$/, inline: ["-c"] },
-  { match: /^(python[0-9.]*|pypy[0-9.]*)$/, inline: ["-c", "-m"] },
-  { match: /^(node|nodejs|tsx|ts-node)$/, inline: ["-e", "--eval", "-p", "--print"] },
-  { match: /^(deno|bun)$/, inline: ["-e", "--eval"] },
-  { match: /^perl[0-9.]*$/, inline: ["-e", "-E"] },
-  { match: /^(ruby|irb|lua|luajit|osascript|Rscript)$/, inline: ["-e"] },
-  { match: /^php[0-9.]*$/, inline: ["-r"] },
-  { match: /^(pwsh|powershell)$/, inline: ["-c", "-command", "-Command"] },
-]
-
-function interpreter(program: string): { inline: string[] } | null {
-  return INTERPRETERS.find((entry) => entry.match.test(program)) ?? null
-}
-
-/** `source file` and `. file` run the file in the current shell. */
-const SOURCERS = new Set(["source", "."])
-
-/**
- * The file an interpreter would run, `"-"` when it reads its program from
- * standard input, or null when the program is given inline (`-c`, `-e`, `-m`).
- */
-function programSource(program: string, args: string[]): string | null {
-  if (SOURCERS.has(program)) return args[0] ?? "-"
-  const kind = interpreter(program)
-  if (!kind) return null
-  if (/sh$/.test(program) && args.includes("-s")) return "-"
-  for (const arg of args) {
-    if (kind.inline.some((flag) => arg === flag || (flag.length === 2 && arg.startsWith(flag)))) {
-      return null
-    }
-    if (arg === "-") return "-"
-    if (!arg.startsWith("-")) return arg
-  }
-  return "-"
-}
-
-/** Code an interpreter is given inline (`-c`, `-e`, `-r`…), or null. */
-function inlineCode(program: string, args: string[]): string | null {
-  // A shell's `-c` is checked as a command of its own (destructiveShellReason).
-  if (SHELLS.has(program)) return null
-  const kind = interpreter(program)
-  if (!kind) return null
-  for (let i = 0; i < args.length; i++) {
-    const arg = args[i]
-    const flag = kind.inline.find(
-      (f) => f !== "-m" && (arg === f || (f.length === 2 && arg.startsWith(f))),
-    )
-    if (flag) return arg === flag ? (args[i + 1] ?? "") : arg.slice(flag.length)
-    if (!arg.startsWith("-")) return null
-  }
-  return null
-}
-
-/** Inline code that reaches the network or evaluates a string as code. */
-const INLINE_FETCH_OR_EVAL =
-  /urlopen|urllib|requests\.|httpx|http\.client|fetch\s*\(|https?:\/\/|\bhttps?\.(get|request)|net\/http|open-uri|Net::HTTP|LWP|HTTP::Tiny|IO::Socket|socket\.|\beval\b|\bexec\b|child_process|\bsystem\s*\(|`/
 
 /**
  * Why a package runner would fetch and run code, or null. `npx`/`bunx` of a
@@ -613,79 +433,6 @@ function packageRunnerReason(program: string, args: string[], cwd: string): stri
   }
   if (program === "deno" && operands.some((a) => /^(https?|npm|jsr):/.test(a))) {
     return "runs remote code through deno"
-  }
-  return null
-}
-
-/** A fetch or a command substitution opened right before a fetcher. */
-const FETCH_IN_SUBSTITUTION =
-  /(\$\(|`|<\(|>\()\s*(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)*(?:env\s+|command\s+)?(?:\S*\/)?(?:curl|wget|fetch|https?|xh|aria2c|curlie)\b/
-
-/** Why a command runs code it fetched, or null. */
-function downloadedCodeReason(
-  command: string,
-  segments: Segment[],
-  cwdForRunners: string,
-  ownOrigin: string | null,
-): string | null {
-  const parsed = segments.map((segment) => ({ ...segment, ...programOf(segment.words) }))
-  // 0. A package runner fetches a package and runs it in one step
-  //    (`npx some-tool`, `uvx tool`, `pip install git+https://…`), and an
-  //    interpreter given inline code that fetches or evaluates code.
-  for (const { program, args } of parsed) {
-    const runner = packageRunnerReason(program, args, cwdForRunners)
-    if (runner) return runner
-    const inline = inlineCode(program, args)
-    if (inline !== null && INLINE_FETCH_OR_EVAL.test(inline)) {
-      return `runs inline ${program} code that fetches or evaluates code`
-    }
-  }
-  // 1. A fetch piped (through anything) into a program that reads its code
-  //    from standard input: `curl … | python3`, `wget -O- … | gunzip | sh`.
-  let fetching = false
-  for (const { program, args, piped } of parsed) {
-    if (!piped) fetching = false
-    if (FETCHERS.has(program)) {
-      fetching = true
-      continue
-    }
-    if (fetching && programSource(program, args) === "-") {
-      return `pipes a download into ${program}`
-    }
-  }
-  // 2. A fetch inside `$(…)`, backticks or `<(…)` in a command that also runs
-  //    an interpreter: `bash -c "$(curl …)"`, `source <(curl …)`.
-  if (FETCH_IN_SUBSTITUTION.test(command)) {
-    const runner = parsed.find(
-      ({ program }) => interpreter(program) !== null || SOURCERS.has(program),
-    )
-    if (runner) return `runs a download through ${runner.program}`
-  }
-  // 3. A fetch saved to a file, and that file then run, sourced or made
-  //    executable: `curl -o i.sh … && sh i.sh`, `curl … > i && chmod +x i && ./i`.
-  //    A file fetched from the session's own Liaison server is the
-  //    organisation's own, as a file already in the folder is.
-  const saved = parsed.flatMap(({ program, args, words }) =>
-    FETCHERS.has(program) && !fetchesOnlyFromOwnServer(words, ownOrigin)
-      ? fetchOutputs(program, args, words)
-      : [],
-  )
-  if (saved.length > 0) {
-    // A download named by the shell (`-o "$f"` in a loop) could be any file:
-    // then every file the command runs may be one it downloaded.
-    const unnamed = saved.some((output) => /[$`]/.test(output))
-    const isSaved = (word: string) => {
-      const name = fileName(word)
-      return name !== null && (unnamed || saved.some((output) => fileName(output) === name))
-    }
-    for (const { program, args, words } of parsed) {
-      if (!program || FETCHERS.has(program)) continue
-      const spelled = words.find((word) => basename(word) === program) ?? program
-      if (spelled.includes("/") && isSaved(spelled)) return "runs a file it downloaded"
-      const source = programSource(program, args)
-      if (source && source !== "-" && isSaved(source)) return "runs a file it downloaded"
-      if (program === "chmod" && args.some(isSaved)) return "makes a downloaded file executable"
-    }
   }
   return null
 }
@@ -868,163 +615,7 @@ export function fetchesOnlyFromOwnServer(words: string[], origin: string | null)
   return noRedirect && urls.length > 0 && urls.every((url) => onOwnOrigin(url, origin))
 }
 
-/** The last path part a word names, or null for standard output and the like. */
-function fileName(word: string): string | null {
-  const trimmed = word.replace(/[?#].*$/, "").replace(/\/+$/, "")
-  const name = basename(trimmed)
-  return name && name !== "-" && name !== "." && name !== ".." ? name : null
-}
-
-/** Where a fetch writes what it fetched (as spelled), as far as its flags say. */
-function fetchOutputs(program: string, args: string[], words: string[]): string[] {
-  const outputs = redirectTargets(words)
-  const urls = args.filter((arg) => /^[A-Za-z][A-Za-z0-9+.-]*:\/\//.test(arg))
-  let remoteName = program === "fetch" || program === "aria2c"
-  let explicit = false
-  const output = (value: string | undefined) => {
-    if (value !== undefined) {
-      outputs.push(value)
-      explicit = true
-    }
-  }
-  for (let i = 0; i < args.length; i++) {
-    const arg = args[i]
-    if (arg.startsWith("--")) {
-      const [flag, inlineValue] = arg.split(/=(.*)/s, 2)
-      if (flag === "--output" || flag === "--output-document" || flag === "--out") {
-        output(inlineValue ?? args[++i])
-      } else if (
-        flag === "--remote-name" ||
-        flag === "--remote-name-all" ||
-        flag === "--download"
-      ) {
-        remoteName = true
-      }
-      continue
-    }
-    if (!/^-[A-Za-z0-9#]+/.test(arg)) continue
-    // A cluster of short flags: `-fsSLo out`, `-qO-`, `-oout`.
-    const cluster = arg.slice(1)
-    const outFlag = program === "wget" ? "O" : "o"
-    const at = cluster.indexOf(outFlag)
-    if (at !== -1) {
-      const rest = cluster.slice(at + 1)
-      output(rest.length > 0 ? rest : args[++i])
-    } else if (program !== "wget" && cluster.includes("O")) {
-      remoteName = true
-    } else if (
-      (program === "http" || program === "https" || program === "xh") &&
-      cluster.includes("d")
-    ) {
-      remoteName = true
-    }
-  }
-  // wget saves under the URL's own name unless told otherwise.
-  if (program === "wget" && !explicit) remoteName = true
-  if (remoteName) outputs.push(...urls.map((url) => url.replace(/^[^:]+:\/\/[^/]*/, "")))
-  return outputs
-}
-
-/** The targets of `>`, `>>`, `>|` (and their numbered forms) in a command's words. */
-function redirectTargets(words: string[]): string[] {
-  const targets: string[] = []
-  for (let i = 0; i < words.length; i++) {
-    const match = /^(?:\d|&)?>>?\|?(.*)$/s.exec(words[i])
-    if (!match) continue
-    const target = match[1].length > 0 ? match[1] : words[i + 1]
-    if (target !== undefined && !target.startsWith("&")) targets.push(target)
-  }
-  return targets
-}
-
-// ---------------------------------------------------------------------------
-// FILES THAT RUN LATER. A login script, an SSH key, a launch agent or another
-// agent's settings is code or trust the next shell, login or session picks up
-// unseen. A shell command writing one outside the session folder asks.
-
-/** Files a shell or a login reads, by name, wherever they are. */
-const STARTUP_FILES = new Set([
-  ".zshrc",
-  ".zshenv",
-  ".zprofile",
-  ".zlogin",
-  ".zlogout",
-  ".bashrc",
-  ".bash_profile",
-  ".bash_login",
-  ".bash_logout",
-  ".bash_aliases",
-  ".profile",
-  ".kshrc",
-  ".cshrc",
-  ".tcshrc",
-  ".login",
-  ".gitconfig",
-  ".envrc",
-])
-
-/** Directories whose contents run, log in or configure an agent, by name. */
-const STARTUP_DIRS: Record<string, string> = {
-  ".ssh": "SSH settings",
-  ".gnupg": "GPG settings",
-  ".aws": "cloud credentials settings",
-  ".kube": "cluster credentials settings",
-  ".docker": "Docker settings",
-  LaunchAgents: "a launch agent",
-  LaunchDaemons: "a launch daemon",
-  StartupItems: "a startup item",
-  autostart: "an autostart entry",
-  ".claude": "agent settings",
-  ".codex": "agent settings",
-  ".gemini": "agent settings",
-  ".cursor": "agent settings",
-}
-
-/** The files a simple command writes, as spelled. */
-function writeTargets(program: string, args: string[], words: string[]): string[] {
-  const targets = redirectTargets(words)
-  const operands = args.filter((arg) => !arg.startsWith("-"))
-  if (program === "tee") targets.push(...operands)
-  // `sed -i` edits its files in place; its first operand is the script.
-  if (
-    program === "sed" &&
-    args.some((arg) => /^-[A-Za-z]*i/.test(arg) || arg.startsWith("--in-place"))
-  ) {
-    targets.push(...operands)
-  }
-  if (["cp", "mv", "ln", "install", "rsync", "ditto", "scp"].includes(program)) {
-    const last = operands.at(-1)
-    if (last !== undefined) targets.push(last)
-  }
-  return targets
-}
-
-/**
- * What kind of startup or agent file a write target is, when it is one and
- * lies outside the session folder; null otherwise. `~` and `$HOME` are read as
- * the home directory; a relative path after a `cd` this cannot follow is
- * judged by its name alone, as if outside.
- */
-function startupFileKind(target: string, directory: string | null, cwd: string): string | null {
-  let path = target
-  if (path === "~" || path.startsWith("~/")) path = join(homedir(), path.slice(1))
-  else path = path.replace(/^\$HOME(?=\/|$)/, homedir())
-  const absolute = isAbsolute(path) ? path : directory !== null ? resolve(directory, path) : null
-  if (absolute !== null && isInsideFolder(absolute, cwd)) return null
-  const parts = (absolute ?? path).split(/[\\/]+/)
-  const name = parts.at(-1) ?? ""
-  if (STARTUP_FILES.has(name)) return `a login script (${name})`
-  for (const part of parts) {
-    const kind = STARTUP_DIRS[part]
-    if (kind) return kind
-  }
-  const spelled = absolute ?? path
-  if (/^\/(private\/)?etc\//.test(spelled)) return "system settings"
-  if (/\/\.config\/(fish|systemd)\//.test(spelled)) return "a login script"
-  if (/^\/(private\/)?var\/(at|spool\/cron)\/|^\/usr\/lib\/cron\//.test(spelled)) return "a crontab"
-  return null
-}
-
+/** The last part of a path, as spelled. */
 function basename(word: string): string {
   const slash = word.lastIndexOf("/")
   return slash === -1 ? word : word.slice(slash + 1)

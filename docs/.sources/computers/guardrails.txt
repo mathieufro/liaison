@@ -54,9 +54,10 @@ Auto for chats started elsewhere -> packages/shared/src/i18n/locales/en/kernel.j
 Remote chats run in Manual unless turned on; confirmed on computer -> packages/shared/src/i18n/locales/en/kernel.json:5148
 Remote auto confirmed by the shell's native question -> apps/web/src/modules/settings/computers/RemoteAutoRow.tsx:6
 Auto policy: Liaison tools allowed, scopes and approvals still apply -> apps/desktop/sidecar/auto-policy.ts:17
-Auto: shell allowed unless clearly destructive -> apps/desktop/sidecar/auto-policy.ts:21
-Auto: other tools ask like Manual -> apps/desktop/sidecar/auto-policy.ts:27
-After reading outside text shell asks as in Manual -> apps/desktop/sidecar/auto-policy.ts:57
+Auto: every shell command allowed, only the person's own ask rule asks -> apps/desktop/sidecar/auto-policy.ts:21
+Auto asked once at start or switch, naming the folder -> apps/desktop/src-tauri/src/sidecar.rs:85
+Auto: other tools ask like Manual -> apps/desktop/sidecar/auto-policy.ts:32
+After reading outside text an edit of a file that runs code later asks -> apps/desktop/sidecar/auto-policy.ts:61
 Mode applies from next turn, not running job -> apps/web/src/modules/nodes/NodeModeMenu.tsx:12
 Local permission card -> packages/shared/src/i18n/locales/en/kernel.json:3369
 Local permission badge -> packages/shared/src/i18n/locales/en/kernel.json:3374
@@ -82,7 +83,7 @@ The line stays until the turn ends -> apps/web/src/modules/nodes/ThreadNodePermi
 You allowed / You denied labels -> packages/shared/src/i18n/locales/en/kernel.json:4355
 A new request reaches the open chat at once (feed reload on the notification frame) -> apps/web/src/framework/bootstrap.ts:1015
 The notification frame reaches only the people it names -> apps/api/src/infra/websocket.ts:913
-No dialog of the computer's own for a node chat's prompt: the chat answer is the confirmation -> apps/desktop/src-tauri/src/node_job.rs:630
+No dialog of the computer's own for a node chat's prompt: the chat answer is the confirmation -> apps/desktop/src-tauri/src/node_job.rs:629
 A command too long to show whole is never allowed -> apps/desktop/src-tauri/src/permission_gate.rs:472
 One needs-your-OK row per conversation, its newest -> apps/web/src/modules/shell/attention-groups.ts:376
 Home counts use the one row per conversation -> apps/web/src/modules/shell/home-sections.ts:81
@@ -96,3 +97,4 @@ A call with a secret or longer than 2000 characters is denied at once, never a c
 The 2000 character limit -> apps/api/src/modules/nodes/permission-prompts.ts:60
 The chat shows the refused call with the secret hidden -> apps/api/src/modules/nodes/permission-prompts.ts:158
 The agent is told why -> apps/desktop/src/node-jobs/runner.ts:1154
+Long call: 900-character preview in the app's dialog, Show all shows the whole -> apps/desktop/src-tauri/src/permission_gate.rs:164

@@ -20,6 +20,7 @@
 // cheap and self-heals if the Page list changes.
 
 import { facebookCommentUrl } from "../lib/facebook-links"
+import { httpsLink } from "../lib/finding-permalink"
 import { packCursor, parseCursor, parseJsonCursor } from "./cursor"
 import {
   type GraphError,
@@ -244,11 +245,6 @@ interface FbConversation {
   id: string
   participants?: { data?: FbConversationParticipant[] }
   updated_time?: string
-}
-
-interface FbConversationsResponse {
-  data?: FbConversation[]
-  paging?: { cursors?: { after?: string } }
 }
 
 interface FbDmMessage {
@@ -900,6 +896,13 @@ export const facebookAdapter: PlatformAdapter = {
           const authorId = fromId === undefined || fromId === null ? null : String(fromId)
           const postId = typeof v.post_id === "string" ? v.post_id : null
           const parentId = typeof v.parent_id === "string" ? v.parent_id : null
+          // A delivery carries ids, not the comment's link: Graph's own
+          // permalink_url when the delivery has one, else the comment's web URL
+          // built from its ids, so the finding opens at its source.
+          const post = (typeof v.post === "object" && v.post ? v.post : {}) as {
+            permalink_url?: unknown
+          }
+          const postPermalink = httpsLink(post.permalink_url)
           findings.push({
             platform: "facebook",
             externalId: v.comment_id,
@@ -919,8 +922,12 @@ export const facebookAdapter: PlatformAdapter = {
             // Meta's own time for the comment, never the arrival time (a retried
             // or delayed delivery would otherwise date the comment wrongly).
             occurredAt: metaTimeToIso(v.created_time) ?? metaTimeToIso(entry.time),
+            permalink:
+              httpsLink(v.permalink_url) ??
+              facebookCommentUrl(v.comment_id, postId) ??
+              postPermalink,
             commentCount: 0,
-            metadata: { siblingsAccessible: true },
+            metadata: { siblingsAccessible: true, ...(postPermalink ? { postPermalink } : {}) },
           })
         }
       }

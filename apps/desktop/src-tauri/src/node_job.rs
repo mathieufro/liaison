@@ -623,12 +623,11 @@ impl NodeChatPrompts {
 
 /// A node chat's prompt is answered by its owner, in the chat (an Allow /
 /// Deny card on the web, the phone or the app): nobody is at this computer,
-/// so no blocking dialog is shown here as well. The owner's allow stands for
-/// a call the card showed whole; one too long to show whole is still never
-/// allowed (`decide` denies it before asking), and an id this turn did not ask
+/// so no blocking dialog is shown here as well. The owner's allow stands,
+/// however long the call (the card shows it), and an id this turn did not ask
 /// is still refused.
-pub fn node_chat_confirm(ask: &crate::permission_gate::ShellAsk) -> bool {
-    ask.allowable
+pub fn node_chat_confirm(_ask: &crate::permission_gate::ShellAsk) -> bool {
+    true
 }
 
 /// The owner's answer to a relayed permission prompt, as the one control line
@@ -2169,7 +2168,7 @@ mod node_job_tests {
             ),
             Ok(crate::permission_gate::Decision::Deny(_))
         ));
-        // A call too long to show whole on the card is never allowed.
+        // A long call is the owner's to allow too: no length refusal.
         let long = format!(
             r#"{{"type":"permission_request","requestId":"perm-3","toolName":"Bash","input":{{"command":"{}"}}}}"#,
             "x".repeat(20_000)
@@ -2184,7 +2183,7 @@ mod node_job_tests {
                 None,
                 node_chat_confirm
             ),
-            Ok(crate::permission_gate::Decision::Deny(_))
+            Ok(crate::permission_gate::Decision::Allow)
         ));
         // An id the chat never asked is refused outright.
         assert!(

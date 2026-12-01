@@ -19,6 +19,8 @@ Instagram long-lived token self-refresh; reconnect if it lapses -> bundled-apps/
 Findings row and Awaiting approval row -> bundled-apps/social/src/ui/sidebar.tsx:141
 Findings subtitle -> bundled-apps/social/src/ui/Findings.tsx:452
 Open at source -> bundled-apps/social/src/ui/Findings.tsx:326
+Facebook comment link built from ids, Instagram comment links to its post, filled on read -> bundled-apps/social/src/lib/finding-permalink.ts:9
+Webhook comment stored with its permalink -> bundled-apps/social/src/adapters/facebook.ts:899
 Drafted reply / Reply label -> bundled-apps/social/src/ui/Findings.tsx:333
 Approve & post calls reply_to_finding -> bundled-apps/social/src/ui/Findings.tsx:253
 Approve & post button -> bundled-apps/social/src/ui/Findings.tsx:354

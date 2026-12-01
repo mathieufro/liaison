@@ -65,6 +65,54 @@ describe("findings reads (B7)", () => {
   })
 })
 
+describe("findings reads fill a missing permalink (webhook-fed comments)", () => {
+  test("a Facebook comment stored without one gets its comment URL, list and get", async () => {
+    const db = createMockDb()
+    await db.insert("finding", {
+      id: "f1",
+      platform: "facebook",
+      external_id: "222_333",
+      parent_external_id: "111_222",
+      relation: "comment_on_our_content",
+      status: "new",
+      permalink: null,
+      occurred_at: "2026-06-01T08:00:00.000Z",
+    })
+    const url = "https://www.facebook.com/111/posts/222?comment_id=333"
+    const got = (await findingsGet({ finding_id: "f1" }, makeCtx(db))).finding as {
+      permalink?: string
+    }
+    expect(got.permalink).toBe(url)
+    const list = await findingsList({}, makeCtx(db))
+    expect((list.findings[0] as { permalink?: string }).permalink).toBe(url)
+    // Read-only: the stored row is untouched.
+    expect(((await db.findOne("finding", "f1")) as { permalink?: unknown }).permalink).toBeNull()
+  })
+
+  test("an Instagram comment gets its watched post's permalink", async () => {
+    const db = createMockDb()
+    await db.insert("watched_object", {
+      id: "w1",
+      platform: "instagram",
+      external_id: "1790",
+      permalink: "https://www.instagram.com/p/AbC123/",
+    })
+    await db.insert("finding", {
+      id: "f2",
+      platform: "instagram",
+      external_id: "1789",
+      parent_external_id: "1790",
+      relation: "comment_on_our_content",
+      status: "new",
+      occurred_at: "2026-06-01T08:00:00.000Z",
+    })
+    const got = (await findingsGet({ finding_id: "f2" }, makeCtx(db))).finding as {
+      permalink?: string
+    }
+    expect(got.permalink).toBe("https://www.instagram.com/p/AbC123/")
+  })
+})
+
 describe("dm reads (B7)", () => {
   test("dm_list returns conversations; dm_get returns a conversation with its messages", async () => {
     const db = createMockDb()

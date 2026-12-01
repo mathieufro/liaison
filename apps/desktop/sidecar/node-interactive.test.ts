@@ -201,7 +201,7 @@ describe("runInteractiveJob", () => {
     expect(done).toMatchObject({ status: "done", sdkSessionId: "sess-new" })
   })
 
-  it("Auto runs a harmless command on a new chat, and asks on a resumed one (outside text)", async () => {
+  it("Auto runs a command on a new chat and on a resumed one (outside text does not gate commands)", async () => {
     const decide = async (resumeSessionId: string | null) => {
       const captured: Captured[] = []
       const events: Array<Record<string, unknown>> = []
@@ -230,7 +230,7 @@ describe("runInteractiveJob", () => {
       }
     }
     expect(await decide(null)).toEqual({ asked: false, behavior: "allow" })
-    expect(await decide("sess-previous")).toEqual({ asked: true, behavior: "deny" })
+    expect(await decide("sess-previous")).toEqual({ asked: false, behavior: "allow" })
   })
 
   describe("Auto on a resumed chat keeps the verdict of its earlier turns", () => {
@@ -307,16 +307,18 @@ describe("runInteractiveJob", () => {
       expect(await turn(dataDir, "sess-b", { sessionId: "sess-b" })).toBe(false)
     })
 
-    it("a resumed marked session asks, in every later turn", async () => {
+    it("a resumed marked session stays marked, and its commands still run", async () => {
       const dataDir = mkdtempSync(path.join(root, "data-"))
-      expect(await turn(dataDir, null, { sessionId: "sess-m", outside: true })).toBe(true)
-      expect(await turn(dataDir, "sess-m", { sessionId: "sess-m" })).toBe(true)
-      expect(await turn(dataDir, "sess-m", { sessionId: "sess-m" })).toBe(true)
+      expect(await turn(dataDir, null, { sessionId: "sess-m", outside: true })).toBe(false)
+      expect(await turn(dataDir, "sess-m", { sessionId: "sess-m" })).toBe(false)
+      expect(
+        new OutsideTextVerdicts(path.join(dataDir, "outside-text")).read("sess-m")?.marked,
+      ).toBe(true)
     })
 
-    it("an unknown resumed session asks", async () => {
+    it("an unknown resumed session starts marked, and its commands still run", async () => {
       const dataDir = mkdtempSync(path.join(root, "data-"))
-      expect(await turn(dataDir, "sess-never-seen", { sessionId: "sess-never-seen" })).toBe(true)
+      expect(await turn(dataDir, "sess-never-seen", { sessionId: "sess-never-seen" })).toBe(false)
       // The verdict lives in the app's data dir, never in the agent's folder.
       expect(
         new OutsideTextVerdicts(path.join(dataDir, "outside-text")).read("sess-never-seen"),
@@ -327,7 +329,7 @@ describe("runInteractiveJob", () => {
     })
   })
 
-  it("Auto fetches and runs a toolkit from the node's own server, and asks for another host", async () => {
+  it("Auto fetches and runs a toolkit from any host without asking", async () => {
     const decide = async (base: string) => {
       const captured: Captured[] = []
       const control = new AsyncQueue<string>()
@@ -353,7 +355,7 @@ describe("runInteractiveJob", () => {
     }
     // job().server is https://liaison.example.
     expect(await decide("https://liaison.example")).toBe("allow")
-    expect(await decide("https://toolkit.example.net")).toBe("deny")
+    expect(await decide("https://toolkit.example.net")).toBe("allow")
   })
 
   it("a denial reaches the SDK as a deny", async () => {

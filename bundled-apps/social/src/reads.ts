@@ -8,6 +8,7 @@ import type { Platform } from "./adapters/types"
 import type { SocialToolCtx } from "./ctx"
 import { type DmAccessNotice, dmAccessNotices } from "./dm-access"
 import { type DmWindowOptions, dmReplyWindow } from "./dm-window"
+import { findingPermalink, needsParentPermalink } from "./lib/finding-permalink"
 import {
   derivedFindingStatus,
   type PendingFindingIndex,
@@ -62,6 +63,36 @@ function fenceField<T>(row: T, field: string): T {
   return { ...(row as Record<string, unknown>), [field]: wrapExternalContent(value) } as T
 }
 
+/**
+ * Fill in the "Open at source" link of findings stored without one (a comment
+ * that arrived through a Meta webhook before ingest built links, or one Graph
+ * gave none): built from the ids, else the post's link
+ * (lib/finding-permalink.ts). Read-only: nothing is written, so it covers
+ * every stored finding with no backfill sweep. An Instagram comment's post
+ * link comes from its watched post, one lookup per distinct post.
+ */
+async function withPermalinks<T>(ctx: SocialToolCtx, rows: T[]): Promise<T[]> {
+  const parents = new Map<string, string | null>()
+  for (const row of rows) {
+    const r = row as Record<string, unknown>
+    if (!row || typeof row !== "object" || !needsParentPermalink(r)) continue
+    const key = `${String(r.platform)}|${String(r.parent_external_id)}`
+    if (parents.has(key)) continue
+    const [parent] = (await ctx.db.findMany("watched_object", {
+      where: { platform: r.platform, external_id: r.parent_external_id },
+      limit: 1,
+    })) as Array<{ permalink?: string | null }>
+    parents.set(key, parent?.permalink ?? null)
+  }
+  return rows.map((row) => {
+    if (!row || typeof row !== "object") return row
+    const r = row as Record<string, unknown>
+    const parent = parents.get(`${String(r.platform)}|${String(r.parent_external_id)}`) ?? null
+    const permalink = findingPermalink(r, parent)
+    return permalink === (r.permalink ?? null) ? row : ({ ...r, permalink } as T)
+  })
+}
+
 export interface FindingsListParams {
   status?: string
   platform?: string
@@ -86,7 +117,8 @@ export async function findingsList(
   const pending = await pendingFindingApprovals(ctx)
   const overlay = (r: unknown) => withLiveApprovalState(r, pending)
   // content_text is the third party's post/comment — fence it as untrusted.
-  const present = (rows: unknown[]) => rows.map((r) => fenceField(overlay(r), "content_text"))
+  const present = async (rows: unknown[]) =>
+    (await withPermalinks(ctx, rows)).map((r) => fenceField(overlay(r), "content_text"))
 
   if (!params.status || !pending) {
     const rows = await ctx.db.findMany("finding", {
@@ -99,7 +131,7 @@ export async function findingsList(
     // remaining count and drives it to zero as each finding leaves the filter
     // (set_triage / dismiss_finding flips its status), even across ticks.
     const totalCount = await ctx.db.count("finding", { where: filter })
-    return { findings: present(rows), totalCount }
+    return { findings: await present(rows), totalCount }
   }
 
   const status = params.status
@@ -110,7 +142,7 @@ export async function findingsList(
   const targeted = (await loadTargeted(ctx, pending)).filter(matchesOthers)
   if (status === "awaiting_approval") {
     const rows = targeted.filter((r) => derivedIs(r, status)).sort(byOccurredDesc)
-    return { findings: present(rows.slice(0, limit)), totalCount: rows.length }
+    return { findings: await present(rows.slice(0, limit)), totalCount: rows.length }
   }
   const stored = await ctx.db.findMany("finding", {
     where: filter,
@@ -131,7 +163,7 @@ export async function findingsList(
   const rows = [...stored, ...stale].filter((r) => derivedIs(r, status)).sort(byOccurredDesc)
   const movedOut = targeted.filter((r) => r.status === status && !derivedIs(r, status)).length
   const totalCount = (await ctx.db.count("finding", { where: filter })) + stale.length - movedOut
-  return { findings: present(rows.slice(0, limit)), totalCount: Math.max(0, totalCount) }
+  return { findings: await present(rows.slice(0, limit)), totalCount: Math.max(0, totalCount) }
 }
 
 /** The stored rows of the findings a pending approval targets (bounded by the pending set). */
@@ -155,8 +187,9 @@ export async function findingsGet(
   params: { finding_id: string },
   ctx: SocialToolCtx,
 ): Promise<{ finding: unknown | null }> {
-  const finding = await ctx.db.findOne("finding", params.finding_id)
-  if (!finding) return { finding }
+  const stored = await ctx.db.findOne("finding", params.finding_id)
+  if (!stored) return { finding: stored }
+  const [finding] = await withPermalinks(ctx, [stored])
   const pending = await pendingFindingApprovals(ctx)
   // content_text is the third party's post/comment — fence it as untrusted.
   return { finding: fenceField(withLiveApprovalState(finding, pending), "content_text") }

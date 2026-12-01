@@ -81,7 +81,7 @@ A session can stop to ask you something. It then sits under **Needs you** and th
 | **Question for you** | Pick an option or **Other**, type **Your answer**, then click **Answer**. Several questions are answered in their own cards. |
 | **Plan to approve** | **Approve plan** or **Keep planning**. |
 
-In **Auto**, a session asks before shell commands once it has read text from outside your organization. A download from the Liaison server the computer is connected to does not count. See [Security](security.md).
+In **Auto**, a session runs shell commands without asking. Once it has read text from outside your organization, it asks before editing a file that runs code later, such as a git hook. A download from the Liaison server the computer is connected to does not count as outside text. See [Security](security.md).
 
 A browser test (a Playwright run) runs outside the sandbox. Its card warns that the repository's own code it loads runs with your full rights, and lists the files of that kind that changed. It is never allowed automatically.
 

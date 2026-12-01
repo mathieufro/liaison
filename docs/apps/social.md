@@ -64,7 +64,7 @@ On a managed server that provides a Meta app for every workspace (`META_APP_ID`,
 ## Review findings and approve replies
 
 1. Open **Social** and click **Findings** (brand-relevant comments, mentions and keyword hits). **Awaiting approval** lists findings whose reply waits for a decision.
-2. Click a finding. **Open at source ↗** opens it on the platform.
+2. Click a finding. **Open at source ↗** opens it on the platform: a Facebook or YouTube comment opens at the comment, an Instagram comment at its post (Instagram gives a comment no link of its own). Comments that arrive the moment they are written, through Meta's webhooks, link the same way.
 3. Read or edit the **Drafted reply** (or write one under **Reply**).
 4. Click **Approve & post** to send it, or **Reject** to dismiss the finding.
 5. Click **Like** to like the item. Liking works on your own Facebook Page and on Instagram media of an account connected with Instagram login, not on YouTube or an Instagram account connected with the Unified login.

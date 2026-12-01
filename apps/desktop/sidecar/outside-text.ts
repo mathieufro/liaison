@@ -5,9 +5,10 @@
 // A local session's Liaison tools return text written outside the
 // organisation: a customer's mail, a ticket message, a web page. Once such text
 // reached the model it stays in the model's context for the rest of the
-// session, so Auto stops running shell commands on its own from then on
-// (auto-policy.ts `SessionFacts`): a command the model proposes after reading
-// it may be the text's, not the person's.
+// session, so from then on Auto asks before an edit of a file that runs code
+// later (auto-policy.ts `SessionFacts`): an edit the model proposes after
+// reading it may be the text's, not the person's. Shell commands stay the
+// person's choice in Auto and never ask.
 //
 // THE SIGNAL. The Liaison server fences outside text in `<external-content>`
 // tags inside a tool result, and a tool whose whole result is outside text (a

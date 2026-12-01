@@ -51,7 +51,7 @@ import { unattendedJobPath, unattendedMain } from "./unattended"
 
 /**
  * How the session treats tool calls the model wants to make. Auto is the
- * default: Liaison tools and non-destructive commands run without asking
+ * default: Liaison tools and shell commands run without asking
  * (auto-policy.ts); the others stay selectable.
  */
 export const PERMISSION_MODES = ["auto", "manual", "edit", "plan", "bypass"] as const
@@ -736,8 +736,8 @@ export async function runMain(options: RunMainOptions): Promise<number> {
   // every mode change the SDK acknowledged.
   let currentMode: PermissionMode = options.config.permissionMode
   // Every message of the session passes through it below, so once a tool
-  // result carried outside text Auto asks before any shell command for the rest
-  // of the session (outside-text.ts).
+  // result carried outside text Auto asks before an edit of a file that runs code
+  // later, for the rest of the session (outside-text.ts).
   // A resumed session carries earlier results this process never saw. A
   // result the CLI saved to a file is read from its store in the config dir
   // the session runs on (sdk-runner.ts `claudeConfigEnv`). A fetch from the

@@ -248,8 +248,8 @@ export async function runInteractiveJob(args: RunInteractiveArgs): Promise<Inter
     ? { ...sourceEnv }
     : { ...sourceEnv, ...isolationEnv(prepareIsolatedConfig().dir) }
 
-  // Outside text read in this turn keeps Auto asking before shell commands for
-  // the rest of it (outside-text.ts). A RESUMED chat carries the earlier turns'
+  // Outside text read in this turn keeps Auto asking before edits of files
+  // that run code later, for the rest of it (outside-text.ts). A RESUMED chat carries the earlier turns'
   // tool results in its context, which this process never saw: it starts from
   // the verdict the last turn of that SDK session kept, in the app's data dir
   // (never the agent's folder), and as marked when there is none.

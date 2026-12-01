@@ -1,6 +1,6 @@
 {
   "name": "social",
-  "version": "0.7.3",
+  "version": "0.7.4",
   "secrets": {
     "webhookVerifyToken": {
       "hosts": ["graph.facebook.com"],

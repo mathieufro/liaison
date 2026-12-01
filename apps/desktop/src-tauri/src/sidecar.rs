@@ -68,9 +68,9 @@ pub const BYPASS_TITLE: &str = "Bypass permissions";
 pub const MODE_DECLINED: &str = "ModeDeclined";
 
 /// The modes that let the agent act on this computer without asking each
-/// time: Auto runs every command it does not judge destructive, Edit changes
-/// files, Bypass anything. A page script must not be able to hand one over
-/// (D11), so each is the shell's own question, against the folder it covers.
+/// time: Auto runs every shell command, Edit changes files, Bypass anything.
+/// A page script must not be able to hand one over (D11), so each is the
+/// shell's own question, against the folder it covers.
 pub const UNPROMPTED_MODES: [&str; 3] = ["auto", "edit", "bypass"];
 
 /// What the shell asks before a session runs in one of `UNPROMPTED_MODES`.
@@ -83,8 +83,8 @@ pub fn unprompted_mode_question(mode: &str, cwd: &str) -> Option<(String, String
         "auto" => Some((
             "Auto mode".to_string(),
             format!(
-                "This session may run commands in {cwd} without asking first (it still asks \
-                 before ones that look destructive). Start it?"
+                "This session may run any command in {cwd} without asking first, including \
+                 ones that delete or change files. Start it?"
             ),
         )),
         "edit" => Some((
@@ -2798,6 +2798,11 @@ mod sidecar_tests {
             let question = asked.take().expect("the shell asked");
             assert!(question.contains("without asking first"), "{question}");
             assert!(question.contains('.'), "the folder is named");
+            if mode == "auto" {
+                // D2: Auto asks once, here, for every command it will run.
+                assert!(question.contains("any command"), "{question}");
+                assert!(!question.contains("destructive"), "{question}");
+            }
             assert_eq!(
                 validate_start_request(mode, ".", true, |_, _| true),
                 Ok(()),
@@ -4431,7 +4436,7 @@ mod page_script_boundary_tests {
             false
         });
         assert!(asked && bypass.is_err(), "bypass is not confirmed by the shell");
-        // Auto runs every non destructive shell command without asking.
+        // Auto runs every shell command without asking.
         let mut asked = false;
         let auto = validate_start_request("auto", &cwd, true, |_, _| {
             asked = true;

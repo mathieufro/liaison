@@ -87,9 +87,9 @@ A chat you start from the web or a phone runs in **Manual** until you opt in. In
 How **Auto** decides, on every model and plan:
 
 - A Liaison tool is allowed. Liaison still checks its own scopes, and a gated tool still creates an approval a person decides on the server. Allowing the call is not approving the action.
-- A shell command is allowed unless it is clearly destructive.
-- Anything outside the folder, anything flagged as dangerous, and every other tool asks, as in **Manual**.
-- Once the session has read text written outside the organization, shell commands ask as in **Manual**.
+- A shell command is allowed, whatever it does and whatever the session read before. You chose **Auto**, and the app asked you once, naming the folder, when the session started in **Auto** or switched to it. Only an ask rule of your own Claude Code settings still asks.
+- Any other call outside the folder or flagged as dangerous, and every other tool, asks, as in **Manual**.
+- Once the session has read text written outside the organization, an edit of a file that runs code later (a git hook, a package script, a Makefile) asks, even inside the folder.
 
 The mode is stored with the conversation. A change applies to the next turn, not to a job already running.
 
@@ -99,7 +99,7 @@ When a chat asks before acting, the prompt reaches you in one of two places.
 
 | Session | The prompt | If nobody answers |
 | --- | --- | --- |
-| Desktop **This machine** | A card in the tool-call row: **Permission needed**, with **Allow** and **Deny** | No time limit: the card stays until you answer. Stopping the turn denies it. |
+| Desktop **This machine** | A card in the tool-call row: **Permission needed**, with **Allow** and **Deny**. A shell command, a file change outside the folder or a tool of another MCP server is then confirmed in the app's own dialog. A long call shows its first 900 characters there, and **Show all** shows all of it before you answer. | No time limit: the card stays until you answer. Stopping the turn denies it. |
 | A chat on **My computer**, driven remotely | A card: **{agent} on {computer} asks to use {tool}**, labelled **Permission needed on your computer**, with **Allow** and **Deny**, in the chat, above the message box. Home shows **{agent} needs your OK in the chat**, which opens the chat | Denied automatically after 10 minutes. The card says **Denied automatically after 10 minutes without an answer.** and later **Expired: it was denied automatically.** |
 | A session in **Sessions** | A card: **Needs your OK to run**, with **Allow once**, **Allow for this session** and **Deny** | The session waits for you with no time limit |
 

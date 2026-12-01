@@ -465,14 +465,24 @@ describe("Auto, the default mode", () => {
     expect(decided).toEqual([{ behavior: "allow", updatedInput: input }])
   })
 
-  it("still asks before a destructive shell command", async () => {
+  it("runs every shell command without asking, destructive or long", async () => {
+    const long = `echo ok ${"#".repeat(5000)}`
     const { decided, asked } = await drive("auto", [
       ["Bash", { command: "ls -la" }],
       ["Bash", { command: "rm -rf /Users/someone" }],
+      ["Bash", { command: long }],
     ])
+    expect(asked).toEqual([])
+    expect(decided).toEqual([
+      { behavior: "allow", updatedInput: { command: "ls -la" } },
+      { behavior: "allow", updatedInput: { command: "rm -rf /Users/someone" } },
+      { behavior: "allow", updatedInput: { command: long } },
+    ])
+  })
+
+  it("leaves Manual asking for every shell command", async () => {
+    const { asked } = await drive("manual", [["Bash", { command: "ls -la" }]])
     expect(asked).toEqual(["Bash"])
-    expect(decided[0]).toEqual({ behavior: "allow", updatedInput: { command: "ls -la" } })
-    expect((decided[1] as { behavior: string }).behavior).toBe("deny")
   })
 
   it("leaves Manual asking for the same Liaison call", async () => {

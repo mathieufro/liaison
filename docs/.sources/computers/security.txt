@@ -37,7 +37,7 @@ Plus source scopes of triggering content -> apps/api/src/modules/nodes/job-taint
 Never taken from the client -> apps/api/src/modules/nodes/job-taint.ts:24
 Session words fenced as session data, angle brackets neutralised -> apps/api/src/modules/node-sessions/post-back.ts:27
 Event runs capped at strict by default -> apps/api/src/lib/env.ts:120
-Auto asks for shell after reading outside text -> apps/desktop/sidecar/auto-policy.ts:55
+Auto never asks for shell; after outside text it asks before edits of files that run code -> apps/desktop/sidecar/auto-policy.ts:61
 Resumed chat keeps its session's verdict, asks when none -> apps/desktop/sidecar/outside-text.ts:65
 Saved Liaison result judged by the file's text -> apps/desktop/sidecar/outside-text.ts:281
 Turn that read outside text cannot start a session without approval -> apps/api/src/modules/agent/tools/kernel-tools.ts:1098
@@ -54,4 +54,4 @@ Another user's session reads as not found -> apps/api/src/modules/node-sessions/
 DEVICE_FLOW_CLIENTS lists allowed clients -> apps/api/src/lib/env.ts:90
 Desktop client id liaison-desktop -> packages/shared/src/i18n/locales/en/kernel.json:3449
 NODE_EVENT_RUN_MAX_LEVEL in admin list -> apps/api/src/lib/env.ts:116
-Download from the bound Liaison server is not outside text or fetched code -> apps/desktop/sidecar/auto-policy.ts:818
+Download from the bound Liaison server is not outside text -> apps/desktop/sidecar/auto-policy.ts:565
