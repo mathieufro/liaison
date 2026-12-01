@@ -4107,6 +4107,7 @@
       "claim_open": "ouvrir une réclamation",
       "settings_sender_address_set": "définir l'adresse d'expédition",
       "prep_set_address_choice": "choisir l'adresse de livraison",
+      "prep_propose_address_fix": "proposer une correction d'adresse",
       "settle_orphan_create": "régulariser une expédition non liée"
     },
     "pennylane": {

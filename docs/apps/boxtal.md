@@ -79,6 +79,12 @@ When the order has a ship-to and the customer has a verified delivery address th
 
 The pick holds until either address changes; then the row shows **Address differs** again. An agent can ask for the same pick (`prep_set_address_choice`), which always waits for a person to approve it. Its approval card shows the two addresses as they read when it was asked. If either one changes before the approval, approving stores nothing, says so, and the row stays held: ask again. An agent is told at once when there is nothing to pick. For a return, which has no **To prepare** row, the pick is made the same way with `prep_set_address_choice` on the sale invoice.
 
+### When Boxtal refuses the address
+
+When Boxtal refuses a row's quote because of its address (a postal code that does not exist, a postal code and city that do not match, a missing state or province), the row shows **Quote failed:** with Boxtal's message. An agent can then propose a corrected address (`prep_propose_address_fix`), built from Boxtal's message and the order's own address lines only. It always waits for a person to approve it. Its approval card shows Boxtal's refusal, each changed field before and after, and the address the label would go to.
+
+Approving writes the corrected fields to the row, not to the Shopify order or the contact, and quotes the row again. The correction can change the street, city, postal code and state, never the country. It holds while the fields it corrected still read the same; once the order's address is edited, the row ships to the order's address as it now reads. If the row's address changes between the proposal and the approval, approving stores nothing and says so.
+
 Two addresses are the same place only when the country, postal code, city, street and house number all match (spelling, accents and common abbreviations aside). If the store cannot be reached when the label is bought, nothing is bought and the label is refused with "Could not read the order's address from the store; try again" rather than guessing an address.
 
 Once the customer has a verified address, the label's approval card says which address the label goes to and whether it is verified, for example "Address: from the order, verified 2026-10-20 by Sam from a purchase order". A customer with no verified address ships as before: no **Address differs**, no extra line on the card.
@@ -145,7 +151,7 @@ Release is refused when the row already holds a Boxtal order id. Both are refuse
 
 A shipment is refused, not silently created, when a product has no shipping profile (`no_profile`), a parcel has no weight (`missing_weight`), or an export line lacks an HS code, origin or customs value.
 
-The order prep list and the label use the same rule for which invoice lines are parcels, so a row shows ready only when its label can be bought. A line with no product link that is a shipping charge ("Shipping", "Frais de port", "Versandkosten" and the like), a shipping or software line, or a line with no quantity packs nothing and never blocks. Any other line with no product link is a product whose link is missing: the row shows **Unresolved pack** and the label is refused until it is resolved or the carton is set by hand. On an export, the customs declaration lists the same lines: a shipping charge is not declared as goods, and every product line is.
+The order prep list and the label use the same rule for which invoice lines are parcels, so a row shows ready only when its label can be bought. A line with no product link that is a shipping charge ("Shipping", "Frais de port", "Versandkosten" and the like), a shipping or software line, or a line with no quantity packs nothing and never blocks. Any other line with no product link is a product whose link is missing: the row shows **Unresolved pack** and the label is refused until it is resolved or the carton is set by hand. On an export, the customs declaration lists the same lines: a shipping charge is not declared as goods, and every product line is. A partial shipment (some of an order's lines or quantities) declares only its own lines and quantities, and its approval card shows that declared value, not the whole invoice's.
 
 ## Import products, packs and shipping profiles
 
@@ -201,6 +207,7 @@ Tools marked "Always" file an approval and nothing happens until a person approv
 | `to_ship_by_product` | Units still to ship per product code, read from the To prepare queue | No |
 | `prep_set_status`, `prep_set_category`, `prep_select_offer`, `prep_set_note`, `prep_exclude`, `prep_restore`, `prep_add_shipment` | Work queue rows. A row given by `document_ref` must name an existing invoicing document (id or number), else the call is refused as `document_not_found` | No |
 | `prep_set_address_choice` | Pick the order's address or the verified one when they differ | Always for an agent |
+| `prep_propose_address_fix` | Propose a corrected address after Boxtal refused the quote for it | Always for an agent |
 | `ready_set_packed` | Tick a parcel packed, which fulfils the Shopify order | No |
 | `print_pack`, `print_pack_batch` | Prepare print documents (label, invoice and the order's generated papers) | No |
 | `order_print_record_get` | Read an order as the record its paper templates fill | No |

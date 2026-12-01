@@ -208,6 +208,67 @@ describe("summarizeCreateShipment — outbound vs return, address completeness",
     expect(joined).not.toMatch(/10x ET2/)
   })
 
+  // The card's customs line summed the WHOLE invoice's articles for a partial batch. A two-batch
+  // order: each card declares its own lines at its own quantities, same rounding and currency as
+  // the full-invoice card, and the two batches add up to the invoice.
+  it("a partial shipment's customs value follows the batch's lines and quantities", async () => {
+    const context = {
+      draft_id: "doc-44",
+      customs_required: true,
+      customsArticles: [
+        {
+          line_id: "l-et2",
+          quantity: 3,
+          unitValue: { value: 449.5, currency: "EUR" },
+          tariffNumber: "854370",
+        },
+        {
+          line_id: "l-hc",
+          quantity: "4.000",
+          unitValue: { value: 12.35, currency: "EUR" },
+          tariffNumber: "420292",
+        },
+      ],
+      lineSummaries: [
+        { line_id: "l-et2", label: "ET2", line_kind: "goods", quantity: 3 },
+        { line_id: "l-hc", label: "HC", line_kind: "goods", quantity: 4 },
+      ],
+    }
+    const card = async (lines?: Array<{ line_id: string; quantity: number }>) =>
+      (
+        await summarizeCreateShipment(
+          {
+            draft_id: "doc-44",
+            offer_code: "UPSE-ExpressSaver",
+            quoted_price_ttc: 58.68,
+            ...(lines ? { lines } : {}),
+          },
+          undefined,
+          { context },
+        )
+      ).lines.join("\n")
+    expect(await card()).toMatch(
+      /Customs export: 2 articles, declared 1397\.90 EUR, HS 854370, 420292/,
+    )
+    const first = await card([
+      { line_id: "l-et2", quantity: 2 },
+      { line_id: "l-hc", quantity: 1 },
+    ])
+    expect(first).toMatch(
+      /Customs export \(this shipment\): 2 articles, declared 911\.35 EUR, HS 854370, 420292/,
+    )
+    const second = await card([
+      { line_id: "l-et2", quantity: 1 },
+      { line_id: "l-hc", quantity: 3 },
+    ])
+    expect(second).toMatch(/Customs export \(this shipment\): 2 articles, declared 486\.55 EUR/)
+    // A batch of one line declares that line only, and its HS code only.
+    const hcOnly = await card([{ line_id: "l-hc", quantity: 2 }])
+    expect(hcOnly).toMatch(
+      /Customs export \(this shipment\): 1 article, declared 24\.70 EUR, HS 420292$/m,
+    )
+  })
+
   it("renders the rich card: From, To with phone, Contents, parcel dims, customs totals, invoice link", async () => {
     const s = await summarizeCreateShipment(
       {

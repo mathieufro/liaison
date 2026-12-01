@@ -4110,6 +4110,7 @@
       "claim_open": "open claim",
       "settings_sender_address_set": "set sender address",
       "prep_set_address_choice": "choose shipping address",
+      "prep_propose_address_fix": "propose address correction",
       "settle_orphan_create": "settle unlinked shipment"
     },
     "pennylane": {

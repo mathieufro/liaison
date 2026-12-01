@@ -24,9 +24,12 @@ import {
 import {
   type AddressCheck,
   type AddressChoiceRecord,
+  type AddressFixRecord,
   type AddressSources,
   addressChoiceOf,
+  addressFixOf,
   applyAddressChoice,
+  applyAddressFix,
   resolveRecipient,
   type VerifiedAddress,
 } from "./address-check"
@@ -902,7 +905,7 @@ async function buildDraftFromDoc(
     ctx.db.findMany("prep_order_state", {
       where: { proforma_document_ref: doc.id },
       limit: 1,
-    }) as Promise<Array<{ category?: string | null; recipient?: unknown }>>,
+    }) as Promise<Array<{ category?: string | null; recipient?: unknown; address_fix?: unknown }>>,
     loadSenderParty(ctx),
     loadPackagingPolicy(ctx),
     loadOrderName(ctx, doc.id),
@@ -1071,10 +1074,22 @@ async function buildDraftFromDoc(
   // The order and the verified address differ: the label goes where a person said, as long as
   // neither address changed since the pick. Read only in that case, so a customer with no
   // verified address costs nothing more.
-  if (resolvedRecipient.check.state === "differs" && doc.shopify_order_id) {
-    const stored = await loadAddressChoice(ctx, doc.shopify_order_id)
-    resolvedRecipient = applyAddressChoice(addressSources, resolvedRecipient, stored)
+  const orderAddressState = doc.shopify_order_id
+    ? await loadOrderAddressState(ctx, doc.shopify_order_id)
+    : null
+  if (resolvedRecipient.check.state === "differs" && orderAddressState) {
+    resolvedRecipient = applyAddressChoice(
+      addressSources,
+      resolvedRecipient,
+      orderAddressState.choice,
+    )
   }
+  // A corrected address a person approved after Boxtal refused this address
+  // (prep_propose_address_fix), as long as it still corrects the address resolved above.
+  resolvedRecipient = applyAddressFix(
+    resolvedRecipient,
+    addressFixOf(orderStateRow?.address_fix) ?? orderAddressState?.fix ?? null,
+  )
   if (orderReadFailed)
     resolvedRecipient = {
       ...resolvedRecipient,
@@ -1545,20 +1560,25 @@ async function loadCachedShipTo(ctx: ShipmentCtx, documentRef: string): Promise<
   }
 }
 
-/** A person's pick between the order's address and the verified one, stored on the order's prep
- *  state (prep_set_address_choice), or null. */
-async function loadAddressChoice(
+/** What a person decided about the order's address, stored on the order's prep state: the pick
+ *  between the order's address and the verified one (prep_set_address_choice) and a corrected
+ *  address after a refused quote (prep_propose_address_fix). Null when there is no row. */
+async function loadOrderAddressState(
   ctx: ShipmentCtx,
   shopifyOrderId: string,
-): Promise<AddressChoiceRecord | null> {
+): Promise<{ choice: AddressChoiceRecord | null; fix: AddressFixRecord | null } | null> {
   const id = numericOrderId(shopifyOrderId)
   if (!id) return null
   try {
     const rows = (await ctx.db.findMany("prep_order_state", {
       where: { order_key: orderKeyForShopifyOrder(id) },
       limit: 1,
-    })) as Array<{ address_choice?: unknown }>
-    return addressChoiceOf(rows[0]?.address_choice)
+    })) as Array<{ address_choice?: unknown; address_fix?: unknown }>
+    if (!rows[0]) return null
+    return {
+      choice: addressChoiceOf(rows[0].address_choice),
+      fix: addressFixOf(rows[0].address_fix),
+    }
   } catch {
     return null
   }

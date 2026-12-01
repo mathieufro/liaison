@@ -1656,6 +1656,9 @@ const SUITES: Record<string, { cmd: string[]; cwd: string; env?: Record<string, 
             // The order and the verified address differ: held until a person picks, the pick
             // voided by an address change, the card line only once a verified address exists.
             "src/address-differs.test.ts",
+            // A quote Boxtal refused for the address: a corrected address proposed as an
+            // approval card, written to the row only on approval, then quoted again.
+            "src/address-fix.test.ts",
             // Import kinds: local products, packs and shipping profiles, create-only.
             "src/import-kind.test.ts",
             // Pure export-resolution flavor of this filename -- asserts every

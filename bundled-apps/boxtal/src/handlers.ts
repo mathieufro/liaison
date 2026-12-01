@@ -15,6 +15,11 @@ import {
   prepSetAddressChoicePreflight as prepSetAddressChoicePreflightImpl,
 } from "./address-choice"
 import {
+  type PrepProposeAddressFixInput,
+  prepProposeAddressFix,
+  prepProposeAddressFixPreflight as prepProposeAddressFixPreflightImpl,
+} from "./address-fix"
+import {
   type AttentionRuleUpsertInput,
   attentionRuleDelete,
   attentionRulesList,
@@ -322,6 +327,12 @@ export const prepSetAddressChoiceHandler = (params: PrepSetAddressChoiceInput, c
   prepSetAddressChoice(ctx, params)
 export const prepSetAddressChoicePreflight = (params: PrepSetAddressChoiceInput, ctx: Ctx) =>
   prepSetAddressChoicePreflightImpl(ctx, params)
+// A corrected address after Boxtal refused a row's quote because of it (gated, noAutoApprove:
+// an agent proposes, a person approves; the row is quoted again on approval).
+export const prepProposeAddressFixHandler = (params: PrepProposeAddressFixInput, ctx: Ctx) =>
+  prepProposeAddressFix(ctx, params)
+export const prepProposeAddressFixPreflight = (params: PrepProposeAddressFixInput, ctx: Ctx) =>
+  prepProposeAddressFixPreflightImpl(ctx, params)
 export const prepSetValidatedHandler = (params: PrepSetValidatedInput, ctx: Ctx) =>
   prepSetValidated(ctx, params)
 // One status per row (to_prepare / validated / on_hold), keyed by order_key: the row-level

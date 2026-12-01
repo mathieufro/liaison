@@ -818,6 +818,42 @@ async function recordPrepQuoteError(
   }
 }
 
+/**
+ * Quote one row again now, whatever its cache says, and store the outcome the way prep_sync does:
+ * the offers on success, Boxtal's refusal otherwise. Used after a change the quote hash does not
+ * see (a corrected address: the hash covers the country, the parcels and the category).
+ * The hash is the row's worklist facts' (its cached draft), so the row does not read stale.
+ */
+export async function requotePrepRow(
+  ctx: BoxtalToolCtx,
+  documentRef: string,
+  fallback: { destination_country: string | null; parcels: Parcel[]; category: PrepCategory },
+): Promise<{ offers: number; error: string | null }> {
+  let quoteError: string | null = null
+  let count = 0
+  try {
+    const quoted = await quote(ctx, { draft_id: documentRef })
+    if (quoted.error) quoteError = quoted.error.message
+    else if (quoted.offers.length === 0) quoteError = NO_OFFERS_RETURNED
+    else {
+      const cached = (await loadDraftCache(ctx)).get(documentRef)
+      await upsertPrepQuote(ctx, documentRef, {
+        input_hash: computePrepInputHash({
+          destination_country: cached?.destination_country ?? fallback.destination_country,
+          parcels: cached?.parcels ?? fallback.parcels,
+          category: fallback.category,
+        }),
+        offers: offersFromQuoteResult(quoted.offers),
+      })
+      count = quoted.offers.length
+    }
+  } catch (err) {
+    quoteError = err instanceof Error ? err.message : String(err)
+  }
+  if (quoteError != null) await recordPrepQuoteError(ctx, documentRef, quoteError)
+  return { offers: count, error: quoteError }
+}
+
 /** How many offers a row caches. Enough to populate the offer dropdown ("toutes les offres du
  *  dernier quote") without the cached JSON growing unbounded on a route with many carriers. The
  *  first three still feed the compact cheapest + 2-alternate view. */

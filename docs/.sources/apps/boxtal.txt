@@ -217,3 +217,10 @@ partly refunded order with unshipped goods still listed -> bundled-apps/boxtal/s
 nothing open to fulfil: packed without a Shopify fulfillment, notice -> bundled-apps/boxtal/src/packed.ts:184
 tracking number kept on the parcel -> bundled-apps/boxtal/src/fulfillment.ts:351
 Download return label opens the label -> bundled-apps/boxtal/src/ui/Returns.tsx:71
+propose a corrected address after a refused quote, gated, never auto-approved -> bundled-apps/boxtal/app.manifest.json:2624
+approval card: refusal, each changed field before and after, the address after -> bundled-apps/boxtal/src/summarizers.ts:542
+written to the row only, then quoted again -> bundled-apps/boxtal/src/address-fix.ts:353
+street, city, postal code and state only, never the country -> bundled-apps/boxtal/src/address-check.ts:98
+correction holds while the corrected fields read the same -> bundled-apps/boxtal/src/address-check.ts:329
+row address changed before approval: nothing stored -> bundled-apps/boxtal/src/address-fix.ts:309
+partial shipment card declares only the batch's lines -> bundled-apps/boxtal/src/summarizers.ts:424

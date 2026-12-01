@@ -219,10 +219,14 @@
       {
         "tools": ["quote_batch"],
         "text": "`quote_batch`: Unlike `quote` (one route per call), quote_batch fans out SERVER-SIDE: it opens a draft + quotes EACH order, filters each order's offers to those whose ETA meets the deadline, picks the CHEAPEST within-ETA offer per order, and SUMS the selected prices into one AUTHORITATIVE aggregate `total_projected_spend` — so you do NOT quote one-by-one and hand-total a sample. CHEAPEST-WITHIN-ETA, not absolute cheapest: pass `max_eta_business_days` (e.g. 5) and each order's pick is the cheapest offer arriving within that many BUSINESS days (Mon–Fri, computed server-side from collection→delivery) — an absolute-cheaper-but-too-slow offer is EXCLUDED, and an order with NO offer within the ETA is FLAGGED (`no_offer_within_eta:true`), never silently summed at a slower price. SOURCE OF ORDERS: omit `order_refs` to price the To-prepare worklist (shippable issued invoices with no live shipment yet), optionally narrowed by `destination_country` (e.g. 'US'); or pass explicit invoice/document refs in `order_refs`. BOUNDED HONESTLY: the fan-out is capped by `limit` (default 25 — sized so a normal wall is priced authoritatively in ONE call); a bigger wall is reported as priced N of M via `covered_count`/`total_count` — when `covered_count < total_count`, DISCLOSE that the rest still need pricing in another pass (never present a capped subset as the whole-batch total). READ-ONLY / UNGATED: quote_batch QUOTES + TOTALS only — it creates NOTHING. A quote is a point-in-time ESTIMATE, and buying each label is a SEPARATE GATED create_shipment that needs per-order approval; report the projected total as an estimate and keep the label buys gated (never auto-create shipments from a rollup). Read `aggregate.total_projected_spend` (major units) / `total_projected_spend_minor` (minor units) for the batch total, and the per-order `rows[].selected` for each chosen carrier + price + ETA."
+      },
+      {
+        "tools": ["prep_propose_address_fix", "prep_list", "quote"],
+        "text": "A QUOTE REFUSED FOR THE ADDRESS (Boxtal says the postal code is invalid, the postal code and city do not match, a state or province is missing, a character is refused): do not just tell the operator to fix it by hand. Read the row (prep_list / shipment_draft_get) and propose the corrected address with prep_propose_address_fix, passing Boxtal's refusal verbatim and only the fields to change. Derive every corrected field from the refusal and the order's own data (the customer's own address lines, the city the postal code belongs to when the order names it, the country's postal format); never invent a street, a number or a city. If the order's data does not settle it, ask instead. The call is gated: say it waits for a person's approval; on approval the row is quoted again. Never change an address any other way. `prep_propose_address_fix`: corrected takes street, city, postalCode, state; the country never changes here (another country is another route and another customs declaration). Good sources: a postal code typed in the city field, a street number on the wrong line, the state a US/CA city implies, the 5-digit US ZIP. Not for picking between the order's and the verified address (that is prep_set_address_choice). The correction lapses by itself when the order's address changes."
       }
     ]
   },
-  "version": "0.24.17",
+  "version": "0.24.18",
   "iconName": "box",
   "description": "Boxtal shipping integration: carrier quotes, tracking, shipments, customs documents",
   "listing": {
@@ -1390,6 +1394,10 @@
           "required": false
         },
         "address_choice": {
+          "type": "json",
+          "required": false
+        },
+        "address_fix": {
           "type": "json",
           "required": false
         }
@@ -2611,6 +2619,68 @@
           }
         },
         "required": ["document_ref", "choice"]
+      }
+    },
+    "prep_propose_address_fix": {
+      "description": "Propose a corrected address for a prep row after Boxtal REFUSED its quote because of the address (invalid postal code, postal code and city that do not match, missing state or province, refused characters). Pass refusal_reason = Boxtal's refusal verbatim and, in corrected, only the fields to change. Never invent a street, number or city the order does not contain. GATED, a person approves: report it as pending. Approving writes the correction to this prep row only (not the order, not the contact) and quotes the row again.",
+      "searchKeywords": ["address", "adresse", "postal", "refused", "refus", "correct"],
+      "requiredScopes": ["boxtal:shipments:write"],
+      "handler": "prepProposeAddressFixHandler",
+      "preflight": "prepProposeAddressFixPreflight",
+      "pinnedParams": ["shown_fix"],
+      "writesToTable": "app_boxtal.prep_order_state",
+      "gated": true,
+      "noAutoApprove": true,
+      "approvalImpact": "internal",
+      "trustBoundary": "user",
+      "summarizer": "summarizeAddressFix",
+      "summarizerContext": {
+        "tool": "shipment_draft_get",
+        "params": {
+          "draft_id": "document_ref"
+        }
+      },
+      "params": {
+        "type": "object",
+        "properties": {
+          "document_ref": {
+            "type": "string",
+            "description": "The invoice id (document_ref) of the prep row whose quote Boxtal refused."
+          },
+          "refusal_reason": {
+            "type": "string",
+            "description": "Boxtal's refusal message, verbatim, from the quote or the row's 'Quote failed: ...' reason."
+          },
+          "corrected": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Only the fields to change. Each must come from the order's own data or the country's postal rules, never invented.",
+            "properties": {
+              "street": {
+                "type": "string",
+                "description": "The corrected street line."
+              },
+              "city": {
+                "type": "string",
+                "description": "The corrected city."
+              },
+              "postalCode": {
+                "type": "string",
+                "description": "The corrected postal code."
+              },
+              "state": {
+                "type": "string",
+                "description": "The state or province code (US, CA: 2 letters)."
+              }
+            }
+          },
+          "shown_fix": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Set by the server when the proposal is staged (what the approval card shows); leave it out."
+          }
+        },
+        "required": ["document_ref", "refusal_reason", "corrected"]
       }
     },
     "prep_exclude": {

@@ -220,7 +220,7 @@ export async function prepSetAddressChoice(
   return { ok: true, order_key: orderKey, choice: pick, address_check: after.address_check ?? null }
 }
 
-async function callingUserId(ctx: BoxtalToolCtx): Promise<string | null> {
+export async function callingUserId(ctx: BoxtalToolCtx): Promise<string | null> {
   try {
     const id = await ctx.getUserId?.()
     return typeof id === "string" && id.trim() !== "" ? id : null
@@ -229,7 +229,7 @@ async function callingUserId(ctx: BoxtalToolCtx): Promise<string | null> {
   }
 }
 
-async function patchCachedRecipient(
+export async function patchCachedRecipient(
   ctx: BoxtalToolCtx,
   documentRef: string,
   draft: Awaited<ReturnType<typeof shipmentDraftCreate>>,

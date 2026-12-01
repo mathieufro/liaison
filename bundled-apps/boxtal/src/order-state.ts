@@ -19,7 +19,7 @@
 // unrelated first write would silently clear a row the operator had already validated.
 
 import { ToolError } from "@liaison/app-sdk"
-import type { AddressChoiceRecord } from "./address-check"
+import type { AddressChoiceRecord, AddressFixRecord } from "./address-check"
 import type { BoxtalToolCtx } from "./ctx"
 import type { PrepCategory } from "./customs"
 import { isUniqueViolation } from "./db-errors"
@@ -79,6 +79,9 @@ export interface PrepOrderStateRow {
   /** A person's pick between the order's address and the customer's verified one, when they
    *  differ (prep_set_address_choice, address-check.ts). */
   address_choice?: AddressChoiceRecord | null
+  /** A corrected address a person approved after Boxtal refused a quote for the row's address
+   *  (prep_propose_address_fix, address-check.ts). */
+  address_fix?: AddressFixRecord | null
   /** Written by the kernel's DDL on every app table; never declared in the manifest schema. */
   created_at?: string | null
   proforma_number?: string | null

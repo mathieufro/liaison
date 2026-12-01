@@ -4174,5 +4174,13 @@
       "résumé appel"
     ],
     "any": ["kernel__call_get", "kernel__calls_list"]
+  },
+  {
+    "id": "C197",
+    "set": "seed",
+    "lang": "fr",
+    "say": "Boxtal refuse le code postal de cette commande, propose une adresse corrigée",
+    "typed": ["corriger adresse", "code postal refusé", "adresse refusée", "fix refused address"],
+    "any": ["boxtal__prep_propose_address_fix"]
   }
 ]

@@ -65,6 +65,8 @@ interface DraftContext {
   parcels?: Array<{ length?: number; width?: number; height?: number; weight?: number }>
   customs_required?: boolean
   customsArticles?: Array<{
+    /** The invoice line the article declares: maps a partial batch's `lines` onto articles. */
+    line_id?: string
     quantity?: number | string
     unitValue?: { value?: number; currency?: string } | null
     tariffNumber?: string | null
@@ -136,6 +138,23 @@ const VERIFICATION_SOURCE_LABEL: Record<string, string> = {
   other: "another source",
 }
 
+/** "; corrected by a person after Boxtal refused it" when an approved correction is in force. */
+function fixedSuffix(check: Record<string, unknown>): string {
+  const fix = isRec(check.fix) ? check.fix : null
+  if (!fix) return ""
+  const fields = isArr(fix.fields)
+    ? fix.fields.map((f) => FIX_FIELD_LABEL[str(f) ?? ""]).filter(Boolean)
+    : []
+  return `; ${fields.length > 0 ? fields.join(", ") : "address"} corrected by a person after Boxtal refused it`
+}
+
+const FIX_FIELD_LABEL: Record<string, string> = {
+  street: "street",
+  city: "city",
+  postalCode: "postal code",
+  state: "state or province",
+}
+
 /**
  * The card's one address line: which address the label goes to and whether it is verified.
  * Null for a customer with NO verified address (state no_verified, or a draft from before the
@@ -163,7 +182,7 @@ export function addressProvenanceLine(check: unknown): string | null {
     : "not verified"
   const held =
     state === "differs" && !choice ? "; differs from the verified address, a person must pick" : ""
-  return `Address: ${where}, ${proof}${held}`
+  return `Address: ${where}, ${proof}${held}${fixedSuffix(check)}`
 }
 
 // The Shipments tab is a singleton list surface (`referenceable: false`), so a
@@ -398,7 +417,17 @@ export function summarizeCreateShipment(
 
   // CUSTOMS — export routes get the declared total + the per-line HS codes.
   if (draft?.customs_required === true) {
-    const articles = isArr(draft.customsArticles) ? draft.customsArticles.filter(isRec) : []
+    // The hydrated draft is the WHOLE invoice's. A partial batch declares only its own lines, at
+    // its own quantities (the label path builds the batch draft the same way: shipment.ts
+    // applyLineSubset), so the card's articles and declared value follow the batch.
+    const all = isArr(draft.customsArticles) ? draft.customsArticles.filter(isRec) : []
+    const batchQty = new Map(batch.map((b) => [str(b.line_id) as string, b.quantity as number]))
+    const articles: Record<string, unknown>[] =
+      batch.length > 0
+        ? all
+            .filter((a) => batchQty.has(str(a.line_id) ?? ""))
+            .map((a) => ({ ...a, quantity: batchQty.get(str(a.line_id) ?? "") }))
+        : all
     if (articles.length > 0) {
       let declared = 0
       let declaredCurrency: string | null = null
@@ -417,7 +446,7 @@ export function summarizeCreateShipment(
         declared > 0 ? `, declared ${declared.toFixed(2)} ${declaredCurrency ?? ""}`.trimEnd() : ""
       const hsPart = hsCodes.length > 0 ? `, HS ${hsCodes.join(", ")}` : ""
       lines.push(
-        `Customs export: ${articles.length} article${articles.length === 1 ? "" : "s"}${valuePart}${hsPart}`,
+        `Customs export${batch.length > 0 ? " (this shipment)" : ""}: ${articles.length} article${articles.length === 1 ? "" : "s"}${valuePart}${hsPart}`,
       )
     } else {
       lines.push("Customs declaration required (export route)")
@@ -500,6 +529,55 @@ export function summarizeAddressChoice(
     kind: "address_choice",
     title: `Ship ${what} to the ${pick === "verified" ? "verified address" : "order's address"}`,
     subtitle: "The order's address and the customer's verified address differ",
+    lines,
+  })
+}
+
+/**
+ * Summary for boxtal `prep_propose_address_fix`: Boxtal refused a row's quote because of its
+ * address and the agent proposes a correction. Shows Boxtal's refusal, then each changed field
+ * before and after, then the address the label would go to. Reads only what the preflight pinned
+ * (`shown_fix`), never a later read: the execution is bound to exactly that.
+ */
+export function summarizeAddressFix(
+  params: unknown,
+  _ctx?: unknown,
+  meta?: SummarizerMeta,
+): Promise<ApprovalSummaryShape> {
+  const p = isRec(params) ? params : {}
+  const draft = isRec(meta?.context) ? (meta.context as DraftContext) : null
+  const shown = isRec(p.shown_fix) ? p.shown_fix : null
+  const before = isRec(shown?.before) ? shown.before : {}
+  const after = isRec(shown?.after) ? shown.after : {}
+  const changed = isArr(shown?.changed)
+    ? shown.changed.map((f) => str(f)).filter((f): f is string => f != null && f in FIX_FIELD_LABEL)
+    : []
+  const refusal = str(shown?.refusal) ?? str(p.refusal_reason) ?? "(not given)"
+  const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+  const lines = [`Boxtal refused the quote: ${refusal}`]
+  for (const f of changed) {
+    lines.push(
+      `${cap(FIX_FIELD_LABEL[f] ?? f)}: ${str(before[f]) ?? "(empty)"} -> ${str(after[f]) ?? "(empty)"}`,
+    )
+  }
+  if (changed.length === 0) lines.push("No field changes: deny")
+  const full = (a: Record<string, unknown>) => {
+    const who = [str(a.company), str(a.name)].filter(Boolean).join(" / ")
+    const locality = [str(a.postalCode), str(a.city), str(a.state)].filter(Boolean).join(" ")
+    return (
+      [who || null, str(a.street), locality || null, str(a.countryIsoCode)]
+        .filter(Boolean)
+        .join(", ") || "(empty)"
+    )
+  }
+  lines.push(`Label address after approval: ${full(after)}`)
+  lines.push("Approving writes it to this row only (not the order or the contact) and quotes again")
+  const what =
+    str(draft?.order_name) ?? str(draft?.document_number) ?? str(p.document_ref) ?? "this row"
+  return Promise.resolve({
+    kind: "address_fix",
+    title: `Correct the shipping address of ${what}`,
+    subtitle: "Boxtal refused the quote for this address; nothing changes until you approve",
     lines,
   })
 }

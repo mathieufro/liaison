@@ -1,0 +1,15 @@
+{
+  "entry": "preflight:prep_propose_address_fix",
+  "params": {
+    "document_ref": "c8dd2b0a-60fe-4c4b-bca7-b4c81dae6ae4",
+    "refusal_reason": "code postal invalide",
+    "corrected": {
+      "countryIsoCode": "AT"
+    }
+  },
+  "recordedFrom": "the Boxtal sandbox, in a seeded demo org, record-boxtal.recorder.test.ts",
+  "expectError": {
+    "reason": "an address correction never changes the country (another route, another customs declaration): refused before any read; the seeded demo rows have no refused quote to correct"
+  },
+  "calls": []
+}

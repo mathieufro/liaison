@@ -64,6 +64,10 @@ export interface AddressCheck {
   /** Set on a draft built for a label whose order read failed: nobody knows where the order
    *  ships, so the label buy refuses (shipment.ts addressPickBlock) instead of guessing. */
   order_read?: "failed"
+  /** Set when a person approved a corrected address after Boxtal refused a quote
+   *  (prep_propose_address_fix) and that correction still applies: the fields it changed, the
+   *  refusal it answered, and when. */
+  fix?: { fields: AddressFixField[]; reason: string; fixed_at: string | null }
 }
 
 /** The verified address the order is compared with, and who verified it when. */
@@ -87,6 +91,29 @@ export interface AddressChoiceRecord {
   chosen_at: string
   /** The approver when the pick was staged by an agent and approved by a person. */
   chosen_by: string | null
+}
+
+/** The fields a corrected address may change. The country never changes: another country is
+ *  another route, another price and another customs declaration, not a correction. */
+export const ADDRESS_FIX_FIELDS = ["street", "city", "postalCode", "state"] as const
+export type AddressFixField = (typeof ADDRESS_FIX_FIELDS)[number]
+export type AddressFixFields = Partial<Record<AddressFixField, string>>
+
+/** A corrected address a person approved after Boxtal refused a quote for the row's address
+ *  (`prep_order_state.address_fix`). It is tied to what it corrects (`before`: the country and
+ *  each corrected field as the card showed them): once one of those reads otherwise (the order
+ *  edited in the store, another pick), the correction no longer applies and the row ships to the
+ *  address as it reads. Field by field rather than the whole address, because the worklist's
+ *  quote and the label read the same place from different sources (a cached ship-to, the
+ *  invoice's text), whose other fields may be spelled differently. */
+export interface AddressFixRecord {
+  fields: AddressFixFields
+  before: AddressFixFields & { countryIsoCode: string }
+  /** Boxtal's refusal the correction answers, as the approval card showed it. */
+  reason: string
+  fixed_at: string
+  /** The approver of an agent's proposal, else the person whose own click ran it. */
+  fixed_by: string | null
 }
 
 export interface AddressSources {
@@ -271,6 +298,95 @@ export function addressPairHash(
     h = Math.imul(h, 0x01000193)
   }
   return (h >>> 0).toString(16)
+}
+
+/** A hash of an address's place (the key sameLocation compares). */
+export function addressLocationHash(a: RecipientAddressInput): string {
+  const raw = locationKey(a)
+  let h = 0x811c9dc5
+  for (let i = 0; i < raw.length; i++) {
+    h ^= raw.charCodeAt(i)
+    h = Math.imul(h, 0x01000193)
+  }
+  return (h >>> 0).toString(16)
+}
+
+/** Does the field read as the correction's `before` value (folded the way sameLocation folds)? */
+function sameFieldValue(field: AddressFixField, a: string | null, b: string | null): boolean {
+  if (a == null || b == null) return a == null && b == null
+  if (field === "postalCode") return postalKey(a) === postalKey(b)
+  if (field === "city") return cityKey(a) === cityKey(b)
+  if (field === "street") {
+    const ka = streetKey(a)
+    const kb = streetKey(b)
+    return ka.numbers.join(" ") === kb.numbers.join(" ") && ka.words === kb.words
+  }
+  return a.toUpperCase() === b.toUpperCase()
+}
+
+/** Does a correction still correct this address: same country, and every field it corrects
+ *  reads as it did when the correction was approved? */
+export function addressFixApplies(fix: AddressFixRecord, a: RecipientAddressInput): boolean {
+  const country = present(a.countryIsoCode)?.toUpperCase() ?? null
+  if (!country || country !== fix.before.countryIsoCode.toUpperCase()) return false
+  return ADDRESS_FIX_FIELDS.filter((k) => fix.fields[k] != null).every((k) =>
+    sameFieldValue(k, present(a[k]), present(fix.before[k])),
+  )
+}
+
+/** Read a stored correction back, or null when absent or malformed. */
+export function addressFixOf(value: unknown): AddressFixRecord | null {
+  let v = value
+  if (typeof v === "string") {
+    try {
+      v = JSON.parse(v)
+    } catch {
+      return null
+    }
+  }
+  if (v == null || typeof v !== "object" || Array.isArray(v)) return null
+  const r = v as Record<string, unknown>
+  const pick = (o: unknown): AddressFixFields => {
+    const out: AddressFixFields = {}
+    if (o == null || typeof o !== "object") return out
+    for (const k of ADDRESS_FIX_FIELDS) {
+      const f = (o as Record<string, unknown>)[k]
+      if (typeof f === "string" && f.trim() !== "") out[k] = f.trim()
+    }
+    return out
+  }
+  const fields = pick(r.fields)
+  const b = r.before as Record<string, unknown> | null | undefined
+  const country = typeof b?.countryIsoCode === "string" ? b.countryIsoCode.trim() : ""
+  if (Object.keys(fields).length === 0 || country === "") return null
+  return {
+    fields,
+    before: { ...pick(b), countryIsoCode: country },
+    reason: typeof r.reason === "string" ? r.reason : "",
+    fixed_at: typeof r.fixed_at === "string" ? r.fixed_at : "",
+    fixed_by: typeof r.fixed_by === "string" ? r.fixed_by : null,
+  }
+}
+
+/** Apply a stored correction to the resolved address, when it still corrects that address (the
+ *  place it was approved against). Otherwise the resolution is returned unchanged. Pure. */
+export function applyAddressFix(
+  resolved: ResolvedRecipient,
+  stored: AddressFixRecord | null,
+): ResolvedRecipient {
+  if (!stored || !resolved.address) return resolved
+  if (!addressFixApplies(stored, resolved.address)) return resolved
+  return {
+    address: { ...resolved.address, ...stored.fields },
+    check: {
+      ...resolved.check,
+      fix: {
+        fields: ADDRESS_FIX_FIELDS.filter((k) => stored.fields[k] != null),
+        reason: stored.reason,
+        fixed_at: stored.fixed_at || null,
+      },
+    },
+  }
 }
 
 /** Read a stored pick back, or null when absent or malformed. */

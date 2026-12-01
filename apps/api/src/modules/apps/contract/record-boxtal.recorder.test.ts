@@ -52,6 +52,8 @@ const params = (p: Rec) => ({ params: p })
 const refused = (p: Rec, reason: string) => ({ params: p, expectError: { reason } })
 const NOTHING_TO_PICK =
   "a row whose order address and verified address agree has nothing to pick: the seeded demo rows all agree, so this pins that refusal; the pick path needs a row whose addresses differ"
+const COUNTRY_NOT_CORRECTED =
+  "an address correction never changes the country (another route, another customs declaration): refused before any read; the seeded demo rows have no refused quote to correct"
 const B = sql(schemaRef("app_boxtal"))
 
 interface PlanState extends RecordingState {
@@ -411,6 +413,30 @@ const STEPS: RecordingStep<PlanState>[] = [
     entry: "tool:prep_set_address_choice",
     input: async (s) =>
       refused({ document_ref: (await prepRow(s)).document_ref, choice: "order" }, NOTHING_TO_PICK),
+  },
+  {
+    entry: "preflight:prep_propose_address_fix",
+    input: async (s) =>
+      refused(
+        {
+          document_ref: (await prepRow(s)).document_ref,
+          refusal_reason: "code postal invalide",
+          corrected: { countryIsoCode: "AT" },
+        },
+        COUNTRY_NOT_CORRECTED,
+      ),
+  },
+  {
+    entry: "tool:prep_propose_address_fix",
+    input: async (s) =>
+      refused(
+        {
+          document_ref: (await prepRow(s)).document_ref,
+          refusal_reason: "code postal invalide",
+          corrected: { countryIsoCode: "AT" },
+        },
+        COUNTRY_NOT_CORRECTED,
+      ),
   },
   {
     entry: "tool:prep_document_pdf",
