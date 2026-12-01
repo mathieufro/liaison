@@ -170,7 +170,7 @@ Each search, link or read goes through your own connection to the app, so you on
 ## Keep documents verified
 
 1. On the Knowledge home, click **Needs review** to see documents that are flagged, stale, missing an owner or past their review date.
-2. Open a document, check it, and click **Verify**.
+2. Open a document, check it, and click **Verify**: beside its review badge while it waits for review, or in its **…** menu.
 
 To retire a document, open its **…** menu and click **Move to trash**.
 

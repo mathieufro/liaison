@@ -362,6 +362,18 @@ export const ProjectsSidebar: Component = () => {
             <p class="mt-2 px-0.5 text-[10px] uppercase tracking-[0.04em] text-text-tertiary">
               {i18n.t("projects.due")}
             </p>
+            {/* The numbers count the whole open project, not the filtered list beside them: said,
+                since "Todo 2" next to "Showing 1 of 35" read as wrong (walk 2026-12-01). */}
+            <Show when={activeProject()}>
+              {(proj) => (
+                <p
+                  data-testid="projects-sidebar.counts-scope"
+                  class="px-0.5 text-[10.5px] text-text-tertiary"
+                >
+                  {i18n.t("projects.countsScope", { project: proj().name })}
+                </p>
+              )}
+            </Show>
             <For each={DUE_BUCKETS}>
               {(bucket) => (
                 <FilterRow

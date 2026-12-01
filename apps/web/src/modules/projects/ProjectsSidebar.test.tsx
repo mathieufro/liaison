@@ -36,6 +36,7 @@ const state = vi.hoisted(() => ({
   openTab: vi.fn(),
   activeProject: null as null | {
     id: string
+    name?: string
     statuses: Array<{ id: string; label: string; terminal: boolean; order: number }>
   },
   activeProjectTasks: [] as Array<{ id: string; statusId: string; dueDate: string | null }>,
@@ -162,6 +163,16 @@ describe("ProjectsSidebar", () => {
 
     render(() => <ProjectsSidebar />)
     expect(screen.getByTestId("saved-views-projects-project")).toBeTruthy()
+  })
+
+  it("says its numbers count every task in the open project", () => {
+    state.activeTabId = "project:p1"
+    state.tabs = [{ id: "project:p1", type: "projects:project", entityId: "p1" }]
+    state.activeProject = { id: "p1", name: "Product", statuses: [] }
+    render(() => <ProjectsSidebar />)
+    expect(screen.getByTestId("projects-sidebar.counts-scope").textContent).toBe(
+      "Numbers count every task in Product.",
+    )
   })
 
   it("due filter chip counts equal the rows those chips leave visible", () => {

@@ -180,6 +180,19 @@ export const PageHeader: Component<PageHeaderProps> = (props) => {
               </span>
             )}
           </Show>
+          {/* A page waiting for its review says what to do on the page itself: Home's "review
+              overdue" row opened it on a bare badge, with Verify tucked in the menu. */}
+          <Show when={review() && props.doc.reviewStatus !== "verified"}>
+            <button
+              type="button"
+              data-testid="knowledge-doc-verify-inline"
+              title={i18n.t("knowledge.autosave.reviewHint")}
+              class="rounded px-1.5 text-[11px] text-accent hover:bg-surface-hover"
+              onClick={() => props.onVerify()}
+            >
+              {i18n.t("knowledge.verify")}
+            </button>
+          </Show>
           <Show when={scope()}>
             {(label) => (
               <span

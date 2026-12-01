@@ -1,0 +1,6 @@
+{
+  "key": {
+    "projects.countsScope": "Les nombres comptent toutes les tâches de {{project}}.",
+    "knowledge.autosave.reviewHint": "Relisez-la, puis vérifiez-la si elle est toujours juste."
+  }
+}

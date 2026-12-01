@@ -29,7 +29,7 @@ A project or a task created from the phone apps is made once, even when a weak c
 2. In the dialog, enter a **Title** ("What needs doing?"), a **Description** (Markdown is supported) and a **Status**. The default is the first status.
 3. Click **Create**.
 
-Switch between **List view** and **Kanban view**. A list row shows who has the task and when it was last edited; when filters hide every row, the list names the filters that are on (they stay on from one project to the next) and offers **Clear filters**. On the board, drag a card to another column to change its status.
+Switch between **List view** and **Kanban view**. A list row shows who has the task and when it was last edited; when filters hide every row, the list names the filters that are on (they stay on from one project to the next) and offers **Clear filters**. The sidebar's numbers count every task in the open project. On the board, drag a card to another column to change its status.
 
 ## Work on a task
 

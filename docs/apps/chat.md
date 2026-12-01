@@ -11,7 +11,7 @@ Chat is where your team and your agents talk. You can message one person or agen
 
 1. Click **Messages** in the activity bar.
 2. Click **New message**.
-3. In **To**, type a name. The list groups **Conversations**, **Agents** and **People**. Pick several people for a group conversation.
+3. In **To**, where the cursor already is, type a name. The list groups **Conversations**, **Agents** and **People**. Pick several people for a group conversation.
 4. Type your first message and click **Start conversation**.
 
 If you already talk with the people you picked, Liaison opens that conversation instead of starting a new one.

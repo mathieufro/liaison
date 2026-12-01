@@ -497,10 +497,19 @@ describe("KnowledgeDocumentView: around the text", () => {
       "Needs review",
     )
     fireEvent.click(screen.getByTestId("knowledge-doc-menu"))
-    fireEvent.click(await screen.findByText("Verify"))
+    fireEvent.click(await screen.findByTestId("knowledge-doc-verify"))
     await waitFor(() =>
       expect(screen.getByTestId("knowledge-doc-review-status")).toHaveTextContent("Verified"),
     )
+    // Verified: the page no longer offers Verify beside its badge.
+    expect(screen.queryByTestId("knowledge-doc-verify-inline")).toBeNull()
+  })
+
+  it("a page waiting for its review offers Verify beside its badge, not only in the menu", async () => {
+    renderView(makeApi({ reviewStatus: "stale" }))
+    const inline = await screen.findByTestId("knowledge-doc-verify-inline")
+    expect(inline).toHaveTextContent("Verify")
+    expect(inline.getAttribute("title")).toBe("Read it, then verify it if it is still right.")
   })
 
   it("B12: the references count reads in the reader's language", async () => {

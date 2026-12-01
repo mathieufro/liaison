@@ -211,6 +211,13 @@ describe("new message", () => {
     expect(api.post).not.toHaveBeenCalled()
   })
 
+  it("opens with the cursor in To, so a name typed at once lands there", async () => {
+    renderWith(makeApi(), () => <NewMessageDialog />)
+    openNewMessageDialog()
+    const to = await screen.findByTestId("new-message-to")
+    await waitFor(() => expect(document.activeElement).toBe(to))
+  })
+
   it("says a DM already exists with the chosen person and opens it without creating", async () => {
     seed({ id: "d-alice", title: null, participants: [seat("me", "Tester"), seat(ALICE, "Alice")] })
     const api = makeApi({

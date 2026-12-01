@@ -81,6 +81,7 @@ function NewMessageDialogContent() {
   >([])
   const [message, setMessage] = createSignal("")
   let messageField: HTMLTextAreaElement | undefined
+  let toField: HTMLInputElement | undefined
   const messageFieldDictation = useDictation({ target: () => messageField })
   const [active, setActive] = createSignal(0)
   const [busy, setBusy] = createSignal(false)
@@ -292,7 +293,15 @@ function NewMessageDialogContent() {
 
   return (
     <Dialog open={true} onOpenChange={(o) => !o && close()}>
-      <Dialog.Content class="w-[480px] max-w-[min(480px,calc(100vw-2rem))] border-border bg-bg p-0 shadow-xl">
+      <Dialog.Content
+        class="w-[480px] max-w-[min(480px,calc(100vw-2rem))] border-border bg-bg p-0 shadow-xl"
+        onOpenAutoFocus={(e) => {
+          // Typing a name first goes to To: the dialog's own focus landed on Close (walk
+          // 2026-12-01), which swallowed the first keys.
+          e.preventDefault()
+          toField?.focus()
+        }}
+      >
         <div class="flex items-center justify-between border-b border-border-subtle px-4 py-3">
           <Dialog.Title class="text-[14px]">
             {i18n.t("kernel.newConversation.newMessageTitle")}
@@ -330,7 +339,7 @@ function NewMessageDialogContent() {
             </For>
             <input
               data-testid="new-message-to"
-              autofocus
+              ref={toField}
               type="text"
               role="combobox"
               aria-expanded={options().length > 0}

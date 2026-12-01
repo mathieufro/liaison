@@ -67,6 +67,7 @@
   "filterLabels": "labels",
   "editedOn": "Edited {{date}}",
   "assigneeTitle": "Assignee",
+  "countsScope": "Numbers count every task in {{project}}.",
   "noTasksMatchFilters": "No tasks match the current filters.",
   "pickATarget": "Pick a target…",
   "pressToSearch": "Press / to search",

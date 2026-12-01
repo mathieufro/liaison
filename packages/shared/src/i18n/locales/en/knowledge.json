@@ -260,6 +260,7 @@
     "kindUnapplied": "Not applied, kept aside",
     "kindAgent": "Agent",
     "reviewVerified": "Verified",
+    "reviewHint": "Read it, then verify it if it is still right.",
     "reviewUnverified": "Unverified",
     "reviewNeedsReview": "Needs review",
     "reviewStale": "Stale",

@@ -67,6 +67,7 @@
   "filterLabels": "étiquettes",
   "editedOn": "Modifiée le {{date}}",
   "assigneeTitle": "Responsable",
+  "countsScope": "Les nombres comptent toutes les tâches de {{project}}.",
   "noTasksMatchFilters": "Aucune tâche ne correspond aux filtres actuels.",
   "pickATarget": "Choisissez une cible…",
   "pressToSearch": "Appuyez sur / pour rechercher",
