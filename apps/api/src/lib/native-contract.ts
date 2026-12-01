@@ -68,6 +68,11 @@ export interface NativeRouteContract {
   requestBody?: z.ZodType | NativeRawRequestBody
   /** The request headers the route reads, one string-valued schema per header name. */
   headers?: z.ZodObject
+  /**
+   * The query parameters the route reads, one string-valued schema per name
+   * (published only; the route parses its own query).
+   */
+  query?: z.ZodObject
   /** The `:params` of `path`, when they are more than plain strings (a uuid, an index). */
   pathParams?: z.ZodObject
   /**
@@ -77,9 +82,31 @@ export interface NativeRouteContract {
   status?: number | readonly number[]
   /**
    * The schema of `data` in the `{data}` envelope; null when the answer has no
-   * JSON body (a 204, or a `text/event-stream` route that declares `events`).
+   * JSON body (a 204, a `text/event-stream` route that declares `events`, or a
+   * route that answers raw bytes and declares `binaryResponse`).
    */
   response: z.ZodType | null
+  /**
+   * A route that answers its success body bare, without the `{data}` envelope:
+   * `response` is then the schema of the whole JSON body. Opt-in, for a protocol
+   * older than the envelope (the token-bound Read and sign steps).
+   */
+  bareResponse?: true
+  /**
+   * Success answers that are raw bytes (a file, a page picture) rather than
+   * JSON: the media types they may carry, `type/*` for any subtype. With a JSON
+   * `response` as well, the Content-Type says which one an answer is; alone,
+   * `response` is null. In tests, a success answer with another non-JSON media
+   * type is a contract violation; the bytes themselves are not read.
+   */
+  binaryResponse?: { contentType: readonly string[] }
+  /**
+   * Refusals that do not use the `{error: {message, code?}}` envelope: per
+   * status, the schema of the JSON body answered. In tests, a declared status is
+   * checked strictly against its schema instead of the envelope (and `errors`
+   * does not apply to it); any other status still answers the envelope.
+   */
+  errorBodies?: Readonly<Record<number, z.ZodType>>
   /**
    * The schema of `meta` in the envelope (a list's cursor), checked as strictly
    * as `data`. Undeclared, any `meta` passes.
@@ -218,6 +245,10 @@ export function assertNativeResponse(
     throw new NativeContractViolation(route, ["answered a body, declared none"])
   }
   const wire: unknown = JSON.parse(JSON.stringify(body))
+  if (contract.bareResponse) {
+    checkStrict(route, contract.response, wire)
+    return
+  }
   const envelope = z.object({
     data: contract.response,
     meta: contract.meta ? contract.meta.optional() : z.record(z.string(), z.unknown()).optional(),
@@ -286,13 +317,22 @@ export function assertNativeErrorResponse(
   status: number,
   body: unknown,
 ): void {
-  if (status < 400 || !nativeRouteContract(method, routePath)) return
+  const contract = nativeRouteContract(method, routePath)
+  if (status < 400 || !contract) return
   const route = keyOf(method, routePath)
+  const declaredBody = contract.errorBodies?.[status]
+  if (declaredBody) {
+    if (body === undefined) {
+      throw new NativeContractViolation(route, [`status ${status} answered no JSON body`])
+    }
+    checkStrict(`${route} status ${status}`, declaredBody, body)
+    return
+  }
   if (body === undefined) {
     throw new NativeContractViolation(route, [`status ${status} answered no JSON error envelope`])
   }
   checkStrict(route, nativeErrorEnvelopeSchema, body)
-  const codes = nativeRouteContract(method, routePath)?.errors?.[status]
+  const codes = contract.errors?.[status]
   const code = (body as { error: { code?: string } }).error.code
   if (codes && (code === undefined || !codes.includes(code))) {
     throw new NativeContractViolation(route, [
@@ -366,6 +406,16 @@ export async function assertNativeHttpResponse(
     }
     return
   }
+  if (contract.binaryResponse) {
+    const type = (res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase()
+    const json = type === "application/json" && contract.response !== null
+    if (!json && !contract.binaryResponse.contentType.some((t) => mediaTypeMatches(t, type))) {
+      throw new NativeContractViolation(route, [
+        `answered ${type || "no content type"}, declared ${contract.binaryResponse.contentType.join(", ")}`,
+      ])
+    }
+    if (!json) return
+  }
   const text = res.body === null ? "" : await res.clone().text()
   if (contract.response === null) {
     if (text.length > 0)
@@ -379,4 +429,12 @@ export async function assertNativeHttpResponse(
     throw new NativeContractViolation(route, ["answered no JSON body"])
   }
   assertNativeResponse(method, routePath, res.status, body)
+}
+
+/** Whether `type` (`image/png`) is covered by the declared media `range` (`image/*`, `*\/*`). */
+function mediaTypeMatches(range: string, type: string): boolean {
+  if (type === "") return false
+  if (range === "*/*") return true
+  if (range.endsWith("/*")) return type.startsWith(range.slice(0, -1))
+  return range.toLowerCase() === type
 }

@@ -9,7 +9,6 @@
 import { resourceSharingSchema } from "@liaison/shared"
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
-import { z } from "zod"
 import type { AppEnv } from "~/app"
 import { extractRlsContext, withRequestRls } from "~/lib/request-rls"
 import { paginated, success } from "~/lib/response"
@@ -22,8 +21,6 @@ import {
   readActivity,
 } from "~/modules/contacts/activity"
 import {
-  COMPANY_LINK_BATCH_MAX,
-  COMPANY_NAME_MAX,
   companyWaitingApprovalIds,
   createCompany,
   deleteCompany,
@@ -37,29 +34,12 @@ import {
   updateCompany,
 } from "~/modules/contacts/companies"
 import { openCompanyDiscussion } from "~/modules/contacts/discussion"
-
-const tagsSchema = z.array(z.string().max(100)).max(50)
-
-const createSchema = z.object({
-  name: z.string().min(1).max(COMPANY_NAME_MAX),
-  domain: z.string().max(300).nullish(),
-  description: z.string().max(2000).nullish(),
-  tags: tagsSchema.optional(),
-})
-
-const patchSchema = z
-  .object({
-    name: z.string().min(1).max(COMPANY_NAME_MAX).optional(),
-    domain: z.string().max(300).nullable().optional(),
-    description: z.string().max(2000).nullable().optional(),
-    tags: tagsSchema.optional(),
-    closed: z.boolean().optional(),
-  })
-  .strict()
-
-const peopleSchema = z.object({
-  contactIds: z.array(z.string().uuid()).min(1).max(COMPANY_LINK_BATCH_MAX),
-})
+import {
+  COMPANY_NAME_MAX,
+  companyPeopleSchema,
+  createCompanySchema,
+  patchCompanySchema,
+} from "~/modules/contacts/native-contract"
 
 export const companyRoutes = new Hono<AppEnv>()
 
@@ -92,7 +72,7 @@ companyRoutes.get("/similar", async (c) => {
   return success(c, rows)
 })
 
-companyRoutes.post("/", zValidator("json", createSchema), async (c) => {
+companyRoutes.post("/", zValidator("json", createCompanySchema), async (c) => {
   const orgId = c.get("orgId")
   const userId = c.get("userId")
   const { company, notice } = await withRequestRls(c, (tx) =>
@@ -146,7 +126,7 @@ companyRoutes.get("/:id", zValidator("param", idParam), async (c) => {
 companyRoutes.patch(
   "/:id",
   zValidator("param", idParam),
-  zValidator("json", patchSchema),
+  zValidator("json", patchCompanySchema),
   async (c) => {
     const orgId = c.get("orgId")
     const userId = c.get("userId")
@@ -174,7 +154,7 @@ companyRoutes.delete("/:id", zValidator("param", idParam), async (c) => {
 companyRoutes.post(
   "/:id/contacts",
   zValidator("param", idParam),
-  zValidator("json", peopleSchema),
+  zValidator("json", companyPeopleSchema),
   async (c) => {
     const orgId = c.get("orgId")
     const userId = c.get("userId")
@@ -193,7 +173,7 @@ companyRoutes.post(
 companyRoutes.post(
   "/:id/contacts/remove",
   zValidator("param", idParam),
-  zValidator("json", peopleSchema),
+  zValidator("json", companyPeopleSchema),
   async (c) => {
     const orgId = c.get("orgId")
     const userId = c.get("userId")

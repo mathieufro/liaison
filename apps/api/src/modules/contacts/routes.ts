@@ -23,13 +23,11 @@ import {
   ADDRESS_ROLES,
   addAddress,
   addressBookEditable,
-  addressFieldsSchema,
   archiveAddress,
   listAddresses,
   markAddressStale,
   updateAddress,
   verifyAddress,
-  verifyAddressSchema,
 } from "~/modules/contacts/addresses"
 import { companyRoutes } from "~/modules/contacts/company-routes"
 import { openContactDiscussion } from "~/modules/contacts/discussion"
@@ -37,14 +35,19 @@ import {
   addGroupMembers,
   createGroup,
   deleteGroup,
-  GROUP_MEMBERS_BATCH_MAX,
-  GROUP_NAME_MAX,
   groupsOfContact,
   listGroupMembers,
   listGroups,
   removeGroupMembers,
   renameGroup,
 } from "~/modules/contacts/groups"
+import {
+  addressFieldsSchema,
+  addressStaleSchema,
+  groupMembersSchema,
+  groupNameSchema,
+  verifyAddressSchema,
+} from "~/modules/contacts/native-contract"
 import {
   deleteContact,
   getContact,
@@ -115,10 +118,6 @@ contacts.put(
 
 // Contact groups (S15): named groups with hand-picked members. Registered before
 // the "/:id" routes so "groups" is never read as a contact id.
-const groupNameSchema = z.object({ name: z.string().trim().min(1).max(GROUP_NAME_MAX) })
-const groupMembersSchema = z.object({
-  contactIds: z.array(z.string().uuid()).min(1).max(GROUP_MEMBERS_BATCH_MAX),
-})
 
 contacts.get("/groups", async (c) => {
   const orgId = c.get("orgId")
@@ -266,7 +265,7 @@ contacts.post("/:id/addresses/:aid/archive", zValidator("param", addressParams),
 contacts.post(
   "/:id/addresses/:aid/stale",
   zValidator("param", addressParams),
-  zValidator("json", z.object({ stale: z.boolean() })),
+  zValidator("json", addressStaleSchema),
   async (c) => {
     const orgId = c.get("orgId")
     const { id, aid } = c.req.valid("param")

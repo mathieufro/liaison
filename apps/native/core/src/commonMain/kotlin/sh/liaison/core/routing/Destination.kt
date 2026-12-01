@@ -67,6 +67,37 @@ sealed interface Destination {
      * invite's base64url token, exactly as the link carries it.
      */
     data class Join(val token: String) : Destination
+
+    /** The people list (web `/contacts`). */
+    data object ContactsList : Destination
+
+    /** One contact (web `/contacts/<id>`, attention `kernel/contact/<id>`). */
+    data class Contact(val contactId: String) : Destination
+
+    /** The companies list (web `/contacts/companies`). */
+    data object CompaniesList : Destination
+
+    /** One company (web `/contacts/companies/<id>`, attention `kernel/company/<id>`). */
+    data class Company(val companyId: String) : Destination
+
+    /**
+     * The signed-in signer's own Read and sign (web `/sign/<id>`, attention
+     * `kernel/client_action/<id>`): the screen asks the server for its link token.
+     */
+    data class ClientAction(val actionId: String) : Destination
+
+    /**
+     * An app's entity panel (web `/detail/<app>/<entity>/<id>`): [entityId] is the id segment
+     * percent-decoded once (a GID keeps its `:` and `/`); a refund's `<orderId>:<id>` segment
+     * is split back into [orderId] and [entityId], each decoded. The app decides where it
+     * opens: an in-tree entity on its own screen, an add-on's in the app container.
+     */
+    data class Detail(
+        val app: String,
+        val entity: String,
+        val entityId: String,
+        val orderId: String? = null,
+    ) : Destination
 }
 
 /** What a link or a push asks the app to do. */

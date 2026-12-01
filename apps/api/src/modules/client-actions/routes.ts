@@ -13,6 +13,7 @@ import { extractRows } from "~/db"
 import { withPrivilegedDb } from "~/db/privileged"
 import { schemaRef } from "~/db/schema-ref"
 import { isDemoOrgId } from "~/modules/demo/demo-org"
+import "./native-contract"
 import { rotateClientActionToken } from "./mint"
 import { signingState, signingStateShown } from "./signing-state"
 

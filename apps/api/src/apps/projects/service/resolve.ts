@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { sql as drizzleSql } from "drizzle-orm"
+import { TASK_PRIORITIES } from "~/apps/projects/native-contract"
 import { kernelRel, projectsRel } from "~/apps/projects/schema-refs"
 import { extractRows, type RlsClient, type RlsTx } from "~/db"
 import { UUID_RE } from "~/lib/uuid"
@@ -9,11 +10,8 @@ import { parseTaskKey } from "./task-key"
 
 type SqlClient = RlsClient | RlsTx
 
-/** The ONLY values `app_projects.tasks.priority` accepts — the column carries a
- *  `CHECK (priority IN ('low','normal','high','urgent'))` (0000_initial), so any
- *  other string is a constraint violation at INSERT/UPDATE time, not a soft
- *  fallback. Kept here (not in routes.ts) so every caller shares one list. */
-export const TASK_PRIORITIES = ["low", "normal", "high", "urgent"] as const
+// The task priorities live with the native contract's request bodies (one definition).
+export { TASK_PRIORITIES }
 
 /**
  * Validate a caller-supplied priority BEFORE it reaches SQL. The REST routes zod-

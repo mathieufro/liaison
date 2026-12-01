@@ -17,6 +17,66 @@ const realGmailWriteBack = { ...gmailWriteBack }
 
 const PUBLIC_IMAGE_URL = "https://93.184.216.34/image.png"
 
+// The services' real projections (service.ts): these routes are in the native
+// contract, so every answer is checked against it in tests.
+const ORG = "00000000-0000-4000-8000-0000000000f0"
+const ACCOUNT = "00000000-0000-4000-8000-0000000000aa"
+const DRAFT = "00000000-0000-4000-8000-000000000001"
+const draftFixture = (over: Record<string, unknown> = {}) => ({
+  id: DRAFT,
+  orgId: ORG,
+  accountId: ACCOUNT,
+  conversationId: null,
+  replyToMessageId: null,
+  to: [],
+  cc: [],
+  bcc: [],
+  subject: "",
+  htmlBody: "",
+  textBody: "",
+  bodyCiphertext: null,
+  htmlBodyCiphertext: null,
+  subjectCiphertext: null,
+  contentKeyWrapped: null,
+  contentKeyEpk: null,
+  encKeyId: null,
+  encVersion: 0,
+  updatedAt: "2026-11-30 10:00:00.000+00",
+  ...over,
+})
+/** `RETURNING *` of app_mail.conversations. */
+const conversationRowFixture = (over: Record<string, unknown> = {}) => ({
+  id: "00000000-0000-4000-8000-000000000002",
+  org_id: ORG,
+  created_at: "2026-11-30 10:00:00.000+00",
+  updated_at: "2026-11-30 10:00:00.000+00",
+  account_id: ACCOUNT,
+  owner_type: "org",
+  owner_id: null,
+  external_thread_id: "thread-1",
+  subject: "Invoice",
+  snippet: "Hello",
+  from_email: "sender@example.com",
+  contact_id: null,
+  assigned_to: null,
+  status: "open",
+  escalated_ticket_id: null,
+  labels: ["INBOX"],
+  is_read: false,
+  is_starred: false,
+  internal_thread_id: null,
+  last_message_at: "2026-11-30 10:00:00.000+00",
+  message_count: 1,
+  snippet_source_message_id: null,
+  subject_ciphertext: null,
+  snippet_ciphertext: null,
+  content_key_wrapped: null,
+  content_key_epk: null,
+  enc_key_id: null,
+  enc_version: 0,
+  ...over,
+})
+
 describe("mail routes", () => {
   const app = new Hono<AppEnv>()
 
@@ -192,7 +252,12 @@ describe("mail routes", () => {
 
   it("GET /api/mail/accounts/:id/assignees returns eligible assignees", async () => {
     const listAssignableUsersForAccount = mock(async () => [
-      { id: "user-1", name: "User One", avatarUrl: null },
+      {
+        id: "00000000-0000-4000-8000-0000000000b1",
+        name: "User One",
+        email: "one@example.com",
+        avatarUrl: null,
+      },
     ])
     mock.module("~/modules/mail/service", () => ({
       ...realMailService,
@@ -206,7 +271,15 @@ describe("mail routes", () => {
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({
       // `away` is null for someone not away today.
-      data: [{ id: "user-1", name: "User One", avatarUrl: null, away: null }],
+      data: [
+        {
+          id: "00000000-0000-4000-8000-0000000000b1",
+          name: "User One",
+          email: "one@example.com",
+          avatarUrl: null,
+          away: null,
+        },
+      ],
     })
     expect(listAssignableUsersForAccount).toHaveBeenCalledWith(
       expect.anything(),
@@ -226,19 +299,7 @@ describe("mail routes", () => {
   })
 
   it("POST /api/mail/drafts creates a draft", async () => {
-    const createDraft = mock(async () => ({
-      id: "d1",
-      accountId: "acc-1",
-      conversationId: null,
-      replyToMessageId: null,
-      to: [],
-      cc: [],
-      bcc: [],
-      subject: "",
-      htmlBody: "",
-      textBody: "",
-      updatedAt: new Date().toISOString(),
-    }))
+    const createDraft = mock(async () => draftFixture())
     mock.module("~/modules/mail/service", () => ({ ...realMailService, createDraft }))
     const res = await app.request("/api/mail/drafts", {
       method: "POST",
@@ -252,7 +313,9 @@ describe("mail routes", () => {
   // A reply draft that got a file before any text sat in Drafts as
   // "(No recipients) / (No subject)": the create dropped both.
   it("POST /api/mail/drafts hands a reply draft's recipients and subject to the service", async () => {
-    const createDraft = mock(async () => ({ id: "d1" }))
+    const createDraft = mock(async () =>
+      draftFixture({ conversationId: "00000000-0000-4000-8000-000000000002" }),
+    )
     mock.module("~/modules/mail/service", () => ({ ...realMailService, createDraft }))
     const res = await app.request("/api/mail/drafts", {
       method: "POST",
@@ -278,11 +341,9 @@ describe("mail routes", () => {
 
   it("PATCH /api/mail/conversations/:id hands the committed change to the Gmail write-back", async () => {
     const conversationId = "00000000-0000-4000-8000-000000000002"
-    const updateConversation = mock(async () => ({
-      id: conversationId,
-      account_id: "00000000-0000-4000-8000-0000000000aa",
-      status: "archived",
-    }))
+    const updateConversation = mock(async () =>
+      conversationRowFixture({ id: conversationId, status: "archived", is_read: true }),
+    )
     const enqueueGmailWriteBack = mock(async () => true)
     mock.module("~/modules/mail/service", () => ({ ...realMailService, updateConversation }))
     mock.module("~/modules/mail/gmail-write-back", () => ({
@@ -306,7 +367,7 @@ describe("mail routes", () => {
   })
 
   it("PATCH /api/mail/drafts/:id updates a draft", async () => {
-    const updateDraft = mock(async () => ({ id: "d1", subject: "Updated" }))
+    const updateDraft = mock(async () => draftFixture({ subject: "Updated" }))
     mock.module("~/modules/mail/service", () => ({ ...realMailService, updateDraft }))
     const res = await app.request("/api/mail/drafts/00000000-0000-4000-8000-000000000001", {
       method: "PATCH",
@@ -328,7 +389,10 @@ describe("mail routes", () => {
   })
 
   it("POST /api/mail/drafts/:id/send sends a draft", async () => {
-    const sendDraft = mock(async () => ({ conversationId: "c1", messageId: "m1" }))
+    const sendDraft = mock(async () => ({
+      conversationId: "00000000-0000-4000-8000-000000000002",
+      messageId: "<m1@example.com>",
+    }))
     mock.module("~/modules/mail/service", () => ({ ...realMailService, sendDraft }))
     const res = await app.request("/api/mail/drafts/00000000-0000-4000-8000-000000000001/send", {
       method: "POST",

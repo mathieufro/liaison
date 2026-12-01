@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.core.api
 
+import io.ktor.client.engine.mock.respond
 import io.ktor.client.plugins.cookies.HttpCookies
 import io.ktor.client.plugins.pluginOrNull
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -388,6 +390,28 @@ class LiaisonApiTest {
         assertEquals("h1", based.bodyString("payloadHash"))
     }
 
+    /** A binary route answers bytes, not the envelope: it asks for any type and passes a Range on. */
+    @Test
+    fun binaryRoutesAnswerBytesAndPassTheRange() = runTest {
+        val server = FakeServer {
+            respond(
+                byteArrayOf(7, 8),
+                HttpStatusCode.PartialContent,
+                headersOf(HttpHeaders.ContentType, "image/webp"),
+            )
+        }
+        val api = server.api(this)
+        api.auth.saveSession("A0", "R0")
+        val answer = api.getFileInline("f1", variant = "thumb", range = "bytes=0-1")
+        assertEquals(206, answer.status)
+        assertEquals(listOf<Byte>(7, 8), answer.bytes.toList())
+        assertEquals("image/webp", answer.contentType)
+        val hit = server.seen.single()
+        assertEquals("bytes=0-1", hit.header(HttpHeaders.Range))
+        assertEquals("*/*", hit.header(HttpHeaders.Accept))
+        assertTrue(hit.path.endsWith("/api/files/f1/inline"), hit.path)
+    }
+
     /** Calls every contract route once against answers synthesised from its schema. */
     @Test
     fun everyContractRouteHasATypedCallThatHitsIt() = runTest {
@@ -401,6 +425,8 @@ class LiaisonApiTest {
             }
             when {
                 route.successStatuses == listOf(204) -> noContent()
+                route.operationId in setOf("getFileInline", "getMailProxiedImage") ->
+                    respond(byteArrayOf(1, 2, 3), HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "image/png"))
                 route.operationId == "followAgentTurn" ->
                     json("event: done\ndata: {}\n\n", HttpStatusCode.OK, HttpHeaders.ContentType to "text/event-stream")
                 else -> json(response(route.operationId)!!, HttpStatusCode.fromValue(route.successStatuses.first()))
@@ -513,6 +539,142 @@ class LiaisonApiTest {
             "authorizeSecretRequest" to { api.authorizeSecretRequest("x1", j.decodeFromString<AuthorizeSecretRequestRequest>(request("AuthorizeSecretRequestRequest"))) },
             "cancelSecretRequest" to { api.cancelSecretRequest("x1") },
             "submitSecretRequest" to { api.submitSecretRequest("x1", j.decodeFromString<SubmitSecretRequestRequest>(request("SubmitSecretRequestRequest"))) },
+            "answerMailboxPlaintextRequest" to { api.answerMailboxPlaintextRequest("i1:r1", j.decodeFromString(request("AnswerMailboxPlaintextRequestRequest"))) },
+            "answerMailboxSearchRequest" to { api.answerMailboxSearchRequest("i1:r1", j.decodeFromString(request("AnswerMailboxSearchRequestRequest"))) },
+            "getFileInline" to { api.getFileInline("x1") },
+            "listMailAccounts" to { api.listMailAccounts() },
+            "setMailAccountVisibility" to { api.setMailAccountVisibility("x1", j.decodeFromString(request("SetMailAccountVisibilityRequest"))) },
+            "listMailAccountAssignees" to { api.listMailAccountAssignees("x1") },
+            "allowMailSenderImages" to { api.allowMailSenderImages("x1", j.decodeFromString(request("AllowMailSenderImagesRequest"))) },
+            "syncMailAccount" to { api.syncMailAccount("x1") },
+            "getMailAccountSyncStatus" to { api.getMailAccountSyncStatus("x1") },
+            "checkMailCompose" to { api.checkMailCompose(j.decodeFromString(request("CheckMailComposeRequest"))) },
+            "listMailConversations" to { api.listMailConversations() },
+            "searchMailConversations" to { api.searchMailConversations(j.decodeFromString(request("SearchMailConversationsRequest"))) },
+            "getMailConversation" to { api.getMailConversation("x1") },
+            "updateMailConversation" to { api.updateMailConversation("x1", j.decodeFromString(request("UpdateMailConversationRequest"))) },
+            "listMailDrafts" to { api.listMailDrafts() },
+            "createMailDraft" to { api.createMailDraft(j.decodeFromString(request("CreateMailDraftRequest"))) },
+            "deleteMailDraft" to { api.deleteMailDraft("x1") },
+            "getMailDraft" to { api.getMailDraft("x1") },
+            "updateMailDraft" to { api.updateMailDraft("x1", j.decodeFromString(request("UpdateMailDraftRequest"))) },
+            "sendMailDraft" to { api.sendMailDraft("x1", j.decodeFromString(request("SendMailDraftRequest"))) },
+            "getMailProxiedImage" to { api.getMailProxiedImage("https://example.com/a.png") },
+            "listMailProviders" to { api.listMailProviders() },
+            "setMailProviderEnabled" to { api.setMailProviderEnabled("gmail", j.decodeFromString(request("SetMailProviderEnabledRequest"))) },
+            "armMailboxes" to { api.armMailboxes() },
+            "enrollMailboxKeyring" to { api.enrollMailboxKeyring(j.decodeFromString(request("EnrollMailboxKeyringRequest"))) },
+            "recordMailboxIntegrityAlarmCleared" to { api.recordMailboxIntegrityAlarmCleared(j.decodeFromString(request("RecordMailboxIntegrityAlarmClearedRequest"))) },
+            "getMailboxKeyring" to { api.getMailboxKeyring() },
+            "resetMailbox" to { api.resetMailbox(j.decodeFromString(request("ResetMailboxRequest"))) },
+            "addMailboxWrap" to { api.addMailboxWrap(j.decodeFromString(request("AddMailboxWrapRequest"))) },
+            "deleteMailboxWrap" to { api.deleteMailboxWrap("x1") },
+            "getMailboxWrapBlob" to { api.getMailboxWrapBlob("x1") },
+            "getMailboxEncryptionSettings" to { api.getMailboxEncryptionSettings() },
+            "makeMailboxPrivate" to { api.makeMailboxPrivate("a1") },
+            "getMailboxTransparentProgress" to { api.getMailboxTransparentProgress("a1") },
+            "startMailboxTransparent" to { api.startMailboxTransparent("a1", j.decodeFromString(request("StartMailboxTransparentRequest"))) },
+            "setMailboxEncryptionPolicy" to { api.setMailboxEncryptionPolicy(j.decodeFromString(request("SetMailboxEncryptionPolicyRequest"))) },
+            "setMailboxEncryptionPreference" to { api.setMailboxEncryptionPreference(j.decodeFromString(request("SetMailboxEncryptionPreferenceRequest"))) },
+            "getMailboxMigrationState" to { api.getMailboxMigrationState() },
+            "issueMailboxVerifyNonce" to { api.issueMailboxVerifyNonce() },
+            "addContactGroupMembers" to { api.addContactGroupMembers("gr1", j.decodeFromString(request("AddContactGroupMembersRequest"))) },
+            "addTrustedSender" to { api.addTrustedSender(j.decodeFromString(request("AddTrustedSenderRequest"))) },
+            "archiveContactAddress" to { api.archiveContactAddress("id1", "ad1") },
+            "createCompany" to { api.createCompany(j.decodeFromString(request("CreateCompanyRequest"))) },
+            "createContactGroup" to { api.createContactGroup(j.decodeFromString(request("CreateContactGroupRequest"))) },
+            "decideClientAction" to { api.decideClientAction(j.decodeFromString(request("DecideClientActionRequest"))) },
+            "deleteCompany" to { api.deleteCompany("id1") },
+            "deleteContact" to { api.deleteContact("id1") },
+            "endPortalAccess" to { api.endPortalAccess("id1", j.decodeFromString(request("EndPortalAccessRequest"))) },
+            "getClientActionDocument" to { api.getClientActionDocument(j.decodeFromString(request("GetClientActionDocumentRequest"))) },
+            "getCompany" to { api.getCompany("id1") },
+            "getCompanyActivity" to { api.getCompanyActivity("id1") },
+            "getContact" to { api.getContact("id1") },
+            "getContactActivity" to { api.getContactActivity("id1") },
+            "getContactSharing" to { api.getContactSharing("id1") },
+            "getMyClientActionLink" to { api.getMyClientActionLink("id1") },
+            "invitePortalPerson" to { api.invitePortalPerson("id1", j.decodeFromString(request("InvitePortalPersonRequest"))) },
+            "linkCompanyContacts" to { api.linkCompanyContacts("id1", j.decodeFromString(request("LinkCompanyContactsRequest"))) },
+            "listCompanies" to { api.listCompanies(1, 1) },
+            "listContactAddresses" to { api.listContactAddresses("id1") },
+            "listContactGroups" to { api.listContactGroups() },
+            "listContacts" to { api.listContacts(1, 1) },
+            "listGroupsOfContact" to { api.listGroupsOfContact("id1") },
+            "listPortalAccessLog" to { api.listPortalAccessLog("id1") },
+            "listPortalPeople" to { api.listPortalPeople("id1") },
+            "listSimilarCompanies" to { api.listSimilarCompanies() },
+            "listTrustedSenders" to { api.listTrustedSenders() },
+            "markClientActionSeen" to { api.markClientActionSeen(j.decodeFromString(request("MarkClientActionSeenRequest"))) },
+            "markContactAddressStale" to { api.markContactAddressStale("id1", "ad1", j.decodeFromString(request("MarkContactAddressStaleRequest"))) },
+            "mergeContacts" to { api.mergeContacts(j.decodeFromString(request("MergeContactsRequest"))) },
+            "openClientAction" to { api.openClientAction("to1") },
+            "openCompanyDiscussion" to { api.openCompanyDiscussion("id1") },
+            "openContactDiscussion" to { api.openContactDiscussion("id1") },
+            "removeTrustedSender" to { api.removeTrustedSender("id1") },
+            "sendClientActionCode" to { api.sendClientActionCode("to1") },
+            "unlinkCompanyContacts" to { api.unlinkCompanyContacts("id1", j.decodeFromString(request("LinkCompanyContactsRequest"))) },
+            "updateContact" to { api.updateContact("id1", j.decodeFromString(request("UpdateContactRequest"))) },
+            "verifyClientActionCode" to { api.verifyClientActionCode(j.decodeFromString(request("VerifyClientActionCodeRequest"))) },
+            "verifyContactAddress" to { api.verifyContactAddress("id1", "ad1", j.decodeFromString(request("VerifyContactAddressRequest"))) },
+            "addContactAddress" to { api.addContactAddress("id1", j.decodeFromString(request("AddContactAddressRequest"))) },
+            "addProjectStatus" to { api.addProjectStatus("pr1", j.decodeFromString(request("AddProjectStatusRequest"))) },
+            "addTaskChecklistItems" to { api.addTaskChecklistItems("pr1", "ta1", j.decodeFromString(request("AddTaskChecklistItemsRequest"))) },
+            "archiveProject" to { api.archiveProject("pr1") },
+            "createProject" to { api.createProject(j.decodeFromString(request("CreateProjectRequest"))) },
+            "createTask" to { api.createTask("pr1", j.decodeFromString(request("CreateTaskRequest"))) },
+            "deleteContactGroup" to { api.deleteContactGroup("id1") },
+            "deleteProjectStatus" to { api.deleteProjectStatus("pr1", "st1") },
+            "deleteTask" to { api.deleteTask("pr1", "ta1") },
+            "getClientActionSigning" to { api.getClientActionSigning() },
+            "getCompanySharing" to { api.getCompanySharing("id1") },
+            "getDealBoard" to { api.getDealBoard("pr1") },
+            "getPortalSettings" to { api.getPortalSettings() },
+            "getPortalSignIn" to { api.getPortalSignIn("id1") },
+            "getProject" to { api.getProject("pr1") },
+            "getProjectFields" to { api.getProjectFields("pr1") },
+            "getProjectTimePlan" to { api.getProjectTimePlan("pr1") },
+            "getTask" to { api.getTask("pr1", "ta1") },
+            "getTaskChecklist" to { api.getTaskChecklist("pr1", "ta1") },
+            "listCompanyWaitingApprovals" to { api.listCompanyWaitingApprovals("id1") },
+            "listContactGroupMembers" to { api.listContactGroupMembers("id1") },
+            "listInvolvedTasks" to { api.listInvolvedTasks() },
+            "listPortalLogReaders" to { api.listPortalLogReaders("id1") },
+            "listPortalShares" to { api.listPortalShares("id1") },
+            "listProjectReleases" to { api.listProjectReleases() },
+            "listProjectTasks" to { api.listProjectTasks("pr1") },
+            "listProjects" to { api.listProjects() },
+            "listShareMembers" to { api.listShareMembers() },
+            "listShareRoles" to { api.listShareRoles() },
+            "migrateProjectStatusTasks" to { api.migrateProjectStatusTasks("pr1", "st1", j.decodeFromString(request("MigrateProjectStatusTasksRequest"))) },
+            "moveTask" to { api.moveTask("pr1", "ta1", j.decodeFromString(request("MoveTaskRequest"))) },
+            "previewPortalPerson" to { api.previewPortalPerson("id1", "us1") },
+            "removeContactGroupMembers" to { api.removeContactGroupMembers("id1", j.decodeFromString(request("RemoveContactGroupMembersRequest"))) },
+            "removePortalPerson" to { api.removePortalPerson("id1", "us1") },
+            "removeTaskChecklistItem" to { api.removeTaskChecklistItem("pr1", "ta1", "it1") },
+            "renameContactGroup" to { api.renameContactGroup("id1", j.decodeFromString(request("RenameContactGroupRequest"))) },
+            "reorderProjectStatuses" to { api.reorderProjectStatuses("pr1", j.decodeFromString(request("ReorderProjectStatusesRequest"))) },
+            "requestClientActionHelp" to { api.requestClientActionHelp(j.decodeFromString(request("RequestClientActionHelpRequest"))) },
+            "resetPortalPersonTotp" to { api.resetPortalPersonTotp("id1", "us1") },
+            "resolveContact" to { api.resolveContact(j.decodeFromString(request("ResolveContactRequest"))) },
+            "restorePortalAccess" to { api.restorePortalAccess("id1") },
+            "restoreProject" to { api.restoreProject("pr1") },
+            "restoreTask" to { api.restoreTask("pr1", "ta1") },
+            "setCompanySharing" to { api.setCompanySharing("id1", j.decodeFromString(request("SetCompanySharingRequest"))) },
+            "setContactSharing" to { api.setContactSharing("id1", j.decodeFromString(request("SetContactSharingRequest"))) },
+            "setPortalSettings" to { api.setPortalSettings(j.decodeFromString(request("SetPortalSettingsRequest"))) },
+            "setPortalShare" to { api.setPortalShare("id1", j.decodeFromString(request("SetPortalShareRequest"))) },
+            "setPortalSignIn" to { api.setPortalSignIn("id1", j.decodeFromString(request("SetPortalSignInRequest"))) },
+            "setProjectFields" to { api.setProjectFields("pr1", j.decodeFromString(request("SetProjectFieldsRequest"))) },
+            "setProjectValidationLevels" to { api.setProjectValidationLevels("pr1", j.decodeFromString(request("SetProjectValidationLevelsRequest"))) },
+            "setTaskChecklistValidations" to { api.setTaskChecklistValidations("pr1", "ta1", j.decodeFromString(request("SetTaskChecklistValidationsRequest"))) },
+            "showPortalPersonWholeCompany" to { api.showPortalPersonWholeCompany("id1", "us1") },
+            "updateCompany" to { api.updateCompany("id1", j.decodeFromString(request("UpdateCompanyRequest"))) },
+            "updateContactAddress" to { api.updateContactAddress("id1", "ai1", j.decodeFromString(request("UpdateContactAddressRequest"))) },
+            "updateProject" to { api.updateProject("pr1", j.decodeFromString(request("UpdateProjectRequest"))) },
+            "updateProjectStatus" to { api.updateProjectStatus("pr1", "st1", j.decodeFromString(request("UpdateProjectStatusRequest"))) },
+            "updateTask" to { api.updateTask("pr1", "ta1", j.decodeFromString(request("UpdateTaskRequest"))) },
+            "updateTaskChecklistItem" to { api.updateTaskChecklistItem("pr1", "ta1", "it1", j.decodeFromString(request("UpdateTaskChecklistItemRequest"))) },
         )
         assertEquals(Routes.all.map { it.operationId }.toSet(), calls.keys, "one typed call per contract route")
         for (route in Routes.all) {

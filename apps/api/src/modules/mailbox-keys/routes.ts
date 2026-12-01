@@ -30,6 +30,14 @@ import { assertUnrestrictedSession } from "~/modules/auth/session-ceiling"
 import { assertStepUp } from "~/modules/auth/step-up"
 import * as ackVerify from "~/modules/mailbox-crypto/ack-verify"
 import {
+  alarmClearedSchema,
+  b64,
+  enrollSchema,
+  keyIdSchema,
+  keyringSchema,
+  wrapSchema,
+} from "~/modules/mailbox-keys/native-contract"
+import {
   enqueueResyncForReadyMailboxes,
   MailboxNotEnrolledError,
   resetMailbox,
@@ -38,46 +46,6 @@ import * as service from "~/modules/mailbox-keys/service"
 import * as syncCursor from "~/modules/mailbox-keys/sync-cursor"
 import { PermissionDeniedError } from "~/modules/permissions/errors"
 import { hasScope } from "~/modules/permissions/permissions"
-
-/** Base64, and short enough that a body cannot become a memory event. */
-const b64 = z
-  .string()
-  .min(1)
-  .max(64 * 1024)
-  .regex(/^[A-Za-z0-9+/]*={0,2}$/, "must be base64")
-
-const keyIdSchema = z.number().int().min(0).max(255)
-
-// Only the wrap types a client may still create: a `recovery_phrase` wrap is no
-// longer generated or offered anywhere, so the API refuses a new one.
-const wrapSchema = z.object({
-  wrapType: z.enum(service.NEW_WRAP_TYPES),
-  label: z.string().max(200).nullish(),
-  credentialId: b64.nullish(),
-  wrappedAccountKey: b64,
-  kdfParams: z.record(z.string(), z.unknown()).nullish(),
-  verifier: b64.nullish(),
-})
-
-// The four wrapped-private fields are OPTIONAL on the wire and required in
-// practice. They are optional because a client older than migration 0041 does
-// not send them and must still be able to enrol; they are what a fresh browser
-// profile rebuilds the keyring from, so a client that omits them is choosing a
-// keyring that dies with its browser. Zod strips unknown keys, so leaving them
-// out of this schema silently discarded them, which is exactly how the loss
-// happened in the first place.
-const keyringSchema = z.object({
-  ecdhPublicKey: b64,
-  signPublicKey: b64,
-  keyId: keyIdSchema,
-  attestation: b64,
-  wrappedEcdhPrivate: b64.nullish(),
-  wrappedSignPrivate: b64.nullish(),
-  ecdhWrapIv: b64.nullish(),
-  signWrapIv: b64.nullish(),
-})
-
-const enrollSchema = keyringSchema.extend({ wraps: z.array(wrapSchema).min(1).max(10) })
 
 // A rotation also carries the step-up proof (current password, or the emailed
 // code), exactly one of them.
@@ -318,23 +286,6 @@ mailboxKeysRoutes.post("/rotate", zValidator("json", rotateSchema), async (c) =>
  */
 const ALARM_CLEARED_LIMIT = 20
 const ALARM_CLEARED_WINDOW_SECONDS = 3600
-
-const alarmClearedSchema = z.object({
-  findings: z
-    .array(
-      z.object({
-        kind: z
-          .string()
-          .min(1)
-          .max(64)
-          .regex(/^[a-z][a-z-]*$/, "must be a finding kind"),
-        subject: z.string().min(1).max(200),
-        detectedAt: z.string().max(64).nullish(),
-      }),
-    )
-    .min(1)
-    .max(1000),
-})
 
 mailboxKeysRoutes.post(
   "/integrity-alarm-cleared",

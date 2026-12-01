@@ -14,13 +14,12 @@ import { HTTPException } from "hono/http-exception"
 import type { RlsClient, RlsTx } from "~/db"
 import { contactGroupMembers, contactSegments, contacts } from "~/db/schema/kernel"
 import { UUID_RE } from "~/lib/uuid"
+import { GROUP_MEMBERS_BATCH_MAX, GROUP_NAME_MAX } from "~/modules/contacts/native-contract"
 
 type Db = RlsClient | RlsTx
 
-/** Longest group name accepted, in characters. */
-export const GROUP_NAME_MAX = 80
-/** Most contacts one add or remove call takes. */
-export const GROUP_MEMBERS_BATCH_MAX = 500
+// The limits live with the native contract's request bodies (one definition).
+export { GROUP_MEMBERS_BATCH_MAX, GROUP_NAME_MAX }
 
 export interface ContactGroup {
   id: string

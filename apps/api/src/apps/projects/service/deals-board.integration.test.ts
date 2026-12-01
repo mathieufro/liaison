@@ -7,11 +7,14 @@
 
 import { afterAll, beforeAll, describe, expect, it } from "bun:test"
 import { sql as drizzleSql } from "drizzle-orm"
+import { app } from "~/app"
 import { dealBoard, listDeals } from "~/apps/projects/service/deals"
 import { moveTask } from "~/apps/projects/service/move-task"
 import { sql } from "~/db"
 import { __privileged_db__ as db } from "~/db/connection"
 import { type UserContext, withRlsContext } from "~/db/rls"
+import { env } from "~/lib/env"
+import { signAccessToken } from "~/modules/auth/jwt"
 import { seedContext } from "~/seed/context"
 import { insertSql } from "~/seed/factories/org/test-rows"
 import { acquireTestLock, releaseTestLock } from "~/tests/route-test-setup"
@@ -189,6 +192,34 @@ describe("column totals", () => {
       { currency: "EUR", sum_minor: 15_000 },
       { currency: "USD", sum_minor: 25_000 },
     ])
+  })
+})
+
+describe("the board over HTTP", () => {
+  it("GET /api/projects/:id/deals/board answers the board the service builds (native contract checked)", async () => {
+    const p = await makePipeline(w, "Over HTTP")
+    const a = await makeTask(w, p.projectId, "Quartz", { statusId: p.stage.Proposal })
+    await setDeal(a, { amount: 42_000 })
+    const token = await signAccessToken(
+      {
+        userId: w.userId,
+        orgId: w.orgId,
+        name: "Seller",
+        authVersion: 1,
+        permissionVersion: 1,
+        scopes: w.actor.scopes,
+        dimensionGrants: { "*": ["*"] },
+      },
+      env.JWT_SECRET,
+    )
+    const res = await app.request(`/api/projects/${p.projectId}/deals/board`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    expect(res.status).toBe(200)
+    const body = (await res.json()) as { data: Awaited<ReturnType<typeof dealBoard>> }
+    const proposal = body.data.columns.find((c) => c.label === "Proposal")!
+    expect(proposal.deals.map((d) => d.title)).toEqual(["Quartz"])
+    expect(proposal.sums).toEqual([{ currency: "EUR", sum_minor: 42_000 }])
   })
 })
 

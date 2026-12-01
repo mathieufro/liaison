@@ -48,6 +48,11 @@ import {
   makeMailboxPrivate,
   transparentProgress,
 } from "~/modules/mailbox-crypto/mode-switch"
+import {
+  encryptionPolicySchema,
+  encryptionPreferenceSchema,
+  makeTransparentBeginSchema,
+} from "~/modules/mailbox-keys/native-contract"
 import { PermissionDeniedError } from "~/modules/permissions/errors"
 import { hasScope } from "~/modules/permissions/permissions"
 
@@ -72,8 +77,6 @@ function toHttp(err: unknown): never {
   throw err
 }
 
-const preferenceSchema = z.object({ mode: z.enum(["managed", "private"]) })
-const policySchema = z.object({ allowPrivate: z.boolean() })
 const MAX_FIELD = 2_000_000
 /** A D5 field subkey, base64: 32 bytes. */
 const fieldKey = z.string().max(64)
@@ -93,15 +96,6 @@ const batchItem = z.object({
       snippet: fieldKey.optional(),
       rawHeaders: fieldKey.optional(),
     })
-    .optional(),
-})
-/** Starting the move: the step-up proof. Resuming one under way needs none. */
-const beginSchema = z.object({
-  currentPassword: z.string().min(1).max(1024).optional(),
-  stepUpCode: z
-    .string()
-    .length(6, "Step-up code must be exactly 6 digits")
-    .regex(/^\d+$/, "Step-up code must contain only digits")
     .optional(),
 })
 const batchSchema = z.object({
@@ -145,7 +139,7 @@ export const mailboxEncryptionRoutes = new Hono<AppEnv>()
       canSetPolicy: hasScope(MAILBOX_POLICY_SCOPE, c.get("scopes") as string[]),
     })
   })
-  .put("/preference", zValidator("json", preferenceSchema), async (c) => {
+  .put("/preference", zValidator("json", encryptionPreferenceSchema), async (c) => {
     const orgId = c.get("orgId")
     const userId = c.get("userId")
     const { mode } = c.req.valid("json")
@@ -183,7 +177,7 @@ export const mailboxEncryptionRoutes = new Hono<AppEnv>()
     })
     return success(c, settings)
   })
-  .put("/policy", zValidator("json", policySchema), async (c) => {
+  .put("/policy", zValidator("json", encryptionPolicySchema), async (c) => {
     if (!hasScope(MAILBOX_POLICY_SCOPE, c.get("scopes") as string[])) {
       throw new PermissionDeniedError({ missingScope: MAILBOX_POLICY_SCOPE })
     }
@@ -233,7 +227,7 @@ export const mailboxEncryptionRoutes = new Hono<AppEnv>()
   })
   .post("/accounts/:accountId/make-transparent", async (c) => {
     const input = accountInput(c)
-    const proof = beginSchema.safeParse(await c.req.json().catch(() => ({})))
+    const proof = makeTransparentBeginSchema.safeParse(await c.req.json().catch(() => ({})))
     if (!proof.success) {
       throw new HTTPException(400, { message: "Provide currentPassword or stepUpCode" })
     }

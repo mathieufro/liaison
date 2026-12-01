@@ -510,6 +510,19 @@ describe("mailbox-keys routes", () => {
     expect(body.data.plaintextPurgedAt).toBeNull()
   })
 
+  test("POST /api/mailbox/verify-nonce issues a nonce for the caller's cutover proof", async () => {
+    const user = await minimal.person((await createTestOrg()).id)
+    const app = appFor(user)
+    expect((await enroll(app)).status).toBe(201)
+
+    const res = await post(app, "/api/mailbox/verify-nonce", {})
+    expect(res.status).toBe(200)
+    const body = await json(res)
+    expect(body.data.nonce.length).toBeGreaterThan(0)
+    expect(body.data.messageCount).toBe(0)
+    expect(typeof body.data.backfillCursor).toBe("string")
+  })
+
   test("POST /api/mailbox-keys/arm is refused before the owner has an identity", async () => {
     const user = await minimal.person((await createTestOrg()).id)
     const app = appFor(user)

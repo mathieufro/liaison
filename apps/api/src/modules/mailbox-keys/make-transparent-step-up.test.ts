@@ -333,3 +333,56 @@ describe("making a private mailbox transparent", () => {
     expect(opened.get(messageId)?.textBody).toBe(ORIGINAL.textBody)
   })
 })
+
+describe("mailbox encryption settings and progress", () => {
+  test("the settings, the owner's pick, the org switch, the progress and an already private mailbox", async () => {
+    const owner = await enrolledOwner()
+    const { accountId } = await privateMailboxWithOneMessage(owner.user)
+    const app = sessionOnly(owner.user)
+    const put = (path: string, body: unknown) =>
+      app.request(path, {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      })
+
+    const settings = await app.request("/api/mailbox/encryption")
+    expect(settings.status).toBe(200)
+    const read = (await settings.json()) as {
+      data: { allowPrivate: boolean; canSetPolicy: boolean }
+    }
+    expect(read.data.allowPrivate).toBe(false)
+    expect(read.data.canSetPolicy).toBe(true)
+
+    const policy = await put("/api/mailbox/encryption/policy", { allowPrivate: true })
+    expect(policy.status).toBe(200)
+    expect(((await policy.json()) as { data: { allowPrivate: boolean } }).data.allowPrivate).toBe(
+      true,
+    )
+
+    const pick = await put("/api/mailbox/encryption/preference", { mode: "private" })
+    expect(pick.status).toBe(200)
+    const picked = (await pick.json()) as { data: { preference: string; effective: string } }
+    expect(picked.data.preference).toBe("private")
+
+    const base = `/api/mailbox/encryption/accounts/${accountId}`
+    const progress = await app.request(`${base}/make-transparent`)
+    expect(progress.status).toBe(200)
+    const left = (await progress.json()) as {
+      data: { remaining: number; conversion: string | null }
+    }
+    expect(left.data.remaining).toBe(1)
+    expect(left.data.conversion).toBeNull()
+
+    // Already private: answers done, with nothing moved.
+    const makePrivate = await post(app, `${base}/make-private`)
+    expect(makePrivate.status).toBe(200)
+    expect(((await makePrivate.json()) as { data: unknown }).data).toEqual({
+      messages: 0,
+      drafts: 0,
+      conversations: 0,
+      files: 0,
+      done: true,
+    })
+  })
+})

@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
+import { CHECKLIST_ITEMS_PER_TASK_MAX, LEVELS_MAX } from "~/apps/projects/native-contract"
 import { ProjectsServiceError } from "./statuses"
 
 // Per-task and per-project limits
 export const CHECKLIST_TITLE_MAX = 300
 export const CHECKLIST_DETAILS_MAX = 10000
-export const CHECKLIST_ITEMS_PER_TASK_MAX = 200
 export const CHECKLIST_ITEMS_PER_ADD_MAX = 50
 export const RELEASE_MAX = 40
-export const LEVELS_MAX = 8
+// The two limits the request bodies use live with the native contract (one definition).
+export { CHECKLIST_ITEMS_PER_TASK_MAX, LEVELS_MAX }
 export const LEVEL_NAME_MAX = 24
 export const FAIL_NOTE_MAX = 2000
 export const SOURCE_URL_MAX = 500

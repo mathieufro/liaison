@@ -41,6 +41,17 @@ describe("native contract kotlin generator", () => {
     )
   })
 
+  test("types a bare body as itself and a refusal body per status", () => {
+    const pub =
+      generate(loadOpenApi()).files.get("commonMain/kotlin/sh/liaison/core/contract/Public.kt") ??
+      ""
+    expect(pub).toContain("sealed interface OpenClientActionResponse")
+    expect(pub).toContain("data class SendClientActionCodeResponse(")
+    expect(pub).not.toContain("typealias SendClientActionCodeResponse = Envelope<")
+    expect(pub).toMatch(/typealias SendClientActionCodeError409 = /)
+    expect(pub).toMatch(/typealias DecideClientActionError503 = /)
+  })
+
   test("is deterministic", () => {
     const again = generate(loadOpenApi(join(FIXTURES, "openapi.json"))).files
     expect([...again]).toEqual([...files])

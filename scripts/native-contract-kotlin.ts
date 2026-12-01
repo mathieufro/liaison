@@ -18,7 +18,9 @@
  * same string-const property with distinct values -> sealed interface with
  * @JsonClassDiscriminator, any other union -> JsonElement; date-times and
  * other formats -> String; integers -> Long; `{data}` / `{data, meta}`
- * envelopes -> Envelope / PagedEnvelope.
+ * envelopes -> Envelope / PagedEnvelope; a bare body (`x-liaison-bare`) -> its
+ * own type; a refusal outside the error envelope (`x-liaison-error-body`) ->
+ * `<Op>Error<status>`.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
@@ -262,7 +264,22 @@ class Generator {
       if (firstHash !== null && hash === firstHash) continue
       const alias = `${pascal(opId)}Response${firstHash === null ? "" : status}`
       firstHash ??= hash
-      const t = this.responseType(schema, pascal(opId), module)
+      const t =
+        responses[status]["x-liaison-bare"] === true
+          ? this.typeOf(schema, `${pascal(opId)}Response`, module)
+          : this.responseType(schema, pascal(opId), module)
+      this.alias(alias, t, module)
+      this.roots.push({ name: alias, kt: alias, schema })
+    }
+    // Refusals outside the error envelope (x-liaison-error-body): one type per status.
+    for (const status of Object.keys(responses).sort()) {
+      if (responses[status]["x-liaison-error-body"] !== true) continue
+      const schema = (
+        responses[status].content as Record<string, { schema: Schema }> | undefined
+      )?.["application/json"]?.schema
+      if (!schema) continue
+      const alias = `${pascal(opId)}Error${status}`
+      const t = this.typeOf(schema, alias, module)
       this.alias(alias, t, module)
       this.roots.push({ name: alias, kt: alias, schema })
     }

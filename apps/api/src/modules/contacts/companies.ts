@@ -34,6 +34,7 @@ import { UUID_RE } from "~/lib/uuid"
 import { isConsumerMailDomain } from "~/modules/apps/connections/api/consumer-domains"
 import { invalidateAuthCache } from "~/modules/auth/auth-state"
 import { revokeSessions } from "~/modules/auth/session-revocation"
+import { COMPANY_LINK_BATCH_MAX, COMPANY_NAME_MAX } from "~/modules/contacts/native-contract"
 import { repointPortalForCompanyMerge } from "~/modules/portal/company-merge"
 import {
   actorGrantRole,
@@ -52,8 +53,8 @@ import {
 } from "~/modules/threads/entity-discussion"
 
 export const COMPANY_RESOURCE = "kernel.company"
-export const COMPANY_NAME_MAX = 200
-export const COMPANY_LINK_BATCH_MAX = 200
+// The limits live with the native contract's request bodies (one definition).
+export { COMPANY_LINK_BATCH_MAX, COMPANY_NAME_MAX }
 
 /* -------------------------------------------------------------------------- */
 /* Errors                                                                     */

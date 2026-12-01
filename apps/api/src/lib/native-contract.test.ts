@@ -15,6 +15,7 @@ import { nativeContractCheck } from "~/lib/native-contract-check"
 import { success } from "~/lib/response"
 import "~/modules/auth/native-contract"
 import "~/modules/calls/native-contract"
+import "~/modules/mail/native-contract"
 import "~/modules/push/native-contract"
 import "~/modules/users/native-contract"
 
@@ -145,6 +146,7 @@ function checked(
   sub.use("*", async (_c, next) => next())
   sub[method]("/tokens", (c) => answer(c))
   sub.get("/me", (c) => answer(c))
+  sub.get("/image-proxy", (c) => answer(c))
   app.route(path.split("/").slice(0, 3).join("/"), sub)
   return () => app.request(path, { method: method.toUpperCase() })
 }
@@ -188,6 +190,25 @@ describe("native contract checked at the app level under test", () => {
     const res = await checked("get", "/api/users/me", (c) => c.text("hello"))()
     expect(res.status).toBe(500)
     expect(((await res.json()) as { message: string }).message).toContain("answered no JSON body")
+  })
+})
+
+describe("a route that answers raw bytes", () => {
+  const image = (type: string) => () =>
+    new Response(new Uint8Array([1, 2, 3]), { status: 200, headers: { "Content-Type": type } })
+
+  test("an answer of a declared media range passes, its bytes untouched", async () => {
+    const res = await checked("get", "/api/mail/image-proxy", image("image/png"))()
+    expect(res.status).toBe(200)
+    expect([...new Uint8Array(await res.arrayBuffer())]).toEqual([1, 2, 3])
+  })
+
+  test("an answer of another media type fails", async () => {
+    const res = await checked("get", "/api/mail/image-proxy", image("text/html; charset=utf-8"))()
+    expect(res.status).toBe(500)
+    expect(((await res.json()) as { message: string }).message).toContain(
+      "answered text/html, declared image/*",
+    )
   })
 })
 

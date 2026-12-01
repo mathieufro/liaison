@@ -17,7 +17,7 @@ import kotlinx.serialization.json.JsonElement
 
 @Serializable
 data class ListMembersDataItem(
-    val away: SearchMentionsDataItemAway? = null,
+    val away: ListMailAccountAssigneesDataItemAway? = null,
     val email: String,
     val id: String,
     val name: String,
@@ -34,18 +34,13 @@ typealias ListMembersResponse = PagedEnvelope<List<ListMembersDataItem>, ListMem
 @Serializable
 data class SearchMentionsDataItem(
     val app: String? = null,
-    val away: SearchMentionsDataItemAway? = null,
+    val away: ListMailAccountAssigneesDataItemAway? = null,
     val entityType: String? = null,
     val id: String,
     val label: String,
     val secondaryLabel: String? = null,
     val threadId: String? = null,
     val type: String,
-)
-
-@Serializable
-data class SearchMentionsDataItemAway(
-    val until: String? = null,
 )
 
 typealias SearchMentionsResponse = Envelope<List<SearchMentionsDataItem>>

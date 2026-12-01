@@ -82,7 +82,7 @@ function jsonSchema(schema: z.ZodType): Record<string, unknown> {
 const openApiPath = (path: string) => path.replace(/:([A-Za-z0-9_]+)/g, "{$1}")
 
 /**
- * The path's `:params` and the declared headers, as OpenAPI parameters. Path
+ * The path's `:params`, the declared query parameters and headers, as OpenAPI parameters. Path
  * parameters are listed only for a contract that types them (`pathParams`), so
  * a route that declares neither renders exactly as it did before these fields.
  */
@@ -96,6 +96,15 @@ function parameters(contract: NativeRouteContract): Array<Record<string, unknown
       in: "path",
       required: true,
       schema: schema ? jsonSchema(schema) : { type: "string" },
+    })
+  }
+  for (const [name, schema] of Object.entries(contract.query?.shape ?? {})) {
+    const s = schema as z.ZodType
+    out.push({
+      name,
+      in: "query",
+      required: !s.safeParse(undefined).success,
+      schema: jsonSchema(s),
     })
   }
   for (const [name, schema] of Object.entries(contract.headers?.shape ?? {})) {
@@ -144,13 +153,35 @@ function successResponse(contract: NativeRouteContract): Record<string, unknown>
       "x-liaison-sse-events": events,
     }
   }
-  if (contract.response === null) return { description: "No content" }
+  // Raw bytes (a file, a page picture), one binary media type per declared range.
+  const binary = contract.binaryResponse
+    ? Object.fromEntries(
+        contract.binaryResponse.contentType.map((t) => [
+          t,
+          { schema: { type: "string", format: "binary" } },
+        ]),
+      )
+    : {}
+  if (contract.response === null) {
+    return contract.binaryResponse
+      ? { description: "The bytes", content: binary }
+      : { description: "No content" }
+  }
+  if (contract.bareResponse) {
+    // The JSON body itself, without the {data} envelope (x-liaison-bare marks it).
+    return {
+      description: "Success, the bare JSON body",
+      "x-liaison-bare": true,
+      content: { "application/json": { schema: jsonSchema(contract.response) }, ...binary },
+    }
+  }
   const properties: Record<string, unknown> = { data: jsonSchema(contract.response) }
   if (contract.meta) properties.meta = jsonSchema(contract.meta)
   return {
     description: "Success",
     content: {
       "application/json": { schema: { type: "object", properties, required: ["data"] } },
+      ...binary,
     },
   }
 }
@@ -183,7 +214,16 @@ function operation(contract: NativeRouteContract): Record<string, unknown> {
   const response = successResponse(contract)
   const responses: Record<string, unknown> = { default: { $ref: "#/components/responses/Error" } }
   for (const status of declaredStatuses(contract)) responses[String(status)] = response
+  for (const [status, schema] of Object.entries(contract.errorBodies ?? {})) {
+    // A refusal outside the error envelope: its own body (x-liaison-error-body marks it).
+    responses[status] = {
+      description: "Refusal body (not the error envelope)",
+      "x-liaison-error-body": true,
+      content: { "application/json": { schema: jsonSchema(schema) } },
+    }
+  }
   for (const [status, codes] of Object.entries(contract.errors ?? {})) {
+    if (contract.errorBodies?.[Number(status)]) continue
     responses[status] = {
       description: `Error envelope, error.code one of: ${codes.join(", ")}`,
       content: {

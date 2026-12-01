@@ -517,6 +517,686 @@
       "method": "POST",
       "path": "/api/secret-requests/:id/cancel",
       "source": "apps/api/src/modules/secret-requests/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/contacts",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/contacts/resolve",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/contacts/merge",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/contacts/:id",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/contacts/:id",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/contacts/:id",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/contacts/:id/sharing",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/contacts/:id/sharing",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/contacts/:id/discussion",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/contacts/:id/activity",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/contacts/groups",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/contacts/groups",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/contacts/groups/:id",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/contacts/groups/:id",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/contacts/groups/:id/members",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/contacts/groups/:id/members",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/contacts/groups/:id/members/remove",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/contacts/:id/groups",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/contacts/:id/addresses",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/contacts/:id/addresses",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/contacts/:id/addresses/:aid",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/contacts/:id/addresses/:aid/archive",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/contacts/:id/addresses/:aid/stale",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/contacts/:id/addresses/:aid/verify",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/contacts/companies",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/contacts/companies/similar",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/contacts/companies",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/contacts/companies/:id",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/contacts/companies/:id",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/contacts/companies/:id",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/contacts/companies/:id/activity",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/contacts/companies/:id/waiting",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/contacts/companies/:id/contacts",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/contacts/companies/:id/contacts/remove",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/contacts/companies/:id/discussion",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/contacts/companies/:id/sharing",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/contacts/companies/:id/sharing",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/trusted-senders",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/trusted-senders",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/trusted-senders/:id",
+      "source": "apps/api/src/modules/contacts/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/contacts/companies/:id/portal/people",
+      "source": "apps/api/src/modules/portal/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/contacts/companies/:id/portal/invite",
+      "source": "apps/api/src/modules/portal/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/contacts/companies/:id/portal/people/:userId/remove",
+      "source": "apps/api/src/modules/portal/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/contacts/companies/:id/portal/people/:userId/show-whole-company",
+      "source": "apps/api/src/modules/portal/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/contacts/companies/:id/portal/people/:userId/totp-reset",
+      "source": "apps/api/src/modules/portal/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/contacts/companies/:id/portal/sign-in",
+      "source": "apps/api/src/modules/portal/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/contacts/companies/:id/portal/sign-in",
+      "source": "apps/api/src/modules/portal/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/contacts/companies/:id/portal/shares",
+      "source": "apps/api/src/modules/portal/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/contacts/companies/:id/portal/shares",
+      "source": "apps/api/src/modules/portal/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/contacts/companies/:id/portal/end",
+      "source": "apps/api/src/modules/portal/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/contacts/companies/:id/portal/restore",
+      "source": "apps/api/src/modules/portal/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/contacts/companies/:id/portal/log/readers",
+      "source": "apps/api/src/modules/portal/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/contacts/companies/:id/portal/log",
+      "source": "apps/api/src/modules/portal/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/contacts/companies/:id/portal/preview/:userId",
+      "source": "apps/api/src/modules/portal/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/contacts/portal-settings",
+      "source": "apps/api/src/modules/portal/native-contract.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/contacts/portal-settings",
+      "source": "apps/api/src/modules/portal/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/sharing/members",
+      "source": "apps/api/src/modules/sharing/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/sharing/roles",
+      "source": "apps/api/src/modules/sharing/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects",
+      "source": "apps/api/src/apps/projects/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/releases",
+      "source": "apps/api/src/apps/projects/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/involved",
+      "source": "apps/api/src/apps/projects/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/projects",
+      "source": "apps/api/src/apps/projects/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/:projectId",
+      "source": "apps/api/src/apps/projects/native-contract.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/projects/:projectId",
+      "source": "apps/api/src/apps/projects/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/projects/:projectId/archive",
+      "source": "apps/api/src/apps/projects/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/projects/:projectId/restore",
+      "source": "apps/api/src/apps/projects/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/:projectId/time-plan",
+      "source": "apps/api/src/apps/projects/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/:projectId/deals/board",
+      "source": "apps/api/src/apps/projects/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/projects/:projectId/statuses",
+      "source": "apps/api/src/apps/projects/native-contract.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/projects/:projectId/statuses/:statusId",
+      "source": "apps/api/src/apps/projects/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/projects/:projectId/statuses/reorder",
+      "source": "apps/api/src/apps/projects/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/projects/:projectId/statuses/:statusId/migrate",
+      "source": "apps/api/src/apps/projects/native-contract.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/projects/:projectId/statuses/:statusId",
+      "source": "apps/api/src/apps/projects/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/:projectId/fields",
+      "source": "apps/api/src/apps/projects/native-contract.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/projects/:projectId/fields",
+      "source": "apps/api/src/apps/projects/native-contract.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/projects/:projectId/validation-levels",
+      "source": "apps/api/src/apps/projects/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/:projectId/tasks",
+      "source": "apps/api/src/apps/projects/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/projects/:projectId/tasks",
+      "source": "apps/api/src/apps/projects/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/:projectId/tasks/:taskId",
+      "source": "apps/api/src/apps/projects/native-contract.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/projects/:projectId/tasks/:taskId",
+      "source": "apps/api/src/apps/projects/native-contract.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/projects/:projectId/tasks/:taskId",
+      "source": "apps/api/src/apps/projects/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/projects/:projectId/tasks/:taskId/restore",
+      "source": "apps/api/src/apps/projects/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/projects/:projectId/tasks/:taskId/move",
+      "source": "apps/api/src/apps/projects/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/:projectId/tasks/:taskId/checklist",
+      "source": "apps/api/src/apps/projects/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/projects/:projectId/tasks/:taskId/checklist",
+      "source": "apps/api/src/apps/projects/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/projects/:projectId/tasks/:taskId/checklist/validations",
+      "source": "apps/api/src/apps/projects/native-contract.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/projects/:projectId/tasks/:taskId/checklist/:itemId",
+      "source": "apps/api/src/apps/projects/native-contract.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/projects/:projectId/tasks/:taskId/checklist/:itemId",
+      "source": "apps/api/src/apps/projects/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/client-actions/signing",
+      "source": "apps/api/src/modules/client-actions/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/client-actions/:id/my-link",
+      "source": "apps/api/src/modules/client-actions/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/mail/providers",
+      "source": "apps/api/src/modules/mail/native-contract.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/mail/providers/:providerId",
+      "source": "apps/api/src/modules/mail/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/mail/conversations",
+      "source": "apps/api/src/modules/mail/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mail/conversations/search",
+      "source": "apps/api/src/modules/mail/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/mail/conversations/:id",
+      "source": "apps/api/src/modules/mail/native-contract.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/mail/conversations/:id",
+      "source": "apps/api/src/modules/mail/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mail/accounts/:id/sync",
+      "source": "apps/api/src/modules/mail/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/mail/accounts/:id/sync-status",
+      "source": "apps/api/src/modules/mail/native-contract.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/mail/accounts/:id",
+      "source": "apps/api/src/modules/mail/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/mail/accounts",
+      "source": "apps/api/src/modules/mail/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/mail/accounts/:id/assignees",
+      "source": "apps/api/src/modules/mail/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mail/accounts/:id/image-preferences",
+      "source": "apps/api/src/modules/mail/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/mail/drafts",
+      "source": "apps/api/src/modules/mail/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/mail/drafts/:id",
+      "source": "apps/api/src/modules/mail/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mail/drafts",
+      "source": "apps/api/src/modules/mail/native-contract.ts"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/mail/drafts/:id",
+      "source": "apps/api/src/modules/mail/native-contract.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/mail/drafts/:id",
+      "source": "apps/api/src/modules/mail/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mail/drafts/:id/send",
+      "source": "apps/api/src/modules/mail/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mail/compose-check",
+      "source": "apps/api/src/modules/mail/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/mail/image-proxy",
+      "source": "apps/api/src/modules/mail/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/mailbox-keys/me",
+      "source": "apps/api/src/modules/mailbox-keys/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mailbox-keys/enroll",
+      "source": "apps/api/src/modules/mailbox-keys/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mailbox-keys/arm",
+      "source": "apps/api/src/modules/mailbox-keys/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mailbox-keys/reset",
+      "source": "apps/api/src/modules/mailbox-keys/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/mailbox-keys/wraps/:id/blob",
+      "source": "apps/api/src/modules/mailbox-keys/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mailbox-keys/wraps",
+      "source": "apps/api/src/modules/mailbox-keys/native-contract.ts"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/mailbox-keys/wraps/:id",
+      "source": "apps/api/src/modules/mailbox-keys/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mailbox-keys/integrity-alarm-cleared",
+      "source": "apps/api/src/modules/mailbox-keys/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/mailbox/migration-state",
+      "source": "apps/api/src/modules/mailbox-keys/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mailbox/verify-nonce",
+      "source": "apps/api/src/modules/mailbox-keys/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/mailbox/encryption",
+      "source": "apps/api/src/modules/mailbox-keys/native-contract.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/mailbox/encryption/preference",
+      "source": "apps/api/src/modules/mailbox-keys/native-contract.ts"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/mailbox/encryption/policy",
+      "source": "apps/api/src/modules/mailbox-keys/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mailbox/encryption/accounts/:accountId/make-private",
+      "source": "apps/api/src/modules/mailbox-keys/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mailbox/encryption/accounts/:accountId/make-transparent",
+      "source": "apps/api/src/modules/mailbox-keys/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/mailbox/encryption/accounts/:accountId/make-transparent",
+      "source": "apps/api/src/modules/mailbox-keys/native-contract.ts"
+    },
+    {
+      "method": "GET",
+      "path": "/api/files/:id/inline",
+      "source": "apps/api/src/modules/files/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/mailbox-plaintext/:requestId",
+      "source": "apps/api/src/modules/agent/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/mailbox-search/:requestId",
+      "source": "apps/api/src/modules/agent/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/public/client-actions/open",
+      "source": "apps/api/src/modules/client-actions/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/public/client-actions/seen",
+      "source": "apps/api/src/modules/client-actions/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/public/client-actions/document",
+      "source": "apps/api/src/modules/client-actions/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/public/client-actions/code",
+      "source": "apps/api/src/modules/client-actions/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/public/client-actions/verify",
+      "source": "apps/api/src/modules/client-actions/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/public/client-actions/decide",
+      "source": "apps/api/src/modules/client-actions/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/public/client-actions/request",
+      "source": "apps/api/src/modules/client-actions/native-contract.ts"
     }
   ]
 }

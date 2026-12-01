@@ -12,6 +12,7 @@ import type { AppEnv } from "~/app"
 import { success } from "~/lib/response"
 import { zValidator } from "~/lib/validate"
 import { idParam } from "~/lib/validators"
+import "~/modules/contacts/native-contract"
 import {
   addTrustedSender,
   listTrustedSenders,

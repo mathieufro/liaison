@@ -4,7 +4,8 @@
 // a view seeds from when it opens mid-run, and the re-attach stream of a turn
 // that moved process. The frames themselves ride the socket
 // (@liaison/shared realtime/ws-frames.ts). Shapes are read off
-// runtime/stream-fold.ts (LiveAgentStreamSnapshot) and the two handlers.
+// runtime/stream-fold.ts (LiveAgentStreamSnapshot) and the two handlers. Below
+// them, the two routes a private mailbox answers the agent through.
 import { cardLabelSchema } from "@liaison/shared"
 import { z } from "zod"
 import { registerNativeRoute } from "~/lib/native-contract"
@@ -90,4 +91,106 @@ registerNativeRoute({
     /** This process is draining: re-attach (the turn runs on another one). */
     restart: turnRef,
   },
+})
+
+// ---------------------------------------------------------------------------
+// A private mailbox's answers to the agent (routes.ts): the user's unlocked app
+// opens what the agent asked for, or searches its local index, and posts it back.
+// ---------------------------------------------------------------------------
+
+/**
+ * How an answer proves it belongs to its request: the turn's nonce (the window
+ * that started the turn), or the request's answer token, which every one of the
+ * user's own connections received with it (mailbox-plaintext-registry.ts).
+ */
+const mailboxAnswerProof = {
+  turnNonce: z.string().min(1).max(128).optional(),
+  answerToken: z.string().min(1).max(128).optional(),
+}
+const hasAnswerProof = (body: { turnNonce?: string; answerToken?: string }) =>
+  body.turnNonce !== undefined || body.answerToken !== undefined
+
+export const mailboxPlaintextAnswerSchema = z
+  .object({
+    ...mailboxAnswerProof,
+    items: z
+      .array(
+        z.object({
+          messageId: z.string().min(1).max(200),
+          subject: z.string().nullable().optional(),
+          textBody: z.string().nullable().optional(),
+          htmlBody: z.string().nullable().optional(),
+          quotedBody: z.string().nullable().optional(),
+          resolvedSubject: z.string().nullable().optional(),
+          bytesBase64: z.string().nullable().optional(),
+        }),
+      )
+      .max(25)
+      // Absent on a refusal, which carries `denied` and nothing else.
+      .optional(),
+    undecryptable: z.array(z.string().max(200)).max(200).optional(),
+    /** A client refusal is a real, named condition, not a silent non-answer. */
+    denied: z
+      .object({ reason: z.string().max(500), code: z.enum(["locked"]).optional() })
+      .optional(),
+    /**
+     * The answering client started this turn (it answers with the turn's nonce).
+     * A deliberate refusal from it settles the request at once; a locked or
+     * empty answer waits for the user's other unlocked apps
+     * (mailbox-plaintext-registry.ts).
+     */
+    turnOwner: z.boolean().optional(),
+    /**
+     * `mail.convert` only (blueprint Task 9.7). The mailbox owner confirmed, in
+     * their own browser, that this content may become readable by everyone with
+     * access to the target inbox. Absent means NOT confirmed, and the handler
+     * creates no ticket: a missing confirmation is never a default yes.
+     */
+    consented: z.boolean().optional(),
+  })
+  .refine(hasAnswerProof, { message: "turnNonce or answerToken is required" })
+
+export const mailboxSearchAnswerSchema = z
+  .object({
+    ...mailboxAnswerProof,
+    messageIds: z.array(z.string().max(200)).max(500),
+    indexComplete: z.boolean().optional(),
+    turnOwner: z.boolean().optional(),
+  })
+  .refine(hasAnswerProof, { message: "turnNonce or answerToken is required" })
+
+/** `<instanceId>:<uuid>`, as the minting process names a pending request. */
+const mailboxRequestParam = z.object({ requestId: z.string().min(1) })
+
+/**
+ * Accepted, or a late duplicate: another of the user's apps answered first,
+ * which is the protocol working, not an error.
+ */
+const mailboxAnswerAccepted = z.union([
+  z.object({ accepted: z.literal(true) }),
+  z.object({ accepted: z.literal(false), alreadyAnswered: z.literal(true) }),
+])
+
+registerNativeRoute({
+  method: "POST",
+  path: "/api/agent/mailbox-plaintext/:requestId",
+  operationId: "answerMailboxPlaintextRequest",
+  summary:
+    "Answer the caller's own agent's request to read private mail: the opened messages, the ids that would not open, or a named refusal (locked). Proven with the turn's nonce or the request's answer token.",
+  auth: "bearer",
+  pathParams: mailboxRequestParam,
+  requestBody: mailboxPlaintextAnswerSchema,
+  response: mailboxAnswerAccepted,
+})
+
+registerNativeRoute({
+  method: "POST",
+  path: "/api/agent/mailbox-search/:requestId",
+  operationId: "answerMailboxSearchRequest",
+  summary:
+    "Answer the caller's own agent's search over a private mailbox with the matching message ids from this device's local index, and whether that index is complete.",
+  auth: "bearer",
+  pathParams: mailboxRequestParam,
+  requestBody: mailboxSearchAnswerSchema,
+  response: mailboxAnswerAccepted,
 })

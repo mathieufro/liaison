@@ -3,7 +3,7 @@
 // validation issue per bad element (a 1 MB body would otherwise allocate a
 // couple of hundred MB of issue objects).
 import { describe, expect, it } from "bun:test"
-import { sendDraftBody } from "~/modules/mail/routes"
+import { sendDraftBody } from "~/modules/mail/native-contract"
 
 describe("mail send body: recipient arrays are capped", () => {
   it("refuses 200 000 bad recipients with a single length issue", () => {

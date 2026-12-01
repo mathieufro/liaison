@@ -31,6 +31,7 @@ import { resolveContact } from "~/modules/contacts/service"
 import { serverT } from "~/modules/i18n/server-i18n"
 import { getOrgEmailConfig } from "~/modules/org/email-from"
 import { hasScope } from "~/modules/permissions/permissions"
+import { PORTAL_SHARE_KINDS } from "~/modules/portal/native-contract"
 import { createExternalUser } from "~/modules/users/external-user"
 
 const log = rootLogger.child({ module: "portal-access" })
@@ -39,17 +40,8 @@ const K = () => sql.raw(schemaRef("kernel"))
 /** Invitations one org may send in an hour; the next is refused until the hour turns. */
 export const PORTAL_INVITES_PER_HOUR = 50
 
-export const PORTAL_SHARE_KINDS = [
-  "project_progress",
-  "project_reports",
-  "project_hours",
-  "invoices",
-  "requests",
-  "agreement",
-  "change_request",
-  "file",
-  "ticket",
-] as const
+// The share kinds live with the native contract's request bodies (one definition).
+export { PORTAL_SHARE_KINDS }
 export type PortalShareKind = (typeof PORTAL_SHARE_KINDS)[number]
 const COMPANY_WIDE: ReadonlySet<PortalShareKind> = new Set(["invoices", "requests"])
 

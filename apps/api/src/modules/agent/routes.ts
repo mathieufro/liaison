@@ -22,7 +22,6 @@ import { success } from "~/lib/response"
 import { zValidator } from "~/lib/validate"
 import { checkRateLimit } from "~/middleware/rate-limiter"
 import { attachedFilesNote } from "~/modules/agent/context/context"
-import "~/modules/agent/native-contract"
 import {
   redactMailToolArgs,
   redactMailToolResult,
@@ -34,6 +33,10 @@ import {
   ownsMailboxRequestId,
   resolveMailboxRequest,
 } from "~/modules/agent/mailbox-plaintext/mailbox-plaintext-registry"
+import {
+  mailboxPlaintextAnswerSchema,
+  mailboxSearchAnswerSchema,
+} from "~/modules/agent/native-contract"
 import { stepContextInputTokens } from "~/modules/agent/providers/answer-after-tools"
 import { addProviderCostUsd, readStepUsage } from "~/modules/agent/providers/step-usage"
 import { type AcceptedTurn, acceptTurn } from "~/modules/agent/runtime/active-turns"
@@ -1108,67 +1111,6 @@ agentRoutes.get("/turns/:turnId/events", async (c) => {
 // request is written to Redis, to the outbox or to the database either. The
 // resolver is a promise in this process, and that is the whole mechanism.
 
-/**
- * How an answer proves it belongs to its request: the turn's nonce (the window
- * that started the turn), or the request's answer token, which every one of the
- * user's own connections received with it (mailbox-plaintext-registry.ts).
- */
-const mailboxAnswerProof = {
-  turnNonce: z.string().min(1).max(128).optional(),
-  answerToken: z.string().min(1).max(128).optional(),
-}
-const hasAnswerProof = (body: { turnNonce?: string; answerToken?: string }) =>
-  body.turnNonce !== undefined || body.answerToken !== undefined
-
-const mailboxPlaintextSchema = z
-  .object({
-    ...mailboxAnswerProof,
-    items: z
-      .array(
-        z.object({
-          messageId: z.string().min(1).max(200),
-          subject: z.string().nullable().optional(),
-          textBody: z.string().nullable().optional(),
-          htmlBody: z.string().nullable().optional(),
-          quotedBody: z.string().nullable().optional(),
-          resolvedSubject: z.string().nullable().optional(),
-          bytesBase64: z.string().nullable().optional(),
-        }),
-      )
-      .max(25)
-      // Absent on a refusal, which carries `denied` and nothing else.
-      .optional(),
-    undecryptable: z.array(z.string().max(200)).max(200).optional(),
-    /** A client refusal is a real, named condition, not a silent non-answer. */
-    denied: z
-      .object({ reason: z.string().max(500), code: z.enum(["locked"]).optional() })
-      .optional(),
-    /**
-     * The answering client started this turn (it answers with the turn's nonce).
-     * A deliberate refusal from it settles the request at once; a locked or
-     * empty answer waits for the user's other unlocked apps
-     * (mailbox-plaintext-registry.ts).
-     */
-    turnOwner: z.boolean().optional(),
-    /**
-     * `mail.convert` only (blueprint Task 9.7). The mailbox owner confirmed, in
-     * their own browser, that this content may become readable by everyone with
-     * access to the target inbox. Absent means NOT confirmed, and the handler
-     * creates no ticket: a missing confirmation is never a default yes.
-     */
-    consented: z.boolean().optional(),
-  })
-  .refine(hasAnswerProof, { message: "turnNonce or answerToken is required" })
-
-const mailboxSearchSchema = z
-  .object({
-    ...mailboxAnswerProof,
-    messageIds: z.array(z.string().max(200)).max(500),
-    indexComplete: z.boolean().optional(),
-    turnOwner: z.boolean().optional(),
-  })
-  .refine(hasAnswerProof, { message: "turnNonce or answerToken is required" })
-
 /** The proof fields of an answer body, as the registry reads them. */
 function answerProofOf(body: {
   turnNonce?: string
@@ -1215,7 +1157,7 @@ async function mailboxResponseResult(
 
 agentRoutes.post(
   "/mailbox-plaintext/:requestId",
-  zValidator("json", mailboxPlaintextSchema),
+  zValidator("json", mailboxPlaintextAnswerSchema),
   async (c) => {
     const requestId = c.req.param("requestId")
     const body = c.req.valid("json")
@@ -1242,7 +1184,7 @@ agentRoutes.post(
 
 agentRoutes.post(
   "/mailbox-search/:requestId",
-  zValidator("json", mailboxSearchSchema),
+  zValidator("json", mailboxSearchAnswerSchema),
   async (c) => {
     const requestId = c.req.param("requestId")
     const body = c.req.valid("json")

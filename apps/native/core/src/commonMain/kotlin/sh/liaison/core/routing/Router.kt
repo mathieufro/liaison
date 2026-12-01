@@ -81,6 +81,10 @@ object Router {
             Destination.Home, Destination.ThreadsList, Destination.Work, Destination.Settings, is Destination.Join -> listOf(destination)
             is Destination.Thread -> listOf(Destination.ThreadsList, destination)
             is Destination.Session -> listOf(Destination.SessionsList, destination)
+            Destination.ContactsList -> listOf(Destination.Work, destination)
+            is Destination.Contact -> listOf(Destination.Work, Destination.ContactsList, destination)
+            Destination.CompaniesList -> listOf(Destination.Work, Destination.ContactsList, destination)
+            is Destination.Company -> listOf(Destination.Work, Destination.ContactsList, Destination.CompaniesList, destination)
             else -> listOf(Destination.Home, destination)
         }
 
@@ -113,7 +117,14 @@ object Router {
         val match = ATTENTION_PATH.matchEntire(path) ?: return null
         val (app, type, rawId) = match.destructured
         val entityId = safeEntityId(rawId) ?: return null
-        if (app == "kernel" && type == "approval_request" && threadId == null) return Destination.Approval(entityId)
+        if (app == "kernel" && threadId == null) {
+            when (type) {
+                "approval_request" -> return Destination.Approval(entityId)
+                "contact" -> if (LINK_ID.matches(entityId)) return Destination.Contact(entityId)
+                "company" -> if (LINK_ID.matches(entityId)) return Destination.Company(entityId)
+                "client_action" -> if (LINK_ID.matches(entityId)) return Destination.ClientAction(entityId)
+            }
+        }
         return Destination.AttentionEntity(app, type, entityId, threadId, messageId)
     }
 
@@ -183,6 +194,9 @@ object Router {
         if (query.isNotEmpty() || !path.startsWith("/")) return null
         val segments = path.substring(1).split('/')
         val first = segments.first()
+        if (first == "detail") return parseDetail(segments.drop(1))
+        if (first == "sign") return if (segments.size == 2 && LINK_ID.matches(segments[1])) Destination.ClientAction(segments[1]) else null
+        if (first == "contacts") return parseContacts(segments.drop(1))
         if (first in WEB_ROUTES) {
             return when {
                 segments.size == 1 -> SINGLE_WEB_ROUTES[first]
@@ -199,6 +213,40 @@ object Router {
         if (segments.any { !VIEW_SEGMENT.matches(it) || it == "." || it.contains("..") }) return null
         return Destination.AppView(path)
     }
+
+    /** `/contacts`, `/contacts/<id>`, `/contacts/companies`, `/contacts/companies/<id>` (the contacts manifest). */
+    private fun parseContacts(rest: List<String>): Destination? =
+        when {
+            rest.isEmpty() -> Destination.ContactsList
+            rest.size == 1 && rest[0] == "companies" -> Destination.CompaniesList
+            rest.size == 1 && LINK_ID.matches(rest[0]) -> Destination.Contact(rest[0])
+            rest.size == 2 && rest[0] == "companies" && LINK_ID.matches(rest[1]) -> Destination.Company(rest[1])
+            else -> null
+        }
+
+    /**
+     * `/detail/<app>/<entity>/<id>` (web DetailTab): three non-empty segments; the id is
+     * decoded once, a refund's literal `:` (an encoded GID never has one) splits
+     * `<orderId>:<id>`, each half decoded. Decoded ids stay printable and bounded.
+     */
+    private fun parseDetail(rest: List<String>): Destination? {
+        if (rest.size != 3 || rest.any { it.isEmpty() }) return null
+        val (app, entity, raw) = rest
+        if (!DETAIL_NAME.matches(app) || !DETAIL_NAME.matches(entity) || raw.length > MAX_DETAIL_ID) return null
+        val colon = raw.indexOf(':')
+        val (orderId, id) =
+            if (entity == "refund" && colon != -1) {
+                val order = percentDecode(raw.substring(0, colon)) ?: return null
+                order to (percentDecode(raw.substring(colon + 1)) ?: return null)
+            } else {
+                null to (percentDecode(raw) ?: return null)
+            }
+        if (!printableId(id) || (orderId != null && !printableId(orderId))) return null
+        return Destination.Detail(app, entity, id, orderId)
+    }
+
+    private fun printableId(id: String): Boolean =
+        id.isNotEmpty() && id.length <= MAX_DETAIL_ID && id.none { it.isISOControl() || it.isWhitespace() }
 
     // ---- shared ----------------------------------------------------------------------------
 
@@ -277,6 +325,10 @@ object Router {
 
     /** An invite token: base64url, as `generateToken` issues it. */
     private val INVITE_TOKEN = Regex("^[A-Za-z0-9_-]{16,256}$")
+
+    /** An app or entity name in a detail link (manifest names). */
+    private val DETAIL_NAME = Regex("^[a-z][a-z0-9_-]{0,63}$")
+    private const val MAX_DETAIL_ID = 384
 
     private val VIEW_SEGMENT = Regex("^[A-Za-z0-9_.:@~+=,-]{1,128}$")
     private const val MAX_VIEW_SEGMENTS = 8

@@ -125,6 +125,26 @@ describe("native:contract output", () => {
     expect(schema.properties.error.required).toEqual(["message", "code"])
   })
 
+  test("a bare route answers its body without the envelope, its refusals with their own bodies", () => {
+    const doc = JSON.parse(rendered)
+    const code = doc.paths["/api/public/client-actions/code"].post.responses
+    expect(code["202"]["x-liaison-bare"]).toBe(true)
+    expect(code["202"].content["application/json"].schema.required).toEqual(["sent_to", "next_at"])
+    expect(code["409"]["x-liaison-error-body"]).toBe(true)
+    expect(code["409"].content["application/json"].schema.properties.error.required).toEqual([
+      "code",
+    ])
+    expect(code["503"].content["application/json"].schema.properties.state.const).toBe("down")
+    // JSON or bytes: the page list as JSON, the PDF and page pictures as bytes.
+    const doc200 = doc.paths["/api/public/client-actions/document"].post.responses["200"].content
+    expect(Object.keys(doc200).sort()).toEqual([
+      "application/json",
+      "application/pdf",
+      "image/webp",
+    ])
+    expect(doc200["application/pdf"].schema).toEqual({ format: "binary", type: "string" })
+  })
+
   test("an event-stream route names its events and their data", () => {
     const doc = JSON.parse(rendered)
     const ok = doc.paths["/api/agent/turns/{turnId}/events"].get.responses["200"]
@@ -191,12 +211,13 @@ describe("native:contract output", () => {
     // A static path has no parameters at all.
     expect(doc.paths["/api/users/me"].get.parameters).toBeUndefined()
   })
-  test("a route that declares no headers, path parameters or raw body renders as before them", () => {
+  test("a route that declares no headers, path or query parameters or raw body renders as before them", () => {
     const doc = JSON.parse(rendered)
     const plain = contracts.filter(
       (c) =>
         !c.headers &&
         !c.pathParams &&
+        !c.query &&
         (c.requestBody === undefined || "_zod" in (c.requestBody as object)),
     )
     // Every route of the native apps' first slice (auth, threads, agent, approvals, files, push).

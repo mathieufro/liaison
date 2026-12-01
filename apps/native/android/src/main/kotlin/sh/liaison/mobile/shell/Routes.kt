@@ -127,6 +127,9 @@ object Routes {
             Destination.Home, is Destination.Approval, Destination.ApprovalsList, is Destination.AttentionEntity, Destination.Help, is Destination.AppView, is Destination.Join -> AppTab.HOME
             Destination.ThreadsList, is Destination.Thread -> AppTab.THREADS
             Destination.Work, Destination.SessionsList, is Destination.Session -> AppTab.WORK
+            // P4 T4.5: the Android screens replace these placeholders (feat/native-android-p4-contacts).
+            Destination.ContactsList, is Destination.Contact, Destination.CompaniesList, is Destination.Company -> AppTab.WORK
+            is Destination.ClientAction, is Destination.Detail -> AppTab.HOME
             Destination.Search -> AppTab.SEARCH
             Destination.Settings -> AppTab.YOU
         }
@@ -149,6 +152,12 @@ object Routes {
             is Destination.AppView -> ElsewhereRoute("app", AppTab.HOME, destination.path)
             // Never pushed: AppModel opens the server's join page in the browser instead.
             is Destination.Join -> ElsewhereRoute("join", AppTab.HOME)
+            Destination.ContactsList -> ElsewhereRoute("contacts", AppTab.WORK, webPath = "/contacts")
+            is Destination.Contact -> ElsewhereRoute("contact", AppTab.WORK, destination.contactId, webPath = "/contacts/${destination.contactId}")
+            Destination.CompaniesList -> ElsewhereRoute("companies", AppTab.WORK, webPath = "/contacts/companies")
+            is Destination.Company -> ElsewhereRoute("company", AppTab.WORK, destination.companyId, webPath = "/contacts/companies/${destination.companyId}")
+            is Destination.ClientAction -> ElsewhereRoute("sign", AppTab.HOME, destination.actionId, webPath = "/sign/${destination.actionId}")
+            is Destination.Detail -> ElsewhereRoute("detail", AppTab.HOME, "${destination.app}/${destination.entity}")
         }
 
     /**

@@ -10,7 +10,6 @@
 import { sql } from "drizzle-orm"
 import type { Context } from "hono"
 import { Hono } from "hono"
-import { z } from "zod"
 import type { AppEnv } from "~/app"
 import { extractRows } from "~/db"
 import { withPortalContext } from "~/db/portal-rls"
@@ -24,7 +23,6 @@ import { hasScope } from "~/modules/permissions/permissions"
 import {
   endPortalAccess,
   invitePortalPerson,
-  PORTAL_SHARE_KINDS,
   PortalAccessError,
   readCompany,
   readPortalAccessLog,
@@ -40,6 +38,13 @@ import {
   setPortalShare,
   showWholeCompany,
 } from "./access"
+import {
+  portalEndSchema,
+  portalInviteSchema,
+  portalSettingsBodySchema,
+  portalShareSchema,
+  portalSignInSchema,
+} from "./native-contract"
 import { PORTAL_HOME_READS } from "./routes"
 import { agreementShareLabels } from "./tools"
 
@@ -84,23 +89,6 @@ const PREVIEW_PART_TABLES: Record<string, string> = {
 const notFound = (c: Context<AppEnv>) =>
   c.json({ error: { code: "not_found", message: "Not found" } }, 404)
 
-const inviteSchema = z
-  .object({
-    contactId: z.string().uuid().optional(),
-    email: z.string().email().optional(),
-    name: z.string().min(1).max(200).optional(),
-    title: z.string().max(200).optional(),
-  })
-  .refine((p) => Boolean(p.contactId) || Boolean(p.email && p.name))
-const shareSchema = z.object({
-  kind: z.enum(PORTAL_SHARE_KINDS),
-  objectId: z.string().uuid().optional(),
-  open: z.boolean(),
-  onlyUserIds: z.array(z.string().uuid()).max(50).optional(),
-})
-const endSchema = z.object({ reason: z.string().max(500).optional() })
-const signInSchema = z.object({ requireTotp: z.boolean() })
-
 const ADMIN = requireScope("kernel:portal:admin")
 
 /** The portal person of this company a route names, read under the caller's RLS. */
@@ -137,7 +125,7 @@ export const portalAdminRoutes = new Hono<AppEnv>()
       return fail(c, err)
     }
   })
-  .post("/invite", ADMIN, zValidator("json", inviteSchema), async (c) => {
+  .post("/invite", ADMIN, zValidator("json", portalInviteSchema), async (c) => {
     const id = companyId(c)
     if (!id) return notFound(c)
     const body = c.req.valid("json")
@@ -252,7 +240,7 @@ export const portalAdminRoutes = new Hono<AppEnv>()
       return fail(c, err)
     }
   })
-  .post("/sign-in", ADMIN, zValidator("json", signInSchema), async (c) => {
+  .post("/sign-in", ADMIN, zValidator("json", portalSignInSchema), async (c) => {
     const id = companyId(c)
     if (!id) return notFound(c)
     try {
@@ -272,7 +260,7 @@ export const portalAdminRoutes = new Hono<AppEnv>()
   .post(
     "/shares",
     requireScope("kernel:portal:share"),
-    zValidator("json", shareSchema),
+    zValidator("json", portalShareSchema),
     async (c) => {
       const id = companyId(c)
       if (!id) return notFound(c)
@@ -315,7 +303,7 @@ export const portalAdminRoutes = new Hono<AppEnv>()
     })
     return success(c, rows)
   })
-  .post("/end", ADMIN, zValidator("json", endSchema), async (c) => {
+  .post("/end", ADMIN, zValidator("json", portalEndSchema), async (c) => {
     const id = companyId(c)
     if (!id) return notFound(c)
     try {
@@ -469,14 +457,6 @@ export const portalAdminRoutes = new Hono<AppEnv>()
     })
   })
 
-const settingsSchema = z
-  .object({
-    notice: z.string().max(4000).nullable().optional(),
-    logRetentionMonths: z.number().int().optional(),
-    logRetentionReason: z.string().max(500).optional(),
-  })
-  .strict()
-
 /** The org's portal settings: the notice clients read at first sign-in, the log's length. */
 export const portalSettingsRoutes = new Hono<AppEnv>()
   .use("*", async (c, next) => {
@@ -484,7 +464,7 @@ export const portalSettingsRoutes = new Hono<AppEnv>()
     await next()
   })
   .get("/", ADMIN, async (c) => success(c, await readPortalSettings(c.get("orgId"))))
-  .put("/", ADMIN, zValidator("json", settingsSchema), async (c) => {
+  .put("/", ADMIN, zValidator("json", portalSettingsBodySchema), async (c) => {
     try {
       return success(c, await setPortalSettings(c.get("orgId"), c.req.valid("json")))
     } catch (err) {

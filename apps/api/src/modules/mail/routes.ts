@@ -12,93 +12,21 @@ import { idParam } from "~/lib/validators"
 import { requireScope } from "~/middleware/require-scope"
 import { type MailCategory, parseMailCategory } from "~/modules/mail/category"
 import { enqueueGmailWriteBack } from "~/modules/mail/gmail-write-back"
+import {
+  accountVisibilityBody,
+  composeCheckBody,
+  createDraftBody,
+  imagePreferenceBody,
+  searchConversationsBody,
+  sendDraftBody,
+  updateConversationBody,
+  updateDraftBody,
+  updateProviderBody,
+} from "~/modules/mail/native-contract"
 import * as providerSettings from "~/modules/mail/provider-settings"
 import { checkPersonCompose, recipientFacts, recipientsOf } from "~/modules/mail/send-guard"
 import * as mailService from "~/modules/mail/service"
 import { withAway } from "~/modules/users/away-today"
-
-/** Recipients per field (to, cc, bcc) of one draft: far above any real send. */
-const MAX_RECIPIENTS = 500
-
-const draftAddress = z.object({ name: z.string().optional(), email: z.string().email() })
-
-// A reply draft is created with the recipients and subject its send will use,
-// so a draft that got an attachment before any text still reads as that reply
-// in Drafts instead of "(No recipients) / (No subject)".
-const createDraftBody = z.object({
-  accountId: z.string().uuid(),
-  conversationId: z.string().uuid().optional(),
-  replyToMessageId: z.string().uuid().optional(),
-  to: z.array(draftAddress).max(MAX_RECIPIENTS).optional(),
-  cc: z.array(draftAddress).max(MAX_RECIPIENTS).optional(),
-  subject: z.string().optional(),
-})
-
-// A draft on an end-to-end encrypted mailbox arrives ALREADY SEALED: the
-// browser seals before the request leaves it, so an unsent draft is never
-// plaintext at rest. The plaintext fields stay on the schema because non-ready
-// mailboxes still use them; `updateDraft` refuses a non-empty plaintext field
-// for a `ready` account with MAILBOX_PLAINTEXT_DRAFT_REFUSED.
-const updateDraftBody = z.object({
-  to: z
-    .array(z.object({ name: z.string().optional(), email: z.string().email() }))
-    .max(MAX_RECIPIENTS)
-    .optional(),
-  cc: z
-    .array(z.object({ name: z.string().optional(), email: z.string().email() }))
-    .max(MAX_RECIPIENTS)
-    .optional(),
-  bcc: z
-    .array(z.object({ name: z.string().optional(), email: z.string().email() }))
-    .max(MAX_RECIPIENTS)
-    .optional(),
-  subject: z.string().optional(),
-  htmlBody: z.string().optional(),
-  textBody: z.string().optional(),
-  bodyCiphertext: z.string().base64().optional(),
-  subjectCiphertext: z.string().base64().optional(),
-  contentKeyWrapped: z.string().base64().optional(),
-  contentKeyEpk: z.string().base64().optional(),
-  encKeyId: z.number().int().min(0).max(255).optional(),
-})
-
-export const sendDraftBody = z.object({
-  to: z
-    .array(z.object({ name: z.string().optional(), email: z.string().email() }))
-    .max(MAX_RECIPIENTS)
-    .optional(),
-  cc: z
-    .array(z.object({ name: z.string().optional(), email: z.string().email() }))
-    .max(MAX_RECIPIENTS)
-    .optional(),
-  bcc: z
-    .array(z.object({ name: z.string().optional(), email: z.string().email() }))
-    .max(MAX_RECIPIENTS)
-    .optional(),
-  subject: z.string().optional(),
-  htmlBody: z.string(),
-  textBody: z.string(),
-  // Send again a draft whose earlier send may already have been delivered
-  // (it answered 409 mail_send_outcome_unknown): the person said so.
-  confirmResend: z.boolean().optional(),
-})
-
-const CONVERSATION_STATUSES = ["open", "archived", "trashed", "escalated"] as const
-
-const updateConversationBody = z.object({
-  status: z.enum(CONVERSATION_STATUSES).optional(),
-  isRead: z.boolean().optional(),
-  isStarred: z.boolean().optional(),
-  assignedTo: z.string().uuid().nullable().optional(),
-})
-
-const imagePreferenceBody = z.object({
-  senderDomain: z.string().trim().min(1),
-})
-
-const updateProviderBody = z.object({
-  enabled: z.boolean(),
-})
 
 export const mailRoutes = new Hono<AppEnv>()
 
@@ -171,27 +99,6 @@ mailRoutes.get("/conversations", requireScope("mail:conversations:read"), async 
     nextCursor: result.meta.nextCursor,
   })
 })
-
-// The inbox search box over the WHOLE view, not only the pages the list has
-// loaded. POST so the text stays out of URLs and access logs. A request carries
-// `query` (accounts the server can read) or `messageIds` (what the browser's own
-// index matched over a private mailbox, whose text never leaves it), never both.
-const searchConversationsBody = z
-  .object({
-    query: z.string().trim().min(1).max(200).optional(),
-    messageIds: z.array(z.string().uuid()).min(1).max(200).optional(),
-    accountIds: z.array(z.string().uuid()).min(1).max(100),
-    status: z.string().max(32).optional(),
-    ownership: z.literal("personal").optional(),
-    isRead: z.boolean().optional(),
-    isStarred: z.boolean().optional(),
-    assignedTo: z.string().uuid().optional(),
-    category: z.enum(["primary", "other", "all"]).optional(),
-    limit: z.number().int().min(1).max(50).optional(),
-  })
-  .refine((body) => (body.query === undefined) !== (body.messageIds === undefined), {
-    message: "send either query or messageIds",
-  })
 
 mailRoutes.post(
   "/conversations/search",
@@ -322,10 +229,6 @@ mailRoutes.get(
     return success(c, result)
   },
 )
-
-const accountVisibilityBody = z.object({
-  visibility: z.enum(["personal", "shared"]),
-})
 
 // Per-inbox privacy configuration (admin-configurable, not hardcoded): flips
 // an account between personal (owner-only conversations + owner-routed
@@ -494,12 +397,6 @@ mailRoutes.post(
     return success(c, result)
   },
 )
-
-const composeCheckBody = z.object({
-  to: z.array(z.string().max(320)).max(MAX_RECIPIENTS).default([]),
-  cc: z.array(z.string().max(320)).max(MAX_RECIPIENTS).default([]),
-  bcc: z.array(z.string().max(320)).max(MAX_RECIPIENTS).default([]),
-})
 
 /**
  * What a new message to these recipients will carry, for the composer: the

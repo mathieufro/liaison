@@ -156,3 +156,23 @@ registerNativeRoute({
   status: 204,
   response: null,
 })
+
+registerNativeRoute({
+  method: "GET",
+  path: "/api/files/:id/inline",
+  operationId: "getFileInline",
+  summary:
+    "A file's bytes, for showing it in the app: images inline, anything else (and every file with download=1) as an attachment. Answers 206 with Content-Range for a Range request. A private mailbox's sealed attachment is served as stored (the client opens it); someone else's personal mail attachment is refused (403 MAILBOX_MANAGED_ACCESS_DENIED).",
+  auth: "bearer",
+  pathParams: z.object({ id: z.guid() }),
+  query: z.object({
+    /** `thumb`: the pre-rendered webp thumbnail when the file has one. */
+    variant: z.literal("thumb").optional(),
+    /** `1`: attachment disposition, streamed without the inline size cap. */
+    download: z.literal("1").optional(),
+  }),
+  headers: z.object({ range: z.string().optional() }),
+  status: [200, 206],
+  response: null,
+  binaryResponse: { contentType: ["*/*"] },
+})

@@ -44,12 +44,7 @@ import {
 export const WRAP_TYPES = ["passkey_prf", "recovery_phrase", "passphrase"] as const
 export type WrapType = (typeof WRAP_TYPES)[number]
 
-/**
- * The wrap types a client may still CREATE. `recovery_phrase` is readable (rows
- * enrolled before the phrase was retired keep working server side) but no new
- * one is accepted: nothing in the product generates or offers it any more.
- */
-export const NEW_WRAP_TYPES = ["passkey_prf", "passphrase"] as const
+// The wrap types a client may still CREATE: NEW_WRAP_TYPES in native-contract.ts.
 
 export interface WrapInput {
   wrapType: WrapType

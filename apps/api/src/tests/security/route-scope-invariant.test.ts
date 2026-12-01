@@ -33,6 +33,8 @@ const ANY_MEMBER: Record<string, string> = {
   "GET /api/settings/branding": "public route, see route-auth-invariant.test.ts",
   "GET /api/portal/auth/branding/:slug": "public route, see route-auth-invariant.test.ts",
   "GET /healthz": "public route, see route-auth-invariant.test.ts",
+  "POST /api/push/unregister":
+    "removes the caller's own device push token (matched to the caller's user); no org data is read or returned",
   "GET /api/client-policy":
     "public route: the minimum desktop and mobile client versions, read before sign-in",
   "GET /api/shell/info":

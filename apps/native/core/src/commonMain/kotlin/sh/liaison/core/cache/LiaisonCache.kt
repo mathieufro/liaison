@@ -278,6 +278,25 @@ class LiaisonCache(
 
     // ---- freshness -------------------------------------------------------------------------
 
+    // ---- screen snapshots (P4) --------------------------------------------------------------
+
+    /** Keeps [json], a screen's last answer as the app encodes it, under [key] for [scope]. */
+    fun putSnapshot(scope: SessionScope, key: String, json: String) = write {
+        q.upsertSnapshot(scope.server.origin, scope.orgId, scope.userId, key, now(), json)
+    }
+
+    /** The screen's last answer under [key], stale offline or once older than the cache's max age. */
+    fun snapshot(scope: SessionScope, key: String): Cached<String>? {
+        val row = q.snapshotRow(scope.server.origin, scope.orgId, scope.userId, key).executeAsOneOrNull() ?: return null
+        val stale = !_online.value || now() - row.fetched_at > maxAgeMillis
+        return Cached(row.json, stale, row.fetched_at)
+    }
+
+    /** The entity is gone (deleted, merged away, access ended): its snapshot goes too. */
+    fun removeSnapshot(scope: SessionScope, key: String) = write {
+        q.deleteSnapshot(scope.server.origin, scope.orgId, scope.userId, key)
+    }
+
     /** An event says [collection] changed: its rows stay and read as stale until refetched. */
     fun invalidate(scope: SessionScope, collection: CacheCollection) = write {
         q.invalidate(scope.server.origin, scope.orgId, scope.userId, collection.key)
@@ -306,6 +325,7 @@ class LiaisonCache(
         q.clearServerAttention(o)
         q.clearServerApprovals(o)
         q.clearServerUsers(o)
+        q.clearServerSnapshots(o)
         q.clearServerCursors(o)
     }
 
@@ -320,6 +340,7 @@ class LiaisonCache(
         q.clearOtherAttention(o, v)
         q.clearOtherApprovals(o, v)
         q.clearOtherUsers(o, v)
+        q.clearOtherSnapshots(o, v)
         q.clearOtherCursors(o, v)
     }
 
@@ -348,6 +369,7 @@ class LiaisonCache(
         q.clearServerAttention(o)
         q.clearServerApprovals(o)
         q.clearServerUsers(o)
+        q.clearServerSnapshots(o)
         q.clearServerOrgs(o)
         q.deleteServer(o)
     }

@@ -127,6 +127,107 @@ describe("mail api", () => {
     })
     expect(res.status).toBe(200)
   })
+
+  // Every mail route is in the native apps' contract: under NODE_ENV=test the
+  // app checks each answer below against it, so these prove the declared shapes
+  // on the real handlers.
+  const call = (path: string, method = "GET", body?: unknown, bearer = token) =>
+    app.request(path, {
+      method,
+      headers: {
+        Authorization: `Bearer ${bearer}`,
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    })
+  const ok = async (res: Response) => {
+    expect(res.status === 200 ? 200 : await res.text()).toBe(200)
+    return ((await res.json()) as { data: any }).data
+  }
+
+  it("lists the providers and switches one", async () => {
+    const providers = await ok(await call("/api/mail/providers"))
+    expect(providers.map((p: { id: string }) => p.id)).toContain("gmail")
+    const gmail = await ok(await call("/api/mail/providers/gmail", "PATCH", { enabled: true }))
+    expect(gmail.enabled).toBe(true)
+  })
+
+  it("lists the mailboxes, their assignees and changes one's visibility", async () => {
+    const accounts = await ok(await call("/api/mail/accounts"))
+    expect(accounts.map((a: { id: string }) => a.id)).toContain(accountId)
+    // Assignees need a grant on the inbox (the owner's token carries none).
+    const granted = await signAccessToken(
+      {
+        userId,
+        orgId,
+        name: "API Tester",
+        roles: ["admin"],
+        scopes: ["*"],
+        dimensionGrants: { "mail:inbox": ["*"] },
+        authVersion: 1,
+        permissionVersion: 1,
+      },
+      env.JWT_SECRET,
+    )
+    const assignees = await ok(
+      await call(`/api/mail/accounts/${accountId}/assignees`, "GET", undefined, granted),
+    )
+    expect(Array.isArray(assignees)).toBe(true)
+    const visibility = await ok(
+      await call(`/api/mail/accounts/${accountId}`, "PATCH", { visibility: "personal" }),
+    )
+    expect(visibility.visibility).toBe("personal")
+    const images = await ok(
+      await call(`/api/mail/accounts/${accountId}/image-preferences`, "POST", {
+        senderDomain: "Example.com",
+      }),
+    )
+    expect(images.allowedImageSenderDomains).toEqual(["example.com"])
+  })
+
+  it("queues a sync of the mailbox", async () => {
+    expect(await ok(await call(`/api/mail/accounts/${accountId}/sync`, "POST"))).toEqual({
+      enqueued: true,
+    })
+  })
+
+  it("updates a conversation and answers the stored row", async () => {
+    const row = await ok(
+      await call(`/api/mail/conversations/${conversationId}`, "PATCH", { isStarred: true }),
+    )
+    expect(row.is_starred).toBe(true)
+  })
+
+  it("creates, reads, saves, lists and discards a draft", async () => {
+    const created = await ok(
+      await call("/api/mail/drafts", "POST", {
+        accountId,
+        to: [{ email: "someone@example.com", name: "Someone" }],
+        subject: "Hello",
+      }),
+    )
+    expect(created.subject).toBe("Hello")
+    expect((await ok(await call(`/api/mail/drafts/${created.id}`))).id).toBe(created.id)
+    const saved = await ok(
+      await call(`/api/mail/drafts/${created.id}`, "PATCH", {
+        textBody: "Body",
+        htmlBody: "<p>Body</p>",
+      }),
+    )
+    expect(saved.textBody).toBe("Body")
+    const list = await ok(await call("/api/mail/drafts"))
+    expect(list.map((d: { id: string }) => d.id)).toContain(created.id)
+    expect(await ok(await call(`/api/mail/drafts/${created.id}`, "DELETE"))).toEqual({
+      deleted: true,
+    })
+  })
+
+  it("checks a new message's recipients", async () => {
+    const check = await ok(
+      await call("/api/mail/compose-check", "POST", { to: ["someone@example.com"] }),
+    )
+    expect(check.commercial).toBe(false)
+  })
 })
 
 // ── Task 5.4 and 5.5: every remaining writer seals, or refuses ───────────────

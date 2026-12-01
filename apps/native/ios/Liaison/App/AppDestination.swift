@@ -60,7 +60,24 @@ enum AppDestination: Hashable, Sendable {
         // An invitation (Android opens the server's join page); iOS gets https links once
         // its associated domains land, and shows the page's path like any other view.
         case .join(let j): self = .appView(path: "/register?token=\(j.token)")
+        // Contacts, companies, Read and sign and app entity panels have no phone screen yet:
+        // they show the web page's path like any other view until their screens land.
+        case .contactsList: self = .appView(path: "/contacts")
+        case .contact(let c): self = .appView(path: "/contacts/\(Self.segment(c.contactId))")
+        case .companiesList: self = .appView(path: "/contacts/companies")
+        case .company(let c): self = .appView(path: "/contacts/companies/\(Self.segment(c.companyId))")
+        case .clientAction(let a): self = .appView(path: "/sign/\(Self.segment(a.actionId))")
+        case .detail(let d):
+            let id = d.orderId.map { "\(Self.segment($0)):\(Self.segment(d.entityId))" } ?? Self.segment(d.entityId)
+            self = .appView(path: "/detail/\(Self.segment(d.app))/\(Self.segment(d.entity))/\(id)")
         }
+    }
+
+    /// One path segment, percent-encoded (an id may hold `/` or `:`, as a GID does).
+    private static func segment(_ value: String) -> String {
+        var allowed = CharacterSet.urlPathAllowed
+        allowed.remove(charactersIn: "/:")
+        return value.addingPercentEncoding(withAllowedCharacters: allowed) ?? value
     }
 }
 

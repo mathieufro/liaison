@@ -4,6 +4,22 @@ import { Hono } from "hono"
 import { createMiddleware } from "hono/factory"
 import { z } from "zod"
 import type { AppEnv } from "~/app"
+import {
+  addChecklistItemsBodySchema,
+  addStatusBodySchema,
+  createProjectSchema,
+  createTaskBodySchema,
+  migrateStatusBodySchema,
+  moveTaskBodySchema,
+  patchProjectSchema,
+  putFieldsBodySchema,
+  reorderStatusesBodySchema,
+  setValidationsBodySchema,
+  updateChecklistItemBodySchema,
+  updateStatusBodySchema,
+  updateTaskBodySchema,
+  validationLevelsBodySchema,
+} from "~/apps/projects/native-contract"
 import { projectsRel } from "~/apps/projects/schema-refs"
 import { archiveProject } from "~/apps/projects/service/archive-project"
 import {
@@ -15,7 +31,6 @@ import {
   setValidations,
   updateItem,
 } from "~/apps/projects/service/checklist"
-import { CHECKLIST_ITEMS_PER_TASK_MAX, LEVELS_MAX } from "~/apps/projects/service/checklist-status"
 import {
   createProject,
   listProjects,
@@ -73,70 +88,6 @@ class ProjectsHttpError extends Error {
   }
 }
 
-const addStatusBodySchema = z.object({
-  label: z.string().min(1),
-  color: z.string().nullable().optional(),
-  terminal: z.boolean().optional(),
-  afterStatusId: z.string().uuid().optional(),
-})
-
-const updateStatusBodySchema = z.object({
-  label: z.string().min(1).optional(),
-  color: z.string().nullable().optional(),
-  terminal: z.boolean().optional(),
-})
-
-const reorderStatusesBodySchema = z.object({
-  orderedStatusIds: z.array(z.string().uuid()).max(1000),
-})
-
-const migrateStatusBodySchema = z.object({
-  targetStatusId: z.string().uuid(),
-})
-
-// The project's full list of task fields (replace-all; the service checks each definition, and the
-// values tasks hold, with the same errors as the fields_set tool).
-const putFieldsBodySchema = z.object({
-  fields: z.array(z.unknown()).max(200),
-  renames: z.record(z.string(), z.record(z.string(), z.string())).nullable().optional(),
-})
-
-const createTaskBodySchema = z.object({
-  statusId: z.string().uuid().optional(),
-  parentTaskId: z.string().uuid().nullable().optional(),
-  title: z.string().min(1),
-  description: z.string().nullable().optional(),
-  assigneeId: z.string().uuid().nullable().optional(),
-  priority: z.enum(TASK_PRIORITIES).optional(),
-  dueDate: z.string().nullable().optional(),
-  startDate: z.string().nullable().optional(),
-  blocked: z.boolean().optional(),
-  // Trimmed and length-checked in the service (400 naming the field).
-  release: z.string().nullable().optional(),
-  beforeTaskId: z.string().uuid().nullable().optional(),
-  afterTaskId: z.string().uuid().nullable().optional(),
-  // Own label values: group name/id to value name/id, null clears.
-  // Resolved in the service (label_not_found / label_archived list the valid values).
-  labels: z.record(z.string(), z.string().nullable()).optional(),
-  // Values of the project's task fields; checked in the service (422 naming the field).
-  fields: z.record(z.string(), z.unknown()).nullable().optional(),
-})
-
-const updateTaskBodySchema = z.object({
-  title: z.string().min(1).optional(),
-  description: z.string().nullable().optional(),
-  statusId: z.string().uuid().optional(),
-  assigneeId: z.string().uuid().nullable().optional(),
-  priority: z.enum(TASK_PRIORITIES).optional(),
-  dueDate: z.string().nullable().optional(),
-  startDate: z.string().nullable().optional(),
-  blocked: z.boolean().optional(),
-  release: z.string().nullable().optional(),
-  labels: z.record(z.string(), z.string().nullable()).optional(),
-  // Field values to set; null empties one, keys left out are untouched.
-  fields: z.record(z.string(), z.unknown()).nullable().optional(),
-})
-
 /**
  * The list route's `labels` query param: a JSON object of label group
  * (name or id) to value (name or id, or "__none__"). Anything else is a 400;
@@ -169,109 +120,6 @@ const listTasksQuerySchema = z.object({
   // Effective release (own, else nearest ancestor), case-insensitive;
   // "__none__" selects tasks with no effective release.
   release: z.string().optional(),
-})
-
-const moveTaskBodySchema = z.object({
-  parentTaskId: z.string().uuid().nullable().optional(),
-  statusId: z.string().uuid().optional(),
-  beforeTaskId: z.string().uuid().nullable().optional(),
-  afterTaskId: z.string().uuid().nullable().optional(),
-})
-
-// Checklist bodies: shapes only; the per-task limits and the fail-note rule are
-// the service's, so REST and the agent tools refuse with the same codes.
-const addChecklistItemsBodySchema = z.object({
-  items: z
-    .array(
-      z.object({
-        title: z.string(),
-        details: z.string().nullable().optional(),
-      }),
-    )
-    // The per-add limit is the service's (its own error code); this cap only
-    // bounds what a body can make zod walk.
-    .max(CHECKLIST_ITEMS_PER_TASK_MAX),
-})
-
-const updateChecklistItemBodySchema = z.object({
-  title: z.string().optional(),
-  details: z.string().nullable().optional(),
-  checked: z.boolean().optional(),
-  beforeItemId: z.string().uuid().nullable().optional(),
-  afterItemId: z.string().uuid().nullable().optional(),
-})
-
-const validationEntrySchema = z.object({
-  itemId: z.string().uuid(),
-  level: z.string().optional(),
-  state: z.enum(["not_done", "fail", "success", "na"]).optional(),
-  checked: z.boolean().optional(),
-  note: z.string().nullable().optional(),
-  source: z.string().nullable().optional(),
-})
-
-const setValidationsBodySchema = z.union([
-  z.object({
-    validations: z.array(validationEntrySchema).max(CHECKLIST_ITEMS_PER_TASK_MAX * LEVELS_MAX),
-  }),
-  validationEntrySchema,
-])
-
-const validationLevelsBodySchema = z.object({
-  levels: z
-    .array(
-      z.object({
-        id: z.string().nullable().optional(),
-        // Unknown keys (a legacy `agentAccess`) are stripped.
-        name: z.string(),
-      }),
-    )
-    // LEVELS_MAX is enforced by the service with its own error code.
-    .max(100),
-})
-
-const createProjectSchema = z.object({
-  name: z.string().min(1, "name required"),
-  description: z.string().optional(),
-  icon: z.string().optional(),
-  color: z.string().optional(),
-  // Optional explicit project key (e.g. "ERB"); auto-derived from the name when
-  // omitted. Format re-validated (and uppercased) in create-project.ts.
-  key: z.string().min(1).optional(),
-  // Optional sidebar group heading (trimmed, max 60, code invalid_group).
-  group: z.string().nullable().optional(),
-  // Optional initial columns in board order; omitted = the five defaults.
-  // Semantics (dedupe, terminal fallback) live in create-project.ts.
-  statuses: z
-    .array(
-      z.object({
-        label: z.string().min(1),
-        color: z.string().nullable().optional(),
-        terminal: z.boolean().optional(),
-      }),
-    )
-    .max(20)
-    .optional(),
-  // Show the checklist summary on Kanban cards; default true.
-  checklistOnCards: z.boolean().optional(),
-  // Time and budgets on the new project; off by default.
-  timeBudgets: z.boolean().optional(),
-})
-
-const patchProjectSchema = z.object({
-  name: z.string().min(1).optional(),
-  description: z.string().nullable().optional(),
-  icon: z.string().nullable().optional(),
-  color: z.string().nullable().optional(),
-  key: z.string().min(1).optional(),
-  // Sidebar group heading: trimmed, "" or null clears it, at most 60 chars
-  // (checked in update-project.ts, code invalid_group).
-  group: z.string().nullable().optional(),
-  checklistOnCards: z.boolean().optional(),
-  // The project's client: a company the caller can read, or null to clear.
-  companyId: z.string().uuid().nullable().optional(),
-  // Time and budgets on this project (work projects only); the org's tools follow.
-  timeBudgets: z.boolean().optional(),
 })
 
 // Every `:projectId` / `:taskId` / `:statusId` below is interpolated with a

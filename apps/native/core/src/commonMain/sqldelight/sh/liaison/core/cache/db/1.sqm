@@ -1,0 +1,11 @@
+-- SPDX-License-Identifier: FSL-1.1-ALv2
+-- v1 -> v2 (P4): the per-screen snapshot table (Cache.sq).
+CREATE TABLE snapshot (
+  server TEXT NOT NULL,
+  org_id TEXT NOT NULL,
+  viewer TEXT NOT NULL,
+  snapshot_key TEXT NOT NULL,
+  fetched_at INTEGER NOT NULL,
+  json TEXT NOT NULL,
+  PRIMARY KEY (server, org_id, viewer, snapshot_key)
+);

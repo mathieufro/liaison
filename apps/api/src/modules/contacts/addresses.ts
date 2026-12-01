@@ -20,7 +20,7 @@
 
 import { and, asc, sql as drizzleSql, eq, isNull } from "drizzle-orm"
 import { HTTPException } from "hono/http-exception"
-import { z } from "zod"
+import type { z } from "zod"
 import type { RlsClient, RlsTx } from "~/db"
 import { extractRows } from "~/db"
 import {
@@ -35,6 +35,14 @@ import {
 import { schemaRef } from "~/db/schema-ref"
 import { quoteIdent } from "~/lib/sql-utils"
 import { UUID_RE } from "~/lib/uuid"
+import {
+  ADDRESS_FIELD_MAX,
+  ADDRESS_NOTE_MAX,
+  ADDRESS_ROLES,
+  ADDRESS_SOURCES,
+  addressFieldsSchema,
+  verifyAddressSchema,
+} from "~/modules/contacts/native-contract"
 
 type Db = RlsClient | RlsTx
 
@@ -42,42 +50,16 @@ const KERNEL = drizzleSql.raw(quoteIdent(schemaRef("kernel")))
 /** The sharing resource type of a contact (kernel.resource_grants). */
 const CONTACT_RESOURCE = "kernel.contact"
 
-export const ADDRESS_ROLES = ["billing", "delivery", "other"] as const
-export const ADDRESS_SOURCES = ["purchase_order", "email", "phone_call", "other"] as const
-/** Longest text accepted in one address field, in characters. */
-export const ADDRESS_FIELD_MAX = 200
-/** Longest verification note, in characters. */
-export const ADDRESS_NOTE_MAX = 1000
-
-const field = z.string().trim().max(ADDRESS_FIELD_MAX)
-
-/** The editable fields of an address (all optional: a patch sets only what it names). */
-export const addressFieldsSchema = z.object({
-  role: z.enum(ADDRESS_ROLES).optional(),
-  label: field.nullable().optional(),
-  name: field.nullable().optional(),
-  company: field.nullable().optional(),
-  street1: field.nullable().optional(),
-  street2: field.nullable().optional(),
-  city: field.nullable().optional(),
-  postalCode: field.nullable().optional(),
-  region: field.nullable().optional(),
-  countryIso2: z
-    .string()
-    .trim()
-    .regex(/^[A-Za-z]{2}$/, "a two-letter country code (ISO 3166-1 alpha-2)")
-    .nullable()
-    .optional(),
-  phone: field.nullable().optional(),
-  email: field.nullable().optional(),
-})
+// The request bodies live with the native contract (one definition).
+export {
+  ADDRESS_FIELD_MAX,
+  ADDRESS_NOTE_MAX,
+  ADDRESS_ROLES,
+  ADDRESS_SOURCES,
+  addressFieldsSchema,
+  verifyAddressSchema,
+}
 export type AddressFields = z.infer<typeof addressFieldsSchema>
-
-export const verifyAddressSchema = z.object({
-  source: z.enum(ADDRESS_SOURCES),
-  note: z.string().trim().max(ADDRESS_NOTE_MAX).optional(),
-  fileId: z.string().uuid().optional(),
-})
 export type VerifyAddressParams = z.infer<typeof verifyAddressSchema>
 
 type TextField = Exclude<keyof AddressFields, "role">

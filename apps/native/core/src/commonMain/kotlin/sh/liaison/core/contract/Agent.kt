@@ -15,4 +15,58 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonClassDiscriminator
 import kotlinx.serialization.json.JsonElement
 
+@Serializable
+data class AnswerMailboxPlaintextRequestRequest(
+    val answerToken: String? = null,
+    val consented: Boolean? = null,
+    val denied: AnswerMailboxPlaintextRequestRequestDenied? = null,
+    val items: List<AnswerMailboxPlaintextRequestRequestItemsItem>? = null,
+    val turnNonce: String? = null,
+    val turnOwner: Boolean? = null,
+    val undecryptable: List<String>? = null,
+)
+
+@Serializable
+data class AnswerMailboxPlaintextRequestRequestDenied(
+    val code: AnswerMailboxPlaintextRequestRequestDeniedCode? = null,
+    val reason: String,
+)
+
+@Serializable(with = AnswerMailboxPlaintextRequestRequestDeniedCodeSerializer::class)
+enum class AnswerMailboxPlaintextRequestRequestDeniedCode(val wire: String) {
+    @SerialName("locked") LOCKED("locked"),
+    UNKNOWN(""),
+}
+
+object AnswerMailboxPlaintextRequestRequestDeniedCodeSerializer : EnumFallbackSerializer<AnswerMailboxPlaintextRequestRequestDeniedCode>(
+    "sh.liaison.core.contract.AnswerMailboxPlaintextRequestRequestDeniedCode",
+    AnswerMailboxPlaintextRequestRequestDeniedCode.entries.toTypedArray(),
+    { it.wire },
+    AnswerMailboxPlaintextRequestRequestDeniedCode.UNKNOWN,
+)
+
+@Serializable
+data class AnswerMailboxPlaintextRequestRequestItemsItem(
+    val bytesBase64: String? = null,
+    val htmlBody: String? = null,
+    val messageId: String,
+    val quotedBody: String? = null,
+    val resolvedSubject: String? = null,
+    val subject: String? = null,
+    val textBody: String? = null,
+)
+
+typealias AnswerMailboxPlaintextRequestResponse = Envelope<JsonElement>
+
+@Serializable
+data class AnswerMailboxSearchRequestRequest(
+    val answerToken: String? = null,
+    val indexComplete: Boolean? = null,
+    val messageIds: List<String>,
+    val turnNonce: String? = null,
+    val turnOwner: Boolean? = null,
+)
+
+typealias AnswerMailboxSearchRequestResponse = Envelope<JsonElement>
+
 typealias GetAgentStreamStateResponse = Envelope<JsonElement>

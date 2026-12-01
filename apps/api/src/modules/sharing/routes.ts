@@ -8,6 +8,7 @@ import { Hono } from "hono"
 import type { AppEnv } from "~/app"
 import { withRequestRls } from "~/lib/request-rls"
 import { success } from "~/lib/response"
+import "~/modules/sharing/native-contract"
 import { listShareMembers, listShareRoles } from "~/modules/sharing/targets"
 
 export const sharingRoutes = new Hono<AppEnv>()

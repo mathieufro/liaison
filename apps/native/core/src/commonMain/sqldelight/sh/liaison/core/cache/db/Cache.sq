@@ -97,6 +97,18 @@ CREATE TABLE approval (
   PRIMARY KEY (server, org_id, viewer, approval_id)
 );
 
+-- One screen's last answer, as the app's own JSON (P4: contacts, companies and the other
+-- in-tree app screens), keyed like every other row. Read offline; written on each fetch.
+CREATE TABLE snapshot (
+  server TEXT NOT NULL,
+  org_id TEXT NOT NULL,
+  viewer TEXT NOT NULL,
+  snapshot_key TEXT NOT NULL,
+  fetched_at INTEGER NOT NULL,
+  json TEXT NOT NULL,
+  PRIMARY KEY (server, org_id, viewer, snapshot_key)
+);
+
 -- When each collection was last fetched whole, and whether an event has since made it
 -- out of date. A read is stale when there is no row, valid = 0, or it is too old.
 CREATE TABLE freshness (
@@ -297,3 +309,18 @@ DELETE FROM user_profile WHERE server = ? AND viewer != ?;
 
 clearOtherCursors:
 DELETE FROM realtime_cursor WHERE server = ? AND viewer != ?;
+
+upsertSnapshot:
+INSERT OR REPLACE INTO snapshot(server, org_id, viewer, snapshot_key, fetched_at, json) VALUES (?, ?, ?, ?, ?, ?);
+
+snapshotRow:
+SELECT json, fetched_at FROM snapshot WHERE server = ? AND org_id = ? AND viewer = ? AND snapshot_key = ?;
+
+deleteSnapshot:
+DELETE FROM snapshot WHERE server = ? AND org_id = ? AND viewer = ? AND snapshot_key = ?;
+
+clearServerSnapshots:
+DELETE FROM snapshot WHERE server = ?;
+
+clearOtherSnapshots:
+DELETE FROM snapshot WHERE server = ? AND viewer != ?;

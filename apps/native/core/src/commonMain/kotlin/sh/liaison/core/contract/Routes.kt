@@ -28,6 +28,8 @@ data class RouteSpec(
 )
 
 object Routes {
+    val answerMailboxPlaintextRequest = RouteSpec("answerMailboxPlaintextRequest", "POST", "/api/agent/mailbox-plaintext/{requestId}", RouteAuth.BEARER, listOf(200))
+    val answerMailboxSearchRequest = RouteSpec("answerMailboxSearchRequest", "POST", "/api/agent/mailbox-search/{requestId}", RouteAuth.BEARER, listOf(200))
     val getAgentStreamState = RouteSpec("getAgentStreamState", "GET", "/api/agent/stream-state/{threadId}", RouteAuth.BEARER, listOf(200))
     val followAgentTurn = RouteSpec("followAgentTurn", "GET", "/api/agent/turns/{turnId}/events", RouteAuth.BEARER, listOf(200))
     val listApprovals = RouteSpec("listApprovals", "GET", "/api/approvals", RouteAuth.BEARER, listOf(200))
@@ -78,14 +80,106 @@ object Routes {
     val getCallSummary = RouteSpec("getCallSummary", "GET", "/api/calls/{id}/summary", RouteAuth.BEARER, listOf(200))
     val shareCallSummary = RouteSpec("shareCallSummary", "POST", "/api/calls/{id}/summary/share", RouteAuth.BEARER, listOf(201))
     val getCallTranscript = RouteSpec("getCallTranscript", "GET", "/api/calls/{id}/transcript", RouteAuth.BEARER, listOf(200))
+    val getClientActionSigning = RouteSpec("getClientActionSigning", "GET", "/api/client-actions/signing", RouteAuth.BEARER, listOf(200))
+    val getMyClientActionLink = RouteSpec("getMyClientActionLink", "POST", "/api/client-actions/{id}/my-link", RouteAuth.BEARER, listOf(200))
     val getClientPolicy = RouteSpec("getClientPolicy", "GET", "/api/client-policy", RouteAuth.NONE, listOf(200))
+    val listContacts = RouteSpec("listContacts", "GET", "/api/contacts", RouteAuth.BEARER, listOf(200))
+    val listCompanies = RouteSpec("listCompanies", "GET", "/api/contacts/companies", RouteAuth.BEARER, listOf(200))
+    val createCompany = RouteSpec("createCompany", "POST", "/api/contacts/companies", RouteAuth.BEARER, listOf(201))
+    val listSimilarCompanies = RouteSpec("listSimilarCompanies", "GET", "/api/contacts/companies/similar", RouteAuth.BEARER, listOf(200))
+    val deleteCompany = RouteSpec("deleteCompany", "DELETE", "/api/contacts/companies/{id}", RouteAuth.BEARER, listOf(200))
+    val getCompany = RouteSpec("getCompany", "GET", "/api/contacts/companies/{id}", RouteAuth.BEARER, listOf(200))
+    val updateCompany = RouteSpec("updateCompany", "PATCH", "/api/contacts/companies/{id}", RouteAuth.BEARER, listOf(200))
+    val getCompanyActivity = RouteSpec("getCompanyActivity", "GET", "/api/contacts/companies/{id}/activity", RouteAuth.BEARER, listOf(200))
+    val linkCompanyContacts = RouteSpec("linkCompanyContacts", "POST", "/api/contacts/companies/{id}/contacts", RouteAuth.BEARER, listOf(200))
+    val unlinkCompanyContacts = RouteSpec("unlinkCompanyContacts", "POST", "/api/contacts/companies/{id}/contacts/remove", RouteAuth.BEARER, listOf(200))
+    val openCompanyDiscussion = RouteSpec("openCompanyDiscussion", "POST", "/api/contacts/companies/{id}/discussion", RouteAuth.BEARER, listOf(200))
+    val endPortalAccess = RouteSpec("endPortalAccess", "POST", "/api/contacts/companies/{id}/portal/end", RouteAuth.BEARER, listOf(200))
+    val invitePortalPerson = RouteSpec("invitePortalPerson", "POST", "/api/contacts/companies/{id}/portal/invite", RouteAuth.BEARER, listOf(200))
+    val listPortalAccessLog = RouteSpec("listPortalAccessLog", "GET", "/api/contacts/companies/{id}/portal/log", RouteAuth.BEARER, listOf(200))
+    val listPortalLogReaders = RouteSpec("listPortalLogReaders", "GET", "/api/contacts/companies/{id}/portal/log/readers", RouteAuth.BEARER, listOf(200))
+    val listPortalPeople = RouteSpec("listPortalPeople", "GET", "/api/contacts/companies/{id}/portal/people", RouteAuth.BEARER, listOf(200))
+    val removePortalPerson = RouteSpec("removePortalPerson", "POST", "/api/contacts/companies/{id}/portal/people/{userId}/remove", RouteAuth.BEARER, listOf(200))
+    val showPortalPersonWholeCompany = RouteSpec("showPortalPersonWholeCompany", "POST", "/api/contacts/companies/{id}/portal/people/{userId}/show-whole-company", RouteAuth.BEARER, listOf(200))
+    val resetPortalPersonTotp = RouteSpec("resetPortalPersonTotp", "POST", "/api/contacts/companies/{id}/portal/people/{userId}/totp-reset", RouteAuth.BEARER, listOf(200))
+    val previewPortalPerson = RouteSpec("previewPortalPerson", "GET", "/api/contacts/companies/{id}/portal/preview/{userId}", RouteAuth.BEARER, listOf(200))
+    val restorePortalAccess = RouteSpec("restorePortalAccess", "POST", "/api/contacts/companies/{id}/portal/restore", RouteAuth.BEARER, listOf(200))
+    val listPortalShares = RouteSpec("listPortalShares", "GET", "/api/contacts/companies/{id}/portal/shares", RouteAuth.BEARER, listOf(200))
+    val setPortalShare = RouteSpec("setPortalShare", "POST", "/api/contacts/companies/{id}/portal/shares", RouteAuth.BEARER, listOf(200))
+    val getPortalSignIn = RouteSpec("getPortalSignIn", "GET", "/api/contacts/companies/{id}/portal/sign-in", RouteAuth.BEARER, listOf(200))
+    val setPortalSignIn = RouteSpec("setPortalSignIn", "POST", "/api/contacts/companies/{id}/portal/sign-in", RouteAuth.BEARER, listOf(200))
+    val getCompanySharing = RouteSpec("getCompanySharing", "GET", "/api/contacts/companies/{id}/sharing", RouteAuth.BEARER, listOf(200))
+    val setCompanySharing = RouteSpec("setCompanySharing", "PUT", "/api/contacts/companies/{id}/sharing", RouteAuth.BEARER, listOf(200))
+    val listCompanyWaitingApprovals = RouteSpec("listCompanyWaitingApprovals", "GET", "/api/contacts/companies/{id}/waiting", RouteAuth.BEARER, listOf(200))
+    val listContactGroups = RouteSpec("listContactGroups", "GET", "/api/contacts/groups", RouteAuth.BEARER, listOf(200))
+    val createContactGroup = RouteSpec("createContactGroup", "POST", "/api/contacts/groups", RouteAuth.BEARER, listOf(201))
+    val deleteContactGroup = RouteSpec("deleteContactGroup", "DELETE", "/api/contacts/groups/{id}", RouteAuth.BEARER, listOf(200))
+    val renameContactGroup = RouteSpec("renameContactGroup", "PATCH", "/api/contacts/groups/{id}", RouteAuth.BEARER, listOf(200))
+    val listContactGroupMembers = RouteSpec("listContactGroupMembers", "GET", "/api/contacts/groups/{id}/members", RouteAuth.BEARER, listOf(200))
+    val addContactGroupMembers = RouteSpec("addContactGroupMembers", "POST", "/api/contacts/groups/{id}/members", RouteAuth.BEARER, listOf(200))
+    val removeContactGroupMembers = RouteSpec("removeContactGroupMembers", "POST", "/api/contacts/groups/{id}/members/remove", RouteAuth.BEARER, listOf(200))
+    val mergeContacts = RouteSpec("mergeContacts", "POST", "/api/contacts/merge", RouteAuth.BEARER, listOf(200))
+    val getPortalSettings = RouteSpec("getPortalSettings", "GET", "/api/contacts/portal-settings", RouteAuth.BEARER, listOf(200))
+    val setPortalSettings = RouteSpec("setPortalSettings", "PUT", "/api/contacts/portal-settings", RouteAuth.BEARER, listOf(200))
+    val resolveContact = RouteSpec("resolveContact", "POST", "/api/contacts/resolve", RouteAuth.BEARER, listOf(200))
+    val deleteContact = RouteSpec("deleteContact", "DELETE", "/api/contacts/{id}", RouteAuth.BEARER, listOf(200))
+    val getContact = RouteSpec("getContact", "GET", "/api/contacts/{id}", RouteAuth.BEARER, listOf(200))
+    val updateContact = RouteSpec("updateContact", "PATCH", "/api/contacts/{id}", RouteAuth.BEARER, listOf(200))
+    val getContactActivity = RouteSpec("getContactActivity", "GET", "/api/contacts/{id}/activity", RouteAuth.BEARER, listOf(200))
+    val listContactAddresses = RouteSpec("listContactAddresses", "GET", "/api/contacts/{id}/addresses", RouteAuth.BEARER, listOf(200))
+    val addContactAddress = RouteSpec("addContactAddress", "POST", "/api/contacts/{id}/addresses", RouteAuth.BEARER, listOf(200, 201))
+    val updateContactAddress = RouteSpec("updateContactAddress", "PATCH", "/api/contacts/{id}/addresses/{aid}", RouteAuth.BEARER, listOf(200))
+    val archiveContactAddress = RouteSpec("archiveContactAddress", "POST", "/api/contacts/{id}/addresses/{aid}/archive", RouteAuth.BEARER, listOf(200))
+    val markContactAddressStale = RouteSpec("markContactAddressStale", "POST", "/api/contacts/{id}/addresses/{aid}/stale", RouteAuth.BEARER, listOf(200))
+    val verifyContactAddress = RouteSpec("verifyContactAddress", "POST", "/api/contacts/{id}/addresses/{aid}/verify", RouteAuth.BEARER, listOf(200))
+    val openContactDiscussion = RouteSpec("openContactDiscussion", "POST", "/api/contacts/{id}/discussion", RouteAuth.BEARER, listOf(200))
+    val listGroupsOfContact = RouteSpec("listGroupsOfContact", "GET", "/api/contacts/{id}/groups", RouteAuth.BEARER, listOf(200))
+    val getContactSharing = RouteSpec("getContactSharing", "GET", "/api/contacts/{id}/sharing", RouteAuth.BEARER, listOf(200))
+    val setContactSharing = RouteSpec("setContactSharing", "PUT", "/api/contacts/{id}/sharing", RouteAuth.BEARER, listOf(200))
     val confirmFileUpload = RouteSpec("confirmFileUpload", "POST", "/api/files/confirm", RouteAuth.BEARER, listOf(200))
     val createUploadSession = RouteSpec("createUploadSession", "POST", "/api/files/upload-sessions", RouteAuth.BEARER, listOf(200))
     val requestFileUpload = RouteSpec("requestFileUpload", "POST", "/api/files/upload-url", RouteAuth.BEARER, listOf(200))
     val deleteFile = RouteSpec("deleteFile", "DELETE", "/api/files/{id}", RouteAuth.BEARER, listOf(204))
     val getFileDownloadUrl = RouteSpec("getFileDownloadUrl", "GET", "/api/files/{id}/download-url", RouteAuth.BEARER, listOf(200))
+    val getFileInline = RouteSpec("getFileInline", "GET", "/api/files/{id}/inline", RouteAuth.BEARER, listOf(200, 206))
     val getFileMetadata = RouteSpec("getFileMetadata", "GET", "/api/files/{id}/metadata", RouteAuth.BEARER, listOf(200))
     val getHomeBrief = RouteSpec("getHomeBrief", "GET", "/api/home/brief", RouteAuth.BEARER, listOf(200))
+    val listMailAccounts = RouteSpec("listMailAccounts", "GET", "/api/mail/accounts", RouteAuth.BEARER, listOf(200))
+    val setMailAccountVisibility = RouteSpec("setMailAccountVisibility", "PATCH", "/api/mail/accounts/{id}", RouteAuth.BEARER, listOf(200))
+    val listMailAccountAssignees = RouteSpec("listMailAccountAssignees", "GET", "/api/mail/accounts/{id}/assignees", RouteAuth.BEARER, listOf(200))
+    val allowMailSenderImages = RouteSpec("allowMailSenderImages", "POST", "/api/mail/accounts/{id}/image-preferences", RouteAuth.BEARER, listOf(200))
+    val syncMailAccount = RouteSpec("syncMailAccount", "POST", "/api/mail/accounts/{id}/sync", RouteAuth.BEARER, listOf(200))
+    val getMailAccountSyncStatus = RouteSpec("getMailAccountSyncStatus", "GET", "/api/mail/accounts/{id}/sync-status", RouteAuth.BEARER, listOf(200))
+    val checkMailCompose = RouteSpec("checkMailCompose", "POST", "/api/mail/compose-check", RouteAuth.BEARER, listOf(200))
+    val listMailConversations = RouteSpec("listMailConversations", "GET", "/api/mail/conversations", RouteAuth.BEARER, listOf(200))
+    val searchMailConversations = RouteSpec("searchMailConversations", "POST", "/api/mail/conversations/search", RouteAuth.BEARER, listOf(200))
+    val getMailConversation = RouteSpec("getMailConversation", "GET", "/api/mail/conversations/{id}", RouteAuth.BEARER, listOf(200))
+    val updateMailConversation = RouteSpec("updateMailConversation", "PATCH", "/api/mail/conversations/{id}", RouteAuth.BEARER, listOf(200))
+    val listMailDrafts = RouteSpec("listMailDrafts", "GET", "/api/mail/drafts", RouteAuth.BEARER, listOf(200))
+    val createMailDraft = RouteSpec("createMailDraft", "POST", "/api/mail/drafts", RouteAuth.BEARER, listOf(200))
+    val deleteMailDraft = RouteSpec("deleteMailDraft", "DELETE", "/api/mail/drafts/{id}", RouteAuth.BEARER, listOf(200))
+    val getMailDraft = RouteSpec("getMailDraft", "GET", "/api/mail/drafts/{id}", RouteAuth.BEARER, listOf(200))
+    val updateMailDraft = RouteSpec("updateMailDraft", "PATCH", "/api/mail/drafts/{id}", RouteAuth.BEARER, listOf(200))
+    val sendMailDraft = RouteSpec("sendMailDraft", "POST", "/api/mail/drafts/{id}/send", RouteAuth.BEARER, listOf(200))
+    val getMailProxiedImage = RouteSpec("getMailProxiedImage", "GET", "/api/mail/image-proxy", RouteAuth.BEARER, listOf(200))
+    val listMailProviders = RouteSpec("listMailProviders", "GET", "/api/mail/providers", RouteAuth.BEARER, listOf(200))
+    val setMailProviderEnabled = RouteSpec("setMailProviderEnabled", "PATCH", "/api/mail/providers/{providerId}", RouteAuth.BEARER, listOf(200))
+    val armMailboxes = RouteSpec("armMailboxes", "POST", "/api/mailbox-keys/arm", RouteAuth.BEARER, listOf(200))
+    val enrollMailboxKeyring = RouteSpec("enrollMailboxKeyring", "POST", "/api/mailbox-keys/enroll", RouteAuth.BEARER, listOf(200, 201))
+    val recordMailboxIntegrityAlarmCleared = RouteSpec("recordMailboxIntegrityAlarmCleared", "POST", "/api/mailbox-keys/integrity-alarm-cleared", RouteAuth.BEARER, listOf(200))
+    val getMailboxKeyring = RouteSpec("getMailboxKeyring", "GET", "/api/mailbox-keys/me", RouteAuth.BEARER, listOf(200))
+    val resetMailbox = RouteSpec("resetMailbox", "POST", "/api/mailbox-keys/reset", RouteAuth.BEARER, listOf(200))
+    val addMailboxWrap = RouteSpec("addMailboxWrap", "POST", "/api/mailbox-keys/wraps", RouteAuth.BEARER, listOf(201))
+    val deleteMailboxWrap = RouteSpec("deleteMailboxWrap", "DELETE", "/api/mailbox-keys/wraps/{id}", RouteAuth.BEARER, listOf(200))
+    val getMailboxWrapBlob = RouteSpec("getMailboxWrapBlob", "GET", "/api/mailbox-keys/wraps/{id}/blob", RouteAuth.BEARER, listOf(200))
+    val getMailboxEncryptionSettings = RouteSpec("getMailboxEncryptionSettings", "GET", "/api/mailbox/encryption", RouteAuth.BEARER, listOf(200))
+    val makeMailboxPrivate = RouteSpec("makeMailboxPrivate", "POST", "/api/mailbox/encryption/accounts/{accountId}/make-private", RouteAuth.BEARER, listOf(200))
+    val getMailboxTransparentProgress = RouteSpec("getMailboxTransparentProgress", "GET", "/api/mailbox/encryption/accounts/{accountId}/make-transparent", RouteAuth.BEARER, listOf(200))
+    val startMailboxTransparent = RouteSpec("startMailboxTransparent", "POST", "/api/mailbox/encryption/accounts/{accountId}/make-transparent", RouteAuth.BEARER, listOf(200))
+    val setMailboxEncryptionPolicy = RouteSpec("setMailboxEncryptionPolicy", "PUT", "/api/mailbox/encryption/policy", RouteAuth.BEARER, listOf(200))
+    val setMailboxEncryptionPreference = RouteSpec("setMailboxEncryptionPreference", "PUT", "/api/mailbox/encryption/preference", RouteAuth.BEARER, listOf(200))
+    val getMailboxMigrationState = RouteSpec("getMailboxMigrationState", "GET", "/api/mailbox/migration-state", RouteAuth.BEARER, listOf(200))
+    val issueMailboxVerifyNonce = RouteSpec("issueMailboxVerifyNonce", "POST", "/api/mailbox/verify-nonce", RouteAuth.BEARER, listOf(200))
     val listNodeSessions = RouteSpec("listNodeSessions", "GET", "/api/me/node-sessions", RouteAuth.BEARER, listOf(200))
     val createNodeSession = RouteSpec("createNodeSession", "POST", "/api/me/node-sessions", RouteAuth.BEARER, listOf(201))
     val getNodeSession = RouteSpec("getNodeSession", "GET", "/api/me/node-sessions/{id}", RouteAuth.BEARER, listOf(200))
@@ -97,6 +191,43 @@ object Routes {
     val getBadge = RouteSpec("getBadge", "GET", "/api/notifications/badge", RouteAuth.BEARER, listOf(200))
     val syncBadge = RouteSpec("syncBadge", "POST", "/api/notifications/badge", RouteAuth.BEARER, listOf(200))
     val postNotificationReceipt = RouteSpec("postNotificationReceipt", "POST", "/api/notifications/receipts", RouteAuth.RECEIPT, listOf(200))
+    val listProjects = RouteSpec("listProjects", "GET", "/api/projects", RouteAuth.BEARER, listOf(200))
+    val createProject = RouteSpec("createProject", "POST", "/api/projects", RouteAuth.BEARER, listOf(200))
+    val listInvolvedTasks = RouteSpec("listInvolvedTasks", "GET", "/api/projects/involved", RouteAuth.BEARER, listOf(200))
+    val listProjectReleases = RouteSpec("listProjectReleases", "GET", "/api/projects/releases", RouteAuth.BEARER, listOf(200))
+    val getProject = RouteSpec("getProject", "GET", "/api/projects/{projectId}", RouteAuth.BEARER, listOf(200))
+    val updateProject = RouteSpec("updateProject", "PATCH", "/api/projects/{projectId}", RouteAuth.BEARER, listOf(200))
+    val archiveProject = RouteSpec("archiveProject", "POST", "/api/projects/{projectId}/archive", RouteAuth.BEARER, listOf(200))
+    val getDealBoard = RouteSpec("getDealBoard", "GET", "/api/projects/{projectId}/deals/board", RouteAuth.BEARER, listOf(200))
+    val getProjectFields = RouteSpec("getProjectFields", "GET", "/api/projects/{projectId}/fields", RouteAuth.BEARER, listOf(200))
+    val setProjectFields = RouteSpec("setProjectFields", "PUT", "/api/projects/{projectId}/fields", RouteAuth.BEARER, listOf(200))
+    val restoreProject = RouteSpec("restoreProject", "POST", "/api/projects/{projectId}/restore", RouteAuth.BEARER, listOf(200))
+    val addProjectStatus = RouteSpec("addProjectStatus", "POST", "/api/projects/{projectId}/statuses", RouteAuth.BEARER, listOf(200))
+    val reorderProjectStatuses = RouteSpec("reorderProjectStatuses", "POST", "/api/projects/{projectId}/statuses/reorder", RouteAuth.BEARER, listOf(200))
+    val deleteProjectStatus = RouteSpec("deleteProjectStatus", "DELETE", "/api/projects/{projectId}/statuses/{statusId}", RouteAuth.BEARER, listOf(200))
+    val updateProjectStatus = RouteSpec("updateProjectStatus", "PATCH", "/api/projects/{projectId}/statuses/{statusId}", RouteAuth.BEARER, listOf(200))
+    val migrateProjectStatusTasks = RouteSpec("migrateProjectStatusTasks", "POST", "/api/projects/{projectId}/statuses/{statusId}/migrate", RouteAuth.BEARER, listOf(200))
+    val listProjectTasks = RouteSpec("listProjectTasks", "GET", "/api/projects/{projectId}/tasks", RouteAuth.BEARER, listOf(200))
+    val createTask = RouteSpec("createTask", "POST", "/api/projects/{projectId}/tasks", RouteAuth.BEARER, listOf(200))
+    val deleteTask = RouteSpec("deleteTask", "DELETE", "/api/projects/{projectId}/tasks/{taskId}", RouteAuth.BEARER, listOf(200))
+    val getTask = RouteSpec("getTask", "GET", "/api/projects/{projectId}/tasks/{taskId}", RouteAuth.BEARER, listOf(200))
+    val updateTask = RouteSpec("updateTask", "PATCH", "/api/projects/{projectId}/tasks/{taskId}", RouteAuth.BEARER, listOf(200))
+    val getTaskChecklist = RouteSpec("getTaskChecklist", "GET", "/api/projects/{projectId}/tasks/{taskId}/checklist", RouteAuth.BEARER, listOf(200))
+    val addTaskChecklistItems = RouteSpec("addTaskChecklistItems", "POST", "/api/projects/{projectId}/tasks/{taskId}/checklist", RouteAuth.BEARER, listOf(200))
+    val setTaskChecklistValidations = RouteSpec("setTaskChecklistValidations", "POST", "/api/projects/{projectId}/tasks/{taskId}/checklist/validations", RouteAuth.BEARER, listOf(200))
+    val removeTaskChecklistItem = RouteSpec("removeTaskChecklistItem", "DELETE", "/api/projects/{projectId}/tasks/{taskId}/checklist/{itemId}", RouteAuth.BEARER, listOf(200))
+    val updateTaskChecklistItem = RouteSpec("updateTaskChecklistItem", "PATCH", "/api/projects/{projectId}/tasks/{taskId}/checklist/{itemId}", RouteAuth.BEARER, listOf(200))
+    val moveTask = RouteSpec("moveTask", "POST", "/api/projects/{projectId}/tasks/{taskId}/move", RouteAuth.BEARER, listOf(200))
+    val restoreTask = RouteSpec("restoreTask", "POST", "/api/projects/{projectId}/tasks/{taskId}/restore", RouteAuth.BEARER, listOf(200))
+    val getProjectTimePlan = RouteSpec("getProjectTimePlan", "GET", "/api/projects/{projectId}/time-plan", RouteAuth.BEARER, listOf(200))
+    val setProjectValidationLevels = RouteSpec("setProjectValidationLevels", "PUT", "/api/projects/{projectId}/validation-levels", RouteAuth.BEARER, listOf(200))
+    val sendClientActionCode = RouteSpec("sendClientActionCode", "POST", "/api/public/client-actions/code", RouteAuth.NONE, listOf(202))
+    val decideClientAction = RouteSpec("decideClientAction", "POST", "/api/public/client-actions/decide", RouteAuth.BEARER, listOf(200))
+    val getClientActionDocument = RouteSpec("getClientActionDocument", "POST", "/api/public/client-actions/document", RouteAuth.NONE, listOf(200))
+    val openClientAction = RouteSpec("openClientAction", "POST", "/api/public/client-actions/open", RouteAuth.NONE, listOf(200))
+    val requestClientActionHelp = RouteSpec("requestClientActionHelp", "POST", "/api/public/client-actions/request", RouteAuth.NONE, listOf(202))
+    val markClientActionSeen = RouteSpec("markClientActionSeen", "POST", "/api/public/client-actions/seen", RouteAuth.NONE, listOf(204))
+    val verifyClientActionCode = RouteSpec("verifyClientActionCode", "POST", "/api/public/client-actions/verify", RouteAuth.BEARER, listOf(200))
     val deletePushToken = RouteSpec("deletePushToken", "DELETE", "/api/push/tokens", RouteAuth.BEARER, listOf(204))
     val registerPushToken = RouteSpec("registerPushToken", "POST", "/api/push/tokens", RouteAuth.BEARER, listOf(201))
     val unregisterPushDevice = RouteSpec("unregisterPushDevice", "POST", "/api/push/unregister", RouteAuth.RECEIPT, listOf(204))
@@ -112,6 +243,8 @@ object Routes {
     val submitSecretRequest = RouteSpec("submitSecretRequest", "POST", "/api/secret-requests/{id}/submit", RouteAuth.BEARER, listOf(200))
     val getCallSettings = RouteSpec("getCallSettings", "GET", "/api/settings/calls", RouteAuth.BEARER, listOf(200))
     val updateCallSettings = RouteSpec("updateCallSettings", "PATCH", "/api/settings/calls", RouteAuth.BEARER, listOf(200))
+    val listShareMembers = RouteSpec("listShareMembers", "GET", "/api/sharing/members", RouteAuth.BEARER, listOf(200))
+    val listShareRoles = RouteSpec("listShareRoles", "GET", "/api/sharing/roles", RouteAuth.BEARER, listOf(200))
     val listThreads = RouteSpec("listThreads", "GET", "/api/threads", RouteAuth.BEARER, listOf(200))
     val createThread = RouteSpec("createThread", "POST", "/api/threads", RouteAuth.BEARER, listOf(200))
     val createAgentDm = RouteSpec("createAgentDm", "POST", "/api/threads/dm", RouteAuth.BEARER, listOf(200, 201))
@@ -130,9 +263,14 @@ object Routes {
     val removeThreadParticipant = RouteSpec("removeThreadParticipant", "DELETE", "/api/threads/{threadId}/participants/{userId}", RouteAuth.BEARER, listOf(200))
     val markThreadRead = RouteSpec("markThreadRead", "PATCH", "/api/threads/{threadId}/read", RouteAuth.BEARER, listOf(200))
     val updateThreadState = RouteSpec("updateThreadState", "PATCH", "/api/threads/{threadId}/state", RouteAuth.BEARER, listOf(200))
+    val listTrustedSenders = RouteSpec("listTrustedSenders", "GET", "/api/trusted-senders", RouteAuth.BEARER, listOf(200))
+    val addTrustedSender = RouteSpec("addTrustedSender", "POST", "/api/trusted-senders", RouteAuth.BEARER, listOf(201))
+    val removeTrustedSender = RouteSpec("removeTrustedSender", "DELETE", "/api/trusted-senders/{id}", RouteAuth.BEARER, listOf(200))
     val getOwnProfile = RouteSpec("getOwnProfile", "GET", "/api/users/me", RouteAuth.BEARER, listOf(200))
 
     val all: List<RouteSpec> = listOf(
+        answerMailboxPlaintextRequest,
+        answerMailboxSearchRequest,
         getAgentStreamState,
         followAgentTurn,
         listApprovals,
@@ -183,14 +321,106 @@ object Routes {
         getCallSummary,
         shareCallSummary,
         getCallTranscript,
+        getClientActionSigning,
+        getMyClientActionLink,
         getClientPolicy,
+        listContacts,
+        listCompanies,
+        createCompany,
+        listSimilarCompanies,
+        deleteCompany,
+        getCompany,
+        updateCompany,
+        getCompanyActivity,
+        linkCompanyContacts,
+        unlinkCompanyContacts,
+        openCompanyDiscussion,
+        endPortalAccess,
+        invitePortalPerson,
+        listPortalAccessLog,
+        listPortalLogReaders,
+        listPortalPeople,
+        removePortalPerson,
+        showPortalPersonWholeCompany,
+        resetPortalPersonTotp,
+        previewPortalPerson,
+        restorePortalAccess,
+        listPortalShares,
+        setPortalShare,
+        getPortalSignIn,
+        setPortalSignIn,
+        getCompanySharing,
+        setCompanySharing,
+        listCompanyWaitingApprovals,
+        listContactGroups,
+        createContactGroup,
+        deleteContactGroup,
+        renameContactGroup,
+        listContactGroupMembers,
+        addContactGroupMembers,
+        removeContactGroupMembers,
+        mergeContacts,
+        getPortalSettings,
+        setPortalSettings,
+        resolveContact,
+        deleteContact,
+        getContact,
+        updateContact,
+        getContactActivity,
+        listContactAddresses,
+        addContactAddress,
+        updateContactAddress,
+        archiveContactAddress,
+        markContactAddressStale,
+        verifyContactAddress,
+        openContactDiscussion,
+        listGroupsOfContact,
+        getContactSharing,
+        setContactSharing,
         confirmFileUpload,
         createUploadSession,
         requestFileUpload,
         deleteFile,
         getFileDownloadUrl,
+        getFileInline,
         getFileMetadata,
         getHomeBrief,
+        listMailAccounts,
+        setMailAccountVisibility,
+        listMailAccountAssignees,
+        allowMailSenderImages,
+        syncMailAccount,
+        getMailAccountSyncStatus,
+        checkMailCompose,
+        listMailConversations,
+        searchMailConversations,
+        getMailConversation,
+        updateMailConversation,
+        listMailDrafts,
+        createMailDraft,
+        deleteMailDraft,
+        getMailDraft,
+        updateMailDraft,
+        sendMailDraft,
+        getMailProxiedImage,
+        listMailProviders,
+        setMailProviderEnabled,
+        armMailboxes,
+        enrollMailboxKeyring,
+        recordMailboxIntegrityAlarmCleared,
+        getMailboxKeyring,
+        resetMailbox,
+        addMailboxWrap,
+        deleteMailboxWrap,
+        getMailboxWrapBlob,
+        getMailboxEncryptionSettings,
+        makeMailboxPrivate,
+        getMailboxTransparentProgress,
+        startMailboxTransparent,
+        setMailboxEncryptionPolicy,
+        setMailboxEncryptionPreference,
+        getMailboxMigrationState,
+        issueMailboxVerifyNonce,
         listNodeSessions,
         createNodeSession,
         getNodeSession,
@@ -202,6 +432,43 @@ object Routes {
         getBadge,
         syncBadge,
         postNotificationReceipt,
+        listProjects,
+        createProject,
+        listInvolvedTasks,
+        listProjectReleases,
+        getProject,
+        updateProject,
+        archiveProject,
+        getDealBoard,
+        getProjectFields,
+        setProjectFields,
+        restoreProject,
+        addProjectStatus,
+        reorderProjectStatuses,
+        deleteProjectStatus,
+        updateProjectStatus,
+        migrateProjectStatusTasks,
+        listProjectTasks,
+        createTask,
+        deleteTask,
+        getTask,
+        updateTask,
+        getTaskChecklist,
+        addTaskChecklistItems,
+        setTaskChecklistValidations,
+        removeTaskChecklistItem,
+        updateTaskChecklistItem,
+        moveTask,
+        restoreTask,
+        getProjectTimePlan,
+        setProjectValidationLevels,
+        sendClientActionCode,
+        decideClientAction,
+        getClientActionDocument,
+        openClientAction,
+        requestClientActionHelp,
+        markClientActionSeen,
+        verifyClientActionCode,
         deletePushToken,
         registerPushToken,
         unregisterPushDevice,
@@ -217,6 +484,8 @@ object Routes {
         submitSecretRequest,
         getCallSettings,
         updateCallSettings,
+        listShareMembers,
+        listShareRoles,
         listThreads,
         createThread,
         createAgentDm,
@@ -235,6 +504,9 @@ object Routes {
         removeThreadParticipant,
         markThreadRead,
         updateThreadState,
+        listTrustedSenders,
+        addTrustedSender,
+        removeTrustedSender,
         getOwnProfile,
     )
 }
