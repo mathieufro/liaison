@@ -4859,6 +4859,11 @@ export const FR: Record<string, string> = {
  * and "Désactivée" for a cadence. Keyed `namespace.key.path`.
  */
 export const FR_BY_KEY: Record<string, string> = {
+  // Settings > Users, deactivating a person who owns open deals.
+  "kernel.settingsUi.accountsToQuestionDeals":
+    "{{name}} a {{deals}} affaires en cours. Qui les reprend ?",
+  "kernel.settingsUi.accountsToQuestionBoth":
+    "{{name}} est responsable de compte de {{count}} entreprises et a {{deals}} affaires en cours. Qui les reprend ?",
   // Settings > Apps, the switches inside an app (kernel.org_app_features).
   "kernel.appFeatures.title": "Fonctionnalités",
   "kernel.appFeatures.intro":

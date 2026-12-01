@@ -43,7 +43,9 @@ This only tidies their sidebar: they keep every access, the hidden apps still op
 
 1. In the users list, click **Deactivate** in the person's row.
 2. Confirm in the **Deactivate user** dialog.
-3. If the person is the account manager of companies, the dialog asks who takes them over. Pick a person, or **Leave them without an account manager**, then confirm again.
+3. If the person is the account manager of companies or owns open deals, the dialog asks who takes them over. Pick a person, or **Leave them without an account manager**, then confirm again. Their open deals go to the same person (or have no owner); won and lost deals keep their owner.
+
+Someone whose away days named the person as next in line loses that next in line: their requests follow the usual routing again, and the deactivation's message names them so they can choose someone else.
 
 A company the new manager cannot see stays without one: share it with them, then give it to them. Companies left without a manager show on **Home** for people who hold both `kernel:users:admin` and `kernel:companies:write`, as one row per person who left ("6 companies have no account manager since Léa Fontaine left"). The row goes once every one of them has a manager, or when the person is reactivated. **Ask agent to reassign** on the row asks your Personal agent to give those companies to someone; it proposes the change for you to approve.
 
@@ -56,7 +58,7 @@ You cannot deactivate:
 
 To deactivate several people at once, tick their checkboxes and use the bulk action **Deactivate users**.
 
-When an agent tries to deactivate a user (tool `kernel:deactivateUser`, or `bulkDeactivateUsers`), the action waits for a person to approve it. For someone who manages companies the tool needs `accountsTo` (a person's id, or `null`); without it nothing changes and the agent is told how many companies they manage. See [Approve what agents do](../agents/approvals.md).
+When an agent tries to deactivate a user (tool `kernel:deactivateUser`, or `bulkDeactivateUsers`), the action waits for a person to approve it. For someone who manages companies or owns open deals the tool needs `accountsTo` (a person's id, or `null`); without it nothing changes and the agent is told how many companies and open deals they have. See [Approve what agents do](../agents/approvals.md).
 
 ## Reactivate a user
 

@@ -457,6 +457,21 @@ describe("company tools", () => {
     expect(grants.length).toBe(0)
   })
 
+  // B2c-9: the manager check reads the company in the creating transaction, not a second connection.
+  it("creating a company with a manager gives it to them, and the reply names the stored manager", async () => {
+    const made = await ownCall<{
+      id: string
+      accountManager: { id: string; name: string } | null
+      skipped?: { code: string }[]
+    }>("companies_write", {
+      name: `Bistrot Neuf ${crypto.randomUUID().slice(0, 6)}`,
+      ownerUserId: TOM,
+    })
+    expect(made.skipped ?? []).toEqual([])
+    expect(made.accountManager?.id).toBe(TOM)
+    expect(await ownerOf(made.id)).toBe(TOM)
+  })
+
   it("companies read returns the manager with away and next in line", async () => {
     const c = await company("Studio Lune", { owner_user_id: TOM })
     const p = await contact({ name: "Inès Morel", company_id: c, company: "Studio Lune" })

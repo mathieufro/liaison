@@ -1106,32 +1106,39 @@ export interface SetManagerResult {
   skipped: ManagerSkip[]
 }
 
-/** Company ids among `ids` that `personId` may read: org-visible, created by them, or granted. */
+/**
+ * Company ids among `rows` that `personId` may read: org-visible, created by them, on their list, or
+ * granted through a role. The rows are those the caller read in ITS transaction, so a company created
+ * a moment ago in the same call counts (B2c-9: a new connection cannot see it before the commit).
+ * Only a role grant is looked up apart.
+ */
 async function companiesPersonCanRead(
   orgId: string,
   personId: string,
-  ids: string[],
+  rows: ReadonlyArray<{
+    id: string
+    orgAccess: string
+    createdBy: string | null
+    aclUserIds: string[] | null
+  }>,
 ): Promise<Set<string>> {
-  if (ids.length === 0) return new Set()
+  const out = new Set<string>()
+  const rest: string[] = []
+  for (const r of rows) {
+    if (r.orgAccess !== "none" || r.createdBy === personId || r.aclUserIds?.includes(personId)) {
+      out.add(r.id)
+    } else rest.push(r.id)
+  }
+  if (rest.length === 0) return out
   return withPrivilegedDb(orgId, "company-manager-visibility", async (tx) => {
-    const rows = extractRows<{ id: string; org_access: string; created_by: string | null }>(
-      await tx.execute(drizzleSql`
-        SELECT id::text AS id, org_access, created_by::text AS created_by
-          FROM ${ks()}.companies
-         WHERE org_id = ${orgId}::uuid AND id = ANY(${`{${ids.join(",")}}`}::uuid[])`),
-    )
     const roles = (
       await tx
         .select({ roleId: userRoles.roleId })
         .from(userRoles)
         .where(and(eq(userRoles.orgId, orgId), eq(userRoles.userId, personId)))
     ).map((r) => r.roleId)
-    const out = new Set<string>()
-    for (const r of rows) {
-      if (r.org_access !== "none" || r.created_by === personId) out.add(r.id)
-      else if (await actorGrantRole(tx, COMPANY_RESOURCE, r.id, { userId: personId, roles })) {
-        out.add(r.id)
-      }
+    for (const id of rest) {
+      if (await actorGrantRole(tx, COMPANY_RESOURCE, id, { userId: personId, roles })) out.add(id)
     }
     return out
   })
@@ -1287,11 +1294,7 @@ export async function setCompanyManager(
       }
     }
     manager = who
-    readable = await companiesPersonCanRead(
-      orgId,
-      who.id,
-      visible.map((c) => c.id),
-    )
+    readable = await companiesPersonCanRead(orgId, who.id, visible)
   }
 
   const moved: ManagerChange[] = []

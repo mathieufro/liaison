@@ -3025,6 +3025,8 @@
     "thisUser": "this user",
     "theyWillLoseAccessToThe": "? They will lose access to the workspace immediately.",
     "accountsToQuestion": "{{name}} is the account manager of {{count}} companies. Who takes them over?",
+    "accountsToQuestionDeals": "{{name}} owns {{deals}} open deals. Who takes them over?",
+    "accountsToQuestionBoth": "{{name}} is the account manager of {{count}} companies and owns {{deals}} open deals. Who takes them over?",
     "accountsToGiveTo": "Give them to",
     "accountsToChoose": "Choose a person",
     "accountsToNobody": "Leave them without an account manager",

@@ -3022,6 +3022,8 @@
     "thisUser": "cet utilisateur",
     "theyWillLoseAccessToThe": " ? Cette personne perdra immédiatement l'accès à l'espace de travail.",
     "accountsToQuestion": "{{name}} est responsable de compte de {{count}} entreprises. Qui les reprend ?",
+    "accountsToQuestionDeals": "{{name}} a {{deals}} affaires en cours. Qui les reprend ?",
+    "accountsToQuestionBoth": "{{name}} est responsable de compte de {{count}} entreprises et a {{deals}} affaires en cours. Qui les reprend ?",
     "accountsToGiveTo": "Les confier à",
     "accountsToChoose": "Choisir une personne",
     "accountsToNobody": "Les laisser sans responsable de compte",

@@ -1167,6 +1167,43 @@ export async function deleteAwayRangesOf(
     WHERE org_id = ${orgId}::uuid AND user_id = ${personId}::uuid`)
 }
 
+/**
+ * A person deactivated: nobody else's away range or standing default keeps naming them as next in
+ * line. Each such entry is cleared, so those items follow the usual routing again instead of a
+ * person who is gone. Returns the names of the people whose next in line was cleared.
+ */
+export async function clearNextInLineNaming(
+  tx: PrivilegedDb,
+  orgId: string,
+  personId: string,
+): Promise<string[]> {
+  const ranges = extractRows<{ user_id: string }>(
+    await tx.execute(drizzleSql`
+      UPDATE ${K}.away_ranges SET next_in_line_id = NULL, updated_at = now()
+      WHERE org_id = ${orgId}::uuid AND next_in_line_id = ${personId}::uuid
+        AND user_id <> ${personId}::uuid
+        AND (ends_on IS NULL OR ends_on >= CURRENT_DATE - 1)
+      RETURNING user_id::text AS user_id`),
+  )
+  const standing = extractRows<{ user_id: string }>(
+    await tx.execute(drizzleSql`
+      UPDATE ${K}.user_preferences p SET next_in_line_id = NULL
+      FROM ${K}.users u
+      WHERE u.id = p.user_id AND u.org_id = ${orgId}::uuid
+        AND p.next_in_line_id = ${personId}::uuid AND p.user_id <> ${personId}::uuid
+      RETURNING p.user_id::text AS user_id`),
+  )
+  const ids = [...new Set([...ranges, ...standing].map((r) => r.user_id))]
+  if (ids.length === 0) return []
+  const names = extractRows<{ name: string | null; email: string }>(
+    await tx.execute(drizzleSql`
+      SELECT name, email FROM ${K}.users
+      WHERE org_id = ${orgId}::uuid AND id = ANY(${`{${ids.join(",")}}`}::uuid[])
+      ORDER BY name`),
+  )
+  return names.map((n) => n.name || n.email)
+}
+
 /** The daily retention: a range goes 90 days after its last day, or after the day it was ended. */
 export async function pruneAwayRanges(
   days: number = AWAY_RETENTION_DAYS,

@@ -260,6 +260,61 @@ describe("deactivating someone who manages companies", () => {
     expect(res.body.data.companies.withoutManager.map((c: { id: string }) => c.id)).toEqual([a])
   })
 
+  async function openDeal(owner: string, title: string): Promise<string> {
+    const project = crypto.randomUUID()
+    const status = crypto.randomUUID()
+    const thread = crypto.randomUUID()
+    const task = crypto.randomUUID()
+    await sql`INSERT INTO kernel.threads (id, org_id, handle, created_by)
+              VALUES (${thread}, ${ORG}, ${`deal-${thread.slice(0, 8)}`}, ${ADMIN})`
+    await sql`INSERT INTO app_projects.projects (id, org_id, name, key, owner_id, kind)
+              VALUES (${project}, ${ORG}, 'Sales', ${`D${project.slice(0, 6).toUpperCase()}`}, ${ADMIN}, 'pipeline')`
+    await sql`INSERT INTO app_projects.project_statuses (id, org_id, project_id, label, "order", terminal)
+              VALUES (${status}, ${ORG}, ${project}, 'Proposal', 1, false)`
+    await sql`INSERT INTO app_projects.tasks (id, org_id, project_id, status_id, title, number, thread_id, created_by, assignee_id)
+              VALUES (${task}, ${ORG}, ${project}, ${status}, ${title}, 1, ${thread}, ${ADMIN}, ${owner})`
+    await sql`INSERT INTO app_projects.deals (task_id, org_id) VALUES (${task}, ${ORG})`
+    return task
+  }
+  const assigneeOf = async (task: string) =>
+    (
+      (await sql`SELECT assignee_id FROM app_projects.tasks WHERE id = ${task}`)[0] as {
+        assignee_id: string | null
+      }
+    ).assignee_id
+
+  // B2c-8: their open deals go with their accounts, and nobody keeps them as next in line.
+  it("a deal owner is asked too, their open deals move with accountsTo, and next in line naming them is cleared", async () => {
+    const owner = uuid(0xa10)
+    const colleague = uuid(0xa11)
+    for (const [id, key] of [
+      [owner, "dealer"],
+      [colleague, "colleague"],
+    ]) {
+      await sql`INSERT INTO kernel.users (id, org_id, email, name, status)
+                VALUES (${id}, ${ORG}, ${`kb-${key}@test.com`}, ${`Person ${key}`}, 'active')`
+    }
+    const deal = await openDeal(owner, "Studio fit-out")
+    await sql`INSERT INTO kernel.away_ranges (org_id, user_id, starts_on, ends_on, next_in_line_id, source)
+              VALUES (${ORG}, ${colleague}, CURRENT_DATE, CURRENT_DATE + 10, ${owner}, 'said')`
+    const asked = await deactivate({ userId: owner })
+    expect(asked.body.error.code).toBe("accounts_to_required")
+    expect(asked.body.error.message).toContain("owns 1 open deal")
+    expect(await assigneeOf(deal)).toBe(owner)
+
+    const res = await deactivate({ userId: owner, accountsTo: people.taker })
+    expect(res.status).toBe(200)
+    expect(await assigneeOf(deal)).toBe(people.taker)
+    expect(res.body.data.deals.moved.map((d: { title: string }) => d.title)).toEqual([
+      "Studio fit-out",
+    ])
+    expect(res.body.data.nextInLineCleared).toEqual(["Person colleague"])
+    const [range] =
+      await sql`SELECT next_in_line_id FROM kernel.away_ranges WHERE user_id = ${colleague}`
+    expect(range?.next_in_line_id).toBeNull()
+    expect(res.body.data.message).toContain("1 open deal moved to Person taker")
+  })
+
   it("bulk deactivation carries the answer to each person", async () => {
     const a = await company("Bulk Alpha", people.bulkA)
     const b = await company("Bulk Beta", people.bulkB)

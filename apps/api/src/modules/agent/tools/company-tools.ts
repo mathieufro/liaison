@@ -475,8 +475,14 @@ export async function handleCompaniesWrite(params: CompaniesWriteParams, ctx: Co
       name: label,
       created,
       ...(notice ? { notice } : {}),
+      // The manager the company HAS now, read from the stored row: never the one asked for when
+      // the change was skipped.
       ...(manager
-        ? { accountManager: manager.accountManager, moved: manager.moved, skipped: manager.skipped }
+        ? {
+            accountManager: await companyAccountManager(ctx.orgId, row?.ownerUserId ?? null),
+            moved: manager.moved,
+            skipped: manager.skipped,
+          }
         : {}),
       message: [
         created ? `Created ${label}.` : `Saved ${label}.`,
