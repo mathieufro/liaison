@@ -97,6 +97,12 @@ async function seedIn(
            'org'
       FROM ${drizzleSql.raw(schemaRef("app_mail"))}.conversations cv, generate_series(1, ${SCALE.mailMessages / SCALE.people}) g
      WHERE cv.org_id = ${orgId} AND cv.account_id = ${input.mailAccountId}`)
+  // The mail writer keeps each conversation's count; the timeline's read is chosen by it.
+  await tx.execute(drizzleSql`
+    UPDATE ${drizzleSql.raw(schemaRef("app_mail"))}.conversations cv
+       SET message_count = (SELECT count(*) FROM ${drizzleSql.raw(schemaRef("app_mail"))}.messages m
+                             WHERE m.org_id = cv.org_id AND m.conversation_id = cv.id)
+     WHERE cv.org_id = ${orgId} AND cv.account_id = ${input.mailAccountId}`)
   await tx.execute(drizzleSql`
     INSERT INTO ${drizzleSql.raw(schemaRef("app_tickets"))}.tickets (org_id, handle, subject, channel, reply_token, sla_target_seconds,
                                      status, contact_id, created_at, updated_at)

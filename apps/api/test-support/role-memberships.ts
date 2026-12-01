@@ -33,11 +33,31 @@ export async function listRoleMemberships(sql: postgres.Sql): Promise<RoleMember
       JOIN pg_roles g ON g.oid = a.grantor`
 }
 
-/** The cluster's memberships now; the returned function grants back any that went missing. */
+/**
+ * The memberships the request login split (0178) takes back on every replay:
+ * the request login's own (but liaison_rls), the definer's own, and every
+ * membership in either role. Only these can be lost to a replay cut before the
+ * later migration that grants them again.
+ */
+export function strippedByRequestLoginSplit(m: RoleMembership): boolean {
+  return (
+    (m.member === "liaison_request" && m.role !== "liaison_rls") ||
+    m.member === "liaison_definer" ||
+    m.role === "liaison_request" ||
+    m.role === "liaison_definer"
+  )
+}
+
+/**
+ * The cluster's memberships now; the returned function grants back any that
+ * went missing. `only` narrows what is kept: a membership outside it that went
+ * missing stays missing (a later migration may have revoked it on purpose).
+ */
 export async function keepClusterRoleMemberships(
   sql: postgres.Sql,
+  only: (m: RoleMembership) => boolean = () => true,
 ): Promise<() => Promise<RoleMembership[]>> {
-  const before = await listRoleMemberships(sql)
+  const before = (await listRoleMemberships(sql)).filter(only)
   return async () => {
     const now = new Set((await listRoleMemberships(sql)).map(key))
     const roles = new Set(

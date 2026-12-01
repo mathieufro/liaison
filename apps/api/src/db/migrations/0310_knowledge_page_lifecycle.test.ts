@@ -17,7 +17,6 @@ import { join } from "node:path"
 import postgres from "postgres"
 import { runMigrations } from "~/db/migrate"
 import { withRoleCatalogLock } from "~/tests/helpers/role-catalog-lock"
-import { keepClusterRoleMemberships } from "../../../test-support/role-memberships"
 
 const MIGRATIONS = import.meta.dir
 const TAG = "0310_knowledge_page_lifecycle"
@@ -58,11 +57,8 @@ let admin: postgres.Sql
 let fresh: postgres.Sql
 let asLogin: postgres.Sql
 const folders: string[] = []
-let restoreRoleMemberships: (() => Promise<unknown>) | null = null
-
 beforeAll(async () => {
   admin = postgres(adminUrl.toString(), { max: 1, onnotice: () => {} })
-  restoreRoleMemberships = await keepClusterRoleMemberships(admin)
   await admin.unsafe(`CREATE DATABASE "${dbName}"`)
   const before = folderUpTo(-1)
   folders.push(before)
@@ -112,18 +108,22 @@ afterAll(async () => {
   await fresh?.end()
   if (admin) {
     await admin.unsafe(`DROP DATABASE IF EXISTS "${dbName}" WITH (FORCE)`)
-    const held = await admin<{ role: string; member: string; grantor: string }[]>`
-      SELECT r.rolname AS role, u.rolname AS member, g.rolname AS grantor
-        FROM pg_auth_members a
-        JOIN pg_roles r ON r.oid = a.roleid
-        JOIN pg_roles u ON u.oid = a.member
-        JOIN pg_roles g ON g.oid = a.grantor
-       WHERE u.rolname = ${login} OR g.rolname = ${login}`
-    for (const m of held) {
-      await admin.unsafe(`REVOKE "${m.role}" FROM "${m.member}" GRANTED BY "${m.grantor}" CASCADE`)
-    }
-    await admin.unsafe(`DROP ROLE IF EXISTS "${login}"`)
-    await restoreRoleMemberships?.()
+    // Role writes are cluster wide: the scratch login leaves under the role-catalog lock.
+    await withRoleCatalogLock(adminUrl, async () => {
+      const held = await admin<{ role: string; member: string; grantor: string }[]>`
+        SELECT r.rolname AS role, u.rolname AS member, g.rolname AS grantor
+          FROM pg_auth_members a
+          JOIN pg_roles r ON r.oid = a.roleid
+          JOIN pg_roles u ON u.oid = a.member
+          JOIN pg_roles g ON g.oid = a.grantor
+         WHERE u.rolname = ${login} OR g.rolname = ${login}`
+      for (const m of held) {
+        await admin.unsafe(
+          `REVOKE "${m.role}" FROM "${m.member}" GRANTED BY "${m.grantor}" CASCADE`,
+        )
+      }
+      await admin.unsafe(`DROP ROLE IF EXISTS "${login}"`)
+    })
     await admin.end()
   }
   for (const dir of folders) rmSync(dir, { recursive: true, force: true })

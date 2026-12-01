@@ -4,8 +4,11 @@
 // statements on the whole cluster. The request login split takes back every
 // membership of the request login but one, on every database of the server, so
 // a replay used to strip what other checkouts' later migrations had granted.
-// `keepClusterRoleMemberships` (test-support/role-memberships.ts) gives it back;
-// every test that replays migrations takes it around its run.
+// `keepClusterRoleMemberships` (test-support/role-memberships.ts) gives it back,
+// and the role-catalog lock every replay runs under takes it around `fn`: a
+// replay cut before a later migration (0310's test stops at 0309, before the
+// portal role is given to the request login) hands the cluster back as it
+// found it before the lock is let go.
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { randomBytes } from "node:crypto"
@@ -32,6 +35,7 @@ function superuserUrl(): string {
 const suffix = randomBytes(5).toString("hex")
 const dbName = `liaison_mig_roles_${suffix}`
 const extraRole = `liaison_mig_roles_extra_${suffix}`
+const definerMember = `liaison_mig_roles_member_${suffix}`
 const adminUrl = new URL(superuserUrl())
 const scratchUrl = new URL(adminUrl)
 scratchUrl.pathname = `/${dbName}`
@@ -72,6 +76,15 @@ async function dropExtraRole(): Promise<void> {
   await admin.unsafe(`DROP ROLE IF EXISTS "${extraRole}"`)
 }
 
+/** The scratch member leaves the cluster, with its memberships. */
+async function dropDefinerMember(): Promise<void> {
+  const held = await listRoleMemberships(admin)
+  for (const m of held.filter((h) => h.member === definerMember)) {
+    await admin.unsafe(`REVOKE "${m.role}" FROM "${m.member}" GRANTED BY "${m.grantor}" CASCADE`)
+  }
+  await admin.unsafe(`DROP ROLE IF EXISTS "${definerMember}"`)
+}
+
 afterAll(async () => {
   if (admin) {
     // Whatever an assertion did, the shared roles get their memberships back
@@ -79,6 +92,7 @@ afterAll(async () => {
     await restore?.()
     await admin.unsafe(`DROP DATABASE IF EXISTS "${dbName}" WITH (FORCE)`)
     await dropExtraRole()
+    await withRoleCatalogLock(adminUrl, dropDefinerMember)
     await admin.end()
   }
   if (folder) rmSync(folder, { recursive: true, force: true })
@@ -119,5 +133,35 @@ describe("replaying migrations on a shared cluster", () => {
         await dropExtraRole()
       }
     })
+  }, 300_000)
+
+  test("the role-catalog lock gives back what a replay inside it took, before it lets go", async () => {
+    // The split takes liaison_definer back from every member but its runner: a
+    // scratch member stands for another test's login (or the request login's
+    // portal membership, which only a later migration than the cut grants).
+    const holdsDefiner = async (): Promise<boolean> =>
+      (await listRoleMemberships(admin)).some(
+        (m) => m.role === "liaison_definer" && m.member === definerMember,
+      )
+    const dbName2 = `${dbName}_lock`
+    const scratch2 = new URL(adminUrl)
+    scratch2.pathname = `/${dbName2}`
+    try {
+      await withRoleCatalogLock(adminUrl, async () => {
+        await admin.unsafe(`CREATE ROLE "${definerMember}" NOLOGIN`)
+        await admin.unsafe(`GRANT liaison_definer TO "${definerMember}"`)
+      })
+      const heldInside = await withRoleCatalogLock(adminUrl, async () => {
+        await admin.unsafe(`CREATE DATABASE "${dbName2}"`)
+        await runMigrations(scratch2.toString(), { log: () => {}, migrationsFolder: folder })
+        return holdsDefiner()
+      })
+      // The replay took it back while the lock was held, and the lock gave it back.
+      expect(heldInside).toBe(false)
+      expect(await holdsDefiner()).toBe(true)
+    } finally {
+      await admin.unsafe(`DROP DATABASE IF EXISTS "${dbName2}" WITH (FORCE)`)
+      await withRoleCatalogLock(adminUrl, dropDefinerMember)
+    }
   }, 300_000)
 })
