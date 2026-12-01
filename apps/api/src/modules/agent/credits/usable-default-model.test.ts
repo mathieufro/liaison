@@ -2,31 +2,31 @@
 //
 // AN AGENT'S DEFAULT MODEL MUST BE ONE THE ORG CAN RUN.
 //
-// The demo seeds its agents on Claude Sonnet. A visitor who pasted only a
-// Google key got conversations that asked for Sonnet on every turn, and every
-// turn failed on the missing Anthropic key until they found the model picker.
-// A default whose provider the org has no usable key for now falls back to
-// auto, which picks among the providers the org can use; a usable default is
-// left exactly where it was.
+// An agent seeded on Claude Sonnet in a workspace whose only key is Google's
+// asked for Sonnet on every turn, and every turn failed on the missing
+// Anthropic key until someone found the model picker. A default whose provider
+// the org has no usable key for now falls back to auto, which picks among the
+// providers the org can use; a usable default is left exactly where it was. A
+// demo visitor workspace holds no key of its own: every default reads Auto (the
+// demo's model).
 //
 // ── THE MUTATIONS THAT PROVE THESE BITE ────────────────────────────────────
 //  * Make `usableDefaultModel` return its input unconditionally: "drops a
-//    default the visitor has no key for" and the composer case fail.
+//    default the org has no key for" and the composer case fail.
 //  * Drop the `usableDefaultModel` call from `getThread`: "tells the composer
 //    the default is Auto" fails.
 //  * Return null for every default: "keeps a default the org can run" fails,
 //    which is the "nothing moves for an org whose default works" promise.
-import { afterAll, afterEach, beforeAll, describe, expect, it, spyOn } from "bun:test"
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "bun:test"
 import crypto from "node:crypto"
-import { Hono } from "hono"
-import type { AppEnv } from "~/app"
 import { sql } from "~/db"
 import { withRlsContext } from "~/db/rls"
+import { CryptoContext, encryptSecret } from "~/lib/crypto"
+import { byokEncryptionKey } from "~/lib/env"
 import { preCheck, usableDefaultModel } from "~/modules/agent/credits/credit-meter"
 import { DemoModeTestAccess } from "~/modules/demo/demo-mode"
 import { invalidateDemoMarker, visitorMarker } from "~/modules/demo/demo-org"
 import { ensureOrg } from "~/modules/provisioning/ensure-org"
-import { aiKeysRoutes } from "~/modules/settings/ai-keys-routes"
 import { getThread } from "~/modules/threads/thread"
 import { markDemoOrgForTest } from "~/tests/helpers/demo-org"
 import { acquireTestLock, clearRedisPatterns, releaseTestLock } from "~/tests/route-test-setup"
@@ -34,33 +34,13 @@ import { acquireTestLock, clearRedisPatterns, releaseTestLock } from "~/tests/ro
 const ANTHROPIC_MODEL = "usable-default-anthropic"
 const GOOGLE_MODEL = "usable-default-google"
 
-/** The BYOK save route, with the org bound the way the real middleware binds it. */
-function keysApp(orgId: string) {
-  const app = new Hono<AppEnv>()
-  app.use("*", async (c, next) => {
-    c.set("userId", "00000000-0000-0000-0000-0000000b00fe")
-    c.set("orgId", orgId)
-    c.set("scopes", ["kernel:org:admin"] as never)
-    c.set("dimensionGrants", {})
-    await next()
-  })
-  app.route("/api/settings/ai/keys", aiKeysRoutes)
-  return app
-}
-
-async function pasteGoogleKey(orgId: string): Promise<void> {
-  // The provider validation call is the only network in this route.
-  const fetchSpy = spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }))
-  try {
-    const res = await keysApp(orgId).request("/api/settings/ai/keys", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ provider: "google", apiKey: "AIza-visitor-own-key" }),
-    })
-    expect(res.status).toBe(200)
-  } finally {
-    fetchSpy.mockRestore()
-  }
+/** Stores a Google key on the org directly (a demo visitor workspace's own save is refused). */
+async function storeGoogleKey(orgId: string): Promise<void> {
+  const encrypted = encryptSecret("AIza-own-key", byokEncryptionKey, CryptoContext.byokApiKey)
+  await sql`UPDATE kernel.organizations SET settings = COALESCE(settings, '{}'::jsonb) ||
+    jsonb_build_object('providerKeys', jsonb_build_object('google',
+      jsonb_build_object('encrypted', ${encrypted}::text)))
+    WHERE id = ${orgId}`
 }
 
 describe("an agent's default model", () => {
@@ -96,20 +76,38 @@ describe("an agent's default model", () => {
     await clearRedisPatterns(["demo:*"])
   })
 
-  it("drops a default the visitor has no key for, and auto then runs on their key", async () => {
+  it("drops every default on a demo visitor workspace, even one on a key it stored", async () => {
     DemoModeTestAccess.set(true)
-    await pasteGoogleKey(visitorOrgId)
-    // The box holds an Anthropic key, but a visitor org may not reach it.
+    await storeGoogleKey(visitorOrgId)
+    // The box holds an Anthropic key, but a visitor org may not reach it, and
+    // the stored Google key is never read for it.
     expect(await usableDefaultModel(visitorOrgId, ANTHROPIC_MODEL)).toBeNull()
-    expect(await usableDefaultModel(visitorOrgId, GOOGLE_MODEL)).toBe(GOOGLE_MODEL)
-    // Null is auto mode, and auto picks among the providers the visitor can use.
-    const turn = await preCheck(
-      visitorOrgId,
-      await usableDefaultModel(visitorOrgId, ANTHROPIC_MODEL),
-    )
-    expect(turn.allowed).toBe(true)
-    if (!turn.allowed) return
-    expect(turn.model.provider).toBe("google")
+    expect(await usableDefaultModel(visitorOrgId, GOOGLE_MODEL)).toBeNull()
+  })
+
+  it("drops a default the org has no key for, and auto then runs on its own key", async () => {
+    DemoModeTestAccess.set(false)
+    const saved = process.env.LIAISON_ANTHROPIC_API_KEY
+    const savedGoogle = process.env.GOOGLE_API_KEY
+    process.env.LIAISON_ANTHROPIC_API_KEY = ""
+    process.env.GOOGLE_API_KEY = ""
+    try {
+      await storeGoogleKey(normalOrgId)
+      expect(await usableDefaultModel(normalOrgId, ANTHROPIC_MODEL)).toBeNull()
+      expect(await usableDefaultModel(normalOrgId, GOOGLE_MODEL)).toBe(GOOGLE_MODEL)
+      // Null is auto mode, and auto picks among the providers the org can use.
+      const turn = await preCheck(
+        normalOrgId,
+        await usableDefaultModel(normalOrgId, ANTHROPIC_MODEL),
+      )
+      expect(turn.allowed).toBe(true)
+      if (!turn.allowed) return
+      expect(turn.model.provider).toBe("google")
+    } finally {
+      process.env.LIAISON_ANTHROPIC_API_KEY = saved
+      if (savedGoogle === undefined) delete process.env.GOOGLE_API_KEY
+      else process.env.GOOGLE_API_KEY = savedGoogle
+    }
   })
 
   it("keeps a default the org can run, and leaves unknown and empty defaults alone", async () => {
@@ -167,7 +165,6 @@ describe("an agent's default model", () => {
         (tx) => getThread(tx, { orgId: visitorOrgId, userId: user.id, threadId: thread.id }),
       )
     DemoModeTestAccess.set(true)
-    await pasteGoogleKey(visitorOrgId)
     expect((await read())?.agentDefaultModelId).toBeNull()
     DemoModeTestAccess.set(false)
     invalidateDemoMarker()

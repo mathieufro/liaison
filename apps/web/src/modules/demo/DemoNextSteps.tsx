@@ -16,20 +16,20 @@
 //   setup    "We set it up for you": the box's booking link (public branding
 //            `demo.bookingUrl`); a web page gets the visitor's address and the
 //            scenarios they saw as query parameters, a `mailto:` opens as is
-//   key      the demo's own key form (DemoByokPrompt): a key of the visitor's
-//            own has no budget here
 //   self     the self-hosting guide (`demo.selfHostUrl`)
 //   register a hosted edition's signup page (`demo.registerUrl`), with
 //            from=demo and the goal of the last scenario finished
 //
-// A work address puts setup first, a personal one (a webmail domain) the key.
+// A work address puts setup first, a personal one (a webmail domain) the
+// self-hosting guide.
 // When the box names a register page, it leads for every address at both
 // moments, the one filled button, and the other options become text links.
 // Each link option is absent when the box names no link.
 //
-// THE iOS APP KEEPS ONLY THE KEY. Register, setup and self-hosting lead to a
+// THE iOS APP KEEPS ONLY THE RECAP. Register, setup and self-hosting lead to a
 // paid workspace or its sales, and the news opt-in announces it, so none of
-// them shows there (guideline 3.1.1); the recap and the key form stay.
+// them shows there (guideline 3.1.1). There is no way to bring a model key:
+// the demo always runs on its own model.
 import type { DemoNeed } from "@liaison/shared"
 import {
   type Component,
@@ -43,7 +43,6 @@ import {
 } from "solid-js"
 import { cn } from "~/lib/cn"
 import { purchaseSurfacesHidden } from "~/lib/native-bridge"
-import { DemoByokPrompt } from "~/modules/demo/DemoByokPrompt"
 import { demoScenarioQueue, demoScenarioQueueLoaded } from "~/modules/demo/DemoScenarioRunner"
 import { DemoVerifyPrompt } from "~/modules/demo/DemoVerifyPrompt"
 import {
@@ -154,16 +153,15 @@ export function demoRegisterUrl(base: string, lastScenario: string | null | unde
   return url.toString()
 }
 
-type PathId = "register" | "setup" | "key" | "self"
+type PathId = "register" | "setup" | "self"
 
 /**
  * The options in the visitor's order: register first whenever the box has
- * one, then setup first for a work address, the key for a personal one.
+ * one, then setup first for a work address, the self-hosting guide for a
+ * personal one.
  */
 export function orderedPaths(available: readonly PathId[], personal: boolean): PathId[] {
-  const order: PathId[] = personal
-    ? ["register", "key", "self", "setup"]
-    : ["register", "setup", "key", "self"]
+  const order: PathId[] = personal ? ["register", "self", "setup"] : ["register", "setup", "self"]
   return order.filter((id) => available.includes(id))
 }
 
@@ -178,8 +176,7 @@ type Headline = "spent" | "box" | "unverified" | "open"
 
 function headlineFor(b: DemoBudgetState | null, refusal: string | null): Headline {
   const h = demoBudgetHeadline(b) ?? "open"
-  const ownKey = (b?.byok?.length ?? 0) > 0
-  if (h !== "open" || ownKey) return h
+  if (h !== "open") return h
   if (refusal === "demo_box_exhausted") return "box"
   if (refusal === "demo_budget_exhausted" || refusal === "demo_network_exhausted") return "spent"
   return h
@@ -193,7 +190,6 @@ export const DemoNextSteps: Component = () => {
   const i18n = useI18n()
   const api = useOptionalApi()
   const [recap, setRecap] = createSignal<DemoRecap | null>(null)
-  const [keyOpen, setKeyOpen] = createSignal(false)
   const [notifyState, setNotifyState] = createSignal<"idle" | "sending" | "verify" | "done">("idle")
   // The iOS app shows no way to a paid workspace (see the header).
   const hideSales = purchaseSurfacesHidden()
@@ -202,7 +198,6 @@ export const DemoNextSteps: Component = () => {
   createEffect(
     on(demoNextSteps, (moment) => {
       if (!moment) return
-      setKeyOpen(false)
       setNotifyState("idle")
       void ensureDemoDoorSettings()
       if (!api) return
@@ -219,7 +214,6 @@ export const DemoNextSteps: Component = () => {
   const moment = (): DemoNextStepsMoment => demoNextSteps() ?? "budget"
   const plural = (n: number) => pluralFormFor(i18n.locale(), n)
   const b = demoBudget
-  const ownKey = () => (b()?.byok?.length ?? 0) > 0
   const headline = () => headlineFor(b(), demoLastExhaustedRefusal())
   const leftMicro = () => {
     const budget = b()?.budget
@@ -278,11 +272,7 @@ export const DemoNextSteps: Component = () => {
   }
 
   // "Keep exploring" leads while the agents can still run.
-  const showExplore = () =>
-    b() !== null &&
-    (moment() === "end" || headline() === "open") &&
-    (ownKey() || (headline() === "open" && leftMicro() > 0))
-  const spent = () => headline() === "spent" || headline() === "box"
+  const showExplore = () => b() !== null && headline() === "open" && leftMicro() > 0
 
   const personal = () => isPersonalEmail(b()?.email)
   const paths = () =>
@@ -290,14 +280,12 @@ export const DemoNextSteps: Component = () => {
       [
         ...(!hideSales && demoDoorSettings()?.registerUrl ? (["register"] as const) : []),
         ...(!hideSales && demoDoorSettings()?.bookingUrl ? (["setup"] as const) : []),
-        ...(ownKey() ? [] : (["key"] as const)),
         ...(!hideSales && demoDoorSettings()?.selfHostUrl ? (["self"] as const) : []),
       ],
       personal(),
     )
-  // The first option stands out; at the end only register or setup does (the
-  // key is no urgent step while the budget lasts). With register, the others
-  // are text links under it.
+  // The first option stands out; at the end only register or setup does. With
+  // register, the others are text links under it.
   const hasRegister = () => paths()[0] === "register"
   const primary = (id: PathId) =>
     paths()[0] === id && (moment() === "budget" || id === "setup" || id === "register")
@@ -327,34 +315,23 @@ export const DemoNextSteps: Component = () => {
         ? i18n.t("kernel.demo.next.registerTitle")
         : id === "setup"
           ? i18n.t("kernel.demo.next.setupTitle")
-          : id === "self"
-            ? i18n.t("kernel.demo.next.selfTitle")
-            : moment() === "end"
-              ? i18n.t("kernel.demo.next.keyTitleEnd")
-              : i18n.t("kernel.demo.next.keyTitleBudget")
+          : i18n.t("kernel.demo.next.selfTitle")
     const badge = () => i18n.t(`kernel.demo.next.${id}Badge`)
     const body = () =>
       id === "register"
         ? i18n.t("kernel.demo.next.registerBody")
         : id === "setup"
           ? i18n.t("kernel.demo.next.setupBody")
-          : id === "self"
-            ? i18n.t("kernel.demo.next.selfBody")
-            : moment() === "end"
-              ? i18n.t("kernel.demo.next.keyBodyEnd", { cap: cap() })
-              : i18n.t("kernel.demo.next.keyBodyBudget")
+          : i18n.t("kernel.demo.next.selfBody")
     const action = () =>
       id === "register"
         ? i18n.t("kernel.demo.next.registerAction")
         : id === "setup"
           ? i18n.t("kernel.demo.next.setupAction")
-          : id === "self"
-            ? i18n.t("kernel.demo.next.selfAction")
-            : i18n.t("kernel.demo.next.keyAction")
+          : i18n.t("kernel.demo.next.selfAction")
     const onClick = () => {
       const settings = demoDoorSettings()
-      if (id === "key") setKeyOpen((v) => !v)
-      else if (id === "register" && settings?.registerUrl)
+      if (id === "register" && settings?.registerUrl)
         openLink(demoRegisterUrl(settings.registerUrl, lastFinished()))
       else if (id === "setup" && settings?.bookingUrl)
         openLink(
@@ -372,7 +349,6 @@ export const DemoNextSteps: Component = () => {
           <button
             type="button"
             data-testid={`demo-next-${id}-action`}
-            aria-expanded={id === "key" ? keyOpen() : undefined}
             onClick={onClick}
             class="text-[13px] text-text-secondary underline underline-offset-2 hover:text-text"
           >
@@ -409,20 +385,10 @@ export const DemoNextSteps: Component = () => {
           variant={primary(id) ? "default" : "outline"}
           class="mt-1 w-full"
           data-testid={`demo-next-${id}-action`}
-          aria-expanded={id === "key" ? keyOpen() : undefined}
           onClick={onClick}
         >
           {action()}
         </Button>
-        <Show when={id === "key" && keyOpen()}>
-          <div
-            data-testid="demo-next-key-form"
-            class="mt-1 flex flex-col gap-1 border-t border-dashed border-border pt-2"
-          >
-            <DemoByokPrompt standalone />
-            <p class="text-[11.5px] text-text-tertiary">{i18n.t("kernel.demo.next.keyHint")}</p>
-          </div>
-        </Show>
       </section>
     )
   }
@@ -532,27 +498,21 @@ export const DemoNextSteps: Component = () => {
                   data-testid="demo-next-explore-body"
                   class="mt-1 text-[12.5px] leading-snug text-text-secondary"
                 >
-                  {ownKey()
-                    ? i18n.t("kernel.demo.next.exploreOwnKey", {
-                        example: i18n.t("kernel.demo.next.exploreExample"),
-                      })
-                    : i18n.t("kernel.demo.next.exploreBody", {
-                        left: euros(leftMicro(), i18n.locale()),
-                        cap: cap(),
-                        example: i18n.t("kernel.demo.next.exploreExample"),
-                      })}
+                  {i18n.t("kernel.demo.next.exploreBody", {
+                    left: euros(leftMicro(), i18n.locale()),
+                    cap: cap(),
+                    example: i18n.t("kernel.demo.next.exploreExample"),
+                  })}
                 </p>
-                <Show when={!ownKey()}>
-                  <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-active">
-                    <div
-                      data-testid="demo-next-explore-bar"
-                      class="h-full bg-success"
-                      style={{
-                        width: `${Math.round((leftMicro() / Math.max(1, b()?.budget.capMicroEur ?? 1)) * 100)}%`,
-                      }}
-                    />
-                  </div>
-                </Show>
+                <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-active">
+                  <div
+                    data-testid="demo-next-explore-bar"
+                    class="h-full bg-success"
+                    style={{
+                      width: `${Math.round((leftMicro() / Math.max(1, b()?.budget.capMicroEur ?? 1)) * 100)}%`,
+                    }}
+                  />
+                </div>
               </div>
               <Button data-testid="demo-next-explore-action" onClick={closeDemoNextSteps}>
                 {i18n.t("kernel.demo.next.exploreTitle")}
@@ -589,17 +549,6 @@ export const DemoNextSteps: Component = () => {
                     <For each={paths().slice(1)}>{(id) => card(id)}</For>
                   </div>
                 </Show>
-                <Show when={keyOpen()}>
-                  <div
-                    data-testid="demo-next-key-form"
-                    class="flex flex-col gap-1 rounded-lg border border-border bg-surface px-3.5 py-3"
-                  >
-                    <DemoByokPrompt standalone />
-                    <p class="text-[11.5px] text-text-tertiary">
-                      {i18n.t("kernel.demo.next.keyHint")}
-                    </p>
-                  </div>
-                </Show>
               </div>
             </Show>
           </Show>
@@ -611,7 +560,7 @@ export const DemoNextSteps: Component = () => {
             >
               <span>
                 {i18n.t(
-                  `kernel.demo.next.remaining${spent() ? "Key" : ""}${plural(remaining().length) === "one" ? "One" : "Other"}`,
+                  `kernel.demo.next.remaining${plural(remaining().length) === "one" ? "One" : "Other"}`,
                   { count: remaining().length },
                 )}
               </span>

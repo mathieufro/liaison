@@ -60,6 +60,7 @@ import {
   estimateVisitorRequestInputTokens,
 } from "~/modules/agent/providers/step-token-cap"
 import { runAgentChat, runAgentStream } from "~/modules/agent/runtime/agent-service"
+import { refuseRequestSecretBeforeGate } from "~/modules/agent/tools/secret-request-tools"
 import { OPENROUTER_WEB_SEARCH_MODEL } from "~/modules/agent/tools/web-search-openrouter"
 import { registerDemoAlertMailer } from "~/modules/demo/demo-alerts"
 import {
@@ -81,6 +82,7 @@ import {
 } from "~/modules/demo/demo-spend-ceiling"
 import { ensureOrg } from "~/modules/provisioning/ensure-org"
 import { invalidateOrgEmbedder, resolveOrgEmbedder } from "~/modules/search/message-indexer"
+import { aiKeysRoutes } from "~/modules/settings/ai-keys-routes"
 import { demoModelsLocked } from "~/modules/settings/ai-models-admin"
 import { aiModelsRoutes } from "~/modules/settings/ai-models-routes"
 import { markDemoOrgForTest } from "~/tests/helpers/demo-org"
@@ -364,27 +366,35 @@ describe("the box key is a capability for demo visitor orgs", () => {
     expect(pin?.reasoning).toEqual({ allowedLevels: ["low"], defaultLevel: "low" })
   })
 
-  it("lets a visitor with its own key run that provider unpinned, with no box spend", async () => {
+  it("ignores a key a visitor org has stored: the pin runs on the box key, budget and all", async () => {
     spendOn()
     const id = verify(visitorOrg)
-    // Exhaust the visitor's budget first: its own key still runs.
+    await setByok(visitorOrg, "anthropic", "sk-ant-visitor-own")
+    await setByok(visitorOrg, "openrouter", "sk-or-visitor-own")
+    const turn = await preCheck(visitorOrg, ANTHROPIC_MODEL, { turn: true })
+    if (!turn.allowed) throw new Error(`refused: ${turn.reason}`)
+    expect(turn.model.upstreamId).toBe(VISITOR_MODEL_UPSTREAM_DEFAULT)
+    expect(turn.keySource).toBe("liaison")
+    expect(turn.providerKey).toBe(BOX_KEY)
+    expect(turn.demo).toBeDefined()
+    await turn.demo?.finish(0)
+    expect((await selectAutoModelForOrg(visitorOrg, "t"))?.modelId).toBe(PIN_KEY)
+    const listed = (await listAvailableModels(visitorOrg)).map((m) => m.key)
+    expect(listed).toContain(PIN_KEY)
+    expect(listed).not.toContain(ANTHROPIC_MODEL)
+    const stored = { providerKeys: { anthropic: { encrypted: "x" } } }
+    expect(await isProviderUsable(visitorOrg, "anthropic", stored)).toBe(false)
+    expect(await isProviderUsable(visitorOrg, "exa", {})).toBe(false)
+    await expect(resolveKey(visitorOrg, "anthropic")).rejects.toBeInstanceOf(
+      DemoReservationRequiredError,
+    )
+    // A spent budget stays spent: no key of its own lifts it.
     await settleStep(
       await reserveStep(id, VISITOR_MODEL_UPSTREAM_DEFAULT, 200_000, visitorOrg),
       200_000,
     )
     const exhausted = await preCheck(visitorOrg, null, { turn: true })
     expect(!exhausted.allowed && exhausted.code).toBe("demo_budget_exhausted")
-    await setByok(visitorOrg, "anthropic", "sk-ant-visitor-own")
-    const turn = await preCheck(visitorOrg, null, { turn: true })
-    if (!turn.allowed) throw new Error(`refused: ${turn.reason}`)
-    expect(turn.model.provider).toBe("anthropic")
-    expect(turn.keySource).toBe("byok")
-    expect(turn.providerKey).toBe("sk-ant-visitor-own")
-    expect(turn.demo).toBeUndefined()
-    expect((await snapshot(id)).usedMicroEur).toBe(200_000)
-    // The box's Google and Exa keys stay out of reach even so.
-    expect(await isProviderUsable(visitorOrg, "google", {})).toBe(false)
-    expect(await isProviderUsable(visitorOrg, "exa", {})).toBe(false)
   })
 
   // ── SPEND OFF FAILS CLOSED ───────────────────────────────────────────────
@@ -928,8 +938,6 @@ describe("the box key is a capability for demo visitor orgs", () => {
         autoLevel: pin.autoReasoningLevel,
       }),
     ).toBe("low")
-    // On the visitor's own key, Auto stays at its usual level.
-    expect(demoVisitorModelInfo(false).autoReasoningLevel).toBeUndefined()
     // A step holds its 16,000 output tokens before it runs (demo-spend-ceiling.ts, ONE STEP),
     // and no input limit: the model's context window bounds a step's input.
     expect(pin.stepTokenCap).toEqual({ maxOutputTokens: 16_000, visitor: true })
@@ -1013,14 +1021,14 @@ describe("the box key is a capability for demo visitor orgs", () => {
   })
 
   // ── CALL SITES THAT ARE OFF ──────────────────────────────────────────────
-  it("keeps embeddings off on the box's Google key, and on a visitor's own key it embeds", async () => {
+  it("keeps embeddings off on the box's Google key, and on a key the visitor org stored", async () => {
     spendOn()
     verify(visitorOrg)
     invalidateOrgEmbedder(visitorOrg)
     expect(await resolveOrgEmbedder(visitorOrg)).toBeNull()
     await setByok(visitorOrg, "google", "visitor-google-key")
     invalidateOrgEmbedder(visitorOrg)
-    expect(await resolveOrgEmbedder(visitorOrg)).not.toBeNull()
+    expect(await resolveOrgEmbedder(visitorOrg)).toBeNull()
     invalidateOrgEmbedder(visitorOrg)
   })
 
@@ -1056,46 +1064,55 @@ describe("the box key is a capability for demo visitor orgs", () => {
     expect(normal.status).not.toBe(403)
   })
 
-  it("lifts the model-settings lock for a visitor org that holds its own model key", async () => {
+  it("refuses a visitor org its own model key and keeps its model settings fixed, key stored or not", async () => {
     DemoModeTestAccess.set(true)
     verify(visitorOrg)
-    const app = new Hono<AppEnv>()
-      .use("*", async (c, next) => {
-        c.set("orgId", visitorOrg)
-        await next()
-      })
-      .route("/", aiModelsRoutes)
-    const send = (method: "PATCH" | "POST", path: string, body: unknown) =>
+    const withOrg = <T extends Hono<AppEnv>>(routes: T) =>
+      new Hono<AppEnv>()
+        .use("*", async (c, next) => {
+          c.set("orgId", visitorOrg)
+          await next()
+        })
+        .route("/", routes)
+    const send = (app: Hono<AppEnv>, method: "PATCH" | "POST", path: string, body: unknown) =>
       app.request(path, {
         method,
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
       })
-
-    // No key of its own: the history budget is locked like every other write.
-    const before = await send("PATCH", "/history", { warmCompaction: true })
-    expect(before.status).toBe(403)
-
-    // Its own chat key: its models and history run on its key, so it may set them.
-    await setByok(visitorOrg, "anthropic", "visitor-anthropic-key")
-    const history = await send("PATCH", "/history", { warmCompaction: true })
-    expect(history.status).toBe(200)
-    const models = await send("PATCH", "/models", { bogus: true })
-    expect(models.status).not.toBe(403)
-    expect(await demoModelsLocked(visitorOrg)).toBeNull()
-
-    // Adding an OpenRouter model (its test call) and own servers call out from
-    // the box: still refused for a visitor, own key or not.
-    for (const [path, body] of [
-      ["/openrouter/models", { upstreamId: "acme/some-model" }],
-      ["/servers", { name: "x", baseURL: "https://example.com" }],
-    ] as const) {
-      const res = await send("POST", path, body)
+    const refusedCode = async (res: Response) => {
       expect(res.status).toBe(403)
-      const refused = (await res.json()) as { error?: { code?: string } }
-      expect(refused.error?.code).toBe("demo_models_locked")
+      return ((await res.json()) as { error?: { code?: string } }).error?.code
     }
-    expect(await demoModelsLocked(visitorOrg, { outbound: true })).not.toBeNull()
+
+    // Saving a key of its own (the settings page and a secret card's submit).
+    const keyApp = withOrg(aiKeysRoutes)
+    expect(
+      await refusedCode(await send(keyApp, "POST", "/", { provider: "anthropic", apiKey: "sk-x" })),
+    ).toBe("demo_models_locked")
+    // An agent asking for one: refused before any card is filed.
+    const asked = await refuseRequestSecretBeforeGate(
+      { kind: "byok", target: { provider: "openrouter" } },
+      { orgId: visitorOrg, userId: "00000000-0000-4000-8000-000000000001", scopes: ["*"] },
+    )
+    expect(asked?.error.code).toBe("demo_models_locked")
+
+    // A key stored before changes nothing: the history budget, the models and
+    // own servers stay locked.
+    await setByok(visitorOrg, "anthropic", "visitor-anthropic-key")
+    const modelsApp = withOrg(aiModelsRoutes)
+    for (const [method, path, body] of [
+      ["PATCH", "/history", { warmCompaction: true }],
+      ["PATCH", "/models", { bogus: true }],
+      ["POST", "/openrouter/models", { upstreamId: "acme/some-model" }],
+      ["POST", "/servers", { name: "x", baseURL: "https://example.com" }],
+    ] as const) {
+      expect(await refusedCode(await send(modelsApp, method, path, body))).toBe(
+        "demo_models_locked",
+      )
+    }
+    expect(await demoModelsLocked(visitorOrg)).not.toBeNull()
+    expect(await demoModelsLocked(normalOrg)).toBeNull()
   })
 
   // ── WEB SEARCH ON THE BOX KEY ─────────────────────────────────────────────

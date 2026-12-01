@@ -5,7 +5,7 @@
 // full-width Browse, list rows with names only, and nothing past the right
 // edge. demo-welcome-routes.ts serves the demo reads.
 
-import { expectKeyFormLaidOut, serveDemoWelcome, signUpForDemo } from "./demo-welcome-routes"
+import { serveDemoWelcome, signUpForDemo } from "./demo-welcome-routes"
 import { expect, test } from "./fixtures/test"
 import { expectNoHorizontalClipping } from "./phone-helpers"
 
@@ -42,14 +42,6 @@ test.describe("the demo welcome popup on a phone", () => {
     expect(browse?.width ?? 0).toBeGreaterThan(viewport.width * 0.8)
     await expectNoHorizontalClipping(page)
     await page.screenshot({ path: test.info().outputPath("welcome-step1-390.png") })
-
-    // The own-key form, in place: the key field fills its row.
-    await page.getByTestId("demo-welcome-own-key").click()
-    await expect(page.getByTestId("demo-byok")).toBeVisible()
-    await expectKeyFormLaidOut(page)
-    await expectNoHorizontalClipping(page)
-    await page.screenshot({ path: test.info().outputPath("welcome-keyform-390.png") })
-    await page.getByTestId("demo-welcome-back-to-code").click()
 
     await page.getByTestId("demo-verify-code").fill("123456")
     await page.getByTestId("demo-verify-submit").click()

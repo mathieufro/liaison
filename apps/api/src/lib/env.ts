@@ -508,8 +508,9 @@ export const envSchema = z
     //     mail through the sandbox SMTP bridge, no real connector credentials,
     //     system mail pinned to the console provider.
     //   - Zero platform spend: a demo org holds no credit and does NOT fall
-    //     back to the deployment's own model key, so a visitor's agents run on
-    //     the key they paste or not at all. The one reserved App Review org is
+    //     back to the deployment's own model key: a visitor's agents run on
+    //     the box's OpenRouter key only through the visitor budget, and a demo
+    //     org holds no model key of its own. The one reserved App Review org is
     //     the exception, and it carries a hard token ceiling.
     //
     // Deliberately NOT fatal in production (the demo instance IS a production
@@ -730,9 +731,9 @@ export const envSchema = z
     // named otherwise. Empty reads as unset everywhere, which is how compose
     // passes a variable nobody set.
     //
-    // The ONE model a verified visitor's agents run on when they use this
+    // The ONE model a verified visitor's agents run on, on this
     // box's key (a model key: `openrouter/<OpenRouter id>`). Never read from
-    // org settings. A visitor's own key runs its own models instead.
+    // org settings. A visitor org holds no model key of its own.
     LIAISON_DEMO_VISITOR_MODEL: z.preprocess(
       unsetIfEmpty,
       z.string().trim().min(1).default("openrouter/deepseek/deepseek-v4.1-flash-1017"),

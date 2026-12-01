@@ -4,7 +4,7 @@
 // takes the email code, step 2 offers the visitor's picks, Browse closes it
 // and records the answer, and the banner's "Scenarios 0/3" brings it back. demo-welcome-routes.ts serves the demo reads.
 
-import { expectKeyFormLaidOut, serveDemoWelcome, signUpForDemo } from "./demo-welcome-routes"
+import { serveDemoWelcome, signUpForDemo } from "./demo-welcome-routes"
 import { expect, test } from "./fixtures/test"
 
 test.describe("the demo welcome popup", () => {
@@ -22,19 +22,13 @@ test.describe("the demo welcome popup", () => {
     await expect(dialog).toHaveAttribute("data-step", "agents")
     await expect(dialog).toHaveAttribute("data-variant", "dialog")
     await expect(page.getByTestId("demo-verify")).toContainText("j•••@example.com")
-    await expect(page.getByTestId("demo-welcome-own-key")).toBeVisible()
+    await expect(page.getByTestId("demo-welcome-own-key")).toHaveCount(0)
+    await expect(page.getByTestId("demo-byok")).toHaveCount(0)
     await expect(page.getByTestId("demo-welcome-browse")).toBeVisible()
     await expect(page.getByTestId("demo-welcome").getByTestId("demo-example-line")).toContainText(
       "example company",
     )
     await page.screenshot({ path: test.info().outputPath("welcome-step1-1280.png") })
-
-    // The key form opens in place, and the code comes back.
-    await page.getByTestId("demo-welcome-own-key").click()
-    await expect(page.getByTestId("demo-byok")).toBeVisible()
-    await expectKeyFormLaidOut(page)
-    await page.screenshot({ path: test.info().outputPath("welcome-keyform-1280.png") })
-    await page.getByTestId("demo-welcome-back-to-code").click()
 
     // ── The code moves it to step 2 ──────────────────────────────────────────
     await page.getByTestId("demo-verify-code").fill("123456")

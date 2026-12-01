@@ -23,12 +23,23 @@
  * menu at once, not after a reload.
  */
 import { type BlockedHostsView, REASONING_LEVELS, type ReasoningLevel } from "@liaison/shared"
-import { type Component, createResource, createSignal, For, onCleanup, Show } from "solid-js"
+import {
+  type Component,
+  createResource,
+  createSignal,
+  For,
+  onCleanup,
+  onMount,
+  Show,
+} from "solid-js"
 import { createStore } from "solid-js/store"
 import { ApiError } from "~/lib/api-error"
+import { purchaseSurfacesHidden } from "~/lib/native-bridge"
 import { noAutofill } from "~/lib/no-autofill"
 import { refreshAvailableModels } from "~/modules/agent/credits/credits-store"
 import { REASONING_LABEL_KEY } from "~/modules/agent/ReasoningLevelRow"
+import { demoRegisterUrl } from "~/modules/demo/DemoNextSteps"
+import { demoDoorSettings, ensureDemoDoorSettings } from "~/modules/demo/demo-store"
 import { currentLocale, useI18n } from "~/modules/i18n/i18n-context"
 import { billingMode } from "~/modules/settings/BillingState"
 import { formatMultiplier } from "~/modules/settings/credits-format"
@@ -85,6 +96,8 @@ interface AdminModelsPayload {
   /** The OpenRouter hosts the org's requests never reach; absent from an older server. */
   blockedHosts?: BlockedHostsView
   models: AdminModel[]
+  /** A demo visitor workspace: models, their settings and keys are fixed (every write is refused). */
+  demoLocked?: boolean
 }
 
 interface CatalogueRow {
@@ -133,6 +146,7 @@ function normalize(raw: Partial<AdminModelsPayload> | null | undefined): AdminMo
       : null,
     ...(raw?.blockedHosts ? { blockedHosts: raw.blockedHosts } : {}),
     models: raw?.models ?? [],
+    demoLocked: raw?.demoLocked === true,
   }
 }
 
@@ -164,6 +178,45 @@ function errorMessage(err: unknown): string {
 
 function hasReasoning(levels: string[] | undefined): boolean {
   return (levels ?? []).some((l) => l !== "off")
+}
+
+/**
+ * A demo workspace's models are fixed: say so, and where an own model key and
+ * a choice of models go, a workspace of one's own (the hosted edition's signup
+ * when the box names one, `demo.registerUrl`). Never a signup link in the iOS
+ * app (guideline 3.1.1).
+ */
+const DemoModelsCallout: Component = () => {
+  const { t } = useI18n()
+  onMount(() => void ensureDemoDoorSettings())
+  const href = () => {
+    const base = demoDoorSettings()?.registerUrl
+    return base && !purchaseSurfacesHidden() ? demoRegisterUrl(base, null) : null
+  }
+  return (
+    <section
+      data-testid="ai-models-demo-locked"
+      class="flex flex-col gap-1.5 rounded-md border border-border-subtle bg-surface px-3 py-2.5"
+    >
+      <h2 class="text-sm font-semibold text-text">{t("kernel.aiModels.demoLockedTitle")}</h2>
+      <p class="max-w-prose text-[13px] text-text-secondary">
+        {t("kernel.aiModels.demoLockedBody")}
+      </p>
+      <Show when={href()}>
+        {(url) => (
+          <a
+            data-testid="ai-models-demo-register"
+            href={url()}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="self-start text-[13px] font-medium text-text underline underline-offset-2 hover:text-text-secondary"
+          >
+            {t("kernel.demo.next.registerAction")}
+          </a>
+        )}
+      </Show>
+    </section>
+  )
 }
 
 const AiModelsSettings: Component = () => {
@@ -210,6 +263,9 @@ const AiModelsSettings: Component = () => {
         }).format(Number(value))
   // A managed cell shows no money: each model's cost against Auto (S18).
   const managed = () => billingMode() === "managed"
+  // A demo visitor workspace runs on the demo's model: the page is read-only,
+  // with no key or model entry point, and says where an own key goes.
+  const demoLocked = () => state.data.demoLocked === true
   const priceCell = (row: {
     inputCostPerM?: string | null
     outputCostPerM?: string | null
@@ -632,6 +688,10 @@ const AiModelsSettings: Component = () => {
           </Show>
         }
       >
+        <Show when={demoLocked()}>
+          <DemoModelsCallout />
+        </Show>
+
         {/* Auto */}
         <section class="flex flex-col gap-2" data-testid="ai-models-auto">
           <h2 class="text-sm font-semibold text-text">{t("kernel.aiModels.autoTitle")}</h2>
@@ -644,7 +704,7 @@ const AiModelsSettings: Component = () => {
               id="ai-models-auto-select"
               data-testid="ai-models-auto-select"
               class={field}
-              disabled={autoSaving()}
+              disabled={autoSaving() || demoLocked()}
               value={state.data.auto.modelKey ?? ""}
               onChange={(e) => void setAuto(e.currentTarget.value)}
             >
@@ -709,7 +769,7 @@ const AiModelsSettings: Component = () => {
               id="ai-models-reasoning-select"
               data-testid="ai-models-reasoning-select"
               class={field}
-              disabled={reasoningSaving()}
+              disabled={reasoningSaving() || demoLocked()}
               value={state.data.defaultReasoningLevel ?? ""}
               onChange={(e) => void setDefaultReasoning(e.currentTarget.value)}
             >
@@ -721,8 +781,8 @@ const AiModelsSettings: Component = () => {
           </div>
         </section>
 
-        {/* Providers: keys are the org's own (BYOK), refused on a managed cell */}
-        <Show when={!managed()}>
+        {/* Providers: keys are the org's own (BYOK), refused on a managed cell and on the demo */}
+        <Show when={!managed() && !demoLocked()}>
           <section class="flex flex-col gap-2" data-testid="ai-models-providers">
             <h2 class="text-sm font-semibold text-text">{t("kernel.aiModels.providersTitle")}</h2>
             <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -842,7 +902,7 @@ const AiModelsSettings: Component = () => {
         </Show>
 
         {/* OpenRouter hosts this organization's requests never reach */}
-        <Show when={state.data.blockedHosts}>
+        <Show when={!demoLocked() && state.data.blockedHosts}>
           {(view) => (
             <BlockedHostsSection
               value={view()}
@@ -855,7 +915,7 @@ const AiModelsSettings: Component = () => {
         <VoiceDictationSection version={version()} />
 
         {/* Conversation history */}
-        <HistorySection />
+        <HistorySection readOnly={demoLocked()} />
 
         {/* Models */}
         <section class="flex flex-col gap-3" data-testid="ai-models-models">
@@ -866,28 +926,30 @@ const AiModelsSettings: Component = () => {
                 ({onCount()})
               </span>
             </h2>
-            <div class="flex flex-wrap gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                data-testid="ai-models-open-catalogue"
-                aria-expanded={panel() === "catalogue"}
-                onClick={() => togglePanel("catalogue")}
-              >
-                {t("kernel.aiModels.addFromOpenRouter")}
-              </Button>
-              <Show when={!managed()}>
+            <Show when={!demoLocked()}>
+              <div class="flex flex-wrap gap-2">
                 <Button
                   variant="outline"
                   size="sm"
-                  data-testid="ai-models-open-server"
-                  aria-expanded={panel() === "server"}
-                  onClick={() => togglePanel("server")}
+                  data-testid="ai-models-open-catalogue"
+                  aria-expanded={panel() === "catalogue"}
+                  onClick={() => togglePanel("catalogue")}
                 >
-                  {t("kernel.aiModels.addOwnServer")}
+                  {t("kernel.aiModels.addFromOpenRouter")}
                 </Button>
-              </Show>
-            </div>
+                <Show when={!managed()}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    data-testid="ai-models-open-server"
+                    aria-expanded={panel() === "server"}
+                    onClick={() => togglePanel("server")}
+                  >
+                    {t("kernel.aiModels.addOwnServer")}
+                  </Button>
+                </Show>
+              </div>
+            </Show>
           </div>
 
           {/* The OpenRouter catalogue, inline (the admin keeps the page) */}
@@ -1181,7 +1243,7 @@ const AiModelsSettings: Component = () => {
                         checked={m.enabled}
                         onChange={(next) => void toggleModel(m, next)}
                         label={t("kernel.aiModels.switchLabel", { model: m.displayName })}
-                        disabled={isAuto() || switching() === m.key}
+                        disabled={isAuto() || switching() === m.key || demoLocked()}
                         data-testid={`ai-model-switch-${m.key}`}
                       />
                     )

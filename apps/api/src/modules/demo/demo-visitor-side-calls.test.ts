@@ -179,7 +179,7 @@ describe("a demo visitor's paid calls outside a turn", () => {
     expect(seen.keys).toEqual([])
   })
 
-  it("lifts the cap for a visitor with its own OpenRouter key: its key, box spend 0", async () => {
+  it("dictates on the box key even with an OpenRouter key stored: a visitor holds no key of its own", async () => {
     const id = spendOn()
     const encrypted = encryptSecret(
       "sk-or-visitor-own",
@@ -195,8 +195,8 @@ describe("a demo visitor's paid calls outside a turn", () => {
     })
     const seen = { keys: [] as string[] }
     await dictate(dictationDeps(seen))
-    expect(seen.keys).toEqual(["sk-or-visitor-own"])
-    expect((await snapshot(id)).usedMicroEur).toBe(0)
+    expect(seen.keys).toEqual([BOX_KEY])
+    expect((await snapshot(id)).usedMicroEur).toBe(4 * 7)
   })
 
   it("runs a verified visitor on a MANAGED edition without the credit balance (zero by design)", async () => {
@@ -275,8 +275,8 @@ describe("a demo visitor's paid calls outside a turn", () => {
     expect(await redis.keys(`${REDIS_PREFIX}demo:b:r:*`)).toEqual([])
   })
 
-  it("records a visitor's side call on its OWN key as the org's usage too, with no box spend", async () => {
-    const id = spendOn()
+  it("runs a visitor's side call on the pin and the box key even with an OpenRouter key stored", async () => {
+    spendOn()
     await withPrivilegedDb(org, "test-set-byok", async (tx) => {
       await tx.execute(drizzleSql`
         UPDATE kernel.organizations
@@ -288,20 +288,10 @@ describe("a demo visitor's paid calls outside a turn", () => {
     invalidateDemoMarker()
     const credit = await preCheck(org, null)
     if (!credit.allowed) throw new Error(credit.reason)
-    expect(credit.keySource).toBe("byok")
-    expect(credit.demo).toBeUndefined()
-    await meterSideCall(
-      org,
-      credit,
-      { inputTokens: 5_000, outputTokens: 100 },
-      { openrouter: { usage: { cost: 0.0004 } } },
-    )
-    const rows = await sql<{ type: string; input_tokens: number }[]>`
-      SELECT type, input_tokens FROM kernel.credit_transactions WHERE org_id = ${org}::uuid`
-    expect(rows.map((r) => ({ type: r.type, input_tokens: r.input_tokens }))).toEqual([
-      { type: "byok_usage", input_tokens: 5_000 },
-    ])
-    expect((await snapshot(id)).usedMicroEur).toBe(0)
+    expect(credit.keySource).toBe("liaison")
+    expect(credit.providerKey).toBe(BOX_KEY)
+    expect(credit.demo?.reservation).not.toBeNull()
+    await credit.demo?.finish(0)
   })
 
   // ── A SENT REQUEST IS BILLED ─────────────────────────────────────────────

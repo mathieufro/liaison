@@ -217,7 +217,7 @@ import { search } from "~/modules/search/routes"
 import { secretRequestRoutes } from "~/modules/secret-requests/routes"
 import { aiKeysRoutes } from "~/modules/settings/ai-keys-routes"
 import { aiModelsRoutes } from "~/modules/settings/ai-models-routes"
-import { refuseByokInManaged } from "~/modules/settings/byok"
+import { refuseByokSaves } from "~/modules/settings/byok"
 import { integrationsRoutes } from "~/modules/settings/integrations-routes"
 import { sharingRoutes } from "~/modules/sharing/routes"
 import { slotsRoutes } from "~/modules/slots/routes"
@@ -1706,8 +1706,8 @@ app.use("/api/settings/ai/keys", authMw, orgLimiter)
 app.use("/api/settings/ai/keys/*", authMw, orgLimiter)
 app.use("/api/settings/ai/keys", requireScope("kernel:org:admin"))
 app.use("/api/settings/ai/keys/*", requireScope("kernel:org:admin"))
-app.use("/api/settings/ai/keys", refuseByokInManaged)
-app.use("/api/settings/ai/keys/*", refuseByokInManaged)
+app.use("/api/settings/ai/keys", refuseByokSaves)
+app.use("/api/settings/ai/keys/*", refuseByokSaves)
 app.route("/api/settings/ai/keys", aiKeysRoutes)
 
 // Settings AI models (admin-scoped: enablement, Auto, OpenRouter, own servers,
@@ -1724,8 +1724,8 @@ for (const path of [
   app.use(path, authMw, orgLimiter)
   app.use(path, requireScope("kernel:org:admin"))
 }
-app.use("/api/settings/ai/servers", refuseByokInManaged)
-app.use("/api/settings/ai/servers/*", refuseByokInManaged)
+app.use("/api/settings/ai/servers", refuseByokSaves)
+app.use("/api/settings/ai/servers/*", refuseByokSaves)
 app.route("/api/settings/ai", aiModelsRoutes)
 
 // Settings Integrations (admin-scoped shared integration config)

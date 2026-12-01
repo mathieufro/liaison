@@ -16,7 +16,8 @@ import { Switch } from "~/ui/Switch"
 
 const K = 1000
 
-export const HistorySection: Component = () => {
+/** `readOnly`: shown, not changed (a demo workspace's model settings are fixed). */
+export const HistorySection: Component<{ readOnly?: boolean }> = (props) => {
   const { t } = useI18n()
   const api = useApi()
   const [current, setCurrent] = createSignal<HistorySettings | null>(null)
@@ -88,22 +89,24 @@ export const HistorySection: Component = () => {
                 class="h-9 w-28 rounded-md border border-border bg-surface px-2 text-[13px] tabular-nums text-text"
                 value={draft()}
                 onInput={(e) => setDraft(e.currentTarget.value)}
-                disabled={saving()}
+                disabled={saving() || props.readOnly === true}
                 data-testid="ai-models-history-budget"
               />
               <span class="text-[13px] text-text-secondary">
                 {t("kernel.aiModels.historyBudgetUnit")}
               </span>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={saving() || !dirty() || !draftValid()}
-                onClick={() => void save({ budgetTokens: draftTokens() })}
-                data-testid="ai-models-history-save"
-              >
-                {t("kernel.aiModels.historySave")}
-              </Button>
-              <Show when={s().budgetTokens !== null}>
+              <Show when={!props.readOnly}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={saving() || !dirty() || !draftValid()}
+                  onClick={() => void save({ budgetTokens: draftTokens() })}
+                  data-testid="ai-models-history-save"
+                >
+                  {t("kernel.aiModels.historySave")}
+                </Button>
+              </Show>
+              <Show when={s().budgetTokens !== null && !props.readOnly}>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -129,7 +132,7 @@ export const HistorySection: Component = () => {
             <div class="mt-1 flex items-center gap-3 text-[13px] text-text">
               <Switch
                 checked={s().warmCompaction}
-                disabled={saving()}
+                disabled={saving() || props.readOnly === true}
                 label={t("kernel.aiModels.historyWarmLabel")}
                 onChange={(next) => void save({ warmCompaction: next })}
                 data-testid="ai-models-history-warm"

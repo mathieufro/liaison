@@ -844,13 +844,14 @@ describe("A7 budget and notify-managed", () => {
     const budget = await demoApp.request("/api/demo/budget", { headers: authed(s.accessToken) })
     expect(budget.status).toBe(200)
     const b = (await budget.json()) as {
-      data: { verified: boolean; budget: { capMicroEur: number }; byok: string[] }
+      data: { verified: boolean; budget: { capMicroEur: number }; byok?: unknown }
     }
     expect(b.data.verified).toBe(false)
     // The Start mailed a code, and the read says so (a reload keeps the truth).
     expect((b.data as { codeSent?: boolean }).codeSent).toBe(true)
     expect(b.data.budget.capMicroEur).toBe(Math.round(env.LIAISON_DEMO_BUDGET_PER_EMAIL_EUR * 1e6))
-    expect(b.data.byok).toEqual([])
+    // A demo workspace holds no key of its own: the read reports none.
+    expect(b.data.byok).toBeUndefined()
 
     const notify = () => post("/notify-managed", {}, authed(s.accessToken))
     const refused = await notify()

@@ -25,6 +25,7 @@ import { byokEncryptionKey } from "~/lib/env"
 import { getOrgKernelSettings } from "~/lib/settings"
 import type { OpenRouterAutoOutcome } from "~/modules/agent/credits/openrouter-default"
 import { openRouterBaseURL } from "~/modules/agent/providers/openrouter"
+import { demoModelsRefusal } from "~/modules/settings/byok"
 
 /** Per-provider report entry. The plaintext key never appears here. */
 interface ByokProviderResult {
@@ -161,6 +162,9 @@ export function createByokProvisioner(
     async apply(ctx, _plan, config): Promise<ProvisionResult> {
       const byok = config.byok
       if (!byok) return {}
+      // A demo visitor workspace runs on the demo's model alone (settings/byok.ts).
+      const demo = await demoModelsRefusal(ctx.orgId)
+      if (demo) throw new Error(`byok: ${demo.message} (${demo.code})`)
 
       const providers: ByokProviderResult[] = []
       const changed: string[] = []

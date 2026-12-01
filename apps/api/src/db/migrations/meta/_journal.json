@@ -2640,6 +2640,13 @@
       "when": 1900003451018,
       "tag": "0378_away_handovers",
       "breakpoints": true
+    },
+    {
+      "idx": 377,
+      "version": "7",
+      "when": 1900003452018,
+      "tag": "0379_demo_visitor_no_own_keys",
+      "breakpoints": true
     }
   ]
 }

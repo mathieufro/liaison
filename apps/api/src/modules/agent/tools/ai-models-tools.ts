@@ -133,17 +133,16 @@ export async function handleAiModelsGet(
 
 /** Answer before any approval card: a demo org's models are fixed, an empty request does nothing. */
 export async function aiModelsSetRefusal(params: unknown, ctx: AiModelsToolCtx) {
-  const parsed = aiModelsSetParams.safeParse(params)
-  const outbound = !parsed.success || Boolean(parsed.data.addFromOpenRouter)
-  const locked = await demoModelsLocked(ctx.orgId, { outbound })
+  const locked = await demoModelsLocked(ctx.orgId)
   if (locked) return toolRefusal(locked)
+  const parsed = aiModelsSetParams.safeParse(params)
   if (!parsed.success) return null
   if (parsed.data.addFromOpenRouter || Object.keys(patchOf(parsed.data)).length > 0) return null
   return { error: "Nothing to change: name at least one setting.", code: "nothing_to_change" }
 }
 
 export async function handleAiModelsSet(params: AiModelsSetParams, ctx: AiModelsToolCtx) {
-  const locked = await demoModelsLocked(ctx.orgId, { outbound: Boolean(params.addFromOpenRouter) })
+  const locked = await demoModelsLocked(ctx.orgId)
   if (locked) return toolRefusal(locked)
 
   let added: string | undefined

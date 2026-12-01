@@ -16,7 +16,6 @@ import {
   getReasoningCapability,
   type OrgKernelSettings,
   orgKernelSettingsSchema,
-  reasoningLevelSchema,
 } from "@liaison/shared"
 import { asc } from "drizzle-orm"
 import type { z } from "zod"
@@ -36,7 +35,6 @@ import {
   providerLabelOf,
   resolveKey,
   selectAutoModelForOrg,
-  visitorByokProviders,
 } from "~/modules/agent/credits/credit-meter"
 import { checkBalance } from "~/modules/agent/credits/credit-service"
 import { withMultiplier } from "~/modules/agent/credits/managed-money"
@@ -60,8 +58,8 @@ import {
   openRouterDeniedHosts,
 } from "~/modules/agent/providers/openrouter-blocked-hosts"
 import { resolveModel } from "~/modules/agent/providers/provider"
-import { loadDemoOrg } from "~/modules/demo/demo-org"
-import { demoSpendMessage, isVisitorDemoOrg, reservedDemoModelId } from "~/modules/demo/demo-spend"
+import { reservedDemoModelId } from "~/modules/demo/demo-spend"
+import { demoModelsRefusal } from "~/modules/settings/byok"
 import { aiModelsPatchSchema } from "~/modules/settings/native-contract"
 
 const log = rootLogger.child({ module: "ai-models-admin" })
@@ -91,22 +89,13 @@ export type AiModelsPatch = z.infer<typeof aiModelsPatchSchema>
 
 /**
  * A demo visitor's models are fixed: a visitor is the admin of their demo org,
- * and without a key of its own its model settings are not what its agents run
- * on (the pin comes from code and env). Once the org holds its own chat model
- * key, its unpinned models and their history run on that key (credit-meter.ts,
- * `visitorModelFor`), so the settings writes open, as the refusal's own text
- * promises. A write that calls out from the box (`outbound`: an OpenRouter
- * add-model's test call, an own server) stays refused for every visitor. The
+ * its agents run on the demo's model (the pin comes from code and env, never
+ * from its settings) and it holds no key of its own (settings/byok.ts). The
  * refusal for a write, or null when the org may write.
  */
-export async function demoModelsLocked(
-  orgId: string,
-  opts: { outbound?: boolean } = {},
-): Promise<AiModelsRefusal | null> {
-  if (!(await isVisitorDemoOrg(orgId))) return null
-  if (!opts.outbound && visitorByokProviders(await loadSettings(orgId)).length > 0) return null
-  const { locale } = await loadDemoOrg(orgId)
-  return refusal(403, demoSpendMessage("demo_models_locked", locale), "demo_models_locked")
+export async function demoModelsLocked(orgId: string): Promise<AiModelsRefusal | null> {
+  const demo = await demoModelsRefusal(orgId)
+  return demo ? refusal(403, demo.message, demo.code) : null
 }
 
 export async function loadSettings(orgId: string): Promise<OrgKernelSettings> {
@@ -357,6 +346,9 @@ export async function getAiModelsState(orgId: string) {
     defaultReasoningLevel: models.defaultReasoningLevel ?? null,
     blockedHosts: blockedHostsView(models),
     models: isManagedEdition() ? all.map((m) => withMultiplier(m, auto)) : all,
+    // A demo visitor workspace: every write here is refused (demoModelsLocked),
+    // so the page shows the settings read-only, with the way to an own account.
+    demoLocked: (await demoModelsLocked(orgId)) !== null,
   }
 }
 

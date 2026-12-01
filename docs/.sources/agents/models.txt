@@ -143,5 +143,5 @@ Managed: Cost vs Auto multiplier, 3:1 blend, one decimal below 2x -> apps/api/sr
 Managed: credits = provider cost x the instance credit rate, per call -> apps/api/src/modules/agent/credits/credit-cost.ts:25 ; apps/api/src/modules/agent/credits/credit-cost.ts:32
 Managed: adding an OpenRouter model runs its test call on the service key, metered in credits -> apps/api/src/modules/settings/ai-models-admin.ts:463 ; apps/api/src/modules/settings/ai-models-admin.ts:508
 AI model settings tools for agents and MCP clients -> apps/api/src/modules/agent/tools/kernel-tools.ts:2876
-Demo: model settings fixed without an own key, open with one; OpenRouter add-model and own servers stay off -> apps/api/src/modules/settings/ai-models-admin.ts:107
+Demo: no own key, model settings fixed (demo_models_locked) -> apps/api/src/modules/settings/byok.ts:23
 Demo: the settings routes' lock, outbound writes refused for every visitor -> apps/api/src/modules/settings/ai-models-routes.ts:123

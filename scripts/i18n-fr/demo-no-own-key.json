@@ -1,0 +1,16 @@
+{
+  "text": {
+    "Agents run on our key once you confirm your email, within a small budget. The demo's model is fixed: your own model key and your choice of models come with a workspace of your own.": "Les agents utilisent notre clé une fois votre mail confirmé, dans la limite d'un petit budget. Le modèle de la démo est fixe : votre propre clé de modèle et le choix de vos modèles viennent avec un espace à vous.",
+    "Agent turns on this demo instance need a confirmed email. Confirm the code we sent you.": "Sur cette instance de démo, les agents ont besoin d'un mail confirmé. Saisissez le code reçu.",
+    "This demo cannot send the code right now. You can still browse everything.": "Cette démo ne peut pas envoyer le code pour le moment. Vous pouvez quand même tout parcourir.",
+    "Agent turns on our key start once your email is confirmed, within the budget below. Everything stays open to browse meanwhile.": "Les agents utiliseront notre clé dès que votre mail sera confirmé, dans la limite du budget ci-dessous. En attendant, tout reste consultable.",
+    "Agent turns on our key have a small budget per confirmed address.": "Les agents qui utilisent notre clé disposent d'un petit budget par adresse confirmée.",
+    "Confirm your email to run the agents on this demo. This demo cannot send the code right now: you can still browse everything.": "Confirmez votre mail pour faire travailler les agents de cette démo. Cette démo ne peut pas envoyer le code pour le moment : vous pouvez quand même tout parcourir.",
+    "Agents on our key are paused on this demo right now. Everything stays open to browse.": "Les agents sur notre clé sont en pause sur cette démo. Tout reste consultable.",
+    "This demo does not read images, audio, video or files.": "Cette démo ne lit pas les images, l'audio, la vidéo ni les fichiers.",
+    "The demo runs on its own model: models, their settings and model keys are fixed here. Your own model key and your choice of models come with a workspace of your own.": "La démo tourne sur son propre modèle : les modèles, leurs réglages et les clés de modèle sont fixes ici. Votre propre clé de modèle et le choix de vos modèles viennent avec un espace à vous.",
+    "Models are fixed on the demo": "Les modèles sont fixes dans la démo",
+    "Agents here run on the demo's model, so models, their settings and model keys are fixed. Your own model key and your choice of models come with a workspace of your own.": "Ici, les agents utilisent le modèle de la démo : les modèles, leurs réglages et les clés de modèle sont fixes. Votre propre clé de modèle et le choix de vos modèles viennent avec un espace à vous.",
+    "Dictation is not available in this demo right now.": "La dictée n'est pas disponible dans cette démo pour le moment."
+  }
+}

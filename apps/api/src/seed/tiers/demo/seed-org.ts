@@ -409,7 +409,8 @@ function buildConfig(
       defaultLocale: opts.locale,
       // NO PLATFORM CREDIT, EVER. This used to hand every demo org 25 EUR of
       // real balance on create, spendable by whoever was handed the org. A demo
-      // org runs on the owner's own model key and nothing else.
+      // org spends only through the demo budget (or, the reserved org, its
+      // token ceiling).
       // `zeroDemoOrgPlatformCredit` below is the second line, for an org some
       // other provisioning path already funded.
       credits: { currency: "EUR", initial: "0" },

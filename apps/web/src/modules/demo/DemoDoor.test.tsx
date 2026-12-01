@@ -106,7 +106,6 @@ const BUDGET = (over: Record<string, unknown> = {}) => ({
       notifyManaged: false,
       budget: { usedMicroEur: 200000, capMicroEur: 200000 },
       box: { exhausted: false },
-      byok: [],
       ...over,
     },
   },
@@ -356,13 +355,6 @@ describe("verify band", () => {
     expect(text).not.toContain("We sent a 6-digit code")
     expect(text).toContain("cannot send the code right now")
     expect(screen.getByTestId("demo-verify-resend")).toBeTruthy()
-  })
-
-  it("does not nag a visitor who saved their own key", async () => {
-    serve([["/demo/budget", BUDGET({ byok: ["openrouter"], codeSent: true })]])
-    mount(() => <VerifyHarness />)
-    await new Promise((r) => setTimeout(r, 20))
-    expect(screen.queryByTestId("demo-verify")).toBeNull()
   })
 
   it("says Turnstile failed when a resend gets no token", async () => {

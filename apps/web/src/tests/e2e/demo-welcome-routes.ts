@@ -110,7 +110,6 @@ export async function serveDemoWelcome(page: Page, serverUrl: string): Promise<D
         notifyManaged: false,
         budget: { usedMicroEur: 0, capMicroEur: 2_000_000 },
         box: { exhausted: false },
-        byok: [],
         codeSent: true,
       }),
     ),
@@ -159,30 +158,4 @@ export async function signUpForDemo(page: Page, vitePort: number): Promise<void>
   await page.getByTestId("demo-email").fill("visitor@example.com")
   await page.getByTestId("demo-create").click()
   await expect(page.locator("[data-shell]")).toBeVisible({ timeout: 30000 })
-}
-
-/**
- * The popup's own-key form, open: the key field is wide enough to see what is
- * pasted, and nothing sits on top of it (walk D72: at 1280 the field was a
- * 26 px sliver under Save key, the row laid out for the screen's width rather
- * than the popup's).
- */
-export async function expectKeyFormLaidOut(page: Page): Promise<void> {
-  const form = await page.getByTestId("demo-byok").boundingBox()
-  const field = await page.getByTestId("demo-byok-key").boundingBox()
-  const save = await page.getByTestId("demo-byok-save").boundingBox()
-  const provider = await page.getByTestId("demo-byok-provider").boundingBox()
-  if (!form || !field || !save || !provider) throw new Error("the key form is not on screen")
-  // Most of the form's width, whatever the screen.
-  expect(field.width).toBeGreaterThan(form.width * 0.6)
-  for (const other of [save, provider]) {
-    const overlapX =
-      Math.min(field.x + field.width, other.x + other.width) - Math.max(field.x, other.x)
-    const overlapY =
-      Math.min(field.y + field.height, other.y + other.height) - Math.max(field.y, other.y)
-    expect(overlapX > 0.5 && overlapY > 0.5, "nothing covers the key field").toBe(false)
-  }
-  // Inside the form, not past its edge.
-  expect(field.x + field.width).toBeLessThanOrEqual(form.x + form.width + 0.5)
-  expect(save.x + save.width).toBeLessThanOrEqual(form.x + form.width + 0.5)
 }

@@ -17,7 +17,7 @@ const ENTRY_POINTS =
 /** Each reviewed file and what a demo visitor org gets there. */
 const REVIEWED: Record<string, string> = {
   "infra/jobs/embedding-backfill.ts":
-    "re-embed after a width change: resolveOrgEmbedder, the message indexer's embedder (Google only, BYOK only for a visitor)",
+    "re-embed after a width change: resolveOrgEmbedder, the message indexer's embedder (Google only, never for a visitor)",
   "infra/jobs/kernel-jobs.ts":
     "routine credit gate: reserve then finish at once (the run is a turn)",
   "modules/agent/context/checkpoint.ts": "reservation + settle (meterSideCall)",
@@ -57,7 +57,8 @@ const REVIEWED: Record<string, string> = {
   "modules/voice/transcribe-service.ts": "reservation per call (seconds x worst price)",
   "modules/demo/demo-alerts.ts": "GET /models price drift check with no key: no spend",
   "modules/files/media-analysis-job.ts": "refused (demoMediaAnalysisRefusal) before preCheck",
-  "modules/search/message-indexer.ts": "embedder: Google only, BYOK only for a visitor",
+  "modules/search/message-indexer.ts":
+    "embedder: Google only, never for a visitor (no key of its own)",
   "modules/settings/ai-models-admin.ts":
     "add-model test call: the page and ai_models_set refuse visitors (demo_models_locked) first",
   "modules/settings/ai-models-routes.ts":

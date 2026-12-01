@@ -561,22 +561,23 @@ export async function handleWebSearch(
     }
   }
 
-  // A demo VISITOR org searches on its own key (Exa or OpenRouter, resolved
-  // below), else on the box's OpenRouter key through the visitor gate: a
-  // reservation per search, LIAISON_DEMO_WEB_SEARCH_PER_TURN per turn and
+  // A demo VISITOR org holds no key of its own: it searches on the box's
+  // OpenRouter key through the visitor gate: a reservation per search,
+  // LIAISON_DEMO_WEB_SEARCH_PER_TURN per turn and
   // LIAISON_DEMO_WEB_SEARCH_PER_EMAIL_PER_DAY per email per UTC day,
   // VISITOR_SEARCH_MAX_RESULTS results and a 500-character query. The box's Exa
   // key is never reachable.
-  const visitor = (await demoOrgKind(ctx.orgId)) === "visitor"
+  if ((await demoOrgKind(ctx.orgId)) === "visitor") {
+    return visitorBoxKeySearch(query, clampedNum, ctx)
+  }
   const backend = await resolveWebSearchBackend(ctx.orgId)
-  if (!backend && visitor) return visitorBoxKeySearch(query, clampedNum, ctx)
   if (!backend) {
     // A managed org with an unpaid renewal: the platform key refused.
     if (isManagedEdition() && (await paymentRequired(ctx.orgId))) {
       return { error: new PaymentRequiredError().message }
     }
     // On a demo box, say why rather than "not configured": the boundary is
-    // deliberate and the visitor can lift it by adding their own key.
+    // deliberate.
     const noKeyRefusal = await demoWebSearchRefusal(ctx.orgId, null)
     return {
       error:

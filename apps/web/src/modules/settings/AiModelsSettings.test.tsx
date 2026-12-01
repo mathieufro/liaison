@@ -7,6 +7,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@solidjs/te
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ApiError } from "~/lib/api-error"
 import { resetCreditsStore } from "~/modules/agent/credits/credits-store"
+import { _resetDemoStore } from "~/modules/demo/demo-store"
 import { I18nProvider } from "~/modules/i18n/i18n-context"
 import AiModelsSettings from "~/modules/settings/AiModelsSettings"
 import { BillingStateTestAccess } from "~/modules/settings/BillingState"
@@ -690,5 +691,61 @@ describe("AI models: the managed edition shows multipliers, never money (S18)", 
     const row = await screen.findByTestId("catalogue-row-deepseek/deepseek-v4.1-flash")
     expect(row.textContent).toContain("≈ 3×")
     expect(document.body.textContent ?? "").not.toMatch(/€|EUR|USD|\$/)
+  })
+})
+
+describe("AI models: a demo workspace runs on the demo's model", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    _resetDemoStore()
+  })
+
+  function brandingWith(registerUrl?: string) {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({ data: { demo: registerUrl ? { registerUrl } : {} } }, { status: 200 }),
+      ),
+    )
+  }
+
+  it("shows the call to an account of one's own in place of every key and model entry point", async () => {
+    brandingWith("https://hosted.example/signup/")
+    payload = adminPayload({ demoLocked: true })
+    const api = setup()
+    const callout = await screen.findByTestId("ai-models-demo-locked")
+    expect(callout).toHaveTextContent("Models are fixed on the demo")
+    const link = await within(callout).findByTestId("ai-models-demo-register")
+    expect(link.getAttribute("href")).toBe("https://hosted.example/signup/?from=demo")
+    expect(link).toHaveTextContent("Create my workspace")
+    // No key form, no provider card, no add-model or own-server entry.
+    expect(screen.queryByTestId("ai-models-providers")).toBeNull()
+    expect(screen.queryByTestId("provider-configure-anthropic")).toBeNull()
+    expect(screen.queryByTestId("ai-models-open-catalogue")).toBeNull()
+    expect(screen.queryByTestId("ai-models-open-server")).toBeNull()
+    // The settings show, read-only.
+    expect(screen.getByTestId("ai-models-auto-select")).toBeDisabled()
+    expect(screen.getByTestId("ai-models-reasoning-select")).toBeDisabled()
+    expect(screen.getByTestId("ai-model-switch-claude-haiku-4-5")).toBeDisabled()
+    fireEvent.click(screen.getByTestId("ai-model-switch-claude-haiku-4-5"))
+    expect(api.patch).not.toHaveBeenCalled()
+    expect(api.post).not.toHaveBeenCalled()
+  })
+
+  it("names no link when the box has no signup page", async () => {
+    brandingWith()
+    payload = adminPayload({ demoLocked: true })
+    setup()
+    await screen.findByTestId("ai-models-demo-locked")
+    await waitFor(() => expect(fetch).toHaveBeenCalled())
+    expect(screen.queryByTestId("ai-models-demo-register")).toBeNull()
+  })
+
+  it("is absent from an ordinary workspace, whose keys and entry points stay", async () => {
+    brandingWith("https://hosted.example/signup/")
+    setup()
+    await screen.findByTestId("ai-models-providers")
+    expect(screen.queryByTestId("ai-models-demo-locked")).toBeNull()
+    expect(screen.getByTestId("ai-models-open-catalogue")).toBeInTheDocument()
   })
 })

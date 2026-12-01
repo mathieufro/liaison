@@ -41,7 +41,7 @@ Your choice is saved to your account, so your other devices show the same sideba
 | **Usage** | Model usage and transactions | `kernel:billing:read` |
 | **Plan** | The subscription plan, its status and the end of the current period, on a managed instance only | `kernel:org:admin` |
 
-On the public demo, **Models** is read-only for a workspace without a model key of its own; with one, its admin can change it, except adding a model from OpenRouter or a model server of your own.
+On the public demo, **Models** is read-only and takes no provider key or model server: the demo runs on its own model. The page says so and, when the demo instance points to a hosted edition, links to **Create my workspace**.
 
 **Ask for approval after outside content** is on by default and recommended. Once a conversation has read text from outside the organization (an inbound email, a web page, a tool result), the agent's actions that leave the organization and its writes to memory and Knowledge wait for a person's approval, unless an auto-approve policy covers them. If you turn it off, anyone who can email you or publish a page the agent reads may be able to steer what it sends or saves.
 

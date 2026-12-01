@@ -46,7 +46,8 @@
 // and cannot store a real connector credential. What waits on the code is
 // SPEND: agents run on this box's key only for a confirmed address, within a
 // budget keyed on that mailbox and on the client network recorded here
-// (demo-verification.ts, demo-spend.ts). A visitor's own key needs no code.
+// (demo-verification.ts, demo-spend.ts). A demo workspace holds no key of its
+// own: a key of their own is for an account of their own (settings/byok.ts).
 //
 // TURNSTILE FIRST. Every public POST here carries a fresh invisible Turnstile
 // token and checks it before anything else (demo-turnstile.ts): a bot spends
@@ -77,7 +78,6 @@ import {
   demoEntrySchema,
   demoNeedsSchema,
   demoWorldOfEntry,
-  orgKernelSettingsSchema,
   resolveLocale,
   type ShippedLocale,
 } from "@liaison/shared"
@@ -89,7 +89,6 @@ import { HTTPException } from "hono/http-exception"
 import type Redis from "ioredis"
 import { z } from "zod"
 import type { AppEnv } from "~/app"
-import { withPrivilegedDb } from "~/db/privileged"
 import { sinkEntriesForOrg } from "~/lib/effect-sink"
 import { env } from "~/lib/env"
 import { isLoadHarnessAddress, isLoadOrg, verifyHarnessContext } from "~/lib/load-harness"
@@ -97,7 +96,6 @@ import { rootLogger } from "~/lib/logger"
 import { redis } from "~/lib/redis"
 
 import { requestRefreshTokenDelivery, setRefreshTokenCookie, success } from "~/lib/response"
-import { getOrgKernelSettings } from "~/lib/settings"
 import { UUID_RE } from "~/lib/uuid"
 import { zValidator } from "~/lib/validate"
 import { authMiddleware } from "~/middleware/auth"
@@ -1406,16 +1404,12 @@ demoRoutes.route("/harness", harnessRoutes)
 
 // ── Budget and the next-steps dialog ───────────────────────────────────────
 
-/** The visitor's verification, budget and own keys, for the banner and /demo/budget. */
+/** The visitor's verification and budget, for the banner and /demo/budget. */
 demoRoutes.get("/budget", authMiddleware(env.JWT_SECRET), async (c) => {
   const orgId = await requireVisitorOrg(c)
   const lead = await leadForDemoOrg(orgId)
   // Null exactly when the org has no verified identity (demo-budget.ts).
   const snapshot = await demoBudgetSnapshotForOrg(orgId)
-  const settings = await withPrivilegedDb(orgId, "demo-budget-byok", (tx) =>
-    getOrgKernelSettings(tx, orgId, orgKernelSettingsSchema),
-  )
-  const byok = Object.keys(settings.providerKeys ?? {}).filter((p) => !p.startsWith("custom:"))
   c.header("Cache-Control", "no-store")
   const marker = await loadDemoMarker(orgId)
   return success(c, {
@@ -1434,7 +1428,6 @@ demoRoutes.get("/budget", authMiddleware(env.JWT_SECRET), async (c) => {
       capMicroEur: snapshot?.capMicroEur ?? demoBudgetCaps().email,
     },
     box: { exhausted: snapshot?.boxExhausted ?? false },
-    byok,
   })
 })
 

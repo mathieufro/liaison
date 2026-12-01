@@ -79,35 +79,6 @@ const [workspace, setWorkspaceSignal] = createSignal<DemoWorkspace | null>(readS
 
 export { workspace as demoWorkspace }
 
-/** A key has been accepted by the server: the agents run on it from now on. */
-const BYOK_SAVED_KEY = "liaison:demo-byok-saved"
-const [byokSaved, setByokSavedSignal] = createSignal(readFlag(BYOK_SAVED_KEY))
-
-export { byokSaved as demoByokSaved }
-
-export function markDemoByokSaved(): void {
-  setByokSavedSignal(true)
-  writeFlag(BYOK_SAVED_KEY, true)
-}
-
-function readFlag(key: string): boolean {
-  try {
-    return localStorage.getItem(key) === "1"
-  } catch {
-    return false
-  }
-}
-
-function writeFlag(key: string, value: boolean): void {
-  try {
-    if (value) localStorage.setItem(key, "1")
-    else localStorage.removeItem(key)
-  } catch {
-    // A browser with storage blocked simply re-offers the prompt next load,
-    // which is the harmless direction.
-  }
-}
-
 function readStored(): DemoWorkspace | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
@@ -131,14 +102,6 @@ function isState(value: unknown): value is DemoProvisioningState {
 }
 
 function setWorkspace(next: DemoWorkspace | null): void {
-  // The saved-key flag belongs to ONE workspace. A visitor who saved a key in
-  // a workspace that has since ended would otherwise never be offered the key
-  // form in the next one, which has no key at all.
-  const previous = workspace()
-  if (previous && previous.orgId !== next?.orgId) {
-    setByokSavedSignal(false)
-    writeFlag(BYOK_SAVED_KEY, false)
-  }
   setWorkspaceSignal(next)
   try {
     if (next) localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
@@ -733,7 +696,6 @@ export interface DemoBudgetState {
   notifyManaged: boolean
   budget: { usedMicroEur: number; capMicroEur: number }
   box: { exhausted: boolean }
-  byok: string[]
   /** A code is waiting in the visitor's inbox (false: none could be sent). */
   codeSent?: boolean
 }
@@ -757,11 +719,6 @@ export async function refreshDemoBudget(api: Pick<ApiClient, "get">): Promise<vo
   }
 }
 
-/** The visitor runs the agents on a key of their own (saved here, or the server says so). */
-export function demoHasOwnKey(): boolean {
-  return byokSaved() || (budget()?.byok?.length ?? 0) > 0
-}
-
 /**
  * What the budget page headlines: the budget is open, spent, the box's day is
  * spent, or (on our key) the address is not confirmed yet.
@@ -770,8 +727,6 @@ export type DemoBudgetHeadline = "open" | "spent" | "box" | "unverified"
 
 export function demoBudgetHeadline(b: DemoBudgetState | null): DemoBudgetHeadline | null {
   if (!b) return null
-  const ownKey = (b.byok?.length ?? 0) > 0
-  if (ownKey) return "open"
   if (b.box?.exhausted) return "box"
   if (b.budget && b.budget.capMicroEur > 0 && b.budget.usedMicroEur >= b.budget.capMicroEur) {
     return "spent"
@@ -913,7 +868,6 @@ onSessionTeardown(() => {
 /** @internal - test isolation only. Re-reads what a previous page left behind. */
 export function _hydrateDemoWorkspace(): void {
   setWorkspaceSignal(readStored())
-  setByokSavedSignal(readFlag(BYOK_SAVED_KEY))
 }
 
 /** @internal - test seam: the verification state a status read would set. */
@@ -933,10 +887,8 @@ export function _resetDemoStore(): void {
   setNextSteps(null)
   setLastExhausted(null)
   exhaustedShown = false
-  setByokSavedSignal(false)
   try {
     localStorage.removeItem(STORAGE_KEY)
-    localStorage.removeItem(BYOK_SAVED_KEY)
   } catch {
     // nothing to clear
   }

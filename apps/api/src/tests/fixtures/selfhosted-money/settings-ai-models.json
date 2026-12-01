@@ -78,6 +78,7 @@
           "defaultLevel": "low"
         }
       }
-    ]
+    ],
+    "demoLocked": false
   }
 }

@@ -54,26 +54,25 @@ In the software company, **Subscriptions & payments** starts when a card payment
 
 ## Let the agents run
 
-Agent turns need a confirmed email or your own model key.
+Agent turns need a confirmed email.
 
 1. Open the email the demo sends you. It holds a 6-digit code.
 2. Paste the code in the demo tab and click **Confirm**, or open the link in the email.
 
-Once your email is confirmed, the agents run on the demo's key within a small budget. When that budget is spent, everything stays open to browse, and a window opens once to show how to keep going (a reload does not open it again; **Budget** in the banner at the top opens it at any time). It shows what you did in the demo (scenarios done, agent actions, approvals you decided, minutes spent) and three ways forward:
+Once your email is confirmed, the agents run on the demo's key within a small budget. When that budget is spent, everything stays open to browse, and a window opens once to show how to keep going (a reload does not open it again; **Budget** in the banner at the top opens it at any time). It shows what you did in the demo (scenarios done, agent actions, approvals you decided, minutes spent) and the ways forward:
 
 - **We set it up for you**: **Write to us** opens the demo's contact link.
-- **Continue now with your key**: **Add my key** opens the key form described below.
 - **Install it yourself**: **See the guide** opens the self-hosting guide.
 
-With a work address, **We set it up for you** comes first; with a personal one (Gmail, Outlook, Yahoo and the like), your own key does.
+With a work address, **We set it up for you** comes first; with a personal one (Gmail, Outlook, Yahoo and the like), **Install it yourself** does.
 
-When the demo instance points to a hosted edition (its operator sets `LIAISON_DEMO_REGISTER_URL`), **Create your workspace** comes first for everyone, at both moments: **Create my workspace** opens that edition's signup page, and the three options above become text links under it. The banner also shows **Create your workspace** once you have finished a scenario. The link carries where you came from and the subject of your last scenario (knowledge, support or projects), never your email address. **Send me occasional news about Liaison** at the bottom is the same choice as the box on the form, if you did not tick it.
+When the demo instance points to a hosted edition (its operator sets `LIAISON_DEMO_REGISTER_URL`), **Create your workspace** comes first for everyone, at both moments: **Create my workspace** opens that edition's signup page, and the options above become text links under it. The banner also shows **Create your workspace** once you have finished a scenario. The link carries where you came from and the subject of your last scenario (knowledge, support or projects), never your email address. **Send me occasional news about Liaison** at the bottom is the same choice as the box on the form, if you did not tick it.
 
-In the iPhone app the window keeps only **Continue now with your key**: it shows no **Create your workspace**, **We set it up for you**, **Install it yourself** or news offer, and the banner shows neither **Want this for your company?** nor **Create your workspace**.
+In the iPhone app the window keeps only what you did in the demo: it shows no **Create your workspace**, **We set it up for you**, **Install it yourself** or news offer, and the banner shows neither **Want this for your company?** nor **Create your workspace**.
 
-When you finish your last scenario, the same window opens in place of the scenario's end card: **Keep exploring** shows what is left of your budget, with a request to try, above the same three options.
+When you finish your last scenario, the same window opens in place of the scenario's end card: **Keep exploring** shows what is left of your budget, with a request to try, above the same options.
 
-To run on your own key instead, add it in the **Add your own model key** prompt: pick a **Provider** (Anthropic, OpenAI, Google, Mistral or OpenRouter), paste the **API key** and click **Save key**. The key is stored encrypted on the demo instance and used only for your workspace. Without a key of your own the workspace's model settings are fixed; with one you can change them (which models are on, Auto, the reasoning level and the conversation history), while adding a model from OpenRouter or a model server of your own stays off on the demo.
+The demo runs on its own model: a demo workspace cannot add a model key of its own, and its model settings (which models are on, **Auto**, the reasoning level, the conversation history) are fixed. **Settings**, **Models** shows them read-only, with **Create my workspace** when the demo instance points to a hosted edition. To use your own key or choose your models, create a workspace of your own.
 
 ## Follow a guided tour
 
@@ -99,7 +98,7 @@ The scenarios talk to your agent in your one conversation with it, the same one 
 
 Once you have played some scenarios, your workspace holds the mails, approvals and records they made. To get the company back in its starting state, click **Scenarios k/n** in the banner, then **Start over** under the list of scenarios. The question **Start the demo over?** says what goes; click **Start over** to confirm, or **Cancel**.
 
-You land, still signed in, in a fresh copy of the company, with your scenarios back at 0, and nothing of the old one left behind (not even what the phone apps keep to avoid sending a change twice). Your confirmed email, your demo budget and the date your workspace ends stay the same. A model key of your own stays with the old workspace: add it again in the new one.
+You land, still signed in, in a fresh copy of the company, with your scenarios back at 0, and nothing of the old one left behind (not even what the phone apps keep to avoid sending a change twice). Your confirmed email, your demo budget and the date your workspace ends stay the same.
 
 ## Know what the demo cannot do
 

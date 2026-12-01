@@ -32,13 +32,12 @@ Start the demo button -> apps/web/src/modules/demo/DemoEntry.tsx:556
 Start the demo label -> packages/shared/src/i18n/locales/en/kernel.json:854
 Start stays off until name and email; hint says so -> packages/shared/src/i18n/locales/en/kernel.json:855
 Lead notice, opt out -> packages/shared/src/i18n/locales/en/kernel.json:856
-Agent turns need confirmed email or own key -> packages/shared/src/i18n/locales/en/kernel.json:881
+Agent turns need a confirmed email -> apps/api/src/modules/agent/credits/credit-meter.ts:296
 6-digit code, paste or open link -> packages/shared/src/i18n/locales/en/kernel.json:916
 Confirm button -> packages/shared/src/i18n/locales/en/kernel.json:919
 Agents run on demo key within small budget after confirm -> packages/shared/src/i18n/locales/en/kernel.json:872
 Budget link in banner -> packages/shared/src/i18n/locales/en/kernel.json:940
 Budget spent: everything stays open -> packages/shared/src/i18n/locales/en/kernel.json:943
-Add your own model key prompt, stored encrypted, own workspace only -> packages/shared/src/i18n/locales/en/kernel.json:875
 BYOK providers Anthropic, OpenAI, Google, Mistral, OpenRouter -> apps/web/src/modules/demo/DemoByokPrompt.tsx:37
 Help button in the activity bar -> apps/web/src/modules/shell/ActivityBar.tsx:704
 Demo deployment: Help opens a menu, Documentation then the tours -> apps/web/src/modules/help/HelpButton.tsx:30
@@ -140,7 +139,6 @@ Start over: link under the scenario list in the welcome opened from Scenarios k/
 Start over confirm: title, body, Cancel, Start over -> packages/shared/src/i18n/locales/en/tours.json:403-409
 Start over: fresh workspace, session moves in place -> apps/web/src/modules/demo/demo-store.ts:400
 Start over keeps the end date, lead (confirmed email) and spend identity; old workspace ends -> apps/api/src/modules/demo/routes.ts:1323-1331
-Own model key stays with the old workspace -> packages/shared/src/i18n/locales/en/tours.json:406
 Agent could not answer: step says so (show step copy) -> packages/shared/src/i18n/locales/en/tours.json:355
 Agent could not answer: refused/failed turn read from refusal line, audit row, turn row -> apps/api/src/modules/tours/beat-status.ts:444
 Agent could not answer: reason under the line -> apps/web/src/modules/tours/TourPanel.tsx:437
@@ -152,9 +150,8 @@ Budget link in banner opens it -> apps/web/src/modules/demo/DemoBanner.tsx:64
 Recap: scenarios, agent actions, approvals, minutes -> apps/api/src/modules/demo/demo-recap.ts:34
 Recap labels -> packages/shared/src/i18n/locales/en/kernel.json:1059
 We set it up for you / Write to us -> packages/shared/src/i18n/locales/en/kernel.json:1072
-Continue now with your key / Add my key -> packages/shared/src/i18n/locales/en/kernel.json:1076
 Install it yourself / See the guide -> packages/shared/src/i18n/locales/en/kernel.json:1083
-Work address puts setup first, personal address the key -> apps/web/src/modules/demo/DemoNextSteps.tsx:122
+Work address puts setup first, personal address self-hosting -> apps/web/src/modules/demo/DemoNextSteps.tsx:122
 Send me occasional news about Liaison -> packages/shared/src/i18n/locales/en/kernel.json:1185
 Last scenario opens the dialog in place of the end card -> apps/web/src/modules/demo/DemoScenarioRunner.tsx:124
 Keep exploring shows the budget left -> packages/shared/src/i18n/locales/en/kernel.json:1067
@@ -182,7 +179,7 @@ Answer on the workspace marker, counted by type in the log -> apps/api/src/modul
 Every answer opens the same example company, said on the company page -> packages/shared/src/i18n/locales/en/kernel.json:931
 A routine paused on its own request: the step names it, Do it for me approves it -> apps/web/src/modules/tours/TourPanel.tsx:530
 The request a paused routine run waits on (oldest pending) -> apps/api/src/modules/tours/beat-status.ts:308
-iPhone app: next-steps window keeps only the key, banner entries hidden -> apps/web/src/modules/demo/DemoNextSteps.tsx:199
+iPhone app: next-steps window keeps only the recap, banner entries hidden -> apps/web/src/modules/demo/DemoNextSteps.tsx:199
 Start over clears the retry keys -> apps/api/src/modules/demo/demo-reset.ts:300
-Model settings fixed without an own key, open with one; OpenRouter add-model and own servers stay off -> apps/api/src/modules/settings/ai-models-admin.ts:107
+No own key on the demo, model settings fixed, read-only Models page with Create my workspace -> apps/api/src/modules/settings/byok.ts:23
 The settings routes apply the lock, outbound writes for every visitor -> apps/api/src/modules/settings/ai-models-routes.ts:123

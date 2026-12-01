@@ -96,7 +96,6 @@ function budget(over: Record<string, unknown> = {}) {
     notifyManaged: false,
     budget: { usedMicroEur: 200000, capMicroEur: 200000 },
     box: { exhausted: false },
-    byok: [],
     ...over,
   }
 }
@@ -175,16 +174,16 @@ describe("the budget moment", () => {
     expect(screen.getByTestId("demo-next-recap-approvals").textContent).toBe("5")
     expect(screen.getByTestId("demo-next-recap-scenarios").textContent).toBe("1 / 3")
     expect(screen.getByTestId("demo-next-recap-minutes").textContent).toBe("22 min")
-    await waitFor(() =>
-      expect(pathOrder()).toEqual(["demo-next-setup", "demo-next-key", "demo-next-self"]),
-    )
+    await waitFor(() => expect(pathOrder()).toEqual(["demo-next-setup", "demo-next-self"]))
     expect(screen.getByTestId("demo-next-setup").hasAttribute("data-primary")).toBe(true)
-    // Without a register URL nothing changes: three cards, no register, no text links.
+    // Without a register URL: two cards, no register, no text links, and no key path.
     expect(screen.queryByTestId("demo-next-register")).toBeNull()
-    expect(screen.getByTestId("demo-next-key").hasAttribute("data-link")).toBe(false)
+    expect(screen.queryByTestId("demo-next-key")).toBeNull()
+    expect(screen.queryByTestId("demo-byok-standalone")).toBeNull()
+    expect(screen.getByTestId("demo-next-self").hasAttribute("data-link")).toBe(false)
     // The remaining scenarios, the played one struck through.
     expect(screen.getByTestId("demo-next-remaining").textContent).toContain(
-      "2 more scenarios to play with your key:",
+      "2 more scenarios to play:",
     )
     expect(screen.getByTestId("demo-next-chip-support").hasAttribute("data-done")).toBe(true)
     expect(screen.getByTestId("demo-next-chip-sales").hasAttribute("data-done")).toBe(false)
@@ -193,17 +192,14 @@ describe("the budget moment", () => {
     expect(screen.getByTestId("demo-next-continue")).toBeTruthy()
   })
 
-  it("puts the key first for a personal address, and opens the demo's key form", async () => {
+  it("puts the self-hosting guide first for a personal address, with no key path", async () => {
     world({ email: "jo@gmail.com" })
     mount()
     openDemoNextSteps("budget")
-    await waitFor(() =>
-      expect(pathOrder()).toEqual(["demo-next-key", "demo-next-self", "demo-next-setup"]),
-    )
-    expect(screen.getByTestId("demo-next-key").hasAttribute("data-primary")).toBe(true)
+    await waitFor(() => expect(pathOrder()).toEqual(["demo-next-self", "demo-next-setup"]))
+    expect(screen.getByTestId("demo-next-self").hasAttribute("data-primary")).toBe(true)
+    expect(screen.queryByTestId("demo-next-key")).toBeNull()
     expect(screen.queryByTestId("demo-byok-standalone")).toBeNull()
-    fireEvent.click(screen.getByTestId("demo-next-key-action"))
-    expect(screen.getByTestId("demo-byok-standalone")).toBeTruthy()
   })
 
   it("opens the contact page with the address and the scenarios seen", async () => {
@@ -256,13 +252,10 @@ describe("with a register URL (the hosted edition's signup)", () => {
         expect(screen.getByTestId("demo-next-steps").getAttribute("data-state")).toBe("spent"),
       )
       await waitFor(() => expect(pathOrder()[0]).toBe("demo-next-register"))
-      expect(pathOrder().slice(1).sort()).toEqual([
-        "demo-next-key",
-        "demo-next-self",
-        "demo-next-setup",
-      ])
+      expect(pathOrder().slice(1).sort()).toEqual(["demo-next-self", "demo-next-setup"])
+      expect(screen.queryByTestId("demo-next-key")).toBeNull()
       expect(screen.getByTestId("demo-next-register").hasAttribute("data-primary")).toBe(true)
-      for (const id of ["setup", "key", "self"]) {
+      for (const id of ["setup", "self"]) {
         expect(screen.getByTestId(`demo-next-${id}`).hasAttribute("data-primary")).toBe(false)
         expect(screen.getByTestId(`demo-next-${id}`).hasAttribute("data-link")).toBe(true)
       }
@@ -285,15 +278,6 @@ describe("with a register URL (the hosted edition's signup)", () => {
       "noopener,noreferrer",
     )
     expect(JSON.stringify(open.mock.calls)).not.toContain("studio.example")
-  })
-
-  it("the key option still opens the demo's key form from its text link", async () => {
-    world({ email: "jo@gmail.com" }, WITH_REGISTER)
-    mount()
-    openDemoNextSteps("budget")
-    await waitFor(() => expect(screen.getByTestId("demo-next-key-action")).toBeTruthy())
-    fireEvent.click(screen.getByTestId("demo-next-key-action"))
-    expect(screen.getByTestId("demo-byok-standalone")).toBeTruthy()
   })
 
   it("speaks French", async () => {
@@ -364,7 +348,9 @@ describe("with a register URL (the hosted edition's signup)", () => {
       cleanup()
       mount()
       openDemoNextSteps("end")
-      await waitFor(() => expect(pathOrder()).toEqual(["demo-next-key"]))
+      await waitFor(() => expect(screen.getByTestId("demo-next-recap")).toBeTruthy())
+      expect(screen.queryByTestId("demo-next-paths")).toBeNull()
+      expect(screen.queryByTestId("demo-next-key")).toBeNull()
       expect(screen.queryByTestId("demo-next-notify")).toBeNull()
       expect(screen.getByTestId("demo-next-steps").textContent).not.toMatch(
         /Create my workspace|Write to us|See the guide|company/i,
@@ -434,9 +420,7 @@ describe("the end of the last scenario", () => {
     expect((screen.getByTestId("demo-next-explore-bar") as HTMLElement).style.width).toBe("35%")
     expect(screen.getByTestId("demo-next-recap-scenarios").textContent).toBe("3 / 3")
     await waitFor(() => expect(pathOrder()[0]).toBe("demo-next-setup"))
-    expect(screen.getByTestId("demo-next-key").textContent).toContain(
-      "Once the €0.20 on us is spent",
-    )
+    expect(screen.queryByTestId("demo-next-key")).toBeNull()
     expect(screen.queryByTestId("demo-next-remaining")).toBeNull()
     fireEvent.click(screen.getByTestId("demo-next-explore-action"))
     expect(demoNextSteps()).toBeNull()
@@ -451,7 +435,12 @@ describe("helpers", () => {
     for (const e of ["a@studio-tone.fr", "a@example.com", null, "broken"]) {
       expect(isPersonalEmail(e)).toBe(false)
     }
-    expect(orderedPaths(["self", "key"], false)).toEqual(["key", "self"])
+    expect(orderedPaths(["self", "setup", "register"], false)).toEqual([
+      "register",
+      "setup",
+      "self",
+    ])
+    expect(orderedPaths(["setup", "self", "register"], true)).toEqual(["register", "self", "setup"])
   })
 
   it("builds the register URL: from=demo, a goal only for knowledge, support and projects", () => {

@@ -37,7 +37,6 @@
 import {
   beatArrived,
   type DemoWorldId,
-  orgKernelSettingsSchema,
   PROSPECT_ROUTINE_NAME,
   type TourBeatGate,
 } from "@liaison/shared"
@@ -46,10 +45,8 @@ import { extractRows } from "~/db"
 import { withPrivilegedDb } from "~/db/privileged"
 import { demoWorldMarks, routines, tourProgress } from "~/db/schema/kernel"
 import { schemaRef } from "~/db/schema-ref"
-import { byokEncryptionKey, env } from "~/lib/env"
+import { env } from "~/lib/env"
 import { rootLogger } from "~/lib/logger"
-import { getOrgKernelSettings } from "~/lib/settings"
-import { isChatModelProvider } from "~/modules/agent/credits/model-keys"
 import { demoWorldOf, isVisitorDemoOrgId, loadDemoMarker } from "~/modules/demo/demo-org"
 import { demoVerifiedIdentity } from "~/modules/demo/demo-verification"
 import { chatQuestionInjector } from "~/modules/demo/world/chat-question"
@@ -164,25 +161,6 @@ function injectors(): Map<string, WorldInjector> {
 /** Every injector, by id. */
 export function worldInjectors(): ReadonlyMap<string, WorldInjector> {
   return injectors()
-}
-
-/**
- * Would the agent turns this world beat sets off spend the BOX's model key?
- * Not when the visitor saved a key of their own: the visitor model runs on an
- * own OpenRouter key, and Auto prefers a chat provider they hold a key for
- * (the credit meter's `visitorModelFor` and `resolveKey`, which decide this
- * per call). The same test as there: a stored, decryptable key entry.
- */
-export async function worldBeatSpendsBoxKey(orgId: string): Promise<boolean> {
-  if (!byokEncryptionKey) return true
-  const settings = await withPrivilegedDb(orgId, "demo-world-own-key", (tx) =>
-    getOrgKernelSettings(tx, orgId, orgKernelSettingsSchema),
-  )
-  const owns = Object.entries(settings.providerKeys ?? {}).some(
-    ([provider, entry]) =>
-      Boolean(entry?.encrypted) && (provider === "openrouter" || isChatModelProvider(provider)),
-  )
-  return !owns
 }
 
 /** A claim older than this belongs to a pass that died: it may be claimed again. */
@@ -444,11 +422,9 @@ export async function runWorldBeatOnce(
     return "replayed"
   }
 
-  if (
-    injector.spends &&
-    (await worldBeatSpendsBoxKey(orgId)) &&
-    !(await demoVerifiedIdentity(orgId))
-  ) {
+  // The agent turns a spending beat sets off run on the box key, which needs a
+  // confirmed address.
+  if (injector.spends && !(await demoVerifiedIdentity(orgId))) {
     await settleMark(orgId, tourId, beatId, generation, "released")
     await pushGate(target, "verify")
     return "gated"

@@ -11,10 +11,9 @@
 // Two placements, one component: step 1 of the welcome popup (`welcome`,
 // DemoWelcome.tsx) and the guided tour's gate on a step that needs the agents
 // (`gate`).
-import { type Component, createEffect, createSignal, type JSX, on, onMount, Show } from "solid-js"
+import { type Component, createEffect, createSignal, on, onMount, Show } from "solid-js"
 import {
   type DemoCodeFailure,
-  demoHasOwnKey,
   demoVerification,
   demoVerifyFocusRequest,
   demoWorkspace,
@@ -41,8 +40,6 @@ export type DemoVerifyStatus =
 
 export interface DemoVerifyPromptProps {
   variant?: "welcome" | "gate"
-  /** Under the form (the welcome popup's "Use your own model key instead"). */
-  children?: JSX.Element
 }
 
 export const DemoVerifyPrompt: Component<DemoVerifyPromptProps> = (props) => {
@@ -74,9 +71,6 @@ export const DemoVerifyPrompt: Component<DemoVerifyPromptProps> = (props) => {
   const visible = () => {
     const v = demoVerification()
     if (status() === "verified") return true
-    // A visitor on their own key needs no code: the popup stops asking (the
-    // tour's gate, and the budget page, still offer it).
-    if (props.variant !== "gate" && demoHasOwnKey()) return false
     return v !== null && !v.verified
   }
 
@@ -241,7 +235,6 @@ export const DemoVerifyPrompt: Component<DemoVerifyPromptProps> = (props) => {
               {statusLine()}
             </p>
           </Show>
-          {props.children}
         </Show>
       </div>
     </Show>

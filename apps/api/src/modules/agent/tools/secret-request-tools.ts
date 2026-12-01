@@ -47,6 +47,7 @@ import {
   type SecretTarget,
   targetFields,
 } from "~/modules/secret-requests/targets"
+import { demoModelsRefusal } from "~/modules/settings/byok"
 
 export const SINK_KERNEL_SECRET_REQUESTS = "kernel.secret_requests"
 
@@ -200,6 +201,11 @@ async function requestSecretProblem(
   }
   const target = parseSecretTarget(parsed.data, ctx.orgId)
   if (!target.ok) return refused(target.error)
+  // A demo visitor workspace holds no model key of its own (settings/byok.ts).
+  if (target.target.kind === "byok") {
+    const demo = await demoModelsRefusal(ctx.orgId)
+    if (demo) return refused(demo.message, false, demo.code)
+  }
   const scopes = [...ctx.scopes]
   // A refusal names only connections of apps this actor may use: On for the
   // org, not restricted away from the person, and one they hold a scope of.

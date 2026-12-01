@@ -49,8 +49,9 @@
 //
 // ── WHY EVERY ROUTINE IS SEEDED OFF ────────────────────────────────────────
 // A visitor org is created the moment somebody registers, and agents here run
-// on the visitor's OWN model key, which at that moment does not exist. A
-// routine seeded enabled would start a burst of ticks against no key, burn the
+// on the box key only once the visitor confirms an email, which at that moment
+// has not happened. A routine seeded enabled would start a burst of ticks
+// against no key, burn the
 // org's first minutes on failed runs and fill the run history with errors
 // before the visitor has seen a single screen.
 //

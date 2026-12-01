@@ -162,7 +162,7 @@ export async function assertDemoPlatformKeyAllowed(orgId: string): Promise<void>
   const { marker, locale } = await loadDemoOrg(orgId)
   if (!marker) return
   if (marker.variant === "reserved") return
-  throw new DemoKeyRequiredError(serverT(locale, "kernel.demo.byokRequired"))
+  throw new DemoKeyRequiredError(serverT(locale, "kernel.demo.agentsNeedConfirm"))
 }
 
 /**

@@ -83,6 +83,8 @@ export const aiModelsStateSchema = z.object({
   defaultReasoningLevel: reasoningLevelSchema.nullable(),
   blockedHosts,
   models: z.array(adminModel),
+  /** A demo visitor workspace: every write is refused, the page is read-only. */
+  demoLocked: z.boolean(),
 })
 
 /** PATCH /api/settings/ai/models (ai-models-admin.ts validates with it). */

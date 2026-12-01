@@ -26,11 +26,9 @@ const {
   _resetDemoStore,
   createDemoWorkspace,
   ensureDemoDoorSettings,
-  demoByokSaved,
   demoWorkspace,
   forgetDemoWorkspace,
   isDemoWorkspaceExpired,
-  markDemoByokSaved,
   readDemoStatus,
   stopPolling,
   syncDemoWorkspace,
@@ -551,58 +549,5 @@ describe("catching up with the server after a reload", () => {
     await created("ready")
     await syncDemoWorkspace()
     expect(get).not.toHaveBeenCalled()
-  })
-})
-
-describe("the saved-key flag belongs to one workspace", () => {
-  it("are cleared when a different workspace replaces this one", async () => {
-    post.mockResolvedValue(CREATED)
-    await createDemoWorkspace({
-      name: "Acme",
-      email: "v@example.com",
-      needs: ["support"],
-      turnstileToken: async () => "t",
-    })
-    markDemoByokSaved()
-    post.mockResolvedValue({ ...CREATED, orgId: "33333333-3333-4333-8333-333333333333" })
-    await createDemoWorkspace({
-      name: "Acme",
-      email: "v@example.com",
-      needs: ["support"],
-      turnstileToken: async () => "t",
-    })
-    expect(demoByokSaved()).toBe(false)
-    expect(localStorage.getItem("liaison:demo-byok-saved")).toBeNull()
-  })
-
-  it("survive the same workspace being written again", async () => {
-    post.mockResolvedValue(CREATED)
-    await createDemoWorkspace({
-      name: "Acme",
-      email: "v@example.com",
-      needs: ["support"],
-      turnstileToken: async () => "t",
-    })
-    markDemoByokSaved()
-    await createDemoWorkspace({
-      name: "Acme",
-      email: "v@example.com",
-      needs: ["support"],
-      turnstileToken: async () => "t",
-    })
-    expect(demoByokSaved()).toBe(true)
-  })
-
-  it("are cleared when the workspace is forgotten", async () => {
-    post.mockResolvedValue(CREATED)
-    await createDemoWorkspace({
-      name: "Acme",
-      email: "v@example.com",
-      needs: ["support"],
-      turnstileToken: async () => "t",
-    })
-    markDemoByokSaved()
-    forgetDemoWorkspace()
-    expect(demoByokSaved()).toBe(false)
   })
 })

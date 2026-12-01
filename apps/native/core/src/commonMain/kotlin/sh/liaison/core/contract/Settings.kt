@@ -20,6 +20,7 @@ data class GetAiModelsData(
     val auto: GetAiModelsDataAuto,
     val blockedHosts: GetAiModelsDataBlockedHosts,
     val defaultReasoningLevel: CreateRoutineRequestAgentReasoningLevel? = null,
+    val demoLocked: Boolean,
     val models: List<GetAiModelsDataModelsItem>,
     val providers: List<GetAiModelsDataProvidersItem>,
     val servers: List<GetAiModelsDataServersItem>,

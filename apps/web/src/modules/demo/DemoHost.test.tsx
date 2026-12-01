@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
 // What the demo adds once the visitor is inside the product: the standing
-// banner, the honest seed state, the model-key form (shown in the welcome
-// popup's step 1) and the expired takeover. All of it is gated on the SERVER's demo flag, so the first test
+// banner, the honest seed state and the expired takeover. All of it is gated on the SERVER's demo flag, so the first test
 // here is that a normal deployment gets none of it.
 import { Route, Router } from "@solidjs/router"
 import { cleanup, fireEvent, render, screen, waitFor } from "@solidjs/testing-library"
@@ -10,7 +9,6 @@ import type { JSX } from "solid-js"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { resetCreditsStore } from "~/modules/agent/credits/credits-store"
 import { clearAuth, setTokens } from "~/modules/auth/auth-store"
-import { DemoByokPrompt } from "~/modules/demo/DemoByokPrompt"
 import { DemoHost } from "~/modules/demo/DemoHost"
 import { DemoVerifyGate } from "~/modules/demo/DemoVerifyPrompt"
 import {
@@ -93,13 +91,12 @@ function urlOf(input: RequestInfo | URL): string {
 }
 
 /**
- * Answer the two server reads the demo host makes, by path: the readiness
- * status and the org's usable models. Everything else gets an empty `data`
+ * Answer the server reads the demo host makes, by path: the readiness status
+ * and the world. Everything else gets an empty `data`
  * (the scenario queue an empty list).
  */
 function serverAnswers(answers: {
   status?: { state: DemoProvisioningState; expiresAt?: string }
-  models?: string[]
   /** What `GET /demo/world` says; absent: the read is refused (404), as for the reserved org. */
   world?: string
 }): string[] {
@@ -115,8 +112,6 @@ function serverAnswers(answers: {
         return new Response(JSON.stringify({ error: { message: "Not found" } }), { status: 404 })
       }
       data = { worldId: answers.world }
-    } else if (url.includes("/credits/models") && answers.models) {
-      data = { models: answers.models.map((modelId) => ({ modelId })) }
     }
     return new Response(JSON.stringify({ data }), {
       status: 200,
@@ -126,7 +121,7 @@ function serverAnswers(answers: {
   return seen
 }
 
-/** The host, plus what a test puts beside it (the key form, as the welcome popup shows it). */
+/** The host, plus what a test puts beside it. */
 function renderHost(beside?: () => JSX.Element) {
   render(() => (
     <I18nProvider initialLocale="en">
@@ -292,7 +287,7 @@ describe("the standing banner", () => {
 
   // The mail line names the one mail that leaves (the verification code) and
   // what happens to replies to the fictional customers; the agents line says
-  // where the key comes from: ours once confirmed, or the visitor's own.
+  // where the key comes from: ours once confirmed, and the model is fixed.
   it("tells the truth about mail and about where the agent key comes from", async () => {
     await serverSays(true)
     renderHost()
@@ -300,7 +295,9 @@ describe("the standing banner", () => {
     const text = (await screen.findByTestId("demo-limits")).textContent ?? ""
     expect(text).toContain("except your verification code")
     expect(text).toContain("any other send is refused")
-    expect(text).toContain("With your own model key they run on yours")
+    expect(text).toContain("Agents run on our key once you confirm your email")
+    expect(text).toContain("The demo's model is fixed")
+    expect(text).not.toContain("With your own model key they run on yours")
   })
 })
 
@@ -332,67 +329,12 @@ describe("the seed still running", () => {
   })
 })
 
-const keyForm = () => <DemoByokPrompt />
-
-describe("the model key form", () => {
-  it("waits until the workspace is usable", async () => {
-    storeWorkspace("provisioning", "2030-01-01T00:00:00.000Z")
+describe("no model key form", () => {
+  it("never renders one: the demo always runs on its own model", async () => {
+    storeWorkspace("ready", "2030-01-01T00:00:00.000Z")
     await serverSays(true)
-    renderHost(keyForm)
+    renderHost()
     expect(screen.queryByTestId("demo-byok")).toBeNull()
-  })
-
-  it("explains why the key is needed", async () => {
-    storeWorkspace("ready", "2030-01-01T00:00:00.000Z")
-    await serverSays(true)
-    renderHost(keyForm)
-    const prompt = screen.getByTestId("demo-byok")
-    expect(prompt.textContent).toContain("once you confirm your email")
-    expect(prompt.textContent).toContain("stored encrypted")
-    expect(prompt.textContent).toContain("Your own key lifts that budget")
-  })
-
-  it("writes through the shipped keys endpoint and reports real success", async () => {
-    storeWorkspace("ready", "2030-01-01T00:00:00.000Z")
-    await serverSays(true)
-    const seen: { url: string; body: unknown }[] = []
-    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url
-      seen.push({ url, body: init?.body ? JSON.parse(String(init.body)) : undefined })
-      return new Response(JSON.stringify({ data: dataFor(url, { provider: "anthropic" }) }), {
-        status: 200,
-        headers: { "content-type": "application/json" },
-      })
-    })
-    renderHost(keyForm)
-    fireEvent.input(screen.getByTestId("demo-byok-key"), { target: { value: "sk-ant-secret" } })
-    fireEvent.click(screen.getByTestId("demo-byok-save"))
-
-    await waitFor(() => expect(screen.getByTestId("demo-byok-saved")).toBeInTheDocument())
-    const call = seen.find((c) => c.url.includes("/settings/ai/keys"))
-    expect(call?.body).toEqual({ provider: "anthropic", apiKey: "sk-ant-secret" })
-  })
-
-  it("surfaces the server's own refusal rather than a silent nothing", async () => {
-    storeWorkspace("ready", "2030-01-01T00:00:00.000Z")
-    await serverSays(true)
-    vi.stubGlobal(
-      "fetch",
-      async () =>
-        new Response(JSON.stringify({ error: { message: "That key was rejected upstream" } }), {
-          status: 400,
-          headers: { "content-type": "application/json" },
-        }),
-    )
-    renderHost(keyForm)
-    fireEvent.input(screen.getByTestId("demo-byok-key"), { target: { value: "bad" } })
-    fireEvent.click(screen.getByTestId("demo-byok-save"))
-    await waitFor(() =>
-      expect(screen.getByTestId("demo-byok-error").textContent).toContain(
-        "That key was rejected upstream",
-      ),
-    )
-    expect(screen.getByTestId("demo-byok")).toBeInTheDocument()
   })
 })
 
@@ -419,58 +361,31 @@ describe("a workspace whose time is up", () => {
   })
 })
 
-// A reload during provisioning used to lose the key prompt for good: the
-// prompt waited on a readiness flag only this browser's poller could change,
-// and nothing restarted that poller unless the stored value was exactly
-// "provisioning". Readiness and "is a key needed" now come from the server.
+// A reload during provisioning used to lose the readiness state for good: it
+// waited on a flag only this browser's poller could change, and nothing
+// restarted that poller unless the stored value was exactly "provisioning".
+// Readiness now comes from the server.
 describe("after a reload", () => {
-  it("asks the server once and shows the key prompt when the seed has finished", async () => {
+  it("asks the server once and clears the seed notice when the seed has finished", async () => {
     storeWorkspace("provisioning", "2030-01-01T00:00:00.000Z")
-    const seen = serverAnswers({ status: { state: "ready" }, models: [] })
+    const seen = serverAnswers({ status: { state: "ready" } })
     await serverSays(true)
-    renderHost(keyForm)
-    expect(await screen.findByTestId("demo-byok")).toBeInTheDocument()
-    expect(screen.queryByTestId("demo-state-provisioning")).toBeNull()
+    renderHost()
+    await waitFor(() => expect(screen.queryByTestId("demo-state-provisioning")).toBeNull())
+    expect(screen.queryByTestId("demo-byok")).toBeNull()
     expect(seen.filter((u) => u.endsWith("/status"))).toHaveLength(1)
   })
 
   it("re-checks a failed record too, and does not ask about a ready one", async () => {
     storeWorkspace("failed", "2030-01-01T00:00:00.000Z")
-    const seen = serverAnswers({ status: { state: "ready" }, models: [] })
+    const seen = serverAnswers({ status: { state: "ready" } })
     await serverSays(true)
-    renderHost(keyForm)
+    renderHost()
     await waitFor(() => expect(screen.queryByTestId("demo-state-failed")).toBeNull())
     cleanup()
     seen.length = 0
-    renderHost(keyForm)
-    await screen.findByTestId("demo-byok")
+    renderHost()
+    await new Promise((r) => setTimeout(r, 20))
     expect(seen.filter((u) => u.endsWith("/status"))).toHaveLength(0)
-  })
-
-  it("offers the prompt when the server says no model is usable, whatever this browser remembers", async () => {
-    storeWorkspace("ready", "2030-01-01T00:00:00.000Z")
-    // A "saved" flag left behind, with no key behind it on the server.
-    localStorage.setItem("liaison:demo-byok-saved", "1")
-    _hydrateDemoWorkspace()
-    serverAnswers({ models: [] })
-    await serverSays(true)
-    renderHost(keyForm)
-    expect(await screen.findByTestId("demo-byok")).toBeInTheDocument()
-  })
-
-  it("offers the prompt with no workspace record at all when no model is usable", async () => {
-    serverAnswers({ models: [] })
-    await serverSays(true)
-    renderHost(keyForm)
-    expect(await screen.findByTestId("demo-byok")).toBeInTheDocument()
-  })
-
-  it("does not nag an org that already has a usable model", async () => {
-    storeWorkspace("ready", "2030-01-01T00:00:00.000Z")
-    const seen = serverAnswers({ models: ["gemini-flash-lite-latest"] })
-    await serverSays(true)
-    renderHost(keyForm)
-    await waitFor(() => expect(seen.some((u) => u.includes("/credits/models"))).toBe(true))
-    await waitFor(() => expect(screen.queryByTestId("demo-byok")).toBeNull())
   })
 })

@@ -643,7 +643,7 @@ async function runTranscription(
   /** The length to meter at when the provider reports neither seconds nor cost. */
   const boundedSeconds = declared ?? maxSeconds
 
-  // 1. Model and key. No model: say which (a demo visitor org needs its own key).
+  // 1. Model and key. No model: say which (a demo visitor needs a confirmed email).
   const plan = await deps.resolvePlan(orgId)
   if (!plan) {
     // A demo visitor without a key of its own dictates on the box key once

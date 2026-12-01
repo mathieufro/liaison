@@ -273,7 +273,7 @@ describe("runWorldBeat", () => {
     expect((await rowOf(demoOrg, owner)).beat_id).toBe(WORLD_BEAT)
   })
 
-  it("a visitor with a model key of their own runs a spending world beat unverified; without one it is still gated", async () => {
+  it("a key the visitor org stored does not lift the verify gate of a spending world beat", async () => {
     spends = true
     const ownKey = (on: boolean) =>
       on
@@ -285,15 +285,9 @@ describe("runWorldBeat", () => {
     try {
       await ownKey(true)
       await onWorldBeat(demoOrg, owner)
-      expect(await runWorldBeatOnce(demoOrg, owner, TOUR_ID)).toBe("completed")
-      expect(calls).toBe(1)
-      expect(await gateFrames(demoOrg, owner)).toEqual([])
-
-      await ownKey(false)
-      await sql`DELETE FROM kernel.demo_world_marks WHERE org_id = ${demoOrg}`
-      await onWorldBeat(demoOrg, owner)
       expect(await runWorldBeatOnce(demoOrg, owner, TOUR_ID)).toBe("gated")
-      expect(calls).toBe(1)
+      expect(calls).toBe(0)
+      expect((await gateFrames(demoOrg, owner)).map((f) => f.gate)).toEqual(["verify"])
     } finally {
       await ownKey(false)
     }

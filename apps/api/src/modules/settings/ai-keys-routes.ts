@@ -119,8 +119,8 @@ export async function saveByokKey(
 ): Promise<SavedByokKey | Response> {
   const orgId = c.get("orgId")
   // The route's own middleware refuses it first; a card's submit reaches here without it.
-  const managed = refuseByokSave(c)
-  if (managed) return managed
+  const refused = await refuseByokSave(c)
+  if (refused) return refused
 
   const { url, headers } = PROVIDER_VALIDATION[provider](apiKey)
   try {

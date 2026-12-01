@@ -4,10 +4,9 @@
 //
 // A modal, and the one place a modal fits here: a trivial first-run choice,
 // made once. Two steps:
-//  1. "Turn on your agents": the email code (DemoVerifyPrompt), or "Use your
-//     own model key instead", which opens the key form in its place. Skipped
-//     when the address is already confirmed or a key is set; it moves on by
-//     itself as soon as either is done.
+//  1. "Turn on your agents": the email code (DemoVerifyPrompt). Skipped when
+//     the address is already confirmed; it moves on by itself as soon as it
+//     is.
 //  2. "Where do you want to start?": the visitor's next scenario featured
 //     with Start, the other picks listed with Start, in pick order, under the
 //     needs picker's names. Start plays it through the scenario queue
@@ -33,7 +32,6 @@ import { X } from "lucide-solid"
 import { type Component, createEffect, createMemo, createSignal, For, on, Show } from "solid-js"
 import { spaNavigate } from "~/framework/spa-navigate"
 import { sessionOrgId } from "~/modules/auth/auth-store"
-import { DemoByokPrompt } from "~/modules/demo/DemoByokPrompt"
 import { DemoExampleLine } from "~/modules/demo/DemoExampleLine"
 import {
   type DemoScenarioItem,
@@ -45,7 +43,6 @@ import {
 import { DemoVerifyPrompt } from "~/modules/demo/DemoVerifyPrompt"
 import {
   type DemoStartOverError,
-  demoHasOwnKey,
   demoVerification,
   demoVerifyFocusRequest,
   refreshDemoBudget,
@@ -66,8 +63,6 @@ const [open, setOpen] = createSignal(false)
 const [step, setStep] = createSignal<WelcomeStep>("agents")
 /** Opened on step 1: the two-step bar shows, and step 2 says the agents are on. */
 const [twoSteps, setTwoSteps] = createSignal(false)
-/** Step 1 shows the key form in place of the code. */
-const [keyForm, setKeyForm] = createSignal(false)
 /**
  * The server's answer, with the org it is the answer OF. A visitor whose
  * workspace ended can start another in the same tab: the old one's answer is
@@ -85,9 +80,9 @@ const choiceLoaded = () => {
 const choice = () => (choiceLoaded() ? (answer()?.choice ?? null) : null)
 let client: ApiClient | null = null
 
-/** The agents can run: a confirmed address, or the visitor's own key. */
+/** The agents can run: the visitor confirmed their address. */
 function agentsOn(): boolean {
-  return demoVerification()?.verified === true || demoHasOwnKey()
+  return demoVerification()?.verified === true
 }
 
 /** Open the popup: on step 2 when the agents can run, otherwise on step 1. */
@@ -95,7 +90,6 @@ export function openDemoWelcome(): void {
   const first: WelcomeStep = agentsOn() ? "choose" : "agents"
   setStep(first)
   setTwoSteps(first === "agents")
-  setKeyForm(false)
   setOpen(true)
 }
 
@@ -194,7 +188,7 @@ export const DemoWelcome: Component<{ quiet?: boolean }> = (props) => {
     const orgId = org()
     if (offeredIn === orgId || props.quiet) return
     if (!choiceLoaded() || !demoScenarioQueueLoaded() || !tourStore.itemsLoaded) return
-    if (demoVerification() === null && !demoHasOwnKey()) return
+    if (demoVerification() === null) return
     // A tour is about to come on screen (its link, a start): nothing opens over it.
     if (tourStore.starting) return
     offeredIn = orgId
@@ -311,32 +305,7 @@ export const DemoWelcome: Component<{ quiet?: boolean }> = (props) => {
                     <p class="mt-1 mb-3 text-[13px] leading-snug text-text-secondary">
                       {i18n.t("tours.engine.welcome.agentsBody")}
                     </p>
-                    <Show
-                      when={keyForm()}
-                      fallback={
-                        <DemoVerifyPrompt>
-                          <button
-                            type="button"
-                            data-testid="demo-welcome-own-key"
-                            onClick={() => setKeyForm(true)}
-                            class="self-start text-left text-[12px] text-text-secondary underline underline-offset-2 hover:text-text"
-                          >
-                            {i18n.t("tours.engine.welcome.ownKey")}
-                          </button>
-                        </DemoVerifyPrompt>
-                      }
-                    >
-                      <DemoByokPrompt>
-                        <button
-                          type="button"
-                          data-testid="demo-welcome-back-to-code"
-                          onClick={() => setKeyForm(false)}
-                          class="text-left text-[12px] text-text-secondary underline underline-offset-2 hover:text-text"
-                        >
-                          {i18n.t("tours.engine.welcome.backToCode")}
-                        </button>
-                      </DemoByokPrompt>
-                    </Show>
+                    <DemoVerifyPrompt />
                   </>
                 }
               >
@@ -349,9 +318,7 @@ export const DemoWelcome: Component<{ quiet?: boolean }> = (props) => {
                     <span aria-hidden="true" class="text-[14px] text-success">
                       ✓
                     </span>
-                    {demoVerification()?.verified
-                      ? i18n.t("tours.engine.welcome.confirmed")
-                      : i18n.t("tours.engine.welcome.ownKeyReady")}
+                    {i18n.t("tours.engine.welcome.confirmed")}
                   </p>
                 </Show>
                 <Dialog.Title class="pr-9 text-[15px] font-semibold">
@@ -545,14 +512,6 @@ const StartOverConfirm: Component = () => {
       <p class="mt-1 text-[13px] leading-snug text-text-secondary">
         {i18n.t("tours.engine.welcome.startOverBody", { n: demoScenarioQueue().length })}
       </p>
-      <Show when={demoHasOwnKey()}>
-        <p
-          data-testid="demo-start-over-own-key"
-          class="mt-2 text-[12px] leading-snug text-text-secondary"
-        >
-          {i18n.t("tours.engine.welcome.startOverOwnKey")}
-        </p>
-      </Show>
       <Show when={error()}>
         {(message) => (
           <p data-testid="demo-start-over-error" role="alert" class="mt-2 text-[12px] text-error">
@@ -619,7 +578,6 @@ export const DemoWelcomeTestAccess = {
     setOpen(false)
     setStep("agents")
     setTwoSteps(false)
-    setKeyForm(false)
     setAnswer(null)
     client = null
   },

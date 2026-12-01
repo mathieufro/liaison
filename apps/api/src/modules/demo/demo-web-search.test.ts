@@ -179,12 +179,12 @@ describe("demo web_search policy", () => {
     expect(onTheWire).toEqual([])
   })
 
-  it("lets a demo org search on ITS OWN key, which is the whole point of the posture", async () => {
+  it("never searches on a key a visitor org stored: a demo workspace holds no key of its own", async () => {
     DemoModeTestAccess.set(true)
     const result = await search(byokDemoOrgId)
-    expect("results" in result).toBe(true)
-    expect(clientsBuilt).toEqual([VISITOR_KEY])
-    expect(onTheWire).toHaveLength(1)
+    expect("error" in result).toBe(true)
+    expect(clientsBuilt).toEqual([])
+    expect(onTheWire).toEqual([])
   })
 
   it("explains itself rather than saying 'not configured' when no key resolves", async () => {

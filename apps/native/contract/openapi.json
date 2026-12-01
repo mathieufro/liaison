@@ -98167,6 +98167,9 @@
                             }
                           ]
                         },
+                        "demoLocked": {
+                          "type": "boolean"
+                        },
                         "models": {
                           "items": {
                             "properties": {
@@ -98355,7 +98358,8 @@
                         "auto",
                         "defaultReasoningLevel",
                         "blockedHosts",
-                        "models"
+                        "models",
+                        "demoLocked"
                       ],
                       "type": "object"
                     }

@@ -326,6 +326,23 @@ export async function resolveKey(
   opts: ResolveKeyOptions = {},
 ): Promise<{ key: string; source: "byok" | "liaison" }> {
   const provider = typeof target === "string" ? target : target.provider
+  // A VISITOR org runs on the box key alone, and only as a capability: a live
+  // reservation, OpenRouter, the reservation's own model (assertVisitorBoxKey).
+  // It holds no key of its own (settings/byok.ts): a stored one is never read,
+  // and no other provider's environment key is ever handed to it.
+  if ((await demoOrgKind(orgId)) === "visitor") {
+    await assertVisitorBoxKey(
+      orgId,
+      provider,
+      typeof target === "string" ? undefined : target.upstreamId,
+      opts,
+    )
+    const boxKey = process.env.OPENROUTER_API_KEY
+    if (!boxKey) {
+      throw new Error('No API key available for provider "openrouter" on this demo box.')
+    }
+    return { key: boxKey, source: "liaison" }
+  }
   const settings = await withPrivilegedDb(orgId, "resolve-key", (tx) =>
     getOrgKernelSettings(tx, orgId, orgKernelSettingsSchema),
   )
@@ -360,24 +377,7 @@ export async function resolveKey(
   // spend is capped by `checkDemoSpendCeiling`), and the refusal names what to
   // do about it rather than reading as a misconfiguration. It returns on its
   // first line on every normal deployment, so no org on a real box reaches a
-  // query or a branch added here.
-  //
-  // A VISITOR org reaches the box key only as a capability: a live reservation,
-  // OpenRouter, the reservation's own model (assertVisitorBoxKey). No other
-  // provider's environment key is ever handed to a visitor org.
-  if ((await demoOrgKind(orgId)) === "visitor") {
-    await assertVisitorBoxKey(
-      orgId,
-      provider,
-      typeof target === "string" ? undefined : target.upstreamId,
-      opts,
-    )
-    const boxKey = process.env.OPENROUTER_API_KEY
-    if (!boxKey) {
-      throw new Error('No API key available for provider "openrouter" on this demo box.')
-    }
-    return { key: boxKey, source: "liaison" }
-  }
+  // query or a branch added here. A visitor org was answered above.
   await assertDemoPlatformKeyAllowed(orgId)
 
   // A managed org past due, suspended or closed spends nothing on the platform
@@ -452,11 +452,14 @@ export async function isProviderUsable(
   /** A privileged transaction of this org the caller holds (see onPrivileged). */
   db?: PrivilegedDb,
 ): Promise<boolean> {
+  // A visitor org holds no key of its own and can use the box key for
+  // OpenRouter only, once verified and while visitor spend is on: the pin runs
+  // there (and web search on it).
+  if (await isVisitorDemoOrg(orgId, db)) {
+    return hasEnvKey(provider) && (await visitorBoxKeyUsable(orgId, provider, db))
+  }
   if (isProviderConfigured(provider, settings)) return true
   if (!hasEnvKey(provider)) return false
-  // A visitor org can use the box key for OpenRouter only, once verified and
-  // while visitor spend is on: the pin runs there (and web search on it).
-  if (await isVisitorDemoOrg(orgId, db)) return visitorBoxKeyUsable(orgId, provider, db)
   return await demoPlatformKeyAllowed(orgId, db)
 }
 
@@ -581,22 +584,8 @@ export async function isModelKeyAvailable(
   if (!parsed) return false
   const models = aiModelsOf(settings)
   if (await isVisitorDemoOrg(orgId, db)) {
-    // The pin is available on the visitor's own OpenRouter key, or on the box
-    // key once verified. An added model runs on the visitor's own key only.
-    if (key === demoVisitorModelKey()) {
-      return (
-        isProviderConfigured("openrouter", settings) ||
-        (await visitorBoxKeyUsable(orgId, "openrouter", db))
-      )
-    }
-    if (parsed.kind !== "native") {
-      const entry = findAddedModel(models, key)
-      return Boolean(
-        entry?.enabled &&
-          entry.provider !== "custom" &&
-          isProviderConfigured(entry.provider, settings),
-      )
-    }
+    // A visitor runs the pin alone, on the box key once verified.
+    return key === demoVisitorModelKey() && (await visitorBoxKeyUsable(orgId, "openrouter", db))
   }
   if (parsed.kind === "native") {
     if ((models.disabled ?? []).includes(key)) return false
@@ -650,7 +639,7 @@ async function lookupModelInfo(
  * it. On the box key it carries the visitor step cap (its output limit and the
  * step meter's hook) and runs at the demo's reasoning level.
  */
-export function demoVisitorModelInfo(onBoxKey = true): ModelInfo {
+export function demoVisitorModelInfo(): ModelInfo {
   const perM = (micro: number) => (micro / 1_000_000).toFixed(6)
   return {
     provider: "openrouter",
@@ -662,14 +651,12 @@ export function demoVisitorModelInfo(onBoxKey = true): ModelInfo {
     source: "demo_visitor_pin",
     // The pin is a demo's Auto: the pinned model (DeepSeek V4.1 Flash by
     // default) takes low and high, and reasoning cannot be switched off for
-    // it here. On the box key it runs at the demo's level (low, so a visitor
-    // does not wait; the box-key guard forces it on the request), on the
-    // visitor's own key at Auto's.
+    // it here. It runs at the demo's level (low, so a visitor does not wait;
+    // the box-key guard forces it on the request).
     reasoningCaps: { reasoningEfforts: ["low", "high"], canDisableReasoning: false },
     autoPicked: true,
-    ...(onBoxKey
-      ? { autoReasoningLevel: DEMO_BOX_KEY_REASONING_LEVEL, stepTokenCap: visitorStepTokenCap() }
-      : {}),
+    autoReasoningLevel: DEMO_BOX_KEY_REASONING_LEVEL,
+    stepTokenCap: visitorStepTokenCap(),
   }
 }
 
@@ -696,53 +683,9 @@ export function visitorStepBase(): number {
   return visitorStepOutputMicroEur(env.LIAISON_DEMO_STEP_OUTPUT_TOKENS)
 }
 
-/** The chat providers an org holds its OWN key for (a visitor org's unpinned models run there). */
-export function visitorByokProviders(settings: OrgKernelSettings): string[] {
-  return Object.keys(settings.providerKeys ?? {}).filter(
-    (p) => isChatModelProvider(p) && isProviderConfigured(p, settings),
-  )
-}
-
-/**
- * The model a visitor org's call runs on: a model on a provider it holds its
- * own key for (unpinned: its key, its money), else the pin. Auto prefers a
- * BYOK provider when there is one.
- */
-async function visitorModelFor(
-  orgId: string,
-  requestedModelId: string | null | undefined,
-  settings: OrgKernelSettings,
-  db?: PrivilegedDb,
-): Promise<ModelInfo> {
-  if (requestedModelId === demoVisitorModelKey()) {
-    return demoVisitorModelInfo(!isProviderConfigured("openrouter", settings))
-  }
-  if (requestedModelId) {
-    const info = await lookupModelInfo(orgId, requestedModelId, settings, db)
-    if (info && info.provider !== "custom" && isProviderConfigured(info.provider, settings)) {
-      return info
-    }
-  }
-  const byok = visitorByokProviders(settings).filter((p) => p !== "openrouter")
-  if (byok.length > 0) {
-    const pick = await onPrivileged(db, orgId, "visitor-auto", (tx) =>
-      selectAutoModel(tx, { providers: byok, exclude: aiModelsOf(settings).disabled ?? [] }),
-    )
-    if (pick) {
-      const info = await lookupModelInfo(orgId, pick.modelId, settings, db)
-      if (info) return { ...info, autoPicked: true }
-    }
-  }
-  return demoVisitorModelInfo(!isProviderConfigured("openrouter", settings))
-}
-
-/** A visitor org's Auto / side-call pick: a BYOK model, else the pin. */
-async function visitorSelection(
-  orgId: string,
-  settings: OrgKernelSettings,
-  db?: PrivilegedDb,
-): Promise<{ provider: string; modelId: string }> {
-  const info = await visitorModelFor(orgId, null, settings, db)
+/** A visitor org's Auto / side-call pick: the pin, always (it holds no key of its own). */
+function visitorSelection(): { provider: string; modelId: string } {
+  const info = demoVisitorModelInfo()
   return { provider: info.provider, modelId: info.modelId }
 }
 
@@ -791,7 +734,7 @@ export async function selectSideCallModelForOrg(
   const settings = await withPrivilegedDb(orgId, `${reason}:settings`, (tx) =>
     getOrgKernelSettings(tx, orgId, orgKernelSettingsSchema),
   )
-  if (await isVisitorDemoOrg(orgId)) return visitorSelection(orgId, settings)
+  if (await isVisitorDemoOrg(orgId)) return visitorSelection()
   const usable = await usableAutoProviders(orgId, reason, settings)
   if (usable.length > 0) {
     const pick = await withPrivilegedDb(orgId, reason, (tx) =>
@@ -933,7 +876,7 @@ export async function selectAutoModelForOrg(
     (await onPrivileged(db, orgId, `${reason}:settings`, (tx) =>
       getOrgKernelSettings(tx, orgId, orgKernelSettingsSchema),
     ))
-  if (await isVisitorDemoOrg(orgId, db)) return visitorSelection(orgId, settings, db)
+  if (await isVisitorDemoOrg(orgId, db)) return visitorSelection()
   const autoKey = aiModelsOf(settings).autoModelKey
   if (autoKey && (await isModelKeyAvailable(orgId, autoKey, settings, undefined, db))) {
     const info = await lookupModelInfo(orgId, autoKey, settings, db)
@@ -1069,10 +1012,10 @@ export async function listAvailableModels(orgId: string): Promise<AvailableModel
     (await isVisitorDemoOrg(orgId)) &&
     (await isModelKeyAvailable(orgId, demoVisitorModelKey(), settings))
   ) {
-    // "Auto" is the pin (box key once verified, or the visitor's own
-    // OpenRouter key), listed beside the models of the visitor's own keys,
-    // and only once it can run: nothing is offered that would be refused.
-    const pin = demoVisitorModelInfo(!isProviderConfigured("openrouter", settings))
+    // "Auto" is the pin, the one model a visitor runs (box key once
+    // verified), and only once it can run: nothing is offered that would be
+    // refused.
+    const pin = demoVisitorModelInfo()
     const autoLevel = pin.autoReasoningLevel ?? AUTO_REASONING_LEVEL
     native.unshift({
       key: pin.modelId,
@@ -1133,8 +1076,7 @@ export async function resolveAutoReasoningLevel(orgId: string): Promise<Reasonin
   )
   const orgDefault = settings.ai?.models?.defaultReasoningLevel ?? null
   if ((await demoOrgKind(orgId)) !== "visitor") return orgDefault ?? AUTO_REASONING_LEVEL
-  const info = await visitorModelFor(orgId, null, settings)
-  return info.autoReasoningLevel ?? orgDefault ?? AUTO_REASONING_LEVEL
+  return demoVisitorModelInfo().autoReasoningLevel ?? orgDefault ?? AUTO_REASONING_LEVEL
 }
 
 export interface PreCheckOptions {
@@ -1162,18 +1104,13 @@ export async function resolveModelForPreCheck(
   requestedModelId?: string | null,
   opts: PreCheckOptions = {},
 ): Promise<{ model: ModelInfo } | PreCheckFailure> {
-  // A VISITOR demo org: a model on its own key, else the pin (from env, never
-  // from its settings). "none" without a query on a normal deployment.
+  // A VISITOR demo org: the pin, whatever was asked (from env, never from its
+  // settings). "none" without a query on a normal deployment.
   if ((await demoOrgKind(orgId)) === "visitor") {
     const visitorSettings = await withPrivilegedDb(orgId, "pre-check-settings", (tx) =>
       getOrgKernelSettings(tx, orgId, orgKernelSettingsSchema),
     )
-    return {
-      model: withOrgReasoningDefault(
-        await visitorModelFor(orgId, requestedModelId, visitorSettings),
-        visitorSettings,
-      ),
-    }
+    return { model: withOrgReasoningDefault(demoVisitorModelInfo(), visitorSettings) }
   }
   // The reserved App Review org runs every paid model call on ONE model, the
   // one its token ceiling is priced for, whatever the thread, the agent's

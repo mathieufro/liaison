@@ -160,7 +160,7 @@ test.describe("the public demo instance", () => {
     await expect(limits).toContainText("Ads is not part of the demo")
     await expect(limits).toContainText("once you confirm your email, within a small budget")
     await page.keyboard.press("Escape")
-    // The email code and the model key form live in the welcome popup
+    // The email code lives in the welcome popup
     // (demo-welcome.scenario.test.ts), not on the page.
     await expect(page.getByTestId("demo-byok")).toHaveCount(0)
     await expect(page.getByTestId("demo-verify")).toHaveCount(0)

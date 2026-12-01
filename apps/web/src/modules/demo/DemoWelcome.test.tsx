@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
 // The demo's welcome popup: it opens by itself on the first arrival, step 1
-// turns the agents on (the email code, or the visitor's own key) and is
+// turns the agents on (the email code; there is no model-key form) and is
 // skipped when they already can run, step 2 starts one of the visitor's
 // scenarios, and every other way out counts as browsing. The answer is the
 // server's, so a reload after it never opens the popup again; the banner's
@@ -24,7 +24,6 @@ const server = vi.hoisted(() => ({
   queue: [] as unknown[],
   welcome: null as string | null,
   verified: false,
-  byok: [] as string[],
   posts: [] as Array<{ path: string; body: unknown }>,
   /** What POST /demo/start-over answers: a signup's body, or an error to throw. */
   startOver: null as unknown,
@@ -43,7 +42,6 @@ const client = vi.hoisted(() => ({
         notifyManaged: false,
         budget: { usedMicroEur: 0, capMicroEur: 1_000_000 },
         box: { exhausted: false },
-        byok: server.byok,
         codeSent: true,
       }
     }
@@ -164,7 +162,6 @@ beforeEach(() => {
   server.queue = [item("support"), item("chat"), item("sales")]
   server.welcome = null
   server.verified = false
-  server.byok = []
   server.posts = []
   server.startOver = null
   server.held.clear()
@@ -192,7 +189,8 @@ describe("DemoWelcome", () => {
     const dialog = await screen.findByTestId("demo-welcome")
     expect(dialog.getAttribute("data-step")).toBe("agents")
     expect(screen.getByTestId("demo-verify")).toBeTruthy()
-    expect(screen.getByTestId("demo-welcome-own-key")).toBeTruthy()
+    expect(screen.queryByTestId("demo-welcome-own-key")).toBeNull()
+    expect(screen.queryByTestId("demo-byok")).toBeNull()
     expect(screen.getByTestId("demo-welcome-browse")).toBeTruthy()
   })
 
@@ -215,15 +213,6 @@ describe("DemoWelcome", () => {
     expect(screen.queryByTestId("demo-verify")).toBeNull()
   })
 
-  it("skips step 1 when the visitor's own key is set", async () => {
-    server.byok = ["openrouter"]
-    setTourApi(tourApi())
-    mount()
-    await tourStore.load()
-    const dialog = await screen.findByTestId("demo-welcome")
-    await waitFor(() => expect(dialog.getAttribute("data-step")).toBe("choose"))
-  })
-
   it("moves to step 2 once the code is confirmed", async () => {
     setTourApi(tourApi())
     mount()
@@ -237,17 +226,6 @@ describe("DemoWelcome", () => {
     expect(screen.getByTestId("demo-welcome-confirmed")).toBeTruthy()
     // Confirming is not an answer: the popup stays and nothing is recorded yet.
     expect(welcomePosts()).toEqual([])
-  })
-
-  it("opens the key form in place from step 1, and goes back to the code", async () => {
-    setTourApi(tourApi())
-    mount()
-    await tourStore.load()
-    fireEvent.click(await screen.findByTestId("demo-welcome-own-key"))
-    expect(screen.getByTestId("demo-byok")).toBeTruthy()
-    expect(screen.queryByTestId("demo-verify")).toBeNull()
-    fireEvent.click(screen.getByTestId("demo-welcome-back-to-code"))
-    expect(screen.getByTestId("demo-verify")).toBeTruthy()
   })
 
   it("features the first pick and lists the others in pick order, with their Agentic names", async () => {
