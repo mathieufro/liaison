@@ -13,6 +13,7 @@ import {
   gateDecision,
   isDeadProcessState,
   isLightCommand,
+  jvmOverflowEligible,
   lightSlotCount,
   liveHolders,
   liveWaiters,
@@ -1047,7 +1048,7 @@ describe("native build lock", () => {
     expect(out).toContain(`native: pid 1, 10m, cwd ${process.cwd()}, xcodebuild test`)
     expect(out).toMatch(/iOS build lock[\s\S]*1\. pid 9, 6m, cwd \/w, \.\/gradlew test/)
     expect(out).toContain(
-      "JVM build lock (Gradle, emulator; one at a time, beside iOS with enough free memory): free",
+      "JVM build lock (Gradle, emulator; one at a time plus one landing overflow, beside iOS with enough free memory): free",
     )
     // The heavy lane's own lines are unchanged.
     expect(out).toContain("machine slots: 0/2 held")
@@ -1574,5 +1575,191 @@ describe("landing priority", () => {
     first.release()
     ;(await other).release()
     expect(order).toEqual([3, 2])
+  })
+})
+
+describe("landing overflow on the JVM build lock", () => {
+  const roomy = () => ({ availableMb: 9000, swapUsedMb: 0, pressureLevel: 1 })
+  const land = (env: NodeJS.ProcessEnv) => ({ ...env, LIAISON_SLOT_PRIORITY: "land" })
+  const jvmEnv = () => freshEnv({ TEST_LOCK_WAIT_SEC: "0", LIAISON_NATIVE_JVM_MIN_FREE_MB: "6144" })
+
+  it("a landing's Gradle check runs beside one long non-land JVM holder, and the status names it", async () => {
+    const env = jvmEnv()
+    const procs = fakeProcs({ 1: "s1", 2: "s2" })
+    const dev = await acquireNativeLock({
+      cmd: "emulator parity gate",
+      kind: "jvm",
+      env,
+      pid: 1,
+      probe: procs.probe,
+      memory: roomy,
+      ...quiet,
+    })
+    const lines: string[] = []
+    const check = await acquireNativeLock({
+      cmd: "./gradlew --no-daemon android:testDebugUnitTest core:jvmTest",
+      env: land(env),
+      pid: 2,
+      probe: procs.probe,
+      memory: roomy,
+      ...quiet,
+      log: (m: string) => lines.push(m),
+    })
+    expect(path.basename(check.path as string)).toBe("native-jvm-1.lock")
+    expect(lines.some((l) => /overflow holder beside pid 1/.test(l))).toBe(true)
+    expect(formatStatus({ env, probe: procs.probe, load: 1, memory: null })).toMatch(
+      /native-jvm: pid 1[\s\S]*native-jvm \(landing overflow\): \[land\] pid 2/,
+    )
+    expect(
+      describeSlots(env, procs.probe).some((l) =>
+        l.startsWith("JVM build lock (landing overflow): pid 2"),
+      ),
+    ).toBe(true)
+    check.release()
+    dev.release()
+  })
+
+  it("never a second overflow, never beside another landing, never for a non-land job", async () => {
+    const env = jvmEnv()
+    const procs = fakeProcs({ 1: "s1", 2: "s2", 3: "s3", 4: "s4" })
+    const dev = await acquireNativeLock({
+      cmd: "./gradlew assemble",
+      env,
+      pid: 1,
+      probe: procs.probe,
+      memory: roomy,
+      ...quiet,
+    })
+    // A non-land job waits for the one lock.
+    await expect(
+      acquireNativeLock({
+        cmd: "./gradlew test",
+        env,
+        pid: 3,
+        probe: procs.probe,
+        memory: roomy,
+        ...quiet,
+      }),
+    ).rejects.toThrow(/JVM build lock held/)
+    const first = await acquireNativeLock({
+      cmd: "./gradlew core:jvmTest",
+      env: land(env),
+      pid: 2,
+      probe: procs.probe,
+      memory: roomy,
+      ...quiet,
+    })
+    expect(path.basename(first.path as string)).toBe("native-jvm-1.lock")
+    // A second landing check: the lane already has its one overflow.
+    await expect(
+      acquireNativeLock({
+        cmd: "./gradlew core:jvmTest",
+        env: land(env),
+        pid: 4,
+        probe: procs.probe,
+        memory: roomy,
+        ...quiet,
+      }),
+    ).rejects.toThrow(/JVM build lock held/)
+    dev.release()
+    // The dev holder is gone, a landing holds the lane: another landing does not overflow beside it,
+    // and a non-land job does not take the freed slot 0 either.
+    await expect(
+      acquireNativeLock({
+        cmd: "./gradlew core:jvmTest",
+        env: land(env),
+        pid: 4,
+        probe: procs.probe,
+        memory: roomy,
+        ...quiet,
+      }),
+    ).rejects.toThrow(/JVM build lock held/)
+    await expect(
+      acquireNativeLock({
+        cmd: "./gradlew test",
+        env,
+        pid: 3,
+        probe: procs.probe,
+        memory: roomy,
+        ...quiet,
+      }),
+    ).rejects.toThrow(/JVM build lock held/)
+    first.release()
+  })
+
+  it("needs LIAISON_NATIVE_JVM_MIN_FREE_MB measured free", async () => {
+    const env = jvmEnv()
+    const procs = fakeProcs({ 1: "s1", 2: "s2" })
+    const dev = await acquireNativeLock({
+      cmd: "./gradlew assemble",
+      env,
+      pid: 1,
+      probe: procs.probe,
+      memory: roomy,
+      ...quiet,
+    })
+    const ask = (memory: () => MemorySample | null) =>
+      acquireNativeLock({
+        cmd: "./gradlew core:jvmTest",
+        env: land(env),
+        pid: 2,
+        probe: procs.probe,
+        memory,
+        ...quiet,
+      })
+    await expect(
+      ask(() => ({ availableMb: 4000, swapUsedMb: 0, pressureLevel: 1 })),
+    ).rejects.toThrow(/6144/)
+    await expect(ask(() => null)).rejects.toThrow(/unreadable/)
+    dev.release()
+  })
+
+  it("a device job (emulator, adb, connected tests) never overflows; the iOS lock never does", async () => {
+    expect(
+      jvmOverflowEligible("./gradlew --no-daemon android:testDebugUnitTest core:jvmTest"),
+    ).toBe(true)
+    expect(jvmOverflowEligible("./gradlew connectedDebugAndroidTest")).toBe(false)
+    expect(jvmOverflowEligible("$ANDROID_HOME/emulator/emulator -avd Pixel")).toBe(false)
+    expect(jvmOverflowEligible("adb install app.apk")).toBe(false)
+    const env = jvmEnv()
+    const procs = fakeProcs({ 1: "s1", 2: "s2", 3: "s3", 4: "s4" })
+    const dev = await acquireNativeLock({
+      cmd: "./gradlew assemble",
+      env,
+      pid: 1,
+      probe: procs.probe,
+      memory: roomy,
+      ...quiet,
+    })
+    await expect(
+      acquireNativeLock({
+        cmd: "./gradlew connectedDebugAndroidTest",
+        env: land(env),
+        pid: 2,
+        probe: procs.probe,
+        memory: roomy,
+        ...quiet,
+      }),
+    ).rejects.toThrow(/JVM build lock held/)
+    const ios = await acquireNativeLock({
+      cmd: "xcodebuild test",
+      env,
+      pid: 3,
+      probe: procs.probe,
+      memory: roomy,
+      ...quiet,
+    })
+    await expect(
+      acquireNativeLock({
+        cmd: "xcodebuild test",
+        env: land(env),
+        pid: 4,
+        probe: procs.probe,
+        memory: roomy,
+        ...quiet,
+      }),
+    ).rejects.toThrow(/iOS build lock held/)
+    ios.release()
+    dev.release()
   })
 })

@@ -53,6 +53,13 @@
 //     and takes a free slot over the load gate (a check of minutes; memory still holds it: the
 //     load on this machine is mostly other sessions' builds, and a landing stopped by its
 //     watchdog after waiting on it was the defect).
+//     A landing's JVM check (Gradle, no device) also takes the JVM build lock as an OVERFLOW holder
+//     beside ONE running non-land holder, with LIAISON_NATIVE_JVM_MIN_FREE_MB available (read, never
+//     assumed): priority only reorders waiters, and a dev Gradle run or emulator gate holding the one
+//     JVM lock for half an hour stopped a 5-minute landing check at its watchdog (2026-12-02). Gradle
+//     runs --no-daemon in separate project trees and its user-home caches are lock-safe, so two can
+//     share the lane; an emulator cannot, and two landing checks never overflow together. The iOS
+//     lock never overflows (one DerivedData, shared simulators).
 //     The machine reservation below still comes first. Nobody running is ever touched.
 //
 // This file uses node builtins only: scripts/slots.ts and this file can be
@@ -184,6 +191,15 @@ export function nativeJvmMinFreeMb(env: NodeJS.ProcessEnv = process.env): number
 export function machineJobs(env: NodeJS.ProcessEnv = process.env): number | null {
   const n = Number(env.LIAISON_MACHINE_JOBS)
   return env.LIAISON_MACHINE_JOBS && Number.isInteger(n) && n >= 1 ? n : null
+}
+
+/**
+ * A JVM build that may run as a landing's overflow holder beside another JVM build: Gradle with no
+ * device. An emulator, adb or a connected (device) test needs the device to itself.
+ */
+export function jvmOverflowEligible(cmd: string | undefined): boolean {
+  const c = ` ${cmd ?? ""} `
+  return !/(^|[\s/])(emulator|adb)(\s|$)|connected\w*(AndroidTest|Check)/.test(c)
 }
 
 /** This job's queue priority: "land" when LIAISON_SLOT_PRIORITY=land (the landing tool sets it). */
@@ -1143,7 +1159,9 @@ export function describeSlots(
   for (const h of liveHolders(env, probe, "native"))
     lines.push(`iOS build lock: ${describeHolder(h.record)}`)
   for (const h of liveHolders(env, probe, "native-jvm"))
-    lines.push(`JVM build lock: ${describeHolder(h.record)}`)
+    lines.push(
+      `JVM build lock${h.slot > 0 ? " (landing overflow)" : ""}: ${describeHolder(h.record)}`,
+    )
   const legacy = readRecord(legacyLockPath(env))
   if (legacy && holderAlive(legacy, probe))
     lines.push(`legacy exclusive lock: ${describeHolder(legacy)}`)
@@ -1239,12 +1257,13 @@ export function formatStatus(
     ["native", "iOS build lock (xcodebuild, simulator; one at a time)"],
     [
       "native-jvm",
-      "JVM build lock (Gradle, emulator; one at a time, beside iOS with enough free memory)",
+      "JVM build lock (Gradle, emulator; one at a time plus one landing overflow, beside iOS with enough free memory)",
     ],
   ] as const) {
-    const holder = liveHolders(env, probe, l)[0]
-    out.push(`${title}: ${holder ? "held" : "free"}`)
-    if (holder) out.push(`  ${l}: ${line(holder.record, now)}`)
+    const lockHolders = liveHolders(env, probe, l)
+    out.push(`${title}: ${lockHolders.length > 0 ? "held" : "free"}`)
+    for (const h of lockHolders)
+      out.push(`  ${l}${h.slot > 0 ? " (landing overflow)" : ""}: ${line(h.record, now)}`)
     const waiters = serveOrder(liveWaiters(env, probe, undefined, l))
     out.push(waiters.length === 0 ? "  waiting: none" : `  waiting (served in this order):`)
     waiters.forEach((w, i) => {
@@ -1436,9 +1455,20 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
       const counted = holding.filter(
         (h) => lane !== "heavy" || !nativePids.has(h.record.pid),
       ).length
+      // A landing's Gradle check may hold the JVM lock beside ONE non-land holder (see the header):
+      // one overflow at most, never beside another landing, never for the iOS lock or a device job.
+      const overflowBeside =
+        lane === "native-jvm" &&
+        record.priority === "land" &&
+        holding.length === 1 &&
+        holding[0]?.record.priority !== "land" &&
+        jvmOverflowEligible(record.cmd)
+          ? holding[0]
+          : undefined
+      const laneCapacity = capacity + (overflowBeside ? 1 : 0)
       // Capacity counts holders, whatever their index (a holder sized for more slots may sit above it).
       const free: number[] = []
-      for (let i = 0; free.length < capacity - counted; i++) if (!held.has(i)) free.push(i)
+      for (let i = 0; free.length < laneCapacity - counted; i++) if (!held.has(i)) free.push(i)
       // A native job starts only while the heavy holders and the other native lock leave room in the
       // machine's job budget.
       const machineFull =
@@ -1463,8 +1493,8 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
 
       const load = loadAvg()
       const idle = cpuIdle()
-      // Memory is read only when a gate is on, and once per poll.
-      const sample = memGated && position < free.length ? memory() : null
+      // Memory is read only when a gate is on (an overflow always has one), and once per poll.
+      const sample = (memGated || overflowBeside) && position < free.length ? memory() : null
       if (memGated && position < free.length && sample === null && !memUnreadableLogged) {
         memUnreadableLogged = true
         log(
@@ -1481,7 +1511,15 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
           ? { admit: false, reasons: [reservationText(resv, pollAt)], starved: false }
           : machineFull !== null && position < free.length
             ? { admit: false, reasons: [machineFull], starved: false }
-            : null
+            : overflowBeside && position < free.length && sample === null
+              ? {
+                  admit: false,
+                  reasons: [
+                    "available memory is unreadable: a landing's check runs beside a JVM build only with LIAISON_NATIVE_JVM_MIN_FREE_MB measured free",
+                  ],
+                  starved: false,
+                }
+              : null
       const decision: GateDecision =
         gated ??
         gateDecision({
@@ -1504,6 +1542,10 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
             if (decision.starved)
               log(
                 `machine slots: load ${load.toFixed(1)} is over the gate ${gate}, but this job waited ${Math.round(waited / 1000)}s with a slot free and memory fine: it takes ${lane === "light" ? "light " : ""}slot ${i}`,
+              )
+            if (overflowBeside)
+              log(
+                `machine slots: this landing check takes the JVM build lock as an overflow holder beside ${lineBody(overflowBeside.record, now())} (available memory ${Math.round(sample?.availableMb ?? 0)} MB)`,
               )
             // The queue wait, for whoever reads this job's log (the landing watchdog reports it).
             if (loggedWaiting)
