@@ -2589,6 +2589,16 @@
       "source": "apps/api/src/modules/documents/native-contract.ts"
     },
     {
+      "method": "GET",
+      "path": "/api/documents/templates",
+      "source": "apps/api/src/modules/documents/native-contract.ts"
+    },
+    {
+      "method": "POST",
+      "path": "/api/documents/print",
+      "source": "apps/api/src/modules/documents/native-contract.ts"
+    },
+    {
       "method": "DELETE",
       "path": "/api/nodes/:id",
       "source": "apps/api/src/modules/nodes/native-contract.ts"

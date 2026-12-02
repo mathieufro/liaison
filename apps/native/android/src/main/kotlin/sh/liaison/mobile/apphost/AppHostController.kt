@@ -1,0 +1,289 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+package sh.liaison.mobile.apphost
+
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.webkit.WebView
+import androidx.core.content.FileProvider
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import sh.liaison.core.apphost.AppHostChrome
+import sh.liaison.core.apphost.AppHostDispatcher
+import sh.liaison.core.apphost.AppHostKernel
+import sh.liaison.core.apphost.ApprovalConfirmGate
+import sh.liaison.core.apphost.ApprovalPrompt
+import sh.liaison.core.apphost.EntityChangeSource
+import sh.liaison.core.apphost.FrameApp
+import sh.liaison.core.apphost.FrameCallState
+import sh.liaison.core.apphost.FrameHttpClient
+import sh.liaison.core.apphost.FrameInit
+import sh.liaison.core.apphost.FrameSession
+import sh.liaison.core.apphost.FrameSessionListener
+import sh.liaison.mobile.platform.BrowserPages
+import java.io.File
+
+/** What the container shows around (or instead of) the frame. */
+enum class AppHostPhase {
+    /** The host page is loading, the frame not ready yet. */
+    LOADING,
+
+    /** The frame said ready: it is drawn. */
+    SHOWN,
+
+    /** No ready within [AppHostController.READY_TIMEOUT_MS], the bundle did not load, or the renderer died. */
+    FAILED,
+
+    /** The bundle has no such view. */
+    MISSING_EXPORT,
+
+    /** The device's web view lacks the origin-scoped listener: no bridge at all, never a fallback. */
+    WEBVIEW_OUTDATED,
+}
+
+/** Where Liaison itself goes for a frame's navigation calls (the app's router). */
+interface AppHostNavigation {
+    fun navigate(path: String)
+
+    /** Opens a tab type's view; false when the app knows no such tab type. */
+    fun openTab(type: String, entityId: String, label: String): Boolean
+
+    fun openRecord(app: String, entity: String, id: String)
+
+    fun openApprovals()
+
+    fun setOpenRecord(tabType: String, entityId: String?) {}
+
+    fun close()
+}
+
+/**
+ * One add-on view on Android: the web view, its bridge, the shared core session
+ * ([FrameSession], every rule) and the Android half of each host call ([AppHostChrome]).
+ */
+class AppHostController(
+    private val context: Context,
+    private val frame: FrameApp,
+    private val init: FrameInit,
+    private val bundleSource: suspend () -> String,
+    private val http: FrameHttpClient,
+    private val kernel: AppHostKernel,
+    private val entityChanges: EntityChangeSource?,
+    private val entities: List<String>,
+    private val navigation: AppHostNavigation,
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val webViewSupported: () -> Boolean = AppHostWebView::supported,
+    /** Bridges and loads a view (seam for tests: Robolectric has no web message listener). */
+    private val attach: (WebView, AppHostWebEvents) -> (String) -> Unit = AppHostWebView::attach,
+) : AppHostChrome, AppHostWebEvents {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val _phase = MutableStateFlow(AppHostPhase.LOADING)
+    val phase: StateFlow<AppHostPhase> = _phase.asStateFlow()
+    private val _height = MutableStateFlow(0.0)
+
+    /** The frame's reported content height (inline frames size to it). */
+    val height: StateFlow<Double> = _height.asStateFlow()
+    /** The one open approval dialog (ACS-1: never replaced while open, taps bound to its content). */
+    private val gate = ApprovalConfirmGate(clock)
+    private val _decision = MutableStateFlow<ApprovalPrompt?>(null)
+
+    /** The approval dialog to draw, or null. */
+    val decision: StateFlow<ApprovalPrompt?> = _decision.asStateFlow()
+    private val _toasts = MutableSharedFlow<Pair<String, String>>(extraBufferCapacity = 8)
+
+    /** `(message, variant)` for the screen's toast host. */
+    val toasts: SharedFlow<Pair<String, String>> = _toasts
+
+    private var session: FrameSession? = null
+    private var send: ((String) -> Unit)? = null
+    private var timeout: Job? = null
+    var refusedRequests: Int = 0
+        private set
+
+    val metrics get() = session?.metrics
+
+    /** Starts the frame in [view] (a fresh one from the pool). */
+    fun start(view: WebView) {
+        if (!webViewSupported()) {
+            _phase.value = AppHostPhase.WEBVIEW_OUTDATED
+            return
+        }
+        _phase.value = AppHostPhase.LOADING
+        session?.close()
+        val listener = object : FrameSessionListener {
+            override fun onReady() {
+                timeout?.cancel()
+                _phase.value = AppHostPhase.SHOWN
+            }
+
+            override fun onHeight(height: Double) {
+                _height.value = height
+            }
+
+            override fun onMissingExport() {
+                _phase.value = AppHostPhase.MISSING_EXPORT
+            }
+
+            override fun onLoadFailed(message: String) {
+                _phase.value = AppHostPhase.FAILED
+            }
+
+            override fun onCloseRequested() = navigation.close()
+        }
+        val dispatcher = AppHostDispatcher(frame, FrameCallState(entities), http, kernel, this)
+        session = FrameSession(
+            frame, init, bundleSource, dispatcher, entityChanges,
+            CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), clock,
+            { text -> send?.invoke(text) }, listener,
+        )
+        send = attach(view, this)
+        timeout?.cancel()
+        timeout = scope.launch {
+            delay(READY_TIMEOUT_MS)
+            if (_phase.value == AppHostPhase.LOADING) _phase.value = AppHostPhase.FAILED
+        }
+    }
+
+    /** Retry asked: the next attempt's view is loading. */
+    fun prepareRetry() {
+        session?.close()
+        session = null
+        _phase.value = AppHostPhase.LOADING
+    }
+
+    /**
+     * The person tapped Confirm or Cancel on the dialog drawn for [fingerprint]. A tap on content
+     * that is not the open dialog's, or a confirm in its first half second, does nothing.
+     */
+    fun decide(fingerprint: String, confirm: Boolean) {
+        gate.tap(fingerprint, confirm)
+        _decision.value = gate.current
+    }
+
+    /** How long the open dialog's confirm button stays inert, in ms. */
+    fun msUntilArmed(): Long = gate.msUntilArmed()
+
+    /** Ends the frame: session closed, pending dialog cancelled. The caller releases the view. */
+    fun close() {
+        gate.cancel()
+        _decision.value = null
+        session?.close()
+        session = null
+        send = null
+        scope.coroutineContext[Job]?.cancel()
+    }
+
+    // ---- AppHostWebEvents ------------------------------------------------------------
+
+    override fun onHostMessage(text: String) {
+        session?.onPageMessage(text)
+    }
+
+    override fun onRendererGone() {
+        session?.close()
+        _phase.value = AppHostPhase.FAILED
+    }
+
+    override fun onRefused(url: String) {
+        refusedRequests++
+    }
+
+    override fun onUserGesture() {
+        session?.noteUserGesture()
+    }
+
+    // ---- AppHostChrome ---------------------------------------------------------------
+
+    override fun navigate(path: String) = navigation.navigate(path)
+
+    override fun openTab(type: String, entityId: String, label: String): Boolean = navigation.openTab(type, entityId, label)
+
+    override fun toast(message: String, variant: String) {
+        _toasts.tryEmit(message to variant)
+    }
+
+    override fun setOpenRecord(tabType: String, entityId: String?) = navigation.setOpenRecord(tabType, entityId)
+
+    override fun openExternal(url: String) {
+        BrowserPages.open(context, url)
+    }
+
+    /** The app's own connection is connected from its settings page, where the host draws every step. */
+    override suspend fun openConnect(app: String, connectionName: String?, params: Map<String, String>): JsonElement {
+        navigation.navigate("/settings/apps/$app")
+        return JsonNull
+    }
+
+    /** The host's credentials form lives on the app's settings page: the frame never sees the secret. */
+    override suspend fun openConnectDialog(app: String, connectionName: String?, identifier: String?, fields: List<String>?): JsonElement {
+        navigation.navigate("/settings/apps/$app")
+        return JsonNull
+    }
+
+    /** [filename] comes from the core with the server type's extension ([HostFileTypes.fileName]). */
+    override suspend fun showFile(bytes: ByteArray, contentType: String, filename: String) {
+        val dir = AppHostFiles.fileDir(context)
+        val target = File(dir, filename)
+        val written = withContext(Dispatchers.IO) {
+            runCatching {
+                // One shown file at a time: the previous copy goes.
+                dir.deleteRecursively()
+                dir.mkdirs()
+                target.writeBytes(bytes)
+            }.isSuccess
+        }
+        if (!written) {
+            _toasts.tryEmit(FILE_FAILED to "error")
+            return
+        }
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.attachments", target)
+        val type = contentType.substringBefore(';').trim().ifEmpty { "application/octet-stream" }
+        val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, type)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            context.startActivity(Intent.createChooser(intent, filename).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (_: ActivityNotFoundException) {
+            _toasts.tryEmit(FILE_FAILED to "error")
+        }
+    }
+
+    override suspend fun confirmApproval(prompt: ApprovalPrompt): String? {
+        val answer = CompletableDeferred<Boolean>()
+        // Another dialog open: refused, the open one stays as the person reads it.
+        if (!gate.open(prompt) { answer.complete(it) }) return null
+        _decision.value = prompt
+        return try {
+            if (answer.await()) prompt.fingerprint else null
+        } finally {
+            if (gate.current === prompt) gate.cancel()
+            _decision.value = gate.current
+        }
+    }
+
+    override fun openRecord(app: String, entity: String, id: String) = navigation.openRecord(app, entity, id)
+
+    override fun openApprovals() = navigation.openApprovals()
+
+    override fun closeView() = navigation.close()
+
+    companion object {
+        /** No `ready` within this: the error view with Retry. */
+        const val READY_TIMEOUT_MS: Long = 10_000
+
+        /** Marker the screen maps to its own "file could not be opened" string. */
+        const val FILE_FAILED: String = "\u0000file-failed"
+    }
+}

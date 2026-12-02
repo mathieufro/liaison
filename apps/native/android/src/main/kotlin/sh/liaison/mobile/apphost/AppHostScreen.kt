@@ -1,0 +1,223 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+package sh.liaison.mobile.apphost
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
+import sh.liaison.core.apphost.ApprovalConfirmGate
+import sh.liaison.core.apphost.ApprovalPrompt
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import sh.liaison.mobile.R
+import sh.liaison.mobile.designsystem.EmptyState
+import sh.liaison.mobile.designsystem.ErrorState
+import sh.liaison.mobile.designsystem.LiaisonAlertDialog
+import sh.liaison.mobile.designsystem.LiaisonIcons
+import sh.liaison.mobile.designsystem.ToastHost
+import sh.liaison.mobile.ui.AppIcons
+import sh.liaison.mobile.ui.AppTags
+
+object AppHostTags {
+    const val SCREEN = "apphost-screen"
+    const val FRAME = "apphost-frame"
+    const val LOADING = "apphost-loading"
+    const val FAILED = "apphost-failed"
+    const val MISSING = "apphost-missing-export"
+    const val WEBVIEW = "apphost-webview-outdated"
+    const val DECISION = "apphost-decision"
+    const val DECISION_CONFIRM = "apphost-decision-confirm"
+    const val DECISION_CANCEL = "apphost-decision-cancel"
+}
+
+/**
+ * The chrome around one add-on view: the native title (the tab label), back, the frame, and the
+ * host's own states: loading, the error view with Retry (no `ready` within 10 s), the
+ * missing-view notice, "Update Android System WebView", and the host-drawn approval dialog.
+ * [frame] draws the web view; null in previews and screenshot tests.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AppHostScreen(
+    title: String,
+    phase: AppHostPhase,
+    decision: ApprovalPrompt?,
+    onBack: () -> Unit,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+    /** The person tapped Confirm (true) or Cancel on the dialog drawn for a fingerprint. */
+    onDecide: (fingerprint: String, confirm: Boolean) -> Unit = { _, _ -> },
+    /** How long the confirm button stays inert after the dialog appears (ms). */
+    armDelayMs: Long = ApprovalConfirmGate.ARM_DELAY_MS,
+    snackbar: SnackbarHostState = remember { SnackbarHostState() },
+    frame: (@Composable () -> Unit)? = null,
+) {
+    Scaffold(
+        modifier = modifier.testTag(AppHostTags.SCREEN),
+        topBar = {
+            TopAppBar(
+                title = { Text(title, maxLines = 1) },
+                navigationIcon = {
+                    IconButton(onClick = onBack, modifier = Modifier.testTag(AppTags.BACK)) {
+                        Icon(AppIcons.ArrowBack, contentDescription = stringResource(R.string.kernel_back))
+                    }
+                },
+            )
+        },
+        snackbarHost = { ToastHost(snackbar) },
+    ) { insets ->
+        Box(Modifier.fillMaxSize().padding(insets)) {
+            // The frame stays composed while loading so its web view can start; it shows once ready.
+            if (frame != null && (phase == AppHostPhase.LOADING || phase == AppHostPhase.SHOWN)) {
+                Box(Modifier.fillMaxSize().testTag(AppHostTags.FRAME)) { frame() }
+            }
+            when (phase) {
+                AppHostPhase.LOADING -> Box(Modifier.fillMaxSize().testTag(AppHostTags.LOADING), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+                AppHostPhase.SHOWN -> Unit
+                AppHostPhase.FAILED -> ErrorState(
+                    title = stringResource(R.string.native_appHost_loadFailedTitle),
+                    body = stringResource(R.string.native_appHost_loadFailedBody),
+                    onRetry = onRetry,
+                    modifier = Modifier.fillMaxSize(),
+                    testTag = AppHostTags.FAILED,
+                )
+                AppHostPhase.MISSING_EXPORT -> EmptyState(
+                    title = stringResource(R.string.native_appHost_missingExportTitle),
+                    body = stringResource(R.string.native_appHost_missingExportBody),
+                    icon = LiaisonIcons.Inbox,
+                    modifier = Modifier.fillMaxSize(),
+                    testTag = AppHostTags.MISSING,
+                )
+                AppHostPhase.WEBVIEW_OUTDATED -> EmptyState(
+                    title = stringResource(R.string.native_appHost_webViewTitle),
+                    body = stringResource(R.string.native_appHost_webViewBody),
+                    icon = LiaisonIcons.Inbox,
+                    modifier = Modifier.fillMaxSize(),
+                    testTag = AppHostTags.WEBVIEW,
+                )
+            }
+        }
+    }
+    if (decision != null) {
+        // Keyed by what it shows: other content is another dialog, never this one redrawn.
+        key(decision.fingerprint) { DecisionDialog(decision, onDecide, armDelayMs) }
+    }
+}
+
+/**
+ * The host's own approve / deny confirm: the frame's button only asks, the person decides here.
+ * Which app asks comes first (its text is capped by the core, so it is always on screen), and
+ * Confirm stays inert for the first half second (the core's gate refuses an earlier tap too).
+ */
+@Composable
+private fun DecisionDialog(decision: ApprovalPrompt, onDecide: (String, Boolean) -> Unit, armDelayMs: Long) {
+    var armed by remember { mutableStateOf(armDelayMs <= 0) }
+    LaunchedEffect(Unit) {
+        if (!armed) {
+            delay(armDelayMs)
+            armed = true
+        }
+    }
+    LiaisonAlertDialog(
+        onDismissRequest = { onDecide(decision.fingerprint, false) },
+        modifier = Modifier.testTag(AppHostTags.DECISION),
+        title = { Text(stringResource(if (decision.approve) R.string.native_appHost_approveTitle else R.string.native_appHost_denyTitle)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(stringResource(R.string.native_appHost_decisionAskedBy, decision.app))
+                Spacer(Modifier.height(8.dp))
+                Text(decision.title)
+                for (line in decision.lines) Text(line)
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onDecide(decision.fingerprint, true) },
+                enabled = armed,
+                modifier = Modifier.testTag(AppHostTags.DECISION_CONFIRM),
+            ) {
+                Text(stringResource(if (decision.approve) R.string.native_appHost_approve else R.string.native_appHost_deny))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = { onDecide(decision.fingerprint, false) }, modifier = Modifier.testTag(AppHostTags.DECISION_CANCEL)) {
+                Text(stringResource(R.string.native_appHost_cancel))
+            }
+        },
+    )
+}
+
+/**
+ * The live container: takes a fresh view from [pool] for each attempt, runs [controller] in it,
+ * and gives the view back (destroyed) when the attempt or the screen ends.
+ */
+@Composable
+fun AppHostRoute(
+    title: String,
+    controller: AppHostController,
+    pool: WebViewPool,
+    onBack: () -> Unit,
+) {
+    val phase by controller.phase.collectAsState()
+    val decision by controller.decision.collectAsState()
+    val snackbar = remember { SnackbarHostState() }
+    val fileFailed = stringResource(R.string.native_appHost_fileFailed)
+    var attempt by remember(controller) { mutableIntStateOf(0) }
+    LaunchedEffect(controller) {
+        controller.toasts.collect { (message, _) ->
+            snackbar.showSnackbar(if (message == AppHostController.FILE_FAILED) fileFailed else message)
+        }
+    }
+    DisposableEffect(controller) { onDispose { controller.close() } }
+    AppHostScreen(
+        title = title,
+        phase = phase,
+        decision = decision,
+        onBack = onBack,
+        onRetry = {
+            controller.prepareRetry()
+            attempt++
+        },
+        onDecide = controller::decide,
+        armDelayMs = controller.msUntilArmed(),
+        snackbar = snackbar,
+        frame = {
+            key(attempt) {
+                AndroidView(
+                    factory = { pool.acquire().also(controller::start) },
+                    onRelease = pool::release,
+                )
+            }
+        },
+    )
+}

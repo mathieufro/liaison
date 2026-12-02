@@ -57,7 +57,8 @@ final class ThreadModelTests: XCTestCase {
 
     func testTimelineHasDaySeparatorsAndGroupsAnAuthorsRun() {
         let cal = Calendar.current
-        let today = Date()
+        // Midday, so "two minutes ago" is still today whenever the test runs (just after midnight too).
+        let today = cal.date(bySettingHour: 12, minute: 0, second: 0, of: Date())!
         let yesterday = cal.date(byAdding: .day, value: -1, to: today)!
         let items = Timeline.build([
             ChatMessage(id: "a", threadId: "t", authorId: "u2", authorName: "A", content: "1", createdAt: yesterday),

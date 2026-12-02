@@ -373,7 +373,9 @@ object Routes {
     val getDocumentTemplate = RouteSpec("getDocumentTemplate", "GET", "/api/document-templates/{id}", RouteAuth.BEARER, listOf(200))
     val archiveDocumentTemplate = RouteSpec("archiveDocumentTemplate", "POST", "/api/document-templates/{id}/archive", RouteAuth.BEARER, listOf(200))
     val previewDocumentTemplate = RouteSpec("previewDocumentTemplate", "POST", "/api/document-templates/{id}/preview", RouteAuth.BEARER, listOf(200))
+    val printRecordDocuments = RouteSpec("printRecordDocuments", "POST", "/api/documents/print", RouteAuth.BEARER, listOf(200))
     val listDocumentRecordTypes = RouteSpec("listDocumentRecordTypes", "GET", "/api/documents/record-types", RouteAuth.BEARER, listOf(200))
+    val listRecordDocumentTemplates = RouteSpec("listRecordDocumentTemplates", "GET", "/api/documents/templates", RouteAuth.BEARER, listOf(200))
     val listExportableApps = RouteSpec("listExportableApps", "GET", "/api/export/apps", RouteAuth.BEARER, listOf(200))
     val listFiles = RouteSpec("listFiles", "GET", "/api/files", RouteAuth.BEARER, listOf(200))
     val confirmFileUpload = RouteSpec("confirmFileUpload", "POST", "/api/files/confirm", RouteAuth.BEARER, listOf(200))
@@ -973,7 +975,9 @@ object Routes {
         getDocumentTemplate,
         archiveDocumentTemplate,
         previewDocumentTemplate,
+        printRecordDocuments,
         listDocumentRecordTypes,
+        listRecordDocumentTemplates,
         listExportableApps,
         listFiles,
         confirmFileUpload,

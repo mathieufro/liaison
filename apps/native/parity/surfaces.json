@@ -3397,6 +3397,30 @@
       }
     },
     {
+      "id": "api:GET /api/documents/templates",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2561",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
+      "id": "api:POST /api/documents/print",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:2566",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "api:GET /api/files/:id/download-url",
       "kind": "api-route",
       "source": "apps/native/contract/routes.json:166",

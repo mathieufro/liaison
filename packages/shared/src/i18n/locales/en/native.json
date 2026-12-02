@@ -788,6 +788,21 @@
     "undoFailed": "Could not undo the move. Nothing was changed.",
     "involvedCapped": "Showing the first {{n}}"
   },
+  "appHost": {
+    "loadFailedTitle": "This app did not open",
+    "loadFailedBody": "Check your connection, then try again.",
+    "missingExportTitle": "This view is not in the app",
+    "missingExportBody": "The app was updated without it. Ask an admin to update the app.",
+    "webViewTitle": "Update Android System WebView",
+    "webViewBody": "Apps added to your workspace need a newer Android System WebView. Update it from Google Play, then open this again.",
+    "approveTitle": "Approve this request?",
+    "denyTitle": "Deny this request?",
+    "decisionAskedBy": "{{app}} asks you to decide.",
+    "approve": "Approve",
+    "deny": "Deny",
+    "cancel": "Cancel",
+    "fileFailed": "This file could not be opened."
+  },
   "sharedFiles": {
     "offlineUpload": "You are offline. Try again when you are connected.",
     "offlineDownload": "You are offline, and this file is not saved on this device.",

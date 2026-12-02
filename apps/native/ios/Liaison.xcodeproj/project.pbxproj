@@ -152,6 +152,7 @@
 				A785EC30190660724D40A986 /* Frameworks */,
 				0EBBEAB7B75EBCDA09344706 /* Resources */,
 				B4A9C0DE0000000000000001 /* Compile string catalogs */,
+				B4A9C0DE0000000000000003 /* Build add-on container assets */,
 				D7E302100000000000000008 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
@@ -381,6 +382,25 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "# The extension's String Catalog (Localizable, its redaction copy),\n# generated at build time (never committed), see the script.\n\"$SRCROOT/scripts/compile-strings.sh\" Localizable\n";
+		};
+		B4A9C0DE0000000000000003 /* Build add-on container assets */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Build add-on container assets";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# The add-on container's host page and frame document,\n# generated at build time (never committed), see the script.\n\"$SRCROOT/scripts/build-apphost-assets.sh\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

@@ -1,0 +1,294 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+package sh.liaison.core.apphost
+
+import io.ktor.utils.io.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
+
+/** The entity changes a frame may watch (the realtime socket, filtered to the app's and kernel keys). */
+fun interface EntityChangeSource {
+    /** Starts delivering batches of change events for [keys]; the answer stops it. */
+    fun subscribe(keys: List<String>, debounceMs: Long?, onEvents: (JsonArray) -> Unit): () -> Unit
+}
+
+/** What the host page posts the frame on its `ready` (web `init`), minus the bundle source. */
+data class FrameInit(
+    val exportName: String,
+    val props: Map<String, JsonElement>,
+    val locale: String,
+    /** `light` or `dark`. */
+    val theme: String?,
+    /** The design kit's CSS variables for the frame. */
+    val css: String,
+    /** The host page's origin (an app that posts to it with a concrete target origin). */
+    val hostOrigin: String,
+    /** The path the frame is told (already limited to the app's own routes). */
+    val path: String,
+    /** Org and person, never a token (host API 1.3). */
+    val context: JsonObject?,
+)
+
+/** Timings and counts of one frame, for the parity gate and the chrome's error view. */
+class AppHostMetrics(val openedAt: Long) {
+    var readyAt: Long? = null
+        internal set
+    var initAt: Long? = null
+        internal set
+
+    /** The first `height > 0` after `init`: the first render. */
+    var firstRenderAt: Long? = null
+        internal set
+    var callsReceived: Int = 0
+        internal set
+    var callsAnswered: Int = 0
+        internal set
+    var frameErrors: Int = 0
+        internal set
+    var dropped: Map<DropReason, Int> = emptyMap()
+        internal set
+
+    val unansweredCalls: Int get() = callsReceived - callsAnswered
+}
+
+/** What the chrome hears from a frame. */
+interface FrameSessionListener {
+    fun onReady() {}
+
+    fun onFirstRender() {}
+
+    fun onHeight(height: Double) {}
+
+    fun onMissingExport() {}
+
+    /** The bundle could not be loaded (offline, refused token): the chrome's error view. */
+    fun onLoadFailed(message: String) {}
+
+    fun onCloseRequested() {}
+}
+
+/**
+ * One add-on frame on the device: everything between the host page's posts and the answers it
+ * relays back, the same on both platforms. The platform hands every post of the host page to
+ * [onPageMessage] and sends whatever [post] gives it to the page; it owns no rule of its own.
+ *
+ * Posts to the page are the envelope `{"t":"frame","m":<message for the frame>}`, or for the
+ * bytes of a `fetchBlob` answer `{"t":"blob","id":<call id>,"type":<content type>,"b64":<base64>}`
+ * (the page builds the Blob; bytes never cross as a string the frame reads).
+ */
+class FrameSession(
+    private val frame: FrameApp,
+    private val init: FrameInit,
+    private val bundleSource: suspend () -> String,
+    private val dispatcher: AppHostDispatcher,
+    private val entityChanges: EntityChangeSource?,
+    private val scope: CoroutineScope,
+    private val clock: () -> Long,
+    private val post: (String) -> Unit,
+    private val listener: FrameSessionListener = object : FrameSessionListener {},
+) {
+    val metrics: AppHostMetrics = AppHostMetrics(clock())
+    private val gate = FrameGate(clock)
+    private val subscriptions = HashMap<Long, () -> Unit>()
+    private var initJob: Job? = null
+
+    /** `init` messages sent (the bundle source crosses the bridge at most [MAX_INIT_SENDS] times). */
+    private var initSends = 0
+    private var closed = false
+
+    /** One post of the host page, as the web view handed it over. */
+    fun onPageMessage(raw: String) {
+        if (closed) return
+        val verdict = gate.admit(raw)
+        metrics.dropped = gate.dropped
+        val message = (verdict as? GateVerdict.Pass)?.message ?: return
+        when (message) {
+            FrameMessage.Ready -> onReady()
+            FrameMessage.MissingExport -> listener.onMissingExport()
+            is FrameMessage.Unsupported -> {
+                metrics.callsReceived++
+                answer(FrameProtocol.failure(message.id, "unsupported", message.method))
+            }
+            is FrameMessage.Call -> call(message.id, message.method, message.args)
+            is FrameMessage.Legacy -> legacy(message)
+            is FrameMessage.Subscribe -> subscribe(message)
+            is FrameMessage.Unsubscribe -> subscriptions.remove(message.subscription)?.invoke()
+            // Host API 1.6: an error the frame caught is counted; anchors (slots drawn by the
+            // page over the frame) are not drawn on the phone yet.
+            is FrameMessage.FrameError -> metrics.frameErrors++
+            FrameMessage.Anchor -> Unit
+            is FrameMessage.Height -> {
+                val height = message.height.coerceIn(0.0, 20_000.0)
+                if (height > 0 && metrics.initAt != null && metrics.firstRenderAt == null) {
+                    metrics.firstRenderAt = clock()
+                    listener.onFirstRender()
+                }
+                listener.onHeight(height)
+            }
+        }
+    }
+
+    fun setPath(path: String) = send(FrameProtocol.path(path))
+
+    fun setLocale(locale: String) = send(FrameProtocol.locale(locale))
+
+    /** The person tapped in the frame (the platform's web view saw it; the page cannot fake it). */
+    fun noteUserGesture() = dispatcher.noteUserGesture()
+
+    /**
+     * Whether a link the frame followed may open anything: within the calls budget, and right
+     * after a tap of the person (one tap, one link).
+     */
+    fun admitLinkFollow(): Boolean {
+        if (closed) return false
+        val admitted = gate.admitLinkFollow() && dispatcher.consumeUserGesture()
+        metrics.dropped = gate.dropped
+        return admitted
+    }
+
+    /** Ends the frame: subscriptions stopped, calls in flight dropped. */
+    fun close() {
+        if (closed) return
+        closed = true
+        subscriptions.values.forEach { it() }
+        subscriptions.clear()
+        scope.cancel()
+    }
+
+    private fun onReady() {
+        if (metrics.readyAt == null) metrics.readyAt = clock()
+        listener.onReady()
+        if (initJob?.isActive == true) return
+        // A frame that keeps saying ready gets its bundle once, and once again at most.
+        if (initSends >= MAX_INIT_SENDS) {
+            gate.noteDropped(DropReason.RATE_LIMITED)
+            metrics.dropped = gate.dropped
+            return
+        }
+        initSends++
+        initJob = scope.launch {
+            val source = try {
+                bundleSource()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                listener.onLoadFailed(e.message ?: "The app could not be loaded")
+                return@launch
+            }
+            send(
+                buildJsonObject {
+                    put("kind", "init")
+                    put("app", frame.app)
+                    put("exportName", init.exportName)
+                    put("source", source)
+                    put("props", JsonObject(FrameProtocol.frameProps(init.props)))
+                    put("locale", init.locale)
+                    put("theme", init.theme?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: JsonNull)
+                    put("css", init.css)
+                    put("hostOrigin", init.hostOrigin)
+                    put("path", init.path)
+                    put("context", init.context ?: JsonNull)
+                },
+            )
+            metrics.initAt = clock()
+        }
+    }
+
+    private fun call(id: Long, method: HostMethod, args: List<JsonElement>) {
+        metrics.callsReceived++
+        scope.launch {
+            val answer = try {
+                dispatcher.answer(method, args)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: FrameUnsupportedException) {
+                answer(FrameProtocol.failure(id, "unsupported", e.method))
+                return@launch
+            } catch (e: FrameCallException) {
+                answer(FrameProtocol.failure(id, e.message ?: "refused"))
+                return@launch
+            } catch (e: Exception) {
+                answer(FrameProtocol.failure(id, e.message ?: "failed"))
+                return@launch
+            }
+            when (answer) {
+                is HostAnswer.Value -> answer(FrameProtocol.result(id, answer.value))
+                is HostAnswer.Bytes -> answerBytes(id, answer)
+            }
+        }
+    }
+
+    private fun legacy(message: FrameMessage.Legacy) {
+        if (message.closeTab) {
+            listener.onCloseRequested()
+            return
+        }
+        val method = message.method ?: return
+        scope.launch {
+            try {
+                dispatcher.answer(method, message.args)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // The legacy bridge has no answer channel: a refusal is simply not done.
+            }
+        }
+    }
+
+    private fun subscribe(message: FrameMessage.Subscribe) {
+        val source = entityChanges ?: return
+        if (subscriptions.containsKey(message.subscription)) return
+        if (subscriptions.size >= MAX_SUBSCRIPTIONS) {
+            gate.noteDropped(DropReason.RATE_LIMITED)
+            metrics.dropped = gate.dropped
+            return
+        }
+        val keys = FrameCallState.appEntityKeys(frame.app, message.keys)
+        if (keys.isEmpty()) return
+        val subscription = message.subscription
+        subscriptions[subscription] = source.subscribe(keys, message.debounceMs) { events ->
+            send(FrameProtocol.entityChange(subscription, events))
+        }
+    }
+
+    private fun answer(message: JsonObject) {
+        metrics.callsAnswered++
+        send(message)
+    }
+
+    @OptIn(ExperimentalEncodingApi::class)
+    private fun answerBytes(id: Long, bytes: HostAnswer.Bytes) {
+        metrics.callsAnswered++
+        if (closed) return
+        post(
+            buildJsonObject {
+                put("t", "blob")
+                put("id", id)
+                put("type", bytes.contentType.take(200))
+                put("b64", Base64.encode(bytes.bytes))
+            }.toString(),
+        )
+    }
+
+    private fun send(message: JsonObject) {
+        if (closed) return
+        post(buildJsonObject { put("t", "frame"); put("m", message) }.toString())
+    }
+
+    companion object {
+        /** The first `init` and one resend. */
+        const val MAX_INIT_SENDS: Int = 2
+
+        /** Live entity-change subscriptions of one frame. */
+        const val MAX_SUBSCRIPTIONS: Int = 32
+    }
+}

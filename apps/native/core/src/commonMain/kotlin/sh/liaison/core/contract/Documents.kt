@@ -33,3 +33,22 @@ data class ListDocumentRecordTypesDataItemFieldsItem(
 )
 
 typealias ListDocumentRecordTypesResponse = Envelope<List<ListDocumentRecordTypesDataItem>>
+
+typealias ListRecordDocumentTemplatesResponse = Envelope<List<ListDocumentTemplatesDataItem>>
+
+@Serializable
+data class PrintRecordDocumentsData(
+    val files: List<Map<String, JsonElement>>,
+    val merged: Map<String, JsonElement>? = null,
+)
+
+@Serializable
+data class PrintRecordDocumentsRequest(
+    val app: String,
+    val entity: String,
+    val merge: Boolean? = null,
+    val recordId: String,
+    val templateIds: List<String>,
+)
+
+typealias PrintRecordDocumentsResponse = Envelope<PrintRecordDocumentsData>

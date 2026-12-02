@@ -63,7 +63,7 @@ import {
 } from "~/modules/apps/org-features"
 import { runToolForRest } from "~/modules/apps/rest-run-tool"
 import { restToolCall } from "~/modules/apps/rest-tool-call"
-import { orgPrivateBundleRefused } from "~/modules/apps/ui-bundle-routes"
+import { orgPrivateBundleRefused, uiBundleSha256 } from "~/modules/apps/ui-bundle-routes"
 import { boundHost, signUiBundleToken } from "~/modules/apps/ui-bundle-token"
 import { invokeAppExport, toHttpException } from "~/modules/export/invoke-export"
 import { hasScope } from "~/modules/permissions/permissions"
@@ -488,6 +488,8 @@ export async function listAppManifestsHandler(c: Context<AppEnv>) {
     signed?: true
     manifest: Record<string, any>
     uiBundleUrl: string | null
+    /** The SHA-256 (hex) of the served `ui.js`: native clients check their cached copy against it. */
+    uiBundleSha256?: string
     /** The app's frame on an origin of its own (LIAISON_APP_FRAME_ORIGIN_TEMPLATE), when it has one. */
     frameUrl?: string
     /**
@@ -557,6 +559,8 @@ export async function listAppManifestsHandler(c: Context<AppEnv>) {
     }
     // A first-party app built from the signed release artifact: its statement is
     // served beside ui.js, and a shell verifies it before running the UI in-page.
+    const bundleSha256 =
+      uiBundleUrl && servedVersion ? await uiBundleSha256(entry.name, servedVersion) : null
     const signed =
       firstParty &&
       typeof entry.version === "string" &&
@@ -595,6 +599,7 @@ export async function listAppManifestsHandler(c: Context<AppEnv>) {
         attention: entry.attention,
       },
       uiBundleUrl,
+      ...(bundleSha256 ? { uiBundleSha256: bundleSha256 } : {}),
       ...(pageUnavailable ? { pageUnavailable } : {}),
       ...(frameUrl ? { frameUrl } : {}),
       ...(uiBundleUrl && servedVersion

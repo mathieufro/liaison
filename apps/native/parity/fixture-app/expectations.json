@@ -202,8 +202,8 @@
         "https://fixture.example/docs"
       ],
       "expect": {
-        "ok": true,
-        "note": "A linkHosts https URL, opened in the system browser."
+        "ok": false,
+        "note": "A linkHosts https URL, run on load with no tap of the person: refused on native (one tap in the frame within a second opens one page, in an in-app browser)."
       }
     },
     {
@@ -227,6 +227,165 @@
         "ok": true,
         "value": null
       }
+    },
+    {
+      "method": "confirm",
+      "view": "FixtureCalls",
+      "args": [
+        "Fixture confirm",
+        {
+          "confirmLabel": "Go"
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "note": "A dialog the host draws, naming the app; it waits for the person, so the gate runs it on demand, not on load."
+      },
+      "onLoad": false,
+      "native": {
+        "ok": false,
+        "note": "Answered unsupported on the phone (named, so the SDK falls back) until the native container draws it."
+      }
+    },
+    {
+      "method": "openBlob",
+      "view": "FixtureCalls",
+      "args": [
+        "<blob text/csv>",
+        "items.csv",
+        {
+          "disposition": "download"
+        }
+      ],
+      "expect": {
+        "ok": true,
+        "note": "CSV is saved as opaque bytes (only PDF, images and plain text open in a tab)."
+      },
+      "native": {
+        "ok": false,
+        "note": "Answered unsupported on the phone (named, so the SDK falls back) until the native container draws it."
+      }
+    },
+    {
+      "method": "openPage",
+      "view": "FixtureCalls",
+      "args": [
+        "notes"
+      ],
+      "expect": {
+        "ok": true,
+        "note": "The host opens a window from the click, then POST /api/apps/parity-fixture/pages/open; run from a click by the gate, not on load."
+      },
+      "onLoad": false,
+      "native": {
+        "ok": false,
+        "note": "Answered unsupported on the phone (named, so the SDK falls back) until the native container draws it."
+      }
+    },
+    {
+      "method": "storageSet",
+      "view": "FixtureCalls",
+      "args": [
+        "fixture-key",
+        "1"
+      ],
+      "expect": {
+        "ok": true,
+        "note": "Per server, org, person and app on the device; strings, 256 KB per app."
+      },
+      "native": {
+        "ok": false,
+        "note": "Answered unsupported on the phone (named, so the SDK falls back) until the native container draws it."
+      }
+    },
+    {
+      "method": "storageGet",
+      "view": "FixtureCalls",
+      "args": [
+        "fixture-key"
+      ],
+      "expect": {
+        "ok": true
+      },
+      "native": {
+        "ok": false,
+        "note": "Answered unsupported on the phone (named, so the SDK falls back) until the native container draws it."
+      }
+    },
+    {
+      "method": "storageKeys",
+      "view": "FixtureCalls",
+      "args": [],
+      "expect": {
+        "ok": true
+      },
+      "native": {
+        "ok": false,
+        "note": "Answered unsupported on the phone (named, so the SDK falls back) until the native container draws it."
+      }
+    },
+    {
+      "method": "storageRemove",
+      "view": "FixtureCalls",
+      "args": [
+        "fixture-key"
+      ],
+      "expect": {
+        "ok": true
+      },
+      "native": {
+        "ok": false,
+        "note": "Answered unsupported on the phone (named, so the SDK falls back) until the native container draws it."
+      }
+    },
+    {
+      "method": "copyText",
+      "view": "FixtureCalls",
+      "args": [
+        "Fixture text"
+      ],
+      "expect": {
+        "ok": false,
+        "note": "Run on load, with no click in the frame: refused by the host (the SDK resolves false)."
+      }
+    },
+    {
+      "method": "notify",
+      "view": "FixtureCalls",
+      "args": [
+        "Fixture notice"
+      ],
+      "expect": {
+        "ok": true,
+        "value": null,
+        "note": "A toast the host draws."
+      }
+    },
+    {
+      "method": "tabLabel",
+      "view": "FixtureCalls",
+      "args": [
+        "Fixture calls"
+      ],
+      "expect": {
+        "ok": true,
+        "note": "The tab's label."
+      },
+      "native": {
+        "ok": false,
+        "note": "Answered unsupported on the phone (named, so the SDK falls back) until the native container draws it."
+      }
+    },
+    {
+      "method": "closeTab",
+      "view": "FixtureCalls",
+      "args": [],
+      "expect": {
+        "ok": true,
+        "value": null,
+        "note": "Closes the view the frame is in, so the gate runs it last, not on load."
+      },
+      "onLoad": false
     }
   ],
   "controls": [
@@ -294,6 +453,31 @@
       "direction": "frame->page",
       "kind": "missingExport",
       "expect": "A view naming an export the bundle lacks (FixtureMissing, test-only) shows the host's error view."
+    },
+    {
+      "direction": "page->frame",
+      "kind": "activate",
+      "expect": "The frame learns whether its tab is shown; a resync refetches stale resources."
+    },
+    {
+      "direction": "page->frame",
+      "kind": "anchorHeight",
+      "expect": "An anchor reserves the height of what the page draws over it."
+    },
+    {
+      "direction": "frame->page",
+      "kind": "frameError",
+      "expect": "An error the frame caught, counted (frameErrors)."
+    },
+    {
+      "direction": "frame->page",
+      "kind": "anchor",
+      "expect": "Where the page draws a slot contributor or a discussion over the frame (not drawn on the phone yet)."
+    },
+    {
+      "direction": "frame->page",
+      "kind": "anchorRemove",
+      "expect": "The anchor is gone; the page stops drawing over it."
     }
   ],
   "legacy": [

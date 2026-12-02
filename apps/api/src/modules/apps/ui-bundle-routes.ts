@@ -19,6 +19,7 @@
 // And the frame document a browser tab runs an outside app's interface in
 // (`frame`, app-frame.ts): served for the active version of a vouched-for app
 // that is not first-party, against the same token as its `ui.js`.
+import { createHash } from "node:crypto"
 import { existsSync, statSync } from "node:fs"
 import { join, resolve, sep } from "node:path"
 import { and, eq } from "drizzle-orm"
@@ -79,6 +80,32 @@ export async function orgPrivateBundleRefusedFor(
       .limit(1),
   )
   return approval?.orgId !== owner
+}
+
+/** SHA-256 (hex) of an installed `ui.js`, keyed by path and stat (an install never edits in place). */
+const bundleDigests = new Map<string, { stamp: string; sha256: string }>()
+
+/**
+ * The SHA-256 (hex) of `<name>/<version>/ui.js` as this server serves it, or null when there is
+ * none. The add-on list declares it, so a native client checks its cached copy against what the
+ * server says over TLS, not against a hash it wrote next to the file itself.
+ */
+export async function uiBundleSha256(name: string, version: string): Promise<string | null> {
+  if (!NAME_RE.test(name) || !VERSION_RE.test(version)) return null
+  const installRoot = getInstallRoot()
+  const filePath = join(installRoot, name, version, "ui.js")
+  if (!resolve(filePath).startsWith(resolve(installRoot) + sep)) return null
+  if (!existsSync(filePath)) return null
+  const stat = statSync(filePath)
+  if (!stat.isFile()) return null
+  const stamp = `${stat.size}:${stat.mtimeMs}`
+  const known = bundleDigests.get(filePath)
+  if (known?.stamp === stamp) return known.sha256
+  const sha256 = createHash("sha256")
+    .update(new Uint8Array(await Bun.file(filePath).arrayBuffer()))
+    .digest("hex")
+  bundleDigests.set(filePath, { stamp, sha256 })
+  return sha256
 }
 
 export const uiBundleRoutes = new Hono<AppEnv>()

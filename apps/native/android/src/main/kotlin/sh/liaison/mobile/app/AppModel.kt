@@ -253,6 +253,8 @@ class AppModel(
         // The server being left keeps no unlocked mailbox: its keys are zeroed now (T4.3).
         _workspace.value?.lockMailbox()
         stopRealtime()
+        // Add-on bundles are kept for the server in use only.
+        env.addons?.keepOnly(server.origin)
         val conn = connection(server)
         watch(conn)
         val ws = WorkspaceModel(
@@ -360,6 +362,7 @@ class AppModel(
         signedOut.add(server)
         env.registry.remove(server)
         env.attachments?.clearServer(server.origin)
+        env.addons?.clearServer(server.origin)
         forgetNotices(server)
         // The server dropped the push rows with the session; this ends the local record.
         scope.launch { push.afterSignOut(server) }
@@ -393,6 +396,7 @@ class AppModel(
             signedOut.add(ws.server)
             env.registry.remove(ws.server)
             env.attachments?.clearServer(ws.server.origin)
+            env.addons?.clearServer(ws.server.origin)
             forgetNotices(ws.server)
             push.afterSignOut(ws.server)
             ws.forget()

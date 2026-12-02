@@ -66,6 +66,21 @@ const CALLS: Record<string, () => Promise<unknown> | unknown> = {
   openExternal: () => app.openExternal("https://fixture.example/docs"),
   openRecord: () => app.openRecord("parity-fixture", "item", "item-2"),
   openApprovals: () => app.openApprovals(),
+  // Host API 1.6 (confirm, openPage and closeTab are not run on load: see expectations.json).
+  confirm: () => app.confirm("Fixture confirm", { confirmLabel: "Go" }),
+  openBlob: () => app.openBlob(new Blob(["id,name\n"], { type: "text/csv" }), "items.csv", { disposition: "download" }),
+  openPage: () => app.openPage("notes"),
+  storageSet: () => app.storage.set("fixture-key", "1"),
+  storageGet: () => app.storage.get("fixture-key"),
+  storageKeys: () => app.storage.keys(),
+  storageRemove: () => app.storage.remove("fixture-key"),
+  copyText: async () => {
+    if (!(await app.copyText("Fixture text"))) throw new Error("copyText: refused without a click")
+    return true
+  },
+  notify: () => app.notify("Fixture notice"),
+  tabLabel: () => app.tabLabel(() => "Fixture calls"),
+  closeTab: () => app.closeTab(),
 }
 
 /** A tab: subscribes to its own entity and a kernel key, shows path, locale and token presence. */
@@ -93,7 +108,7 @@ export function FixtureCalls() {
       run={() =>
         Promise.all(
           expectations.calls
-            .filter((c) => c.view === "FixtureCalls")
+            .filter((c) => c.view === "FixtureCalls" && (c as { onLoad?: boolean }).onLoad !== false)
             .map((c) => attempt(c.method, CALLS[c.method] ?? (() => Promise.reject(new Error("no case"))))),
         )
       }

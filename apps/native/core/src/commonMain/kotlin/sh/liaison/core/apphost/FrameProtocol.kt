@@ -1,0 +1,165 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+package sh.liaison.core.apphost
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.put
+
+/**
+ * The messages between an add-on's frame and the native host, shaped exactly as the web host's
+ * (apps/web/src/app-frame/protocol.ts): the frame runtime is the same file on every platform.
+ *
+ * On a phone the frame sits in a host page (`app-host.html`, apps/web/src/app-frame/native-host-page.ts)
+ * that relays to native only what parses with protocol.ts and comes from the frame itself. Native
+ * parses again here (rule 2 of the 4.7.2 guard: the relay is never trusted alone), with the same
+ * shapes; anything else is dropped.
+ */
+sealed interface FrameMessage {
+    data object Ready : FrameMessage
+
+    data object MissingExport : FrameMessage
+
+    data class Call(val id: Long, val method: HostMethod, val args: List<JsonElement>) : FrameMessage
+
+    /** A call to a method outside [HostMethod]: answered unsupported, never run. */
+    data class Unsupported(val id: Long, val method: String) : FrameMessage
+
+    data class Subscribe(val subscription: Long, val keys: List<String>, val debounceMs: Long?) : FrameMessage
+
+    data class Unsubscribe(val subscription: Long) : FrameMessage
+
+    data class Height(val height: Double) : FrameMessage
+
+    /** An error the frame runtime caught (host API 1.6), counted in [AppHostMetrics.frameErrors]. */
+    data class FrameError(val message: String) : FrameMessage
+
+    /** `anchor` / `anchorRemove` (host API 1.6): a slot the page draws over the frame; not drawn on the phone yet. */
+    data object Anchor : FrameMessage
+
+    /** The `@liaison/app-ui` string bridge (`ctx-iframe.ts`): toast and openTab are calls, closeTab chrome. */
+    data class Legacy(val method: HostMethod?, val args: List<JsonElement>, val closeTab: Boolean = false) : FrameMessage
+}
+
+object FrameProtocol {
+    /** JavaScript's `Number.MAX_SAFE_INTEGER`: an id above it is not one the runtime made. */
+    private const val MAX_SAFE_INTEGER = 9_007_199_254_740_991L
+    private const val LEGACY_MAX_CHARS = 10_000
+
+    internal val json = Json { ignoreUnknownKeys = true }
+
+    /** The frame's message (already decoded from the relay's JSON), or null when it is not one of ours. */
+    fun parse(data: JsonElement): FrameMessage? {
+        val obj = data as? JsonObject ?: return null
+        val kind = obj.string("kind") ?: return null
+        return when (kind) {
+            "ready" -> FrameMessage.Ready
+            "missingExport" -> FrameMessage.MissingExport
+            "call" -> {
+                val id = obj.safeInteger("id") ?: return null
+                val method = obj.string("method") ?: return null
+                val args = obj["args"] as? JsonArray ?: return null
+                val known = HostMethod.fromWire(method)
+                if (known == null) FrameMessage.Unsupported(id, method.take(100)) else FrameMessage.Call(id, known, args)
+            }
+            // The host page relays protocol.ts's parsed shape: a call outside the method list
+            // arrives as `unsupported` (still answered, so the frame never waits).
+            "unsupported" -> {
+                val id = obj.safeInteger("id") ?: return null
+                val method = obj.string("method") ?: return null
+                if (HostMethod.fromWire(method) != null) return null
+                FrameMessage.Unsupported(id, method.take(100))
+            }
+            "subscribe" -> {
+                val subscription = obj.safeInteger("subscription") ?: return null
+                val keys = obj["keys"] as? JsonArray ?: return null
+                val strings = keys.map { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content ?: return null }
+                val debounce = (obj["debounceMs"] as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull?.toLong()
+                FrameMessage.Subscribe(subscription, strings, debounce)
+            }
+            "unsubscribe" -> FrameMessage.Unsubscribe(obj.safeInteger("subscription") ?: return null)
+            "height" -> {
+                val height = (obj["height"] as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull ?: return null
+                if (height.isFinite()) FrameMessage.Height(height) else null
+            }
+            "frameError" -> FrameMessage.FrameError(obj.string("message")?.take(500) ?: return null)
+            "anchor", "anchorRemove" -> if (obj.safeInteger("id") != null) FrameMessage.Anchor else null
+            else -> null
+        }
+    }
+
+    /** The app-ui bridge's own JSON string `{ type, payload }`, read as the matching call. */
+    fun parseLegacy(data: String): FrameMessage.Legacy? {
+        if (data.length > LEGACY_MAX_CHARS) return null
+        val parsed = runCatching { json.parseToJsonElement(data) }.getOrNull() as? JsonObject ?: return null
+        val payload = parsed["payload"] as? JsonObject ?: return null
+        return when (parsed.string("type")) {
+            "toast" -> FrameMessage.Legacy(HostMethod.TOAST, listOf(payload["message"] ?: JsonNull, payload["variant"] ?: JsonNull))
+            "openTab" -> FrameMessage.Legacy(
+                HostMethod.OPEN_TAB,
+                listOf(payload["tabType"] ?: JsonNull, payload["entityId"] ?: JsonNull, payload["label"] ?: JsonNull),
+            )
+            "closeTab" -> FrameMessage.Legacy(null, emptyList(), closeTab = true)
+            else -> null
+        }
+    }
+
+    // ---- host -> frame -------------------------------------------------------------
+
+    fun result(id: Long, value: JsonElement): JsonObject = buildJsonObject {
+        put("kind", "result")
+        put("id", id)
+        put("ok", true)
+        put("value", value)
+    }
+
+    fun failure(id: Long, error: String, method: String? = null): JsonObject = buildJsonObject {
+        put("kind", "result")
+        put("id", id)
+        put("ok", false)
+        put("error", error.take(500))
+        if (method != null) put("method", method)
+    }
+
+    fun entityChange(subscription: Long, events: JsonArray): JsonObject = buildJsonObject {
+        put("kind", "entityChange")
+        put("subscription", subscription)
+        put("events", events)
+    }
+
+    fun path(path: String): JsonObject = buildJsonObject {
+        put("kind", "path")
+        put("path", path)
+    }
+
+    fun locale(locale: String): JsonObject = buildJsonObject {
+        put("kind", "locale")
+        put("locale", locale)
+    }
+
+    fun props(props: Map<String, JsonPrimitive>): JsonObject = buildJsonObject {
+        put("kind", "props")
+        put("props", JsonObject(frameProps(props)))
+    }
+
+    /** Plain data only (string, number, boolean, null), as the web's `frameProps`. */
+    fun frameProps(props: Map<String, JsonElement>): Map<String, JsonElement> =
+        props.filterValues { it is JsonPrimitive }
+
+    private fun JsonObject.string(key: String): String? =
+        (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
+
+    /** A JS safe integer (`Number.isSafeInteger`): integral, within +-2^53-1. */
+    private fun JsonObject.safeInteger(key: String): Long? {
+        val p = this[key] as? JsonPrimitive ?: return null
+        if (p.isString) return null
+        val long = p.longOrNull ?: p.doubleOrNull?.takeIf { it.isFinite() && it == kotlin.math.floor(it) }?.toLong() ?: return null
+        return long.takeIf { it in -MAX_SAFE_INTEGER..MAX_SAFE_INTEGER }
+    }
+}

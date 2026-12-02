@@ -1,0 +1,107 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+//
+// The native apps' host page: it relays to native only what comes from the
+// frame and parses with the protocol, and builds the frame's Blob answers.
+import { afterEach, describe, expect, it } from "vitest"
+import {
+  MAX_NATIVE_MESSAGE_CHARS,
+  NATIVE_HOST_PAGE_POLICY,
+  nativeChannel,
+  nativeHostPageDocument,
+  startNativeHostPage,
+} from "./native-host-page"
+
+afterEach(() => {
+  document.body.innerHTML = ""
+})
+
+function harness() {
+  const sent: string[] = []
+  let deliver: (text: string) => void = () => {}
+  const listeners: Array<(event: MessageEvent) => void> = []
+  const win = {
+    document,
+    addEventListener: (type: string, listener: (event: MessageEvent) => void) => {
+      if (type === "message") listeners.push(listener)
+    },
+  } as unknown as Window & typeof globalThis
+  const frame = startNativeHostPage(win, {
+    send: (text) => sent.push(text),
+    onReceive: (listener) => {
+      deliver = listener
+    },
+  })
+  const toFrame: unknown[] = []
+  const frameWindow = { postMessage: (message: unknown) => toFrame.push(message) }
+  Object.defineProperty(frame, "contentWindow", { value: frameWindow })
+  const post = (data: unknown, source: unknown = frameWindow) => {
+    for (const l of listeners) l({ data, source } as MessageEvent)
+  }
+  return { sent, deliver: (t: string) => deliver(t), post, toFrame, frame, frameWindow }
+}
+
+describe("the native host page", () => {
+  it("embeds the frame document sandboxed, without a referrer", () => {
+    const { frame, sent } = harness()
+    expect(frame.getAttribute("sandbox")).toBe("allow-scripts allow-forms")
+    expect(frame.getAttribute("referrerpolicy")).toBe("no-referrer")
+    expect(frame.getAttribute("src")).toBe("app-frame.html")
+    expect(sent).toEqual(['{"t":"hello"}'])
+  })
+
+  it("relays the frame's protocol messages, re-serialized from the parsed shape", () => {
+    const { sent, post } = harness()
+    post({ kind: "call", id: 1, method: "toast", args: ["hi"], extra: "dropped" })
+    post({ kind: "call", id: 2, method: "readContacts", args: [] })
+    post(JSON.stringify({ type: "toast", payload: { message: "m" } }))
+    post(JSON.stringify({ type: "closeTab", payload: {} }))
+    expect(sent.slice(1).map((s) => JSON.parse(s))).toEqual([
+      { t: "frame", m: { kind: "call", id: 1, method: "toast", args: ["hi"] } },
+      { t: "frame", m: { kind: "unsupported", id: 2, method: "readContacts" } },
+      { t: "legacy", m: JSON.stringify({ type: "toast", payload: { message: "m" } }) },
+      { t: "legacy", m: JSON.stringify({ type: "closeTab", payload: {} }) },
+    ])
+  })
+
+  it("drops posts from anything but the frame, and out-of-schema or oversized ones", () => {
+    const { sent, post } = harness()
+    post({ kind: "call", id: 1, method: "toast", args: [] }, { postMessage() {} })
+    post({ kind: "call", id: 1, method: "toast", args: [] }, null)
+    post({ kind: "evil" })
+    post("not the bridge")
+    post({ kind: "call", id: 3, method: "toast", args: ["x".repeat(MAX_NATIVE_MESSAGE_CHARS)] })
+    expect(sent.slice(1).map((s) => JSON.parse(s))).toEqual([
+      { t: "dropped", reason: "forged-source" },
+      { t: "dropped", reason: "forged-source" },
+      { t: "dropped", reason: "out-of-schema" },
+      { t: "dropped", reason: "out-of-schema" },
+      { t: "dropped", reason: "oversized" },
+    ])
+  })
+
+  it("posts native answers to the frame and turns blob answers into a Blob", async () => {
+    const { deliver, toFrame } = harness()
+    deliver(JSON.stringify({ t: "frame", m: { kind: "result", id: 1, ok: true, value: null } }))
+    deliver(JSON.stringify({ t: "blob", id: 2, type: "text/csv", b64: btoa("a,b") }))
+    deliver("not json")
+    deliver(JSON.stringify({ t: "eval", m: "x" }))
+    expect(toFrame).toHaveLength(2)
+    expect(toFrame[0]).toEqual({ kind: "result", id: 1, ok: true, value: null })
+    const blob = (toFrame[1] as { value: Blob }).value
+    expect(blob.type).toBe("text/csv")
+    expect(await blob.text()).toBe("a,b")
+  })
+
+  it("finds no channel in a browser", () => {
+    expect(nativeChannel(window)).toBeNull()
+  })
+
+  it("is a page with no network and only its own script", () => {
+    const html = nativeHostPageDocument()
+    expect(html).toContain(NATIVE_HOST_PAGE_POLICY)
+    expect(NATIVE_HOST_PAGE_POLICY).toContain("connect-src 'none'")
+    expect(NATIVE_HOST_PAGE_POLICY).toContain("script-src 'self'")
+    expect(NATIVE_HOST_PAGE_POLICY).not.toContain("unsafe-eval")
+    expect(html).toContain('<script src="app-host.js"></script>')
+  })
+})

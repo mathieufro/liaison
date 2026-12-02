@@ -25,7 +25,9 @@ struct LiaisonApp: App {
     var body: some Scene {
         WindowGroup {
             #if DEBUG
-            if let page = SharedGalleryPage.fromLaunch {
+            if let export = AppEnvironment.stubAppHost {
+                StubAppHostLaunch(export: export).preferredColorScheme(AppEnvironment.forcedColorScheme)
+            } else if let page = SharedGalleryPage.fromLaunch {
                 SharedGallery(page: page).preferredColorScheme(AppEnvironment.forcedColorScheme)
             } else {
                 root
@@ -141,6 +143,15 @@ enum AppEnvironment {
         if let i = args.firstIndex(of: "-LiaisonStubOpen"), i + 1 < args.count { model.open(link: args[i + 1]) }
         #endif
     }
+
+    #if DEBUG
+    /// `-LiaisonStub -LiaisonStubAppHost <view>`: the add-on container on its stand-in (UI tests).
+    static var stubAppHost: String? {
+        let args = ProcessInfo.processInfo.arguments
+        guard args.contains("-LiaisonStub"), let i = args.firstIndex(of: "-LiaisonStubAppHost"), i + 1 < args.count else { return nil }
+        return args[i + 1]
+    }
+    #endif
 
     /// A UI-test or screenshot launch on the stand-in core.
     static var isStub: Bool {

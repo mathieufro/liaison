@@ -185,3 +185,32 @@ route({
     }),
   ),
 })
+
+// The typed host calls of an add-on's frame in the native apps (`listDocumentTemplates`,
+// `printDocuments`), the same routes the web host answers them with (host-app-calls.ts).
+
+route({
+  method: "GET",
+  path: "/api/documents/templates",
+  operationId: "listRecordDocumentTemplates",
+  summary: "The enabled templates of one app's record type (`app`, `entity`).",
+  query: z.object({ app: z.string(), entity: z.string() }),
+  response: z.array(templateListItem),
+})
+
+route({
+  method: "POST",
+  path: "/api/documents/print",
+  operationId: "printRecordDocuments",
+  summary: "Fills templates from one app record into new files (and one merged PDF when `merge`).",
+  requestBody: z
+    .object({
+      app: z.string(),
+      entity: z.string(),
+      recordId: z.string().min(1).max(200),
+      templateIds: z.array(z.string()).min(1),
+      merge: z.boolean().optional(),
+    })
+    .strict(),
+  response: z.object({ files: z.array(open), merged: open.nullable() }),
+})

@@ -758,6 +758,8 @@ class LiaisonApiTest {
             "listDocumentRecordTypes" to { api.listDocumentRecordTypes() },
             "listDocumentTemplateRules" to { api.listDocumentTemplateRules() },
             "listDocumentTemplates" to { api.listDocumentTemplates() },
+            "listRecordDocumentTemplates" to { api.listRecordDocumentTemplates("app1", "item") },
+            "printRecordDocuments" to { api.printRecordDocuments(j.decodeFromString(request("PrintRecordDocumentsRequest"))) },
             "previewDocumentTemplate" to { api.previewDocumentTemplate("x1", j.decodeFromString(request("PreviewDocumentTemplateRequest"))) },
             "revokeComputer" to { api.revokeComputer("x1") },
             "updateDocumentTemplateRule" to { api.updateDocumentTemplateRule("x1", j.decodeFromString(request("UpdateDocumentTemplateRuleRequest"))) },

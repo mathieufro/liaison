@@ -1,0 +1,186 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+import QuickLook
+import SafariServices
+import SwiftUI
+
+/// The chrome around one add-on view: the native title (the tab label), back (the navigation
+/// stack's), the frame, and the host's own states: loading, the error view with Retry (no
+/// `ready` within 10 s), the missing-view notice, toasts, Quick Look for host-fetched files, and
+/// the host-drawn approval dialog. [pool] gives each attempt a fresh web view and destroys it.
+struct AppHostScreen: View {
+    let controller: AppHostController
+    let pool: AppHostPool
+
+    @State private var attempt = 0
+
+    var body: some View {
+        @Bindable var controller = controller
+        ZStack {
+            // The frame stays in the hierarchy while loading so its web view can start; it shows once ready.
+            if controller.phase == .loading || controller.phase == .shown {
+                AppHostFrameView(controller: controller, pool: pool)
+                    .id(attempt)
+                    .opacity(controller.phase == .shown ? 1 : 0)
+                    .accessibilityHidden(controller.phase != .shown)
+                    .accessibilityIdentifier("apphost-frame")
+            }
+            switch controller.phase {
+            case .loading:
+                ProgressView().accessibilityIdentifier("apphost-loading")
+            case .shown:
+                EmptyView()
+            case .failed:
+                ErrorState(
+                    title: "native.appHost.loadFailedTitle", message: "native.appHost.loadFailedBody", id: "apphost-failed"
+                ) {
+                    controller.prepareRetry()
+                    attempt += 1
+                }
+            case .missingExport:
+                EmptyState(
+                    title: "native.appHost.missingExportTitle", systemImage: "square.dashed",
+                    message: "native.appHost.missingExportBody", id: "apphost-missing-export")
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(uiColor: .systemBackground))
+        .navigationTitle(controller.spec.title)
+        .navigationBarTitleDisplayMode(.inline)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("apphost-screen")
+        .modifier(AppHostDecisionAlert(controller: controller))
+        .toast($controller.toast)
+        .quickLookPreview(Binding(get: { controller.preview }, set: { url in
+            if url == nil { controller.previewClosed() }
+        }))
+        .sheet(item: $controller.externalPage) { page in
+            AppHostSafariView(url: page.url).ignoresSafeArea()
+        }
+        .onDisappear { controller.close() }
+    }
+}
+
+/// A page on a declared host, in an in-app Safari view: Liaison stays on screen, and a universal
+/// link never hands the person to another app (ACS-4).
+private struct AppHostSafariView: UIViewControllerRepresentable {
+    let url: URL
+
+    func makeUIViewController(context: Context) -> SFSafariViewController {
+        let configuration = SFSafariViewController.Configuration()
+        configuration.entersReaderIfAvailable = false
+        configuration.barCollapsingEnabled = true
+        return SFSafariViewController(url: url, configuration: configuration)
+    }
+
+    func updateUIViewController(_ controller: SFSafariViewController, context: Context) {}
+}
+
+/// The host's own approve / deny confirm: the frame's button only asks, the person decides here.
+/// A sheet the host draws (not a system alert, whose buttons cannot wait): Confirm stays inert
+/// for the first half second after it appears (the core's gate also refuses an earlier tap),
+/// and a tap carries the fingerprint of what the sheet shows. Dismissing it cancels.
+private struct AppHostDecisionAlert: ViewModifier {
+    let controller: AppHostController
+
+    func body(content: Content) -> some View {
+        content.sheet(item: Binding(get: { controller.decision }, set: { next in
+            if next == nil, let pending = controller.decision { pending.decide(false) }
+        })) { pending in
+            AppHostDecisionSheet(pending: pending, armDelayMs: controller.msUntilArmed)
+                .presentationDetents([.medium, .large])
+        }
+    }
+}
+
+private struct AppHostDecisionSheet: View {
+    let pending: PendingDecision
+    let armDelayMs: Int64
+    @State private var armed = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(pending.approve ? "native.appHost.approveTitle" : "native.appHost.denyTitle")
+                .font(.title3.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
+            ScrollView {
+                Text(AppHostDecisionAlertText.message(pending))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("apphost-decision-message")
+            }
+            HStack(spacing: 12) {
+                Spacer()
+                Button("native.appHost.cancel", role: .cancel) { pending.decide(false) }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("apphost-decision-cancel")
+                Button(pending.approve ? "native.appHost.approve" : "native.appHost.deny",
+                       role: pending.approve ? nil : .destructive) { pending.decide(true) }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(!armed)
+                    .accessibilityIdentifier("apphost-decision-confirm")
+            }
+        }
+        .padding(20)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("apphost-decision")
+        .task {
+            if armDelayMs > 0 { try? await Task.sleep(for: .milliseconds(armDelayMs)) }
+            armed = true
+        }
+    }
+}
+
+/// The dialog's text: which app asks first (always on screen), then what is decided and the
+/// request's own lines, already capped by the core ([ApprovalPrompt]).
+enum AppHostDecisionAlertText {
+    @MainActor
+    static func message(_ pending: PendingDecision) -> String {
+        let asked = String(format: String(localized: "native.appHost.decisionAskedBy"), pending.app)
+        return ([asked, pending.title] + pending.lines).filter { !$0.isEmpty }.joined(separator: "\n")
+    }
+}
+
+/// The web view of one attempt: taken fresh from the pool, started, and destroyed when it leaves.
+private struct AppHostFrameView: UIViewRepresentable {
+    let controller: AppHostController
+    let pool: AppHostPool
+
+    final class Coordinator {
+        var view: AppHostWebView?
+        var pool: AppHostPool?
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIView(context: Context) -> AppHostViewHost {
+        let view = pool.acquire()
+        context.coordinator.view = view
+        context.coordinator.pool = pool
+        controller.start(in: view)
+        return AppHostViewHost(view.webView)
+    }
+
+    func updateUIView(_ host: AppHostViewHost, context: Context) {}
+
+    static func dismantleUIView(_ host: AppHostViewHost, coordinator: Coordinator) {
+        if let view = coordinator.view { coordinator.pool?.release(view) }
+        coordinator.view = nil
+    }
+}
+
+/// Holds the web view so SwiftUI never keeps it after the pool destroyed it.
+final class AppHostViewHost: UIView {
+    init(_ content: UIView) {
+        super.init(frame: .zero)
+        content.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(content)
+        NSLayoutConstraint.activate([
+            content.leadingAnchor.constraint(equalTo: leadingAnchor),
+            content.trailingAnchor.constraint(equalTo: trailingAnchor),
+            content.topAnchor.constraint(equalTo: topAnchor),
+            content.bottomAnchor.constraint(equalTo: bottomAnchor),
+        ])
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("not used") }
+}

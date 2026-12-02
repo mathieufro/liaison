@@ -57,6 +57,8 @@ const addonEntrySchema = z.object({
   manifest: addonManifestSchema,
   /** The app's `ui.js`, with its `?t=` token when it is not first-party; null when none is served. */
   uiBundleUrl: z.string().nullable(),
+  /** The SHA-256 (hex) of the served `ui.js`; a native client checks its cached bundle against it. */
+  uiBundleSha256: z.string().optional(),
   /** The app's frame on an origin of its own, when the server has those. */
   frameUrl: z.string().optional(),
   /** Why an installed interface is not served here. */

@@ -22,6 +22,7 @@ import {
 import { manifestRegistry } from "~/modules/apps/app-registries"
 import { resetCatalogCache } from "~/modules/apps/catalog"
 import { resetInstallTrustCache } from "~/modules/apps/install-trust"
+import { uiBundleSha256 } from "~/modules/apps/ui-bundle-routes"
 import { signUiBundleToken } from "~/modules/apps/ui-bundle-token"
 import { signAccessToken } from "~/modules/auth/jwt"
 import { acquireTestLock, releaseTestLock } from "~/tests/route-test-setup"
@@ -168,6 +169,18 @@ describe("GET /api/apps/:name/:version/ui.js", () => {
     const t = await signUiBundleToken("fixture-app", "1.2.3")
     expect(t.length).toBeGreaterThan(20)
     expect((await app.request(await tokenedUrl("fixture-app", "1.2.3"))).status).toBe(200)
+  })
+
+  it("declares the digest of the bundle it serves, from the served bytes", async () => {
+    const res = await app.request(await tokenedUrl("fixture-app", "1.2.3"))
+    const served = createHash("sha256")
+      .update(new Uint8Array(await res.arrayBuffer()))
+      .digest("hex")
+    expect(await uiBundleSha256("fixture-app", "1.2.3")).toBe(served)
+    // Another version is another file; a version that is not installed has no digest.
+    expect(await uiBundleSha256("fixture-app", "9.9.9")).not.toBe(served)
+    expect(await uiBundleSha256("fixture-app", "4.0.0")).toBeNull()
+    expect(await uiBundleSha256("../etc", "1.2.3")).toBeNull()
   })
 
   it("returns 404 for a name that doesn't match any installed app", async () => {

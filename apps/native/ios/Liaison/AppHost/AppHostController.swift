@@ -1,0 +1,387 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+import Foundation
+@preconcurrency import LiaisonCore
+import Observation
+import UIKit
+
+/// What the container shows around (or instead of) the frame.
+enum AppHostPhase: Equatable {
+    /// The host page is loading, the frame not ready yet.
+    case loading
+    /// The frame said ready: it is drawn.
+    case shown
+    /// No `ready` within the timeout, the bundle did not load, or the web content process ended.
+    case failed
+    /// The bundle has no such view.
+    case missingExport
+}
+
+/// A decision the frame asked for, waiting on the person in the host's own dialog. The app's
+/// content never draws it (4.7.2 guard, rule 7). Its text is the core's capped prompt; a tap
+/// carries the fingerprint of the content it was drawn with, and the core's gate decides
+/// whether it counts (ACS-1: not for other content, not in the first half second).
+@MainActor
+final class PendingDecision: Identifiable {
+    let app: String
+    let approve: Bool
+    let title: String
+    let lines: [String]
+    /// What this dialog shows ([ApprovalPrompt.fingerprint]): its identity.
+    nonisolated let fingerprint: String
+    private let tap: (String, Bool) -> Void
+
+    nonisolated var id: String { fingerprint }
+
+    init(app: String, approve: Bool, title: String, lines: [String], fingerprint: String, tap: @escaping (String, Bool) -> Void) {
+        self.app = app
+        self.approve = approve
+        self.title = title
+        self.lines = lines
+        self.fingerprint = fingerprint
+        self.tap = tap
+    }
+
+    convenience init(_ prompt: ApprovalPrompt, tap: @escaping (String, Bool) -> Void) {
+        self.init(app: prompt.app, approve: prompt.approve, title: prompt.title, lines: prompt.lines,
+                  fingerprint: prompt.fingerprint, tap: tap)
+    }
+
+    /// The person tapped Confirm (true) or Cancel on this dialog.
+    func decide(_ confirmed: Bool) { tap(fingerprint, confirmed) }
+}
+
+/// A page outside Liaison the frame opened (in an in-app Safari view, never another app).
+struct ExternalPage: Identifiable, Equatable {
+    let url: URL
+    var id: String { url.absoluteString }
+}
+
+/// What add-on views leave on the device (ACS-7, ACS-8): copies of files the host showed, and
+/// the add-on bundles per server. Copies go when their preview closes and at sign-out; a
+/// server's bundles go at its sign-out, other servers' at a server switch.
+enum AppHostFiles {
+    static var fileRoot: URL { FileManager.default.temporaryDirectory.appendingPathComponent("apphost", isDirectory: true) }
+
+    static var bundleRoot: URL {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("apphost-bundles", isDirectory: true)
+    }
+
+    /// Sign-out of [origin]: its bundles and every shown file copy go.
+    static func clearServer(_ origin: String) {
+        SwiftAppHost.shared.purgeBundles(root: bundleRoot.path, origin: origin)
+        try? FileManager.default.removeItem(at: fileRoot)
+    }
+
+    /// Server switch to [origin]: the other servers' bundles go.
+    static func keepOnly(_ origin: String) {
+        SwiftAppHost.shared.keepBundlesOnly(root: bundleRoot.path, origin: origin)
+    }
+}
+
+/// Where Liaison itself goes for a frame's navigation calls (the app's router).
+@MainActor
+protocol AppHostNavigation: AnyObject {
+    func navigate(_ path: String)
+    /// Opens a tab type's view; false when the app knows no such tab type.
+    func openTab(type: String, entityId: String, label: String) -> Bool
+    /// Whether a path outside `/<app>` opens one of this app's own tab types.
+    func ownsTabPath(_ path: String) -> Bool
+    func openRecord(app: String, entity: String, id: String)
+    func openApprovals()
+    func setOpenRecord(tabType: String, entityId: String?)
+    func close()
+}
+
+/// One add-on view: what the frame is and what the host knows of it.
+struct AppHostSpec {
+    var app: String
+    var title: String
+    var exportName: String
+    var externalHosts: [String] = []
+    var serverOrigin: String
+    /// The view's props as a JSON object.
+    var propsText = "{}"
+    var locale = "en"
+    var theme: String?
+    /// The design kit's CSS variables for the frame.
+    var css = ""
+    var path: String
+    /// Org and person as a JSON object (never a token).
+    var contextText: String?
+    /// This app's record types.
+    var entities: [String] = []
+    var bundle: SwiftBundle
+}
+
+/// One add-on view on iOS: the web view, its bridge, the shared core session
+/// ([SwiftFrameHost]: every rule) and the iOS half of each host call.
+@MainActor
+@Observable
+final class AppHostController {
+    /// No `ready` within this: the error view with Retry.
+    static let readyTimeout: Duration = .seconds(10)
+
+    let spec: AppHostSpec
+    private(set) var phase: AppHostPhase = .loading
+    /// The frame's reported content height (inline frames size to it).
+    private(set) var height: Double = 0
+    var decision: PendingDecision?
+    var toast: ToastMessage?
+    /// A file the host fetched, shown in Quick Look.
+    private(set) var preview: URL?
+    /// A page on a declared host, shown in an in-app Safari view.
+    var externalPage: ExternalPage?
+    /// The last navigations, requests and posts the container refused (parity gate, tests): the
+    /// newest [refusedKept], with the total in [refusedCount] (ACS-6: never an unbounded list).
+    private(set) var refused: [String] = []
+    private(set) var refusedCount = 0
+    static let refusedKept = 100
+    @ObservationIgnored private let gate = SwiftAppHost.shared.approvalGate()
+    /// The toasts the frame asked for, newest last (the last 20; tests and the parity gate).
+    @ObservationIgnored private(set) var toastLog: [String] = []
+
+    @ObservationIgnored private let http: FrameHttpClient
+    @ObservationIgnored private let kernel: AppHostKernel
+    @ObservationIgnored private let entityChanges: EntityChangeSource?
+    @ObservationIgnored private weak var navigation: AppHostNavigation?
+    @ObservationIgnored private let openURL: ((URL) -> Void)?
+    @ObservationIgnored private let timeout: Duration
+    @ObservationIgnored private(set) var host: SwiftFrameHost?
+    @ObservationIgnored private var send: ((String) -> Void)?
+    /// The web view of the current attempt, kept while its frame runs (the pool destroys it after).
+    @ObservationIgnored private var view: AppHostWebView?
+    @ObservationIgnored private var timer: Task<Void, Never>?
+    @ObservationIgnored private lazy var proxy = AppHostProxy(self)
+
+    init(spec: AppHostSpec, http: FrameHttpClient, kernel: AppHostKernel, entityChanges: EntityChangeSource? = nil,
+         navigation: AppHostNavigation?, readyTimeout: Duration = AppHostController.readyTimeout,
+         openURL: ((URL) -> Void)? = nil) {
+        self.spec = spec
+        self.http = http
+        self.kernel = kernel
+        self.entityChanges = entityChanges
+        self.navigation = navigation
+        self.openURL = openURL
+        timeout = readyTimeout
+    }
+
+    var metrics: AppHostMetrics? { host?.metrics }
+
+    /// Starts the frame in [view] (a fresh one from the pool).
+    func start(in view: AppHostWebView) {
+        host?.close()
+        phase = .loading
+        let host = SwiftFrameHost(
+            app: spec.app, externalHosts: spec.externalHosts, serverOrigin: spec.serverOrigin, exportName: spec.exportName,
+            propsText: spec.propsText, locale: spec.locale, theme: spec.theme, css: spec.css, hostOrigin: AppHostAssets.origin,
+            path: spec.path, contextText: spec.contextText, entities: spec.entities, bundle: spec.bundle, http: http,
+            kernel: kernel, entityChanges: entityChanges, chrome: proxy, listener: proxy,
+            post: { [weak self] text in MainActor.assumeIsolated { self?.send?(text) } })
+        self.host = host
+        self.view = view
+        send = view.start(events: proxy)
+        timer?.cancel()
+        let timeout = self.timeout
+        timer = Task { [weak self] in
+            try? await Task.sleep(for: timeout)
+            guard !Task.isCancelled, let self, self.phase == .loading else { return }
+            self.phase = .failed
+        }
+    }
+
+    /// Retry asked: the next attempt's view is loading.
+    func prepareRetry() {
+        host?.close()
+        host = nil
+        send = nil
+        view = nil
+        phase = .loading
+    }
+
+    /// Ends the frame: session closed, a pending dialog answered "no", a shown file's copy
+    /// deleted. The caller releases the view.
+    func close() {
+        gate.cancel()
+        decision = nil
+        previewClosed()
+        timer?.cancel()
+        host?.close()
+        host = nil
+        send = nil
+        view = nil
+    }
+
+    // MARK: Events (through the proxy, on the main thread)
+
+    fileprivate func hostMessage(_ text: String) { host?.onPageMessage(raw: text) }
+
+    /// A link the frame followed (the web view denied it): the core says where, if anywhere, it
+    /// goes (a tap of the person in the last second, within the frame's calls budget).
+    func linkFollowed(_ url: URL) {
+        guard let target = host?.linkTarget(url: url.absoluteString, assetOrigin: AppHostAssets.origin) else { return }
+        if let path = target.inAppPath { navigation?.navigate(path) }
+        if let external = target.externalUrl, let url = URL(string: external) { present(url) }
+    }
+
+    /// The person touched the web view (seen by the view; the page cannot fake it).
+    func userGesture() { host?.noteUserGesture() }
+
+    func refusedRequest(_ url: URL?) {
+        refusedCount += 1
+        refused.append(String((url?.absoluteString ?? "").prefix(200)))
+        if refused.count > Self.refusedKept { refused.removeFirst(refused.count - Self.refusedKept) }
+    }
+
+    /// An https page the core allowed: an in-app Safari view (SFSafariViewController), so a
+    /// declared host's universal link never hands the person to another app.
+    private func present(_ url: URL) {
+        if let openURL { openURL(url) } else { externalPage = ExternalPage(url: url) }
+    }
+
+    fileprivate func contentProcessGone() {
+        host?.close()
+        host = nil
+        phase = .failed
+    }
+
+    fileprivate func ready() {
+        timer?.cancel()
+        phase = .shown
+    }
+
+    fileprivate func setHeight(_ value: Double) { height = value }
+
+    fileprivate func missingExport() { phase = .missingExport }
+
+    fileprivate func loadFailed() { phase = .failed }
+
+    fileprivate func closeRequested() { navigation?.close() }
+
+    // MARK: Host calls
+
+    fileprivate func navigate(_ path: String) { navigation?.navigate(path) }
+
+    fileprivate func openTab(_ type: String, _ entityId: String, _ label: String) -> Bool {
+        navigation?.openTab(type: type, entityId: entityId, label: label) ?? false
+    }
+
+    fileprivate func ownsTabPath(_ path: String) -> Bool { navigation?.ownsTabPath(path) ?? false }
+
+    fileprivate func showToast(_ message: String, _ variant: String) {
+        toastLog = Array((toastLog + [message]).suffix(20))
+        toast = ToastMessage(text: message, systemImage: variant == "error" ? "exclamationmark.circle" : "checkmark")
+    }
+
+    fileprivate func setOpenRecord(_ tabType: String, _ entityId: String?) {
+        navigation?.setOpenRecord(tabType: tabType, entityId: entityId)
+    }
+
+    fileprivate func openExternal(_ url: String) {
+        if let url = URL(string: url) { present(url) }
+    }
+
+    /// The app's own connection is connected from its settings page, where the host draws every step.
+    fileprivate func openAppSettings(_ app: String) { navigation?.navigate("/settings/apps/\(app)") }
+
+    /// [filename] comes from the core: the app's name with the extension of the server's
+    /// content type, so Quick Look picks its viewer from the verified type (ACS-7); markup
+    /// types never get here. The copy lives in a folder of its own, deleted when the preview
+    /// closes, the view closes, or the person signs out.
+    func showFile(_ data: Data, _ filename: String) {
+        previewClosed()
+        let safe = String(filename.map { $0.isLetter || $0.isNumber || "._ -".contains($0) ? $0 : "_" }.prefix(120))
+            .trimmingCharacters(in: CharacterSet(charactersIn: ". "))
+        let dir = AppHostFiles.fileRoot.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let file = dir.appendingPathComponent(safe.isEmpty ? "document.bin" : safe)
+        do {
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            try data.write(to: file, options: [.atomic, .completeFileProtection])
+            preview = file
+        } catch {
+            try? FileManager.default.removeItem(at: dir)
+            toast = ToastMessage(text: String(localized: "native.appHost.fileFailed"), systemImage: "exclamationmark.circle")
+        }
+    }
+
+    /// The Quick Look preview went away: its copy is deleted.
+    func previewClosed() {
+        guard let file = preview else { return }
+        preview = nil
+        try? FileManager.default.removeItem(at: file.deletingLastPathComponent())
+    }
+
+    /// While a dialog is open a new request is refused ([answer] nil at once): the open dialog
+    /// never changes under the person's finger (ACS-1).
+    fileprivate func confirmApproval(_ prompt: ApprovalPrompt, _ answer: @escaping (String?) -> Void) {
+        let fingerprint = prompt.fingerprint
+        let opened = gate.open(prompt: prompt) { confirmed in
+            answer(confirmed.boolValue ? fingerprint : nil)
+        }
+        guard opened else { return answer(nil) }
+        decision = PendingDecision(prompt) { [weak self] fingerprint, confirm in self?.decide(fingerprint: fingerprint, confirm: confirm) }
+    }
+
+    /// The person tapped Confirm or Cancel on the dialog drawn for [fingerprint]: the core's gate
+    /// decides whether it counts.
+    func decide(fingerprint: String, confirm: Bool) {
+        gate.tap(fingerprint: fingerprint, confirm: confirm)
+        if gate.current == nil { decision = nil }
+    }
+
+    /// How long the open dialog's Confirm stays inert, in ms.
+    var msUntilArmed: Int64 { gate.msUntilArmed() }
+
+    fileprivate func openRecord(_ app: String, _ entity: String, _ id: String) {
+        navigation?.openRecord(app: app, entity: entity, id: id)
+    }
+
+    fileprivate func openApprovals() { navigation?.openApprovals() }
+}
+
+/// The controller as the core and the web view see it: Kotlin protocols need an NSObject, and
+/// both call on the main thread.
+private final class AppHostProxy: NSObject, SwiftAppHostChrome, SwiftFrameListener, AppHostWebEvents, @unchecked Sendable {
+    private weak var controller: AppHostController?
+
+    init(_ controller: AppHostController) { self.controller = controller }
+
+    private func onMain<T: Sendable>(_ fallback: T, _ body: @MainActor (AppHostController) -> T) -> T {
+        MainActor.assumeIsolated { controller.map(body) ?? fallback }
+    }
+
+    // AppHostWebEvents
+    func hostMessage(_ text: String) { onMain(()) { $0.hostMessage(text) } }
+    func linkFollowed(_ url: URL) { onMain(()) { $0.linkFollowed(url) } }
+    func refused(_ url: URL?) { onMain(()) { $0.refusedRequest(url) } }
+    func userGesture() { onMain(()) { $0.userGesture() } }
+    func contentProcessGone() { onMain(()) { $0.contentProcessGone() } }
+
+    // SwiftFrameListener
+    func onReady() { onMain(()) { $0.ready() } }
+    func onFirstRender() {}
+    func onHeight(height: Double) { onMain(()) { $0.setHeight(height) } }
+    func onMissingExport() { onMain(()) { $0.missingExport() } }
+    func onLoadFailed(message: String) { onMain(()) { $0.loadFailed() } }
+    func onCloseRequested() { onMain(()) { $0.closeRequested() } }
+
+    // SwiftAppHostChrome
+    func navigate(path: String) { onMain(()) { $0.navigate(path) } }
+    func openTab(type: String, entityId: String, label: String) -> Bool { onMain(false) { $0.openTab(type, entityId, label) } }
+    func ownsTabPath(path: String) -> Bool { onMain(false) { $0.ownsTabPath(path) } }
+    func toast(message: String, variant: String) { onMain(()) { $0.showToast(message, variant) } }
+    func setOpenRecord(tabType: String, entityId: String?) { onMain(()) { $0.setOpenRecord(tabType, entityId) } }
+    func openExternal(url: String) { onMain(()) { $0.openExternal(url) } }
+    func openAppSettings(app: String) { onMain(()) { $0.openAppSettings(app) } }
+    func showFile(bytes: Data, contentType: String, filename: String) { onMain(()) { $0.showFile(bytes, filename) } }
+    func confirmApproval(prompt: ApprovalPrompt, answer: @escaping (String?) -> Void) {
+        // The core's continuation: resumed once, on the main thread (where the dialog answers).
+        nonisolated(unsafe) let answer = answer
+        nonisolated(unsafe) let prompt = prompt
+        let deliver: @Sendable (String?) -> Void = { answer($0) }
+        guard let controller else { return deliver(nil) }
+        MainActor.assumeIsolated { controller.confirmApproval(prompt, deliver) }
+    }
+    func openRecord(app: String, entity: String, id: String) { onMain(()) { $0.openRecord(app, entity, id) } }
+    func openApprovals() { onMain(()) { $0.openApprovals() } }
+    func closeView() { onMain(()) { $0.closeRequested() } }
+}

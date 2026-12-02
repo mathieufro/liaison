@@ -54,6 +54,7 @@ data class ListAddonManifestsResponseDataItem(
     val name: String,
     val pageUnavailable: ListAddonManifestsResponseDataItemPageUnavailable? = null,
     val signed: Boolean? = null,
+    val uiBundleSha256: String? = null,
     val uiBundleUrl: String? = null,
 )
 

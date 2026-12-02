@@ -53,6 +53,8 @@ firebase-bom = "35.2.0"
 # Turnstile fallback opens. browser 1.10.0 asks compileSdk 36 (checked 2026-11-29).
 play-integrity = "1.6.0"
 androidx-browser = "1.10.0"
+# The add-on container (P6): the origin-scoped web message listener (WEB_MESSAGE_LISTENER).
+androidx-webkit = "1.14.0"
 # Calls (:calls, android-calls/): media, the system call, test runners. Coroutines and
 # OkHttp come from the shell pins above.
 livekit-android = "2.31.0"
@@ -115,6 +117,7 @@ firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "fir
 firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
 play-integrity = { module = "com.google.android.play:integrity", version.ref = "play-integrity" }
 androidx-browser = { module = "androidx.browser:browser", version.ref = "androidx-browser" }
+androidx-webkit = { module = "androidx.webkit:webkit", version.ref = "androidx-webkit" }
 
 # Calls (:calls).
 livekit-android = { module = "io.livekit:livekit-android", version.ref = "livekit-android" }

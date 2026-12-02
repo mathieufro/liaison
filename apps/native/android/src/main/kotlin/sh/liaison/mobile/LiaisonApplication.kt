@@ -174,6 +174,10 @@ open class LiaisonApplication : Application() {
             cache = cache,
             cacheDispatcher = Dispatchers.IO,
             attachments = AttachmentStore.of(this),
+            addons = object : sh.liaison.mobile.app.AddonDiskState {
+                override fun clearServer(origin: String) = sh.liaison.mobile.apphost.AppHostFiles.clearServer(this@LiaisonApplication, origin)
+                override fun keepOnly(origin: String) = sh.liaison.mobile.apphost.AppHostFiles.keepOnly(this@LiaisonApplication, origin)
+            },
             // Debug builds only: a release build never trusts a spoofable device string (P2A-14).
             allowEmulatorHost = BuildConfig.DEBUG,
             locale = { Locale.getDefault().language },

@@ -134,6 +134,22 @@ androidComponents {
     }
 }
 
+/**
+ * The add-on container's web assets (assets/apphost/: app-host.html, app-host.js, app-frame.html)
+ * are built from apps/web/src/app-frame at build time (build-logic GenerateAppHostAssets, which
+ * runs `bun scripts/build-app-frame.ts --native-host`) and never committed.
+ */
+androidComponents {
+    onVariants { variant ->
+        val task = tasks.register<sh.liaison.build.GenerateAppHostAssets>("generate${variant.name.replaceFirstChar { it.uppercase() }}AppHostAssets") {
+            webDir.set(rootProject.layout.projectDirectory.dir("../web"))
+            frameSources.set(rootProject.layout.projectDirectory.dir("../web/src/app-frame"))
+            sharedSources.set(rootProject.layout.projectDirectory.dir("../../packages/shared/src"))
+        }
+        variant.sources.assets?.addGeneratedSourceDirectory(task, sh.liaison.build.GenerateAppHostAssets::outputDir)
+    }
+}
+
 // Design-kit screenshot goldens live with the tests and are committed:
 // recordRoborazziDebug writes them, verifyRoborazziDebug compares against them.
 roborazzi {
@@ -164,6 +180,7 @@ dependencies {
     implementation(libs.firebase.messaging)
     implementation(libs.play.integrity)
     implementation(libs.androidx.browser)
+    implementation(libs.androidx.webkit)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.core)
     debugImplementation(libs.androidx.compose.ui.tooling)

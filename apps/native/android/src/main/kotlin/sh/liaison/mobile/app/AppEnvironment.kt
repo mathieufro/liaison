@@ -82,6 +82,8 @@ class AppEnvironment(
     val signupMemory: SignupMemory = SignupMemory.InMemory(),
     /** Opened attachments on disk, deleted with their server's session (null: none kept). */
     val attachments: AttachmentStore? = null,
+    /** Add-on bundles and shown files on disk, per server (null: none kept). */
+    val addons: AddonDiskState? = null,
     /** Tests only: the realtime socket; null is the server's own WebSocket. */
     val realtimeTransport: ((ServerConnection) -> WsTransport)? = null,
     /** Ages stored decisions across wall-clock changes (null: the wall clock alone). */
@@ -91,3 +93,12 @@ class AppEnvironment(
     /** The phone's call (null: a build or test without the call engine). */
     val calls: sh.liaison.mobile.calls.CallsController? = null,
 )
+
+/** What add-on views keep on disk ([sh.liaison.mobile.apphost.AppHostFiles]). */
+interface AddonDiskState {
+    /** Sign-out of [origin]: its bundles and shown files go. */
+    fun clearServer(origin: String)
+
+    /** Server switch to [origin]: the other servers' bundles go. */
+    fun keepOnly(origin: String)
+}

@@ -174,6 +174,8 @@ final class AppModel {
         CalendarNotices.shared.reset()
         // No private mailbox stays unlocked across a server switch (or a return to the tabs).
         wipeAllMail()
+        // Add-on bundles are kept for the server in use only.
+        AppHostFiles.keepOnly(address.origin)
         current = address
         servers.setCurrent(address)
         let client = servers.client(for: address)
@@ -297,6 +299,8 @@ final class AppModel {
         // Decisions still in their Undo window go while the session still authenticates them.
         await desk?.signOut()
         await client.signOut()
+        // The server's add-on bundles and any shown file copy go with the session.
+        AppHostFiles.clearServer(client.address.origin)
         await push.didSignOut(of: client.address, remaining: signedInServers.count)
         leaveToSignIn()
         // The session's agent client goes: its live turns, its decision queue.
@@ -353,6 +357,7 @@ final class AppModel {
             isOffline = true
             return false
         case .signedOut:
+            if let address = current { AppHostFiles.clearServer(address.origin) }
             leaveToSignIn()
             return true
         default:

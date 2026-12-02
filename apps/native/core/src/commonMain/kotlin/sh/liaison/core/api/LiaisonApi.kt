@@ -431,6 +431,8 @@ import sh.liaison.core.contract.PreviewBugReportForwardRequest
 import sh.liaison.core.contract.PreviewBugReportForwardResponse
 import sh.liaison.core.contract.PreviewDocumentTemplateData
 import sh.liaison.core.contract.PreviewDocumentTemplateRequest
+import sh.liaison.core.contract.PrintRecordDocumentsData
+import sh.liaison.core.contract.PrintRecordDocumentsRequest
 import sh.liaison.core.contract.PreviewImportData
 import sh.liaison.core.contract.PreviewImportRequest
 import sh.liaison.core.contract.PreviewPortalPersonData
@@ -2142,6 +2144,13 @@ class LiaisonApi(
         auth.refreshAfterRejected(auth.currentAccessToken(), refresher, traceId)
 
     /**
+     * A token newer than [rejected]: the session's current one when it already moved on (no
+     * rotation), else a refresh (the add-on frame client's 401, which it throttles itself).
+     */
+    suspend fun refreshRejectedAccessToken(rejected: String, traceId: String = TraceId.next()): String =
+        auth.refreshAfterRejected(rejected, refresher, traceId)
+
+    /**
      * The headers every native request carries, the socket's upgrade included: native
      * mode, client and version, the constant User-Agent, and the trace id.
      */
@@ -3798,6 +3807,23 @@ class LiaisonApi(
         traceId: String = TraceId.next(),
     ): List<ListDocumentTemplatesDataItem> =
         data(send(Routes.listDocumentTemplates, query = query("recordType" to recordType, "kind" to kind), traceId = traceId))
+
+    /** The enabled templates of one app record type (an add-on frame's `listDocumentTemplates`). */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listRecordDocumentTemplates(
+        app: String,
+        entity: String,
+        traceId: String = TraceId.next(),
+    ): List<ListDocumentTemplatesDataItem> =
+        data(send(Routes.listRecordDocumentTemplates, query = query("app" to app, "entity" to entity), traceId = traceId))
+
+    /** Fills templates from one app record (an add-on frame's `printDocuments`). */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun printRecordDocuments(
+        body: PrintRecordDocumentsRequest,
+        traceId: String = TraceId.next(),
+    ): PrintRecordDocumentsData =
+        data(send(Routes.printRecordDocuments, body = encode(body), traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun previewDocumentTemplate(

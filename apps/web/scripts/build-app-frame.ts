@@ -14,10 +14,14 @@
 // files, so the document is a file too, the runtime inlined under a nonce fixed
 // at build time (derived from the runtime, so the build is reproducible) and the frame policy as a meta element (`appFrameDocument`,
 // @liaison/shared).
+//
+// `--native-host <dir>` writes the native iOS and Android apps' add-on container assets
+// (app-host.html, app-host.js, app-frame.html) into <dir>; each app's build runs it.
 import { createHash } from "node:crypto"
 import { mkdirSync } from "node:fs"
 import path from "node:path"
 import { appFrameDocument } from "@liaison/shared"
+import { nativeHostPageDocument } from "../src/app-frame/native-host-page"
 
 export const APP_FRAME_RUNTIME_FILE = "app-frame-runtime.js"
 /** The mobile frame document (web isolated-app.tsx `MOBILE_APP_FRAME_PATH`). */
@@ -63,7 +67,49 @@ export async function buildAppFrameRuntime(
   return file
 }
 
+export const NATIVE_HOST_PAGE_FILE = "app-host.html"
+export const NATIVE_HOST_SCRIPT_FILE = "app-host.js"
+
+/** The host page's relay script as one classic script (native-host-main.ts). */
+export async function bundleNativeHostScript(): Promise<string> {
+  const result = await Bun.build({
+    entrypoints: [path.join(import.meta.dir, "../src/app-frame/native-host-main.ts")],
+    target: "browser",
+    format: "iife",
+    minify: true,
+    conditions: ["browser"],
+  })
+  if (!result.success) {
+    throw new Error(`native host page build failed:\n${result.logs.join("\n")}`)
+  }
+  return result.outputs[0].text()
+}
+
+/**
+ * The native apps' add-on container assets (iOS and Android copy them at build, never
+ * committed): the host page (app-host.html + app-host.js, native-host-page.ts) and the
+ * frame document it embeds (app-frame.html). Answers the files written.
+ */
+export async function buildNativeAppHost(outDir: string): Promise<string[]> {
+  mkdirSync(outDir, { recursive: true })
+  const frame = await buildAppFrameRuntime(outDir, { document: true })
+  // The runtime alone is inlined in the document: the folder ships three files only.
+  await Bun.file(path.join(outDir, APP_FRAME_RUNTIME_FILE)).delete()
+  const script = path.join(outDir, NATIVE_HOST_SCRIPT_FILE)
+  await Bun.write(script, await bundleNativeHostScript())
+  const page = path.join(outDir, NATIVE_HOST_PAGE_FILE)
+  await Bun.write(page, nativeHostPageDocument(NATIVE_HOST_SCRIPT_FILE))
+  return [page, script, frame]
+}
+
 if (import.meta.main) {
+  const hostAt = process.argv.indexOf("--native-host")
+  if (hostAt >= 0) {
+    const out = process.argv[hostAt + 1]
+    if (!out) throw new Error("--native-host <output directory>")
+    for (const file of await buildNativeAppHost(path.resolve(out))) console.log(`built ${file}`)
+    process.exit(0)
+  }
   const native = process.argv.includes("--native")
   const file = await buildAppFrameRuntime(
     path.join(import.meta.dir, native ? "../dist-native" : "../dist"),
