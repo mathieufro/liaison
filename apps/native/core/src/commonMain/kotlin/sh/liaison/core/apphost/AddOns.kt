@@ -323,7 +323,9 @@ class AddOnDirectory(
             val settings = m.settings as? JsonObject
             return AddOn(
                 name = item.name,
-                displayName = m.displayName?.takeIf { it.isNotBlank() } ?: item.name,
+                // As the web names an app: its activity-bar label, then displayName, then its id.
+                displayName = (views?.get("activityBar") as? JsonObject)?.str("label")?.takeIf { it.isNotBlank() }
+                    ?: m.displayName?.takeIf { it.isNotBlank() } ?: item.name,
                 description = m.description,
                 iconName = m.iconName,
                 iconSvg = m.iconSvg,

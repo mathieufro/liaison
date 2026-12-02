@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.core.admin
 
+import sh.liaison.core.api.Timestamps
 import kotlin.math.ceil
 import kotlin.time.Instant
 import kotlinx.serialization.Serializable
@@ -33,7 +34,7 @@ data class CreditsCard(
             val period = b.period ?: return null
             val pct = period.usedPercent.coerceIn(0.0, 100.0)
             val days = period.end?.let { end ->
-                val ms = runCatching { Instant.parse(end).toEpochMilliseconds() }.getOrNull() ?: return@let null
+                val ms = Timestamps.epochMs(end) ?: return@let null
                 maxOf(0, ceil((ms - nowMs) / 86_400_000.0).toInt())
             }
             return CreditsCard(

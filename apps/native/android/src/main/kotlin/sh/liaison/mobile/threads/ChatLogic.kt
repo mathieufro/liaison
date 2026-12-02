@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.mobile.threads
 
+import sh.liaison.core.api.Timestamps
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -322,7 +323,7 @@ object ChatLogic {
 
     val MESSAGE_ORDER: Comparator<ChatMessage> = compareBy<ChatMessage> { epochMs(it.item.createdAt) ?: Long.MAX_VALUE }.thenBy { it.item.id }
 
-    fun epochMs(iso: String?): Long? = iso?.let { runCatching { Instant.parse(it).toEpochMilli() }.getOrNull() }
+    fun epochMs(iso: String?): Long? = Timestamps.epochMs(iso)
 
     // ---- typing -----------------------------------------------------------------------------
 

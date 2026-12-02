@@ -146,6 +146,26 @@ class ChatLogicTest {
     }
 
     @Test
+    fun timelineOrdersPostgresTimestampsByTimeNotById() {
+        // P8 walk: the messages route sends Postgres text ("2026-11-21 10:28:21.386+00"); a strict
+        // ISO parse made every time null, so the thread came out in id order with no day separators.
+        val msgs = listOf(
+            Fx.messageJson("ff", "oldest", at = "2026-11-21 10:28:21.386+00"),
+            Fx.messageJson("aa", "newest", at = "2026-12-02 14:31:21.386+00"),
+            Fx.messageJson("cc", "middle", at = "2026-11-26T12:46:57.386Z"),
+        ).map { ChatMessage(Fx.message(it)) }
+        val rows = ChatLogic.timeline(msgs, ZoneOffset.UTC, firstUnreadId = null, unreadCount = 0)
+        val shape = rows.map {
+            when (it) {
+                is ChatLogic.TimelineItem.Day -> "day:${it.date}"
+                is ChatLogic.TimelineItem.Unread -> "unread"
+                is ChatLogic.TimelineItem.Message -> it.message.item.id
+            }
+        }
+        assertEquals(listOf("day:2026-11-21", "ff", "day:2026-11-26", "cc", "day:2026-12-02", "aa"), shape)
+    }
+
+    @Test
     fun typingLineIsOneTwoOrACount() {
         assertNull(ChatLogic.typingLine(emptyList()))
         assertEquals(ChatLogic.TypingLine.One("Claire"), ChatLogic.typingLine(listOf("Claire")))

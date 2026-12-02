@@ -123,10 +123,7 @@ func folderName(_ f: TreeFolder) -> String {
 
 /// "3 hours ago" for a server time (ISO 8601); the text itself when it cannot be read.
 func relativeTime(_ iso: String) -> String {
-    let full = ISO8601DateFormatter()
-    full.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-    let plain = ISO8601DateFormatter()
-    guard let date = full.date(from: iso) ?? plain.date(from: iso) else { return iso }
+    guard let date = ISO8601.parse(iso) else { return iso }
     return date.formatted(.relative(presentation: .named))
 }
 

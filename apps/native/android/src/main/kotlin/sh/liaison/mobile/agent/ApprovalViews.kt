@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.mobile.agent
 
+import sh.liaison.core.api.Timestamps
 import android.text.format.DateUtils
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -73,7 +74,7 @@ fun Say.text(): String =
     }
 
 /** `2026-11-30T09:00:00Z` -> epoch ms, null when it does not parse. */
-internal fun epochMs(iso: String?): Long? = iso?.let { runCatching { java.time.Instant.parse(it).toEpochMilli() }.getOrNull() }
+internal fun epochMs(iso: String?): Long? = Timestamps.epochMs(iso)
 
 /** "5 minutes ago", in the system's language. */
 internal fun ago(iso: String, now: Long): String {

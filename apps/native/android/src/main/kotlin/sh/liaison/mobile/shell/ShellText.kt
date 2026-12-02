@@ -102,7 +102,7 @@ internal fun shortTime(iso: String, zone: ZoneId = ZoneId.systemDefault(), today
 
 private fun absoluteTime(instant: Instant, zone: ZoneId, today: LocalDate, locale: Locale, withTime: Boolean): String {
     val at = instant.atZone(zone)
-    val pattern = if (withTime && at.toLocalDate() == today) "Hm" else if (at.year == today.year) "dMMM" else "dMMMy"
+    val pattern = if (withTime && at.toLocalDate() == today) "jm" else if (at.year == today.year) "dMMM" else "dMMMy"
     val skeleton = android.text.format.DateFormat.getBestDateTimePattern(locale, pattern)
     return DateTimeFormatter.ofPattern(skeleton, locale).format(at)
 }

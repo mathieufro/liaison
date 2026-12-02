@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.mobile.tickets
 
+import sh.liaison.core.api.Timestamps
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Spacer
@@ -184,7 +185,7 @@ private fun ThreadMapSheet(messages: List<TicketMessage>, onClose: () -> Unit, o
     val zone = LocalZone.current ?: java.time.ZoneId.systemDefault()
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     val day = remember(locale) { java.time.format.DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(locale, "dMMM"), locale) }
-    fun label(m: TicketMessage) = m.at?.let { runCatching { day.format(java.time.Instant.parse(it).atZone(zone)) }.getOrNull() }.orEmpty()
+    fun label(m: TicketMessage) = m.at?.let { Timestamps.epochMs(it)?.let { ms -> day.format(java.time.Instant.ofEpochMilli(ms).atZone(zone)) } }.orEmpty()
     sh.liaison.mobile.designsystem.LiaisonBottomSheet(onDismissRequest = onClose, modifier = Modifier.testTag(TicketTags.THREAD_MAP + ".sheet")) {
         LazyColumn(Modifier.fillMaxWidth()) {
             item(key = "title") {

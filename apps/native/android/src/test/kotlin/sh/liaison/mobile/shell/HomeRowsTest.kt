@@ -83,4 +83,18 @@ class HomeRowsTest {
         compose.onNodeWithText("yesterday").assertExists()
         assertTrue("no raw date", compose.onAllNodesWithText("2026-11-28").fetchSemanticsNodes().isEmpty())
     }
+
+    @Test
+    fun aTimeTodayFollowsTheLocaleHourCycle() {
+        // P8 walk: Chats and Home printed "15:36" on an en-US phone while Tickets said "3:36 PM".
+        val later = "2026-11-28T15:36:00Z"
+        assertEquals(true, relativeTime(later, now, utc, Locale.US).let { it.startsWith("3:36") && it.contains("PM") })
+        assertEquals("15:36", relativeTime(later, now, utc, Locale.FRANCE))
+    }
+
+    @Test
+    fun aPostgresTimestampReadsLikeIso() {
+        // Routes reading rows with raw SQL send Postgres text, not ISO.
+        assertEquals("19 minutes ago", rel("2026-11-28 09:41:00.000+00"))
+    }
 }

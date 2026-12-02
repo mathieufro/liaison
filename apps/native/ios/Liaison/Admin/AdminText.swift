@@ -142,9 +142,7 @@ enum AdminFormat {
     /// A date as the phone writes it (the device's zone and locale), from an ISO instant.
     static func date(_ iso: String?) -> String {
         guard let iso else { return "" }
-        let f = ISO8601DateFormatter()
-        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        let d = f.date(from: iso) ?? ISO8601DateFormatter().date(from: iso)
+        let d = ISO8601.parse(iso)
         return d?.formatted(date: .abbreviated, time: .omitted) ?? iso
     }
 

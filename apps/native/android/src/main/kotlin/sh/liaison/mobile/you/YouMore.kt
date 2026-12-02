@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.mobile.you
 
+import sh.liaison.core.api.Timestamps
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
@@ -335,7 +336,7 @@ fun DeletionDoneDialog(notice: DeletionNotice, onDone: () -> Unit) {
 /** The server's `deleteAfter` (ISO 8601) as a long date, or the text itself when it does not parse. */
 fun formatDate(iso: String): String =
     runCatching {
-        DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).format(Instant.parse(iso).atZone(ZoneId.systemDefault()))
+        DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).format(Instant.ofEpochMilli(Timestamps.epochMs(iso)!!).atZone(ZoneId.systemDefault()))
     }.getOrDefault(iso)
 
 @Composable

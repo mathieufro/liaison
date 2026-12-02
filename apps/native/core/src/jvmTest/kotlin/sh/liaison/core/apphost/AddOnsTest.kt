@@ -81,6 +81,16 @@ class AddOnsTest {
     }
 
     @Test
+    fun anAppIsNamedByItsActivityBarLabelLikeOnTheWeb() {
+        // P8 walk: slot rows read "stripe" and the Apps index "agreements" (manifests with no displayName).
+        val stripe = ContractJson.parseToJsonElement(File("../../../bundled-apps/stripe/app.manifest.json").readText()).jsonObject
+        val named = directory(entry(stripe)).addOns.single { it.name == "stripe" }
+        assertEquals("Stripe", named.displayName)
+        val bare = buildJsonObject { stripe.filterKeys { it != "views" }.forEach { (k, v) -> put(k, v) } }
+        assertEquals("stripe", directory(entry(bare)).addOns.single().displayName)
+    }
+
+    @Test
     fun everyBundledAppPatternResolvesToItsOwnView() {
         val manifests = File("../../../bundled-apps").listFiles().orEmpty()
             .map { File(it, "app.manifest.json") }.filter { it.isFile }

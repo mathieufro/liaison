@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.mobile.dashboards
 
+import sh.liaison.core.api.Timestamps
 import android.text.format.DateUtils
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
@@ -181,11 +182,11 @@ fun rangeText(choice: RangeChoice): String {
 
 /** "4 min ago" from an ISO instant (empty when unreadable). */
 fun agoString(iso: String?, now: Long = System.currentTimeMillis()): String? {
-    val at = iso?.let { runCatching { OffsetDateTime.parse(it).toInstant().toEpochMilli() }.getOrNull() } ?: return null
+    val at = Timestamps.epochMs(iso) ?: return null
     return DateUtils.getRelativeTimeSpanString(at, now, DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE).toString()
 }
 
-fun epochOf(iso: String?): Long? = iso?.let { runCatching { OffsetDateTime.parse(it).toInstant().toEpochMilli() }.getOrNull() }
+fun epochOf(iso: String?): Long? = Timestamps.epochMs(iso)
 
 /** A table cell as text ([personName] resolves a member). */
 @Composable

@@ -185,12 +185,7 @@ enum DashFormat {
     }
 
     static func instant(_ iso: String) -> Date? {
-        let s = iso.replacingOccurrences(of: " ", with: "T")
-        let f = ISO8601DateFormatter()
-        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let d = f.date(from: s) { return d }
-        f.formatOptions = [.withInternetDateTime]
-        return f.date(from: s)
+        ISO8601.parse(iso)
     }
 
     private static func utcDate(_ y: Int, _ m: Int, _ d: Int) -> Date? {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.mobile.admin
 
+import sh.liaison.core.api.Timestamps
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -67,7 +68,7 @@ import sh.liaison.mobile.designsystem.SectionHeader
 internal fun dateText(iso: String?): String {
     iso ?: return ""
     return runCatching {
-        val instant = java.time.Instant.parse(iso)
+        val instant = java.time.Instant.ofEpochMilli(Timestamps.epochMs(iso)!!)
         java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withZone(java.time.ZoneId.systemDefault()).format(instant)
     }.getOrDefault(iso)
 }

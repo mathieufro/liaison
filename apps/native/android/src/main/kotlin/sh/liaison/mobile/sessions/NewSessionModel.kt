@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.mobile.sessions
 
+import sh.liaison.core.api.Timestamps
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -214,7 +215,7 @@ class NewSessionModel(
         }
     }
 
-    private fun createdMs(at: String): Long? = runCatching { java.time.Instant.parse(at).toEpochMilli() }.getOrNull()
+    private fun createdMs(at: String): Long? = Timestamps.epochMs(at)
 
     companion object {
         /** How far the server's clock may be behind the phone's when matching a lost start. */

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.core.admin
 
-import kotlin.time.Instant
+import sh.liaison.core.api.Timestamps
 import sh.liaison.core.contract.GetOrgUsageDataStorageEstimate
 import sh.liaison.core.contract.ListImportsDataItem
 import sh.liaison.core.contract.ListOrgExportsDataItem
@@ -57,7 +57,7 @@ data class ExportRow(
         /** Whether any export is still being built (the list re-reads while one is). */
         fun anyRunning(rows: List<ExportRow>): Boolean = rows.any { it.state == ExportState.QUEUED || it.state == ExportState.RUNNING }
 
-        internal fun epochMs(iso: String): Long = runCatching { Instant.parse(iso).toEpochMilliseconds() }.getOrDefault(Long.MAX_VALUE)
+        internal fun epochMs(iso: String): Long = Timestamps.epochMs(iso) ?: Long.MAX_VALUE
     }
 }
 
