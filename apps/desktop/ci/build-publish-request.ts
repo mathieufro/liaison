@@ -21,7 +21,7 @@
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import { configuredVersion } from "./artifact-names"
-import { artifactUrl, isTestVersion } from "./downloads"
+import { artifactUrl, isSideVersion } from "./downloads"
 import type {
   OperatingSystem,
   PlatformEntry,
@@ -151,9 +151,9 @@ export function buildRequest(options: {
   const missing = REQUIRED_PLATFORM_KEYS.filter(
     (key) => !platforms.some((entry) => entry.key === key),
   )
-  // A test channel build may be narrowed to the platforms under test; a
-  // release may not.
-  if (missing.length > 0 && !isTestVersion(version)) {
+  // A test or nightly channel build may be narrowed to the platforms under
+  // test; a release may not.
+  if (missing.length > 0 && !isSideVersion(version)) {
     throw new Error(
       `missing from ${options.artifactsDir}: ${missing.join(", ")}. ` +
         "Every platform the release workflow builds has to be in the manifest: " +
@@ -166,7 +166,7 @@ export function buildRequest(options: {
   // A test build exists to be run on a machine with Smart App Control on,
   // which refuses an unsigned installer outright: an unsigned one tests
   // nothing and is refused here rather than published.
-  if (isTestVersion(version) && windowsSigning && !windowsSigning.signed) {
+  if (isSideVersion(version) && windowsSigning && !windowsSigning.signed) {
     throw new Error(
       `windows-x86_64: the test build ${version} is not Authenticode signed (${windowsSigning.reason}). ` +
         "Smart App Control blocks an unsigned installer, so this build could not test the update it is for.",

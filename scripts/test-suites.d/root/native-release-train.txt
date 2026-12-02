@@ -1,0 +1,4 @@
+# The release train's stamp, its build scripts in plan mode and the Play upload against a fake. Pure.
+apps/native/ci/train-version.test.ts
+apps/native/ci/train-scripts.test.ts
+apps/native/ci/play-upload.test.ts

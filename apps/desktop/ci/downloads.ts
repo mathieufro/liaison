@@ -48,43 +48,85 @@ export const UPDATER_ENDPOINT = `${DOWNLOADS_BASE}/${MANIFEST_KEY}`
  *  code because they never carry a version. */
 export const ALIAS_PREFIX = `${DESKTOP_PREFIX}/latest`
 
-/** THE TEST CHANNEL (channel.ts): signed builds nobody on production is
- *  offered. Everything of it lives under this prefix, and a test version is
- *  routed here by its version string alone, so no caller can put one anywhere
- *  else by passing the wrong argument. */
-export const TEST_PREFIX = `${DESKTOP_PREFIX}/test`
-export const TEST_MANIFEST_KEY = `${TEST_PREFIX}/latest.json`
-export const TEST_UPDATER_ENDPOINT = `${DOWNLOADS_BASE}/${TEST_MANIFEST_KEY}`
+/** THE SIDE CHANNELS (channel.ts): signed builds nobody on production is
+ *  offered. Each lives under its own prefix, and a version is routed to its
+ *  channel by its version string alone, so no caller can put one anywhere
+ *  else by passing the wrong argument.
+ *    test     1.2.3-test.N           a build dispatched by hand to try a fix
+ *    nightly  1.2.3-nightly.YYYYMMDD the release train's build of one nightly
+ *                                    tag, opted into by internal installs */
+export const SIDE_CHANNELS = ["test", "nightly"] as const
+export type SideChannel = (typeof SIDE_CHANNELS)[number]
 
-/** The one shape a test version takes: a semver prerelease, 1.2.3-test.N. */
-export const TEST_VERSION = /^\d+\.\d+\.\d+-test\.\d+$/
+/** The one shape a version of each side channel takes: a semver prerelease. */
+export const SIDE_VERSION: Readonly<Record<SideChannel, RegExp>> = {
+  test: /^\d+\.\d+\.\d+-test\.\d+$/,
+  nightly: /^\d+\.\d+\.\d+-nightly\.\d{8}$/,
+}
+
+export const sidePrefix = (channel: SideChannel) => `${DESKTOP_PREFIX}/${channel}`
+export const sideManifestKey = (channel: SideChannel) => `${sidePrefix(channel)}/latest.json`
+export const sideUpdaterEndpoint = (channel: SideChannel) =>
+  `${DOWNLOADS_BASE}/${sideManifestKey(channel)}`
+
+export const TEST_PREFIX = sidePrefix("test")
+export const TEST_MANIFEST_KEY = sideManifestKey("test")
+export const TEST_UPDATER_ENDPOINT = sideUpdaterEndpoint("test")
+export const TEST_VERSION = SIDE_VERSION.test
+
+export const NIGHTLY_PREFIX = sidePrefix("nightly")
+export const NIGHTLY_MANIFEST_KEY = sideManifestKey("nightly")
+export const NIGHTLY_UPDATER_ENDPOINT = sideUpdaterEndpoint("nightly")
+export const NIGHTLY_VERSION = SIDE_VERSION.nightly
+
+/** The side channel a version belongs to, or null for a release. */
+export function sideChannelOf(version: string): SideChannel | null {
+  return SIDE_CHANNELS.find((channel) => SIDE_VERSION[channel].test(version)) ?? null
+}
+
+/** A version of any side channel: never a release, never on production. */
+export function isSideVersion(version: string): boolean {
+  return sideChannelOf(version) !== null
+}
 
 export function isTestVersion(version: string): boolean {
   return TEST_VERSION.test(version)
 }
 
-/** The versioned prefix for one release. Immutable once written. A test
- *  version goes under desktop/test/, and nothing else ever does. */
+export function isNightlyVersion(version: string): boolean {
+  return NIGHTLY_VERSION.test(version)
+}
+
+/** The versioned prefix for one release. Immutable once written. A side
+ *  channel version goes under its channel's prefix, and nothing else ever does. */
 export function versionPrefix(version: string): string {
-  if (isTestVersion(version)) return `${TEST_PREFIX}/${version}`
-  if (version === "test" || version.startsWith("test/")) {
-    throw new Error(`${version} is not a release version`)
+  const side = sideChannelOf(version)
+  if (side) return `${sidePrefix(side)}/${version}`
+  for (const channel of SIDE_CHANNELS) {
+    if (version === channel || version.startsWith(`${channel}/`)) {
+      throw new Error(`${version} is not a release version`)
+    }
   }
   return `${DESKTOP_PREFIX}/${version}`
 }
 
-/** The manifest a version is published in: the test manifest for a test
- *  version, the production one for everything else. */
+/** The manifest a version is published in: its side channel's manifest for a
+ *  side version, the production one for everything else. */
 export function manifestKeyFor(version: string): string {
-  return isTestVersion(version) ? TEST_MANIFEST_KEY : MANIFEST_KEY
+  const side = sideChannelOf(version)
+  return side ? sideManifestKey(side) : MANIFEST_KEY
+}
+
+/** The side channel whose prefix an object key is under, or null. */
+export function sideChannelOfKey(key: string): SideChannel | null {
+  return SIDE_CHANNELS.find((channel) => key.startsWith(`${sidePrefix(channel)}/`)) ?? null
 }
 
 /** Whether an object key belongs to the channel of `version`. The mirror
- *  checks every key against this before it uploads a byte: a test run can
- *  write under desktop/test/ only, and a production run never there. */
+ *  checks every key against this before it uploads a byte: a side channel run
+ *  can write under its own prefix only, and a production run never under any. */
 export function keyInChannel(key: string, version: string): boolean {
-  const test = key.startsWith(`${TEST_PREFIX}/`)
-  return isTestVersion(version) ? test : !test
+  return sideChannelOfKey(key) === sideChannelOf(version)
 }
 
 /** The public url of an object key. */

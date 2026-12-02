@@ -52,7 +52,7 @@ import { createHash } from "node:crypto"
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { isTestVersion } from "./downloads"
+import { isSideVersion } from "./downloads"
 import { verifyMinisign } from "./minisign"
 import { assertNoDashPunctuation } from "./no-dash"
 
@@ -418,13 +418,13 @@ export function publishManifest(
     return { published: false, reason: "no platform artifact to publish" }
   }
 
-  // A TEST build (channel.ts) is signed with the real keys, so nothing but its
-  // version tells it from a release. Only the test channel's publish, which
+  // A TEST or NIGHTLY build (channel.ts) is signed with the real keys, so nothing but its
+  // version tells it from a release. Only the side channel's publish, which
   // runs this gate in dry run mode and makes no release, may carry one.
-  if (!dryRun && isTestVersion(request.version)) {
+  if (!dryRun && isSideVersion(request.version)) {
     return {
       published: false,
-      reason: "a test build is never published as a release",
+      reason: "a test build or a nightly build is never published as a release",
       detail: `version ${request.version}`,
     }
   }
@@ -595,13 +595,13 @@ if (import.meta.main) {
   const dryRun = argv.includes("--dry-run")
   const manifestOutIndex = argv.indexOf("--manifest-out")
   const manifestOut = manifestOutIndex === -1 ? undefined : argv[manifestOutIndex + 1]
-  // --manifest-out: the TEST channel's publish (channel.ts). It runs the whole
+  // --manifest-out: the TEST and NIGHTLY channels' publish (channel.ts). It runs the whole
   // gate in dry run mode, so no GitHub release is made for a build that has no
   // tag, and writes the manifest the gate produced for the mirror to publish
-  // under desktop/test/. Only a test version may take it: a release's manifest
+  // under desktop/test/ or desktop/nightly/. Only a side channel version may take it: a release's manifest
   // comes from the full publish above and nowhere else.
-  if (manifestOut !== undefined && (!dryRun || !isTestVersion(request.version))) {
-    console.error("--manifest-out is for a test channel version, with --dry-run")
+  if (manifestOut !== undefined && (!dryRun || !isSideVersion(request.version))) {
+    console.error("--manifest-out is for a test or nightly channel version, with --dry-run")
     process.exit(2)
   }
   const result = publishManifest(request, { dryRun, appleTeamId: process.env.APPLE_TEAM_ID })

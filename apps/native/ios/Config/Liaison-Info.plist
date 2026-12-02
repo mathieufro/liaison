@@ -23,6 +23,10 @@
 		<string>audio</string>
 		<string>voip</string>
 	</array>
+	<!-- The server tag this build was cut from (the release train passes LIAISON_RELEASE_TAG,
+	     apps/native/ci/ios-train.sh); empty in a local build. -->
+	<key>LiaisonReleaseTag</key>
+	<string>$(LIAISON_RELEASE_TAG)</string>
 	<key>LiaisonKeychainGroup</key>
 	<string>$(AppIdentifierPrefix)sh.liaison.mobile.shared</string>
 </dict>

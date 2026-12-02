@@ -30,6 +30,8 @@ import {
   type ManifestShape,
   manifestKeyFor,
   manifestPayloadNames,
+  NIGHTLY_MANIFEST_KEY,
+  NIGHTLY_UPDATER_ENDPOINT,
   TEST_MANIFEST_KEY,
   TEST_UPDATER_ENDPOINT,
   versionPrefix,
@@ -41,6 +43,7 @@ import { publishManifest } from "./ci/verify-and-publish"
 import { type Job, loadDesktopReleaseWorkflow, step } from "./ci/workflow"
 
 const TEST = "0.1.10-test.1"
+const NIGHTLY = "0.1.10-nightly.20261202"
 const RELEASE = "0.1.10"
 
 function manifestFor(version: string, prefix = versionPrefix(version)): ManifestShape {
@@ -250,13 +253,13 @@ describe("the release workflow keeps the channels apart", () => {
     )
   })
 
-  it("runs the test publish on the test channel only, never on a tag push", () => {
-    const test = job("publish-test-channel") as unknown as { if?: string }
-    expect(unwrap(test.if)).toContain("inputs.channel == 'test'")
+  it("runs the side channel publish on the test and nightly channels only, never on a tag push", () => {
+    const test = job("publish-side-channel") as unknown as { if?: string }
+    expect(unwrap(test.if)).toContain("(inputs.channel == 'test' || inputs.channel == 'nightly')")
     expect(unwrap(test.if)).toContain("!inputs.dry_run")
     // No GitHub release for a build with no tag, and no write token at all.
-    expect(job("publish-test-channel").permissions).toEqual({ contents: "read" })
-    const runs = job("publish-test-channel")
+    expect(job("publish-side-channel").permissions).toEqual({ contents: "read" })
+    const runs = job("publish-side-channel")
       .steps.map((entry) => entry.run ?? "")
       .join("\n")
     expect(runs).toContain("verify-and-publish.ts --request publish-request.json --dry-run")
@@ -326,5 +329,111 @@ describe("the production publish refuses a test build on its own", () => {
     )
     expect(rolled.rolledBack).toBe(false)
     expect(rolled.rolledBack ? "" : rolled.reason).toMatch(/test build/)
+  })
+})
+
+describe("the nightly channel (the release train)", () => {
+  it("routes a nightly version under desktop/nightly/ by its version alone", () => {
+    expect(versionPrefix(NIGHTLY)).toBe(`desktop/nightly/${NIGHTLY}`)
+    expect(manifestKeyFor(NIGHTLY)).toBe(NIGHTLY_MANIFEST_KEY)
+    expect(NIGHTLY_MANIFEST_KEY).toBe("desktop/nightly/latest.json")
+    expect(NIGHTLY_UPDATER_ENDPOINT).toBe(
+      "https://downloads.liaison.sh/desktop/nightly/latest.json",
+    )
+    expect(() => versionPrefix("nightly")).toThrow()
+    expect(() => versionPrefix("nightly/0.1.10")).toThrow()
+    // Only an 8 digit date: anything else is not a nightly and not a release.
+    for (const bad of ["0.1.10-nightly.1", "0.1.10-nightly.202612021", "0.1.10-nightly"]) {
+      expect(manifestKeyFor(bad), bad).toBe(MANIFEST_KEY)
+      expect(
+        () => channelBuild({ [CHANNEL_ENV]: "nightly", [TEST_VERSION_ENV]: bad }),
+        bad,
+      ).toThrow()
+    }
+  })
+
+  it("keeps the three channels apart, key by key", () => {
+    expect(keyInChannel(NIGHTLY_MANIFEST_KEY, NIGHTLY)).toBe(true)
+    expect(keyInChannel(`desktop/nightly/${NIGHTLY}/x.exe`, NIGHTLY)).toBe(true)
+    expect(keyInChannel(MANIFEST_KEY, NIGHTLY)).toBe(false)
+    expect(keyInChannel(TEST_MANIFEST_KEY, NIGHTLY)).toBe(false)
+    expect(keyInChannel(NIGHTLY_MANIFEST_KEY, TEST)).toBe(false)
+    expect(keyInChannel(NIGHTLY_MANIFEST_KEY, RELEASE)).toBe(false)
+    const steps = planMirror({
+      manifest: manifestFor(NIGHTLY),
+      verified: manifestFor(NIGHTLY),
+      files: filesFor(NIGHTLY),
+      manifestFile: MANIFEST_FILE,
+    })
+    for (const { key } of steps) expect(key.startsWith("desktop/nightly/"), key).toBe(true)
+    expect(steps.at(-1)?.key).toBe(NIGHTLY_MANIFEST_KEY)
+    expect(steps.filter((entry) => entry.stage === "alias")).toHaveLength(0)
+    const stray = manifestFor(NIGHTLY, `desktop/test/${NIGHTLY}`)
+    expect(() =>
+      planMirror({
+        manifest: stray,
+        verified: stray,
+        files: filesFor(NIGHTLY),
+        manifestFile: MANIFEST_FILE,
+      }),
+    ).toThrow()
+  })
+
+  it("stamps the version and points the updater at the nightly manifest, signed like a release", () => {
+    const build = channelBuild({ [CHANNEL_ENV]: "nightly", [TEST_VERSION_ENV]: NIGHTLY })
+    expect(build).toEqual({ channel: "nightly", version: NIGHTLY })
+    expect(JSON.parse(tauriConfigArgs(build)[1] as string)).toEqual({
+      version: NIGHTLY,
+      plugins: { updater: { endpoints: [NIGHTLY_UPDATER_ENDPOINT] } },
+    })
+    expect(checkChannel(build, "true")).toMatch(/dry_run=false/)
+    expect(checkChannel(build, "false")).toBeNull()
+    // A nightly version on the test channel, or the reverse, is refused.
+    expect(() => channelBuild({ [CHANNEL_ENV]: "test", [TEST_VERSION_ENV]: NIGHTLY })).toThrow()
+    expect(() => channelBuild({ [CHANNEL_ENV]: "nightly", [TEST_VERSION_ENV]: TEST })).toThrow()
+    for (const channel of [" nightly", "Nightly", "nightly "]) {
+      expect(() => channelBuild({ [CHANNEL_ENV]: channel, [TEST_VERSION_ENV]: NIGHTLY })).toThrow()
+    }
+    const root = mkdtempSync(path.join(tmpdir(), "liaison-channel-"))
+    mkdirSync(path.join(root, "src-tauri"))
+    writeFileSync(
+      path.join(root, "src-tauri", "tauri.conf.json"),
+      JSON.stringify({ version: "0.1.10" }),
+    )
+    expect(configuredVersion(root, { [CHANNEL_ENV]: "nightly", [TEST_VERSION_ENV]: NIGHTLY })).toBe(
+      NIGHTLY,
+    )
+  })
+
+  it("orders nightlies by date, below the release of the same number", () => {
+    const order = ["0.1.9", "0.1.10-nightly.20261201", "0.1.10-nightly.20261202", "0.1.10"]
+    for (let index = 1; index < order.length; index += 1) {
+      expect(Bun.semver.order(order[index - 1] as string, order[index] as string)).toBe(-1)
+    }
+  })
+
+  it("is refused by the production publish, the release gate and the rollback", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "liaison-prod-only-"))
+    mkdirSync(path.join(dir, "liaison-desktop-windows"))
+    writeFileSync(path.join(dir, "liaison-desktop-windows", `Liaison_${NIGHTLY}_x86_64.exe`), "")
+    expect(productionRefusal({}, dir)).toMatch(/nightly/)
+    expect(productionRefusal({ [CHANNEL_ENV]: "nightly" }, dir)).toMatch(/channel/)
+    const published = publishManifest(
+      {
+        version: NIGHTLY,
+        notes: "Nightly build.\n",
+        tag: `desktop-v${NIGHTLY}`,
+        platforms: [],
+      } as unknown as Parameters<typeof publishManifest>[0],
+      { dryRun: false, publicKey: "unused" },
+    )
+    expect(published.published).toBe(false)
+  })
+
+  it("lets only a nightly dispatch name the liaison commit to build", () => {
+    const workflow = loadDesktopReleaseWorkflow() as unknown as {
+      on: { workflow_dispatch: { inputs: Record<string, { default?: string }> } }
+    }
+    expect(workflow.on.workflow_dispatch.inputs.liaison_ref?.default).toBe("")
   })
 })

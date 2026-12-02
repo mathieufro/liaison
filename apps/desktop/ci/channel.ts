@@ -31,9 +31,15 @@
 // is offered the next test build and nothing else (its endpoint is the test
 // manifest); moving that machine back to production is a reinstall.
 //
+// THE NIGHTLY CHANNEL (2026-12, the release train) is the same machinery with
+// its own shape and prefix: 1.2.3-nightly.YYYYMMDD under desktop/nightly/,
+// stamped from the nightly tag the build was cut from, its updater pointed at
+// desktop/nightly/latest.json. Internal installs opt into it by installing a
+// nightly build; a production install never sees it.
+//
 // The workflow hands the choice over in two variables, empty on a tag push:
-//   LIAISON_DESKTOP_CHANNEL        "" (production) or "test"
-//   LIAISON_DESKTOP_TEST_VERSION   the test version, only with "test"
+//   LIAISON_DESKTOP_CHANNEL        "" (production), "test" or "nightly"
+//   LIAISON_DESKTOP_TEST_VERSION   the side channel's version, only with a side channel
 //
 // Usage:
 //   bun apps/desktop/ci/channel.ts check [--dry-run true|false]
@@ -42,14 +48,28 @@
 
 import { readdirSync, statSync } from "node:fs"
 import path from "node:path"
-import { isTestVersion, TEST_UPDATER_ENDPOINT, TEST_VERSION } from "./downloads"
+import {
+  isTestVersion,
+  SIDE_CHANNELS,
+  SIDE_VERSION,
+  type SideChannel,
+  sideChannelOf,
+  sideUpdaterEndpoint,
+  TEST_VERSION,
+} from "./downloads"
 
 export const CHANNEL_ENV = "LIAISON_DESKTOP_CHANNEL"
 export const TEST_VERSION_ENV = "LIAISON_DESKTOP_TEST_VERSION"
 
 export { isTestVersion, TEST_VERSION }
 
-export type ChannelBuild = { channel: "production" } | { channel: "test"; version: string }
+export type ChannelBuild = { channel: "production" } | { channel: SideChannel; version: string }
+
+const VERSION_EXAMPLE: Record<SideChannel, string> = {
+  test: "0.1.10-test.1 (the next release's number, then -test.N)",
+  nightly:
+    "0.1.10-nightly.20261202 (the version on disk, then -nightly. and the nightly tag's date)",
+}
 
 /** What the environment asks for. Anything that is not exactly production or
  *  a well formed test build is a refusal, never a guess: a typo in the channel
@@ -69,38 +89,40 @@ export function channelBuild(env: Record<string, string | undefined> = process.e
     }
     return { channel: "production" }
   }
-  if (channel !== "test") {
+  const side = SIDE_CHANNELS.find((name) => name === channel)
+  if (!side) {
     throw new Error(
-      `${CHANNEL_ENV} is ${JSON.stringify(channel)}: the only channels are production (empty) and test, exactly`,
+      `${CHANNEL_ENV} is ${JSON.stringify(channel)}: the only channels are production (empty), test and nightly, exactly`,
     )
   }
-  if (!isTestVersion(version)) {
+  if (!SIDE_VERSION[side].test(version)) {
     throw new Error(
-      `${TEST_VERSION_ENV} is "${version}": a test build needs a version like 0.1.10-test.1 (the next release's number, then -test.N)`,
+      `${TEST_VERSION_ENV} is "${version}": a ${side} build needs a version like ${VERSION_EXAMPLE[side]}`,
     )
   }
-  return { channel: "test", version }
+  return { channel: side, version }
 }
 
-/** The JSON merged over tauri.conf.json for a test build: its version and its
- *  update endpoint. Nothing else changes; the updater public key stays the
- *  production one, because the test build is signed with the real key. */
-export function testConfigOverride(version: string): {
+/** The JSON merged over tauri.conf.json for a side channel build: its version
+ *  and its channel's update endpoint. Nothing else changes; the updater public
+ *  key stays the production one, because the build is signed with the real key. */
+export function sideConfigOverride(version: string): {
   version: string
   plugins: { updater: { endpoints: string[] } }
 } {
-  if (!isTestVersion(version)) throw new Error(`not a test version: ${version}`)
-  return { version, plugins: { updater: { endpoints: [TEST_UPDATER_ENDPOINT] } } }
+  const side = sideChannelOf(version)
+  if (!side) throw new Error(`not a side channel version: ${version}`)
+  return { version, plugins: { updater: { endpoints: [sideUpdaterEndpoint(side)] } } }
 }
 
 /** The extra arguments `tauri build` gets on this channel. */
 export function tauriConfigArgs(build: ChannelBuild): string[] {
   if (build.channel === "production") return []
-  return ["--config", JSON.stringify(testConfigOverride(build.version))]
+  return ["--config", JSON.stringify(sideConfigOverride(build.version))]
 }
 
-/** A stamped test version inside an artifact name. */
-const TEST_STAMPED = /_\d+\.\d+\.\d+-test\.\d+_/
+/** A stamped side channel version inside an artifact name. */
+const SIDE_STAMPED = /_\d+\.\d+\.\d+-(?:test|nightly)\.\d+_/
 
 /** The production publish's own refusal, run from the job before the gate:
  *  the channel variables must be EXACTLY empty, and nothing it downloaded may
@@ -114,28 +136,28 @@ export function productionRefusal(
     return `${CHANNEL_ENV} is ${JSON.stringify(env[CHANNEL_ENV])}: the production publish runs only with an empty channel`
   }
   if ((env[TEST_VERSION_ENV] ?? "") !== "") {
-    return `${TEST_VERSION_ENV} is ${JSON.stringify(env[TEST_VERSION_ENV])}: a test version is never published as a release`
+    return `${TEST_VERSION_ENV} is ${JSON.stringify(env[TEST_VERSION_ENV])}: a side channel version is never published as a release`
   }
   const stamped: string[] = []
   const walk = (dir: string) => {
     for (const name of readdirSync(dir)) {
       const entry = path.join(dir, name)
       if (statSync(entry).isDirectory()) walk(entry)
-      else if (TEST_STAMPED.test(name)) stamped.push(name)
+      else if (SIDE_STAMPED.test(name)) stamped.push(name)
     }
   }
   walk(artifactsDir)
   if (stamped.length > 0) {
-    return `test builds in the release artifacts: ${stamped.join(", ")}`
+    return `test or nightly builds in the release artifacts: ${stamped.join(", ")}`
   }
   return null
 }
 
-/** Refuses a test build that would not be signed: its whole point is a build
- *  Smart App Control lets run and an installed copy accepts. */
+/** Refuses a side channel build that would not be signed: its whole point is
+ *  a build Smart App Control lets run and an installed copy accepts. */
 export function checkChannel(build: ChannelBuild, dryRun: string | undefined): string | null {
-  if (build.channel === "test" && dryRun === "true") {
-    return "a test channel build signs exactly like a release: dispatch it with -f dry_run=false"
+  if (build.channel !== "production" && dryRun === "true") {
+    return `a ${build.channel} channel build signs exactly like a release: dispatch it with -f dry_run=false`
   }
   return null
 }
@@ -158,7 +180,9 @@ if (import.meta.main) {
       const refusal = checkChannel(build, at === -1 ? undefined : rest[at + 1])
       if (refusal) throw new Error(refusal)
       console.log(
-        build.channel === "test" ? `test channel, version ${build.version}` : "production",
+        build.channel === "production"
+          ? "production"
+          : `${build.channel} channel, version ${build.version}`,
       )
     } else if (command === "config") {
       const args = tauriConfigArgs(build)

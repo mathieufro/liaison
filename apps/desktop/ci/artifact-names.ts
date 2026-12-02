@@ -113,11 +113,11 @@ export function configuredVersion(
   root = path.resolve(import.meta.dir, ".."),
   env: Record<string, string | undefined> = process.env,
 ): string {
-  // A test channel build (channel.ts) is stamped with its own version through
+  // A side channel build (test or nightly, channel.ts) is stamped with its own version through
   // a config merge at build time, so the file on disk is not what the bundler
-  // used: every consumer reads the test version from the same place.
+  // used: every consumer reads the stamped version from the same place.
   const build = channelBuild(env)
-  if (build.channel === "test") return build.version
+  if (build.channel !== "production") return build.version
   const config = JSON.parse(readFileSync(path.join(root, "src-tauri/tauri.conf.json"), "utf8")) as {
     version: string
   }

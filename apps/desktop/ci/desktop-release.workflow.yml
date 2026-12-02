@@ -56,11 +56,23 @@ on:
         # pipeline: with dry_run=false a dispatch then publishes a RELEASE to
         # every customer, exactly as a tag push does. Anything but exactly ""
         # or "test" fails the run.
-        description: "Empty: production (with dry_run=false this publishes a release to every customer). test: a signed test channel build (with dry_run=false). Nothing else is accepted"
+        #
+        # THE NIGHTLY CHANNEL is the same with its own shape and prefix
+        # (0.1.10-nightly.20261202 under desktop/nightly/), dispatched by the
+        # operator's release train for each nightly tag, never by hand.
+        description: "Empty: production (with dry_run=false this publishes a release to every customer). test: a signed test channel build (with dry_run=false). nightly: the release train's build of one nightly tag. Nothing else is accepted"
         type: string
         default: ""
       version:
-        description: "Test channel only: the version to stamp, like 0.1.10-test.1"
+        description: "Test or nightly channel only: the version to stamp, like 0.1.10-test.1 or 0.1.10-nightly.20261202"
+        type: string
+        default: ""
+      liaison_ref:
+        # Read by the operator's copy of this workflow, which checks this
+        # repository out at its pinned commit unless this names the commit a
+        # nightly tag points at (nightly channel only, a full sha on main).
+        # Empty everywhere else.
+        description: "Nightly channel only: the full commit sha of the nightly tag to build. Empty: the pinned commit"
         type: string
         default: ""
 
@@ -1226,19 +1238,20 @@ jobs:
             --manifest latest.json \
             --artifacts release-artifacts
 
-  publish-test-channel:
-    # THE TEST CHANNEL's publish (apps/desktop/ci/channel.ts). The same two
-    # signature gate as a release, in dry run mode (no GitHub release: a test
-    # build has no tag), then the mirror, which routes a test version under
-    # desktop/test/ by its version alone and refuses a plan with any key
-    # outside it (mirror-to-downloads.ts, planMirror). It never runs on a tag
-    # push: the channel input is empty there.
+  publish-side-channel:
+    # THE TEST AND NIGHTLY CHANNELS' publish (apps/desktop/ci/channel.ts). The
+    # same two signature gate as a release, in dry run mode (no GitHub release:
+    # a side channel build has no release tag), then the mirror, which routes a
+    # test version under desktop/test/ and a nightly one under desktop/nightly/
+    # by its version alone and refuses a plan with any key outside it
+    # (mirror-to-downloads.ts, planMirror). It never runs on a tag push: the
+    # channel input is empty there.
     runs-on: ${{ vars.DESKTOP_RUNNER_MACOS || 'macos-latest' }}
     needs: [build-macos, build-windows, build-linux]
     # The platforms not selected are SKIPPED, which would skip this job too,
     # so it runs whatever they did and then requires that nothing failed and
     # something was built.
-    if: ${{ always() && inputs.channel == 'test' && !inputs.dry_run && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && contains(needs.*.result, 'success') }}
+    if: ${{ always() && (inputs.channel == 'test' || inputs.channel == 'nightly') && !inputs.dry_run && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && contains(needs.*.result, 'success') }}
     timeout-minutes: 120
     # Reads the code. It creates no release and writes nothing to the
     # repository; the downloads host is reached with the R2 keys alone.
@@ -1261,25 +1274,29 @@ jobs:
         with:
           path: release-artifacts
 
-      - name: Describe the test build to publish
-        # The notes a test build's update prompt shows. Customer copy rules
-        # still hold (no dash punctuation), and they say what this is.
+      - name: Describe the side channel build to publish
+        # The notes a test or nightly build's update prompt shows. Customer
+        # copy rules still hold (no dash punctuation), and they say what this is.
         run: |
-          printf 'Test build %s of the Liaison desktop app. Not a release.\n' "$LIAISON_DESKTOP_TEST_VERSION" > test-notes.md
+          if [ "$LIAISON_DESKTOP_CHANNEL" = nightly ]; then
+            printf 'Nightly build %s of the Liaison desktop app. Not a release.\n' "$LIAISON_DESKTOP_TEST_VERSION" > side-notes.md
+          else
+            printf 'Test build %s of the Liaison desktop app. Not a release.\n' "$LIAISON_DESKTOP_TEST_VERSION" > side-notes.md
+          fi
           bun apps/desktop/ci/build-publish-request.ts \
             --artifacts release-artifacts \
-            --tag "test-${LIAISON_DESKTOP_TEST_VERSION}" \
-            --notes-file test-notes.md \
+            --tag "${LIAISON_DESKTOP_CHANNEL}-${LIAISON_DESKTOP_TEST_VERSION}" \
+            --notes-file side-notes.md \
             --out publish-request.json
 
-      - name: Verify both signatures and write the test manifest
+      - name: Verify both signatures and write the side channel manifest
         # APPLE_TEAM_ID: the macOS app must be signed by THAT team.
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           bun apps/desktop/ci/verify-and-publish.ts --request publish-request.json --dry-run --manifest-out latest.json
 
-      - name: Mirror the test build to desktop/test on the downloads host
+      - name: Mirror the side channel build to its prefix on the downloads host
         env:
           # The mirror re-runs the two signature gate, which needs the team.
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}

@@ -68,9 +68,16 @@ android {
         applicationId = "sh.liaison.mobile"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
+        // The release train (apps/native/ci/android-train.sh) stamps the version code and the
+        // server tag the build was cut from; a local build is version code 1 with no tag.
+        versionCode = providers.gradleProperty("liaison.versionCode").orNull?.toInt() ?: 1
         // The same marketing version as the iOS app (MARKETING_VERSION; P2W-18).
         versionName = "2.0.0"
+        val releaseTag = providers.gradleProperty("liaison.releaseTag").orNull.orEmpty()
+        require(Regex("""^(nightly-\d{8}|v\d+\.\d+\.\d+)?$""").matches(releaseTag)) {
+            "liaison.releaseTag must be nightly-YYYYMMDD or vX.Y.Z, got '$releaseTag'"
+        }
+        buildConfigField("String", "RELEASE_TAG", "\"$releaseTag\"")
         // The Cloud site host the "Create a workspace" calls go to (a walk box overrides it).
         val cloudSite = providers.gradleProperty("liaison.cloudSite").orNull?.takeIf { it.startsWith("https://") } ?: "https://liaison.sh"
         buildConfigField("String", "CLOUD_SITE", "\"${cloudSite.trimEnd('/')}\"")
@@ -95,7 +102,23 @@ android {
         unitTests.isIncludeAndroidResources = true
     }
 
+    // The upload key of the release train, from the environment of the job that builds the store
+    // bundle (apps/native/ci/android-train.sh). Absent everywhere else: the release build then
+    // stays unsigned, as before.
+    val uploadStore = providers.environmentVariable("LIAISON_ANDROID_UPLOAD_STORE_FILE").orNull
+    if (uploadStore != null) {
+        signingConfigs.create("upload") {
+            storeFile = file(uploadStore)
+            storePassword = providers.environmentVariable("LIAISON_ANDROID_UPLOAD_STORE_PASSWORD").get()
+            keyAlias = providers.environmentVariable("LIAISON_ANDROID_UPLOAD_KEY_ALIAS").get()
+            keyPassword = providers.environmentVariable("LIAISON_ANDROID_UPLOAD_KEY_PASSWORD").get()
+        }
+    }
+
     buildTypes {
+        getByName("release") {
+            signingConfigs.findByName("upload")?.let { signingConfig = it }
+        }
         // The performance budget harness (S21, T2.12): a release build (no debuggable
         // overhead) signed with the debug key, profileable, whose own sources
         // (src/benchmark) start the app on a seeded stand-in server with JankStats on.

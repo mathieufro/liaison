@@ -64,13 +64,13 @@ describe("the manifest publish job", () => {
   it("names the one Apple team the macOS app must be signed by, on both gates", () => {
     // Any Developer ID passes codesign --verify and Gatekeeper; the gate
     // refuses a macOS artifact unless APPLE_TEAM_ID says whose it must be.
-    const testSteps = workflow.jobs["publish-test-channel"].steps as {
+    const sideSteps = workflow.jobs["publish-side-channel"].steps as {
       name?: string
       env?: Record<string, string>
     }[]
     for (const [list, name] of [
       [steps, "Verify both signatures and publish the manifest"],
-      [testSteps, "Verify both signatures and write the test manifest"],
+      [sideSteps, "Verify both signatures and write the side channel manifest"],
     ] as const) {
       const gate = (list as { name?: string; env?: Record<string, string> }[]).find(
         (entry) => entry.name === name,

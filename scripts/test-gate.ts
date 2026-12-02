@@ -241,8 +241,17 @@ const isTestFile = (p: string) => /\.test\.tsx?$/.test(p)
  */
 const BUNDLED_UI_SUITE = /^bundled-[\w-]+-ui$/
 
+/**
+ * `desktop-ui` is vitest over `apps/desktop/src/**` only (apps/desktop's
+ * vitest.config.ts `include`); the bun tests at the package root (the release
+ * pipeline's, `apps/desktop/*.test.ts`) belong to `desktop`. Handed to vitest
+ * as filters they match nothing and vitest exits 1 ("No test files found").
+ */
+const DESKTOP_UI_ROOT = "apps/desktop/src/"
+
 function belongs(file: string, suite: string, info: SuiteInfo | undefined): boolean {
   if (BUNDLED_UI_SUITE.test(suite) && !file.endsWith(".vitest.tsx")) return false
+  if (suite === "desktop-ui" && !file.startsWith(DESKTOP_UI_ROOT)) return false
   if (suite === "e2e-parallel" || suite === "e2e") {
     return (
       file.startsWith("apps/api/src/tests/e2e/") &&

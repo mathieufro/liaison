@@ -112,6 +112,33 @@ describe("planGate", () => {
     expect(p.skipped.map((s) => s.suite)).toEqual(["bundled-boxtal-ui"])
   })
 
+  it("never hands the desktop package's bun tests to its vitest suite", () => {
+    const desktop = ["desktop", "desktop-ui"]
+    const p = planGate(
+      ["apps/desktop/test-channel.test.ts", "apps/desktop/src/overlay/Bar.test.tsx"],
+      {
+        desktop: { cwd: "apps/desktop", selects: [] },
+        "desktop-ui": { cwd: "apps/desktop", selects: [] },
+      },
+      listDir,
+      (f) => (f.startsWith("apps/desktop/") ? desktop : null),
+    )
+    expect(p.run.map((r) => [r.suite, r.files])).toEqual([
+      ["desktop", ["apps/desktop/src/overlay/Bar.test.tsx", "apps/desktop/test-channel.test.ts"]],
+      ["desktop-ui", ["apps/desktop/src/overlay/Bar.test.tsx"]],
+    ])
+    const rootOnly = planGate(
+      ["apps/desktop/test-channel.test.ts"],
+      {
+        desktop: { cwd: "apps/desktop", selects: [] },
+        "desktop-ui": { cwd: "apps/desktop", selects: [] },
+      },
+      listDir,
+      (f) => (f.startsWith("apps/desktop/") ? desktop : null),
+    )
+    expect(rootOnly.skipped.map((s) => s.suite)).toEqual(["desktop-ui"])
+  })
+
   it("ignores docs, and runs the BROAD set for a path the map does not know", () => {
     expect(plan(["docs/testing.md", "README.md"]).run).toEqual([])
     const p = plan(["some/new/thing.ts"])

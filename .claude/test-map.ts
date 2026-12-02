@@ -340,6 +340,8 @@ export const TEST_MAP: { glob: string; suites: string[] }[] = [
   { glob: "apps/native/android/**", suites: ["native"] },
   // The Android call engine (Gradle module `calls`): Android only.
   { glob: "apps/native/android-calls/**", suites: ["native"] },
+  // The release train's build scripts and stamp (Bun only, no native build).
+  { glob: "apps/native/ci/**", suites: ["root"] },
   { glob: "apps/native/**", suites: ["native", "native-ios"] },
   // One-off api scripts (bake-offs, probes) run by hand; the guards scan them.
   { glob: "apps/api/scripts/**", suites: ["api-guards"] },

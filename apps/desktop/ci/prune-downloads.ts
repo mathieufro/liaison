@@ -3,7 +3,8 @@
 // Pruning old releases off the public downloads host.
 //
 // Every release writes about 1.2 GB of immutable objects under
-// desktop/<version>/ (a test build under desktop/test/<version>/), and nothing
+// desktop/<version>/ (a test build under desktop/test/<version>/, a nightly
+// under desktop/nightly/<version>/), and nothing
 // ever took one away, so the bucket only grew. This runs after a successful
 // mirror, in the channel that was just published, and deletes the version
 // folders past the newest N.
@@ -12,14 +13,15 @@
 //
 //   - the version just published;
 //   - any version a manifest in the bucket points at, the production one AND
-//     the test one: a folder an installed copy can be told to download from is
+//     the test and nightly ones: a folder an installed copy can be told to download from is
 //     not old, whatever its number says. When a manifest cannot be read the
 //     prune does nothing, because "referenced by nothing we could see" is not
 //     "referenced by nothing";
 //   - anything that is not a version folder of THIS channel: latest.json, the
 //     desktop/latest/ aliases, files at the channel root, any prefix whose name
 //     is not a version of this channel's shape. A production prune never lists
-//     into desktop/test/ as a candidate, and a test prune never leaves it.
+//     into desktop/test/ or desktop/nightly/ as a candidate, and a side
+//     channel prune never leaves its own prefix.
 //
 // ORDER is semver's, prerelease aware (0.1.33-test.1 < 0.1.33-test.2 <
 // 0.1.33), never upload date (a re-run of an old release would make it "new")
@@ -33,12 +35,15 @@ import { S3Client } from "bun"
 import {
   BUCKET,
   DESKTOP_PREFIX,
-  isTestVersion,
   keyInChannel,
   MANIFEST_KEY,
+  SIDE_CHANNELS,
+  type SideChannel,
   s3Endpoint,
-  TEST_MANIFEST_KEY,
-  TEST_PREFIX,
+  sideChannelOf,
+  sideChannelOfKey,
+  sideManifestKey,
+  sidePrefix,
 } from "./downloads"
 
 /** How many versions of a channel stay on the host when no --keep is given. */
@@ -103,15 +108,15 @@ export function compareVersions(left: string, right: string): number {
   return 0
 }
 
-export type Channel = "production" | "test"
+export type Channel = "production" | SideChannel
 
 export function channelOf(version: string): Channel {
-  return isTestVersion(version) ? "test" : "production"
+  return sideChannelOf(version) ?? "production"
 }
 
 /** The prefix a channel's version folders sit directly under. */
 export function channelRoot(channel: Channel): string {
-  return channel === "test" ? TEST_PREFIX : DESKTOP_PREFIX
+  return channel === "production" ? DESKTOP_PREFIX : sidePrefix(channel)
 }
 
 /** Whether a folder name is a version of the channel. Anything else under the
@@ -119,7 +124,7 @@ export function channelRoot(channel: Channel): string {
  *  delete. */
 function isChannelVersion(name: string, channel: Channel): boolean {
   if (!parseSemver(name)) return false
-  return channel === "test" ? isTestVersion(name) : !isTestVersion(name)
+  return channelOf(name) === channel
 }
 
 export interface ListedObject {
@@ -189,8 +194,8 @@ export function planPrune(input: {
   const ignored: string[] = []
   for (const object of objects) {
     if (!object.key.startsWith(root)) continue
-    // The other channel is not a stray of this one: it is not listed as ignored.
-    if (channel === "production" && object.key.startsWith(`${TEST_PREFIX}/`)) continue
+    // The other channels are not strays of this one: they are not listed as ignored.
+    if (channel === "production" && sideChannelOfKey(object.key) !== null) continue
     const rest = object.key.slice(root.length)
     const slash = rest.indexOf("/")
     const folder = slash === -1 ? "" : rest.slice(0, slash)
@@ -234,7 +239,7 @@ export function planPrune(input: {
         !key.startsWith(`${root}${entry.version}/`) ||
         !keyInChannel(key, published) ||
         key === MANIFEST_KEY ||
-        key === TEST_MANIFEST_KEY
+        SIDE_CHANNELS.some((side) => key === sideManifestKey(side))
       ) {
         throw new Error(`refusing to prune ${key}: it is outside ${root}${entry.version}/`)
       }
@@ -301,7 +306,7 @@ export async function runPrune(options: {
   }
   try {
     const referenced: string[] = []
-    for (const key of [MANIFEST_KEY, TEST_MANIFEST_KEY]) {
+    for (const key of [MANIFEST_KEY, ...SIDE_CHANNELS.map(sideManifestKey)]) {
       const text = await io.readText(key)
       if (text === undefined) continue
       try {

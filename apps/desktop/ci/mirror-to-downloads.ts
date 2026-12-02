@@ -67,7 +67,7 @@ import {
   contentTypeFor,
   downloadUrl,
   IMMUTABLE_CACHE_CONTROL,
-  isTestVersion,
+  isSideVersion,
   keyInChannel,
   MAX_SINGLE_PUT_BYTES,
   type ManifestShape,
@@ -218,9 +218,9 @@ export function planMirror(input: {
   }
 
   const names = new Set(present.keys())
-  // A test build has no stable download links: desktop/latest/ is what the
-  // download page links for customers.
-  for (const spec of isTestVersion(version) ? [] : ALIASES) {
+  // A test or nightly build has no stable download links: desktop/latest/ is
+  // what the download page links for customers.
+  for (const spec of isSideVersion(version) ? [] : ALIASES) {
     const source = aliasSource(spec, version, names)
     if (!source) {
       throw new Error(
@@ -248,16 +248,16 @@ export function planMirror(input: {
     contentType: contentTypeFor("latest.json"),
     cacheControl: ROLLING_CACHE_CONTROL,
   })
-  // THE CHANNEL WALL. A test version writes under desktop/test/ and nowhere
-  // else, a release never there. Checked over the finished plan, the one thing
+  // THE CHANNEL WALL. A test or nightly version writes under its own prefix
+  // (desktop/test/, desktop/nightly/) and nowhere else, a release never there. Checked over the finished plan, the one thing
   // the upload loop acts on, so no future step can be added around it.
   const strays = steps.filter((step) => !keyInChannel(step.key, version))
   if (strays.length > 0) {
     throw new Error(
       `refusing to mirror ${version}: ${strays.map((step) => step.key).join(", ")} ` +
-        (isTestVersion(version)
-          ? "is outside desktop/test/, and a test build must never touch what customers download"
-          : "is under desktop/test/, which is the test channel"),
+        (isSideVersion(version)
+          ? `is outside ${manifestKeyFor(version).replace(/latest\.json$/, "")}, and a test or nightly build must never touch what customers download`
+          : "is under a side channel's prefix (desktop/test/ or desktop/nightly/)"),
     )
   }
   return steps

@@ -34,7 +34,7 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 import {
   contentTypeFor,
-  isTestVersion,
+  isSideVersion,
   MANIFEST_KEY,
   manifestPayloadNames,
   ROLLING_CACHE_CONTROL,
@@ -206,12 +206,12 @@ export async function rollbackManifest(
     }
   }
 
-  // A test build's manifest (channel.ts) on a release, republished as the
+  // A test or nightly build's manifest (channel.ts) on a release, republished as the
   // production channel, would install a test build on every machine.
-  if (isTestVersion(manifest.version ?? "")) {
+  if (isSideVersion(manifest.version ?? "")) {
     return {
       rolledBack: false,
-      reason: "that manifest is a test build, never a release",
+      reason: "that manifest is a test build or a nightly build, never a release",
       detail: `version ${manifest.version}`,
     }
   }

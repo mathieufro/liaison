@@ -90,6 +90,7 @@ describe("the desktop release workflow", () => {
     expect(Object.keys(dispatch.inputs).sort()).toEqual([
       "channel",
       "dry_run",
+      "liaison_ref",
       "platforms",
       "version",
     ])
@@ -296,7 +297,7 @@ describe("the desktop release workflow", () => {
       "build-macos",
       "build-windows",
       "publish-manifest",
-      "publish-test-channel",
+      "publish-side-channel",
     ])
     // Hosted by default; a repository variable swaps in a self-hosted label.
     // The publish job runs the macOS toolchain (codesign, notarytool) too, so
@@ -311,7 +312,7 @@ describe("the desktop release workflow", () => {
     expect(job("publish-manifest")["runs-on"]).toMatch(
       onRunner("DESKTOP_RUNNER_MACOS", "macos-latest"),
     )
-    expect(job("publish-test-channel")["runs-on"]).toMatch(
+    expect(job("publish-side-channel")["runs-on"]).toMatch(
       onRunner("DESKTOP_RUNNER_MACOS", "macos-latest"),
     )
   })
