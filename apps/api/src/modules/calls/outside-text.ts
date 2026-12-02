@@ -9,26 +9,6 @@ import { callParticipants, calls } from "~/db/schema/kernel"
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-/** Did a guest take part in this call? Their words are outside text (taint.ts `taintSourceWhen`). */
-export async function callHadGuest(params: unknown, ctx: { orgId: string }): Promise<boolean> {
-  const id = (params as { id?: unknown } | null)?.id
-  if (typeof id !== "string" || !UUID.test(id)) return false
-  return withPrivilegedDb(ctx.orgId, "calls:had-guest", async (tx) => {
-    const [row] = await tx
-      .select({ id: callParticipants.id })
-      .from(callParticipants)
-      .where(
-        and(
-          eq(callParticipants.orgId, ctx.orgId),
-          eq(callParticipants.callId, id),
-          isNotNull(callParticipants.clientActionId),
-        ),
-      )
-      .limit(1)
-    return !!row
-  })
-}
-
 /**
  * Is one of these Knowledge documents a call's transcript or summary document
  * whose call had a guest (knowledge bridge reads)? The summary is the model's

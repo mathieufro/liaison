@@ -494,6 +494,11 @@ export const orgSuspendedErrorSchema = z
     accessUntil: z.iso.datetime().nullable(),
     contact: z.string().max(320).nullable(),
     message: z.string().optional(),
+    // Every 403 says its way forward (the API's error handler, explainRefusal): the client
+    // reads the contact and the window above and may ignore it, but must not refuse the body.
+    details: z
+      .object({ refusal: z.object({ kind: z.string(), wayForward: z.string() }) })
+      .optional(),
   })
   .strict()
 export type OrgSuspendedError = z.infer<typeof orgSuspendedErrorSchema>

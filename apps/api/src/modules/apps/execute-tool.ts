@@ -2709,6 +2709,9 @@ export async function createSequencedApprovalStep(args: {
   /** A tainted turn's step whose approval discloses what the turn read to its target's
    *  readers (rule 8), recorded like its head's so an edit of the step keeps saying so. */
   taintDisclosedToReaders?: boolean
+  /** A step of a disclosure park routed to the requester alone (D348): owned and decided by
+   *  them, like its head, and hidden from everyone else as its head is. */
+  requesterDecidesAlone?: boolean
 }): Promise<string> {
   const id = crypto.randomUUID()
   // Invariant K, as in createApprovalRequest: a sequenced mail send from an
@@ -2899,12 +2902,14 @@ export async function createSequencedApprovalStep(args: {
           proposingTurnScopes,
           // A11: as above -- the sequenced step is re-entered on approval too.
           agentId: rowAgentId,
+          ...(args.requesterDecidesAlone === true ? { resourceOwnerId: args.requestedBy } : {}),
           // A routine run's step carries its routine and run like any of its
           // approvals (createApprovalRequest), so the run waits on it too.
           ...(stepAskId ||
           stepRoutine.originRoutineId ||
           stepMustHold.length > 0 ||
-          args.taintDisclosedToReaders === true
+          args.taintDisclosedToReaders === true ||
+          args.requesterDecidesAlone === true
             ? {
                 metadata: {
                   ...(stepAskId ? { askId: stepAskId } : {}),
@@ -2913,6 +2918,7 @@ export async function createSequencedApprovalStep(args: {
                   ...(args.taintDisclosedToReaders === true
                     ? { taintDisclosedToReaders: true }
                     : {}),
+                  ...(args.requesterDecidesAlone === true ? { requesterDecidesAlone: true } : {}),
                 },
               }
             : {}),
@@ -6702,9 +6708,13 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
         // demands what the head demands (rule 8f), so a call whose turn has read more since the
         // head starts a request of its own instead of riding on a narrower head. Each step keeps
         // its own payload and card line, and can be declined on its own.
+        // A disclosure park routed to the requester alone (D348, rule 8h) joins too, but only a
+        // request routed the same way: its steps are theirs alone to decide, like its head.
+        const requesterDisclosure =
+          resourceReadRoutesToRequester && taintDisclosureOnly && parkSources === null
         const turnBundles =
           opts.stepBundleId == null &&
-          !resourceReadRoutesToRequester &&
+          (!resourceReadRoutesToRequester || requesterDisclosure) &&
           parkSources === null &&
           approvalTighten === undefined &&
           taintPostSnapshot === undefined &&
@@ -6716,9 +6726,11 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
           const turnThreadId = opts.threadId
           const staged = await stageInTurnBundle(
             turnBundles,
-            routineChainOf(currentRunContext())
-              ? routineChainKey(parkTaint, taintDisclosedToReaders)
-              : turnBundleKey(opts.toolName, parkTaint, approveScope, taintDisclosedToReaders),
+            `${
+              routineChainOf(currentRunContext())
+                ? routineChainKey(parkTaint, taintDisclosedToReaders)
+                : turnBundleKey(opts.toolName, parkTaint, approveScope, taintDisclosedToReaders)
+            }${requesterDisclosure ? "\u0000requester" : ""}`,
             standalone,
             async (tail) =>
               (await joinTurnBundleHead(opts.orgId, userId, tail, actingAgentId))
@@ -6737,6 +6749,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
                     proposingTurnScopes: dispatchProposingTurnScopes,
                     actingAgentId,
                     ...(taintDisclosedToReaders ? { taintDisclosedToReaders: true } : {}),
+                    ...(requesterDisclosure ? { requesterDecidesAlone: true } : {}),
                   })
                 : null,
           )

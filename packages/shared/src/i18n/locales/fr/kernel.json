@@ -3998,6 +3998,7 @@
       "reply": "répondre",
       "nudge": "relancer",
       "close": "clôturer",
+      "addNote": "ajouter une note interne",
       "editNote": "modifier une note interne",
       "deleteNote": "supprimer une note interne",
       "merge": "fusionner des tickets",

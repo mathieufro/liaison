@@ -133,6 +133,27 @@ export function explainRefusal<E extends RefusalLike>(
   err: E,
   opts: { say?: boolean } = {},
 ): E & { details?: Record<string, unknown> } {
+  return keepMarks(err, explained(err, opts))
+}
+
+/**
+ * The refusal's own marks travel with its explained copy: a non-enumerable symbol (the
+ * platform's taint refusal, a call refused before its handler ran) is lost by a spread, and
+ * without it the MCP gateway recorded a refused read's scopes as read (scope-taint.ts).
+ */
+function keepMarks<T extends object>(from: object, to: T): T {
+  if (to === from) return to
+  for (const key of Object.getOwnPropertySymbols(from)) {
+    if (Object.getOwnPropertyDescriptor(to, key)) continue
+    Object.defineProperty(to, key, Object.getOwnPropertyDescriptor(from, key) as PropertyDescriptor)
+  }
+  return to
+}
+
+function explained<E extends RefusalLike>(
+  err: E,
+  opts: { say?: boolean },
+): E & { details?: Record<string, unknown> } {
   if (!isRefusal(err)) return err
   const routed = withAccessRoute(err)
   if (explanationIn(routed)) return routed

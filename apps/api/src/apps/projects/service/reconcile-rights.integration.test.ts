@@ -233,8 +233,11 @@ describe("what a reconcile reads through", () => {
     const walk = (dir: string): string[] =>
       readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
         e.isDirectory()
-          ? walk(join(dir, e.name))
-          : /\.tsx?$/.test(e.name) && !/\.test\.tsx?$/.test(e.name)
+          ? // Test code: __tests__ holds tests and the worlds they build.
+            e.name === "__tests__"
+            ? []
+            : walk(join(dir, e.name))
+          : /\.tsx?$/.test(e.name) && !/\.test(-fixtures)?\.tsx?$/.test(e.name)
             ? [join(dir, e.name)]
             : [],
       )

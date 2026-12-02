@@ -61,15 +61,15 @@
   },
   "kernel.apps": {
     "rows": 12,
-    "digest": "d5886fa94314651f"
+    "digest": "bea674510f077b56"
   },
   "kernel.attention_events": {
-    "rows": 49,
-    "digest": "7156957f02be4f05"
+    "rows": 50,
+    "digest": "63546f3ea31b94a2"
   },
   "kernel.audit_log": {
-    "rows": 223,
-    "digest": "3306a0ecdc5da009"
+    "rows": 225,
+    "digest": "89f1b93a40bd9650"
   },
   "kernel.connected_accounts": {
     "rows": 5,
@@ -88,8 +88,8 @@
     "digest": "7c60b3493b8c2c19"
   },
   "kernel.durable_consumer_marks": {
-    "rows": 224,
-    "digest": "9adcbdbe584a7f67"
+    "rows": 226,
+    "digest": "a901c3ff26285bcc"
   },
   "kernel.invitations": {
     "rows": 4,
@@ -104,8 +104,8 @@
     "digest": "4172820c867bc6ab"
   },
   "kernel.notification_deliveries": {
-    "rows": 509,
-    "digest": "45337945b4bb89de"
+    "rows": 511,
+    "digest": "6ee95710ad03dd3b"
   },
   "kernel.org_app_features": {
     "rows": 4,
@@ -116,20 +116,20 @@
     "digest": "3ea34e374f51c468"
   },
   "kernel.pending_events": {
-    "rows": 218,
-    "digest": "3de952a5e2fc7bab"
+    "rows": 220,
+    "digest": "318c62be6af90b80"
   },
   "kernel.role_dimension_grants": {
     "rows": 1,
     "digest": "e4f244d9734ab9c4"
   },
   "kernel.role_scope_grants": {
-    "rows": 344,
-    "digest": "9b9dce71a86b9a65"
+    "rows": 342,
+    "digest": "92fac11574ca2b12"
   },
   "kernel.roles": {
-    "rows": 26,
-    "digest": "60cac34920c45cdd"
+    "rows": 27,
+    "digest": "fe37c1d892744844"
   },
   "kernel.routine_runs": {
     "rows": 6,
@@ -177,7 +177,7 @@
   },
   "kernel.user_thread_state": {
     "rows": 48,
-    "digest": "443ea148f27b14b4"
+    "digest": "2bd4dd5a22aaf1a1"
   },
   "kernel.users": {
     "rows": 5,

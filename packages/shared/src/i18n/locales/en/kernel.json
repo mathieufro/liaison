@@ -4001,6 +4001,7 @@
       "reply": "reply",
       "nudge": "nudge",
       "close": "close",
+      "addNote": "add internal note",
       "editNote": "edit note",
       "deleteNote": "delete note",
       "merge": "merge tickets",

@@ -1,0 +1,5 @@
+{
+  "privileged": {
+    "apps/tickets/portal-routing.ts": "A client request's routing: whether anyone it reaches may reply to the client (the holders of the reply scope), read on the caller's privileged transaction or its own held read, pinned to the request's org."
+  }
+}

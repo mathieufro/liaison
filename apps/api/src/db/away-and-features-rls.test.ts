@@ -123,6 +123,8 @@ describe("kernel.away_ranges", () => {
         "created_at",
         "ended_early_on",
         "ends_on",
+        // What cover took on (away-handover.ts): app, entity id, stand-in and times only, no text.
+        "handovers",
         "id",
         "next_in_line_id",
         "org_id",

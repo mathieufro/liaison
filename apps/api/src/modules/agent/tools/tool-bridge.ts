@@ -647,8 +647,11 @@ async function executeWrapper(
         { err, toolName, status: 403, code: "forbidden", scopes: refusal.details.missingScopes },
         "Agent tool denied — missing scope",
       )
+      // A refusal of its own kind (scope taint, a room) names its code, as every other failure
+      // here does: the model, and whoever reads the turn, can tell it from a missing grant.
+      const ownCode = refusal.code && refusal.code !== "forbidden" ? ` (${refusal.code})` : ""
       return {
-        error: `${repeatedFailurePrefix(toolName, args, stepKey)}Denied: ${refusal.message}`,
+        error: `${repeatedFailurePrefix(toolName, args, stepKey)}Denied${ownCode}: ${refusal.message}`,
       }
     }
     // Expected caller-context errors (e.g. spawn_agent's `invalid_context` when

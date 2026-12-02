@@ -56,18 +56,8 @@ export async function recordCoverHandover(args: {
   try {
     const owners = new Set<string>()
     if (args.fromUserId) owners.add(args.fromUserId)
-    if (item.app === "tickets") {
-      const [row] = await withPrivilegedDb(orgId, "away-handover-ticket-owner", async (tx) =>
-        extractRows<{ owner: string | null }>(
-          await tx.execute(drizzleSql`
-            SELECT co.owner_user_id::text AS owner
-              FROM ${ticketsRel("tickets")} t
-              JOIN ${K}.companies co ON co.id = t.company_id AND co.org_id = t.org_id
-             WHERE t.id = ${item.entityId}::uuid AND t.org_id = ${orgId}::uuid`),
-        ),
-      )
-      if (row?.owner) owners.add(row.owner)
-    }
+    const manager = await COVER_APPS[item.app]?.accountManager?.(orgId, item.entityId)
+    if (manager) owners.add(manager)
     owners.delete(toUserId)
     for (const personId of owners) {
       const cover = await coverToday(orgId, personId, args.now)
@@ -99,6 +89,94 @@ export async function recordCoverHandover(args: {
   }
 }
 
+/** What cover needs of each app whose items it hands over, per the stored item's app. */
+interface CoverApp {
+  /** The person a client's item also belongs to (its company's account manager), if any. */
+  accountManager?: (orgId: string, entityId: string) => Promise<string | null>
+  /** Gives one item back when it is still with the stand-in; its label, or null when it moved on. */
+  giveBack: (
+    tx: PrivilegedDb,
+    orgId: string,
+    personId: string,
+    h: AwayHandover,
+    actorId: string,
+  ) => Promise<string | null>
+}
+
+const COVER_APPS: Record<AwayHandover["app"], CoverApp> = {
+  tickets: {
+    accountManager: async (orgId, entityId) => {
+      const [row] = await withPrivilegedDb(orgId, "away-handover-ticket-owner", async (tx) =>
+        extractRows<{ owner: string | null }>(
+          await tx.execute(drizzleSql`
+            SELECT co.owner_user_id::text AS owner
+              FROM ${ticketsRel("tickets")} t
+              JOIN ${K}.companies co ON co.id = t.company_id AND co.org_id = t.org_id
+             WHERE t.id = ${entityId}::uuid AND t.org_id = ${orgId}::uuid`),
+        ),
+      )
+      return row?.owner ?? null
+    },
+    giveBack: async (tx, orgId, personId, h, actorId) => {
+      const [row] = extractRows<{ handle: string }>(
+        await tx.execute(drizzleSql`
+          UPDATE ${ticketsRel("tickets")}
+             SET assigned_to = ${personId}::uuid, updated_at = now()
+           WHERE id = ${h.entityId}::uuid AND org_id = ${orgId}::uuid
+             AND assigned_to = ${h.standInId}::uuid
+             AND status <> 'closed' AND merged_into_ticket_id IS NULL
+          RETURNING handle`),
+      )
+      if (!row) return null
+      await tx.queueEvent({
+        app: "tickets",
+        entity: "ticket",
+        action: "update",
+        entityId: h.entityId,
+        data: { ticketId: h.entityId, changes: { assignedTo: personId } },
+        actorId,
+        actorType: "user",
+        orgId,
+        timestamp: new Date().toISOString(),
+      })
+      return row.handle
+    },
+  },
+  projects: {
+    giveBack: async (tx, orgId, personId, h, actorId) => {
+      const [row] = extractRows<{ key: string; number: number }>(
+        await tx.execute(drizzleSql`
+          UPDATE ${projectsRel("tasks")} t
+             SET assignee_id = ${personId}::uuid, updated_at = now()
+            FROM ${projectsRel("projects")} p
+           WHERE t.id = ${h.entityId}::uuid AND t.org_id = ${orgId}::uuid
+             AND p.id = t.project_id AND p.org_id = t.org_id
+             AND t.assignee_id = ${h.standInId}::uuid
+             AND t.archived_at IS NULL AND p.archived_at IS NULL
+          RETURNING p.key, t.number`),
+      )
+      if (!row) return null
+      await tx.queueEvent({
+        app: "projects",
+        entity: "task",
+        action: "updated",
+        entityId: h.entityId,
+        data: {
+          id: h.entityId,
+          changedFields: ["assigneeId"],
+          assigneeId: personId,
+          previousAssigneeId: h.standInId,
+        },
+        actorId,
+        actorType: "user",
+        orgId,
+        timestamp: new Date().toISOString(),
+      })
+      return formatTaskKey(row.key, Number(row.number))
+    },
+  },
+}
+
 /** Gives one item back when it is still with the stand-in; its label, or null when it moved on. */
 async function giveBack(
   tx: PrivilegedDb,
@@ -107,59 +185,8 @@ async function giveBack(
   h: AwayHandover,
   actorId: string,
 ): Promise<string | null> {
-  if (h.app === "tickets") {
-    const [row] = extractRows<{ handle: string }>(
-      await tx.execute(drizzleSql`
-        UPDATE ${ticketsRel("tickets")}
-           SET assigned_to = ${personId}::uuid, updated_at = now()
-         WHERE id = ${h.entityId}::uuid AND org_id = ${orgId}::uuid
-           AND assigned_to = ${h.standInId}::uuid
-           AND status <> 'closed' AND merged_into_ticket_id IS NULL
-        RETURNING handle`),
-    )
-    if (!row) return null
-    await tx.queueEvent({
-      app: "tickets",
-      entity: "ticket",
-      action: "update",
-      entityId: h.entityId,
-      data: { ticketId: h.entityId, changes: { assignedTo: personId } },
-      actorId,
-      actorType: "user",
-      orgId,
-      timestamp: new Date().toISOString(),
-    })
-    return row.handle
-  }
-  const [row] = extractRows<{ key: string; number: number }>(
-    await tx.execute(drizzleSql`
-      UPDATE ${projectsRel("tasks")} t
-         SET assignee_id = ${personId}::uuid, updated_at = now()
-        FROM ${projectsRel("projects")} p
-       WHERE t.id = ${h.entityId}::uuid AND t.org_id = ${orgId}::uuid
-         AND p.id = t.project_id AND p.org_id = t.org_id
-         AND t.assignee_id = ${h.standInId}::uuid
-         AND t.archived_at IS NULL AND p.archived_at IS NULL
-      RETURNING p.key, t.number`),
-  )
-  if (!row) return null
-  await tx.queueEvent({
-    app: "projects",
-    entity: "task",
-    action: "updated",
-    entityId: h.entityId,
-    data: {
-      id: h.entityId,
-      changedFields: ["assigneeId"],
-      assigneeId: personId,
-      previousAssigneeId: h.standInId,
-    },
-    actorId,
-    actorType: "user",
-    orgId,
-    timestamp: new Date().toISOString(),
-  })
-  return formatTaskKey(row.key, Number(row.number))
+  // An app no longer handed over (a stored entry from before it was dropped) moves nothing.
+  return (await COVER_APPS[h.app]?.giveBack(tx, orgId, personId, h, actorId)) ?? null
 }
 
 /**

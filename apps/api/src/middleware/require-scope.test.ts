@@ -85,6 +85,11 @@ describe("requireScope middleware", () => {
       missingScopes: ["kernel:contacts:write"],
       requestable: true,
       requestWith: "kernel__request_scope",
+      // No refusal goes unexplained: the way forward rides with the refusal.
+      refusal: {
+        kind: "access",
+        wayForward: "ask for kernel:contacts:write with kernel__request_scope",
+      },
     })
     expect(body.error.message).toMatch(/kernel:contacts:write/)
   })

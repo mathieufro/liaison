@@ -52,11 +52,19 @@ function listSourceFiles(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = join(dir, entry.name)
     if (entry.isDirectory()) {
-      if (entry.name === "node_modules" || entry.name === "migrations") continue
+      // Test code: a __tests__ directory holds tests and the worlds they build.
+      if (
+        entry.name === "node_modules" ||
+        entry.name === "migrations" ||
+        entry.name === "__tests__"
+      )
+        continue
       listSourceFiles(full, out)
     } else if (
       /\.tsx?$/.test(entry.name) &&
       !/\.test\.tsx?$/.test(entry.name) &&
+      // A test's shared fixture module is test code too (split out of its test files).
+      !/\.test-fixtures\.tsx?$/.test(entry.name) &&
       !entry.name.endsWith(".d.ts")
     ) {
       out.push(full)

@@ -68,6 +68,8 @@ const READERS: Record<string, string> = {
   "modules/agent/tools/setup-guide-tools.ts": AGENT,
   "modules/agent/tools/setup-state-tool.ts": AGENT,
   "modules/agent/tools/skills-routines-tools.ts": AGENT,
+  // The skills and routines tool tests' shared helper: registers the org's kernel tools itself, then reads one.
+  "modules/agent/tools/skills-routines-tools.test-fixtures.ts": SETUP,
   "modules/agent/tools/tool-bridge.ts": AGENT,
   "modules/agent/tools/tool-search.ts": AGENT,
   "modules/approvals/approving-reaper.ts": ENSURES,
@@ -75,6 +77,8 @@ const READERS: Record<string, string> = {
   "modules/approvals/authority.ts": REQUEST,
   "modules/approvals/auto-approve.ts": JOB,
   "modules/approvals/cascade.ts": REQUEST,
+  // Who may decide a request (the approval routes and the decide tool): reads the tool's required scopes.
+  "modules/approvals/decider.ts": REQUEST,
   "modules/approvals/edit.ts": REQUEST,
   "modules/approvals/poll-output.ts": JOB,
   "modules/approvals/required-step.ts": REQUEST,
@@ -101,6 +105,8 @@ const READERS: Record<string, string> = {
   "modules/apps/routes.ts": REQUEST,
   "modules/apps/run-approved-handler.ts": JOB,
   "modules/apps/runtime.ts": SETUP,
+  // The add-on settings routes: whether a settings tool is read-only.
+  "modules/apps/settings-routes.ts": REQUEST,
   // An app handler minting or revoking a link: reads the calling tool and its outer call.
   "modules/apps/sandbox/bridge/client-actions.ts": AGENT,
   "modules/apps/sandbox/bridge/contracts.ts": AGENT,

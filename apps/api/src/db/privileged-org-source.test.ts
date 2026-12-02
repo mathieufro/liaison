@@ -65,8 +65,6 @@ const REVIEWED: Record<string, string> = {
   "apps/api/src/modules/push/routes.ts#POST /unregister":
     "org, user and device from the verified receipt credential's own row (verifyDeviceCredential); the delete filters all three",
   // The session's own org, checked to be a visitor demo org first.
-  "apps/api/src/modules/demo/routes.ts#GET /budget":
-    "org from requireVisitorOrg: c.get('orgId'), a 404 unless it is a visitor demo org",
 }
 
 /**

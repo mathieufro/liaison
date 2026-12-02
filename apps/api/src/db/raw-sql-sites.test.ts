@@ -339,6 +339,11 @@ const REVIEWED: Record<string, Record<string, string>> = {
     "withheld.keep()":
       "a predicate from the code constant WITHHELD_ROWS (withheld.ts): fixed SQL over alias t and schemaRef names, no value from a request or a row",
   },
+  "apps/api/src/apps/projects/service/fixed-price-unbilled.ts#fixedPriceUnbilledItems": {
+    steps:
+      'schemaRef("app_invoicing") plus the literal table name billing_steps, checked with to_regclass first',
+    docs: 'schemaRef("app_invoicing") plus the literal table name documents, checked with to_regclass first',
+  },
   "apps/api/src/apps/projects/service/reconcile-sweep.ts#sweepClaims": {
     docs: 'schemaRef("app_invoicing") plus the literal table name documents, checked with to_regclass first',
   },

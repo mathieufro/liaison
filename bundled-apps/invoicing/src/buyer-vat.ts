@@ -40,6 +40,7 @@ interface PriorDocumentRow {
   id?: unknown
   number?: unknown
   type?: unknown
+  status?: unknown
   counterparty_contact_id?: unknown
   counterparty_name?: unknown
   counterparty_email?: unknown
@@ -341,9 +342,19 @@ function orderNumberOf(r: PriorDocumentRow & { shopify_order_number?: unknown })
   return n ? n.replace(/^#/, "") : null
 }
 
+/** Statuses of a document nothing was sold on yet: its amounts are a proposal, not a sale. */
+const NOT_ISSUED = new Set(["draft", "pending_approval"])
+
+/** A document that was issued (or imported as issued): only such a document records a sale. */
+function issuedDocument(r: PriorDocumentRow): boolean {
+  return !NOT_ISSUED.has(str(r.status) ?? "")
+}
+
 /** A business sale: a VAT number on the document, a reverse-charge or destination treatment, or no
- *  VAT at all on a sale to the destination country. */
+ *  VAT at all on a sale to the destination country. A draft is no sale: how it is priced proves
+ *  nothing about the buyer (a run's own draft is priced by this very check). */
 function businessSale(r: PriorDocumentRow, country: string): boolean {
+  if (!issuedDocument(r)) return !!str(r.counterparty_vat_id)
   const tax = money(r.tax_total_minor)
   const grand = money(r.grand_total_minor)
   const treatment = str(r.tax_treatment)
@@ -460,13 +471,19 @@ function considerPriorRows(
     const sameDest = str(r.counterparty_country)?.toUpperCase() === country
     const zeroTaxSale = sameDest && tax === 0n && grand !== null && grand > 0n
     const order = shopifyOrder ? `, Shopify order ${shopifyOrder}` : ""
-    if (treatment === "eu_reverse_charge" || treatment === "eu_destination" || zeroTaxSale) {
+    // A draft records what someone typed about the buyer (its VAT number above, a company name
+    // below), never a sale: its tax treatment and amounts are no evidence.
+    const issued = issuedDocument(r)
+    if (
+      issued &&
+      (treatment === "eu_reverse_charge" || treatment === "eu_destination" || zeroTaxSale)
+    ) {
       ev.lines.push(
         `${label} (${how}${to}${order}) was issued WITHOUT VAT (${treatment ?? "no tax"}, ${tax === 0n ? "zero VAT" : "no VAT line"}): a business sale`,
       )
     } else if (company) {
       ev.lines.push(
-        `${label} (${how}) was issued to the company "${company}" (legal form in its name)`,
+        `${label} (${how}) ${issued ? "was issued" : "is made out"} to the company "${company}" (legal form in its name)`,
       )
     }
     // A document WITH VAT to a person's name is a consumer sale: no evidence either way.

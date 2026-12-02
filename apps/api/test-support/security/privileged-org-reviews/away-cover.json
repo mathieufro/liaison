@@ -1,0 +1,5 @@
+{
+  "reviewedOrigins": {
+    "apps/api/src/modules/users/away-handover.ts#handBackEndedCover": "the daily away hand-back sweep: each (org id, user id, range id) is read by the system pool off a kernel.away_ranges row of an org not moving (sweepSkippingMoving) with an item not returned yet, and coverToday and handBackCover read and write only that person's range and items in that org (every statement pinned to that org_id)"
+  }
+}

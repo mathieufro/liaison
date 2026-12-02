@@ -6,9 +6,12 @@
 
 import type { Component } from "solid-js"
 import { useI18n } from "~/modules/i18n/i18n-context"
+import { vetClientSpaceUrl } from "./frames"
 
 export const ClientSpaceLink: Component<{ url: string; org: string }> = (props) => {
   const i18n = useI18n()
+  // Vetted again at the sink: whoever renders this link, a script URL never reaches the href.
+  const url = () => vetClientSpaceUrl(props.url) ?? undefined
   return (
     <div
       data-testid="client-space"
@@ -17,7 +20,7 @@ export const ClientSpaceLink: Component<{ url: string; org: string }> = (props) 
       <p class="text-text">{i18n.t("client-action.page.space.body", { org: props.org })}</p>
       <a
         data-testid="client-space-link"
-        href={props.url}
+        href={url()}
         class="font-medium text-accent underline underline-offset-2"
       >
         {i18n.t("client-action.page.space.open", { org: props.org })}

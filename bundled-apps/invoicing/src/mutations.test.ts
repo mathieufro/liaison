@@ -11075,6 +11075,26 @@ describe("intra-EU business buyer guard: evidence without a shared email or name
     expect(pre.error.message).toContain("invoice 5512")
   })
 
+  test("a draft priced without VAT is no sale: it is not business evidence (HE-SIM-70)", async () => {
+    const draft = {
+      ...importedInvoice,
+      id: "doc-draft-1",
+      status: "draft",
+      channel: null,
+      number: null,
+      counterparty_name: "Lucia Ferro",
+      tax_treatment: null,
+      external_refs: {},
+    }
+    const m = ctxFor({ prior: [draft], shop: "empty" })
+    const pre = await proformaCreateAndIssuePreflight(m.ctx, params(buyer))
+    expect("error" in pre ? pre.error.message : null).toBeNull()
+    // Issued, the same document is a business sale.
+    const issued = ctxFor({ prior: [{ ...draft, status: "issued" }], shop: "empty" })
+    const refused = await proformaCreateAndIssuePreflight(issued.ctx, params(buyer))
+    expect("error" in refused ? refused.error.code : null).toBe("buyer_vat_id_required")
+  })
+
   test("the Shopify order alone is enough: found by the customer's name and address, not by email", async () => {
     const m = ctxFor({ prior: [] })
     const pre = await proformaCreateAndIssuePreflight(m.ctx, params(buyer))

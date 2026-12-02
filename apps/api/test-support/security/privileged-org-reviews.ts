@@ -299,6 +299,8 @@ export const REVIEWED_ORIGINS: Record<string, string> = {
     "signed control plane credit grant: the org is the one the verified request names (path and body must agree, modules/cloud/verify.ts), checked to exist before any credit",
   "apps/api/src/seed/factories/support/ticket.ts#createOneTicket":
     "the /api/_test/seed route's factories (test-support/seed/factories.ts, mounted only in test builds; no product caller): the org a browser test names in its request, the one its lane seeded",
+  "apps/api/src/seed/factories/calls/rows.ts#seedFinishedCall":
+    "the /api/_test/seed route's factories (test-support/seed/factories.ts, mounted only in test builds; no product caller): the org a browser test names in its request, the one its lane seeded",
   "apps/api/src/seed/factories/support/ticket.ts#closeTickets":
     "the /api/_test/seed route's factories (test-support/seed/factories.ts, mounted only in test builds; no product caller): the org a browser test names in its request, the one its lane seeded",
   "apps/api/src/seed/factories/people/scoped-role.ts#createRoleWithGrants":
@@ -691,6 +693,8 @@ export const REVIEWED_ORIGINS: Record<string, string> = {
     "approval summarizer named in the tickets manifest (its summarizer field): registered per org and called for an approval of that org",
   "apps/api/src/modules/mcp/connection-service.ts#refreshAccessToken":
     "the MCP connection row the refresh token names (connection-service.ts:184-195): refused when revoked, its secret compared before any token is minted",
+  "apps/api/src/apps/tickets/summarizers.ts#summarizeTicketNoteAdd":
+    "approval summarizer named in the tickets manifest (its summarizer field): registered per org and called for an approval of that org",
   "apps/api/src/apps/tickets/summarizers.ts#summarizeTicketIdSegmentSet":
     "approval summarizer named in the tickets manifest (its summarizer field): registered per org and called for an approval of that org",
   "apps/api/src/modules/demo/routes.ts#GET /orgs/:orgId/status":

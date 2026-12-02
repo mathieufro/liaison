@@ -168,18 +168,25 @@ export async function monthEnd(
   const schedules: string[] = []
   const contacts: string[] = []
   const previous: string[] = []
+  // Named and addressed for this call alone: the business-buyer check reads every DE document with
+  // the same name, address or street as evidence, so another test's zero-VAT "Client 1, Hauptstrasse 1"
+  // draft made this buyer a business (HE-SIM-70). Tests in one file share the issuer, so the tag is
+  // per call, not per issuer.
+  const tag = randomUUID().slice(0, 6)
   for (let i = 1; i <= n; i++) {
+    const clientName = `Client ${i} ${tag}`
+    const street = `Allee ${tag} ${i}`
     // A real contact: a person's billing address on the row is saved on it.
     const contact = await minimal.contact(
       world.org,
       `client-${randomUUID().slice(0, 8)}@example.com`,
-      { name: `Client ${i}` },
+      { name: clientName },
     )
     // Each draft is made out to the contact as it reads on the draft day.
     if (opts.withAddress !== false) {
       await minimal.contactAddress(world.org, contact, {
         role: "billing",
-        street1: `Hauptstrasse ${i}`,
+        street1: street,
         postalCode: "10115",
         city: "Berlin",
         countryIso2: "DE",
@@ -198,8 +205,8 @@ export async function monthEnd(
           : {}),
         issuer_profile_id: issuer,
         counterparty_contact_id: contact,
-        counterparty_name: `Client ${i}`,
-        counterparty_address: opts.withAddress === false ? null : `Hauptstrasse ${i}, 10115 Berlin`,
+        counterparty_name: clientName,
+        counterparty_address: opts.withAddress === false ? null : `${street}, 10115 Berlin`,
         counterparty_country: "DE",
         customer_kind: "individual",
         counterparty_email: `client${i}@example.com`,

@@ -744,7 +744,12 @@ describe("editing a month-end run on the real kernel", () => {
     const out = await call("drafts_discard", { draft_id: draft, applies: "this_month" })
     expect(out.error).toContain("issuing_begun")
     await runJob("recurring-issue")
-    expect((await itemsOf(fx.runId))[0]?.state).toBe("issued")
+    const [after] = await itemsOf(fx.runId)
+    // The failure, when there is one, is the message: a bare "failed" says nothing.
+    expect({ state: after?.state, failure: after?.failure ?? null }).toEqual({
+      state: "issued",
+      failure: null,
+    })
   }, 120_000)
 
   it("an edit between the first check and the claim is refused by the second", async () => {

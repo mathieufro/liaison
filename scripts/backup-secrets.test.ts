@@ -86,6 +86,8 @@ const KEYED_NOT_STORED: Record<string, string> = {
     "verifies the edge's signed host headers per request; nothing stored is signed with it",
   QA_DRIVE_REFRESH_TOKEN:
     "the seed encrypts it as data under ENCRYPTION_KEY; it keys nothing, a dev-only token",
+  QA_GMAIL_REFRESH_TOKEN:
+    "the seed encrypts it as data under ENCRYPTION_KEY; it keys nothing, a dev-only token",
 }
 
 const CLASSES: Classes = {
@@ -246,5 +248,20 @@ export const other = 1`,
       text: `createHmac("sha256", fileKey).update("a")`,
     }
     expect(classify([src], schema, [shared], none).keyedNotCarried).toEqual(["FILE_SIGNING_KEY"])
+  })
+
+  it("a one-line binding ends at the next statement, not at the next blank line", () => {
+    const src: Source = {
+      path: "apps/api/src/x.ts",
+      text: `export function pick(target: string, encrypted: string) {
+  const provider = target
+  // a comment under it
+  if (provider === "box") return process.env.FILE_SIGNING_KEY
+  return decryptSecret(provider, "k")
+}
+
+export const z = 1`,
+    }
+    expect(classify([src], schema, [], none).keyedNotCarried).toEqual([])
   })
 })

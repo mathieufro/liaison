@@ -1,0 +1,6 @@
+{
+  "reviewedOrigins": {
+    "apps/api/src/modules/calls/guest-mail.ts#sweepGuestCallNotes": "the minute guest notes sweep: each (org id, call id) pair is read by the system pool off a finalised kernel.calls row of an org not moving (sweepSkippingMoving) with an unmailed join link that asked for the notes, and mailGuestCallNotes reads and mails only that call in that org (every statement pinned to that org_id and call id)",
+    "apps/api/src/modules/calls/finalise.ts#backfillCallDocuments": "the call documents backfill sweep: each (org id, call id) pair is read by the system pool off a finalised kernel.calls row of an org not moving (sweepSkippingMoving) whose documents are not rewritten yet, and rewriteCallDocuments rewrites only that call's documents in that org"
+  }
+}

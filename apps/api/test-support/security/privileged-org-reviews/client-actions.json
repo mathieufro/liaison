@@ -8,6 +8,7 @@
   "reviewedOrigins": {
     "apps/api/src/modules/client-actions/targets.ts#viewTarget": "the org of the client action row the caller read (by its token hash, or by id inside the caller's own org); the app's read tool runs as that action's sender; the kernel's own call target (viewKernelTarget, callGuestView) reads that one call by id AND that org and shows it only when the sender is an active member of its thread",
     "apps/api/src/modules/client-actions/mint.ts#remailClientAction": "the org of the one action remailClientAction re-read by id AND org_id (reviewed outside-route entry above); the link mail, the failed-send rotation and the sender lookup it calls all name that action",
-    "apps/api/src/modules/client-actions/mail.ts#send": "every caller (the link, code and copy mail of this module) passes the org of the one client action being mailed: the row found by the posted token's hash, or the action the kernel just minted or re-read by id AND org_id"
+    "apps/api/src/modules/client-actions/mail.ts#send": "every caller (the link, code and copy mail of this module) passes the org of the one client action being mailed: the row found by the posted token's hash, or the action the kernel just minted or re-read by id AND org_id",
+    "apps/api/src/modules/client-actions/public-routes.ts#clientSpaceOf": "its callers are the public client action handlers passing ctx.match.row, the one client action row enterClientAction found by the SHA-256 of the token the holder posted; the org is that row's own org_id and the address its invited_email"
   }
 }

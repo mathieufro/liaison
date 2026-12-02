@@ -53,7 +53,11 @@ export interface FrameFacts {
 
 /** The client space link an answer carries: only a same-site https or root-relative URL. */
 export function clientSpaceOf(body: Record<string, unknown> | null | undefined): string | null {
-  const u = body?.client_space_url
+  return vetClientSpaceUrl(body?.client_space_url)
+}
+
+/** A client space URL fit for an href: root-relative, or an absolute http(s) URL; anything else null. */
+export function vetClientSpaceUrl(u: unknown): string | null {
   if (typeof u !== "string" || u === "") return null
   if (u.startsWith("/") && !u.startsWith("//")) return u
   try {

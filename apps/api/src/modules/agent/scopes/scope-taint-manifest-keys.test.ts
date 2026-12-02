@@ -278,12 +278,18 @@ describe("scope-taint keys on a first-party manifest tool", () => {
     ])
   }, 30_000)
 
-  it("same tool without the keys refused E_SCOPE_TAINT_BLOCKED", async () => {
-    // In a conversation whose member lacks the taint, its card cannot be shown: refused.
+  it("same tool without the keys does not run on a tainted turn", async () => {
+    // In a conversation whose member lacks the taint, the requester holds it: it parks for them
+    // alone, hidden from the room (rule 8h, D348), never shown where the member would see it.
     expect(await inAppAfterRead(SHARED, "note_save_plain", { body: "call the printer" })).toEqual([
       "ran",
-      "E_SCOPE_TAINT_BLOCKED",
+      "parked",
     ])
+    const [routed] = await sql<{ resource_owner_id: string | null }[]>`
+      SELECT resource_owner_id FROM kernel.approval_requests
+       WHERE org_id = ${ORG} AND tool_name = ${`${APP}:note_save_plain`}
+       ORDER BY created_at DESC LIMIT 1`
+    expect(routed?.resource_owner_id).toBe(OWNER)
     // Elsewhere it does not run either: it parks for a holder of the taint (rule 8).
     expect(await inAppAfterRead(DM, "note_save_plain", { body: "call the printer" })).toEqual([
       "ran",
@@ -297,9 +303,10 @@ describe("scope-taint keys on a first-party manifest tool", () => {
       "ran",
       "ran",
     ])
+    // Filled, it does not run: parked for the requester alone in the shared conversation (rule 8h).
     expect(await inAppAfterRead(SHARED, "note_flag", { noteId: "n1", body: "x" })).toEqual([
       "ran",
-      "E_SCOPE_TAINT_BLOCKED",
+      "parked",
     ])
   }, 30_000)
 

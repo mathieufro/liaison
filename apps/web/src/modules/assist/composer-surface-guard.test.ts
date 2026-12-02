@@ -43,9 +43,9 @@ const EXCLUDED: Record<string, { fields: number; reason: string }> = {
   "portal/Requests.tsx": { fields: 2, reason: "a client's own request and reply, on the portal" },
   "portal/Approve.tsx": { fields: 1, reason: "a client's own note on a decision, on the portal" },
   "client-action/ClientActionPage.tsx": {
-    fields: 1,
+    fields: 2,
     reason:
-      "a person outside declines on the public link page: no member session, no agent, so no member writing helpers",
+      "a person outside declines or asks a question on the public link page: no member session, no agent, so no member writing helpers",
   },
   // The page editor's own parts: the page that mounts them (knowledge/PageHeader.tsx)
   // carries the wand and the mic; a page saves itself, so there is no Save.

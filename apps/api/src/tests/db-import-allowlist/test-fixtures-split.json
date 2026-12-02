@@ -1,0 +1,14 @@
+{
+  "connection": {
+    "apps/projects/service/__tests__/conservation-world.ts": "Test code split out of its test files (one world module per suite, every case moved verbatim): seeds and reads test worlds as its tests did. Not loaded by a production build.",
+    "apps/projects/service/__tests__/reconcile-world.ts": "Test code split out of its test files (one world module per suite, every case moved verbatim): seeds and reads test worlds as its tests did. Not loaded by a production build."
+  },
+  "privileged": {
+    "modules/agent/tools/skills-routines-tools.test-fixtures.ts": "Test code split out of its test files (one world module per suite, every case moved verbatim): seeds and reads test worlds as its tests did. Not loaded by a production build.",
+    "modules/erasure/erase-user.test-fixtures.ts": "Test code split out of its test files (one world module per suite, every case moved verbatim): seeds and reads test worlds as its tests did. Not loaded by a production build."
+  },
+  "sql": {
+    "modules/demo/demo-door-app.test-fixtures.ts": "Test code split out of its test files (one world module per suite, every case moved verbatim): seeds and reads test worlds as its tests did. Not loaded by a production build.",
+    "modules/demo/demo-pool.test-fixtures.ts": "Test code split out of its test files (one world module per suite, every case moved verbatim): seeds and reads test worlds as its tests did. Not loaded by a production build."
+  }
+}

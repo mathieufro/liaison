@@ -51,8 +51,14 @@ async function seedTaintCtx(orgs: string[]): Promise<ToolCallCtx> {
   }
 }
 
+// Each call stages its own request: an identical gated call returns the pending one (one card per change).
+let staged = 0
 async function stagePending(ctx: ToolCallCtx): Promise<string> {
-  const res = await handleToolCall(ctx, "test__gatedEcho", gatedTicketTool.validParams)
+  staged++
+  const res = await handleToolCall(ctx, "test__gatedEcho", {
+    ...gatedTicketTool.validParams,
+    message: `mcp gated ${staged}`,
+  })
   const id = (res.structuredContent as { approvalRequestId?: string }).approvalRequestId
   expect(id).toBeTruthy()
   return id!
@@ -82,6 +88,7 @@ describe("kernel__approval_withdraw on a tainted MCP connection", () => {
   it("withdraws one pending request after another on the same connection", async () => {
     const ctx = await seedTaintCtx(orgs)
     const ids = [await stagePending(ctx), await stagePending(ctx), await stagePending(ctx)]
+    expect(new Set(ids).size).toBe(3)
 
     for (const requestId of ids) {
       const res = await handleToolCall(ctx, "kernel__approval_withdraw", { requestId })

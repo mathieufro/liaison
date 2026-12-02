@@ -2869,6 +2869,7 @@ export const FR: Record<string, string> = {
   "reassign transaction to store": "réassocier une transaction à une boutique",
   "unlock reward": "débloquer une récompense",
   "fix reconciliation": "corriger un rapprochement",
+  "add internal note": "ajouter une note interne",
   "edit note": "modifier une note interne",
   "delete note": "supprimer une note interne",
   "merge tickets": "fusionner des tickets",

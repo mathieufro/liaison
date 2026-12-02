@@ -295,8 +295,12 @@ describe("the one place a REST request becomes a person's click", () => {
       for (const entry of readdirSync(dir)) {
         const path = join(dir, entry)
         if (statSync(path).isDirectory()) {
-          if (entry !== "tests" && entry !== "__fixtures__") walk(path)
-        } else if (entry.endsWith(".ts") && !entry.endsWith(".test.ts")) {
+          if (entry !== "tests" && entry !== "__fixtures__" && entry !== "__tests__") walk(path)
+        } else if (
+          entry.endsWith(".ts") &&
+          !entry.endsWith(".test.ts") &&
+          !entry.endsWith(".test-fixtures.ts")
+        ) {
           if (path.endsWith(join("apps", "rest-tool-call.ts"))) continue
           // The one reviewed exemption: the seed engine (`src/seed/**`, its tests are skipped
           // above anyway). It acts out seeded people entering their own time through the
@@ -344,11 +348,10 @@ describe("the one place a REST request becomes a person's click", () => {
       for (const entry of readdirSync(dir)) {
         const path = join(dir, entry)
         if (statSync(path).isDirectory()) {
-          if (entry !== "tests" && entry !== "__fixtures__") walk(path)
+          if (entry !== "tests" && entry !== "__fixtures__" && entry !== "__tests__") walk(path)
           continue
         }
-        if (!/\.tsx?$/.test(entry) || entry.endsWith(".test.ts") || entry.endsWith(".test.tsx"))
-          continue
+        if (!/\.tsx?$/.test(entry) || /\.test(-fixtures)?\.tsx?$/.test(entry)) continue
         if (allowed.some((prefix) => path.startsWith(prefix))) continue
         scanned++
         // A script's shebang line is not TypeScript.

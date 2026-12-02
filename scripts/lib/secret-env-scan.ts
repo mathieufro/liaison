@@ -53,8 +53,11 @@ export function envReads(sources: Source[], schema: Set<string>): Map<string, Se
 /** Bindings whose value is computed from env reads: `const key = env.X ?? ...`. */
 function bindings(text: string, schema: Set<string>, known: Map<string, Set<string>>) {
   const out = new Map(known)
+  // A binding's expression ends at a blank line, a semicolon, or the next line that starts a new
+  // statement or a comment: without the last, a one-line binding swallowed the statements under it
+  // and every variable they read (a provider name took the box key it never holds).
   const decl =
-    /\b(?:export\s+)?(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=\n]+)?=([\s\S]*?)(?=\n\s*\n|;\s*\n|\n(?:export\s+)?(?:const|let|var|function|async|class)\s)/g
+    /\b(?:export\s+)?(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=\n]+)?=([\s\S]*?)(?=\n\s*\n|;\s*\n|\n(?:export\s+)?(?:const|let|var|function|async|class)\s|\n\s*(?:\/\/|(?:if|return|throw|for|while|switch|try|const|let|var)\b))/g
   // Twice, so a binding built from another binding resolves too.
   for (let pass = 0; pass < 2; pass++) {
     for (const m of text.matchAll(decl)) {

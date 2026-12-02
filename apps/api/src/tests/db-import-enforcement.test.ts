@@ -881,7 +881,6 @@ describe("db import enforcement", () => {
     // tenant role cannot see, and the signup and the nightly reset create and
     // collect whole orgs. All of it is dead on a normal deployment: the first
     // line of each is the demo-mode gate.
-    "modules/demo/routes.ts",
     "modules/demo/demo-org.ts",
     "modules/demo/demo-reset.ts",
     "modules/demo/demo-expiry.ts",

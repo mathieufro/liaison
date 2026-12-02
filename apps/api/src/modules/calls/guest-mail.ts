@@ -86,11 +86,13 @@ export interface GuestNotesContent {
 }
 
 export interface GuestNotesMailDeps {
-  send: (orgId: string, message: EmailMessage) => Promise<void>
+  // Not `send`: the privileged-site tracer matches callers by name, and a bare `send` collides
+  // with every other send in the codebase (client-actions/mail.ts, a bridge param's p.send).
+  sendNotes: (orgId: string, message: EmailMessage) => Promise<void>
 }
 
 export const defaultGuestNotesMailDeps: GuestNotesMailDeps = {
-  send: async (orgId, message) => {
+  sendNotes: async (orgId, message) => {
     // On a demo box, a demo workspace's guests are fictional, on reserved domains: recorded as
     // delivered (as their invitation link mail is). With demo mode off every mail is sent.
     if (
@@ -318,7 +320,7 @@ export async function mailGuestCallNotes(
   let sent = 0
   for (const to of claimed.recipients) {
     try {
-      await deps.send(
+      await deps.sendNotes(
         orgId,
         guestNotesMessage(content, to, {
           from: cfg.from,

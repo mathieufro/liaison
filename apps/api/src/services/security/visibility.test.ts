@@ -383,12 +383,14 @@ describe("assertNoScopeTaintedWrite", () => {
     expect(err).toBeInstanceOf(Error)
     expect(isScopeTaintBlockedWriteError(err)).toBe(true)
     const { message: _guidance, ...shape } = toScopeTaintBlockedError(NON_ENFORCING, TAINTED)
-    expect({
+    const got: Record<string, unknown> = {
       ok: err.ok,
       code: err.code,
       writeTargetTable: err.writeTargetTable,
       reason: err.reason,
-    }).toEqual(shape)
+      details: err.details,
+    }
+    expect(got).toEqual({ ...shape })
     expect(err.retryable).toBe(false)
     expect(isScopeTaintBlockedWriteError(new Error("nope"))).toBe(false)
     expect(isScopeTaintBlockedWriteError(null)).toBe(false)

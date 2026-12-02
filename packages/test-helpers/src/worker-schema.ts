@@ -45,6 +45,9 @@ export async function createWorkerSchema(workerId: number): Promise<WorkerSchema
   await client.grantWorkerSchemas(workerId)
 
   const schemaPrefix = `w${workerId}_`
+  // Postgres keeps no creation time for a schema: the worker's kernel schema carries it, so
+  // the orphan sweep can tell a crashed worker's schemas from a live one's.
+  await stampWorkerSchema(workerId, new Date())
   // Per-worker sql handle with search_path pinned to the worker's schemas.
   // Cover every schema cloneSchemas might produce (public, kernel, plus any
   // app_* tenant schemas) by widening to ALL `w${id}_*` plus a public fallback.
@@ -95,10 +98,29 @@ export async function dropWorkerSchema(workerId: number): Promise<void> {
   }
 }
 
+/** The comment that dates a worker's schemas, on its `w<id>_kernel` (every worker clones kernel). */
+export const WORKER_STAMP_PREFIX = "liaison test worker, created "
+
+/** Dates worker `workerId`'s schemas (`createWorkerSchema` calls it with now). */
+export async function stampWorkerSchema(workerId: number, at: Date): Promise<void> {
+  const url =
+    process.env.E2E_DATABASE_URL ??
+    process.env.DATABASE_URL_SUPERUSER ??
+    resolveTestCoordinates().superuserUrl()
+  const sql = postgres(url, { max: 1, idle_timeout: 10, connect_timeout: 10, onnotice: () => {} })
+  try {
+    await sql.unsafe(
+      `COMMENT ON SCHEMA "w${workerId}_kernel" IS '${WORKER_STAMP_PREFIX}${at.toISOString()}'`,
+    )
+  } finally {
+    await sql.end()
+  }
+}
+
 /**
- * Drop orphan worker schemas left behind by crashed runs.
- * "Orphan" = any `w*_public` schema whose latest object mtime is older than
- * `olderThanMs`. Returns the list of dropped schema names (lowercase).
+ * Drops the schemas of workers created more than `olderThanMs` ago (a crashed run's leftovers),
+ * dated by their `w<id>_kernel` stamp; returns the stamped schema names dropped (lowercase). A worker without a stamp is left alone: its age is unknown,
+ * and dropping a live worker's schemas breaks every test running in it.
  */
 export async function sweepOrphanSchemas(opts: { olderThanMs: number }): Promise<string[]> {
   // Superuser DB URL is required — schema clone needs CREATEROLE/ALTER ROLE
@@ -117,32 +139,22 @@ export async function sweepOrphanSchemas(opts: { olderThanMs: number }): Promise
   const dropped: string[] = []
   try {
     const cutoffMs = Date.now() - opts.olderThanMs
-    // pg_namespace doesn't track schema mtimes, so we approximate via the
-    // oldest pg_class entry inside the schema. Empty schemas (no relations)
-    // fall back to NOW() and are not considered orphans.
-    const rows = await sql<{ nspname: string; latest_change: Date | null }[]>`
-      SELECT n.nspname,
-             (
-               SELECT to_timestamp(GREATEST(MAX(c.relfrozenxid::text::bigint), 0))
-               FROM pg_class c
-               WHERE c.relnamespace = n.oid
-             ) AS latest_change
-      FROM pg_namespace n
-      WHERE n.nspname ~ '^w[0-9]+_'
+    const rows = await sql<{ nspname: string; stamp: string | null }[]>`
+      SELECT n.nspname, obj_description(n.oid, 'pg_namespace') AS stamp
+        FROM pg_namespace n
+       WHERE n.nspname ~ '^w[0-9]+_kernel$'
     `
     for (const row of rows) {
-      const m = row.nspname.match(/^w(\d+)_/)
-      if (!m) continue
-      const workerId = Number(m[1])
-      const lastMs = row.latest_change ? row.latest_change.getTime() : Date.now()
-      if (lastMs < cutoffMs) {
-        const client = createDbClient(url)
-        try {
-          await client.dropWorkerSchemas(workerId)
-          dropped.push(row.nspname.toLowerCase())
-        } finally {
-          await client.close()
-        }
+      const workerId = Number(row.nspname.slice(1, row.nspname.indexOf("_")))
+      if (!row.stamp?.startsWith(WORKER_STAMP_PREFIX)) continue
+      const createdMs = Date.parse(row.stamp.slice(WORKER_STAMP_PREFIX.length))
+      if (!Number.isFinite(createdMs) || createdMs >= cutoffMs) continue
+      const client = createDbClient(url)
+      try {
+        await client.dropWorkerSchemas(workerId)
+        dropped.push(row.nspname.toLowerCase())
+      } finally {
+        await client.close()
       }
     }
   } finally {

@@ -3,6 +3,7 @@ import { afterAll, expect, test } from "bun:test"
 import {
   createWorkerSchema,
   dropWorkerSchema,
+  stampWorkerSchema,
   sweepOrphanSchemas,
 } from "@liaison/test-helpers/worker-schema"
 
@@ -76,8 +77,26 @@ test("orphan schema sweep is a no-op when nothing is older than the cutoff", asy
   cleanup.push(94)
   try {
     const dropped = await sweepOrphanSchemas({ olderThanMs: 60 * 60 * 1000 })
-    expect(dropped.find((n) => n === "w94_public")).toBeUndefined()
+    expect(dropped.find((n) => n === "w94_kernel")).toBeUndefined()
   } finally {
     await w.close()
   }
 }, 30000)
+
+test("orphan schema sweep drops a worker created before the cutoff, and only it", async () => {
+  const live = await createWorkerSchema(95)
+  const stale = await createWorkerSchema(96)
+  cleanup.push(95, 96)
+  try {
+    await stampWorkerSchema(96, new Date(Date.now() - 3 * 60 * 60 * 1000))
+    const dropped = await sweepOrphanSchemas({ olderThanMs: 60 * 60 * 1000 })
+    expect(dropped).toContain("w96_kernel")
+    expect(dropped).not.toContain("w95_kernel")
+    const [row] = await live.sql<{ n: number }[]>`
+      SELECT count(*)::int AS n FROM pg_namespace WHERE nspname = 'w95_kernel'`
+    expect(row?.n).toBe(1)
+  } finally {
+    await live.close()
+    await stale.close()
+  }
+}, 60000)
