@@ -164,6 +164,42 @@ describe("away: what the next in line takes on goes back", () => {
     expect(await handovers(rangeId)).toHaveLength(0)
   })
 
+  it("an ended range hands back even behind hundreds of covers still running", async () => {
+    // 600 running covers (a busy SaaS server) read before the one that ended: none of them may
+    // crowd it out of the sweep.
+    const handover = [
+      {
+        app: "tickets",
+        entityType: "ticket",
+        entityId: crypto.randomUUID(),
+        standInId: cover.userId,
+        at: new Date().toISOString(),
+      },
+    ]
+    await insert(
+      "kernel.away_ranges",
+      Array.from({ length: 600 }, () => ({
+        org_id: orgId,
+        user_id: other.userId,
+        starts_on: addDays(todayUtc(), -2),
+        ends_on: addDays(todayUtc(), 5),
+        next_in_line_id: cover.userId,
+        source: "said",
+        set_by: other.userId,
+        handovers: JSON.stringify(handover),
+      })),
+    )
+    const rangeId = await awayRange(todayUtc(), addDays(todayUtc(), 5))
+    const t = await ticket(null)
+    await take(t, null, cover.userId)
+    await sql`UPDATE kernel.away_ranges
+              SET starts_on = ${addDays(todayUtc(), -4)}::date, ends_on = ${addDays(todayUtc(), -2)}::date
+              WHERE id = ${rangeId}`
+    await handBackEndedCover()
+    expect(await assignee(t)).toBe(away.userId)
+    expect((await handovers(rangeId))[0]?.returnedAt).toBeTruthy()
+  })
+
   it("a range that reached its last day hands back on the daily sweep, once", async () => {
     const rangeId = await awayRange(todayUtc(), addDays(todayUtc(), 5))
     const t = await ticket(null)

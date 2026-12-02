@@ -116,7 +116,11 @@ describe("approvals.statusOf", () => {
             { name: "invoicing" } as never,
             ["invoicing:*"],
             "system",
-          ).approvals_latestFor("draft_id", JSON.stringify(["invoicing:invoice_issue"])),
+          ).approvals_latestFor(
+            "draft_id",
+            JSON.stringify([draftA, draftB]),
+            JSON.stringify(["invoicing:invoice_issue"]),
+          ),
         ),
     )
     const byDraft = new Map(
@@ -127,5 +131,46 @@ describe("approvals.statusOf", () => {
     )
     expect(byDraft.get(draftA)).toMatchObject({ id: aLapsed, status: "expired" })
     expect(byDraft.get(draftB)).toMatchObject({ id: bDenied, status: "denied" })
+  })
+
+  it("latestFor reads only the records asked about, however many the org has", async () => {
+    const asked = randomUUID()
+    const other = randomUUID()
+    const insert = async (draft: string) => {
+      const [row] = await sql<Array<{ id: string }>>`
+        INSERT INTO kernel.approval_requests
+          (org_id, handle, thread_id, originating_thread_id, tool_name, tool_params, current_payload, expires_at, requested_by, status)
+        VALUES (${ORG}, ${`lf-${randomUUID().slice(0, 8)}`}, ${THREAD}, ${THREAD}, 'invoicing:invoice_issue', '{}'::jsonb,
+          ${JSON.stringify({ draft_id: draft })}::jsonb, now() + '1 day'::interval, ${USER}, 'pending')
+        RETURNING id`
+      return row!.id
+    }
+    const askedId = await insert(asked)
+    await insert(other)
+    const bridge = (tx: unknown) =>
+      createRpcBridge(
+        "invoicing",
+        "system",
+        ORG,
+        tx as never,
+        { name: "invoicing" } as never,
+        ["invoicing:*"],
+        "system",
+      )
+    const ctx: Parameters<typeof withRlsContext>[0] = {
+      actorType: "system",
+      orgId: ORG,
+      purpose: "job",
+      scopes: ["invoicing:*"],
+    }
+    const rows = await withRlsContext(ctx, async (tx) =>
+      JSON.parse(await bridge(tx).approvals_latestFor("draft_id", JSON.stringify([asked]))),
+    )
+    expect(rows).toEqual([expect.objectContaining({ id: askedId, target_id: asked })])
+    // More ids than one page is said, never cut silently.
+    const tooMany = JSON.stringify(Array.from({ length: 1001 }, () => randomUUID()))
+    await expect(
+      withRlsContext(ctx, async (tx) => bridge(tx).approvals_latestFor("draft_id", tooMany)),
+    ).rejects.toThrow(/at most 1000 ids/)
   })
 })

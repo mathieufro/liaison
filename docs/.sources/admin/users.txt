@@ -108,3 +108,4 @@ Same away dates said again record nothing new, no second Home line -> apps/api/s
 Ending away hands back what the next in line took on -> apps/api/src/modules/users/away-handover.ts:169
 Hand-over noted when the next in line takes an item -> apps/api/src/modules/users/away-handover.ts:46
 Cover preview route -> apps/api/src/modules/users/preferences-routes.ts:228
+The hourly hand-back reaches every ended away range, however many run on the server -> apps/api/src/modules/users/away-handover.ts (handBackEndedCover, HANDBACK_PAGE)

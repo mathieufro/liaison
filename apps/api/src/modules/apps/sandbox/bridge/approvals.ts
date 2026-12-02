@@ -2,6 +2,9 @@
 
 import type { BridgeContext } from "~/modules/apps/sandbox/bridge/context"
 
+/** Most record ids one `approvals_latestFor` call takes (a sandbox read page). */
+const LATEST_FOR_MAX_IDS = 1000
+
 /** Approval execution recording and handler-requested approvals. */
 export function createApprovalsMethods(ctx: BridgeContext): Record<string, any> {
   const {
@@ -249,15 +252,38 @@ export function createApprovalsMethods(ctx: BridgeContext): Record<string, any> 
       )
     },
 
-    // The NEWEST request of this app's own tools per record its payload names under `payloadKey`,
-    // whatever its status, so a job can tell a record whose approval ran out with no decision
-    // (`expired`, offered again) from one a person turned down (`rejected`, left alone). Org-pinned
-    // and limited to this app's tools like `approvals_pendingFor`; status only, never who decided.
-    // A pending or deferred request past its deadline reads `expired`. Returns
-    // `[{id, tool_name, target_id, status, created_at}]`.
-    approvals_latestFor: async (payloadKey: string, toolNamesJson?: string): Promise<string> => {
+    // The NEWEST request of this app's own tools for each of the records `targetIdsJson` lists
+    // (at most LATEST_FOR_MAX_IDS; a job pages its records), matched on the payload's
+    // `payloadKey`, whatever its status, so a job can tell a record whose approval ran out with no
+    // decision (`expired`, offered again) from one a person turned down (`rejected`, left alone).
+    // Org-pinned and limited to this app's tools like `approvals_pendingFor`; status only, never
+    // who decided. A pending or deferred request past its deadline reads `expired`. Returns
+    // `[{id, tool_name, target_id, status, created_at}]`, one row per listed record that has one.
+    approvals_latestFor: async (
+      payloadKey: string,
+      targetIdsJson: string,
+      toolNamesJson?: string,
+    ): Promise<string> => {
       const key = String(payloadKey ?? "")
       if (!/^[a-z_][a-z0-9_]{0,63}$/i.test(key)) return "[]"
+      let idsParsed: unknown
+      try {
+        idsParsed = typeof targetIdsJson === "string" ? JSON.parse(targetIdsJson) : targetIdsJson
+      } catch {
+        idsParsed = null
+      }
+      if (!Array.isArray(idsParsed)) {
+        throw new Error("approvals.latestFor(key, ids, tools?): ids must be an array of record ids")
+      }
+      const targetIds = [
+        ...new Set(idsParsed.filter((t): t is string => typeof t === "string" && t.length > 0)),
+      ]
+      if (targetIds.length > LATEST_FOR_MAX_IDS) {
+        throw new Error(
+          `approvals.latestFor: at most ${LATEST_FOR_MAX_IDS} ids a call (got ${targetIds.length}); page the records`,
+        )
+      }
+      if (targetIds.length === 0) return "[]"
       const prefix = `${appName}:`
       let toolNames: string[] | null = null
       if (toolNamesJson !== undefined && toolNamesJson !== null) {
@@ -303,10 +329,12 @@ export function createApprovalsMethods(ctx: BridgeContext): Record<string, any> 
                  WHERE org_id = ${orgId}
                    AND starts_with(tool_name, ${prefix})
                    ${toolFilter}
-                   AND current_payload->>${key} IS NOT NULL
+                   AND current_payload->>${key} IN (${drizzleSql.join(
+                     targetIds.map((t) => drizzleSql`${t}`),
+                     drizzleSql`, `,
+                   )})
               ) r
-             ORDER BY r.target_id, r.created_at DESC
-             LIMIT 2000`),
+             ORDER BY r.target_id, r.created_at DESC`),
         ),
       )
       return JSON.stringify(

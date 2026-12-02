@@ -270,29 +270,48 @@ export function handedBackSentence(
   return `${list} went back to ${own ? "you" : name} from the next in line.`
 }
 
+/** Ranges the hand-back sweep reads at a time. */
+const HANDBACK_PAGE = 500
+
 /**
  * The daily sweep: ranges no longer running whose next in line still holds what they took on
  * (a range that simply reached its last day). Ended ranges only; a running one waits.
+ *
+ * The SQL leaves out ranges running today in every time zone (a dated, active range that started
+ * before yesterday and ends after tomorrow, UTC), so they never crowd an ended one out of a page;
+ * what remains is checked on the person's own today and read a page at a time to the end.
  */
 export async function handBackEndedCover(): Promise<{ handedBack: number }> {
   return sweepSkippingMoving(async (notMoving) => {
-    const ranges = await withSystemDb("away-handback-sweep", async (tx) =>
-      extractRows<{ id: string; org_id: string; user_id: string }>(
-        await tx.execute(drizzleSql`
-          SELECT id::text AS id, org_id::text AS org_id, user_id::text AS user_id
-            FROM ${K}.away_ranges
-           WHERE handovers IS NOT NULL
-             AND jsonb_path_exists(handovers, '$[*] ? (!exists(@.returnedAt) || @.returnedAt == null)')
-             AND ${notMoving(drizzleSql.raw("org_id"))}
-           LIMIT 500`),
-      ),
-    )
     let handedBack = 0
-    for (const r of ranges) {
-      // Still running for the person today: the cover goes on.
-      const cover = await coverToday(r.org_id, r.user_id)
-      if (cover?.rangeId === r.id) continue
-      handedBack += (await handBackCover(r.org_id, r.user_id, [r.id])).length
+    let after = "00000000-0000-0000-0000-000000000000"
+    for (;;) {
+      const ranges = await withSystemDb("away-handback-sweep", async (tx) =>
+        extractRows<{ id: string; org_id: string; user_id: string }>(
+          await tx.execute(drizzleSql`
+            SELECT id::text AS id, org_id::text AS org_id, user_id::text AS user_id
+              FROM ${K}.away_ranges
+             WHERE handovers IS NOT NULL
+               AND jsonb_path_exists(handovers, '$[*] ? (!exists(@.returnedAt) || @.returnedAt == null)')
+               AND NOT (status = 'active' AND weekdays IS NULL
+                        AND starts_on < (now() AT TIME ZONE 'UTC')::date - 1
+                        AND ends_on > (now() AT TIME ZONE 'UTC')::date + 1
+                        AND (ended_early_on IS NULL
+                             OR ended_early_on > (now() AT TIME ZONE 'UTC')::date + 1))
+               AND id > ${after}::uuid
+               AND ${notMoving(drizzleSql.raw("org_id"))}
+             ORDER BY id
+             LIMIT ${HANDBACK_PAGE}`),
+        ),
+      )
+      for (const r of ranges) {
+        // Still running for the person today: the cover goes on.
+        const cover = await coverToday(r.org_id, r.user_id)
+        if (cover?.rangeId === r.id) continue
+        handedBack += (await handBackCover(r.org_id, r.user_id, [r.id])).length
+      }
+      if (ranges.length < HANDBACK_PAGE) break
+      after = ranges[ranges.length - 1]!.id
     }
     return { handedBack }
   })

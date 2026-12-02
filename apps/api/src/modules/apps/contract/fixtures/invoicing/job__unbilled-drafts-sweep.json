@@ -1,7 +1,7 @@
 {
   "entry": "job:unbilled-drafts-sweep",
   "params": {},
-  "recordedFrom": "written from the job's calls on an org with no billing draft (unbilled-drafts-sweep.ts): it reads today, finds no draft and stops",
+  "recordedFrom": "written from the job's calls on an org with no billing draft (unbilled-drafts-sweep.ts): it reads today, reads the first page of drafts (1000 a read, by id), finds none and stops",
   "calls": [
     {
       "method": "time_civil",
@@ -12,7 +12,7 @@
       "method": "db_findMany",
       "args": [
         "documents",
-        "{\"where\":{\"status\":\"draft\",\"type\":\"invoice\"},\"limit\":2000}"
+        "{\"where\":{\"status\":\"draft\",\"type\":\"invoice\"},\"orderBy\":{\"id\":\"asc\"},\"limit\":1000,\"offset\":0}"
       ],
       "reply": "[]"
     }

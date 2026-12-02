@@ -35,13 +35,26 @@ function harness(today: string, docs: Row[], cards: Array<Row & { target_id: str
   const withdrawn: string[] = []
   const ctx = {
     db: {
-      findMany: async (_t: string, q: { where?: Row }) =>
-        docs.filter((d) => Object.entries(q.where ?? {}).every(([k, v]) => (d as Row)[k] === v)),
+      // Like the kernel's: at most 1000 rows a call, paged with offset, in the asked order.
+      findMany: async (
+        _t: string,
+        q: { where?: Row; limit?: number; offset?: number; orderBy?: Row },
+      ) => {
+        const hits = docs.filter((d) =>
+          Object.entries(q.where ?? {}).every(([k, v]) => (d as Row)[k] === v),
+        )
+        if (q.orderBy?.id === "asc") hits.sort((a, b) => String(a.id).localeCompare(String(b.id)))
+        const limit = Math.min(q.limit ?? 1000, 1000)
+        const offset = q.offset ?? 0
+        return hits.slice(offset, offset + limit)
+      },
       findOne: async (_t: string, id: string) => docs.find((d) => d.id === id) ?? null,
     },
     time: { civil: async () => ({ date: today }) },
     approvals: {
-      latestFor: async () => JSON.stringify(cards),
+      // Only the records asked about, as the kernel answers.
+      latestFor: async (_key: string, ids: string[]) =>
+        JSON.stringify(cards.filter((c) => ids.includes(c.target_id))),
       withdraw: async (id: string) => {
         const c = cards.find((x) => x.id === id)
         if (!c || c.status !== "pending") return { ok: false, code: "not_pending" }
@@ -59,6 +72,21 @@ function harness(today: string, docs: Row[], cards: Array<Row & { target_id: str
 }
 
 describe("unbilled drafts sweep", () => {
+  test("past a thousand drafts, every expired card is still offered again", async () => {
+    const docs = Array.from({ length: 2500 }, (_, i) => draft(`d${String(i).padStart(5, "0")}`))
+    const cards = ["d00003", "d01400", "d02499"].map((id) => ({
+      id: `a-${id}`,
+      target_id: id,
+      status: "expired",
+      created_at: "2026-03-20T09:00:00Z",
+    }))
+    const h = harness("2026-04-25", docs, cards)
+    expect(await unbilledDraftsSweep(h.ctx as never)).toEqual({ reoffered: 3, refreshed: 0 })
+    expect(
+      h.raised.map((r) => (r as { current_payload: Row }).current_payload.draft_id).sort(),
+    ).toEqual(["d00003", "d01400", "d02499"])
+  })
+
   test("a draft whose card ran out is offered again, once per lapse, with today's words", async () => {
     const cards = [
       { id: "a1", target_id: "d1", status: "expired", created_at: "2026-03-20T09:00:00Z" },

@@ -20,11 +20,14 @@ type Row = Record<string, unknown>
 
 export interface UnbilledDraftsSweepCtx {
   db: {
-    findMany(table: string, q: { where?: Row; limit?: number }): Promise<unknown>
+    findMany(
+      table: string,
+      q: { where?: Row; limit?: number; offset?: number; orderBy?: Record<string, "asc" | "desc"> },
+    ): Promise<unknown>
     findOne(table: string, id: string): Promise<unknown>
   }
   approvals?: {
-    latestFor?(key: string, tools?: string[]): Promise<unknown>
+    latestFor?(key: string, ids: string[], tools?: string[]): Promise<unknown>
     withdraw?(approvalId: string, reason?: string): Promise<unknown>
   }
   time: { civil(o: { timezone: string }): Promise<{ date: string }> }
@@ -39,6 +42,8 @@ export interface UnbilledDraftsSweepResult {
 }
 
 const ISSUE_TOOL = "invoicing:invoice_issue"
+/** The kernel's most rows per read. */
+const PAGE = 1000
 
 const asJson = (v: unknown): unknown => {
   if (typeof v !== "string") return v
@@ -66,10 +71,13 @@ interface Latest {
   created_at: string
 }
 
-/** The newest issue approval of each draft, whatever its status. */
-async function latestByDraft(ctx: UnbilledDraftsSweepCtx): Promise<Map<string, Latest> | null> {
+/** The newest issue approval of each of these drafts, whatever its status. */
+async function latestByDraft(
+  ctx: UnbilledDraftsSweepCtx,
+  draftIds: string[],
+): Promise<Map<string, Latest> | null> {
   if (!ctx.approvals?.latestFor) return null
-  const raw = asJson(await ctx.approvals.latestFor("draft_id", [ISSUE_TOOL]))
+  const raw = asJson(await ctx.approvals.latestFor("draft_id", draftIds, [ISSUE_TOOL]))
   const rows = (Array.isArray(raw) ? raw : []) as Array<Row>
   const out = new Map<string, Latest>()
   for (const r of rows) {
@@ -120,15 +128,36 @@ export async function unbilledDraftsSweep(
 ): Promise<UnbilledDraftsSweepResult> {
   const result = { reoffered: 0, refreshed: 0 }
   const today = (await ctx.time.civil({ timezone: "UTC" })).date
-  const drafts = (
-    (await ctx.db.findMany("documents", {
+  // Every draft, a page at a time: a read returns at most PAGE rows, so a fixed cap would leave
+  // the drafts past it unswept with no line.
+  for (let offset = 0; ; offset += PAGE) {
+    const page = (await ctx.db.findMany("documents", {
       where: { status: "draft", type: "invoice" },
-      limit: 2000,
+      orderBy: { id: "asc" },
+      limit: PAGE,
+      offset,
     })) as Row[]
-  ).filter((d) => typeof d.billing_project_id === "string" && refsOf(d).issue_held !== true)
-  if (drafts.length === 0) return result
-  const latest = await latestByDraft(ctx)
-  if (!latest) return result
+    const drafts = page.filter(
+      (d) => typeof d.billing_project_id === "string" && refsOf(d).issue_held !== true,
+    )
+    if (drafts.length > 0 && !(await sweepPage(ctx, drafts, today, result))) break
+    if (page.length < PAGE) break
+  }
+  return result
+}
+
+/** One page of drafts; false when this kernel cannot read approvals (nothing to sweep). */
+async function sweepPage(
+  ctx: UnbilledDraftsSweepCtx,
+  drafts: Row[],
+  today: string,
+  result: UnbilledDraftsSweepResult,
+): Promise<boolean> {
+  const latest = await latestByDraft(
+    ctx,
+    drafts.map((d) => String(d.id)),
+  )
+  if (!latest) return false
   for (const doc of drafts) {
     const id = String(doc.id)
     const card = latest.get(id)
@@ -166,7 +195,7 @@ export async function unbilledDraftsSweep(
     )
     if (approvalId) result.refreshed += 1
   }
-  return result
+  return true
 }
 
 /** Manifest `jobs.unbilled-drafts-sweep` handler: the kernel calls job handlers as `(payload, ctx)`. */
