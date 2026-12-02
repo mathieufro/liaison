@@ -13,6 +13,8 @@
 //     its expected parameters, so the next call can be right;
 //   - a tool the turn has not loaded: it is loaded now, and called next step;
 //   - a tool that left with its feature, for a caller holding its scope: `feature_off`;
+//   - a tool the conversation's people took away (the caller holds it): how many lack it and the
+//     private answer (room-withheld.ts);
 //   - a name no tool has: the closest names.
 
 import { ToolError } from "@liaison/app-sdk"
@@ -22,7 +24,7 @@ import {
   featureOffAnswerForCall,
   resolveHeldToolName,
 } from "~/modules/agent/tools/tool-name-resolve"
-import { loadToolsForNextStep } from "~/modules/agent/tools/tool-search"
+import { loadToolsForNextStep, roomWithheldCall } from "~/modules/agent/tools/tool-search"
 
 interface CallToolContext {
   orgId: string
@@ -86,6 +88,10 @@ export async function handleCallTool(
     // against this entry, which every other loaded tool still needs.
     const off = featureOffAnswerForCall(ctx.orgId, params.name, ctx.scopes ?? [])
     if (off) return { ran: false, ...off }
+    // A tool this conversation's people took away: the person holds it, so the answer says how many
+    // here lack it and that a private answer is available, never that it does not exist.
+    const room = await roomWithheldCall(ctx, params.name)
+    if (room) return { ran: false, withheldByRoom: room.hint, note: room.note }
     if (resolution.kind === "ambiguous") {
       throw refusal(
         `No tool is named "${params.name}", and several tools you hold match it: ${resolution.candidates.join(", ")}. Call the one you mean by its exact name through ${CALL_TOOL_SDK_NAME}.`,

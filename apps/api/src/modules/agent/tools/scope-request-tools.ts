@@ -6,6 +6,12 @@ import {
   isSharedAgentFrame,
 } from "~/modules/agent/runtime/run-context"
 import { turnToolScopes } from "~/modules/agent/scopes/effective-scope"
+import {
+  isWithheldByRoom,
+  type RoomWithheldHint,
+  roomWithheldHint,
+  roomWithheldSentence,
+} from "~/modules/agent/scopes/room-withheld"
 import { listLockedCapabilities } from "~/modules/agent/tools/tool-bridge"
 import { scoreDeferredTools } from "~/modules/agent/tools/tool-rank"
 import { toolSynopsis } from "~/modules/agent/tools/tool-search"
@@ -66,12 +72,21 @@ export async function handleListLockedCapabilities(
   locked: LockedCapabilityDigest[]
   total: number
   note?: string
+  /** Tools the person holds that this conversation's people took away: nothing to request. */
+  withheldHere?: Array<{ name: string; app: string; summary: string }>
+  withheldByRoom?: RoomWithheldHint
+  roomNote?: string
 }> {
   // The turn's scope (ceiling ∩ grants), the same set the catalog and the
   // call-time check use: a tool the agent was just refused because its
   // ceiling lacks the scope is locked HERE too, never an empty list.
-  const scopes = turnToolScopes(ctx.scopes ?? [], currentRunContext())
-  let locked = listLockedCapabilities(scopes, ctx.orgId, ctx.userId)
+  const frame = currentRunContext()
+  const scopes = turnToolScopes(ctx.scopes ?? [], frame)
+  const all = listLockedCapabilities(scopes, ctx.orgId, ctx.userId)
+  // A tool the conversation's people took away (the person asking holds it) is not access to
+  // request: it is listed apart, with how many lack it and the private answer (room-withheld.ts).
+  const byRoom = all.filter((t) => isWithheldByRoom([t.scope], ctx.scopes ?? [], frame))
+  let locked = all.filter((t) => !byRoom.includes(t))
   const query = params.query?.trim().toLowerCase()
   if (query) {
     const terms = query.split(/[\s,:./_-]+/).filter(Boolean)
@@ -83,6 +98,7 @@ export async function handleListLockedCapabilities(
     locked = byName.length > 0 ? byName : rankLockedByWords(locked, query)
   }
   const total = locked.length
+  const here = await withheldHere(byRoom, params.query, ctx)
   const shown = locked.slice(0, LOCKED_CAPABILITIES_MAX_RESULTS).map((t) => ({
     name: t.name,
     app: t.app,
@@ -97,6 +113,48 @@ export async function handleListLockedCapabilities(
           note: `${total - shown.length} more locked tools not shown: pass a query (an app or a task word) to narrow the list.`,
         }
       : {}),
+    ...here,
+  }
+}
+
+/**
+ * The tools the conversation's people took away that the query names, with one hint for them
+ * all: the reason (the audience), how many lack the access, and the private answer.
+ */
+async function withheldHere(
+  byRoom: ReturnType<typeof listLockedCapabilities>,
+  query: string | undefined,
+  ctx: ScopeToolCtx,
+): Promise<{
+  withheldHere?: Array<{ name: string; app: string; summary: string }>
+  withheldByRoom?: RoomWithheldHint
+  roomNote?: string
+}> {
+  const q = query?.trim().toLowerCase()
+  const named = q
+    ? byRoom.filter((t) => `${t.name} ${t.app} ${t.scope}`.toLowerCase().includes(q))
+    : byRoom
+  const list = (named.length > 0 || !q ? named : rankLockedByWords(byRoom, q)).slice(
+    0,
+    LOCKED_CAPABILITIES_MAX_RESULTS,
+  )
+  if (list.length === 0) return {}
+  const hint = await roomWithheldHint({
+    orgId: ctx.orgId,
+    requesterId: ctx.userId,
+    actorScopes: ctx.scopes ?? [],
+    missing: [...new Set(list.map((t) => t.scope))],
+    frame: currentRunContext(),
+  })
+  if (!hint) return {}
+  return {
+    withheldHere: list.map((t) => ({
+      name: t.name,
+      app: t.app,
+      summary: toolSynopsis(t.description, LOCKED_SUMMARY_CHARS),
+    })),
+    withheldByRoom: hint,
+    roomNote: roomWithheldSentence(hint),
   }
 }
 

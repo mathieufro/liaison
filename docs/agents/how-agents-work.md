@@ -83,6 +83,8 @@ An agent never sees a full card number or a Stripe key in what it reads: message
 
 When a room removes capabilities, the message says **Some capabilities are unavailable here** and offers **Continue in a DM**. See [Agent permissions](../agents/permissions.md).
 
+When you ask for something you have access to but someone in the conversation does not, the agent does not say you lack access or offer to request it. It says how many people in the conversation lack that access, without naming them, and offers to answer you privately, in your direct conversation with it.
+
 ## Where an agent runs
 
 The agent page shows where its turns run.

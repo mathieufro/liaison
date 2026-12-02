@@ -1,0 +1,17 @@
+[
+  [
+    "apps/api/src/modules/agent/tools/scope-request-tools.ts",
+    "const byRoom = all.filter((t) => isWithheldByRoom([t.scope], ctx.scopes ?? [], frame))",
+    "a locked-capability digest entry's `scope` (the scopes the turn misses, joined), not a tool definition: split into what the room took away"
+  ],
+  [
+    "apps/api/src/modules/agent/tools/scope-request-tools.ts",
+    "? byRoom.filter((t) => `${t.name} ${t.app} ${t.scope}`.toLowerCase().includes(q))",
+    "a locked-capability digest entry's `scope`, matched against the query like the locked list's own filter"
+  ],
+  [
+    "apps/api/src/modules/agent/tools/scope-request-tools.ts",
+    "missing: [...new Set(list.map((t) => t.scope))],",
+    "the locked-capability digest entries' missing scopes, for who in the room lacks them"
+  ]
+]

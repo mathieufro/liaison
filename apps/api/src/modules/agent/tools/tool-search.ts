@@ -8,6 +8,12 @@ import {
 import { currentRunContext } from "~/modules/agent/runtime/run-context"
 import { turnToolScopes } from "~/modules/agent/scopes/effective-scope"
 import { noteMissingScopes } from "~/modules/agent/scopes/missing-access"
+import {
+  isWithheldByRoom,
+  type RoomWithheldHint,
+  roomWithheldHint,
+  roomWithheldSentence,
+} from "~/modules/agent/scopes/room-withheld"
 import { listDeferredTools } from "~/modules/agent/tools/tool-bridge"
 import { toolMeaningIndex } from "~/modules/agent/tools/tool-meaning"
 import {
@@ -72,6 +78,10 @@ interface ToolSearchResult {
     // watch_state). Discoverable here so the routine-authoring agent learns it exists and
     // references it in the routine PROMPT; it cannot be called directly from chat.
     routineOnly?: boolean
+    // With locked: the person asking HOLDS the access, and the conversation's people took it
+    // away (the room floor): how many lack it and the private answer (room-withheld.ts). Never
+    // something to request.
+    withheldByRoom?: RoomWithheldHint
   }>
   query: string
   totalDeferredTools: number
@@ -166,16 +176,7 @@ export async function loadToolsForNextStep(
   sdkNames: readonly string[],
 ): Promise<string | undefined> {
   if (!currentRunContext()?.discoveredTools) return undefined
-  const actor: UserContext = {
-    actorType: "user",
-    userId: ctx.userId ?? "",
-    orgId: ctx.orgId,
-    scopes: turnToolScopes(ctx.scopes ?? [], currentRunContext()),
-    dimensionGrants: {},
-  }
-  const catalog = new Map(
-    listDeferredTools(ctx.orgId, actor, "agent", true).map((t) => [t.sdkName, t] as const),
-  )
+  const catalog = turnCatalog(ctx)
   const matches = sdkNames.map((name) => {
     const t = catalog.get(name)
     // A deferred tool the turn cannot see at all (an Off app, no such tool)
@@ -183,10 +184,18 @@ export async function loadToolsForNextStep(
     return t ? { name, ...(t.locked ? { locked: true } : {}) } : { name, locked: true }
   })
   const note = unlockMatches(matches)
-  const unavailable = matches.filter((m) => m.locked).map((m) => m.name)
+  // A tool the conversation's people took away is not missing access: the person holds it.
+  const byRoom: string[] = []
+  const unavailable: string[] = []
+  for (const m of matches.filter((x) => x.locked)) {
+    const hint = await roomHintFor(ctx, catalog.get(m.name))
+    if (hint) byRoom.push(`${m.name}: ${roomWithheldSentence(hint)}`)
+    else unavailable.push(m.name)
+  }
   return (
     [
       note,
+      ...byRoom,
       unavailable.length > 0
         ? `Not available to you in this turn: ${unavailable.join(", ")} (a missing scope or an app that is off). Say so in plain words; an administrator can do this step.`
         : undefined,
@@ -194,6 +203,54 @@ export async function loadToolsForNextStep(
       .filter(Boolean)
       .join(" ") || undefined
   )
+}
+
+/** The turn's deferred catalog, locked tools included, by model-facing name. */
+function turnCatalog(ctx: ToolSearchContext) {
+  const actor: UserContext = {
+    actorType: "user",
+    userId: ctx.userId ?? "",
+    orgId: ctx.orgId,
+    scopes: turnToolScopes(ctx.scopes ?? [], currentRunContext()),
+    dimensionGrants: {},
+  }
+  return new Map(
+    listDeferredTools(ctx.orgId, actor, "agent", true).map((t) => [t.sdkName, t] as const),
+  )
+}
+
+/** The room hint of a locked catalog entry the conversation's people took away, else null. */
+async function roomHintFor(
+  ctx: ToolSearchContext,
+  entry: { locked?: boolean; requiredScope?: string } | undefined,
+): Promise<RoomWithheldHint | null> {
+  if (!entry?.locked || !entry.requiredScope) return null
+  return roomWithheldHint({
+    orgId: ctx.orgId,
+    requesterId: ctx.userId,
+    actorScopes: ctx.scopes ?? [],
+    missing: [entry.requiredScope],
+    frame: currentRunContext(),
+  })
+}
+
+/**
+ * A call to a tool this conversation's people took away (the person asking holds it): why it
+ * does not run here, how many lack it and the private answer. Null for any other tool.
+ */
+export async function roomWithheldCall(
+  ctx: ToolSearchContext,
+  sdkName: string,
+): Promise<{ hint: RoomWithheldHint; note: string } | null> {
+  // Named in any separator style, as tool_search's select matches it.
+  const key = (n: string) => n.toLowerCase().replace(/[^a-z0-9]+/g, "")
+  const entry = [...turnCatalog(ctx).values()].find(
+    (t) => key(t.sdkName) === key(sdkName) || key(`${t.appName}${t.toolName}`) === key(sdkName),
+  )
+  const hint = await roomHintFor(ctx, entry)
+  return hint && entry
+    ? { hint, note: `${entry.sdkName} did not run. ${roomWithheldSentence(hint)}` }
+    : null
 }
 
 /**
@@ -381,6 +438,59 @@ export async function handleToolSearch(
   params: { query: string; maxResults?: number },
   ctx: ToolSearchContext,
 ): Promise<ToolSearchResult> {
+  const result = await searchTools(params, ctx)
+  return { ...result, matches: await withRoomReasons(result.matches, ctx) }
+}
+
+/**
+ * A locked match the conversation's people took away (the person asking holds it) says so, with
+ * how many lack it and the private answer, instead of a scope "you do NOT have" (room-withheld.ts).
+ */
+async function withRoomReasons(
+  matches: ToolSearchResult["matches"],
+  ctx: ToolSearchContext,
+): Promise<ToolSearchResult["matches"]> {
+  const frame = currentRunContext()
+  const hints = new Map<string, RoomWithheldHint | null>()
+  const out: ToolSearchResult["matches"] = []
+  for (const m of matches) {
+    const scope = m.requiredScope
+    if (!m.locked || !scope || !isWithheldByRoom([scope], ctx.scopes ?? [], frame)) {
+      out.push(m)
+      continue
+    }
+    if (!hints.has(scope)) {
+      hints.set(
+        scope,
+        await roomWithheldHint({
+          orgId: ctx.orgId,
+          requesterId: ctx.userId,
+          actorScopes: ctx.scopes ?? [],
+          missing: [scope],
+          frame,
+        }),
+      )
+    }
+    const hint = hints.get(scope)
+    if (!hint) {
+      out.push({ ...m, description: describeLocked(m.description, scope) })
+      continue
+    }
+    // No scope string: the person holds it, and there is nothing to request.
+    const { requiredScope: _held, ...rest } = m
+    out.push({
+      ...rest,
+      description: `${roomWithheldSentence(hint)} ${m.description}`,
+      withheldByRoom: hint,
+    })
+  }
+  return out
+}
+
+async function searchTools(
+  params: { query: string; maxResults?: number },
+  ctx: ToolSearchContext,
+): Promise<ToolSearchResult> {
   const { query, maxResults = 5 } = params
   const cap = Math.min(maxResults, 20)
 
@@ -425,16 +535,24 @@ export async function handleToolSearch(
   // cut so they always survive intact.
   const toMatch = (t: (typeof allDeferred)[number]) => {
     const short = toolSynopsis(t.description, t.synopsisChars)
-    // A locked tool shown to the turn is access it was told it lacks.
-    if (t.locked && t.requiredScope) noteMissingScopes([t.requiredScope])
+    // A locked tool the room took away keeps its plain description here: withRoomReasons says
+    // why it is not usable in this conversation. The person holds it, so it is no access they
+    // lack. Any other locked tool shown to the turn is access it was told it lacks.
+    const byRoom =
+      t.locked === true &&
+      typeof t.requiredScope === "string" &&
+      isWithheldByRoom([t.requiredScope], ctx.scopes ?? [], currentRunContext())
+    if (t.locked && t.requiredScope && !byRoom) noteMissingScopes([t.requiredScope])
     return {
       name: t.sdkName,
       appName: t.appName,
-      description: t.locked
-        ? describeLocked(short, t.requiredScope ?? "?")
-        : t.routineOnly
-          ? describeRoutineOnly(short)
-          : short,
+      description: byRoom
+        ? short
+        : t.locked
+          ? describeLocked(short, t.requiredScope ?? "?")
+          : t.routineOnly
+            ? describeRoutineOnly(short)
+            : short,
       ...(t.locked ? { locked: true, requiredScope: t.requiredScope } : {}),
       ...(t.routineOnly ? { routineOnly: true } : {}),
     }

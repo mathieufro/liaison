@@ -568,6 +568,22 @@ export async function peopleTaintGap(opts: {
 }
 
 /**
+ * How many of `userIds` do not hold every scope of `scopes`: the people of a conversation the
+ * room floor takes a capability away for (room-withheld.ts). Counted, never named, as every
+ * taint refusal says it (scope-taint.ts rule 7). An id outside the org is not counted.
+ */
+export async function countPeopleLackingScopes(
+  orgId: string,
+  userIds: readonly string[],
+  scopes: readonly string[],
+): Promise<number> {
+  const ids = [...new Set(userIds)]
+  if (ids.length === 0 || scopes.length === 0) return 0
+  const members = await loadOrgMemberGrants(orgId, { userIds: ids })
+  return members.filter((m) => !scopes.every((s) => hasScope(s, m.scopes))).length
+}
+
+/**
  * Accounts of the org with their effective grants (`loadEffectivePermissions`: role and direct
  * grants), whatever their status, narrowed to `userIds` when given (an id outside the org simply
  * does not come back). `threads_create` judges its title and references with it.
