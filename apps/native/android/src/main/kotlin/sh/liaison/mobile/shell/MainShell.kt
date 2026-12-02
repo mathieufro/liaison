@@ -5,6 +5,7 @@ import sh.liaison.mobile.agents.agentsGraph
 import sh.liaison.core.auth.grants
 import sh.liaison.mobile.knowledge.knowledgeGraph
 import sh.liaison.mobile.projects.projectsGraph
+import sh.liaison.mobile.dashboards.dashboardsGraph
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -122,6 +123,7 @@ fun tabOf(entry: NavBackStackEntry?): AppTab {
         d.hasRoute(WorkRoute::class) || d.hasRoute(SessionsRoute::class) || d.hasRoute(NewSessionRoute::class) || d.hasRoute(SessionRoute::class) ||
             d.hasRoute(TicketsRoute::class) || d.hasRoute(TicketRoute::class) || d.hasRoute(NewTicketRoute::class) -> AppTab.WORK
         sh.liaison.mobile.projects.isProjectsDestination(d) -> AppTab.WORK
+        sh.liaison.mobile.dashboards.isDashboardsDestination(d) -> AppTab.WORK
         sh.liaison.mobile.agents.isAgentsDestination(d) -> AppTab.WORK
         sh.liaison.mobile.knowledge.isKnowledgeDestination(d) -> AppTab.WORK
         d.hasRoute(sh.liaison.mobile.knowledge.KnowledgeAddSourceRoute::class) -> AppTab.YOU
@@ -298,9 +300,21 @@ fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, of
         calendarGraph(navController, { calendarDeps }) { offlineNow }
         mailGraph(navController, { mailDeps }) { offlineNow }
         threadsGraph(navController, threadsDeps) { offlineNow }
-        composable<WorkRoute> { WorkScreen(offline, onSessions = { navController.navigate(SessionsRoute) }, onContacts = { navController.navigate(sh.liaison.mobile.contacts.ContactsRoute) }, onTickets = { navController.navigate(TicketsRoute) }, onCalendar = { navController.navigate(CalendarRoute) }, onMail = { navController.navigate(sh.liaison.mobile.mail.MailRoute) }, onProjects = { navController.navigate(sh.liaison.mobile.projects.ProjectsHomeRoute) }, onKnowledge = if (canKnowledge) ({ navController.navigate(sh.liaison.mobile.knowledge.KnowledgeHomeRoute) }) else null, onAgents = { navController.navigate(sh.liaison.mobile.agents.AgentRoute()) }) }
+        composable<WorkRoute> { WorkScreen(offline, onSessions = { navController.navigate(SessionsRoute) }, onContacts = { navController.navigate(sh.liaison.mobile.contacts.ContactsRoute) }, onTickets = { navController.navigate(TicketsRoute) }, onCalendar = { navController.navigate(CalendarRoute) }, onMail = { navController.navigate(sh.liaison.mobile.mail.MailRoute) }, onProjects = { navController.navigate(sh.liaison.mobile.projects.ProjectsHomeRoute) }, onKnowledge = if (canKnowledge) ({ navController.navigate(sh.liaison.mobile.knowledge.KnowledgeHomeRoute) }) else null, onDashboards = { navController.navigate(sh.liaison.mobile.dashboards.DashboardsRoute) }, onAgents = { navController.navigate(sh.liaison.mobile.agents.AgentRoute()) }) }
         knowledgeGraph(navController, { knowledge }, { offlineNow }, actions.onOpenWebPage)
         projectsGraph(navController, workspace, threadsDeps) { offlineNow }
+        dashboardsGraph(
+            navController,
+            workspace,
+            offline = { offlineNow },
+            // The person's agent conversation lives in Chats.
+            onAskAgent = { navController.navigate(ThreadsRoute) },
+            openRecord = { link: sh.liaison.core.dashboards.RecordLink ->
+                val d = sh.liaison.mobile.dashboards.recordDestination(link, workspace.server.origin)
+                if (d != null) open(d)
+                else navController.navigate(ElsewhereRoute("record", AppTab.WORK, webPath = (link as? sh.liaison.core.dashboards.RecordLink.Path)?.href ?: "/"))
+            },
+        )
         agentsGraph(
             navController,
             workspace,

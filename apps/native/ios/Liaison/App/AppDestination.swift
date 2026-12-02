@@ -73,6 +73,13 @@ enum AppDestination: Hashable, Sendable {
     /// Mail (P4 T4.3): the folders and the list, and one conversation.
     case mail
     case mailConversation(id: String)
+    /// Dashboards (P5 T5.4): the index, one dashboard (with a link's range query), one table,
+    /// and their pushed screens (New table, version history; no link points at those).
+    case dashboards
+    case dashboard(id: String, rangeQuery: String?)
+    case dashboardTable(id: String)
+    case dashboardNewTable
+    case dashboardVersions(id: String, canEdit: Bool)
     /// Knowledge (P5 T5.3): the home, a page, a folder, a linked source, Notion import, Add
     /// synced source, and the pushed Trash, Page history and one version (no link points at those).
     case knowledgeHome
@@ -155,6 +162,9 @@ enum AppDestination: Hashable, Sendable {
         case .projectAutomations(let a): self = .projectAutomations(projectId: a.projectId)
         case .mail: self = .mail
         case .mailConversation(let m): self = .mailConversation(id: m.conversationId)
+        case .dashboards: self = .dashboards
+        case .dashboard(let d): self = .dashboard(id: d.dashboardId, rangeQuery: d.rangeQuery)
+        case .dashboardTable(let t): self = .dashboardTable(id: t.tableId)
         case .knowledgeHome: self = .knowledgeHome
         case .knowledgeDocument(let d): self = .knowledgeDocument(id: d.documentId)
         case .knowledgeFolder(let f): self = .knowledgeFolder(id: f.folderId)
@@ -196,7 +206,7 @@ enum CoreRouting {
         guard let root = stack.first else { return .init(tab: .home, path: []) }
         if let tab = root.rootTab { return .init(tab: tab, path: Array(stack.dropFirst())) }
         // A list that is not a tab root (sessions, approvals) lives under Work / Home.
-        let tab: AppTab = [.sessionsList, .ticketsInbox, .contactsList, .calendar, .projects, .mail, .knowledgeHome, .agentsDirectory].contains(root) || root.isAgent ? .work : .home
+        let tab: AppTab = [.sessionsList, .ticketsInbox, .contactsList, .calendar, .projects, .mail, .dashboards, .knowledgeHome, .agentsDirectory].contains(root) || root.isAgent ? .work : .home
         return .init(tab: tab, path: stack)
     }
 

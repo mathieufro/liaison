@@ -1,0 +1,17 @@
+{
+  "key": {
+    "native.dashboards.editOnWeb": "Modifier sur ordinateur ou sur le web",
+    "native.dashboards.editOnWebHint": "La mise en page, les filtres, le titre et la restauration d’une version se modifient dans l’application pour ordinateur ou sur le web.",
+    "native.dashboards.indexFailed": "Les tableaux de bord n’ont pas pu être chargés.",
+    "native.dashboards.offlineWrite": "Vous êtes hors ligne. Rien n’a été modifié.",
+    "native.dashboards.askAgent": "Demander à votre agent",
+    "native.dashboards.deleteDashboard": "Supprimer le tableau de bord",
+    "native.dashboards.deleteDashboardTitle": "Supprimer le tableau de bord {{title}} ?",
+    "native.dashboards.deleteDashboardBody": "Il est supprimé pour toutes les personnes qui le voient.",
+    "native.dashboards.deleteTable": "Supprimer la table",
+    "native.dashboards.deleteTableTitle": "Supprimer la table {{name}} ?",
+    "native.dashboards.deleteTableBody": "Ses lignes et leur historique sont supprimés pour toutes les personnes qui la voient.",
+    "native.dashboards.deleteFailed": "La suppression n’a pas abouti. Réessayez.",
+    "native.dashboards.undone": "Modification annulée."
+  }
+}

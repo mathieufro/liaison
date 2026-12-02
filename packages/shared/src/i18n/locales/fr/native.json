@@ -857,21 +857,20 @@
     "unopenable": "Ce message n'a pas pu être ouvert sur ce téléphone.",
     "uploadFailed": "Un fichier n'a pas été envoyé. Retirez-le, puis joignez-le à nouveau."
   },
-  "agents": {
-    "loadFailed": "Cet agent n’a pas pu être chargé.",
-    "tabFailed": "Cet élément n’a pas pu être chargé.",
+  "dashboards": {
+    "editOnWeb": "Modifier sur ordinateur ou sur le web",
+    "editOnWebHint": "La mise en page, les filtres, le titre et la restauration d’une version se modifient dans l’application pour ordinateur ou sur le web.",
+    "indexFailed": "Les tableaux de bord n’ont pas pu être chargés.",
     "offlineWrite": "Vous êtes hors ligne. Rien n’a été modifié.",
+    "askAgent": "Demander à votre agent",
+    "deleteDashboard": "Supprimer le tableau de bord",
+    "deleteDashboardTitle": "Supprimer le tableau de bord {{title}} ?",
+    "deleteDashboardBody": "Il est supprimé pour toutes les personnes qui le voient.",
+    "deleteTable": "Supprimer la table",
+    "deleteTableTitle": "Supprimer la table {{name}} ?",
+    "deleteTableBody": "Ses lignes et leur historique sont supprimés pour toutes les personnes qui la voient.",
     "deleteFailed": "La suppression n’a pas abouti. Réessayez.",
-    "deleteSkillTitle": "Supprimer la compétence {{name}} ?",
-    "deleteRoutineTitle": "Supprimer la routine {{name}} ?",
-    "deleteMemoryTitle": "Supprimer le souvenir {{name}} ?",
-    "archiveTitle": "Archiver {{name}} ?",
-    "runQueued": "L’exécution a commencé.",
-    "addedToChannel": "Ajouté à {{name}}.",
-    "noChannels": "Vous n’êtes dans aucun canal que cet agent peut rejoindre.",
-    "forgotten": "Cette conversation est oubliée. Ses messages restent.",
-    "handleTaken": "Cet identifiant est déjà utilisé.",
-    "templateFailed": "Elle n’a pas été activée. Réessayez."
+    "undone": "Modification annulée."
   },
   "appHost": {
     "loadFailedTitle": "Cette app ne s'est pas ouverte",
@@ -920,5 +919,21 @@
     "shareTitle": "Partager « {{title}} »",
     "sourceTrouble": "{{source}} n'a pas tout renvoyé.",
     "step": "{{number}}. {{name}}"
+  },
+  "agents": {
+    "loadFailed": "Cet agent n’a pas pu être chargé.",
+    "tabFailed": "Cet élément n’a pas pu être chargé.",
+    "offlineWrite": "Vous êtes hors ligne. Rien n’a été modifié.",
+    "deleteFailed": "La suppression n’a pas abouti. Réessayez.",
+    "deleteSkillTitle": "Supprimer la compétence {{name}} ?",
+    "deleteRoutineTitle": "Supprimer la routine {{name}} ?",
+    "deleteMemoryTitle": "Supprimer le souvenir {{name}} ?",
+    "archiveTitle": "Archiver {{name}} ?",
+    "runQueued": "L’exécution a commencé.",
+    "addedToChannel": "Ajouté à {{name}}.",
+    "noChannels": "Vous n’êtes dans aucun canal que cet agent peut rejoindre.",
+    "forgotten": "Cette conversation est oubliée. Ses messages restent.",
+    "handleTaken": "Cet identifiant est déjà utilisé.",
+    "templateFailed": "Elle n’a pas été activée. Réessayez."
   }
 }

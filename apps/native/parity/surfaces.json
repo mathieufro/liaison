@@ -1597,10 +1597,14 @@
       "source": "apps/native/contract/routes.json:1981",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.delete",
+        "testId": "dashboards.dashboard"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.delete",
+        "testId": "dashboards.dashboard"
       }
     },
     {
@@ -1609,10 +1613,14 @@
       "source": "apps/native/contract/routes.json:2021",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.forget",
+        "testId": "dashboards.dashboard"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.forget",
+        "testId": "dashboards.dashboard"
       }
     },
     {
@@ -1621,10 +1629,14 @@
       "source": "apps/native/contract/routes.json:2071",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.deleteTable",
+        "testId": "dashboards.table"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.deleteTable",
+        "testId": "dashboards.table"
       }
     },
     {
@@ -3206,10 +3218,14 @@
       "source": "apps/native/contract/routes.json:1961",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.index",
+        "testId": "dashboards.index"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.index",
+        "testId": "dashboards.index"
       }
     },
     {
@@ -3218,10 +3234,14 @@
       "source": "apps/native/contract/routes.json:1971",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.open",
+        "testId": "dashboards.dashboard"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.open",
+        "testId": "dashboards.dashboard"
       }
     },
     {
@@ -3230,10 +3250,14 @@
       "source": "apps/native/contract/routes.json:2026",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.readBlock",
+        "testId": "dashboards.dashboard"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.readBlock",
+        "testId": "dashboards.dashboard"
       }
     },
     {
@@ -3242,10 +3266,14 @@
       "source": "apps/native/contract/routes.json:2106",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.blockCsv",
+        "testId": "dashboards.dashboard"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.blockCsv",
+        "testId": "dashboards.dashboard"
       }
     },
     {
@@ -3254,10 +3282,14 @@
       "source": "apps/native/contract/routes.json:2031",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.drill",
+        "testId": "dashboards.dashboard"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.drill",
+        "testId": "dashboards.dashboard"
       }
     },
     {
@@ -3266,10 +3298,14 @@
       "source": "apps/native/contract/routes.json:2111",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.rowsCsv",
+        "testId": "dashboards.dashboard"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.rowsCsv",
+        "testId": "dashboards.dashboard"
       }
     },
     {
@@ -3278,10 +3314,14 @@
       "source": "apps/native/contract/routes.json:2041",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.pdf",
+        "testId": "dashboards.dashboard"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.pdf",
+        "testId": "dashboards.dashboard"
       }
     },
     {
@@ -3290,10 +3330,14 @@
       "source": "apps/native/contract/routes.json:2036",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.filterOptions",
+        "testId": "dashboards.dashboard"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.filterOptions",
+        "testId": "dashboards.dashboard"
       }
     },
     {
@@ -3302,10 +3346,14 @@
       "source": "apps/native/contract/routes.json:2001",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SharingClient.load",
+        "testId": "dashboards.dashboard"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SharingClient.load",
+        "testId": "dashboards.dashboard"
       }
     },
     {
@@ -3314,10 +3362,14 @@
       "source": "apps/native/contract/routes.json:1991",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.versions",
+        "testId": "dashboards.dashboard"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.versions",
+        "testId": "dashboards.dashboard"
       }
     },
     {
@@ -3326,10 +3378,14 @@
       "source": "apps/native/contract/routes.json:1996",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.version",
+        "testId": "dashboards.dashboard"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.version",
+        "testId": "dashboards.dashboard"
       }
     },
     {
@@ -3350,10 +3406,14 @@
       "source": "apps/native/contract/routes.json:2046",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.index",
+        "testId": "dashboards.table"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.index",
+        "testId": "dashboards.table"
       }
     },
     {
@@ -3362,10 +3422,14 @@
       "source": "apps/native/contract/routes.json:2061",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.table",
+        "testId": "dashboards.table"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.table",
+        "testId": "dashboards.table"
       }
     },
     {
@@ -3374,10 +3438,14 @@
       "source": "apps/native/contract/routes.json:2086",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.changes",
+        "testId": "dashboards.table"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.changes",
+        "testId": "dashboards.table"
       }
     },
     {
@@ -3386,10 +3454,14 @@
       "source": "apps/native/contract/routes.json:2076",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.rows",
+        "testId": "dashboards.table"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.rows",
+        "testId": "dashboards.table"
       }
     },
     {
@@ -3398,10 +3470,14 @@
       "source": "apps/native/contract/routes.json:2096",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SharingClient.load",
+        "testId": "dashboards.table"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SharingClient.load",
+        "testId": "dashboards.table"
       }
     },
     {
@@ -3410,10 +3486,14 @@
       "source": "apps/native/contract/routes.json:2056",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.linkTargets",
+        "testId": "dashboards.table"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.linkTargets",
+        "testId": "dashboards.table"
       }
     },
     {
@@ -5102,10 +5182,14 @@
       "source": "apps/native/contract/routes.json:2066",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.updateTable",
+        "testId": "dashboards.table"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.updateTable",
+        "testId": "dashboards.table"
       }
     },
     {
@@ -7974,10 +8058,14 @@
       "source": "apps/native/contract/routes.json:1986",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.duplicate",
+        "testId": "dashboards.dashboard"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.duplicate",
+        "testId": "dashboards.dashboard"
       }
     },
     {
@@ -7986,10 +8074,14 @@
       "source": "apps/native/contract/routes.json:2051",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.createTable",
+        "testId": "dashboards.table"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.createTable",
+        "testId": "dashboards.table"
       }
     },
     {
@@ -7998,10 +8090,14 @@
       "source": "apps/native/contract/routes.json:2091",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.undo",
+        "testId": "dashboards.table"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.undo",
+        "testId": "dashboards.table"
       }
     },
     {
@@ -8010,10 +8106,14 @@
       "source": "apps/native/contract/routes.json:2081",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.setCell",
+        "testId": "dashboards.table"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.setCell",
+        "testId": "dashboards.table"
       }
     },
     {
@@ -9609,10 +9709,14 @@
       "source": "apps/native/contract/routes.json:2006",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SharingClient.save",
+        "testId": "dashboards.dashboard"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SharingClient.save",
+        "testId": "dashboards.dashboard"
       }
     },
     {
@@ -9621,10 +9725,14 @@
       "source": "apps/native/contract/routes.json:2016",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.remember",
+        "testId": "dashboards.dashboard"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsClient.remember",
+        "testId": "dashboards.dashboard"
       }
     },
     {
@@ -9633,10 +9741,14 @@
       "source": "apps/native/contract/routes.json:2101",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SharingClient.save",
+        "testId": "dashboards.table"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SharingClient.save",
+        "testId": "dashboards.table"
       }
     },
     {
@@ -12753,10 +12865,27 @@
       "source": "apps/web/src/framework/bootstrap.ts:575",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardScreen",
+        "testId": "dashboards.dashboard"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardScreen",
+        "testId": "dashboards.dashboard"
+      },
+      "charter": {
+        "mustShow": [
+          "Yours and Shared with the team, each row with owner, sharing, block count and last update",
+          "Tables with New table when allowed",
+          "Filter dashboards",
+          "The empty explanation that the agent builds dashboards, with an example request"
+        ],
+        "mustNever": [
+          "A New dashboard form (the agent builds them)",
+          "A load failure shown as No dashboards yet"
+        ],
+        "findings": []
       }
     },
     {
@@ -12765,10 +12894,30 @@
       "source": "apps/web/src/framework/bootstrap.ts:591",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TableScreen",
+        "testId": "dashboards.table"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TableScreen",
+        "testId": "dashboards.table"
+      },
+      "charter": {
+        "mustShow": [
+          "Grid with a frozen first column on phone, typed cells, required and To confirm markers",
+          "Cell editing, Add row, Delete row, row history and Undo for editors",
+          "Search and paging with the row count",
+          "Settings: name, columns, Agent row writes need approval; History; Who can see and edit",
+          "view only when the person cannot edit"
+        ],
+        "mustNever": [
+          "A computed, lookup or rollup cell offered for editing",
+          "A row written twice by a retry",
+          "A conflict resolved silently (the row shows the other person's version with the notice)",
+          "An agent's pending row change shown as applied"
+        ],
+        "findings": []
       }
     },
     {
@@ -12777,10 +12926,27 @@
       "source": "apps/web/src/framework/bootstrap.ts:563",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsIndexScreen",
+        "testId": "dashboards.index"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "DashboardsIndexScreen",
+        "testId": "dashboards.index"
+      },
+      "charter": {
+        "mustShow": [
+          "Yours and Shared with the team, each row with owner, sharing, block count and last update",
+          "Tables with New table when allowed",
+          "Filter dashboards",
+          "The empty explanation that the agent builds dashboards, with an example request"
+        ],
+        "mustNever": [
+          "A New dashboard form (the agent builds them)",
+          "A load failure shown as No dashboards yet"
+        ],
+        "findings": []
       }
     },
     {

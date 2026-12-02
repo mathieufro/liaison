@@ -186,6 +186,11 @@ struct DestinationScreen: View {
         case .projectAutomations(let id): ProjectAutomationsScreen(app: model, projectId: id)
         case .mail: MailScreen(app: model)
         case .mailConversation(let id): MailConversationScreen(app: model, conversationId: id).id(id)
+        case .dashboards: DashboardsIndexDestination(app: model)
+        case .dashboard(let id, let rangeQuery): DashboardDestination(app: model, dashboardId: id, rangeQuery: rangeQuery).id(id)
+        case .dashboardTable(let id): TableDestination(app: model, tableId: id).id(id)
+        case .dashboardNewTable: NewTableDestination(app: model)
+        case .dashboardVersions(let id, let canEdit): VersionsDestination(app: model, dashboardId: id, canEdit: canEdit)
         case .knowledgeHome: KnowledgeHost(app: model) { KnowledgeHomeScreen(app: model, session: $0) }
         case .knowledgeDocument(let id): KnowledgeHost(app: model) { KnowledgeDocumentScreen(app: model, session: $0, docId: id) }.id(id)
         case .knowledgeFolder(let id): KnowledgeHost(app: model) { KnowledgeFolderScreen(app: model, session: $0, folderId: id) }.id(id)

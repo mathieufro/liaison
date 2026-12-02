@@ -89,6 +89,8 @@ object Router {
                 listOf(Destination.Work, Destination.ProjectsHome, destination)
             is Destination.ProjectTimesheet -> listOf(Destination.Work, Destination.ProjectsHome, Destination.Project(destination.projectId), destination)
             is Destination.ProjectAutomations -> listOf(Destination.Work, Destination.ProjectsHome, Destination.Project(destination.projectId), destination)
+            Destination.Dashboards -> listOf(Destination.Work, destination)
+            is Destination.Dashboard, is Destination.DashboardTable -> listOf(Destination.Work, Destination.Dashboards, destination)
             is Destination.Agent -> listOf(Destination.Work, destination)
             Destination.Calendar -> listOf(destination)
             is Destination.CalendarEvent -> listOf(Destination.Calendar, destination)
@@ -159,6 +161,8 @@ object Router {
                 "contact" -> if (LINK_ID.matches(entityId)) return Destination.Contact(entityId)
                 "company" -> if (LINK_ID.matches(entityId)) return Destination.Company(entityId)
                 "client_action" -> if (app == "kernel" && LINK_ID.matches(entityId)) return Destination.ClientAction(entityId)
+                "dashboard" -> if (app == "kernel" && LINK_ID.matches(entityId)) return Destination.Dashboard(entityId)
+                "dashboard_table" -> if (app == "kernel" && LINK_ID.matches(entityId)) return Destination.DashboardTable(entityId)
             }
         }
         return Destination.AttentionEntity(app, type, entityId, threadId, messageId)
@@ -235,6 +239,19 @@ object Router {
             val section = query.substring("section=".length)
             return if (SETTINGS_SECTION.matches(section)) Destination.AppSettings(app, section) else null
         }
+        DASHBOARD_PATH.matchEntire(path)?.let { m ->
+            // `/dashboard/<id>[?range=&from=&to=&compare=]`: those four keys only (time-range.ts).
+            val choice = sh.liaison.core.dashboards.DashboardTime.linkChoice(query) ?: return null
+            val canonical = if (choice.isEmpty) null else buildList {
+                choice.timeRange?.let { tr ->
+                    add("range=${tr.preset.wire}")
+                    tr.from?.let { add("from=$it") }
+                    tr.to?.let { add("to=$it") }
+                }
+                choice.compare?.let { add("compare=${it.wire}") }
+            }.joinToString("&")
+            return Destination.Dashboard(m.groupValues[1], canonical)
+        }
         if (query.isNotEmpty() || !path.startsWith("/")) return null
         val segments = path.substring(1).split('/')
         val first = segments.first()
@@ -246,6 +263,11 @@ object Router {
             }
         }
         if (first == "projects") return parseProjects(segments.drop(1))
+        if (first == "dashboards") return if (segments.size == 1) Destination.Dashboards else null
+        if (first == "dashboard" || first == "dashboard-table") {
+            if (segments.size != 2 || !LINK_ID.matches(segments[1])) return null
+            return if (first == "dashboard") Destination.Dashboard(segments[1]) else Destination.DashboardTable(segments[1])
+        }
         if (first == "agents") return parseAgents(segments.drop(1))
         if (first == "calendar") {
             return when {
@@ -416,6 +438,9 @@ object Router {
 
     /** An id: what the API's own uuids and short ids are made of. */
     private val LINK_ID = Regex("^[A-Za-z0-9_-]{1,64}$")
+
+    /** `/dashboard/<id>`: the one path that may carry a query (its range). */
+    private val DASHBOARD_PATH = Regex("^/dashboard/([A-Za-z0-9_-]{1,64})$")
 
     /** `/settings/apps/<app>`: an app name as the manifests allow it. */
     private val APP_SETTINGS_PATH = Regex("^/settings/apps/([a-z][a-z0-9-]{0,63})$")

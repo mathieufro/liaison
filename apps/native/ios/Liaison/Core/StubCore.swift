@@ -74,6 +74,7 @@ final class StubServerClient: ServerClient, AgentClientProvider {
             stubCalendar.offline = offline
             stubProjects.offline = offline
             stubMail.offline = offline
+            stubDashboards.offline = offline
         }
     }
     private let stubChat = StubChatClient()
@@ -104,6 +105,17 @@ final class StubServerClient: ServerClient, AgentClientProvider {
         return made
     }()
     var projects: ProjectsClient { stubProjects }
+    /// Dashboards (StubDashboards.swift): `-LiaisonStubDashboardsEmpty`, `-LiaisonStubDashboardsFail`,
+    /// `-LiaisonStubTableViewOnly`.
+    let stubDashboards: StubDashboardsService = {
+        let made = StubDashboardsService()
+        let args = ProcessInfo.processInfo.arguments
+        made.empty = args.contains("-LiaisonStubDashboardsEmpty")
+        made.failIndex = args.contains("-LiaisonStubDashboardsFail")
+        if args.contains("-LiaisonStubTableViewOnly") { made.role = "viewer" }
+        return made
+    }()
+    var dashboards: DashboardsService { stubDashboards }
     /// Knowledge (StubKnowledge.swift): `-LiaisonStubKnowledge*` flags shape it.
     private(set) lazy var stubKnowledge = StubKnowledgeService()
     var knowledge: KnowledgeService { stubKnowledge }

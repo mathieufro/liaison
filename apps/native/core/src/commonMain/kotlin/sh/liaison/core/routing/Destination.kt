@@ -97,6 +97,20 @@ sealed interface Destination {
     /** A project's automations (web `/projects/automations/<projectId>`). */
     data class ProjectAutomations(val projectId: String) : Destination
 
+    /** The dashboards index (web `/dashboards`): the person's, the team's, and the tables. */
+    data object Dashboards : Destination
+
+    /**
+     * One dashboard (web `/dashboard/<id>`, attention `kernel/dashboard/<id>`), optionally with
+     * the range a link carries (`?range=&from=&to=&compare=`, each part already checked: a
+     * bad one is left out, so the dashboard opens on its own for that part). Read the parts
+     * with [sh.liaison.core.dashboards.DashboardTime.linkChoice] of [rangeQuery].
+     */
+    data class Dashboard(val dashboardId: String, val rangeQuery: String? = null) : Destination
+
+    /** A dashboard table (web `/dashboard-table/<id>`, attention `kernel/dashboard_table/<id>`). */
+    data class DashboardTable(val tableId: String) : Destination
+
     /**
      * One agent's page (web `/agents/<handle>[/<tab>]`; `/agents` is the person's own agent,
      * [handle] `self`). [tab]: the sub route (`skills`, `routines`, `memory`, `knowledge`,

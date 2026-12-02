@@ -170,6 +170,7 @@ object Routes {
             Destination.TicketsInbox, is Destination.Ticket -> AppTab.WORK
             Destination.ProjectsHome, is Destination.Project, is Destination.Task, Destination.ProjectsCapacity,
             is Destination.ProjectTimesheet, is Destination.ProjectReconcile, is Destination.ProjectAutomations -> AppTab.WORK
+            Destination.Dashboards, is Destination.Dashboard, is Destination.DashboardTable -> AppTab.WORK
             is Destination.Agent -> AppTab.WORK
             Destination.KnowledgeHome, is Destination.KnowledgeDocument, is Destination.KnowledgeFolder, is Destination.KnowledgeSource,
             Destination.KnowledgeImport -> AppTab.WORK
@@ -215,6 +216,9 @@ object Routes {
             is Destination.ClientAction -> SignRoute(destination.actionId)
             is Destination.Detail -> detailRoute(destination)
             Destination.ProjectsHome -> sh.liaison.mobile.projects.ProjectsHomeRoute
+            Destination.Dashboards -> sh.liaison.mobile.dashboards.DashboardsRoute
+            is Destination.Dashboard -> sh.liaison.mobile.dashboards.DashboardRoute(destination.dashboardId, destination.rangeQuery)
+            is Destination.DashboardTable -> sh.liaison.mobile.dashboards.DashboardTableRoute(destination.tableId)
             is Destination.Project -> sh.liaison.mobile.projects.ProjectRoute(destination.projectId)
             is Destination.Task -> sh.liaison.mobile.projects.TaskRoute(destination.taskId)
             Destination.ProjectsCapacity -> sh.liaison.mobile.projects.CapacityRoute
@@ -286,6 +290,8 @@ object Routes {
             YouRoute, is YouSectionRoute, BugReportRoute, AppSettingsIndexRoute, is AppSettingsRoute -> AppTab.YOU
             is ElsewhereRoute -> route.tab
             ApprovalsRoute, is ApprovalRoute, is EditApprovalRoute -> AppTab.HOME
+            sh.liaison.mobile.dashboards.DashboardsRoute, sh.liaison.mobile.dashboards.NewTableRoute, is sh.liaison.mobile.dashboards.DashboardRoute,
+            is sh.liaison.mobile.dashboards.DashboardTableRoute, is sh.liaison.mobile.dashboards.DrillRoute, is sh.liaison.mobile.dashboards.VersionsRoute -> AppTab.WORK
             sh.liaison.mobile.knowledge.KnowledgeAddSourceRoute -> AppTab.YOU
             else -> if (sh.liaison.mobile.projects.isProjectsRoute(route) || sh.liaison.mobile.knowledge.isKnowledgeRoute(route) || sh.liaison.mobile.agents.isAgentsRoute(route)) AppTab.WORK else AppTab.HOME
         }

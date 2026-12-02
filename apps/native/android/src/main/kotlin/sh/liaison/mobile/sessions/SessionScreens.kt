@@ -821,7 +821,7 @@ private fun decisionLine(item: TranscriptItem.Request): String {
 
 /** The Work tab's root: Sessions now; tickets, mail, projects and calendar arrive in later versions. */
 @Composable
-fun WorkScreen(offline: Boolean, onSessions: () -> Unit, onContacts: (() -> Unit)? = null, onTickets: (() -> Unit)? = null, onCalendar: (() -> Unit)? = null, onMail: (() -> Unit)? = null, onProjects: () -> Unit = {}, onKnowledge: (() -> Unit)? = null, onAgents: (() -> Unit)? = null) {
+fun WorkScreen(offline: Boolean, onSessions: () -> Unit, onContacts: (() -> Unit)? = null, onTickets: (() -> Unit)? = null, onCalendar: (() -> Unit)? = null, onMail: (() -> Unit)? = null, onProjects: () -> Unit = {}, onKnowledge: (() -> Unit)? = null, onAgents: (() -> Unit)? = null, onDashboards: (() -> Unit)? = null) {
     TabPage(stringResource(R.string.kernel_phoneTabWork), offline, AppTags.WORK) {
         Column(Modifier.fillMaxSize()) {
             if (onContacts != null) {
@@ -862,6 +862,14 @@ fun WorkScreen(offline: Boolean, onSessions: () -> Unit, onContacts: (() -> Unit
                 onClick = onProjects,
                 testTag = sh.liaison.mobile.projects.ProjectTags.WORK_ROW,
             )
+            if (onDashboards != null) {
+                ListRow(
+                    title = stringResource(R.string.kernel_nav_dashboards),
+                    leading = { Icon(sh.liaison.mobile.dashboards.DashIcons.Chart, contentDescription = null) },
+                    onClick = onDashboards,
+                    testTag = sh.liaison.mobile.dashboards.DashTags.WORK_ROW,
+                )
+            }
             if (onAgents != null) {
                 ListRow(
                     title = stringResource(R.string.kernel_nav_agents),

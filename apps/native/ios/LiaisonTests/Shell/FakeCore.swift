@@ -26,6 +26,9 @@ class FakeServerClient: ServerClient {
     /// The stand-in projects (StubProjects.swift, Debug builds).
     lazy var fakeProjects = StubProjectsClient()
     var projects: ProjectsClient { fakeProjects }
+    /// The stand-in dashboards (StubDashboards.swift).
+    lazy var fakeDashboards = StubDashboardsService()
+    var dashboards: DashboardsService { fakeDashboards }
     /// The stand-in knowledge (StubKnowledge.swift, Debug builds).
     lazy var fakeKnowledge = StubKnowledgeService()
     var knowledge: KnowledgeService { fakeKnowledge }

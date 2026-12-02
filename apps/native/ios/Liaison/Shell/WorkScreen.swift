@@ -78,6 +78,17 @@ struct WorkScreen: View {
                     }
                 }
                 .buttonStyle(.plain)
+                Button {
+                    model.push(.dashboards, on: .work)
+                } label: {
+                    ListRow(id: DashIds.workRow, title: String(localized: "kernel.nav.dashboards")) {
+                        Image(systemName: "chart.bar.xaxis")
+                            .font(.title3)
+                            .foregroundStyle(LiaisonColor.accent)
+                            .frame(width: 32)
+                    }
+                }
+                .buttonStyle(.plain)
                 if canKnowledge {
                     Button {
                         model.push(.knowledgeHome, on: .work)

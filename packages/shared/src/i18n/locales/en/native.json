@@ -857,21 +857,20 @@
     "unopenable": "This message could not be opened on this phone.",
     "uploadFailed": "A file did not upload. Remove it, then attach it again."
   },
-  "agents": {
-    "loadFailed": "This agent could not be loaded.",
-    "tabFailed": "This could not be loaded.",
+  "dashboards": {
+    "editOnWeb": "Edit on desktop or web",
+    "editOnWebHint": "The layout, the filters, the title and restoring a version are changed in the desktop or web app.",
+    "indexFailed": "The dashboards could not be loaded.",
     "offlineWrite": "You are offline. Nothing was changed.",
+    "askAgent": "Ask your agent",
+    "deleteDashboard": "Delete dashboard",
+    "deleteDashboardTitle": "Delete the dashboard {{title}}?",
+    "deleteDashboardBody": "It is deleted for everyone who sees it.",
+    "deleteTable": "Delete table",
+    "deleteTableTitle": "Delete the table {{name}}?",
+    "deleteTableBody": "Its rows and their history are deleted for everyone who sees it.",
     "deleteFailed": "It could not be deleted. Try again.",
-    "deleteSkillTitle": "Delete the skill {{name}}?",
-    "deleteRoutineTitle": "Delete the routine {{name}}?",
-    "deleteMemoryTitle": "Delete the memory {{name}}?",
-    "archiveTitle": "Archive {{name}}?",
-    "runQueued": "The run has started.",
-    "addedToChannel": "Added to {{name}}.",
-    "noChannels": "You are in no channel this agent can join.",
-    "forgotten": "This conversation is forgotten. Its messages stay.",
-    "handleTaken": "This handle is already in use.",
-    "templateFailed": "It was not turned on. Try again."
+    "undone": "Change undone."
   },
   "appHost": {
     "loadFailedTitle": "This app did not open",
@@ -920,5 +919,21 @@
     "shareTitle": "Share \"{{title}}\"",
     "sourceTrouble": "{{source}} did not answer in full.",
     "step": "{{number}}. {{name}}"
+  },
+  "agents": {
+    "loadFailed": "This agent could not be loaded.",
+    "tabFailed": "This could not be loaded.",
+    "offlineWrite": "You are offline. Nothing was changed.",
+    "deleteFailed": "It could not be deleted. Try again.",
+    "deleteSkillTitle": "Delete the skill {{name}}?",
+    "deleteRoutineTitle": "Delete the routine {{name}}?",
+    "deleteMemoryTitle": "Delete the memory {{name}}?",
+    "archiveTitle": "Archive {{name}}?",
+    "runQueued": "The run has started.",
+    "addedToChannel": "Added to {{name}}.",
+    "noChannels": "You are in no channel this agent can join.",
+    "forgotten": "This conversation is forgotten. Its messages stay.",
+    "handleTaken": "This handle is already in use.",
+    "templateFailed": "It was not turned on. Try again."
   }
 }

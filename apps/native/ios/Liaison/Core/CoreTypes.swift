@@ -117,6 +117,8 @@ protocol ServerClient: AnyObject {
     var calendar: CalendarClient { get }
     /// Projects: the directory, boards, tasks, capacity and time (P4 T4.6).
     var projects: ProjectsClient { get }
+    /// Dashboards and tables (P5 T5.4).
+    var dashboards: DashboardsService { get }
     /// Knowledge: the tree, pages with autosave, folders, search, import, synced sources (P5 T5.3).
     var knowledge: KnowledgeService { get }
     /// Agents: the directory, an agent's page, skills, routines, memory and settings (P5 T5.5).

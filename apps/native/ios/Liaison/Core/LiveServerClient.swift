@@ -40,6 +40,8 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
     var calendar: CalendarClient { liveCalendar }
     private let liveProjects: LiveProjectsClient
     var projects: ProjectsClient { liveProjects }
+    private let liveDashboards: LiveDashboardsService
+    var dashboards: DashboardsService { liveDashboards }
     private let liveKnowledge: LiveKnowledgeService
     var knowledge: KnowledgeService { liveKnowledge }
     private let liveAgents: LiveAgentsService
@@ -93,6 +95,7 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
         liveTickets = LiveTicketsClient(connection: connection, chat: liveChat)
         liveCalendar = LiveCalendarClient(connection: connection)
         liveProjects = LiveProjectsClient(connection: connection, chat: liveChat)
+        liveDashboards = LiveDashboardsService(connection: connection)
         liveKnowledge = LiveKnowledgeService(connection: connection, chat: liveChat)
         liveAgents = LiveAgentsService(connection: connection)
         push = PushRegistrar(
@@ -250,11 +253,14 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
         liveTickets.detach()
         liveCalendar.detach()
         liveProjects.detach()
+        liveDashboards.detach()
         liveKnowledge.detach()
         liveAgents.detach()
         PickedImportFile.wipe()
         realtime.close()
         AttachmentFiles.wipe(server: connection.origin.origin)
+        // Exported dashboard files stay on no device after sign-out.
+        try? FileManager.default.removeItem(at: FileManager.default.temporaryDirectory.appendingPathComponent("dashboards", isDirectory: true))
         liveAgent?.attach(nil)
         try? await connection.signIn.logout(deviceId: nil, traceId: TraceId.shared.next())
         // S18: a signed-out device gets no push, even when the revoke did not land.
@@ -281,6 +287,7 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
         liveTickets.attach(opened)
         liveCalendar.attach(opened)
         liveProjects.attach(opened)
+        liveDashboards.attach(opened)
         liveKnowledge.attach(opened)
         liveAgents.attach(opened)
         (agent as? LiveAgentClient)?.attach(opened)
@@ -295,6 +302,7 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
         liveTickets.detach()
         liveCalendar.detach()
         liveProjects.detach()
+        liveDashboards.detach()
         liveKnowledge.detach()
         liveAgents.detach()
         liveAgent?.attach(nil)

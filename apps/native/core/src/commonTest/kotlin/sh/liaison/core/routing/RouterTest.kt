@@ -229,7 +229,7 @@ class RouterTest {
             "https://acme.liaison.sh/?route=attention%2Fprojects%2Ftask%2Ft-42%3Fthread%3D$t%26message%3D$m" to
                 listOf(Home, AttentionEntity("projects", "task", "t-42", t, m)),
             "https://acme.liaison.sh/invoicing/run/r-9" to listOf(Home, Destination.AppView("/invoicing/run/r-9")),
-            "https://acme.liaison.sh/dashboard/d1" to listOf(Home, Destination.AppView("/dashboard/d1")),
+            "https://acme.liaison.sh/dashboard/d1" to listOf(Destination.Work, Destination.Dashboards, Destination.Dashboard("d1")),
         )
         for ((link, stack) in cases) {
             val open = opened(link)

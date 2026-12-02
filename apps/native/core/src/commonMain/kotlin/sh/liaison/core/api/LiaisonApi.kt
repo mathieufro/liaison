@@ -2608,9 +2608,11 @@ class LiaisonApi(
     @Throws(ApiError::class, CancellationException::class)
     suspend fun createDashboardTable(
         body: CreateDashboardTableRequest,
+        /** A uuid kept until an answer arrives: a create pressed again after a lost answer runs once. */
+        idempotencyKey: String? = null,
         traceId: String = TraceId.next(),
     ): ListDashboardTablesDataTablesItem =
-        data(send(Routes.createDashboardTable, body = encode(body), traceId = traceId))
+        data(send(Routes.createDashboardTable, body = encode(body), headers = idempotencyHeaders(idempotencyKey), traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun createKnowledgeCollection(
@@ -2674,9 +2676,11 @@ class LiaisonApi(
     suspend fun duplicateDashboard(
         id: String,
         body: DuplicateDashboardRequest,
+        /** A uuid kept until an answer arrives: a copy pressed again after a lost answer is made once. */
+        idempotencyKey: String? = null,
         traceId: String = TraceId.next(),
     ): CreateDashboardData =
-        data(send(Routes.duplicateDashboard, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+        data(send(Routes.duplicateDashboard, path = mapOf("id" to id), body = encode(body), headers = idempotencyHeaders(idempotencyKey), traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun getDashboard(
@@ -2689,9 +2693,15 @@ class LiaisonApi(
     suspend fun getDashboardBlockCsv(
         id: String,
         blockId: String,
+        /** The range and filters the block shows (the route reads the same query as the data). */
+        range: String? = null,
+        from: String? = null,
+        to: String? = null,
+        compare: String? = null,
+        filters: Map<String, List<String>> = emptyMap(),
         traceId: String = TraceId.next(),
     ): BinaryAnswer =
-        binary(send(Routes.getDashboardBlockCsv, path = mapOf("id" to id, "blockId" to blockId), binary = true, traceId = traceId))
+        binary(send(Routes.getDashboardBlockCsv, path = mapOf("id" to id, "blockId" to blockId), query = query("range" to range, "from" to from, "to" to to, "compare" to compare) + filterQuery(filters), binary = true, traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun getDashboardBlockData(
@@ -2702,9 +2712,11 @@ class LiaisonApi(
         to: String? = null,
         compare: String? = null,
         refresh: String? = null,
+        /** The dashboard's filter values (`f.<filterId>=value`, repeated for a multi filter; the route's summary). */
+        filters: Map<String, List<String>> = emptyMap(),
         traceId: String = TraceId.next(),
     ): GetDashboardBlockDataData =
-        data(send(Routes.getDashboardBlockData, path = mapOf("id" to id, "blockId" to blockId), query = query("range" to range, "from" to from, "to" to to, "compare" to compare, "refresh" to refresh), traceId = traceId))
+        data(send(Routes.getDashboardBlockData, path = mapOf("id" to id, "blockId" to blockId), query = query("range" to range, "from" to from, "to" to to, "compare" to compare, "refresh" to refresh) + filterQuery(filters), traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun getDashboardBlockRows(
@@ -2719,17 +2731,25 @@ class LiaisonApi(
         row: String? = null,
         offset: String? = null,
         limit: String? = null,
+        /** The dashboard's filter values, as [getDashboardBlockData] sends them. */
+        filters: Map<String, List<String>> = emptyMap(),
         traceId: String = TraceId.next(),
     ): GetDashboardBlockRowsData =
-        data(send(Routes.getDashboardBlockRows, path = mapOf("id" to id, "blockId" to blockId), query = query("range" to range, "from" to from, "to" to to, "category" to category, "series" to series, "layer" to layer, "row" to row, "offset" to offset, "limit" to limit), traceId = traceId))
+        data(send(Routes.getDashboardBlockRows, path = mapOf("id" to id, "blockId" to blockId), query = query("range" to range, "from" to from, "to" to to, "category" to category, "series" to series, "layer" to layer, "row" to row, "offset" to offset, "limit" to limit) + filterQuery(filters), traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun getDashboardBlockRowsCsv(
         id: String,
         blockId: String,
+        /** The range and filters the block shows (the route reads the same query as the data). */
+        range: String? = null,
+        from: String? = null,
+        to: String? = null,
+        compare: String? = null,
+        filters: Map<String, List<String>> = emptyMap(),
         traceId: String = TraceId.next(),
     ): BinaryAnswer =
-        binary(send(Routes.getDashboardBlockRowsCsv, path = mapOf("id" to id, "blockId" to blockId), binary = true, traceId = traceId))
+        binary(send(Routes.getDashboardBlockRowsCsv, path = mapOf("id" to id, "blockId" to blockId), query = query("range" to range, "from" to from, "to" to to, "compare" to compare) + filterQuery(filters), binary = true, traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun getDashboardFilterOptions(
@@ -2739,16 +2759,24 @@ class LiaisonApi(
         from: String? = null,
         to: String? = null,
         q: String? = null,
+        /** The other filters' values: a filter's options follow them as on the web. */
+        filters: Map<String, List<String>> = emptyMap(),
         traceId: String = TraceId.next(),
     ): GetDashboardFilterOptionsData =
-        data(send(Routes.getDashboardFilterOptions, path = mapOf("id" to id, "filterId" to filterId), query = query("range" to range, "from" to from, "to" to to, "q" to q), traceId = traceId))
+        data(send(Routes.getDashboardFilterOptions, path = mapOf("id" to id, "filterId" to filterId), query = query("range" to range, "from" to from, "to" to to, "q" to q) + filterQuery(filters), traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun getDashboardPdf(
         id: String,
+        /** The range and filters the dashboard shows ("for the range in the query", else its defaults). */
+        range: String? = null,
+        from: String? = null,
+        to: String? = null,
+        compare: String? = null,
+        filters: Map<String, List<String>> = emptyMap(),
         traceId: String = TraceId.next(),
     ): BinaryAnswer =
-        binary(send(Routes.getDashboardPdf, path = mapOf("id" to id), binary = true, traceId = traceId))
+        binary(send(Routes.getDashboardPdf, path = mapOf("id" to id), query = query("range" to range, "from" to from, "to" to to, "compare" to compare) + filterQuery(filters), binary = true, traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun getDashboardSharing(
@@ -3133,9 +3161,11 @@ class LiaisonApi(
     suspend fun writeDashboardTableRows(
         id: String,
         body: WriteDashboardTableRowsRequest,
+        /** A uuid kept until an answer arrives: a row write sent again after a lost answer applies once. */
+        idempotencyKey: String? = null,
         traceId: String = TraceId.next(),
     ): WriteDashboardTableRowsData =
-        data(send(Routes.writeDashboardTableRows, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+        data(send(Routes.writeDashboardTableRows, path = mapOf("id" to id), body = encode(body), headers = idempotencyHeaders(idempotencyKey), traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun assignRole(
@@ -4792,6 +4822,10 @@ class LiaisonApi(
 
     private fun query(vararg pairs: Pair<String, Any?>): List<Pair<String, String>> =
         pairs.mapNotNull { (k, v) -> v?.let { k to it.toString() } }
+
+    /** A dashboard's filter values as the routes read them: `f.<filterId>=value`, one pair per value. */
+    private fun filterQuery(filters: Map<String, List<String>>): List<Pair<String, String>> =
+        filters.entries.sortedBy { it.key }.flatMap { (id, values) -> values.map { "f.$id" to it } }
 
     companion object {
         const val NATIVE_HEADER: String = "X-Liaison-Native"
