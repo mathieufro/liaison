@@ -301,6 +301,12 @@ value)`, which names the amount it read and what to send. Never guess a unit
 from a decimal point. The server refuses a decimal in a declared `*_minor`
 parameter the same way.
 
+**Rich-text bodies.** A body your app stores to print through the host's layout
+(a document template's or an agreement's `blocks`) holds at most
+`RICH_TEXT_MAX_BLOCKS` (200, from `@liaison/app-sdk`) blocks, and so does each
+annex, repeat and written list. Refuse a longer one when it is saved, saying how
+to split it: the layout refuses it whole and never cuts it.
+
 **Scopes.** Every tool declares `requiredScopes`, a non-empty list
 (`["my-app:resource:action"]`). A tool only runs if the caller holds every scope
 in it; a manifest tool carrying the old single `scope` key is refused. Scopes are hierarchical: granting

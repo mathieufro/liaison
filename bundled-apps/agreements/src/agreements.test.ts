@@ -7,7 +7,7 @@
 import { describe, expect, it } from "bun:test"
 import { readdirSync, readFileSync, statSync } from "node:fs"
 import { join } from "node:path"
-import type { DbClient } from "@liaison/app-sdk"
+import { type DbClient, RICH_TEXT_MAX_BLOCKS } from "@liaison/app-sdk"
 import manifest from "../app.manifest.json"
 import {
   agreementCreate,
@@ -708,6 +708,58 @@ describe("documents this signature does not fit", () => {
     })) as { error: { code: string; message: string } }
     expect(created.error.code).toBe("INVALID_SOURCE")
     expect(created.error.message).toContain('"source.body.blocks.0.level" must be 1, 2 or 3.')
+  })
+
+  it("a body over the layout's block limit is refused whole at create and update, saying the limit and how to split it", async () => {
+    const db = memoryDb()
+    const para = (i: number) => ({ type: "paragraph", text: `Clause ${i}.` })
+    const tooMany = Array.from({ length: RICH_TEXT_MAX_BLOCKS + 1 }, (_, i) => para(i))
+    const before = JSON.stringify([...db.tables.entries()])
+    const created = (await agreementCreate(ctxFor(db), {
+      kind: "nda",
+      title: "NDA",
+      source: { body: { blocks: tooMany } },
+    })) as { error: { code: string; message: string } }
+    expect(created.error.code).toBe("INVALID_SOURCE")
+    expect(created.error.message).toContain(
+      `"source.body.blocks" holds ${RICH_TEXT_MAX_BLOCKS + 1} blocks; a document lays out at most ${RICH_TEXT_MAX_BLOCKS}.`,
+    )
+    expect(created.error.message).toContain("annex")
+    expect(created.error.message).toContain("Nothing was created.")
+    expect(JSON.stringify([...db.tables.entries()])).toBe(before)
+
+    const id = okId(await agreementCreate(ctxFor(db), { kind: "nda", title: "NDA" }))
+    const stored = JSON.stringify([...db.tables.entries()])
+    // An annex holds its own blocks, under the same limit; so does a written list's items.
+    const updated = (await agreementUpdate(ctxFor(db, { agent: AGENT }), {
+      id,
+      source: {
+        body: {
+          blocks: [
+            { type: "annex", title: "Annex 1", blocks: tooMany },
+            { type: "list", items: tooMany.map((b) => b.text) },
+          ],
+        },
+      },
+    })) as { error: { code: string; message: string } }
+    expect(updated.error.code).toBe("INVALID_SOURCE")
+    expect(updated.error.message).toContain(
+      `"source.body.blocks.0.blocks" holds ${RICH_TEXT_MAX_BLOCKS + 1} blocks`,
+    )
+    expect(updated.error.message).toContain(
+      `"source.body.blocks.1.items" holds ${RICH_TEXT_MAX_BLOCKS + 1} items`,
+    )
+    expect(updated.error.message).toContain("Nothing was changed.")
+    expect(JSON.stringify([...db.tables.entries()])).toBe(stored)
+
+    // At the limit exactly, the body is taken.
+    const atLimit = await agreementCreate(ctxFor(db), {
+      kind: "nda",
+      title: "NDA",
+      source: { body: { blocks: tooMany.slice(0, RICH_TEXT_MAX_BLOCKS) } },
+    })
+    expect((atLimit as { error?: unknown }).error).toBeUndefined()
+    expect(okId(atLimit)).toBeString()
   })
 
   it("a list of written items is kept as sent; a list of any other shape is refused, naming it", async () => {

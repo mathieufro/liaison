@@ -93,6 +93,7 @@ export {
   rgb,
   type StandardFontName,
 } from "./pdf-builder"
+export { RICH_TEXT_MAX_BLOCKS } from "./rich-text-bounds"
 export {
   appSecretsDeclarationSchema,
   type ConfigSecretReveal,

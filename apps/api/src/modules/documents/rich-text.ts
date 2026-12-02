@@ -43,6 +43,7 @@
 // that only finds files parented to the template being printed, so a body can
 // never pull another template's or record's file into a PDF.
 
+import { RICH_TEXT_MAX_BLOCKS } from "@liaison/app-sdk"
 import {
   type DrawCommand,
   type LinePiece,
@@ -61,7 +62,6 @@ import { LEGAL_INLINE_RE, type LegalFill, type LegalRefusal, layoutLegal } from 
 // Bounds
 // ---------------------------------------------------------------------------
 
-export const RICH_TEXT_MAX_BLOCKS = 200
 /** Characters per text field of a block (a drawText takes at most 20 000, commands.ts). */
 export const RICH_TEXT_MAX_TEXT = 20_000
 /** Rows one list block prints; more refuses with too_many_rows. */

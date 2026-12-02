@@ -3,6 +3,8 @@
 // What makes an agreement unfit for this signature, and what a person must look at first.
 // Pure functions over the agreement row and its draft source.
 
+import { RICH_TEXT_MAX_BLOCKS } from "@liaison/app-sdk"
+
 /** Kinds of document this simple electronic signature never takes. */
 export const UNFIT_TAGS = ["guarantee", "real_estate", "family", "employment"] as const
 
@@ -240,6 +242,16 @@ function listShapeProblem(b: SourceBlock, at: string): string | null {
   return null
 }
 
+/** An annex or repeat with more blocks, or a written list with more items, than the layout takes. */
+function overBound(b: SourceBlock, type: string, at: string): string | null {
+  const inner = (type === "annex" || type === "repeat") && Array.isArray(b.blocks) ? b.blocks : null
+  if (inner && inner.length > RICH_TEXT_MAX_BLOCKS)
+    return `"${at}.blocks" holds ${inner.length} blocks; an ${type} lays out at most ${RICH_TEXT_MAX_BLOCKS}. Split it into two ${type} blocks.`
+  if (type === "list" && Array.isArray(b.items) && b.items.length > RICH_TEXT_MAX_BLOCKS)
+    return `"${at}.items" holds ${b.items.length} items; a list prints at most ${RICH_TEXT_MAX_BLOCKS}. Split it into two lists.`
+  return null
+}
+
 /**
  * What is wrong with the headings, paragraphs, clauses and lists of a source an agent sent, one line
  * per field, each naming its path (`source.body.blocks.0.content`); empty when the editor can
@@ -248,10 +260,17 @@ function listShapeProblem(b: SourceBlock, at: string): string | null {
 export function sourceBlockProblems(source: unknown, root = "source.body"): string[] {
   const blocks = (source as AgreementSource | undefined)?.body?.blocks
   if (!Array.isArray(blocks)) return []
+  // Over the layout's bound, the whole body is refused here, never cut when it is printed.
+  if (blocks.length > RICH_TEXT_MAX_BLOCKS)
+    return [
+      `"${root}.blocks" holds ${blocks.length} blocks; a document lays out at most ${RICH_TEXT_MAX_BLOCKS}. Split it: group sections into annex blocks (each holds up to ${RICH_TEXT_MAX_BLOCKS} blocks of its own), or move part of the text into a second agreement.`,
+    ]
   const out: string[] = []
   blocks.forEach((b, i) => {
     if (!b || typeof b !== "object") return
     const type = String((b as SourceBlock).type)
+    const over = overBound(b as SourceBlock, type, `${root}.blocks.${i}`)
+    if (over) out.push(over)
     const own = TEXT_BLOCK_FIELDS[type]
     const other = OTHER_BLOCKS[type]
     if (!own && !other && type !== "list") return

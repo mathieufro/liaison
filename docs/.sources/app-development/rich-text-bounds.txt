@@ -1,0 +1,1 @@
+Rich-text bodies hold at most RICH_TEXT_MAX_BLOCKS blocks (and per annex, repeat, list), one constant for the layout and apps -> packages/app-sdk/src/rich-text-bounds.ts (RICH_TEXT_MAX_BLOCKS) ; apps/api/src/modules/documents/rich-text.ts (richTextBodySchema) ; bundled-apps/agreements/src/checks.ts (sourceBlockProblems)
