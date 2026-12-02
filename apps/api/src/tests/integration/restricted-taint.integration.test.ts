@@ -8,6 +8,7 @@
 
 import { afterAll, beforeAll, describe, expect, it } from "bun:test"
 import { sql as dsql } from "drizzle-orm"
+import { app } from "~/app"
 import { sql } from "~/db"
 import { withPrivilegedDb, withSystemDb } from "~/db/privileged"
 import { type UserContext, withRlsContext } from "~/db/rls"
@@ -750,6 +751,85 @@ describe("a write gated on its own, after a restricted read, keeps its deciding 
         }),
       )
     }
+  })
+
+  /** Whether `userId` reads the approval row under row-level security. */
+  async function rowVisible(userId: string, approvalId: string): Promise<boolean> {
+    const actor = await held(userId)
+    return withRlsContext(actor, async (tx) => {
+      const rows = (await tx.execute(
+        dsql`SELECT id FROM kernel.approval_requests WHERE id = ${approvalId}::uuid`,
+      )) as unknown as unknown[]
+      return rows.length === 1
+    })
+  }
+
+  /** What the approvals API shows `userId` of the card: in the pending list, and by its id. */
+  async function apiShows(
+    userId: string,
+    approvalId: string,
+  ): Promise<{ listed: boolean; status: number }> {
+    const { bearer } = await minimal.sessionOf({ id: userId, orgId })
+    const headers = { Authorization: `Bearer ${bearer}` }
+    const list = await app.request("/api/approvals?status=pending&decidableByMe=true", { headers })
+    expect(list.status).toBe(200)
+    const body = (await list.json()) as { data: Array<{ id: string }> }
+    const one = await app.request(`/api/approvals/${approvalId}`, { headers })
+    return { listed: body.data.some((a) => a.id === approvalId), status: one.status }
+  }
+
+  it("an approvals admin off the record's list reads no such card; the deciders on it and the requester do", async () => {
+    const dm = await minimal.agentDm(orgId, lacksApprove)
+    const out = await turn(lacksApprove, dm, async (call) => {
+      await call("agreements:agreement_get", { id: voidableId })
+      return call("projects:delete", { taskId })
+    })
+    const approvalId = out.blocked?.approvalRequestId as string
+    expect(typeof approvalId).toBe("string")
+    // The admin holds every scope (approvals admin included) but is not on the record's list.
+    expect(await rowVisible(adminId, approvalId)).toBe(false)
+    expect(await apiShows(adminId, approvalId)).toEqual({ listed: false, status: 404 })
+    // The decider admin on the list, and the requester, read it.
+    expect(await rowVisible(listAdmin, approvalId)).toBe(true)
+    expect(await apiShows(listAdmin, approvalId)).toEqual({ listed: true, status: 200 })
+    expect(await rowVisible(lacksApprove, approvalId)).toBe(true)
+    // Taken off the record's list, the decider no longer reads the card either.
+    await sql`DELETE FROM app_agreements.agreement_shares
+               WHERE agreement_id = ${voidableId}::uuid AND user_id = ${listAdmin}::uuid`
+    try {
+      expect(await rowVisible(listAdmin, approvalId)).toBe(false)
+      expect(await apiShows(listAdmin, approvalId)).toEqual({ listed: false, status: 404 })
+    } finally {
+      await withPrivilegedDb(orgId, "test:relist", (tx) =>
+        insertAppRow(tx, "agreements", "agreement_shares", {
+          org_id: orgId,
+          agreement_id: voidableId,
+          user_id: listAdmin,
+          role: "editor",
+        }),
+      )
+    }
+  })
+
+  it("the same write after no restricted read stays readable by an approvals admin", async () => {
+    // A task of its own: the same pending delete would be the waiting tainted card again.
+    const otherTask = await turn(listedId, await minimal.agentDm(orgId, listedId), async (call) => {
+      const project = await call("projects:createProject", { name: "Reseller follow-ups" })
+      const projectId = String(project.data?.project?.id ?? project.data?.id ?? "")
+      const task = await call("projects:create", { title: "Old reseller task", projectId })
+      return String(task.data?.task?.id ?? task.data?.id ?? "")
+    })
+    const dm = await minimal.agentDm(orgId, lacksApprove)
+    const out = await turn(lacksApprove, dm, (call) =>
+      call("projects:delete", { taskId: otherTask }),
+    )
+    const approvalId = out.blocked?.approvalRequestId as string
+    expect(typeof approvalId).toBe("string")
+    const [row] = await sql<{ metadata: Record<string, unknown> | null }[]>`
+      SELECT metadata FROM kernel.approval_requests WHERE id = ${approvalId}::uuid`
+    expect(row?.metadata?.taintSources).toBeUndefined()
+    expect(await rowVisible(adminId, approvalId)).toBe(true)
+    expect(await apiShows(adminId, approvalId)).toEqual({ listed: true, status: 200 })
   })
 
   it("when no approver may read the record, nothing parks and the requester is told who must approve", async () => {

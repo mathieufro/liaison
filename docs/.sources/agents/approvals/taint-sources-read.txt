@@ -1,0 +1,1 @@
+A request staged after a narrow read is readable only by its requester and the approvers it went to who still read its sources -> apps/api/src/db/migrations/0381_approval_taint_sources_read.sql (approval_requests_taint_sources)

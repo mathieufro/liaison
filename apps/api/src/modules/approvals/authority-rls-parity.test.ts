@@ -65,6 +65,8 @@ interface Row {
   facts: ApprovalAuthorityFacts
   /** `metadata.taintAudienceMustHold` (0167): what a surface reader must hold. */
   taintAudienceMustHold?: string[]
+  /** `metadata.taintSources` (0381): the narrow reads its turn made; here a source nobody reads. */
+  taintSources?: { restricted: string[]; resources: string[] }
 }
 
 const viewers: Viewer[] = []
@@ -77,7 +79,10 @@ function rlsVisibilityMirror(
   f: ApprovalAuthorityFacts,
   v: Viewer,
   taintAudienceMustHold: readonly string[] = [],
+  unreadableSources = false,
 ): boolean {
+  // 0381: a row naming sources nobody reads is its requester's alone, admins included.
+  if (unreadableSources) return isRequester(f, v.id)
   const has = (s: string) => hasScope(s, [...v.scopes, EVERY_MEMBER_SCOPE])
   // 0167: a tainted shared-surface draft reaches a surface reader only when they hold its taint.
   const holdsTaint = taintAudienceMustHold.every(has)
@@ -115,6 +120,7 @@ async function insertApproval(args: {
   notifyUserIds: string[]
   dimensionConstraint?: { key: string; values: string[] } | null
   taintAudienceMustHold?: string[]
+  taintSources?: { restricted: string[]; resources: string[] }
 }): Promise<void> {
   handleSeq += 1
   const id = await withSystemDb("parity-row", async (tx) => {
@@ -131,7 +137,12 @@ async function insertApproval(args: {
          ${args.approveScope},
          ${args.dimensionConstraint ? JSON.stringify(args.dimensionConstraint) : null}::jsonb,
          ${args.resourceOwnerId}, 'gated',
-         ${JSON.stringify(args.taintAudienceMustHold ? { taintAudienceMustHold: args.taintAudienceMustHold } : {})}::jsonb)
+         ${JSON.stringify({
+           ...(args.taintAudienceMustHold
+             ? { taintAudienceMustHold: args.taintAudienceMustHold }
+             : {}),
+           ...(args.taintSources ? { taintSources: args.taintSources } : {}),
+         })}::jsonb)
       RETURNING id
     `)) as any
     return (r.rows ?? r)[0].id as string
@@ -147,6 +158,7 @@ async function insertApproval(args: {
       notifyUserIds: args.notifyUserIds,
     },
     ...(args.taintAudienceMustHold ? { taintAudienceMustHold: args.taintAudienceMustHold } : {}),
+    ...(args.taintSources ? { taintSources: args.taintSources } : {}),
   })
 }
 
@@ -296,6 +308,19 @@ beforeAll(async () => {
     notifyUserIds: [requester.id],
     taintAudienceMustHold: ["boxtal:shipments:read"],
   })
+  // 0381: staged after a read of a restricted record nobody is listed on (an unknown one).
+  await insertApproval({
+    name: "taint-sources-unreadable",
+    toolName: "test:gatedEcho",
+    approveScope: null,
+    resourceOwnerId: null,
+    requestedBy: requester.id,
+    notifyUserIds: [requester.id, derivedNotified.id],
+    taintSources: {
+      restricted: [`restricted:agreements.agreement:${crypto.randomUUID()}`],
+      resources: [],
+    },
+  })
   await insertApproval({
     name: "dimension-constrained",
     toolName: "kernel:create_skill",
@@ -322,7 +347,12 @@ describe("authority <-> RLS parity matrix", () => {
     for (const row of rows) {
       for (const v of viewers) {
         const actual = await rlsVisible(row, v)
-        const mirrored = rlsVisibilityMirror(row.facts, v, row.taintAudienceMustHold)
+        const mirrored = rlsVisibilityMirror(
+          row.facts,
+          v,
+          row.taintAudienceMustHold,
+          row.taintSources !== undefined,
+        )
         if (actual !== mirrored) {
           diverged.push(`${row.name} x ${v.name}: rls=${actual} mirror=${mirrored}`)
         }
@@ -336,8 +366,11 @@ describe("authority <-> RLS parity matrix", () => {
     for (const row of rows) {
       for (const v of viewers) {
         const viewer = apiViewer(v.id, v.scopes)
-        const feed = canSeeInFeed(row.facts, viewer)
-        const list = canSeeInList(row.facts, viewer)
+        // The TS surfaces read their rows through RLS, whose 0381 policy keeps a row with
+        // unreadable sources from everyone but its requester: they never get to render it.
+        const sourceBound = row.taintSources !== undefined && !isRequester(row.facts, v.id)
+        const feed = !sourceBound && canSeeInFeed(row.facts, viewer)
+        const list = !sourceBound && canSeeInList(row.facts, viewer)
         if (!feed && !list) continue
         const actual = await rlsVisible(row, v)
         if (feed && !actual) unsound.push(`feed: ${row.name} x ${v.name}`)
@@ -364,6 +397,15 @@ describe("authority <-> RLS parity matrix", () => {
     expect(await rlsVisible(mail, find("mail-reader-tainted"))).toBe(true)
     // A draft without the key is unchanged: every ticket reader sees it.
     expect(await rlsVisible(plain, find("ticket-reader"))).toBe(true)
+  })
+
+  it("a row whose sources nobody reads is its requester's alone: no admin, no notified approver (0381)", async () => {
+    const row = rows.find((r) => r.name === "taint-sources-unreadable")!
+    const find = (name: string) => viewers.find((v) => v.name === name)!
+    expect(await rlsVisible(row, find("requester"))).toBe(true)
+    expect(await rlsVisible(row, find("star-admin"))).toBe(false)
+    expect(await rlsVisible(row, find("approvals-admin"))).toBe(false)
+    expect(await rlsVisible(row, find("derived-notified"))).toBe(false)
   })
 
   it("a notified approver holding the deciding scope only as an every-member scope reads the row; nobody else does (0261)", async () => {
@@ -456,6 +498,8 @@ describe("routing sorts the feed's audience and never widens it", () => {
     for (const row of rows) {
       for (const v of viewers) {
         const viewer = apiViewer(v.id, v.scopes)
+        // Home reads its rows through RLS: a row with unreadable sources (0381) never reaches it.
+        if (row.taintSources !== undefined && !isRequester(row.facts, v.id)) continue
         const placed = routes.some((route) => homePlacement(row.facts, route, viewer) !== "hidden")
         if (!placed) continue
         if (!canSeeInFeed(row.facts, viewer)) unsound.push(`feed: ${row.name} x ${v.name}`)
