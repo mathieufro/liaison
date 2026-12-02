@@ -22,7 +22,7 @@ computer runs desktop app; sessions in folders you share -> apps/desktop/sidecar
 Claude Agent SDK embedded in desktop sidecar -> apps/desktop/sidecar/package.json:15
 Codex mentioned as setup tool -> README.md:32
 desktop apps macOS and Windows -> README.md:145
-mobile iOS Android Capacitor shell -> README.md:146
+native iPhone, iPad and Android apps -> apps/native/README.md:3
 backup.sh writes one archive restore.sh restores on this or another machine -> deploy/backup.sh:4
 upgrade by new image tag via LIAISON_IMAGE -> deploy/docker-compose.yml:6
 migrations on start (app migrates up on boot) -> deploy/restore.sh:12

@@ -500,17 +500,19 @@ a file left from an earlier run is checked again first. It keeps the highest
 revocation `seq` it ever accepted and never goes back below it; if the list it
 keeps is damaged, it runs Liaison's apps framed until a newer signed list
 arrives. Anything else runs the app in the sandbox frame. The phone
-app does not verify: it runs every app in the frame.
+apps do not verify: an app view they open always runs in the frame.
 
 `liaison app verify` checks a signed artifact directory or package
 ([config as code](provisioning-cli.md)).
 
 ### Signed web shells
 
-The same key signs builds of the web app itself, so a desktop or phone app can
-run the build its server ships instead of the one compiled into it. A server
-image carries two builds: the desktop build at `/` and the native build (the
-one the phone apps wrap) under `/native/`. `GET /api/shell/info` names their
+The same key signs builds of the web app itself, so the desktop app and the
+1.x iPhone app (a shell around the web app) can run the build their server
+ships instead of the one compiled into them; the native iPhone, iPad and
+Android apps (version 2 and later) run no web build. A server image carries two
+builds: the desktop build at `/` and the native build (the one the 1.x iPhone
+app wraps) under `/native/`. `GET /api/shell/info` names their
 build ids (the 16-hex `build-id.txt` of each, a hash of every file that build
 serves, the service worker and the app frame included), and `servedShell`, the server's
 switch for this (`LIAISON_SERVED_SHELL`, default `true`).

@@ -26,7 +26,7 @@ See [Invite and manage users](users.md#set-how-people-sign-in), [Connect a compu
 
 Hide the apps you never use, so your sidebar shows only the ones you need.
 
-- In **Settings › Sidebar**, switch an app off. It leaves the sidebar at once, on the computer and tablet and in the phone's **Work** list.
+- In **Settings › Sidebar**, switch an app off. It leaves the sidebar at once.
 - Or right-click an app in the sidebar and choose **Hide from sidebar**. With the keyboard, press Shift+F10 or the menu key on the app.
 - To bring an app back, switch it on again in **Settings › Sidebar**.
 
@@ -68,13 +68,13 @@ See [Choose models](../agents/models.md) and [Approve what agents do](../agents/
 | **App store** | Install apps and read each app's listing | `kernel:apps:admin` |
 | **System** | Version and health, **Dependencies**, migration head, **Update checks** | `kernel:org:admin` |
 
-The iPhone and iPad app has no **App store** page, no **View in store** in an app's menu and no **Add** on the **Connectors** page: apps are added from a browser or the desktop app. The apps already in the workspace keep their settings pages on the phone.
+The phone apps have no **Connectors** or **AI** pages yet: connect services and choose models in a browser or the desktop app. The iPhone and iPad app has no **App store** page either: apps are added from a browser, the desktop app or the Android app, which has an **App store** page for workspace admins under **You** > **Apps**. The apps already in the workspace keep their settings pages on the phone, under **You** > **App settings**.
 
 See [Invite and manage users](users.md), [Set up roles](roles.md) and [Control data visibility with dimensions](dimensions.md).
 
 ### Pay for a managed workspace
 
-On a managed instance, **Settings › Billing** holds everything about paying for the workspace. It is in the browser, the desktop app and the Android app, not in the iPhone app (see [Use Liaison on your phone](../getting-started/desktop-and-phone.md#use-liaison-on-your-phone)):
+On a managed instance, **Settings › Billing** holds everything about paying for the workspace. It is in the browser and the desktop app, not in the phone apps (see [Use Liaison on your phone](../getting-started/desktop-and-phone.md#use-liaison-on-your-phone)):
 
 - **Plan**: the current plan, when it renews and the next invoice. **Switch to** another plan: a larger plan applies once its prorated invoice is paid, a smaller one at the end of the period. A switch to a plan too small for what the workspace uses is refused, with the limits it would break.
 - **Payment card**: **Change card** opens a secure payment form inside the page. Card details and payment confirmations (such as a bank's 3-D Secure check) are only ever typed there.
@@ -87,7 +87,7 @@ On a managed instance, **Settings › Billing** holds everything about paying fo
 
 On a managed instance, the workspace follows the state of its subscription:
 
-- **Payment failed**: AI use (chat, titles, side calls), web search and dictation stop with a message to pay the open invoice in **Settings › Billing**; a conversation shows it with an **Open Billing** link (in the iPhone app, the sentence alone, without the link). Everything else keeps working. Once the invoice is paid they work again.
+- **Payment failed**: AI use (chat, titles, side calls), web search and dictation stop with a message to pay the open invoice in **Settings › Billing**; a conversation shows it with an **Open Billing** link in the browser and the desktop app. Everything else keeps working. Once the invoice is paid they work again.
 - **Suspended** (the invoice stayed unpaid, or the subscription ended): only admins can sign in, and only to use **Settings › Billing** and to export the organization, until the date the refusal names. Everyone else is refused, and so are apps connected through MCP or the API and live updates. The workspace's background jobs and incoming webhooks pause; exports and deletion still run. Paying the open invoice restores everything, and paused routines run again at their next time.
 - **Closed**: nobody can sign in, admins included. The workspace and its data are deleted afterwards, never sooner than 25 days after it was closed.
 
@@ -247,7 +247,7 @@ Some apps take a secret you copy from the provider's dashboard, such as the sign
 
 An app's page with changes you have not saved asks before you leave it, and before the desktop app reloads or other tabs close.
 
-In a desktop or phone app older than the server, a setting the app cannot show yet shows the app's own note about it with **Open in browser**, which opens that setting on the server in your browser. When the app gives no note, it says **This setting needs a newer version of Liaison. Update Liaison to change it.** Update the app, or change it from the browser.
+In a desktop app older than the server, a setting the app cannot show yet shows the app's own note about it with **Open in browser**, which opens that setting on the server in your browser. When the app gives no note, it says **This setting needs a newer version of Liaison. Update Liaison to change it.** Update the app, or change it from the browser. In a phone app older than the server, a setting the app cannot show shows the app's own note about it when the app gives one; otherwise the page shows what it can, with one row, **Update the app to see every setting**.
 
 ### Switch an app's features
 

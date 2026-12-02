@@ -34,9 +34,9 @@ Every variable the server reads at boot is a key of its environment schema. A mi
 | `LIAISON_ANDROID_PACKAGE` | `string` |  | no | The Android app's package name and the SHA-256 fingerprints of its signing certificates (comma-separated `AA:BB:...`, 32 bytes each), served in /.well-known/assetlinks.json (Android App Links). Either unset: 404. |
 | `LIAISON_ANDROID_CERT_SHA256` | `string` |  | no |  |
 | `LIAISON_MIN_CLIENT_DESKTOP` | `string` | `"0.1.33"` | no | The oldest desktop app version this server supports, published at GET /api/client-policy; an older desktop shows an update notice. Keep it covering at least the last three desktop releases and the last 90 days. |
-| `LIAISON_MIN_CLIENT_IOS` | `string` | `"1.0.34"` | no | The oldest iOS app version this server supports (`1.0.<build>`), published at GET /api/client-policy. |
+| `LIAISON_MIN_CLIENT_IOS` | `string` | `"1.0.34"` | no | The oldest iOS app version this server supports (the 1.x web-shell app reports `1.0.<build>`, the native app `2.y.z`), published at GET /api/client-policy. |
 | `LIAISON_MIN_CLIENT_ANDROID` | `string` | `"0.0.0"` | no | The oldest Android app version this server supports, published at GET /api/client-policy. 0.0.0 sets no minimum. |
-| `LIAISON_SERVED_SHELL` | `boolean` | `true` | no | Whether the desktop and phone apps may run this server's own web build in place of the one compiled into them, once its signed statement checks out (GET /api/shell/info, GET /api/client-policy). false keeps every app on its bundled shell. |
+| `LIAISON_SERVED_SHELL` | `boolean` | `true` | no | Whether the desktop app and the 1.x iPhone app (the web shell; the native 2.x phone apps run no web build) may run this server's own web build in place of the one compiled into them, once its signed statement checks out (GET /api/shell/info, GET /api/client-policy). false keeps them on their bundled shell. |
 | `TRUSTED_PROXY_CIDRS` | `string` | `""` | no | Extra networks (comma-separated CIDRs) whose direct connections may carry X-Forwarded-For, beyond loopback and the private ranges that are always trusted (lib/request-context.ts). Only needed when a proxy reaches the app from a public address, e.g. a CDN connecting straight to the app port. |
 | `LIAISON_EDGE_MODE` | `"direct" \| "signed"` |  | no | How the request's host and client address are read when an edge proxy sits in front (lib/request-context.ts `effectiveRequest`). Unset: the Host header and X-Forwarded-For per TRUSTED_PROXY_HOPS, as always. `direct`: the edge preserves the Host, and the client address is CF-Connecting-IP when the connection comes from a tunnel connector on loopback. `signed`: the edge rewrites the host and passes the original host and client address in signed `x-liaison-*` headers (LIAISON_EDGE_SECRET); unsigned or stale ones are ignored. |
 | `LIAISON_EDGE_SECRET` | `string` |  | no | The secret the edge signs `x-liaison-host` / `x-liaison-client-ip` with (LIAISON_EDGE_MODE=signed). At least 32 characters. |
@@ -313,7 +313,7 @@ Variables the code under `apps/` and `bundled-apps/` reads directly (`process.en
 | `CLAUDE_CONFIG_DIR` | `apps/desktop/sidecar/config-isolation.ts:23`, `apps/desktop/sidecar/session-import.ts:14` |
 | `CLAUDE_SECURESTORAGE_CONFIG_DIR` | `apps/desktop/sidecar/config-isolation.ts:17`, `apps/desktop/sidecar/config-isolation.ts:22` |
 | `CONTEXT_PROVIDERS_DISABLED` | `apps/api/src/modules/agent/context/context-providers.ts:271` |
-| `EVENT_ROUTINE_COALESCE_MS` | `apps/api/src/infra/jobs/event-routine-subscriber.ts:60`, `apps/api/src/modules/agent/tools/skills-routines-tools.ts:5722` |
+| `EVENT_ROUTINE_COALESCE_MS` | `apps/api/src/infra/jobs/event-routine-subscriber.ts:60`, `apps/api/src/modules/agent/tools/skills-routines-tools.ts:5726` |
 | `GS_BIN` | `apps/api/src/modules/pdf/render.ts:388` |
 | `INBOUND_TRUSTED_AUTHSERV_IDS` | `apps/api/src/lib/email/sender-auth.ts:44` |
 | `LIAISON_ALLOW_OLDER_IMAGE` | `apps/api/src/db/schema-guard.ts:32` |
@@ -330,7 +330,7 @@ Variables the code under `apps/` and `bundled-apps/` reads directly (`process.en
 | `LIAISON_DB_ALLOW_PLAINTEXT_LOCAL` | `apps/api/src/modules/apps/connections/sql/credentials.ts:145`, `apps/api/src/modules/apps/connections/sql/credentials.ts:165` |
 | `LIAISON_DB_ALLOW_PRIVILEGED_SESSION` | `apps/api/src/modules/apps/connections/sql/credentials.ts:154` |
 | `LIAISON_DEBUG_GEMINI_REQ` | `apps/api/src/modules/agent/providers/provider.ts:157` |
-| `LIAISON_OFFLINE_SIDE_CALLS` | `apps/api/src/lib/env.ts:1997` |
+| `LIAISON_OFFLINE_SIDE_CALLS` | `apps/api/src/lib/env.ts:1999` |
 | `LIAISON_ONESHOT` | `apps/api/src/db/process-pool-plan.ts:17` |
 | `LIAISON_PUBLIC_DIR` | `apps/api/src/lib/web-shell-builds.ts:27`, `apps/api/src/modules/apps/app-frame.ts:35` |
 | `LIAISON_PUBLIC_NATIVE_DIR` | `apps/api/src/lib/web-shell-builds.ts:34` |
@@ -356,7 +356,7 @@ Variables the code under `apps/` and `bundled-apps/` reads directly (`process.en
 | `ORG_MAINTENANCE_FLAG_PATH` | `apps/api/src/middleware/org-maintenance.ts:25` |
 | `QA_DRIVE_REFRESH_TOKEN` | `apps/api/src/seed/tiers/standard/knowledge.ts:79` |
 | `QA_GMAIL_REFRESH_TOKEN` | `apps/api/src/seed/tiers/standard/rows.ts:473` |
-| `RATE_LIMIT_FORCE_ENABLED` | `apps/api/src/app.ts:634`, `apps/api/src/middleware/public-surface-limits.ts:156`, `apps/api/src/middleware/rate-limiter.ts:261` and 2 more |
+| `RATE_LIMIT_FORCE_ENABLED` | `apps/api/src/app.ts:637`, `apps/api/src/middleware/public-surface-limits.ts:156`, `apps/api/src/middleware/rate-limiter.ts:261` and 2 more |
 | `RECHECK_SYNC_BACKEND` | `apps/api/src/lib/manifest-regex.ts:33` |
 | `ROUTINE_EVENT_RECONCILE_LOOKBACK_DAYS` | `apps/api/src/modules/agent/routines/routine-event-reconciler.ts:71` |
 | `ROUTINE_EVENT_RECONCILE_MAX_RETRIES` | `apps/api/src/modules/agent/routines/routine-event-reconciler.ts:74` |
@@ -366,8 +366,8 @@ Variables the code under `apps/` and `bundled-apps/` reads directly (`process.en
 | `SANDBOX_POOL_REPORT_INTERVAL_MS` | `apps/api/src/modules/apps/sandbox/worker-pool.ts:100` |
 | `SANDBOX_QUEUE_WAIT_WARN_MS` | `apps/api/src/modules/apps/sandbox/worker-pool.ts:97` |
 | `SANDBOX_WORKER_HOLD_WARN_MS` | `apps/api/src/modules/apps/sandbox/worker-pool.ts:98` |
-| `TICKETS_GMAIL_PUSH_ISSUER` | `apps/api/src/modules/apps/sandbox/bridge/tickets.ts:1380`, `apps/api/src/modules/webhooks/routes.ts:168`, `apps/api/src/modules/webhooks/verify-bridge.ts:150` |
-| `TICKETS_GMAIL_PUSH_JWKS_URL` | `apps/api/src/modules/apps/sandbox/bridge/tickets.ts:1381`, `apps/api/src/modules/webhooks/routes.ts:169`, `apps/api/src/modules/webhooks/verify-bridge.ts:149` |
+| `TICKETS_GMAIL_PUSH_ISSUER` | `apps/api/src/modules/apps/sandbox/bridge/tickets.ts:1391`, `apps/api/src/modules/webhooks/routes.ts:168`, `apps/api/src/modules/webhooks/verify-bridge.ts:150` |
+| `TICKETS_GMAIL_PUSH_JWKS_URL` | `apps/api/src/modules/apps/sandbox/bridge/tickets.ts:1392`, `apps/api/src/modules/webhooks/routes.ts:169`, `apps/api/src/modules/webhooks/verify-bridge.ts:149` |
 | `TICKETS_GMAIL_SYNC_SINCE` | `apps/api/src/apps/tickets/sync.ts:310` |
 | `VITE_API_BASE` | `apps/web/src/lib/env.ts:10` |
 | `VITE_API_TARGET` | `apps/web/src/lib/env.ts:68` |

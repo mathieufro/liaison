@@ -1,4 +1,5 @@
-Desktop is Tauri shell around web app; mobile Capacitor shell iOS/Android -> README.md:145
+Desktop is a Tauri shell around the web app -> README.md:145
+iOS app is SwiftUI, Android app is Jetpack Compose, both native -> apps/native/README.md:3
 Get the desktop app button in activity bar -> apps/web/src/modules/shell/ActivityBar.tsx:550
 Get the desktop app label -> packages/shared/src/i18n/locales/en/kernel.json:984
 Installers macOS dmg, Windows setup exe, Linux AppImage, deb -> apps/web/src/lib/desktop-downloads.ts:22
@@ -27,11 +28,6 @@ It will be able to (scopes shown) -> packages/shared/src/i18n/locales/en/kernel.
 Local assistant needs Claude sign-in -> packages/shared/src/i18n/locales/en/kernel.json:3471
 Sidecar hosts the Claude Agent SDK -> apps/desktop/README.md:11
 Windows needs Git Bash or WSL -> packages/shared/src/i18n/locales/en/kernel.json:3424
-Mobile first launch prompt and Connect -> apps/mobile/src/onboarding/mobile-copy.ts:12
-Mobile shell creates no account; invite; code, password or provider -> apps/web/src/modules/auth/Login.tsx:213
-Microphone only while dictating (iOS) -> apps/mobile/ios/App/App/Info.plist:45
-RECORD_AUDIO (Android) -> apps/mobile/android/app/src/main/AndroidManifest.xml:55
-Push permission requested -> apps/mobile/src/push-client.ts:619
 Desktop client not allowed notice, DEVICE_FLOW_CLIENTS -> packages/shared/src/i18n/locales/en/kernel.json:3449
 liaison-desktop admitted whenever DEVICE_FLOW_CLIENTS non-empty; default mcp-cli -> deploy/.env.example:184
 sidecar.log paths -> apps/desktop/README.md:114
@@ -41,44 +37,34 @@ Isolated app icon from the manifest's iconSvg or iconName, else a tile with its 
 Unknown settings part placeholder copy -> packages/shared/src/i18n/locales/en/kernel.json:2644
 Desktop runs its update check at once, still asks before installing -> apps/desktop/src-tauri/src/updater.rs:1165
 Not now remembered per set of apps and versions -> apps/web/src/modules/shell/compat-mode-notice.ts:92
-Installed apps run in a sandboxed frame in the desktop and phone apps -> apps/web/src/framework/isolated-app.tsx:414
+Installed apps run in a sandboxed frame in the desktop app -> apps/web/src/framework/isolated-app.tsx:414
 Liaison's own apps load from the server at its version; desktop verifies a signed one before running it in its page -> apps/web/src/framework/bootstrap.ts:1515
 Desktop downloads the app files from the bound server only -> apps/desktop/src-tauri/src/verified_apps.rs:371
 Desktop checks Liaison's signature with keys built into it -> apps/desktop/src-tauri/src/app_signing.rs:42
 Desktop refuses a withdrawn (revoked or below-floor) version -> apps/desktop/src-tauri/src/app_signing.rs:494
 Any failed check runs the app in the sandboxed frame -> apps/web/src/framework/verified-app.ts:67
-The phone app frames every app, Liaison's own included (no desktop verifier) -> apps/web/src/framework/verified-app.ts:72
 A shell with no frame does not load an installed app -> apps/web/src/framework/bootstrap.ts:1519
-The phone app's page runs only its own scripts or the signed served build (script-src 'self') -> apps/mobile/scripts/boot-injection.ts:75 ; apps/mobile/ios/LiaisonShell/Sources/LiaisonShell/ShellStore.swift:633
 Minimum app versions from LIAISON_MIN_CLIENT_* -> apps/api/src/lib/env.ts:91
 Client version notice copy -> packages/shared/src/i18n/locales/en/kernel.json:1936
 App asks the client policy once at start -> apps/web/src/index.tsx:99
 Older than the minimum shows the notice -> apps/web/src/lib/client-version.ts:86
 Desktop Check for updates action -> apps/web/src/modules/shell/ClientVersionNotice.tsx:64
-App Store or Google Play sentence by phone platform -> apps/web/src/modules/shell/ClientVersionNotice.tsx:54
 Not now hides it until the app opens again -> apps/web/src/modules/shell/ClientVersionNotice.tsx:44
-Phone version is 1.0.<build> -> apps/mobile/src/native/client-version.ts:29
 Browser never asks -> apps/web/src/lib/client-version.ts:79
 The app sends each step of a chat turn back to the chat -> apps/desktop/src/node-jobs/runner.ts:1086
 Steps read from the session (tool calls and results) -> apps/desktop/sidecar/node-interactive.ts:354
 The progress post (node credential) -> apps/desktop/src/node-jobs/adapters.ts:220
 An older app shows only that the turn runs (claim opens the live turn) -> apps/api/src/modules/nodes/jobs.ts:1829
-Phone re-checks its push registration each time the app opens -> apps/mobile/src/push-client.ts:564
-Phone retries a failed push registration on its own -> apps/mobile/src/push-client.ts:672
-Signing out removes the phone's push registration -> apps/mobile/src/push-client.ts:701
 Dead socket noticed within about 10 s (5 s ping, 4 s pong deadline) -> apps/web/src/primitives/createWebSocket.ts:95
 Probes on focus, visible again, online, foreground, wake -> apps/web/src/primitives/createWebSocket.ts:100
 Offline drops the socket -> apps/web/src/primitives/createWebSocket.ts:671
 Focus and visibility probes -> apps/web/src/primitives/createWebSocket.ts:675
-Phone app foreground signal -> apps/mobile/src/native/foreground.ts:3
 Wake detector (sleep) -> apps/web/src/primitives/createWebSocket.ts:107
 Open pages resync after a reconnect -> apps/web/src/framework/resync.ts:94
-phone sign-out forgets the stored token whatever the server answers -> apps/mobile/src/auth/refresh-bridge.ts:325
 desktop sign-out forgets the stored token whatever the server answers -> apps/desktop/src/overlay.tsx:198
-desktop icon badge counts unread direct messages and mentions -> apps/web/src/modules/threads/direct-unread-count.ts:31
+desktop icon badge counts unread direct messages and mentions -> apps/web/src/modules/notifications/desktop-badge.ts:18
 desktop icon badge set by the shell -> apps/desktop/src-tauri/src/dock_badge.rs:114
 direct messages and mentions play the system sound -> apps/desktop/src-tauri/src/desktop_notifications.rs:546
-Task comment push titled with the task, tap opens the task on the comment -> apps/mobile/src/push-client.ts:213
 First launch opens on Liaison Cloud workspace screen -> apps/web/src/modules/desktop/DesktopServerStep.tsx:35
 Your workspace label -> packages/shared/src/i18n/locales/en/kernel.json:4477
 Continue action -> packages/shared/src/i18n/locales/en/kernel.json:4479
@@ -89,12 +75,6 @@ Forgot link opens cloud login page in browser -> apps/web/src/modules/desktop/De
 Create a workspace opens signup page -> apps/web/src/modules/desktop/DesktopCloudConnect.tsx:180
 Workspace not found copy -> packages/shared/src/i18n/locales/en/kernel.json:4481
 Cloud deep link confirm -> packages/shared/src/i18n/locales/en/kernel.json:4483
-Phone app Cloud screen, self-hosted link, forgot link -> apps/mobile/src/onboarding/server-address.ts:381
-iPhone app shows no Plan, Billing, credits, plan change, signup or site link -> apps/web/src/lib/native-bridge.ts:202 ; apps/web/src/framework/bootstrap.ts:770
-iPhone app out-of-credits sentence -> packages/shared/src/i18n/locales/en/cloud-limits.json:89
-Phone app forgot link opens the find-workspace page (lookup only) -> apps/mobile/src/onboarding/server-address.ts:427 ; packages/shared/src/cloud-workspace.ts:109
-iPhone app has no App store page; installed apps and their settings pages stay -> apps/web/src/lib/native-bridge.ts:216 ; apps/web/src/framework/bootstrap.ts:866
-iPhone app text follows the system text size, up to the largest standard size -> apps/web/src/index.tsx:106 ; apps/web/src/lib/dynamic-type.ts:21
 Desktop runs the server's signed version: signature, files, bridge range, withdrawn versions -> apps/desktop/src-tauri/src/served_shell.rs:303 ; apps/desktop/src-tauri/src/served_shell.rs:937
 Desktop uses the checked version at the next start, switch or reload -> apps/desktop/src-tauri/src/served_shell.rs:1151 ; apps/desktop/src-tauri/src/account.rs:376
 Desktop switches on its own after 10 minutes idle with nothing unsaved, no prompt -> apps/web/src/lib/served-shell.ts:90 ; apps/web/src/lib/served-shell.ts:146
@@ -103,12 +83,57 @@ A version that does not start twice is not used again; last working one -> apps/
 Operator switch LIAISON_SERVED_SHELL -> apps/api/src/modules/client-policy/shell-info-routes.ts:39
 No compatibility mode while the server's version runs -> apps/web/src/framework/bootstrap.ts:1694
 Desktop goes back to its installed version at once when the running one is withdrawn or turned off; checks every 15 minutes, on focus, at start -> apps/desktop/src-tauri/src/served_shell.rs:971 ; apps/desktop/src-tauri/src/served_shell.rs:2088 ; apps/desktop/src-tauri/src/served_shell.rs:1848
-iPhone runs the server's signed version: signature, files, bridge range, withdrawn versions -> apps/mobile/ios/LiaisonShell/Sources/LiaisonShell/ShellStore.swift:88 ; apps/mobile/ios/LiaisonShell/Sources/LiaisonShell/ShellUpdater.swift:274
-iPhone re-checks the stored version each time it opens -> apps/mobile/ios/App/App/MainViewController.swift:44 ; apps/mobile/ios/LiaisonShell/Sources/LiaisonShell/ShellStore.swift:686
-iPhone uses a newer version from the next page load only -> apps/mobile/ios/LiaisonShell/Sources/LiaisonShell/ServedShellHost.swift:166 ; apps/mobile/ios/App/App/MainViewController.swift:73
-iPhone leaves a withdrawn or switched-off version at once and reloads; checks at open, on return, every 15 minutes -> apps/mobile/ios/LiaisonShell/Sources/LiaisonShell/ShellStore.swift:664 ; apps/mobile/ios/LiaisonShell/Sources/LiaisonShell/ServedShellHost.swift:258 ; apps/mobile/ios/LiaisonShell/Sources/LiaisonShell/ServedShellHost.swift:33 ; apps/mobile/ios/App/App/MainViewController.swift:125
-iPhone falls back to the last working, else installed, version; withdrawn list older than 3 days -> apps/mobile/ios/LiaisonShell/Sources/LiaisonShell/ShellStore.swift:633 ; apps/mobile/ios/LiaisonShell/Sources/LiaisonShell/ShellStore.swift:182
-iPhone: 45 s of foreground use, twice, then not used again -> apps/mobile/ios/LiaisonShell/Sources/LiaisonShell/ShellStore.swift:179 ; apps/mobile/ios/LiaisonShell/Sources/LiaisonShell/ShellStore.swift:180
 Desktop asks macOS for microphone, camera, Screen Recording; no prompt of its own -> apps/desktop/src-tauri/Info.plist:9 ; apps/desktop/src-tauri/Info.plist:11 ; apps/desktop/src-tauri/src/media_permissions.rs:40 ; apps/desktop/ci/entitlements-app.plist:24
 A ring shows as a system notification with Answer and Decline -> apps/desktop/src-tauri/src/desktop_notifications.rs:1124 ; apps/web/src/modules/calls/desktop-ring.ts:42
-Phone app asks for the microphone while dictating or speaking in a call, the camera for a photo or call video -> packages/shared/src/i18n/locales/en/native.json:70 ; packages/shared/src/i18n/locales/en/native.json:67 ; apps/native/ios/Packages/LiaisonCalls/Sources/LiaisonCalls/CallsEngine.swift:405
+iPhone and iPad app needs iOS 26 -> apps/native/ios/Liaison.xcodeproj/project.pbxproj:474
+Android app needs Android 9 (SDK 28) -> apps/native/gradle/libs.versions.toml:12
+Cloud sign-in: work email first, then a code, then the workspace -> apps/native/ios/Liaison/Onboarding/OnboardingView.swift:165 ; apps/native/android/src/main/kotlin/sh/liaison/mobile/onboarding/OnboardingScreens.kt:119 ; packages/shared/src/i18n/locales/en/native.json:9
+Cloud email helper and workspace choice -> packages/shared/src/i18n/locales/en/native.json:23 ; apps/native/ios/Liaison/Onboarding/OnboardingModel.swift:12
+Self-hosted address, Connect, Use Liaison Cloud -> apps/native/ios/Liaison/Onboarding/OnboardingView.swift:223 ; packages/shared/src/i18n/locales/en/native.json:3 ; packages/shared/src/i18n/locales/en/native.json:18
+Sign in with a password one tap away; the code of an authenticator or a recovery code -> apps/native/ios/Liaison/Onboarding/OnboardingModel.swift:25 ; apps/native/android/src/main/kotlin/sh/liaison/mobile/onboarding/OnboardingScreens.kt:119
+A connect link asks before it is saved; a non-Cloud address says so -> apps/native/core/src/commonMain/kotlin/sh/liaison/core/routing/Router.kt:10 ; packages/shared/src/i18n/locales/en/native.json:8 ; packages/shared/src/i18n/locales/en/native.json:15 ; packages/shared/src/i18n/locales/en/native.json:28
+Android creates a Cloud workspace from the sign-in screen, activated from an email -> apps/native/android/src/main/kotlin/sh/liaison/mobile/signin/SignInFlow.kt:348 ; packages/shared/src/i18n/locales/en/native.json:155
+The iPhone app has no workspace signup -> apps/native/ios/Liaison/Onboarding/OnboardingView.swift:165
+Five tabs Home, Threads, Work, Search, You; sidebar on iPad with Approvals -> apps/native/ios/Liaison/Shell/ShellView.swift:13 ; apps/native/ios/Liaison/Shell/ShellView.swift:50 ; apps/native/android/src/main/kotlin/sh/liaison/mobile/shell/Routes.kt:20
+Home sections: needs you (decided in place), mentions, each app's queue, agents -> apps/native/ios/Liaison/Home/HomeModel.swift:28 ; apps/native/ios/Liaison/Home/HomeScreen.swift:380
+Threads: new conversation, replies, reactions, edit, delete, mentions, attachments from camera, library or files, dictation -> packages/shared/src/i18n/locales/en/native.json:342 ; packages/shared/src/i18n/locales/en/native.json:231 ; apps/native/ios/Liaison/Chat/ComposerModel.swift ; apps/native/ios/Liaison/Assist/Dictation.swift
+Work lists Sessions, Contacts, Tickets, Mail, Calendar, Projects, Dashboards, Knowledge (with its read scope), Agents -> apps/native/ios/Liaison/Shell/WorkScreen.swift:18 ; apps/native/android/src/main/kotlin/sh/liaison/mobile/sessions/SessionScreens.kt:824
+Search tab with recent searches -> apps/native/ios/Liaison/Search/SearchScreen.swift ; packages/shared/src/i18n/locales/en/native.json:248
+You rows: Notifications, Security, App lock, Language, App settings, Workspace admin, Apps, Servers, About, Report a bug, Sign out -> apps/native/ios/Liaison/Shell/YouScreen.swift:26 ; apps/native/android/src/main/kotlin/sh/liaison/mobile/you/YouScreens.kt:79
+Tickets: inbox, reply, notes, assign, priority, close, reopen, merge, New ticket; a reply waiting for approval -> apps/native/ios/Liaison/Tickets/TicketsInboxScreen.swift ; apps/native/ios/Liaison/Tickets/TicketScreen.swift ; packages/shared/src/i18n/locales/en/native.json:443 ; packages/shared/src/i18n/locales/en/native.json:477
+Calendar: an agenda on a phone, month, week and day grids on a tablet (iPad and Android); RSVP -> apps/native/ios/Liaison/Calendar/CalendarHomeScreen.swift:103 ; apps/native/android/src/main/kotlin/sh/liaison/mobile/calendar/CalendarScreen.kt:114 ; packages/shared/src/i18n/locales/en/native.json:597
+Projects, tasks, subtasks, New project, New task -> apps/native/ios/Liaison/App/AppDestination.swift:62 ; apps/native/ios/Liaison/Projects/ProjectScreen.swift ; apps/native/ios/Liaison/Projects/TaskScreen.swift
+Contacts, companies, Read and sign -> apps/native/ios/Liaison/Contacts/ContactsListScreen.swift ; apps/native/ios/Liaison/Contacts/ClientActionScreen.swift
+Knowledge: pages, folders, editor, share, import, history, trash -> apps/native/ios/Liaison/App/AppDestination.swift:80 ; apps/native/ios/Liaison/Knowledge/KnowledgeDocumentScreen.swift
+Dashboards and tables; layout, filters and title changed on desktop or web -> apps/native/ios/Liaison/Dashboards/DashboardsIndexScreen.swift ; packages/shared/src/i18n/locales/en/native.json:908
+Agents: own agent, directory, skills, routines, runs, memory -> apps/native/ios/Liaison/Agents/AgentScreens.swift ; apps/native/ios/Liaison/App/AppDestination.swift:93
+Workspace admin sections Usage, Organization, Documents, Users, Roles, System, by scope; AI models opens in the browser -> apps/native/core/src/commonMain/kotlin/sh/liaison/core/admin/AdminSection.kt:12 ; apps/native/ios/Liaison/Admin/AdminOrgScreens.swift:349 ; apps/native/android/src/main/kotlin/sh/liaison/mobile/shell/MainShell.kt:480
+Calls: layout Auto, Tiled, Spotlight; Minimise; ring people; invite a guest -> apps/native/ios/Liaison/Calls/CallStageView.swift:333 ; packages/shared/src/i18n/locales/en/native.json:531 ; packages/shared/src/i18n/locales/en/native.json:539
+The iPhone app cannot share the screen; Android can -> apps/native/ios/Liaison/Calls/CallStageView.swift:395 ; apps/native/android/src/main/kotlin/sh/liaison/mobile/calls/CallsController.kt:159
+Account connections and some settings parts open in the browser -> packages/shared/src/i18n/locales/en/native.json:700 ; packages/shared/src/i18n/locales/en/native.json:702
+No Connectors or AI settings pages on the phone yet: the admin sections and You rows name none -> apps/native/core/src/commonMain/kotlin/sh/liaison/core/admin/AdminSection.kt:12 ; apps/native/ios/Liaison/Shell/YouScreen.swift:20 ; apps/native/android/src/main/kotlin/sh/liaison/mobile/you/YouScreens.kt:79
+You > Apps lists the apps with views; From your apps; views in a sandboxed frame -> apps/native/ios/Liaison/Shell/YouScreen.swift:57 ; packages/shared/src/i18n/locales/en/native.json:972 ; packages/shared/src/i18n/locales/en/native.json:985 ; apps/native/ios/Liaison/AppHost/AppHostWebView.swift
+Android shows the App store only to who may install apps; the iPhone app has none -> apps/native/android/src/main/kotlin/sh/liaison/mobile/apphost/AddOnScreens.kt:362 ; apps/native/ios/Liaison/Shell/YouScreen.swift:55
+Neither phone app has a Plan or Billing page or a purchase -> apps/native/ios/Liaison/Shell/YouScreen.swift:5 ; apps/native/android/src/main/kotlin/sh/liaison/mobile/you/YouScreens.kt:62
+Android System WebView too old for an installed app's views -> packages/shared/src/i18n/locales/en/native.json:792 ; packages/shared/src/i18n/locales/en/native.json:793
+Notification offer after sign in -> packages/shared/src/i18n/locales/en/native.json:37 ; packages/shared/src/i18n/locales/en/native.json:38
+Notifications without text read as a constant line -> packages/shared/src/i18n/locales/en/native.json:40 ; packages/shared/src/i18n/locales/en/native.json:44 ; apps/native/ios/PushShared/PushContent.swift:20
+Android notification channels -> packages/shared/src/i18n/locales/en/native.json:46 ; packages/shared/src/i18n/locales/en/native.json:517 ; packages/shared/src/i18n/locales/en/native.json:519
+Android's text-less direct message reads New message -> packages/shared/src/i18n/locales/en/native.json:50
+The iPhone icon takes the badge -> apps/native/ios/Liaison/Push/PushCoordinator.swift:241
+A tap on a notification of another signed-in server switches to it; of an unknown server does nothing -> apps/native/core/src/commonMain/kotlin/sh/liaison/core/routing/Router.kt:55
+Signing out unregisters the phone's pushes -> apps/native/ios/Liaison/Push/PushCoordinator.swift:228 ; apps/native/core/src/commonMain/kotlin/sh/liaison/core/push/PushRegistrar.kt:193
+Offline banner; offline writes are not queued -> packages/shared/src/i18n/locales/en/native.json:86 ; packages/shared/src/i18n/locales/en/native.json:361 ; apps/native/core/src/commonMain/kotlin/sh/liaison/core/cache/LiaisonCache.kt:73
+Dead socket noticed within about 10 s (5 s ping, 4 s pong deadline); foreground probe; resume after a reconnect -> apps/native/core/src/commonMain/kotlin/sh/liaison/core/realtime/RealtimeClient.kt:67 ; apps/native/core/src/commonMain/kotlin/sh/liaison/core/realtime/RealtimeClient.kt:171
+App lock: Face ID or passcode on each return (iPhone), screen lock when opening (Android), unavailable without a screen lock -> packages/shared/src/i18n/locales/en/native.json:128 ; packages/shared/src/i18n/locales/en/native.json:170 ; packages/shared/src/i18n/locales/en/native.json:171
+The phone follows the device language -> packages/shared/src/i18n/locales/en/native.json:172 ; apps/native/ios/Liaison/Shell/YouScreen.swift:38
+Phone permissions: microphone while dictating or speaking in a call; camera for a photo or video; photo library when picking -> packages/shared/src/i18n/locales/en/native.json:67 ; packages/shared/src/i18n/locales/en/native.json:68 ; packages/shared/src/i18n/locales/en/native.json:70
+Servers: list, switch with a tap, add a server or workspace -> apps/native/ios/Liaison/You/ServersAndAbout.swift:12 ; packages/shared/src/i18n/locales/en/native.json:220 ; packages/shared/src/i18n/locales/en/native.json:221
+Sign out forgets the session whatever the server answers -> apps/native/core/src/commonMain/kotlin/sh/liaison/core/auth/AuthStore.kt:144 ; packages/shared/src/i18n/locales/en/native.json:180
+Account deletion: code by email, final confirm, workspace deleted with the only member, last admin hands over, needs a connection -> apps/native/ios/Liaison/Shell/YouScreen.swift:196 ; apps/native/ios/Liaison/You/AccountDeletionScreen.swift ; packages/shared/src/i18n/locales/en/native.json:186 ; packages/shared/src/i18n/locales/en/native.json:191 ; packages/shared/src/i18n/locales/en/native.json:194 ; packages/shared/src/i18n/locales/en/native.json:195 ; packages/shared/src/i18n/locales/en/native.json:199 ; packages/shared/src/i18n/locales/en/native.json:202
+About: app version, privacy policy, terms, open-source licences -> apps/native/ios/Liaison/Shell/YouScreen.swift:265 ; packages/shared/src/i18n/locales/en/native.json:224
+A native app below the minimum is told to update; exempt calls; one minimum per platform -> apps/api/src/modules/client-policy/minimum.ts:1 ; apps/api/src/lib/env.ts:322 ; apps/api/src/lib/env.ts:328
+Update required screen; the button opens the App Store or Google Play -> apps/native/ios/Liaison/Shell/RootView.swift:45 ; apps/native/android/src/main/kotlin/sh/liaison/mobile/platform/AndroidPlatform.kt:170 ; packages/shared/src/i18n/locales/en/native.json:58
+Server too old for the app: This server needs an update, Use another server -> apps/native/ios/Liaison/Shell/RootView.swift:46 ; packages/shared/src/i18n/locales/en/native.json:61 ; packages/shared/src/i18n/locales/en/native.json:63
+The app's version is shown in About -> apps/native/ios/Liaison/Shell/YouScreen.swift:270 ; apps/native/android/src/main/kotlin/sh/liaison/mobile/you/YouScreens.kt:236
+Phone settings page too new for the app: one update row; a view that needs a newer app -> apps/native/core/src/commonMain/kotlin/sh/liaison/core/appsettings/SettingsCompat.kt:7 ; apps/native/ios/Liaison/AppSettings/AppSettingsScreens.swift:86 ; packages/shared/src/i18n/locales/en/native.json:983 ; packages/shared/src/i18n/locales/en/native.json:984

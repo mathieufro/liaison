@@ -291,6 +291,7 @@ struct UsageScreen: View {
 private struct UsageBody: View {
     let app: AppModel
     let model: UsageModel
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         List {
@@ -344,7 +345,8 @@ private struct UsageBody: View {
             }
             Section {
                 Button("kernel.usage.manageKeys") {
-                    if let origin = app.current?.origin { app.open(link: origin + "/settings/ai/models") }
+                    // The phone has no AI models screen: the router refuses the path, so open it in the browser.
+                    if let origin = app.current?.origin, let url = URL(string: origin + "/settings/ai/models") { openURL(url) }
                 }
                 .accessibilityIdentifier(AdminIds.aiModels)
             }

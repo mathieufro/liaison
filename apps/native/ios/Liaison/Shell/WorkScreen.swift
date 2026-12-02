@@ -2,8 +2,8 @@
 import SafariServices
 import SwiftUI
 
-/// Work: Sessions (the user's sessions on their computers) and the in-tree apps that are
-/// native so far (contacts, tickets, mail, calendar, projects).
+/// Work: Sessions (the user's sessions on their computers) and the apps that come with
+/// Liaison, as native screens.
 struct WorkScreen: View {
     let model: AppModel
     /// Knowledge is listed only with its read scope (permission is absence).
@@ -113,13 +113,6 @@ struct WorkScreen: View {
                     }
                 }
                 .buttonStyle(.plain)
-            }
-            Section {
-                Text("native.shell.workMessage")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("work-coming")
             }
         }
         .listStyle(.insetGrouped)

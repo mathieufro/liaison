@@ -36,5 +36,5 @@ deactivation ends sessions -> apps/api/src/modules/users/service.ts:395
 erasure ends sessions -> apps/api/src/modules/erasure/erase-user.ts:1371
 every server process hears it -> apps/api/src/modules/auth/session-revocation.ts:190
 open real-time connections close -> apps/api/src/lib/server.ts:558
-phone app forgets tokens on sign out -> apps/mobile/src/auth/refresh-bridge.ts:325
+phone app forgets tokens on sign out -> apps/native/core/src/commonMain/kotlin/sh/liaison/core/auth/AuthStore.kt:144
 desktop app forgets tokens on sign out -> apps/desktop/src/overlay.tsx:198

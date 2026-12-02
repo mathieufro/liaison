@@ -819,7 +819,7 @@ private fun decisionLine(item: TranscriptItem.Request): String {
     )
 }
 
-/** The Work tab's root: Sessions now; tickets, mail, projects and calendar arrive in later versions. */
+/** The Work tab's root: the apps that come with Liaison, as native screens, and Sessions. */
 @Composable
 fun WorkScreen(offline: Boolean, onSessions: () -> Unit, onContacts: (() -> Unit)? = null, onTickets: (() -> Unit)? = null, onCalendar: (() -> Unit)? = null, onMail: (() -> Unit)? = null, onProjects: () -> Unit = {}, onKnowledge: (() -> Unit)? = null, onAgents: (() -> Unit)? = null, onDashboards: (() -> Unit)? = null) {
     TabPage(stringResource(R.string.kernel_phoneTabWork), offline, AppTags.WORK) {
@@ -891,12 +891,6 @@ fun WorkScreen(offline: Boolean, onSessions: () -> Unit, onContacts: (() -> Unit
                 leading = { Icon(P3Icons.Computer, contentDescription = null) },
                 onClick = onSessions,
                 testTag = WORK_SESSIONS,
-            )
-            Text(
-                stringResource(R.string.native_shell_workMessage),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(16.dp),
             )
         }
     }
