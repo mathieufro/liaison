@@ -69,6 +69,19 @@ function withAppDisplayName(
   return `${appName(app, t)}: ${serverLabel.slice("Kernel: ".length)}`
 }
 
+/**
+ * A tool id's words as a person reads them, as the server's `humanizeToolName` splits them:
+ * `createTask` and `create_task` both read "create task", never "createtask" or "createTask".
+ */
+function toolIdWords(id: string): string {
+  return id
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .split(/[_:.\s]+/)
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase()
+}
+
 /** The action's own words ("proposer une modification"), or null when unknown. */
 function actionPhrase(toolName: string, t: Translate): string | null {
   const { app, tool } = splitTool(toolName)
@@ -92,10 +105,7 @@ export function toolActionPhrase(toolName: string, t: Translate): string {
       : toolName
   const phrase = actionPhrase(canonical, t)
   if (phrase) return phrase
-  return canonical
-    .replace(/^kernel:/, "")
-    .replace(/[_:.]+/g, " ")
-    .trim()
+  return toolIdWords(canonical.replace(/^kernel:/, ""))
 }
 
 /**
@@ -129,7 +139,7 @@ export function approvalKindLabel(
   if (!toolName) return rawKind ?? ""
   const { app, tool } = splitTool(toolName)
   const phrase = actionPhrase(toolName, ctx.t)
-  const action = phrase ?? tool.split(/_+/).filter(Boolean).join(" ")
+  const action = phrase ?? toolIdWords(tool)
   return action
     ? `${appName(app, ctx.t)}${ctx.t("kernel.capabilities.separator")}${action}`
     : appName(app, ctx.t)

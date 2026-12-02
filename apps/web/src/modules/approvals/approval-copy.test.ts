@@ -73,6 +73,8 @@ describe("ticket approval card words in the reader's language", () => {
     expect(approvalKindLabel("tickets:reply", "tickets.reply", fr)).toBe("Tickets : répondre")
     expect(approvalKindLabel("tickets:reply", "tickets.reply", en)).toBe("Tickets: reply")
     expect(approvalKindLabel("acme:do_thing", "acme.do", en)).toBe("Acme: do thing")
+    // A camelCase tool reads in words, as the server's action label does.
+    expect(approvalKindLabel("acme:doThing", "acme.doThing", en)).toBe("Acme: do thing")
     expect(approvalKindLabel(undefined, "mail.reply", en)).toBe("mail.reply")
   })
 })
@@ -188,5 +190,6 @@ describe("a tool's action in a sentence", () => {
   it("falls back to the tool's own words, never its raw id", () => {
     expect(toolActionPhrase("kernel:web_search", en.t)).toBe("web search")
     expect(toolActionPhrase("projects__create_widget", en.t)).toBe("projects create widget")
+    expect(toolActionPhrase("acme:doThing", en.t)).toBe("acme do thing")
   })
 })
