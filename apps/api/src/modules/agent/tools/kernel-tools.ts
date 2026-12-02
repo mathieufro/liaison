@@ -3877,10 +3877,12 @@ When to use: When an admin asks to set up a reusable role they will spawn repeat
     name: "set_away",
     // Hot (loaded on every turn, kernel-hot-set.test.ts): a person's days off are set here,
     // and the memory tools beside it are hot too, so the record that sets them away must be
-    // as close to hand as the note that would not (prompts/system.md, Memory).
+    // as close to hand as the note that would not (prompts/system.md, Memory). Being hot, it is
+    // the only days-off record the model sees without a search: its description says it is one
+    // person's, and names the company's own record, so a closure is not set as someone's leave.
     deferLoading: false,
     description:
-      "Set a person away on their days off (dates only, never a reason), end it, or name who stands in. Own: omit userId. Give on, from and to, week, or everyWeekday; say back the dates the result states, with weekdays.",
+      "One person's days off (dates only, no reason): set, end, or name who stands in. A whole-company closure is projects__days_off_set. Own: omit userId. Give on, from and to, week, or everyWeekday; say back the stated dates, with weekdays.",
     searchKeywords: [
       "absent",
       "absence",

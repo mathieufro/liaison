@@ -1,0 +1,1 @@
+set_away is one person's days off; a whole-company closure is days_off_set -> apps/api/src/modules/agent/tools/kernel-tools.ts (buildKernelAgentTools) ; apps/api/src/apps/projects/app.manifest.json (days_off_set)
