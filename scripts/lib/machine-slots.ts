@@ -1409,6 +1409,16 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
         lane === "heavy" && legacy !== null && legacy.pid !== pid && holderAlive(legacy, probe)
       // The heavy lane shares the machine's job budget with the native locks in use (held or waited
       // for), never under one slot: a landing's tests always have one.
+      // A native build started by older slot code holds a heavy slot beside its lock (a worktree or
+      // submodule that predates the shared budget): it counts once, as its native lock.
+      const nativePids =
+        jobs === null
+          ? new Set<number>()
+          : new Set(
+              (["native", "native-jvm"] as const).flatMap((l) =>
+                liveHolders(env, probe, l).map((h) => h.record.pid),
+              ),
+            )
       const nativeBusy =
         lane === "heavy" && jobs !== null
           ? (["native", "native-jvm"] as const).filter(
@@ -1423,15 +1433,20 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
       )
       const holding = liveHolders(env, probe, lane)
       const held = new Set(holding.map((h) => h.slot))
+      const counted = holding.filter(
+        (h) => lane !== "heavy" || !nativePids.has(h.record.pid),
+      ).length
       // Capacity counts holders, whatever their index (a holder sized for more slots may sit above it).
       const free: number[] = []
-      for (let i = 0; free.length < capacity - holding.length; i++) if (!held.has(i)) free.push(i)
+      for (let i = 0; free.length < capacity - counted; i++) if (!held.has(i)) free.push(i)
       // A native job starts only while the heavy holders and the other native lock leave room in the
       // machine's job budget.
       const machineFull =
         isNativeLane(lane) && jobs !== null
           ? (() => {
-              const heavy = liveHolders(env, probe, "heavy").length
+              const heavy = liveHolders(env, probe, "heavy").filter(
+                (h) => !nativePids.has(h.record.pid),
+              ).length
               const other = liveHolders(
                 env,
                 probe,

@@ -1442,6 +1442,25 @@ describe("shared job budget: native locks beside the heavy lane", () => {
     releaseHeldBy(1, env)
   })
 
+  it("a native build of older slot code holding a heavy slot beside its lock counts once", async () => {
+    const env = freshEnv({
+      TEST_LOCK_WAIT_SEC: "0",
+      LIAISON_TEST_SLOTS: "2",
+      LIAISON_MACHINE_JOBS: "3",
+      LIAISON_NATIVE_JVM_MIN_FREE_MB: "0",
+    })
+    const procs = fakeProcs({ 1: "s1", 2: "s2", 3: "s3" })
+    // pid 1: the iOS lock and a heavy slot (older code took both); pid 2: the JVM lock alone.
+    await acquireNativeLock({ cmd: "xcodebuild test", env, pid: 1, probe: procs.probe, ...quiet })
+    await acquireSlot({ cmd: "xcodebuild test", env, pid: 1, probe: procs.probe, ...quiet })
+    await acquireNativeLock({ cmd: "./gradlew test", env, pid: 2, probe: procs.probe, ...quiet })
+    const land = await acquireSlot({ cmd: "guards", env, pid: 3, probe: procs.probe, ...quiet })
+    expect(land.slot).toBe(1)
+    land.release()
+    releaseHeldBy(1, env)
+    releaseHeldBy(2, env)
+  })
+
   it("a native build waiting for room shrinks the heavy lane so it is not starved", async () => {
     const env = freshEnv({
       TEST_LOCK_WAIT_SEC: "0",
