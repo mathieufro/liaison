@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.mobile.apphost
 
+import android.view.ViewGroup
+import android.webkit.WebView
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -263,12 +265,28 @@ fun AppHostRoute(
         confirmation = confirmation,
         onConfirm = controller::answerConfirm,
         frame = {
-            key(attempt) {
-                AndroidView(
-                    factory = { pool.acquire().also(controller::start) },
-                    onRelease = pool::release,
-                )
+            key(attempt) { FrameWebView(pool, controller::start) }
+        },
+    )
+}
+
+/**
+ * The frame's web view, filling the page. Left to the view interop's default (wrap content), the
+ * web view lays its page out 0 tall: the host page's `height: 100%` frame was 0px, and a
+ * full-height add-on view (a page header over a scrolling list) never painted (walk finding
+ * P8-F8, Ads > Campaigns). Match-parent layout params and an exact size give the page the
+ * view's height.
+ */
+@Composable
+internal fun FrameWebView(pool: WebViewPool, start: (WebView) -> Unit) {
+    AndroidView(
+        factory = {
+            pool.acquire().also { view ->
+                view.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                start(view)
             }
         },
+        modifier = Modifier.fillMaxSize(),
+        onRelease = pool::release,
     )
 }

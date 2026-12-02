@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import kotlinx.serialization.Serializable
+import sh.liaison.core.agents.AppNames
 import sh.liaison.core.api.ApiError
 import sh.liaison.core.apphost.AddOn
 import sh.liaison.core.apphost.AddOnDirectory
@@ -143,10 +144,10 @@ fun SlotCardList(cards: List<AddOnSlotCard>, onOpen: (AddOnSlotCard) -> Unit) {
     Column(Modifier.fillMaxWidth().testTag(AddOnTags.SLOTS)) {
         SectionHeader(stringResource(R.string.native_addons_slotsHeader))
         for (c in cards) {
-            val description = stringResource(R.string.native_addons_slotOpen, c.label, c.app.displayName)
+            val description = stringResource(R.string.native_addons_slotOpen, c.label, addOnName(c.app))
             ListItem(
                 headlineContent = { Text(c.label) },
-                supportingContent = { Text(c.app.displayName) },
+                supportingContent = { Text(addOnName(c.app)) },
                 leadingContent = { Icon(AppIcons.Apps, contentDescription = null) },
                 trailingContent = { Icon(AppIcons.ChevronRight, contentDescription = description) },
                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
@@ -315,13 +316,23 @@ fun AppsIndexScreen(
 @Composable
 private fun AppHeader(app: AddOn) {
     Column(Modifier.fillMaxWidth().testTag(AddOnTags.app(app.name))) {
-        SectionHeader(app.displayName)
+        SectionHeader(addOnName(app))
         Text(
             publisherLine(app),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 4.dp),
         )
+    }
+}
+
+/** The add-on's name as the web's `appLabel` reads it (the catalog's for a French reader, else the manifest's). */
+@Composable
+fun addOnName(app: AddOn): String {
+    val context = LocalContext.current
+    val english = (LocalConfiguration.current.locales[0]?.language ?: "en") == "en"
+    return remember(app.name, app.displayName, english) {
+        AppNames.addOn(app.name, app.displayName, english) { key -> catalogString(context, key) }
     }
 }
 

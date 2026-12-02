@@ -217,4 +217,13 @@ final class AgentsTests: XCTestCase {
         XCTAssertEqual(placed.tab, .work)
         XCTAssertEqual(placed.path, [.agent(handle: "self", tab: nil)], "back goes to Work")
     }
+
+    /// Capabilities, search chips and add-on names read as people name the app, never its id (walk findings P8-F6, F7).
+    func testCapabilitiesAndChipsReadAsNamesNeverIds() {
+        XCTAssertEqual(capabilityText("kernel"), "Workspace")
+        XCTAssertEqual(capabilityText("mcp_manager"), "Connected services")
+        XCTAssertEqual(capabilityText("stock_watch-pro"), "Stock watch pro")
+        XCTAssertEqual(SearchLabels.typeChip("finding"), "Social mentions")
+        XCTAssertEqual(SearchLabels.app("google-drive"), "Google Drive")
+    }
 }

@@ -17,7 +17,8 @@
       }
     ]
   },
-  "version": "0.1.58",
+  "displayName": "Pennylane",
+  "version": "0.1.59",
   "iconName": "calculator",
   "kind": "connector",
   "description": "Pennylane accounting connector: supplier/customer invoices, trial balance, derived P&L, cash position, transactions, spend-by-category, runway",

@@ -44,7 +44,10 @@ fun TabPage(
 ) {
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
-        modifier = Modifier.nestedScroll(scroll.nestedScrollConnection).testTag(testTag),
+        // Only the large bar collapses with the content. A pushed page's small bar has no scroll
+        // behaviour, so its state never learns a height limit: wired anyway, the connection took
+        // every drag for the bar and the page's list never scrolled (walk finding P8-F8, You > Apps).
+        modifier = (if (onBack == null) Modifier.nestedScroll(scroll.nestedScrollConnection) else Modifier).testTag(testTag),
         topBar = {
             if (onBack == null) {
                 LargeTopAppBar(title = { Text(title) }, actions = actions, scrollBehavior = scroll)

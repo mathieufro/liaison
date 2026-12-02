@@ -88,7 +88,7 @@ enum AgentCoreMapping {
             .sorted { $0.key < $1.key }
         return ApprovalItem(
             id: a.id, handle: a.handle, toolName: a.toolName, status: a.status.wire,
-            title: a.summary?.title ?? a.toolName, subtitle: a.summary?.subtitle, lines: a.summary?.lines ?? [],
+            title: a.summary?.title ?? a.toolName, subtitle: a.summary?.subtitle, lines: SummaryLines.shared.readable(lines: a.summary?.lines ?? []),
             requesterName: a.requester.name, requesterKind: a.requester.kind.wire,
             createdAt: ISO8601.parse(a.createdAt), expiresAt: ISO8601.parse(a.expiresAt),
             payloadHash: a.payloadHash, payload: payload,

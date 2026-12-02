@@ -408,7 +408,7 @@ private struct OverviewTab: View {
             if d.capabilityCategories.isEmpty {
                 Text("kernel.agents.capabilitiesEmpty").foregroundStyle(.secondary)
             } else {
-                ForEach(d.capabilityCategories, id: \.self) { Text(verbatim: $0) }
+                ForEach(d.capabilityCategories, id: \.self) { Text(verbatim: capabilityText($0)) }
             }
         }
         Section("kernel.agents.channels") {

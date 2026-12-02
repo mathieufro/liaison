@@ -1,14 +1,19 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.mobile.apphost
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.dp
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
@@ -55,6 +60,41 @@ class AddOnSurfacesUiTest {
         assertEquals("/parity-fixture/hostile", shared.single().path)
         compose.onNodeWithTag(AddOnTags.STORE_ROW).performClick()
         assertEquals(1, store)
+    }
+
+    /** A pushed page's list scrolls under its back bar: the rows below the first screen are reachable (walk finding P8-F8). */
+    @Test
+    @Config(qualifiers = "w400dp-h320dp-xhdpi")
+    fun theIndexScrollsToItsLastRow() {
+        compose.setContent { LiaisonTheme(dynamicColor = false) { AppsIndexScreen(ListState(listOf(dir), loading = false), false, true, {}, {}, {}, {}, {}) } }
+        val storeShown = { runCatching { compose.onNodeWithTag(AddOnTags.STORE_ROW).assertIsDisplayed() }.isSuccess }
+        assertFalse("the store row starts below the screen", storeShown())
+        repeat(6) { compose.onNodeWithTag(AddOnTags.INDEX).performTouchInput { swipeUp() } }
+        assertTrue("a swipe scrolls the list", storeShown())
+    }
+
+    /** The frame's web view gets the page's whole height, never its content's (a 100%-tall page is 0 tall then: P8-F8). */
+    @Test
+    fun theFrameWebViewFillsThePage() {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val heightModes = mutableListOf<Int>()
+        val made = mutableListOf<android.webkit.WebView>()
+        val pool = WebViewPool({
+            object : android.webkit.WebView(context) {
+                override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                    heightModes += android.view.View.MeasureSpec.getMode(heightMeasureSpec)
+                    super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+                }
+            }.also { made += it }
+        }, { it.run() })
+        compose.setContent {
+            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.size(300.dp, 500.dp)) { FrameWebView(pool) {} }
+        }
+        compose.waitForIdle()
+        assertTrue(heightModes.isNotEmpty())
+        assertTrue("measured exactly, not at its content height", heightModes.all { it == android.view.View.MeasureSpec.EXACTLY })
+        assertEquals(made.single().width * 5 / 3, made.single().height)
+        assertEquals(android.view.ViewGroup.LayoutParams.MATCH_PARENT, made.single().layoutParams.height)
     }
 
     @Test

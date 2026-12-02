@@ -64,7 +64,7 @@ object SearchTags {
     fun hit(id: String) = "search.hit.$id"
 }
 
-/** A record type's chip label ("Tickets"), from the web's catalogue; else the type itself. */
+/** A record type's chip label ("Tickets"), from the web's catalogue (every `kernel.searchUi.entityTypeChips` type); else the type itself. */
 @Composable
 fun typeChipLabel(type: String): String = entityLabel(type, plural = true)
 
@@ -74,7 +74,7 @@ private fun entityLabel(type: String, plural: Boolean): String {
     return stringResource(res)
 }
 
-private val TYPE_CHIPS = mapOf(
+internal val TYPE_CHIPS = mapOf(
     "document" to R.string.kernel_searchUi_entityTypeChips_document,
     "task" to R.string.kernel_searchUi_entityTypeChips_task,
     "ticket" to R.string.kernel_searchUi_entityTypeChips_ticket,
@@ -91,9 +91,15 @@ private val TYPE_CHIPS = mapOf(
     "customer" to R.string.kernel_searchUi_entityTypeChips_customer,
     "company" to R.string.kernel_searchUi_entityTypeChips_company,
     "user" to R.string.kernel_searchUi_entityTypeChips_user,
+    "collection" to R.string.kernel_searchUi_entityTypeChips_collection,
+    "deal" to R.string.kernel_searchUi_entityTypeChips_deal,
+    "finding" to R.string.kernel_searchUi_entityTypeChips_finding,
+    "incident" to R.string.kernel_searchUi_entityTypeChips_incident,
+    "shipment" to R.string.kernel_searchUi_entityTypeChips_shipment,
+    "skill" to R.string.kernel_searchUi_entityTypeChips_skill,
 )
 
-private val TYPE_NAMES = mapOf(
+internal val TYPE_NAMES = mapOf(
     "document" to R.string.kernel_searchUi_entityTypes_document,
     "task" to R.string.kernel_searchUi_entityTypes_task,
     "ticket" to R.string.kernel_searchUi_entityTypes_ticket,
@@ -110,6 +116,12 @@ private val TYPE_NAMES = mapOf(
     "customer" to R.string.kernel_searchUi_entityTypes_customer,
     "company" to R.string.kernel_searchUi_entityTypes_company,
     "user" to R.string.kernel_searchUi_entityTypes_user,
+    "collection" to R.string.kernel_searchUi_entityTypes_collection,
+    "deal" to R.string.kernel_searchUi_entityTypes_deal,
+    "finding" to R.string.kernel_searchUi_entityTypes_finding,
+    "incident" to R.string.kernel_searchUi_entityTypes_incident,
+    "shipment" to R.string.kernel_searchUi_entityTypes_shipment,
+    "skill" to R.string.kernel_searchUi_entityTypes_skill,
 )
 
 class SearchActions(

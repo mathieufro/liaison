@@ -53,6 +53,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import sh.liaison.core.approvals.DecisionKind
 import sh.liaison.core.approvals.DecisionLabel
 import sh.liaison.core.approvals.DecisionQueue
+import sh.liaison.core.approvals.SummaryLines
 import sh.liaison.core.contract.ListApprovalsDataItem
 import sh.liaison.core.contract.ListApprovalsDataItemRequesterKind
 import sh.liaison.core.contract.ListScopeRequestsDataItem
@@ -248,7 +249,7 @@ fun ApprovalItemCard(
 
 @Composable
 private fun PayloadPreview(item: ListApprovalsDataItem) {
-    val lines = item.summary?.lines.orEmpty().filter { it.isNotBlank() }
+    val lines = SummaryLines.readable(item.summary?.lines.orEmpty()).filter { it.isNotBlank() }
     if (lines.isNotEmpty()) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             for (line in lines) Text(line, style = MaterialTheme.typography.bodyMedium)
@@ -278,7 +279,7 @@ private fun Steps(steps: List<ListApprovalsDataItem>) {
             )
             if (i > 0) {
                 // What the step will do, as the head shows it: its hash goes with the approve.
-                s.summary?.lines.orEmpty().filter { it.isNotBlank() }.forEach { line ->
+                SummaryLines.readable(s.summary?.lines.orEmpty()).filter { it.isNotBlank() }.forEach { line ->
                     Text(line, style = MaterialTheme.typography.bodySmall)
                 }
                 Text(

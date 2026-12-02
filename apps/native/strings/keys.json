@@ -1029,6 +1029,7 @@
     "kernel.capabilities.apps.stripe",
     "kernel.capabilities.apps.threads",
     "kernel.capabilities.apps.tickets",
+    "kernel.capabilities.everything",
     "kernel.capabilities.fullAppAccess",
     "kernel.channels",
     "kernel.chats",
@@ -4065,7 +4066,6 @@
     "NSMicrophoneUsageDescription": "native.permissions.microphone"
   },
   "androidOnly": [
-    "kernel.capabilities.apps.",
     "kernel.dictation.errors.permission.android",
     "native.addons.store.availableVersion",
     "native.addons.store.checkUpdate",

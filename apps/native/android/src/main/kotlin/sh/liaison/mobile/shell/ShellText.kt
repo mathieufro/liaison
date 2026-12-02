@@ -6,6 +6,7 @@ import android.icu.util.ULocale
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import sh.liaison.core.agents.AppNames
 import sh.liaison.mobile.R
 import java.time.Duration
 import java.time.Instant
@@ -57,22 +58,16 @@ private val APP_NAMES: Map<String, Int> = mapOf(
 )
 
 @StringRes
-internal fun appNameRes(app: String): Int? = APP_NAMES[app]
+internal fun appNameRes(app: String): Int? = APP_NAMES[app.trim().replace('_', '-')]
 
-/** Words people use that an id spells as initials ("api" reads "API"). */
-private val INITIALISMS = setOf("api", "imap", "smtp", "mcp", "sso", "url", "vat", "crm", "erp", "sms", "kpi", "ftp", "sftp")
-
-/** An app id the catalog does not know, in words: `stock_watch-pro` reads "Stock watch pro". */
-internal fun humanizeAppId(id: String): String {
-    val words = id.split('_', '-', ' ').filter { it.isNotEmpty() }
-    if (words.isEmpty()) return id
-    val spelled = words.joinToString(" ") { if (it.lowercase() in INITIALISMS) it.uppercase() else it }
-    return spelled.replaceFirstChar { it.titlecase() }
-}
-
-/** The app's name on screen. */
+/** The app's name on screen (a scope prefix's `mcp_manager` reads as `mcp-manager`); unknown: its id in words. */
 @Composable
-fun appDisplayName(app: String): String = appNameRes(app)?.let { stringResource(it) } ?: humanizeAppId(app)
+fun appDisplayName(app: String): String = appNameRes(app)?.let { stringResource(it) } ?: AppNames.humanize(app)
+
+/** An agent's capability category (an app, or the wildcard) as the Overview chip reads it (web `categoryChip`). */
+@Composable
+fun capabilityName(category: String): String =
+    if (category == AppNames.WILDCARD_CATEGORY || category == "*") stringResource(R.string.kernel_capabilities_everything) else appDisplayName(category)
 
 /** ISO 8601 with or without an offset (none reads as UTC), a fraction of any length, or a date alone. */
 private val DATE_TIME: DateTimeFormatter = DateTimeFormatterBuilder()

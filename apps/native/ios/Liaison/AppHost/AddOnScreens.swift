@@ -158,7 +158,7 @@ struct AddOnSlotChips: View {
                             Label { Text(verbatim: c.label) } icon: { Image(systemName: "square.grid.2x2") }
                         }
                         .buttonStyle(.bordered).controlSize(.small)
-                        .accessibilityLabel(Text(verbatim: String(format: String(localized: "native.addons.slotOpen"), c.label, c.app.displayName)))
+                        .accessibilityLabel(Text(verbatim: String(format: String(localized: "native.addons.slotOpen"), c.label, addOnName(c.app))))
                         .accessibilityIdentifier("addons-slot-\(c.app.name)-\(c.id)")
                     }
                 }
@@ -182,7 +182,7 @@ struct AddOnSlotCardList: View {
                         Image(systemName: "square.grid.2x2").foregroundStyle(.tint).accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(verbatim: c.label).foregroundStyle(.primary)
-                            Text(verbatim: c.app.displayName).font(.footnote).foregroundStyle(.secondary)
+                            Text(verbatim: addOnName(c.app)).font(.footnote).foregroundStyle(.secondary)
                         }
                         Spacer(minLength: 8)
                         Image(systemName: "chevron.forward").font(.footnote).foregroundStyle(.tertiary).accessibilityHidden(true)
@@ -190,7 +190,7 @@ struct AddOnSlotCardList: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(Text(verbatim: String(format: String(localized: "native.addons.slotOpen"), c.label, c.app.displayName)))
+                .accessibilityLabel(Text(verbatim: String(format: String(localized: "native.addons.slotOpen"), c.label, addOnName(c.app))))
                 .accessibilityIdentifier("addons-slot-\(c.app.name)-\(c.id)")
             }
         } header: {
@@ -262,7 +262,7 @@ struct AppsIndexList: View {
                         }
                     } header: {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(verbatim: entry.app.displayName)
+                            Text(verbatim: addOnName(entry.app))
                             Text(verbatim: AddOnText.publisher(entry.app)).textCase(nil).font(.caption)
                         }
                         .accessibilityElement(children: .combine)
@@ -316,4 +316,10 @@ enum AddOnText {
         if let author = app.author, !author.isEmpty { return String(format: String(localized: "native.addons.byAuthor"), author) }
         return String(localized: "native.addons.byWorkspace")
     }
+}
+
+/// The add-on's name as the web's `appLabel` reads it (the catalog's for a French reader, else the manifest's).
+func addOnName(_ app: AddOn) -> String {
+    let english = (Bundle.main.preferredLocalizations.first ?? "en").hasPrefix("en")
+    return AppNames.shared.addOn(app: app.name, manifestName: app.displayName, english: english, text: { SearchLabels.localized($0) })
 }

@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import Foundation
+@preconcurrency import LiaisonCore
 
 /// The words of search hits and chips: an app's name, a record type's label.
 enum SearchLabels {
     /// The app's name from the catalog ("Workspace" for `kernel`), else its id in words.
     static func app(_ app: String) -> String {
-        if let known = localized("kernel.capabilities.apps.\(app)") { return known }
-        let spaced = app.replacingOccurrences(of: "-", with: " ").replacingOccurrences(of: "_", with: " ")
-        return spaced.prefix(1).uppercased() + spaced.dropFirst()
+        AppNames.shared.name(app: app, text: { localized($0) })
     }
 
     /// The record type's label (`kernel.searchUi.entityTypes.<type>`), else the type spaced.
@@ -48,7 +47,7 @@ enum SearchLabels {
         }
     }
 
-    private static func localized(_ key: String) -> String? {
+    static func localized(_ key: String) -> String? {
         let text = NSLocalizedString(key, comment: "")
         return text == key ? nil : text
     }
