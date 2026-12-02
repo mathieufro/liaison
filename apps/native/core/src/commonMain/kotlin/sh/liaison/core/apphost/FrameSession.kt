@@ -26,10 +26,13 @@ data class FrameInit(
     val exportName: String,
     val props: Map<String, JsonElement>,
     val locale: String,
-    /** `light` or `dark`. */
+    /** `light` or `dark`: the app's theme now (later ones go through [FrameSession.setAppearance]). */
     val theme: String?,
-    /** The design kit's CSS variables for the frame. */
-    val css: String,
+    /**
+     * The system text size (Dynamic Type, Android font scale; 1.0 the default). The stylesheet
+     * itself is the host page's, compiled in at build time: native never sends CSS.
+     */
+    val fontScale: Double,
     /** The host page's origin (an app that posts to it with a concrete target origin). */
     val hostOrigin: String,
     /** The path the frame is told (already limited to the app's own routes). */
@@ -103,6 +106,13 @@ class FrameSession(
 
     /** `init` messages sent (the bundle source crosses the bridge at most [MAX_INIT_SENDS] times). */
     private var initSends = 0
+
+    /** The frame's look now: the init's until [setAppearance] changes it. */
+    private var theme = init.theme
+    private var fontScale = init.fontScale
+
+    /** Whether an `init` reached the page (later looks go as `appearance` messages). */
+    private var initSent = false
     private var closed = false
 
     /** One post of the host page, as the web view handed it over. */
@@ -140,6 +150,17 @@ class FrameSession(
     fun setPath(path: String) = send(FrameProtocol.path(path))
 
     fun setLocale(locale: String) = send(FrameProtocol.locale(locale))
+
+    /**
+     * The app's theme or the system text size changed: the frame follows at once (`appearance`),
+     * and a frame not started yet gets it with its `init`.
+     */
+    fun setAppearance(theme: String?, fontScale: Double) {
+        if (theme == this.theme && fontScale == this.fontScale) return
+        this.theme = theme
+        this.fontScale = fontScale
+        if (initSent) send(FrameProtocol.appearance(theme, fontScale))
+    }
 
     /** The person tapped in the frame (the platform's web view saw it; the page cannot fake it). */
     fun noteUserGesture() = dispatcher.noteUserGesture()
@@ -192,13 +213,17 @@ class FrameSession(
                     put("source", source)
                     put("props", JsonObject(FrameProtocol.frameProps(init.props)))
                     put("locale", init.locale)
-                    put("theme", init.theme?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: JsonNull)
-                    put("css", init.css)
+                    put("theme", theme?.let { kotlinx.serialization.json.JsonPrimitive(it) } ?: JsonNull)
+                    // The host page puts its own stylesheet here (native-host-page.ts).
+                    put("css", "")
                     put("hostOrigin", init.hostOrigin)
                     put("path", init.path)
                     put("context", init.context ?: JsonNull)
                 },
             )
+            // The text size is not an init field: it follows at once, before the app draws.
+            send(FrameProtocol.appearance(theme, fontScale))
+            initSent = true
             metrics.initAt = clock()
         }
     }

@@ -37,7 +37,8 @@ final class LiveAddOnsService: AddOnsService {
     func directory() async throws -> AddOnDirectory { try await SwiftAddOns.shared.load(api: api) }
 
     func slotCards(slot: String, forTool: String?, in directory: AddOnDirectory) async -> [AddOnSlotCard] {
-        (try? await SwiftAddOns.shared.slotCards(api: api, directory: directory, slot: slot, forTool: forTool)) ?? []
+        let cards = (try? await SwiftAddOns.shared.slotCards(api: api, directory: directory, slot: slot, forTool: forTool)) ?? []
+        return SwiftAddOns.shared.labelled(cards: cards, text: { SettingsText.catalog($0) })
     }
 
     /// Entity changes over the session's socket (rebuilt when the socket is a new one).

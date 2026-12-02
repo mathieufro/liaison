@@ -128,6 +128,17 @@ class AppHostController(
 
     private var session: FrameSession? = null
     private var send: ((String) -> Unit)? = null
+
+    /** The frame's look now (the init's until the screen says otherwise): each attempt starts with it. */
+    private var theme: String? = init.theme
+    private var fontScale: Double = init.fontScale
+
+    /** The app's theme or the system font scale changed: the running frame follows at once. */
+    fun setAppearance(theme: String, fontScale: Double) {
+        this.theme = theme
+        this.fontScale = fontScale
+        session?.setAppearance(theme, fontScale)
+    }
     private var timeout: Job? = null
     var refusedRequests: Int = 0
         private set
@@ -164,7 +175,7 @@ class AppHostController(
         }
         val dispatcher = AppHostDispatcher(frame, FrameCallState(entities), http, kernel, this, storage)
         session = FrameSession(
-            frame, init, bundleSource, dispatcher, entityChanges,
+            frame, init.copy(theme = theme, fontScale = fontScale), bundleSource, dispatcher, entityChanges,
             CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), clock,
             { text -> send?.invoke(text) }, listener,
         )

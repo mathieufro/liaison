@@ -86,7 +86,10 @@ class AddOnSurfacesScreenshotTest(private val variant: KitVariant) {
     @Test
     fun slotCards() = shot("slot_cards", AddOnTags.SLOTS) {
         val panel = sh.liaison.core.contract.ListSlotPanelsDataPanelsItem(app = "parity-fixture", component = "FixtureTicketPanel", id = "FixtureTicketPanel", label = "Fixture")
-        SlotCardList(dir.slotCards(listOf(panel))) {}
+        // A panel naming a catalog key shows the app's string for it, never the key.
+        val keyed = panel.copy(id = "FixtureCalendar", label = "Fixture calendar", labelKey = "kernel.nav.calendar")
+        val context = androidx.compose.ui.platform.LocalContext.current
+        SlotCardList(dir.slotCards(listOf(panel, keyed)) { sh.liaison.mobile.appsettings.catalogString(context, it) }) {}
     }
 
     @Test

@@ -158,8 +158,8 @@ androidComponents {
 }
 
 /**
- * The add-on container's web assets (assets/apphost/: app-host.html, app-host.js, app-frame.html)
- * are built from apps/web/src/app-frame at build time (build-logic GenerateAppHostAssets, which
+ * The add-on container's web assets (assets/apphost/: app-host.html, app-host.js with the frame
+ * stylesheet, app-frame.html) are built from apps/web at build time (build-logic GenerateAppHostAssets, which
  * runs `bun scripts/build-app-frame.ts --native-host`) and never committed.
  */
 androidComponents {
@@ -168,6 +168,14 @@ androidComponents {
             webDir.set(rootProject.layout.projectDirectory.dir("../web"))
             frameSources.set(rootProject.layout.projectDirectory.dir("../web/src/app-frame"))
             sharedSources.set(rootProject.layout.projectDirectory.dir("../../packages/shared/src"))
+            val repo = rootProject.layout.projectDirectory.dir("../..")
+            styleSources.from(
+                repo.dir("apps/web/src"),
+                repo.file("apps/web/index.html"),
+                repo.file("apps/web/public/privacy.html"),
+                repo.dir("packages/app-ui/src"),
+                fileTree(repo.dir("bundled-apps")) { include("*/src/**/*.ts", "*/src/**/*.tsx") },
+            )
         }
         variant.sources.assets?.addGeneratedSourceDirectory(task, sh.liaison.build.GenerateAppHostAssets::outputDir)
     }

@@ -146,10 +146,22 @@ data class AddOnView(
     val title: String,
 )
 
+/**
+ * A catalog text as the web shows a registry label (`registryLabel`): the reader's-language string
+ * behind [key] when the app's catalog holds it (keys.json), else the manifest's [label]. Never the
+ * bare key: a lookup that answers the key itself, or nothing, keeps the label.
+ */
+fun catalogLabel(label: String, key: String?, lookup: (String) -> String?): String {
+    if (key.isNullOrBlank()) return label
+    val found = lookup(key)
+    return if (found.isNullOrBlank() || found == key) label else found
+}
+
 /** A slot contribution the person may open from a kernel screen (D30: a pushed screen). */
 data class AddOnSlotCard(
     val app: AddOn,
     val id: String,
+    /** The label in the reader's language ([catalogLabel] of the panel's `labelKey`). */
     val label: String,
     val labelKey: String?,
     val component: String,
@@ -210,12 +222,17 @@ class AddOnDirectory(
     /** Whether [path] (outside `/<app>`) opens one of [app]'s own tab types (a frame's `navigate`). */
     fun ownsTabPath(app: String, path: String): Boolean = resolve(path)?.app?.name == app
 
-    /** The cards of a slot's panels: those whose app draws here, in the server's order. */
-    fun slotCards(panels: List<ListSlotPanelsDataPanelsItem>): List<AddOnSlotCard> = panels.mapNotNull { p ->
-        val app = addOn(p.app)?.takeIf { it.drawable } ?: return@mapNotNull null
-        if (!EXPORT_NAME.matches(p.component)) return@mapNotNull null
-        AddOnSlotCard(app, p.id, p.label, p.labelKey, p.component)
-    }
+    /**
+     * The cards of a slot's panels: those whose app draws here, in the server's order, each
+     * labelled in the reader's language through [text] (the platform's catalog: a key it holds,
+     * or null), as the web's slot panels are (SlotPanels.tsx).
+     */
+    fun slotCards(panels: List<ListSlotPanelsDataPanelsItem>, text: (String) -> String? = { null }): List<AddOnSlotCard> =
+        panels.mapNotNull { p ->
+            val app = addOn(p.app)?.takeIf { it.drawable } ?: return@mapNotNull null
+            if (!EXPORT_NAME.matches(p.component)) return@mapNotNull null
+            AddOnSlotCard(app, p.id, catalogLabel(p.label, p.labelKey, text), p.labelKey, p.component)
+        }
 
     /**
      * The view of a slot card for the record [entityId] of the host screen; [hostProps] are the

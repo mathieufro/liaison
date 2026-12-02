@@ -2,7 +2,6 @@
 package sh.liaison.mobile.apphost
 
 import android.content.Intent
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -48,6 +47,7 @@ import sh.liaison.core.routing.RouterContext
 import sh.liaison.mobile.R
 import sh.liaison.mobile.app.ListState
 import sh.liaison.mobile.app.WorkspaceModel
+import sh.liaison.mobile.appsettings.catalogString
 import sh.liaison.mobile.designsystem.EmptyState
 import sh.liaison.mobile.designsystem.ErrorState
 import sh.liaison.mobile.designsystem.ListRow
@@ -128,7 +128,11 @@ fun AddOnSlotCards(slot: String, entityId: String, hostKey: String? = null, forT
     val state by host.model.directory.collectAsStateWithLifecycle()
     var cards by remember(slot, entityId, forTool) { mutableStateOf<List<AddOnSlotCard>>(emptyList()) }
     LaunchedEffect(Unit) { host.model.ensureLoaded() }
-    LaunchedEffect(slot, forTool, state.items) { cards = host.model.slotCards(slot, forTool) }
+    val context = LocalContext.current
+    val locale = LocalConfiguration.current.locales[0]?.language
+    LaunchedEffect(slot, forTool, state.items, locale) {
+        cards = host.model.slotCards(slot, forTool) { key -> catalogString(context, key) }
+    }
     SlotCardList(cards) { c -> host.open(AddOnSlotRoute(c.app.name, c.component, c.label, entityId, hostKey)) }
 }
 
@@ -198,9 +202,10 @@ class AddOnNavigation(
 fun AddOnContainer(workspace: WorkspaceModel, view: AddOnView, nav: NavController) {
     val context = LocalContext.current
     val model = workspace.addOns
-    val theme = if (isSystemInDarkTheme()) "dark" else "light"
+    val appearance = frameAppearance()
     val locale = LocalConfiguration.current.locales[0]?.language ?: "en"
-    val controller = remember(view) { model.controller(context, view, theme, locale, AddOnNavigation(nav, workspace, view.app.name)) }
+    val controller = remember(view) { model.controller(context, view, appearance, locale, AddOnNavigation(nav, workspace, view.app.name)) }
+    FollowAppearance(controller, appearance)
     val text = stringResource(R.string.native_addons_updateView)
     val notice: (@Composable () -> Unit)? = if (view.app.needsNewerHost) {
         { AddOnUpdateRow(text) }

@@ -1,7 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: FSL-1.1-ALv2
 # Xcode build phase: the add-on container's web assets (apphost/app-host.html, app-host.js,
-# app-frame.html), built from apps/web/src/app-frame by `bun scripts/build-app-frame.ts
+# app-frame.html; app-host.js carries the frame stylesheet, the web app's own CSS), built from apps/web by `bun scripts/build-app-frame.ts
 # --native-host` into the app's bundle. Generated at build time, never committed (Android builds
 # the same files with build-logic GenerateAppHostAssets). Bun comes from $BUN, the PATH or
 # ~/.bun/bin; without it the build fails and says so.

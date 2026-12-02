@@ -102,9 +102,10 @@ struct AppHostSpec {
     /// The view's props as a JSON object.
     var propsText = "{}"
     var locale = "en"
+    /// `light` or `dark` when the frame starts (the frame view keeps it current, [setAppearance]).
     var theme: String?
-    /// The design kit's CSS variables for the frame.
-    var css = ""
+    /// The Dynamic Type size as a factor of the default (the host page carries the stylesheet).
+    var fontScale = 1.0
     var path: String
     /// Org and person as a JSON object (never a token).
     var contextText: String?
@@ -157,6 +158,7 @@ final class AppHostController {
          navigation: AppHostNavigation?, readyTimeout: Duration = AppHostController.readyTimeout,
          openURL: ((URL) -> Void)? = nil) {
         self.spec = spec
+        appearance = AppHostAppearance(theme: spec.theme, fontScale: spec.fontScale)
         self.http = http
         self.kernel = kernel
         self.entityChanges = entityChanges
@@ -166,6 +168,16 @@ final class AppHostController {
     }
 
     var metrics: AppHostMetrics? { host?.metrics }
+
+    /// The frame's look now: the spec's until the screen says otherwise; each attempt starts with it.
+    @ObservationIgnored private(set) var appearance: AppHostAppearance
+
+    /// The app's theme or Dynamic Type changed: the running frame follows at once.
+    func setAppearance(_ next: AppHostAppearance) {
+        guard next != appearance else { return }
+        appearance = next
+        host?.setAppearance(theme: next.theme, fontScale: next.fontScale)
+    }
 
     /// The frame was closed (the screen left, or a screen was pushed over it): coming back starts it again.
     @ObservationIgnored private(set) var isClosed = false
@@ -177,7 +189,8 @@ final class AppHostController {
         phase = .loading
         let host = SwiftFrameHost(
             app: spec.app, externalHosts: spec.externalHosts, serverOrigin: spec.serverOrigin, exportName: spec.exportName,
-            propsText: spec.propsText, locale: spec.locale, theme: spec.theme, css: spec.css, hostOrigin: AppHostAssets.origin,
+            propsText: spec.propsText, locale: spec.locale, theme: appearance.theme, fontScale: appearance.fontScale,
+            hostOrigin: AppHostAssets.origin,
             path: spec.path, contextText: spec.contextText, entities: spec.entities, bundle: spec.bundle, http: http,
             kernel: kernel, entityChanges: entityChanges, chrome: proxy, listener: proxy,
             post: { [weak self] text in MainActor.assumeIsolated { self?.send?(text) } })

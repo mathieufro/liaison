@@ -1146,6 +1146,20 @@ export function isolatedView(options: IsolatedViewOptions) {
       runWithOwner(owner, () => {
         createEffect(() => post({ kind: "props", props: frameProps(props) }))
         createEffect(() => post({ kind: "locale", locale: currentLocale() }))
+        // A theme flip (theme-store rewrites `data-theme` on <html>) reaches the frame too.
+        if (typeof MutationObserver === "function") {
+          const themes = new MutationObserver(() =>
+            post({
+              kind: "appearance",
+              theme: document.documentElement.getAttribute("data-theme"),
+            }),
+          )
+          themes.observe(document.documentElement, {
+            attributes: true,
+            attributeFilter: ["data-theme"],
+          })
+          onCleanup(() => themes.disconnect())
+        }
         // The frame's own location is its document's: it learns the page's from here, and
         // only while the page is on one of this app's own routes.
         createEffect(() => post({ kind: "path", path: frameVisiblePath(options.app, pagePath()) }))

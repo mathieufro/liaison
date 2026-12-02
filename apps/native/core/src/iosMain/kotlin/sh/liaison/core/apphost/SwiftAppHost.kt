@@ -128,7 +128,8 @@ class SwiftFrameHost(
     propsText: String,
     locale: String,
     theme: String?,
-    css: String,
+    /** The system text size (Dynamic Type as a factor of the default size). */
+    fontScale: Double,
     hostOrigin: String,
     path: String,
     /** Org and person as a JSON object, or null. */
@@ -150,7 +151,7 @@ class SwiftFrameHost(
     init {
         val props = (SwiftAppHost.parse(propsText) as? JsonObject).orEmpty()
         val context = SwiftAppHost.parse(contextText) as? JsonObject
-        val init = FrameInit(exportName, props, locale, theme, css, hostOrigin, path, context)
+        val init = FrameInit(exportName, props, locale, theme, fontScale, hostOrigin, path, context)
         dispatcher = AppHostDispatcher(frame, FrameCallState(entities, SwiftAppHost::nowMs), http, kernel, ChromeAdapter(chrome))
         session = FrameSession(
             frame, init, bundle.load, dispatcher, entityChanges,
@@ -167,6 +168,9 @@ class SwiftFrameHost(
     }
 
     val metrics: AppHostMetrics get() = session.metrics
+
+    /** The app's theme or Dynamic Type changed: the frame follows at once. */
+    fun setAppearance(theme: String?, fontScale: Double) = session.setAppearance(theme, fontScale)
 
     /** Posts of the host page dropped for [reason] (a [DropReason.wire] name), for the gate and tests. */
     fun dropped(reason: String): Int = metrics.dropped.entries.firstOrNull { it.key.wire == reason }?.value ?: 0

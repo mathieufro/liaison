@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.mobile.apphost
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,12 +49,13 @@ private object StayPut : AppHostNavigation {
 @Composable
 fun AddOnInlineFrame(workspace: WorkspaceModel, view: AddOnView, nav: NavController?) {
     val context = LocalContext.current
-    val theme = if (isSystemInDarkTheme()) "dark" else "light"
+    val appearance = frameAppearance()
     val locale = LocalConfiguration.current.locales[0]?.language ?: "en"
     val model = workspace.addOns
     val controller = remember(view) {
-        model.controller(context, view, theme, locale, nav?.let { AddOnNavigation(it, workspace, view.app.name) } ?: StayPut)
+        model.controller(context, view, appearance, locale, nav?.let { AddOnNavigation(it, workspace, view.app.name) } ?: StayPut)
     }
+    FollowAppearance(controller, appearance)
     DisposableEffect(controller) { onDispose { controller.close() } }
     val phase by controller.phase.collectAsState()
     val height by controller.height.collectAsState()

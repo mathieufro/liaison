@@ -143,6 +143,13 @@ object FrameProtocol {
         put("locale", locale)
     }
 
+    /** The frame's theme and text size (web protocol.ts `appearance`). */
+    fun appearance(theme: String?, fontScale: Double): JsonObject = buildJsonObject {
+        put("kind", "appearance")
+        put("theme", theme?.let { JsonPrimitive(it) } ?: JsonNull)
+        put("fontScale", fontScale)
+    }
+
     fun props(props: Map<String, JsonPrimitive>): JsonObject = buildJsonObject {
         put("kind", "props")
         put("props", JsonObject(frameProps(props)))

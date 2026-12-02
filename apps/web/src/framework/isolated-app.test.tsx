@@ -374,6 +374,32 @@ describe("the page's styles in the frame", () => {
   })
 })
 
+describe("the page's theme in the frame", () => {
+  it("init carries it, and a theme flip is an appearance message", async () => {
+    const root = document.documentElement
+    root.setAttribute("data-theme", "dark")
+    try {
+      const { frame } = mountView(fakeHost())
+      const posted = vi.spyOn(frame.contentWindow as Window, "postMessage")
+      fromFrame(frame, { kind: "ready" })
+      await vi.waitFor(() =>
+        expect(posted.mock.calls.map((c) => c[0])).toContainEqual(
+          expect.objectContaining({ kind: "init", theme: "dark" }),
+        ),
+      )
+      root.setAttribute("data-theme", "light")
+      await vi.waitFor(() =>
+        expect(posted.mock.calls.map((c) => c[0])).toContainEqual({
+          kind: "appearance",
+          theme: "light",
+        }),
+      )
+    } finally {
+      root.removeAttribute("data-theme")
+    }
+  })
+})
+
 describe("the calls a frame may make", () => {
   it("a tool call is bound to the frame's own app, whatever it asks", async () => {
     const host = fakeHost()

@@ -13,7 +13,11 @@
 //   anything else is reported to native as dropped (native counts it), never relayed;
 // - a relayed message is re-serialized from the parsed shape (fields the protocol
 //   does not know never reach native) and refused over 8 MB;
-// - native answers (`{"t":"frame","m":...}`) are posted to the frame as they are;
+// - native answers (`{"t":"frame","m":...}`) are posted to the frame as they are, but
+//   for `init`, whose `css` is this page's: the web app's own stylesheet (theme variables,
+//   both themes, base text and the classes add-ons use), compiled into app-host.js at build
+//   time (build-app-frame.ts) plus NATIVE_FRAME_CSS. Nothing is fetched: the stylesheet ships
+//   with the app, and the theme and text size follow as `appearance` messages from native;
 //   a `fetchBlob` answer's bytes (`{"t":"blob",...}`) become a Blob here;
 // - a call's Blob argument (`openBlob`) crosses as `{"$blob":{"type","b64"}}`, read
 //   here; one over MAX_NATIVE_BLOB_BYTES is answered "too large" without reaching native.
@@ -38,6 +42,23 @@ export const NATIVE_BLOB_KEY = "$blob"
 /** The page's policy: its own script, the frame document, inline style; no network. */
 export const NATIVE_HOST_PAGE_POLICY =
   "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; frame-src 'self'; connect-src 'none'; img-src 'none'; form-action 'none'; base-uri 'none'"
+
+/**
+ * What a native frame adds to the web stylesheet: the page under it is the native screen
+ * (transparent, sized to its content, so an inline card or a settings block takes the native
+ * surface), and its text follows the system text size (`--liaison-font-scale`, set by the frame
+ * runtime from `appearance`): the root size scales every `rem`, the body its base 13.5px.
+ */
+export const NATIVE_FRAME_CSS = [
+  "html{font-size:calc(100% * var(--liaison-font-scale, 1))}",
+  "body{background-color:transparent;min-height:0;font-size:calc(13.5px * var(--liaison-font-scale, 1))}",
+].join("\n")
+
+/** What the page gives every frame it starts. */
+export interface NativeHostPageOptions {
+  /** The frame stylesheet compiled at build time (the web app's CSS, no font faces). */
+  css: string
+}
 
 /** The two directions of the native channel, text both ways. */
 export interface NativeChannel {
@@ -132,7 +153,9 @@ function isCloseTab(data: string): boolean {
 export function startNativeHostPage(
   win: Window & typeof globalThis,
   channel: NativeChannel,
+  options: NativeHostPageOptions = { css: "" },
 ): HTMLIFrameElement {
+  const frameCss = `${options.css}\n${NATIVE_FRAME_CSS}`
   const doc = win.document
   const frame = doc.createElement("iframe")
   frame.setAttribute("sandbox", "allow-scripts allow-forms")
@@ -197,7 +220,8 @@ export function startNativeHostPage(
     const target = frame.contentWindow
     if (!target) return
     if (envelope.t === "frame" && typeof envelope.m === "object" && envelope.m !== null) {
-      target.postMessage(envelope.m, "*")
+      const message = envelope.m as { kind?: unknown }
+      target.postMessage(message.kind === "init" ? { ...message, css: frameCss } : message, "*")
     } else if (
       envelope.t === "blob" &&
       typeof envelope.id === "number" &&
@@ -213,10 +237,13 @@ export function startNativeHostPage(
 }
 
 /** The page's entry (app-host.js): relays when a native channel exists, else does nothing. */
-export function bootNativeHostPage(win: Window & typeof globalThis = window): void {
+export function bootNativeHostPage(
+  win: Window & typeof globalThis = window,
+  options: NativeHostPageOptions = { css: "" },
+): void {
   const channel = nativeChannel(win)
   if (!channel) return
-  const start = () => startNativeHostPage(win, channel)
+  const start = () => startNativeHostPage(win, channel, options)
   if (win.document.body) start()
   else win.addEventListener("DOMContentLoaded", start, { once: true })
 }

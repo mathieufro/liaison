@@ -67,7 +67,7 @@ final class StubAddOnsService: AddOnsService {
 
     func slotCards(slot: String, forTool: String?, in directory: AddOnDirectory) async -> [AddOnSlotCard] {
         slotReads.append(slot)
-        return SwiftAddOns.shared.slotCards(directory: directory, panelsJson: StubAddOns.panelsJSON)
+        return SwiftAddOns.shared.slotCards(directory: directory, panelsJson: StubAddOns.panelsJSON, text: { SettingsText.catalog($0) })
     }
 
     func controller(view: AddOnView, navigation: AppHostNavigation?, theme: String, locale: String, contextText: String?) -> AppHostController {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import Foundation
 @preconcurrency import LiaisonCore
+import SwiftUI
 import XCTest
 @testable import Liaison
 
@@ -52,10 +53,42 @@ final class AddOnsTests: XCTestCase {
     }
 
     func testSlotCardsKeepOnlyAppsDrawnHere() {
-        let cards = SwiftAddOns.shared.slotCards(directory: dir, panelsJson: StubAddOns.panelsJSON)
+        let cards = SwiftAddOns.shared.slotCards(directory: dir, panelsJson: StubAddOns.panelsJSON, text: { _ in nil })
         XCTAssertEqual(cards.map(\.id), ["fixture-panel"])
         let view = dir.slotView(card: cards[0], entityId: "t1", hostProps: ["ticketId": "t1"])
         XCTAssertEqual(SwiftAddOns.shared.propsText(view: view), #"{"ticketId":"t1","entityId":"t1"}"#)
+    }
+
+    /// A card's label is the app's string behind the panel's labelKey in the reader's language (as
+    /// the web's slot panels), else the manifest's label: never a bare key.
+    func testSlotCardLabelsAreTheCatalogsStringInTheReadersLanguageNeverAKey() throws {
+        let panels = #"""
+        [{"app":"parity-fixture","id":"a","label":"Fixture a","labelKey":"kernel.nav.calendar","component":"Fixture"},
+         {"app":"parity-fixture","id":"b","label":"Fixture b","labelKey":"fixture.panel.unknown","component":"Fixture"},
+         {"app":"parity-fixture","id":"c","label":"Fixture c","component":"Fixture"}]
+        """#
+        func labels(_ bundle: Bundle) -> [String] {
+            SwiftAddOns.shared.slotCards(directory: dir, panelsJson: panels, text: { SettingsText.catalog($0, bundle: bundle) }).map(\.label)
+        }
+        let en = try XCTUnwrap(Bundle.main.path(forResource: "en", ofType: "lproj").flatMap(Bundle.init(path:)))
+        let fr = try XCTUnwrap(Bundle.main.path(forResource: "fr", ofType: "lproj").flatMap(Bundle.init(path:)))
+        XCTAssertEqual(labels(en), ["Calendar", "Fixture b", "Fixture c"])
+        XCTAssertEqual(labels(fr), ["Agenda", "Fixture b", "Fixture c"])
+    }
+
+    /// Frames follow the app's theme and Dynamic Type: 1.0 at the default size, larger with it.
+    func testFrameAppearanceFollowsThemeAndDynamicType() {
+        XCTAssertEqual(AppHostAppearance.scale(.large), 1.0)
+        XCTAssertLessThan(AppHostAppearance.scale(.xSmall), 1.0)
+        XCTAssertGreaterThan(AppHostAppearance.scale(.accessibility5), 2.5, "AX5 body text is ~2.8x the default")
+        var env = EnvironmentValues()
+        env.colorScheme = .dark
+        env.dynamicTypeSize = .xxxLarge
+        let dark = AppHostAppearance(env)
+        XCTAssertEqual(dark.theme, "dark")
+        XCTAssertEqual(dark.fontScale, AppHostAppearance.scale(.xxxLarge))
+        env.colorScheme = .light
+        XCTAssertEqual(AppHostAppearance(env).theme, "light")
     }
 
     func testTheAppsIndexListsEachDrawnAppWithItsViewsAndPublisher() {

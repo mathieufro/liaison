@@ -167,15 +167,44 @@ struct AppHostFrameView: UIViewRepresentable {
         let view = pool.acquire()
         context.coordinator.view = view
         context.coordinator.pool = pool
+        controller.setAppearance(AppHostAppearance(context.environment))
         controller.start(in: view)
         return AppHostViewHost(view.webView)
     }
 
-    func updateUIView(_ host: AppHostViewHost, context: Context) {}
+    /// The system theme flipped or Dynamic Type changed: the frame follows, live.
+    func updateUIView(_ host: AppHostViewHost, context: Context) {
+        controller.setAppearance(AppHostAppearance(context.environment))
+    }
 
     static func dismantleUIView(_ host: AppHostViewHost, coordinator: Coordinator) {
         if let view = coordinator.view { coordinator.pool?.release(view) }
         coordinator.view = nil
+    }
+}
+
+/// How an add-on frame looks: the app's theme (`light` / `dark`, the frame stylesheet's
+/// `data-theme`) and Dynamic Type as a factor of the default body size (`--liaison-font-scale`).
+struct AppHostAppearance: Equatable {
+    var theme: String?
+    var fontScale: Double
+
+    init(theme: String?, fontScale: Double) {
+        self.theme = theme
+        self.fontScale = fontScale
+    }
+
+    /// The appearance of the screen drawing the frame.
+    init(_ environment: EnvironmentValues) {
+        theme = environment.colorScheme == .dark ? "dark" : "light"
+        fontScale = Self.scale(environment.dynamicTypeSize)
+    }
+
+    /// The body text size at [size] over its default size (1.0 at `.large`, ~2.8 at AX5).
+    static func scale(_ size: DynamicTypeSize) -> Double {
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(size))
+        let body = UIFontMetrics(forTextStyle: .body).scaledValue(for: 17, compatibleWith: traits)
+        return (Double(body) / 17 * 100).rounded() / 100
     }
 }
 

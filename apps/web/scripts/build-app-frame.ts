@@ -16,11 +16,16 @@
 // @liaison/shared).
 //
 // `--native-host <dir>` writes the native iOS and Android apps' add-on container assets
-// (app-host.html, app-host.js, app-frame.html) into <dir>; each app's build runs it.
+// (app-host.html, app-host.js, app-frame.html) into <dir>; each app's build runs it. The
+// host page script carries the frame stylesheet: the web app's own CSS (src/index.css through
+// Tailwind, as the web page hands its frames), compiled here so nothing is fetched at run time.
 import { createHash } from "node:crypto"
 import { mkdirSync } from "node:fs"
 import path from "node:path"
+import { fileURLToPath } from "node:url"
 import { appFrameDocument } from "@liaison/shared"
+import tailwindcss from "@tailwindcss/vite"
+import { build as viteBuild } from "vite"
 import { nativeHostPageDocument } from "../src/app-frame/native-host-page"
 
 export const APP_FRAME_RUNTIME_FILE = "app-frame-runtime.js"
@@ -70,14 +75,47 @@ export async function buildAppFrameRuntime(
 export const NATIVE_HOST_PAGE_FILE = "app-host.html"
 export const NATIVE_HOST_SCRIPT_FILE = "app-host.js"
 
-/** The host page's relay script as one classic script (native-host-main.ts). */
-export async function bundleNativeHostScript(): Promise<string> {
+/**
+ * A compiled stylesheet as a frame takes it: without its font faces, whose files are the
+ * page's and which the frame's policy (`font-src data:`) refuses, as the web leaves them out
+ * (isolated-app.tsx `pageCss`); the text keeps the system font of the font stack.
+ */
+export function frameStylesheet(compiled: string): string {
+  return compiled.replace(/@font-face\s*\{[^}]*\}/g, "").trim()
+}
+
+/** The web app's stylesheet (src/index.css through Tailwind, minified), for native frames. */
+export async function compileFrameStylesheet(): Promise<string> {
+  // From the file's URL: under vitest (Node) there is no `import.meta.dir`.
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
+  const result = await viteBuild({
+    root,
+    configFile: false,
+    logLevel: "silent",
+    plugins: [tailwindcss()],
+    build: {
+      write: false,
+      cssMinify: true,
+      rollupOptions: { input: path.join(root, "src/index.css") },
+    },
+  })
+  const outputs = (Array.isArray(result) ? result : [result]).flatMap((r) =>
+    "output" in r ? r.output : [],
+  )
+  const css = outputs.find((o) => o.type === "asset" && o.fileName.endsWith(".css"))
+  if (css?.type !== "asset") throw new Error("the frame stylesheet build wrote no CSS")
+  return frameStylesheet(String(css.source))
+}
+
+/** The host page's relay script as one classic script (native-host-main.ts), with [css] in it. */
+export async function bundleNativeHostScript(css: string): Promise<string> {
   const result = await Bun.build({
     entrypoints: [path.join(import.meta.dir, "../src/app-frame/native-host-main.ts")],
     target: "browser",
     format: "iife",
     minify: true,
     conditions: ["browser"],
+    define: { __LIAISON_FRAME_CSS__: JSON.stringify(css) },
   })
   if (!result.success) {
     throw new Error(`native host page build failed:\n${result.logs.join("\n")}`)
@@ -96,7 +134,7 @@ export async function buildNativeAppHost(outDir: string): Promise<string[]> {
   // The runtime alone is inlined in the document: the folder ships three files only.
   await Bun.file(path.join(outDir, APP_FRAME_RUNTIME_FILE)).delete()
   const script = path.join(outDir, NATIVE_HOST_SCRIPT_FILE)
-  await Bun.write(script, await bundleNativeHostScript())
+  await Bun.write(script, await bundleNativeHostScript(await compileFrameStylesheet()))
   const page = path.join(outDir, NATIVE_HOST_PAGE_FILE)
   await Bun.write(page, nativeHostPageDocument(NATIVE_HOST_SCRIPT_FILE))
   return [page, script, frame]

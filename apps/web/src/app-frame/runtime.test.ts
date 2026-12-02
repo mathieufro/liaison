@@ -4,7 +4,7 @@
 // the page, and none of them is the user's token.
 import { createRoot } from "solid-js"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { startFrameRuntime } from "./runtime"
+import { FONT_SCALE_PROPERTY, startFrameRuntime } from "./runtime"
 
 afterEach(() => {
   for (const key of [
@@ -216,6 +216,29 @@ describe("the isolated app's frame runtime", () => {
     expect(host.currentPath()).toBe("/acme/orders")
     deliver({ kind: "path", path: "/acme/orders?status=open" })
     expect(host.currentPath()).toBe("/acme/orders?status=open")
+  })
+
+  it("follows the page's appearance: both themes and the text size, from the page only", () => {
+    const root = document.documentElement
+    root.removeAttribute("data-theme")
+    root.style.removeProperty(FONT_SCALE_PROPERTY)
+    const { win, deliver } = frameWindow()
+    startFrameRuntime(win)
+    deliver({ kind: "appearance", theme: "light", fontScale: 1.35 })
+    expect(root.getAttribute("data-theme")).toBe("light")
+    expect(root.style.getPropertyValue(FONT_SCALE_PROPERTY)).toBe("1.35")
+    deliver({ kind: "appearance", theme: "dark" })
+    expect(root.getAttribute("data-theme")).toBe("dark")
+    expect(root.style.getPropertyValue(FONT_SCALE_PROPERTY)).toBe("1.35")
+    // Out of range is held to the system's sizes; an unknown theme keeps the current one.
+    deliver({ kind: "appearance", theme: "sepia", fontScale: 9 })
+    expect(root.getAttribute("data-theme")).toBe("dark")
+    expect(root.style.getPropertyValue(FONT_SCALE_PROPERTY)).toBe("3.2")
+    // Another window cannot restyle it.
+    deliver({ kind: "appearance", theme: "light" }, {})
+    expect(root.getAttribute("data-theme")).toBe("dark")
+    root.removeAttribute("data-theme")
+    root.style.removeProperty(FONT_SCALE_PROPERTY)
   })
 })
 

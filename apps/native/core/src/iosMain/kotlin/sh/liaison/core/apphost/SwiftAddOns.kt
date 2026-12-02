@@ -37,9 +37,19 @@ object SwiftAddOns {
             emptyList()
         }
 
-    /** The cards of slot panels given as the route's `panels` JSON array text (stand-ins and tests). */
-    fun slotCards(directory: AddOnDirectory, panelsJson: String): List<AddOnSlotCard> =
-        directory.slotCards(ContractJson.decodeFromString(PANELS, panelsJson))
+    /**
+     * [cards] (read with no catalog: the manifest's labels) labelled through [text], the app's
+     * catalog (the string behind a key, or null), on the caller's thread.
+     */
+    fun labelled(cards: List<AddOnSlotCard>, text: (String) -> String?): List<AddOnSlotCard> =
+        cards.map { it.copy(label = catalogLabel(it.label, it.labelKey, text)) }
+
+    /**
+     * The cards of slot panels given as the route's `panels` JSON array text (stand-ins and tests),
+     * labelled through [text] (the app's catalog: the string behind a key, or null).
+     */
+    fun slotCards(directory: AddOnDirectory, panelsJson: String, text: (String) -> String?): List<AddOnSlotCard> =
+        directory.slotCards(ContractJson.decodeFromString(PANELS, panelsJson), text)
 
     private val PANELS = kotlinx.serialization.builtins.ListSerializer(ListSlotPanelsDataPanelsItem.serializer())
 

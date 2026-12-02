@@ -144,6 +144,18 @@ final class AddOnsUITests: XCTestCase {
         }
     }
 
+    /// An add-on view's own text in the frame stylesheet the host page ships (the web's CSS
+    /// variables, base text and background): light, dark and AX5, into evidence (p6-frame-style).
+    func testFrameStyleScreenshots() {
+        continueAfterFailure = true
+        for (name, args) in variants {
+            let app = launch(args + ["-LiaisonStubCloud", "-LiaisonStubOpen", "https://acme.liaison.sh/parity-fixture/calls"])
+            XCTAssertTrue(app.webViews.firstMatch.staticTexts["Fixture calls"].waitForExistence(timeout: 20), "the frame rendered")
+            shoot(app, "p6frame-style-view-\(name)")
+            app.terminate()
+        }
+    }
+
     func testAddOnScreenshots() {
         continueAfterFailure = true
         for (name, args) in variants {

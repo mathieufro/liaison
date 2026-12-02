@@ -132,6 +132,12 @@ export type HostToFrame =
   | { kind: "activate"; active: boolean; resync: number }
   /** The height the host's drawing over an anchor takes; the frame reserves it (1.6). */
   | { kind: "anchorHeight"; id: number; height: number }
+  /**
+   * The page's look changed, and on the native apps right after `init`: `theme` (`light` or
+   * `dark`) becomes the frame root's `data-theme`, `fontScale` (the system text size, native
+   * only) its `--liaison-font-scale`, which the native frame stylesheet sizes text by.
+   */
+  | { kind: "appearance"; theme: string | null; fontScale?: number }
 
 /** Frame -> page. */
 export type FrameToHost =

@@ -78,9 +78,18 @@ fun settingsWebPath(app: String, section: String?): String =
 fun settingsText(t: SettingsText): String {
     val key = t.key ?: return t.text
     val context = LocalContext.current
-    val id = remember(key) { context.resources.getIdentifier(key.replace(Regex("[.-]"), "_"), "string", context.packageName) }
+    val id = remember(key) { catalogStringId(context, key) }
     return if (id != 0) stringResource(id) else t.text
 }
+
+/** The app's string resource for a catalog [key] (`kernel.nav.tickets` -> `kernel_nav_tickets`), or 0. */
+@SuppressLint("DiscouragedApi")
+fun catalogStringId(context: Context, key: String): Int =
+    context.resources.getIdentifier(key.replace(Regex("[.-]"), "_"), "string", context.packageName)
+
+/** The string behind a catalog [key] in the app's language, or null when the app's strings lack it. */
+fun catalogString(context: Context, key: String): String? =
+    catalogStringId(context, key).takeIf { it != 0 }?.let(context::getString)
 
 /** Copies text that is not a secret (an ingest address). A secret goes through [SecretClipboard]. */
 fun copyToClipboard(context: Context, text: String) {

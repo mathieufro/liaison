@@ -12574,6 +12574,18 @@
       }
     },
     {
+      "id": "host:page:appearance",
+      "kind": "host-call",
+      "source": "apps/web/src/app-frame/protocol.ts:140",
+      "phase": "P6",
+      "ios": {
+        "status": "planned"
+      },
+      "android": {
+        "status": "planned"
+      }
+    },
+    {
       "id": "host:page:entityChange",
       "kind": "host-call",
       "source": "apps/web/src/app-frame/protocol.ts:127",

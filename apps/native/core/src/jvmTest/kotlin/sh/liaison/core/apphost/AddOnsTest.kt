@@ -155,6 +155,26 @@ class AddOnsTest {
     }
 
     @Test
+    fun slotCardLabelsAreTheCatalogsInTheReadersLanguageNeverABareKey() {
+        val catalogs = mapOf(
+            "en" to mapOf("kernel.nav.tickets" to "Tickets"),
+            "fr" to mapOf("kernel.nav.tickets" to "Tickets FR", "blank.key" to " "),
+        )
+        fun panel(id: String, labelKey: String?) = ListSlotPanelsDataPanelsItem(
+            app = "parity-fixture", component = "FixtureTicketPanel", id = id, label = "Fixture $id", labelKey = labelKey,
+        )
+        val panels = listOf(panel("a", "kernel.nav.tickets"), panel("b", "fixture.unknown"), panel("c", null), panel("d", "blank.key"))
+        fun labels(lang: String) = dir.slotCards(panels) { key -> catalogs.getValue(lang)[key] }.map { it.label }
+        assertEquals(listOf("Tickets", "Fixture b", "Fixture c", "Fixture d"), labels("en"))
+        assertEquals(listOf("Tickets FR", "Fixture b", "Fixture c", "Fixture d"), labels("fr"))
+        // A catalog that answers the key itself (a missing string) keeps the manifest's label.
+        assertEquals(listOf("Fixture a", "Fixture b", "Fixture c", "Fixture d"), dir.slotCards(panels) { it }.map { it.label })
+        // No catalog at all: the manifest's labels, still never a key.
+        assertEquals(listOf("Fixture a", "Fixture b", "Fixture c", "Fixture d"), dir.slotCards(panels).map { it.label })
+        assertEquals("kernel.nav.tickets", dir.slotCards(panels).first().labelKey)
+    }
+
+    @Test
     fun theAppsIndexListsTheHomeViewThenEveryStaticOne() {
         val index = directory(entry(fixture, firstParty = true)).index().single()
         assertTrue(index.app.byLiaison)

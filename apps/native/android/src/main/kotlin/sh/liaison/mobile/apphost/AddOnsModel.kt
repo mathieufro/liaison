@@ -89,11 +89,14 @@ class AddOnsModel(
         if (dir == null || dir.addOns.any { a -> a.bundleUrl?.let { BundleCache.tokenExpiresSoon(it, clock()) } == true }) load()
     }
 
-    /** The cards of [slot]'s contributions for this person (empty when none, or the list failed). */
-    suspend fun slotCards(slot: String, forTool: String? = null): List<AddOnSlotCard> {
+    /**
+     * The cards of [slot]'s contributions for this person (empty when none, or the list failed),
+     * labelled through [text] (the app's strings, [catalogString]).
+     */
+    suspend fun slotCards(slot: String, forTool: String? = null, text: (String) -> String? = { null }): List<AddOnSlotCard> {
         val dir = current ?: return emptyList()
         return try {
-            dir.slotCards(api.listSlotPanels(slot, forTool))
+            dir.slotCards(api.listSlotPanels(slot, forTool), text)
         } catch (e: CancellationException) {
             throw e
         } catch (_: ApiError) {
@@ -106,7 +109,7 @@ class AddOnsModel(
         pool ?: WebViewPool({ WebView(context.applicationContext) }, { r -> Handler(Looper.getMainLooper()).post(r) }).also { pool = it }
 
     /** A controller for [view], answering its frame's calls with [navigation]. */
-    fun controller(context: Context, view: AddOnView, theme: String, locale: String, navigation: AppHostNavigation): AppHostController {
+    fun controller(context: Context, view: AddOnView, appearance: FrameAppearance, locale: String, navigation: AppHostNavigation): AppHostController {
         val dir = current
         val bundles = cache ?: AddOnBundles.cache(api.server, AppHostFiles.bundleRoot(context).path, clock).also { cache = it }
         val profile = workspace.profile.value
@@ -122,7 +125,7 @@ class AddOnsModel(
         return AppHostController(
             context = context,
             frame = FrameApp(app, view.app.externalHosts, api.server.origin) { path -> dir?.ownsTabPath(app, path) == true },
-            init = FrameInit(view.exportName, view.props, locale, theme, "", AppHostWebView.ORIGIN, view.path, context0),
+            init = FrameInit(view.exportName, view.props, locale, appearance.theme, appearance.fontScale, AppHostWebView.ORIGIN, view.path, context0),
             bundleSource = AddOnBundles.source(bundles, view.app),
             http = http,
             kernel = kernel,
