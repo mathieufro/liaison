@@ -57,7 +57,7 @@ export interface NativeSavedServer {
 }
 
 /**
- * THE SERVERS THIS PHONE KNOWS (apps/mobile servers/server-list.ts). Every
+ * THE SERVERS THIS PHONE KNOWS. Every
  * change of server starts the page again on the new one, which is the only way
  * this app's modules resolve against another origin; nothing of the server
  * being left (its token, its push registration, this page's own storage)
@@ -149,8 +149,7 @@ export interface NativeBridge {
   /**
    * THE SERVED SHELL (iOS). The phone app runs either the web build compiled
    * into it or the connected server's own build, which its native host
-   * verified against Liaison's signature before loading it (apps/mobile/ios/
-   * LiaisonShell). This answers the host's bridge version (NATIVE_BRIDGE_
+   * verified against Liaison's signature before loading it. This answers the host's bridge version (NATIVE_BRIDGE_
    * VERSION) and which one runs.
    */
   shellInfo?: () => Promise<NativeShellInfo | null>

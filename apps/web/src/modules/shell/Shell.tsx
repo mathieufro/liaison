@@ -1095,7 +1095,7 @@ export const Shell: Component = () => {
               // A windowed iPad draws its window controls over the top leading
               // corner, outside the safe area: the iOS shell publishes the
               // room they need as `--window-controls-top` (0 elsewhere), so
-              // the header clears them (apps/mobile MainViewController.swift).
+              // the header clears them.
               class="grid w-full max-w-full overflow-hidden transition-[grid-template-columns,grid-template-rows] duration-200 ease-out pt-[calc(env(safe-area-inset-top)+var(--window-controls-top,0px))] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]"
               style={shellLayoutStyle()}
             >

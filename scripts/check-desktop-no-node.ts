@@ -1,11 +1,10 @@
 #!/usr/bin/env bun
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
-// No Node anywhere in a shipped app shell: the desktop shell is Rust, its
-// sidecar is a Bun compiled binary, the mobile shell is native code around a
-// webview, and nothing shipped inside either may need a Node runtime to start.
-// Both trees are scanned (SCAN_ROOTS below); an absent one is simply skipped,
-// so the gate is honest on a checkout that has only one of them.
+// No Node anywhere in the shipped desktop shell: it is Rust, its sidecar is a
+// Bun compiled binary, and nothing shipped inside either may need a Node runtime
+// to start. The tree is scanned (SCAN_ROOTS below); an absent one is simply
+// skipped.
 //
 // This is a HEURISTIC, not a proof, but it is a heuristic with four arms. For
 // every package.json under each scanned root it flags:
@@ -52,40 +51,18 @@ const BUILD_ONLY_TOOLS: Record<string, string> = {
   jsdom: "the vitest test environment, a test-time DOM and nothing the app loads",
   "@solidjs/testing-library": "render helpers for the component tests only",
   "@testing-library/jest-dom": "test matchers, imported only from src/test-setup.ts",
-  // The Capacitor tooling. `cap sync` copies the apps/web build into the two
-  // native projects on the build machine; the shipped app is Swift and Kotlin
-  // around a webview and never loads the CLI.
-  "@capacitor/cli": "Capacitor CLI, generates and syncs the native projects on the build machine",
-  "@happy-dom/global-registrator":
-    "the DOM the mobile bun tests render into, never loaded by the app",
 }
 
 /**
  * Packages that DO ship inside the app and DO declare `engines.node`, but were
- * measured running without Node: on Bun inside the compiled sidecar, or (for a
- * mobile Capacitor plugin) in the webview, with its module also loaded by the
- * Bun test runner. `engines.node` is a publisher's floor for the Node runtime,
- * not a statement that Bun is refused, so the only thing that settles it is a
+ * measured running without Node: on Bun inside the compiled sidecar.
+ * `engines.node` is a publisher's floor for the Node runtime, not a statement that Bun is refused, so the only thing that settles it is a
  * run. Each entry names the evidence, and the list may only shrink.
  */
 const BUN_VERIFIED: Record<string, string> = {
   "@anthropic-ai/claude-agent-sdk":
     "hosted in the Bun compiled sidecar: a full turn streamed against the Liaison " +
     "MCP gateway (the day one desktop spike, criteria 1 to 5)",
-  // Added with d118fbbf7 (the mobile app lock). Its engines.node >=20 is the
-  // floor of the publisher's own pnpm/rollup toolchain; the published dist/
-  // imports only @capacitor/core and @capacitor/app, no Node builtin.
-  "@aparajita/capacitor-biometric-auth":
-    "a Capacitor plugin: Swift/Kotlin plus a dist/ shim that runs in the webview; " +
-    "the shim is loaded on Bun by apps/mobile/src/native/shelf-authenticate.test.ts " +
-    "(through shelf.ts), and its dist/ imports only @capacitor/core and @capacitor/app",
-  // Added with the mobile secret store (the refresh token in the keychain /
-  // Android Keystore). Same publisher and toolchain floor as the plugin above;
-  // the published dist/ imports only @capacitor/core and its own files.
-  "@aparajita/capacitor-secure-storage":
-    "a Capacitor plugin: Swift/Kotlin plus a dist/ shim that runs in the webview; " +
-    "the shim is loaded on Bun by apps/mobile/src/push-deps.test.ts (through main.ts, " +
-    "unmocked), and its dist/ imports only @capacitor/core",
 }
 
 interface Offender {
@@ -165,15 +142,8 @@ function nodeShebangBin(packageDir: string, bin: unknown): string | null {
   return null
 }
 
-/** The shipped app shells this gate covers. An absent one is skipped. */
-export const SCAN_ROOTS = ["apps/desktop", "apps/mobile"] as const
-
-/**
- * Generated native projects. `cap add ios` and `cap add android` write their
- * own package.json files (CocoaPods and Gradle metadata), none of which is a
- * Node dependency declaration this gate can say anything about.
- */
-const GENERATED_NATIVE_DIRS = new Set(["ios", "android"])
+/** The shipped app shell this gate covers. An absent one is skipped. */
+export const SCAN_ROOTS = ["apps/desktop"] as const
 
 export function scan(repoRoot: string): {
   scanned: string[]
@@ -187,8 +157,6 @@ export function scan(repoRoot: string): {
     const absolute = path.join(repoRoot, ...root.split("/"))
     if (!existsSync(absolute)) continue
     for (const file of findPackageJsonFiles(absolute)) {
-      const relative = path.relative(absolute, path.dirname(file)).split(path.sep)[0]
-      if (GENERATED_NATIVE_DIRS.has(relative)) continue
       scanned.push(file)
     }
   }

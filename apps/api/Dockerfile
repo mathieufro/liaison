@@ -39,9 +39,6 @@ COPY apps/db-gate/package.json apps/db-gate/
 # to run without their manifests even though neither ships in this image.
 COPY apps/desktop/package.json apps/desktop/
 COPY apps/desktop/sidecar/package.json apps/desktop/sidecar/
-# Same for the Capacitor shell: it ships nothing into this image either, and
-# without its manifest the frozen install refuses the whole build.
-COPY apps/mobile/package.json apps/mobile/
 COPY packages/api-connector-core/package.json packages/api-connector-core/
 COPY packages/app-loader/package.json packages/app-loader/
 COPY packages/app-sdk/package.json packages/app-sdk/

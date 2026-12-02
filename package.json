@@ -99,9 +99,7 @@
     "sidecar:build": "cd apps/desktop/sidecar && bun run build.ts",
     "check:desktop-no-node": "bun run scripts/check-desktop-no-node.ts",
     "test:desktop": "bun run scripts/test-run.ts desktop",
-    "test:desktop:ui": "bun run scripts/test-run.ts desktop-ui",
-    "test:mobile": "bun run scripts/test-run.ts mobile",
-    "build:mobile": "cd apps/mobile && bun run ../../scripts/with-test-lock.ts --slot-only -- bun run build:mobile"
+    "test:desktop:ui": "bun run scripts/test-run.ts desktop-ui"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.15",

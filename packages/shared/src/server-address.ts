@@ -2,14 +2,13 @@
 //
 // WHAT A PERSON TYPES AS A LIAISON SERVER ADDRESS, and whether it is one.
 //
-// One rule for every place a phone owner names a server: the mobile shell's
-// first launch (apps/mobile onboarding/server-address.ts) and the "Add a
+// One rule for every place a phone owner names a server: the phone
+// apps' first launch and the "Add a
 // server" form of the phone's settings (apps/web NativeServersSection). Two
 // copies drifted once already: the first launch took "liaison.example.com"
 // while the settings form refused it (simulator walk, 2026-09-28).
 //
-// Kept free of imports so the mobile boot bundle can take it without the rest
-// of this package.
+// Kept free of imports.
 
 /**
  * A bare host ("liaison.example.com", what anyone types on a phone) gets

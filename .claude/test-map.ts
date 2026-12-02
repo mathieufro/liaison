@@ -190,9 +190,8 @@ export const TEST_MAP: { glob: string; suites: string[] }[] = [
   // The root component and its routes: App.test and reserved-web-routes (web-unit),
   // the testids the tours name (guards), the whole shell in the browser (playwright).
   { glob: "apps/web/src/App.tsx", suites: ["web-unit", "guards", "playwright"] },
-  // Vite's config: the zod alias zod-jitless.test reads (web-unit), the mobile
-  // build's stand-in alias and plugin checks (mobile), the served bundle (playwright).
-  { glob: "apps/web/vite.config.ts", suites: ["web-unit", "mobile", "playwright"] },
+  // Vite's config: the zod alias zod-jitless.test reads (web-unit), the served bundle (playwright).
+  { glob: "apps/web/vite.config.ts", suites: ["web-unit", "playwright"] },
 
   // Shared packages. The SDK's manifest format and the requiredScopes guards
   // (in api-guards) must move together.
@@ -330,7 +329,6 @@ export const TEST_MAP: { glob: string; suites: string[] }[] = [
 
   // Desktop shell, demo seeder, and the compose files the root suite validates.
   { glob: "apps/desktop/**", suites: ["desktop", "desktop-ui"] },
-  { glob: "apps/mobile/**", suites: ["mobile"] },
   // The native apps (Gradle + Xcode, no package.json): the Swift app alone runs the
   // iOS suite, the Android app and its call engine alone the Gradle suite; the shared core and the
   // Gradle build feed both (the iOS app links the core through Gradle).

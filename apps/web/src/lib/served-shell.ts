@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
 // THE PAGE'S SIDE OF THE SERVED SHELL (apps/desktop/src-tauri/src/served_shell.rs,
-// and on iOS apps/mobile/ios/LiaisonShell through lib/native-bridge.ts).
+// and the 1.x iPhone shell through lib/native-bridge.ts).
 //
 // The desktop or phone app may run the server's own web build in its window, once it
 // verified Liaison's signature over it, instead of the build compiled into the

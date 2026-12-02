@@ -23,7 +23,6 @@ import { loadDesktopReleaseWorkflow } from "./ci/workflow"
 
 const DESKTOP = import.meta.dir
 const REPO = path.resolve(DESKTOP, "..", "..")
-const MOBILE = path.join(REPO, "apps", "mobile")
 const PARSER = path.join(DESKTOP, "ci", "parse-powershell.ps1")
 
 const pwsh = Bun.which("pwsh")
@@ -88,9 +87,9 @@ describe("PowerShell scripts parse with the real parser", () => {
     expect(planted.all).toContain("Variable reference is not valid")
   })
 
-  it("parses every .ps1 under apps/desktop and apps/mobile without an error", () => {
+  it("parses every .ps1 under apps/desktop without an error", () => {
     expect(pwsh).toBeTruthy()
-    const run = runPwshFile(PARSER, ["-Path", `${DESKTOP},${MOBILE}`])
+    const run = runPwshFile(PARSER, ["-Path", DESKTOP])
     const errors = run.stdout
       .split("\n")
       .map((line) => line.trim())

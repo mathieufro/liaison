@@ -65,8 +65,7 @@ pub const SERVER_UNREACHABLE: &str = "ServerUnreachable";
 pub const REMOVAL_NOT_CONFIRMED: &str = "RemovalNotConfirmed";
 
 /// The public route every Liaison answers without a session: the
-/// organisation's name, logo, flags and BYOK models. The mobile shell validates
-/// an address against the same route (apps/mobile onboarding/server-address.ts).
+/// organisation's name, logo, flags and BYOK models.
 pub const BRANDING_PATH: &str = "/api/settings/branding";
 
 /// How long an address may take to answer before it counts as unreachable.

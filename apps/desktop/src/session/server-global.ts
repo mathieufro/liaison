@@ -8,9 +8,7 @@
 // a relative "/api" lands there. In this shell the page is served from
 // `tauri://localhost`, where the same path resolves inside the bundle, which
 // holds no API at all, so the address the user bound at first launch is handed
-// over in a global apps/web reads per request (apps/web/src/lib/env.ts). The
-// mobile shell publishes the same global from its boot bundle
-// (apps/mobile/src/boot/server-global.ts).
+// over in a global apps/web reads per request (apps/web/src/lib/env.ts).
 //
 // TWO COPIES, and which one decides. The SHELL's 0600 file is the record and
 // it is read asynchronously (`get_server_address`), while the wrapped app's

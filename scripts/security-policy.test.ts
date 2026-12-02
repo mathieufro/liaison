@@ -34,6 +34,6 @@ describe("SECURITY.md", () => {
 
   it("says which desktop and mobile versions get fixes", () => {
     if (existsSync(join(ROOT, "apps/desktop"))) expect(supported).toMatch(/desktop app/i)
-    if (existsSync(join(ROOT, "apps/mobile"))) expect(supported).toMatch(/mobile app/i)
+    if (existsSync(join(ROOT, "apps/native"))) expect(supported).toMatch(/mobile app/i)
   })
 })

@@ -32,7 +32,6 @@ const ROOT = resolve(__dirname, "..", "..", "..", "..")
  */
 const SWEPT: Array<{ dir: string; matches: RegExp }> = [
   { dir: "apps/web/src", matches: /\.(ts|tsx|css)$/ },
-  { dir: "apps/mobile/src", matches: /\.(ts|tsx|css)$/ },
   { dir: "apps/desktop/src", matches: /\.(ts|tsx|css)$/ },
   { dir: "packages/shared/src/i18n/locales", matches: /\.(ts|json)$/ },
 ]

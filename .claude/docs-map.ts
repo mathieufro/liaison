@@ -74,7 +74,6 @@ export const DOCS_MAP: { glob: string; pages: string[] }[] = [
   { glob: "apps/web/src/modules/desktop/**", pages: ["computers/connect", "getting-started/desktop-and-phone"] },
   { glob: "packages/shared/src/node-*", pages: ["computers/guardrails", "computers/sessions", "computers/folders"] },
   { glob: "apps/desktop/**", pages: ["computers/connect", "computers/sessions", "getting-started/desktop-and-phone"] },
-  { glob: "apps/mobile/**", pages: ["getting-started/desktop-and-phone"] },
 
   // Sales and CRM: specific before the app globs below.
   { glob: "apps/api/src/modules/mail/suppressions*", pages: ["sales/opt-outs", "apps/mail"] },
@@ -310,7 +309,7 @@ export const DOCS_EXEMPT: { glob: string; reason: string }[] = [
   {
     glob: "apps/native/**",
     reason:
-      "the native phone apps are a skeleton that ships to no one yet; the phone page moves to them when they replace apps/mobile",
+      "the native phone apps are a skeleton that ships to no one yet; the phone page moves to them when the Capacitor shell is retired",
   },
   {
     glob: "apps/api/src/modules/client-actions/**",

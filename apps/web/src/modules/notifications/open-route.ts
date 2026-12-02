@@ -3,8 +3,8 @@
 // WHERE A NOTIFICATION CLICK GOES (LIF-18). One resolver for every surface: a
 // desktop notification, a browser notification, a Web Push click handed over
 // by the service worker, a `?route=` the worker opened a window on, and a
-// phone push tap (the mobile shell turns `liaison://attention/...` into
-// `/?route=...`, apps/mobile/src/deep-link.ts).
+// phone push tap (the phone apps turn `liaison://attention/...` into
+// a route of their own).
 //
 // The route is what the server wrote, built by the shared route functions
 // (@liaison/shared notifications/routes.ts: messages, attention rows, burst

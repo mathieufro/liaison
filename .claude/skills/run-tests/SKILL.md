@@ -162,7 +162,7 @@ it. Two things prevent that now, and both are automatic.
 `${TMPDIR}/liaison-test-slots`, code in `scripts/lib/machine-slots.ts`):
 `scripts/test-run.ts`, `scripts/strobe-runner.ts` (CI), `scripts/with-test-lock.ts`,
 `test:gate`, and the package scripts `typecheck`, `typecheck:scripts`,
-`check:docs`, `test`, `test:web`, `desktop:build`, `build:mobile`, apps/web
+`check:docs`, `test`, `test:web`, `desktop:build`, apps/web
 `test:e2e` (Playwright), plus `scripts/build-bundled-app.sh` and
 `scripts/build-app-catalog.ts`. The rules:
 

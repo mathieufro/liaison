@@ -63,8 +63,8 @@ function persistSessionFlag(active: boolean): void {
  * the only thing that says a session may be restorable, so a boot without it
  * is a boot with nothing to try. Inside a shell it is not: the shell persists
  * the refresh token natively (Capacitor Preferences on iOS and Android, the
- * shell's own store on the desktop) and adds it to the refresh call itself
- * (apps/mobile/src/auth/refresh-bridge.ts), so the token outlives the
+ * shell's own store on the desktop) and adds it to the refresh call itself,
+ * so the token outlives the
  * webview's localStorage. Gating on the flag alone therefore sent a cold start
  * that holds a perfectly good refresh token to the login screen: a reinstalled
  * webview, an evicted store, or simply a shell that signed in before the flag

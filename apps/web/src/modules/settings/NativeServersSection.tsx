@@ -6,7 +6,7 @@
 // organisation, a developer with a local server) and moves between them from
 // here: every saved server with a check on the current one, then "Add a
 // server", "Remove this server" and "Sign out". The shell does the moving
-// (apps/mobile servers/server-list.ts, published on the native bridge); this is
+// (published on the native bridge); this is
 // the list the user reads and taps, in the grouped style of the rest of the
 // screen.
 //

@@ -8,19 +8,18 @@
 // hosted" link to the plain address field, which is unchanged.
 //
 // ONE DOMAIN, SET AT BUILD TIME. `LIAISON_CLOUD_DOMAIN` in the environment of
-// the build (apps/web's Vite build, the mobile boot bundle) replaces
+// the build (apps/web's Vite build) replaces
 // `__LIAISON_CLOUD_DOMAIN__` below. Left unset, the build uses
 // DEFAULT_CLOUD_DOMAIN. Set to an empty string (or to something that is not a
 // domain), the Cloud screen is off and the address field is the first screen
 // again, which is what a fork without a cloud of its own wants.
 //
-// Kept free of imports so the mobile boot bundle can take it without the rest
-// of this package, like server-address.ts.
+// Kept free of imports, like server-address.ts.
 
 /** The cloud a build points at when its environment names none. */
 export const DEFAULT_CLOUD_DOMAIN = "liaison.sh"
 
-// Replaced at build time (apps/web/vite.config.ts, apps/mobile/scripts/build-mobile.ts).
+// Replaced at build time (apps/web/vite.config.ts).
 // Undeclared at runtime anywhere else, which `typeof` tolerates.
 declare const __LIAISON_CLOUD_DOMAIN__: string | null | undefined
 

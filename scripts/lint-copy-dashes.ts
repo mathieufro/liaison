@@ -5,7 +5,7 @@
  * are fine.
  *
  * This walks every string literal, template literal chunk and JSX text node
- * under the UI string modules (apps/web/src, apps/desktop/src, apps/mobile/src
+ * under the UI string modules (apps/web/src, apps/desktop/src
  * and each bundled app's src), plus the prose of the markdown documents a
  * customer or an operator reads (MARKDOWN_COPY_FILES), using
  * a real TypeScript AST rather than line regexes: comments are not syntax
@@ -67,7 +67,7 @@ export function exemptLines(content: string): Set<number> {
 }
 
 /** Roots whose strings are read by customers. */
-export const COPY_ROOTS = ["apps/web/src", "apps/desktop/src", "apps/mobile/src", "bundled-apps"]
+export const COPY_ROOTS = ["apps/web/src", "apps/desktop/src", "bundled-apps"]
 
 /**
  * The MARKDOWN a customer or an operator reads, named file by file.
