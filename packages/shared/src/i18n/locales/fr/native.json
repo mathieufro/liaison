@@ -64,10 +64,10 @@
   },
   "permissions": {
     "faceId": "Liaison utilise Face ID uniquement si vous activez le verrouillage de l'app, pour déverrouiller l'app.",
-    "camera": "Liaison utilise l'appareil photo uniquement lorsque vous choisissez de prendre une photo, par exemple pour votre photo de profil ou une pièce jointe.",
+    "camera": "Liaison utilise l'appareil photo uniquement lorsque vous choisissez de prendre une photo, par exemple pour votre photo de profil ou une pièce jointe, ou d'activer votre vidéo pendant un appel.",
     "photoLibrary": "Liaison ouvre votre photothèque uniquement lorsque vous choisissez une image à joindre ou à utiliser comme photo de profil.",
     "photoLibraryAdd": "Liaison enregistre une image dans votre photothèque uniquement lorsque vous le demandez.",
-    "microphone": "Liaison utilise le micro uniquement pendant que vous dictez un message, pour transformer votre voix en texte."
+    "microphone": "Liaison utilise le micro uniquement pendant que vous dictez un message, pour transformer votre voix en texte, ou pendant que vous parlez lors d'un appel."
   },
   "home": {
     "title": "Liaison",

@@ -86,6 +86,7 @@
     "check:docs": "bun run scripts/with-test-lock.ts --light -- bun run scripts/check-docs.ts",
     "check:spdx": "bun run scripts/check-spdx.ts",
     "native:parity:check": "bun run scripts/native-parity.ts",
+    "native:privacy:check": "bun run scripts/native-privacy-manifest.ts",
     "native:parity:check:strict": "bun run scripts/native-parity.ts --strict",
     "check:no-ai-coauthor": "bun run scripts/check-no-ai-coauthor.ts",
     "check:grants": "bun run scripts/db-readonly-role.ts --check-sync",

@@ -78,7 +78,8 @@ jobs:
       # contract and its routes, the parity manifest and the web surfaces, the
       # String Catalogs and Android resources and the shared `native` strings; no
       # Swift or Kotlin copy site holds a literal; the Kotlin, SKIE, AGP and Xcode
-      # pins agree. Pure file reads, no Gradle or Xcode.
+      # pins agree; every iOS bundle declares the required-reason APIs it calls.
+      # Pure file reads, no Gradle or Xcode.
       - name: Native contract, parity, strings and toolchain
         run: |
           set -euo pipefail
@@ -87,6 +88,7 @@ jobs:
           bun run native:i18n:check
           bun run scripts/native-hardcoded-strings.ts
           bun run scripts/native-toolchain-check.ts
+          bun run native:privacy:check
       - name: SPDX headers
         run: bun run check:spdx
       # The native apps' contract and the Kotlin models generated from it.

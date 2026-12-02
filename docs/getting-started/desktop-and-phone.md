@@ -73,7 +73,7 @@ The iPhone app shows nothing to buy: no **Plan** or **Billing** page, no way to 
 
 The iPhone and iPad app follows the text size set in **Settings** > **Accessibility** > **Display & Text Size** > **Larger Text**, up to the largest standard size.
 
-The phone app asks for the microphone only while you dictate a message, and for permission to send notifications.
+The phone app asks for the microphone only while you dictate a message or speak in a call, for the camera only when you take a photo or turn on your video in a call, and for permission to send notifications.
 
 Turned on its side, a phone keeps the phone layout. On a tablet held upright, **Settings** shows its list of sections beside the page. In a resized or zoomed iPad window, the top of the app stays clear of the window controls, and the band above it takes the app's light or dark background.
 

@@ -300,6 +300,8 @@ export const TEST_MAP: { glob: string; suites: string[] }[] = [
   { glob: "scripts/dockerfile-cli-shim*", suites: ["guards"] },
   { glob: "scripts/check-desktop-no-node*", suites: ["guards"] },
   { glob: "scripts/native-toolchain-check*", suites: ["guards"] },
+  { glob: "scripts/native-privacy-manifest*", suites: ["guards"] },
+  { glob: "apps/native/ios/**/PrivacyInfo.xcprivacy", suites: ["guards"] },
   { glob: "scripts/native-perf*", suites: ["guards"] },
   { glob: "scripts/lint-copy-dashes.repo*", suites: ["guards"] },
   { glob: "scripts/test-run.suites*", suites: ["guards"] },

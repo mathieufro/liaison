@@ -1,0 +1,3 @@
+# Every iOS bundle that calls a required-reason API declares it in its
+# PrivacyInfo.xcprivacy with a valid reason. Pure file reads.
+scripts/native-privacy-manifest.test.ts
