@@ -218,6 +218,8 @@ data class PreviewImportRequest(
     val fileIds: List<String>? = null,
     val files: List<Map<String, JsonElement>>? = null,
     val params: Map<String, JsonElement>? = null,
+    val placeholders: Boolean? = null,
+    val sourceLabel: String? = null,
     val transform: String? = null,
     val version: Long? = null,
 )

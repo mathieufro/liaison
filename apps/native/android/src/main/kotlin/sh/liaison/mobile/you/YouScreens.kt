@@ -70,6 +70,8 @@ fun YouScreen(
     onSignOut: () -> Unit,
     onReportBug: (() -> Unit)? = null,
     onAppSettings: (() -> Unit)? = null,
+    /** You > Workspace admin: shown when the person holds an admin section's scope ([YouExtras.adminSections]). */
+    onAdmin: (() -> Unit)? = null,
     /** You > Apps: the add-ons and their views (S32). */
     onApps: (() -> Unit)? = null,
 ) {
@@ -84,6 +86,7 @@ fun YouScreen(
             YouRow(stringResource(R.string.kernel_youRowLanguage), AppTags.YOU_LANGUAGE) { onSection(YouSectionRoute.LANGUAGE) }
             if (onApps != null) YouRow(stringResource(R.string.native_addons_appsRow), YouTags.APPS_ROW) { onApps() }
             if (onAppSettings != null) YouRow(stringResource(R.string.native_appSettings_title), YouTags.APP_SETTINGS_ROW) { onAppSettings() }
+            if (onAdmin != null && state.extras.adminSections) YouRow(stringResource(R.string.native_admin_title), sh.liaison.mobile.admin.AdminTags.YOU_ROW) { onAdmin() }
             if (state.extras.callsSettings) {
                 YouRow(stringResource(R.string.calls_settings_title), sh.liaison.mobile.calls.CallTags.SETTINGS_ROW) { onSection(YouSectionRoute.CALLS) }
             }

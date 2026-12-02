@@ -75,6 +75,8 @@ final class AppModel {
     private(set) var knowledge: KnowledgeSession?
     /// The agent screens of the current session (P5 T5.5): their notices and realtime changes.
     private(set) var agents: AgentsSession?
+    /// The workspace admin screens of the current session (P5 T5.6): their notices.
+    private(set) var admin: AdminSession?
     /// The add-ons of the current session (P6 T6.3): their views, slot cards and the Apps index.
     private(set) var addOns: AddOnsModel?
     /// A calm note about a chat action that did not go through (rolled back).
@@ -201,6 +203,7 @@ final class AppModel {
         knowledge?.closeAll()
         knowledge = KnowledgeSession(service: client.knowledge) { [weak self] in self?.isOffline ?? false }
         agents = AgentsSession(service: client.agents) { [weak self] in self?.isOffline ?? false }
+        admin = AdminSession(service: client.admin) { [weak self] in self?.isOffline ?? false }
         addOns?.close()
         addOns = AddOnsServices.make(client).map { service in
             let made = AddOnsModel(service: service)
@@ -334,6 +337,7 @@ final class AppModel {
         knowledge?.closeAll()
         knowledge = nil
         agents = nil
+        admin = nil
         addOns?.close()
         addOns = nil
         push.cancelOffer()

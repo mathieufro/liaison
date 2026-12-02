@@ -3180,16 +3180,22 @@ class LiaisonApi(
     @Throws(ApiError::class, CancellationException::class)
     suspend fun createInvite(
         body: CreateInviteRequest,
+        /** A uuid kept until an answer arrives: a create pressed again after a lost answer runs once. */
+        idempotencyKey: String? = null,
         traceId: String = TraceId.next(),
-    ): CreateInviteData =
-        data(send(Routes.createInvite, body = encode(body), traceId = traceId))
+    ): Unit =
+        // The invite link is emailed; an idempotent replay answers nothing else: nothing to read.
+        send(Routes.createInvite, body = encode(body), headers = idempotencyHeaders(idempotencyKey), traceId = traceId).let { }
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun createRole(
         body: CreateRoleRequest,
+        /** A uuid kept until an answer arrives: a create pressed again after a lost answer runs once. */
+        idempotencyKey: String? = null,
         traceId: String = TraceId.next(),
-    ): CreateRoleData =
-        data(send(Routes.createRole, body = encode(body), traceId = traceId))
+    ): String =
+        // The created id only: an idempotent replay answers nothing else; the screen re-reads the row.
+        data<CreatedId>(send(Routes.createRole, body = encode(body), headers = idempotencyHeaders(idempotencyKey), traceId = traceId)).id
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun deactivateUser(
@@ -3198,6 +3204,18 @@ class LiaisonApi(
         traceId: String = TraceId.next(),
     ): DeactivateUserData =
         data(send(Routes.deactivateUser, path = mapOf("id" to id), body = encode(body), traceId = traceId))
+
+    /**
+     * Deactivates [id] leaving the companies and open deals they own without an owner: the
+     * body says `accountsTo: null`, which the typed request cannot (its nulls are left out,
+     * and an absent field makes the server ask who takes them over).
+     */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun deactivateUserLeavingAccounts(
+        id: String,
+        traceId: String = TraceId.next(),
+    ): DeactivateUserData =
+        data(send(Routes.deactivateUser, path = mapOf("id" to id), body = JsonObject(mapOf("accountsTo" to kotlinx.serialization.json.JsonNull)), traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun deleteRole(
@@ -3693,9 +3711,21 @@ class LiaisonApi(
     @Throws(ApiError::class, CancellationException::class)
     suspend fun createImportUpload(
         body: CreateImportUploadRequest,
+        /** A uuid kept until an answer arrives: a create pressed again after a lost answer runs once. */
+        idempotencyKey: String? = null,
         traceId: String = TraceId.next(),
-    ): CreateImportUploadData =
-        data(send(Routes.createImportUpload, body = encode(body), traceId = traceId))
+    ): CreateImportUploadData {
+        val answer = send(Routes.createImportUpload, body = encode(body), headers = idempotencyHeaders(idempotencyKey), traceId = traceId)
+        // An idempotent replay answers the id only: the upload as the server holds it, without part URLs.
+        val full = runCatching { data<CreateImportUploadData>(answer) }.getOrNull()
+        if (full != null) return full
+        val held = getImportUpload(data<CreatedId>(answer).id, traceId)
+        return CreateImportUploadData(
+            expiresAt = held.expiresAt, fileId = held.fileId, filename = held.filename, id = held.id, mimeType = held.mimeType,
+            mode = held.mode, partCount = held.partCount, partSize = held.partSize, parts = null, size = held.size,
+            status = held.status, uploadUrl = null,
+        )
+    }
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun getImport(
@@ -3782,9 +3812,12 @@ class LiaisonApi(
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun startOrgExport(
+        /** A uuid kept until an answer arrives: a create pressed again after a lost answer runs once. */
+        idempotencyKey: String? = null,
         traceId: String = TraceId.next(),
-    ): StartOrgExportData =
-        data(send(Routes.startOrgExport, traceId = traceId))
+    ): String =
+        // The created id only: an idempotent replay answers nothing else; the list is re-read.
+        data<CreatedId>(send(Routes.startOrgExport, headers = idempotencyHeaders(idempotencyKey), traceId = traceId)).id
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun undoImport(

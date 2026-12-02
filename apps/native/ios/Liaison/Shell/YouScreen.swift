@@ -10,6 +10,7 @@ struct YouScreen: View {
     let lock: AppLock
 
     @State private var confirmingSignOut = false
+    @State private var adminVisible = false
 
     var body: some View {
         List {
@@ -50,6 +51,7 @@ struct YouScreen: View {
                     Label("native.appSettings.title", systemImage: "square.grid.2x2")
                 }
                 .accessibilityIdentifier("settings-apps")
+                if adminVisible { AdminYouRow(app: model) }
                 // The add-ons and their views (S32); no App store on iOS (D2).
                 NavigationLink(value: AppDestination.appsIndex) {
                     Label("native.addons.appsRow", systemImage: "square.stack.3d.up")
@@ -100,6 +102,7 @@ struct YouScreen: View {
         .listStyle(.insetGrouped)
         .navigationTitle("native.shell.you")
         .accessibilityIdentifier("you-screen")
+        .task(id: model.current) { adminVisible = await AdminYouRow.visible(model) }
     }
 }
 

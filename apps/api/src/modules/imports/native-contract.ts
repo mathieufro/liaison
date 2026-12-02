@@ -59,6 +59,12 @@ const importPreviewBody = z.object({
   version: z.number().int().optional(),
   fileIds: z.array(z.string()).optional(),
   files: z.array(open).optional(),
+  // The route (preview.ts) requires it for a transform: every record's dedup key prefix.
+  sourceLabel: z
+    .string()
+    .regex(/^[a-z0-9][a-z0-9_-]{0,31}$/)
+    .optional(),
+  placeholders: z.boolean().optional(),
 })
 
 /* -------------------------------------------------------------------------- */

@@ -123,6 +123,8 @@ protocol ServerClient: AnyObject {
     var knowledge: KnowledgeService { get }
     /// Agents: the directory, an agent's page, skills, routines, memory and settings (P5 T5.5).
     var agents: AgentsService { get }
+    /// Workspace admin: people, roles, organization, usage, system, documents (P5 T5.6).
+    var admin: AdminService { get }
     /// Mail and the private mailbox of the signed-in person (P4 T4.3), made for the session.
     var mail: MailHandle { get }
     /// Zeroes the private mailbox's keys at once and forgets this session's mail objects

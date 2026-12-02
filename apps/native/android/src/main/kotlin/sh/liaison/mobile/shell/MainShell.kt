@@ -84,6 +84,7 @@ import sh.liaison.mobile.ui.AppTags
 import sh.liaison.mobile.you.YouScreen
 import sh.liaison.mobile.you.YouSectionScreen
 import sh.liaison.mobile.you.YouState
+import sh.liaison.mobile.admin.adminGraph
 import sh.liaison.mobile.appsettings.AppSettingsHost
 import sh.liaison.mobile.appsettings.AppSettingsIndexScreen
 
@@ -124,6 +125,7 @@ fun tabOf(entry: NavBackStackEntry?): AppTab {
         d.hasRoute(WorkRoute::class) || d.hasRoute(SessionsRoute::class) || d.hasRoute(NewSessionRoute::class) || d.hasRoute(SessionRoute::class) ||
             d.hasRoute(TicketsRoute::class) || d.hasRoute(TicketRoute::class) || d.hasRoute(NewTicketRoute::class) -> AppTab.WORK
         sh.liaison.mobile.projects.isProjectsDestination(d) -> AppTab.WORK
+        sh.liaison.mobile.admin.isAdminDestination(d) -> AppTab.YOU
         sh.liaison.mobile.dashboards.isDashboardsDestination(d) -> AppTab.WORK
         sh.liaison.mobile.agents.isAgentsDestination(d) -> AppTab.WORK
         sh.liaison.mobile.knowledge.isKnowledgeDestination(d) -> AppTab.WORK
@@ -464,9 +466,20 @@ fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, of
                 onSignOut = actions.onSignOut,
                 onReportBug = { navController.navigate(BugReportRoute) },
                 onAppSettings = { navController.navigate(AppSettingsIndexRoute) },
+                onAdmin = { navController.navigate(sh.liaison.mobile.admin.AdminIndexRoute) },
                 onApps = { navController.navigate(sh.liaison.mobile.apphost.AppsIndexRoute) },
             )
         }
+        adminGraph(
+            navController,
+            workspace,
+            offline = { offlineNow },
+            openUrl = actions.onOpenWebPage,
+            openPath = { path: String ->
+                val d = (Router.route(workspace.server.origin + path, sh.liaison.core.routing.RouterContext(sh.liaison.core.server.ServerOrigin.parse(workspace.server.origin))) as? RouteResult.Open)?.destination
+                if (d != null && d !is sh.liaison.core.routing.Destination.AppView) open(d) else actions.onOpenWebPage(workspace.server.origin + path)
+            },
+        )
         composable<AppSettingsIndexRoute> {
             val addOns = sh.liaison.mobile.apphost.rememberAddOnsWithSettings(workspace)
             AppSettingsIndexScreen(

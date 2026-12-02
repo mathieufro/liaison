@@ -111,6 +111,8 @@ class YouExtras(
     val onOpenUrl: (String) -> Unit = {},
     /** The user is an org admin on a server with calls: Workspace > Calls shows. */
     val callsSettings: Boolean = false,
+    /** The person holds at least one admin section's scope (users, roles, org, usage, system, documents). */
+    val adminSections: Boolean = false,
 )
 
 /** The product's public pages, opened in the browser: French ones for a French device. */

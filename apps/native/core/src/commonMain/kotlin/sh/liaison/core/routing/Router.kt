@@ -84,6 +84,9 @@ object Router {
             Destination.TicketsInbox -> listOf(destination)
             is Destination.Ticket -> listOf(Destination.TicketsInbox, destination)
             is Destination.AppSettings -> listOf(Destination.Settings, destination)
+            is Destination.AdminSettings ->
+                if (destination.itemId == null) listOf(Destination.Settings, destination)
+                else listOf(Destination.Settings, Destination.AdminSettings(destination.section), destination)
             Destination.ProjectsHome -> listOf(Destination.Work, destination)
             is Destination.Project, is Destination.Task, Destination.ProjectsCapacity, is Destination.ProjectReconcile ->
                 listOf(Destination.Work, Destination.ProjectsHome, destination)
@@ -255,6 +258,7 @@ object Router {
         if (query.isNotEmpty() || !path.startsWith("/")) return null
         val segments = path.substring(1).split('/')
         val first = segments.first()
+        if (first == "settings" && segments.size > 1) return parseAdminSettings(segments.drop(1))
         if (first == "tickets") {
             return when {
                 segments.size == 1 -> Destination.TicketsInbox
@@ -342,6 +346,22 @@ object Router {
             "timesheet" -> Destination.ProjectTimesheet(rest[1])
             "reconcile" -> Destination.ProjectReconcile(rest[1])
             "automations" -> Destination.ProjectAutomations(rest[1])
+            else -> null
+        }
+    }
+
+    /**
+     * `/settings/admin/{users,roles,documents}[/<id>]`, `/settings/admin/org`, `/settings/usage`,
+     * `/settings/system` (web bootstrap settings hrefs); any other settings path is refused.
+     */
+    private fun parseAdminSettings(rest: List<String>): Destination? {
+        val inAdmin = rest[0] == "admin"
+        val parts = if (inAdmin) rest.drop(1) else rest
+        val section = parts.firstOrNull()?.let(sh.liaison.core.admin.AdminSection::ofId) ?: return null
+        if (inAdmin != section.path.startsWith("/settings/admin/")) return null
+        return when {
+            parts.size == 1 -> Destination.AdminSettings(section.id)
+            parts.size == 2 && section.takesId && LINK_ID.matches(parts[1]) -> Destination.AdminSettings(section.id, parts[1])
             else -> null
         }
     }

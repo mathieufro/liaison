@@ -125,6 +125,9 @@ final class StubServerClient: ServerClient, AgentClientProvider {
     /// Agents (StubAgents.swift): `-LiaisonStubAgents*` flags shape it.
     private(set) lazy var stubAgents = StubAgentsService()
     var agents: AgentsService { stubAgents }
+    /// Workspace admin (StubAdmin.swift): `-LiaisonStubAdminMember` signs in a member without admin scopes.
+    private(set) lazy var stubAdmin = StubAdminService()
+    var admin: AdminService { stubAdmin }
     /// Mail (StubMail.swift).
     let stubMail = StubMailService()
     private(set) lazy var mail = MailHandle(service: stubMail, mailbox: MailboxModel(backend: stubMail.mailbox))

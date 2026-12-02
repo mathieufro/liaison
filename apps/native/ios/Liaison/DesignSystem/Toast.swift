@@ -59,6 +59,9 @@ private struct ToastModifier: ViewModifier {
                     .task(id: message.id) {
                         AccessibilityNotification.Announcement(message.text).post()
                         try? await Task.sleep(for: duration)
+                        // A screen that left cancels its task: the message stays for the screen that
+                        // shows it next (a shared notice, an invite sent and its form closed).
+                        guard !Task.isCancelled else { return }
                         if self.message?.id == message.id {
                             withAnimation(.snappy) { self.message = nil }
                         }

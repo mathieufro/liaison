@@ -1827,10 +1827,14 @@
       "source": "apps/native/contract/routes.json:2176",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.deleteRole",
+        "testId": "admin.role.delete"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.deleteRole",
+        "testId": "admin.role.delete"
       }
     },
     {
@@ -1839,10 +1843,14 @@
       "source": "apps/native/contract/routes.json:2196",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.setRoleDimension",
+        "testId": "admin.dimension.<key>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.setRoleDimension",
+        "testId": "admin.dimension.<key>"
       }
     },
     {
@@ -1851,10 +1859,14 @@
       "source": "apps/native/contract/routes.json:2186",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.setRoleScope",
+        "testId": "admin.capability.<scope>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.setRoleScope",
+        "testId": "admin.capability.<scope>"
       }
     },
     {
@@ -1863,10 +1875,14 @@
       "source": "apps/native/contract/routes.json:2206",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.setRole",
+        "testId": "admin.member.<id>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.setRole",
+        "testId": "admin.member.<id>"
       }
     },
     {
@@ -1875,10 +1891,14 @@
       "source": "apps/native/contract/routes.json:2231",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.setUserDimension",
+        "testId": "admin.dimension.<key>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.setUserDimension",
+        "testId": "admin.dimension.<key>"
       }
     },
     {
@@ -1887,10 +1907,14 @@
       "source": "apps/native/contract/routes.json:2221",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.setUserScope",
+        "testId": "admin.person.scope.<scope>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.setUserScope",
+        "testId": "admin.person.scope.<scope>"
       }
     },
     {
@@ -2097,10 +2121,14 @@
       "source": "apps/native/contract/routes.json:2581",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.deleteRule",
+        "testId": "admin.rule.<id>.delete"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.deleteRule",
+        "testId": "admin.rule.<id>.delete"
       }
     },
     {
@@ -2391,10 +2419,14 @@
       "source": "apps/native/contract/routes.json:2156",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.dimensionCatalog",
+        "testId": "admin.dimension.<key>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.dimensionCatalog",
+        "testId": "admin.dimension.<key>"
       }
     },
     {
@@ -2415,10 +2447,14 @@
       "source": "apps/native/contract/routes.json:2161",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.roles",
+        "testId": "admin.roles"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.roles",
+        "testId": "admin.roles"
       }
     },
     {
@@ -2427,10 +2463,14 @@
       "source": "apps/native/contract/routes.json:2171",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.role",
+        "testId": "admin.rolePage"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.role",
+        "testId": "admin.rolePage"
       }
     },
     {
@@ -2451,10 +2491,14 @@
       "source": "apps/native/contract/routes.json:2151",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.scopeCatalog",
+        "testId": "admin.capability.<scope>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.scopeCatalog",
+        "testId": "admin.capability.<scope>"
       }
     },
     {
@@ -2463,10 +2507,14 @@
       "source": "apps/native/contract/routes.json:2771",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.health",
+        "testId": "admin.system"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.health",
+        "testId": "admin.system"
       }
     },
     {
@@ -2475,10 +2523,14 @@
       "source": "apps/native/contract/routes.json:2116",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.nextPeople",
+        "testId": "admin.people"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.nextPeople",
+        "testId": "admin.people"
       }
     },
     {
@@ -2487,10 +2539,14 @@
       "source": "apps/native/contract/routes.json:2121",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.person",
+        "testId": "admin.personPage"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.person",
+        "testId": "admin.personPage"
       }
     },
     {
@@ -2499,10 +2555,14 @@
       "source": "apps/native/contract/routes.json:2136",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.hiddenApps",
+        "testId": "admin.hidden.<app>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.hiddenApps",
+        "testId": "admin.hidden.<app>"
       }
     },
     {
@@ -2511,10 +2571,14 @@
       "source": "apps/native/contract/routes.json:2246",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.versionCheck",
+        "testId": "admin.system"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.versionCheck",
+        "testId": "admin.system"
       }
     },
     {
@@ -3640,10 +3704,14 @@
       "source": "apps/native/contract/routes.json:2291",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.balance",
+        "testId": "admin.usage.credits"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.balance",
+        "testId": "admin.usage.credits"
       }
     },
     {
@@ -3664,10 +3732,14 @@
       "source": "apps/native/contract/routes.json:2296",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.nextTransactions",
+        "testId": "admin.usage.txn.<id>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.nextTransactions",
+        "testId": "admin.usage.txn.<id>"
       }
     },
     {
@@ -3676,10 +3748,14 @@
       "source": "apps/native/contract/routes.json:2301",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.activity",
+        "testId": "admin.usage"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.activity",
+        "testId": "admin.usage"
       }
     },
     {
@@ -3972,10 +4048,14 @@
       "source": "apps/native/contract/routes.json:2561",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.rules",
+        "testId": "admin.rule.<id>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.rules",
+        "testId": "admin.rule.<id>"
       }
     },
     {
@@ -3996,10 +4076,14 @@
       "source": "apps/native/contract/routes.json:2541",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.templates",
+        "testId": "admin.templates"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.templates",
+        "testId": "admin.templates"
       }
     },
     {
@@ -4008,10 +4092,14 @@
       "source": "apps/native/contract/routes.json:2546",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.template",
+        "testId": "admin.templatePage"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.template",
+        "testId": "admin.templatePage"
       }
     },
     {
@@ -4194,10 +4282,14 @@
       "source": "apps/native/contract/routes.json:2466",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.transforms",
+        "testId": "admin.newImport"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.transforms",
+        "testId": "admin.newImport"
       }
     },
     {
@@ -4972,10 +5064,14 @@
       "source": "apps/native/contract/routes.json:2236",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.org",
+        "testId": "admin.org"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.org",
+        "testId": "admin.org"
       }
     },
     {
@@ -4996,10 +5092,14 @@
       "source": "apps/native/contract/routes.json:2531",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.exports",
+        "testId": "admin.export.<id>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.exports",
+        "testId": "admin.export.<id>"
       }
     },
     {
@@ -5008,10 +5108,14 @@
       "source": "apps/native/contract/routes.json:2536",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.exportDownload",
+        "testId": "admin.export.<id>.download"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.exportDownload",
+        "testId": "admin.export.<id>.download"
       }
     },
     {
@@ -5032,10 +5136,14 @@
       "source": "apps/native/contract/routes.json:2626",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.usage",
+        "testId": "admin.org"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.usage",
+        "testId": "admin.org"
       }
     },
     {
@@ -5488,10 +5596,14 @@
       "source": "apps/native/contract/routes.json:2741",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.rename",
+        "testId": "admin.person.rename"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.rename",
+        "testId": "admin.person.rename"
       }
     },
     {
@@ -5668,10 +5780,14 @@
       "source": "apps/native/contract/routes.json:2576",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.updateRule",
+        "testId": "admin.rule.save"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.updateRule",
+        "testId": "admin.rule.save"
       }
     },
     {
@@ -5788,10 +5904,14 @@
       "source": "apps/native/contract/routes.json:2751",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.saveOrg",
+        "testId": "admin.org.save"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.saveOrg",
+        "testId": "admin.org.save"
       }
     },
     {
@@ -5948,10 +6068,14 @@
       "source": "apps/native/contract/routes.json:2146",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.invite",
+        "testId": "admin.invite.send"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.invite",
+        "testId": "admin.invite.send"
       }
     },
     {
@@ -5960,10 +6084,14 @@
       "source": "apps/native/contract/routes.json:2166",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.createRole",
+        "testId": "admin.newRole"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.createRole",
+        "testId": "admin.newRole"
       }
     },
     {
@@ -5972,10 +6100,14 @@
       "source": "apps/native/contract/routes.json:2191",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.setRoleDimension",
+        "testId": "admin.dimension.<key>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.setRoleDimension",
+        "testId": "admin.dimension.<key>"
       }
     },
     {
@@ -5984,10 +6116,14 @@
       "source": "apps/native/contract/routes.json:2181",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.setRoleScope",
+        "testId": "admin.capability.<scope>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.setRoleScope",
+        "testId": "admin.capability.<scope>"
       }
     },
     {
@@ -5996,10 +6132,14 @@
       "source": "apps/native/contract/routes.json:2201",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.setRole",
+        "testId": "admin.person.role.<id>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.setRole",
+        "testId": "admin.person.role.<id>"
       }
     },
     {
@@ -6008,10 +6148,14 @@
       "source": "apps/native/contract/routes.json:2226",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.setUserDimension",
+        "testId": "admin.dimension.<key>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.setUserDimension",
+        "testId": "admin.dimension.<key>"
       }
     },
     {
@@ -6020,10 +6164,14 @@
       "source": "apps/native/contract/routes.json:2216",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.setUserScope",
+        "testId": "admin.person.scope.<scope>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.setUserScope",
+        "testId": "admin.person.scope.<scope>"
       }
     },
     {
@@ -6032,10 +6180,14 @@
       "source": "apps/native/contract/routes.json:2126",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.deactivate",
+        "testId": "admin.person.deactivate"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.deactivate",
+        "testId": "admin.person.deactivate"
       }
     },
     {
@@ -6044,10 +6196,14 @@
       "source": "apps/native/contract/routes.json:2746",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.merge",
+        "testId": "admin.merge"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.merge",
+        "testId": "admin.merge"
       }
     },
     {
@@ -6056,10 +6212,14 @@
       "source": "apps/native/contract/routes.json:2131",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.reactivate",
+        "testId": "admin.person.reactivate"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.reactivate",
+        "testId": "admin.person.reactivate"
       }
     },
     {
@@ -8594,10 +8754,14 @@
       "source": "apps/native/contract/routes.json:2571",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.createRule",
+        "testId": "admin.rule.add"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.createRule",
+        "testId": "admin.rule.add"
       }
     },
     {
@@ -8606,10 +8770,14 @@
       "source": "apps/native/contract/routes.json:2551",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.archiveTemplate",
+        "testId": "admin.template.archive"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.archiveTemplate",
+        "testId": "admin.template.archive"
       }
     },
     {
@@ -8618,10 +8786,14 @@
       "source": "apps/native/contract/routes.json:2556",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.preview",
+        "testId": "admin.template.preview"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.preview",
+        "testId": "admin.template.preview"
       }
     },
     {
@@ -9513,10 +9685,14 @@
       "source": "apps/native/contract/routes.json:2526",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.startExport",
+        "testId": "admin.export.start"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.startExport",
+        "testId": "admin.export.start"
       }
     },
     {
@@ -10087,10 +10263,14 @@
       "source": "apps/native/contract/routes.json:2141",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.setHiddenApps",
+        "testId": "admin.hidden.<app>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AdminClient.setHiddenApps",
+        "testId": "admin.hidden.<app>"
       }
     },
     {
@@ -12919,10 +13099,14 @@
       "source": "apps/web/src/framework/bootstrap.ts:826",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TemplatesScreen",
+        "testId": "admin.templates"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "TemplatesScreen",
+        "testId": "admin.templates"
       }
     },
     {
@@ -12972,10 +13156,14 @@
       "source": "apps/web/src/framework/bootstrap.ts:803",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "OrgScreen",
+        "testId": "admin.org"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "OrgScreen",
+        "testId": "admin.org"
       }
     },
     {
@@ -13028,10 +13216,14 @@
       "source": "apps/web/src/framework/bootstrap.ts:862",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "RolesScreen",
+        "testId": "admin.roles"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "RolesScreen",
+        "testId": "admin.roles"
       }
     },
     {
@@ -13102,10 +13294,14 @@
       "source": "apps/web/src/framework/bootstrap.ts:902",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SystemScreen",
+        "testId": "admin.system"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SystemScreen",
+        "testId": "admin.system"
       }
     },
     {
@@ -13130,10 +13326,14 @@
       "source": "apps/web/src/framework/bootstrap.ts:762",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "UsageScreen",
+        "testId": "admin.usage"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "UsageScreen",
+        "testId": "admin.usage"
       }
     },
     {
@@ -13142,10 +13342,14 @@
       "source": "apps/web/src/framework/bootstrap.ts:845",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "PeopleScreen",
+        "testId": "admin.people"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "PeopleScreen",
+        "testId": "admin.people"
       }
     },
     {

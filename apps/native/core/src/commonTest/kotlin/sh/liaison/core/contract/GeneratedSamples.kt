@@ -16438,7 +16438,7 @@ object GeneratedSamples {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<PreviewImportRequest>(it) }
         return listOf(
             ContractSample("PreviewImportRequest#0", "{}", decode),
-            ContractSample("PreviewImportRequest#1", "{\"builtin\":\"x\",\"fileIds\":[\"x\"],\"files\":[{}],\"params\":{},\"transform\":\"x\",\"version\":1}", decode),
+            ContractSample("PreviewImportRequest#1", "{\"builtin\":\"x\",\"fileIds\":[\"x\"],\"files\":[{}],\"params\":{},\"placeholders\":true,\"sourceLabel\":\"x\",\"transform\":\"x\",\"version\":1}", decode),
         )
     }
 

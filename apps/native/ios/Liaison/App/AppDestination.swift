@@ -110,6 +110,13 @@ enum AppDestination: Hashable, Sendable {
     case agentRun(routineId: String, runId: String, title: String)
     case agentMemoryFile(agentId: String, path: String, agentName: String)
     case agentMemoryForm
+    /// Workspace admin (P5 T5.6): the index under You, a section (`/settings/admin/...`,
+    /// `/settings/usage`, `/settings/system`) or one of its items, and the pushed forms.
+    case adminIndex
+    case admin(section: String, itemId: String?)
+    case adminInvite
+    case adminNewRole
+    case adminNewImport
 
     /// A tab's own root screen: opening it selects the tab instead of pushing.
     var rootTab: AppTab? {
@@ -179,6 +186,7 @@ enum AppDestination: Hashable, Sendable {
         case .knowledgeImport: self = .knowledgeImport
         case .knowledgeSyncedSourceAdd: self = .knowledgeSyncedSourceAdd
         case .agent(let a): self = .agent(handle: a.handle, tab: a.tab)
+        case .adminSettings(let a): self = .admin(section: a.section, itemId: a.itemId)
         }
     }
 
