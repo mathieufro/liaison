@@ -117,9 +117,19 @@ afterAll(async () => {
   await releaseTestLock()
 })
 
+/**
+ * The first three cases only read one archive of org A as beforeAll left it: they share it rather
+ * than build the same archive three times.
+ */
+let orgAAsSeeded: ReturnType<typeof exportOf> | undefined
+const exportOfOrgAAsSeeded = () => {
+  orgAAsSeeded ??= exportOf(orgA)
+  return orgAAsSeeded
+}
+
 describe("whole-org archive", () => {
   it("lists every org table of the catalog, zero-row tables included", async () => {
-    const { manifest, files } = await exportOf(orgA)
+    const { manifest, files } = await exportOfOrgAAsSeeded()
     const catalog = await discoverExportTables()
     expect(manifest.tables.length).toBe(catalog.length)
     for (const t of manifest.tables) expect(files[t.file]).toBeDefined()
@@ -141,7 +151,7 @@ describe("whole-org archive", () => {
   })
 
   it("holds none of another org's rows", async () => {
-    const { files } = await exportOf(orgA)
+    const { files } = await exportOfOrgAAsSeeded()
     const usersA = ndjson(files, "data/kernel.users.ndjson")
     expect(usersA.map((u) => u.id)).toContain(adminA)
     expect(usersA.some((u) => u.id === userB || u.org_id === orgB)).toBe(false)
@@ -157,7 +167,7 @@ describe("whole-org archive", () => {
   })
 
   it("writes redacted columns and jsonb paths as null, and lists them", async () => {
-    const { files, manifest } = await exportOf(orgA)
+    const { files, manifest } = await exportOfOrgAAsSeeded()
     const admin = ndjson(files, "data/kernel.users.ndjson").find((u) => u.id === adminA)
     expect(admin).toBeDefined()
     expect(admin?.password_hash).toBeNull()
