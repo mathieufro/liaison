@@ -49,6 +49,13 @@ object SwiftJson {
 
     /** [text] parsed as a JSON object, null when it is not one. */
     fun parseObject(text: String): JsonObject? = runCatching { json.parseToJsonElement(text) as? JsonObject }.getOrNull()
+
+    /**
+     * [text] parsed as any JSON value (an approval field edited in Swift), null when it is not
+     * JSON. One value, never a map Swift would index: an edited list or object must not cross
+     * inside `[String: JsonElement]` (see above).
+     */
+    fun parseValue(text: String): JsonElement? = runCatching { json.parseToJsonElement(text) }.getOrNull()
 }
 
 /**

@@ -155,6 +155,10 @@ class AddOnsTest {
         assertEquals("/parity-fixture/calls", t.path)
         assertEquals("Calls (2)", t.title)
         assertNull(dir.tab("parity-fixture", "missing", "x"))
+        // A frame names the tab type as the web registry does: `<app>:<type>`, its own app only.
+        assertEquals("/parity-fixture/calls", dir.frameTab("parity-fixture", "parity-fixture:calls", "x")?.path)
+        assertNull(dir.frameTab("parity-fixture", "calls", "x"))
+        assertNull(dir.frameTab("parity-fixture", "other:calls", "x"))
         assertTrue(dir.ownsTabPath("parity-fixture", "/parity-fixture/hostile"))
         assertFalse(dir.ownsTabPath("other", "/parity-fixture/hostile"))
     }

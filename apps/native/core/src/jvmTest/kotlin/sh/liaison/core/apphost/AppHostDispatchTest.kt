@@ -30,6 +30,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
@@ -415,6 +416,38 @@ class AppHostDispatchTest {
         assertEquals(0, s.metrics.unansweredCalls)
         assertEquals(1, s.metrics.dropped[DropReason.DUPLICATE_ID])
         assertTrue(chrome.log.contains("toast hi info") && chrome.log.none { it.contains("dup") })
+    }
+
+    @Test
+    fun theProbeSeesEachFrameWithItsAnswersHeightAndMissingView() = runTest {
+        // The parity gate's harness reads every view through AppHostProbe (T6.4).
+        val seen = mutableListOf<FrameProbe>()
+        AppHostProbe.onOpened = { seen += it }
+        try {
+            val out = mutableListOf<Posted>()
+            val s = session(out = out)
+            assertEquals(listOf("parity-fixture" to "/parity-fixture/calls"), seen.map { it.app to it.path })
+            assertSame(s.metrics, seen.single().metrics)
+            s.onPageMessage(frame("""{"kind":"ready"}"""))
+            advanceUntilIdle()
+            s.onPageMessage(frame("""{"kind":"height","height":240}"""))
+            s.onPageMessage(frame("""{"kind":"call","id":1,"method":"toast","args":["hi"]}"""))
+            s.onPageMessage(frame("""{"kind":"call","id":2,"method":"readContacts","args":[]}"""))
+            s.onPageMessage(frame("""{"kind":"call","id":3,"method":"navigate","args":["/login"]}"""))
+            val legacy = JsonPrimitive("""{"type":"toast","payload":{"message":"legacy","variant":"info"}}""")
+            s.onPageMessage("""{"t":"legacy","m":$legacy}""")
+            s.onPageMessage(frame("""{"kind":"missingExport"}"""))
+            advanceUntilIdle()
+            val outcomes = s.metrics.outcomes.associateBy { it.method + (if (it.legacy) ":legacy" else "") }
+            assertEquals(true, outcomes.getValue("toast").ok)
+            assertEquals(true, outcomes.getValue("toast:legacy").ok)
+            assertEquals(CallOutcome("readContacts", ok = false, reason = "unsupported"), outcomes.getValue("readContacts"))
+            assertEquals(false, outcomes.getValue("navigate").ok)
+            assertEquals(240.0, s.metrics.height)
+            assertTrue(s.metrics.missingExport)
+        } finally {
+            AppHostProbe.onOpened = null
+        }
     }
 
     @Test

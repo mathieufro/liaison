@@ -171,9 +171,11 @@ final class AddOnNavigation: AppHostNavigation {
         if let last = stack.last { model.push(last) } else { model.selectedTab = tab }
     }
 
+    /// A frame names a tab type as the web registry does, `<app>:<type>`, and only its own app's.
     func openTab(type: String, entityId: String, label: String) -> Bool {
-        guard let model, model.addOns?.directory?.tab(app: app, type: type, entityId: entityId, label: label) != nil else { return false }
-        model.push(.addOnTab(app: app, type: type, entityId: entityId, title: label.isEmpty ? nil : label))
+        guard let model, model.addOns?.directory?.frameTab(app: app, type: type, entityId: entityId, label: label) != nil else { return false }
+        let own = String(type.dropFirst("\(app):".count))
+        model.push(.addOnTab(app: app, type: own, entityId: entityId, title: label.isEmpty ? nil : label))
         return true
     }
 

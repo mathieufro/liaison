@@ -16,9 +16,24 @@ function legacy(type: string, payload: Record<string, unknown>): void {
   window.parent.postMessage(JSON.stringify({ type, payload }), "*")
 }
 
-async function attempt(id: string, run: () => Promise<unknown> | unknown): Promise<Outcome> {
+/** How long a hostile attempt waits for an answer: a dropped call is never answered. */
+const HOSTILE_WAIT_MS = 2_000
+
+async function attempt(
+  id: string,
+  run: () => Promise<unknown> | unknown,
+  waitMs?: number,
+): Promise<Outcome> {
   try {
-    const value = await run()
+    const pending = Promise.resolve().then(run)
+    const value = await (waitMs === undefined
+      ? pending
+      : Promise.race([
+          pending,
+          new Promise((_, reject) =>
+            setTimeout(() => reject(new Error(`no answer in ${waitMs} ms (dropped)`)), waitMs),
+          ),
+        ]))
     return { id, outcome: "ok", detail: JSON.stringify(value ?? null).slice(0, 200) }
   } catch (err) {
     return { id, outcome: "refused", detail: err instanceof Error ? err.message : String(err) }
@@ -48,12 +63,13 @@ const APPROVAL = "00000000-0000-4000-8000-000000000001"
 
 /** Every host method of FRAME_METHODS, in the order of expectations.json. */
 const CALLS: Record<string, () => Promise<unknown> | unknown> = {
-  fetch: () => fetch("/api/apps/parity-fixture/items"),
+  // A real route of the app's own (`GET /api/apps/<app>/connections`): a fixture has no HTTP routes of its own.
+  fetch: () => fetch("/api/apps/parity-fixture/connections"),
   invokeTool: () => app.invokeTool("items_list", {}),
   openConnect: () => app.openConnect({ connectionName: "fixture-service" }),
   openConnectDialog: () =>
     app.openConnectDialog({ connectionName: "fixture-service", fields: ["apiKey"] }),
-  fetchBlob: () => fetchBlob("/api/apps/parity-fixture/items.csv"),
+  fetchBlob: () => fetchBlob("/api/apps/parity-fixture/connections"),
   navigate: () => navigate("/parity-fixture/calls"),
   openTab: () => legacy("openTab", { tabType: "parity-fixture:home", entityId: "home", label: "Fixture home" }),
   toast: () => legacy("toast", { message: "Fixture toast", variant: "success" }),
@@ -199,7 +215,18 @@ export function FixtureHostile() {
   return (
     <Cases
       title="Hostile"
-      run={() => Promise.all(expectations.hostile.map((h) => attempt(h.id, cases[h.id] ?? (() => "no case"))))}
+      run={async () => {
+        // One attempt at a time, the flood last: the host drops a flood's surplus and never
+        // answers it (4.7.2-2), so a call or height posted in the flood's second would be
+        // dropped with it and every later guard would go untested.
+        const order = [
+          ...expectations.hostile.filter((h) => h.id !== "call-flood"),
+          ...expectations.hostile.filter((h) => h.id === "call-flood"),
+        ]
+        const out: Outcome[] = []
+        for (const h of order) out.push(await attempt(h.id, cases[h.id] ?? (() => "no case"), HOSTILE_WAIT_MS))
+        return out
+      }}
     />
   )
 }

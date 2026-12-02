@@ -1,6 +1,6 @@
 {
   "name": "parity-fixture",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "displayName": "Parity fixture",
   "description": "Test-only app the native apps' conformance gate runs: every view, host call, control message and settings block kind, plus a hostile view. Never in the catalogue.",
   "license": "FSL-1.1-ALv2",
@@ -350,6 +350,11 @@
       "item": {
         "component": "FixtureItemDetail"
       }
+    }
+  },
+  "entities": {
+    "item": {
+      "labelField": "name"
     }
   },
   "contributions": {

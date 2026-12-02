@@ -73,6 +73,8 @@ android {
         versionCode = providers.gradleProperty("liaison.versionCode").orNull?.toInt() ?: 1
         // The same marketing version as the iOS app (MARKETING_VERSION; P2W-18).
         versionName = "2.0.0"
+        // The add-on parity gate's harness (src/androidTest/.../parity, T6.4): debug test APK only.
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         val releaseTag = providers.gradleProperty("liaison.releaseTag").orNull.orEmpty()
         require(Regex("""^(nightly-\d{8}|v\d+\.\d+\.\d+)?$""").matches(releaseTag)) {
             "liaison.releaseTag must be nightly-YYYYMMDD or vX.Y.Z, got '$releaseTag'"
@@ -229,6 +231,10 @@ dependencies {
     testImplementation(libs.roborazzi.compose)
     testImplementation(libs.roborazzi.junit.rule)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+    // The add-on parity gate's harness (instrumented, never in a release APK).
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.uiautomator)
 }
 
 /**

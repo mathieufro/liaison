@@ -180,8 +180,8 @@ class AddOnNavigation(
     }
 
     override fun openTab(type: String, entityId: String, label: String): Boolean {
-        val view = workspace.addOns.current?.tab(app, type, entityId, label) ?: return false
-        nav.navigate(AddOnViewRoute(view.path, view.title, app, type, entityId))
+        val view = workspace.addOns.current?.frameTab(app, type, entityId, label) ?: return false
+        nav.navigate(AddOnViewRoute(view.path, view.title, app, type.removePrefix("$app:"), entityId))
         return true
     }
 

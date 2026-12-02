@@ -56,4 +56,13 @@ final class NestedJsonBridgeTests: XCTestCase {
         XCTAssertEqual(item.target["scopes"], .array([.string("read"), .string("write")]))
         XCTAssertEqual(item.target["app"], .string("stripe"))
     }
+
+    /// An edited approval field that is a list or an object crosses as one value (`parseValue`),
+    /// never inside a `[String: JsonElement]` read in Swift.
+    func testAnEditedListOrObjectFieldCrossesAsOneValue() {
+        XCTAssertEqual(SwiftJson.shared.text(element: SwiftJson.shared.parseValue(text: #"[1,"two"]"#)), #"[1,"two"]"#)
+        XCTAssertEqual(SwiftJson.shared.text(element: SwiftJson.shared.parseValue(text: #"{"a":{"b":[1]}}"#)), #"{"a":{"b":[1]}}"#)
+        XCTAssertEqual(SwiftJson.shared.text(element: SwiftJson.shared.parseValue(text: "3")), "3")
+        XCTAssertNil(SwiftJson.shared.parseValue(text: "{not json"))
+    }
 }

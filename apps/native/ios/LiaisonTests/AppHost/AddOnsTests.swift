@@ -37,6 +37,10 @@ final class AddOnsTests: XCTestCase {
         XCTAssertEqual(detail?.path, "/detail/parity-fixture/item/i%201")
         XCTAssertEqual(detail?.exportName, "Fixture")
         XCTAssertNil(dir.detail(app: "parity-fixture", entity: "unknown", id: "x", orderId: nil))
+        // A frame's openTab names the type as the web registry does: `<app>:<type>`, its own app only.
+        XCTAssertEqual(dir.frameTab(app: "parity-fixture", type: "parity-fixture:run", entityId: "r1", label: nil)?.path, "/parity-fixture/run/r1")
+        XCTAssertNil(dir.frameTab(app: "parity-fixture", type: "run", entityId: "r1", label: nil))
+        XCTAssertNil(dir.frameTab(app: "parity-fixture", type: "other-app:run", entityId: "r1", label: nil))
         let tab = dir.tab(app: "parity-fixture", type: "run", entityId: "r1", label: "Run r1")
         XCTAssertEqual(tab?.path, "/parity-fixture/run/r1")
         XCTAssertEqual(tab?.title, "Run r1")

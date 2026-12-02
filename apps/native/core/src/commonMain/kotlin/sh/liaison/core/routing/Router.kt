@@ -38,10 +38,28 @@ object Router {
             val destination = parseCustomScheme(link) ?: return RouteResult.Ignored
             return open(context.currentServer, destination)
         }
+        routeOwnServer(link, context)?.let { return it }
         if (link.length >= HTTPS.length && link.regionMatches(0, HTTPS, 0, HTTPS.length, ignoreCase = true)) {
             return routeUniversal(link, context)
         }
         return RouteResult.Ignored
+    }
+
+    /**
+     * A web link of the workspace the app is in (any host, self-hosted included, http only
+     * where the current server is the debug build's loopback or emulator host): the screen
+     * its path names, on that server, never a switch. Null when the link is not one of the
+     * current server's, so the other rules decide.
+     */
+    private fun routeOwnServer(link: String, context: RouterContext): RouteResult? {
+        val server = context.currentServer ?: return null
+        val origin = server.origin
+        if (link.length < origin.length || !link.regionMatches(0, origin, 0, origin.length, ignoreCase = true)) return null
+        val rest = link.substring(origin.length)
+        // `https://host:443x` is another origin: the origin ends at the path, query or end.
+        if (rest.isNotEmpty() && rest[0] != '/' && rest[0] != '?') return null
+        val destination = parseWebPath(rest) ?: return RouteResult.Ignored
+        return open(server, destination)
     }
 
     /**

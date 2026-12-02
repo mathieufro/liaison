@@ -219,6 +219,16 @@ class AddOnDirectory(
         return tabView(addOn, tab, entityId, path).let { v -> if (label.isNullOrBlank()) v else v.copy(title = label) }
     }
 
+    /**
+     * A frame's `openTab(type, entityId, label)`: the web names an app's tab type by its registry
+     * key `<app>:<type>` (isolated-app `getTabType`); only [app]'s own, else null.
+     */
+    fun frameTab(app: String, type: String, entityId: String, label: String? = null): AddOnView? {
+        val prefix = "$app:"
+        if (!type.startsWith(prefix)) return null
+        return tab(app, type.substring(prefix.length), entityId, label)
+    }
+
     /** Whether [path] (outside `/<app>`) opens one of [app]'s own tab types (a frame's `navigate`). */
     fun ownsTabPath(app: String, path: String): Boolean = resolve(path)?.app?.name == app
 

@@ -133,6 +133,7 @@ class AddOnsModel(
             entities = view.app.entities,
             navigation = navigation,
             clock = clock,
+            storage = profile?.let { p -> AppHostFiles.storage(context, api.server.origin, p.orgId, p.userId) },
         )
     }
 

@@ -408,6 +408,30 @@ class RouterTest {
         assertEquals("http://10.0.2.2:3000", (debug as RouteResult.ConfirmServerSwitch).target.origin)
     }
 
+    // ---- links of the current server (any host) ---------------------------------------
+
+    @Test
+    fun aLinkOfTheCurrentSelfHostedServerOpensItsViewThere() {
+        val here = RouterContext(selfHosted, setOf(current, selfHosted))
+        val open = opened("https://liaison.example.com/parity-fixture/calls", here)
+        assertEquals(selfHosted, open.server)
+        assertEquals(Destination.AppView("/parity-fixture/calls"), open.destination)
+        assertEquals(false, open.switchesServer)
+        assertEquals(Destination.AppView("/shopify/orders"), opened("https://LIAISON.example.com/shopify/orders", here).destination)
+        // Another port is another origin; another self-hosted server is never opened.
+        ignored("https://liaison.example.com:8443/parity-fixture/calls", here)
+        ignored("https://other.example.com/parity-fixture/calls", here)
+    }
+
+    @Test
+    fun aDebugBuildOpensItsLoopbackServersLinks() {
+        val loopback = ServerOrigin.parse("http://localhost:3900", allowEmulatorHost = true)!!
+        val here = RouterContext(loopback, setOf(loopback), allowEmulatorHost = true)
+        assertEquals(Destination.AppView("/stripe/customers/cus_1"), opened("http://localhost:3900/stripe/customers/cus_1", here).destination)
+        ignored("http://localhost:3900/api/apps/x/tools/y", here)
+        ignored("http://localhost:39000/parity-fixture", here)
+    }
+
     @Test
     fun aRecordOpensItsOwnScreenThroughEntityDestination() {
         assertEquals(Destination.Ticket("t42"), Router.entityDestination("tickets", "ticket", "t42"))

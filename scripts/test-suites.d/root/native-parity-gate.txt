@@ -1,0 +1,2 @@
+# The native add-on parity gate: its plan (views, ids from the box, seed gaps) and its judge.
+scripts/native-parity-gate-plan.test.ts

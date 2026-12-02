@@ -134,6 +134,10 @@
       "expect": {
         "ok": true,
         "note": "Only a file id an earlier answer showed this frame."
+      },
+      "gate": {
+        "ok": false,
+        "note": "The box holds no file of this app, so the device gate's fixture names one it was never shown: refused by the seen-id rule (the shown case is proved by AppHostDispatchTest)."
       }
     },
     {
