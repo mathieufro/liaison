@@ -363,4 +363,6 @@ issuer VAT note on the issue approval card -> bundled-apps/invoicing/src/approva
 issuer VAT note on a month-end run card -> bundled-apps/invoicing/src/summarizers.ts:1454
 A project with no billing plan: its page shows New quote and Open the project -> bundled-apps/invoicing/src/ui/BillingPlan.tsx:103 ; bundled-apps/invoicing/src/ui/BillingPlan.tsx:111
 A fixed-price project with nothing billed or planned gets a Home line opening the billing plan page -> apps/api/src/apps/projects/service/fixed-price-unbilled.ts:162
+Old Stripe approval cards: a waiting one is withdrawn once its invoice issues; a turned-down one leaves the invoice to a person with a Home line -> bundled-apps/invoicing/src/handlers/stripe-old-cards.ts (keepTurnedDownCards, withdrawSupersededCards) ; bundled-apps/invoicing/src/handlers/reconcile-stripe-payments.ts (stateOf turned_down)
+The unbilled-drafts check goes through every billing draft, a page at a time -> bundled-apps/invoicing/src/unbilled-drafts-sweep.ts (PAGE, sweepPage)
 The unbilled-drafts check goes through every billing draft, a page at a time -> bundled-apps/invoicing/src/unbilled-drafts-sweep.ts (PAGE, sweepPage)

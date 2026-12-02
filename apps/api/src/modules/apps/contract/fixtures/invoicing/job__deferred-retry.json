@@ -7,6 +7,14 @@
       "method": "db_findMany",
       "args": [
         "deferred_events",
+        "{\"where\":{\"status\":{\"in\":[\"awaiting_config\",\"awaiting_data\",\"awaiting_dependency\",\"render_failed\",\"email_failed\"]}},\"search\":{\"fields\":[\"event_id\"],\"query\":\"stripe:in_\"},\"select\":[\"id\",\"event_id\",\"status\",\"reason\",\"blocked_on\",\"retry_count\",\"retried_at\",\"createdAt\"],\"orderBy\":{\"id\":\"asc\"},\"limit\":500,\"offset\":0}"
+      ],
+      "reply": "[]"
+    },
+    {
+      "method": "db_findMany",
+      "args": [
+        "deferred_events",
         "{\"where\":{\"status\":\"awaiting_config\"},\"select\":[\"id\",\"event_id\",\"status\",\"reason\",\"blocked_on\",\"retry_count\",\"retried_at\",\"createdAt\"],\"orderBy\":{\"id\":\"asc\"},\"limit\":500,\"offset\":0}"
       ],
       "reply": "[]"

@@ -19,6 +19,7 @@ import {
   stripeCtx,
   stripeDb,
 } from "./stripe-money.testkit"
+import { SUPERSEDED_REASON, TURNED_DOWN_LINE } from "./stripe-old-cards"
 import {
   invoiceFromStripePayment,
   invoiceFromStripePaymentPreflight,
@@ -1540,6 +1541,78 @@ describe("an invoice paid by card never waits for an approval, whatever its amou
       error: { code: "already_invoiced" },
     })
     expect(invoices(db)).toHaveLength(1)
+  })
+
+  // The old card itself, as the kernel answers for it: newest per invoice, and the ones waiting.
+  const oldCard = (status: string, withdrawn: Any[]) => ({
+    approvals: {
+      latestFor: async (_key: string, ids: string[]) =>
+        JSON.stringify(
+          ids.includes("in_1")
+            ? [{ id: "card-1", target_id: "in_1", status, created_at: "2026-11-20T00:00:00Z" }]
+            : [],
+        ),
+      withdraw: async (id: string, reason?: string) => {
+        withdrawn.push({ id, reason })
+        return JSON.stringify({ ok: true, approval_id: id })
+      },
+    },
+  })
+  const oldPark = (db: Db) =>
+    db.insert("deferred_events", {
+      event_id: "stripe:in_1",
+      event_payload_json: { ...finalized(), kind: "stripe_invoice" },
+      status: "awaiting_dependency",
+      reason: "approval_pending",
+      blocked_on: { kind: "stripe_invoice_approval", stripe_invoice_id: "in_1" },
+      retry_count: 0,
+      retried_at: null,
+      created_at: new Date(Date.UTC(2026, 10, 20)).toISOString(),
+    })
+
+  test("an old card still waiting is withdrawn once its invoice issues, saying why", async () => {
+    const db = stripeDb("liaison", { invoice_approval_threshold_minor: "100" })
+    await oldPark(db)
+    const withdrawn: Any[] = []
+    const ctx = stripeCtx(db, {
+      ...oldCard("pending", withdrawn),
+      executeTool: stripeApp({ buyers: [complete], invoice: finalized(PAID) }),
+    } as Any)
+    await sweep(ctx, 1)
+    expect(invoices(db)).toHaveLength(1)
+    expect(withdrawn).toEqual([{ id: "card-1", reason: SUPERSEDED_REASON }])
+    // Nothing left waiting on Home: the next sweep has no card to withdraw.
+    await sweep(ctx, 3)
+    expect(withdrawn).toHaveLength(1)
+  })
+
+  test("an old card a person turned down is never issued behind them: a person decides, told so", async () => {
+    const db = stripeDb("liaison", { invoice_approval_threshold_minor: "100" })
+    await oldPark(db)
+    const withdrawn: Any[] = []
+    const ctx = stripeCtx(db, {
+      ...oldCard("denied", withdrawn),
+      executeTool: stripeApp({ buyers: [complete], invoice: finalized(PAID) }),
+    } as Any)
+    for (let i = 0; i < 3; i++) await sweep(ctx, 1 + i * 2)
+    expect(invoices(db)).toHaveLength(0)
+    expect(withdrawn).toHaveLength(0)
+    expect(openParks(db)).toHaveLength(1)
+    expect(openParks(db)[0]).toMatchObject({
+      reason: "card_turned_down",
+      blocked_on: { kind: "stripe_invoice", turned_down: true },
+    })
+    expect(needsPerson(ctx.emitted).at(-1).data.reason).toBe(TURNED_DOWN_LINE)
+    // An event for that invoice (a redelivery, the safety job) issues nothing either.
+    expect((await onStripeInvoiceFinalized({ data: finalized(PAID) }, ctx)).status).not.toBe("ok")
+    await reconcileStripePayments(ctx)
+    expect(invoices(db)).toHaveLength(0)
+    expect(needsPerson(ctx.emitted).at(-1).data.reason).toBe(TURNED_DOWN_LINE)
+    // A person who decides it is to be invoiced issues it from its line.
+    const r: Any = await invoiceFromStripePayment(asPerson(ctx), { stripeInvoiceId: "in_1" })
+    expect(r.status).toBe("completed")
+    expect(invoices(db)).toHaveLength(1)
+    expect(openParks(db)).toHaveLength(0)
   })
 })
 

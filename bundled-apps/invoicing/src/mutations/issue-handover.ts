@@ -253,6 +253,7 @@ interface MarkCtx {
 /** This app's own approvals, as the kernel bridge offers them (absent on an older kernel). */
 export interface OwnApprovals {
   pendingFor?: (payloadKey: string, toolNames?: string[]) => Promise<unknown>
+  latestFor?: (payloadKey: string, ids: string[], toolNames?: string[]) => Promise<unknown>
   withdraw?: (approvalId: string, reason?: string) => Promise<unknown>
   restagePayload?: (
     approvalId: string,

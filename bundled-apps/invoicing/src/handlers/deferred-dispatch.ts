@@ -37,6 +37,7 @@ import {
   onStripeInvoiceFinalized,
   STRIPE_PARK_PREFIX,
 } from "./stripe-invoice-finalized"
+import { CARD_APPROVAL_PARK, keepTurnedDownCards, withdrawSupersededCard } from "./stripe-old-cards"
 import { hasUnmatchedPark } from "./stripe-payment-unmatched"
 import { retryParkedStripeCreditNote, STRIPE_CREDIT_NOTE_PARK } from "./stripe-refund-created"
 
@@ -239,7 +240,10 @@ export async function deferredRetryJobHandler(
       const r = await onStripeInvoiceFinalized(invoice, ctx)
       // Parked again: the row keeps the reason the handler gave it, which a person reads.
       if (r.status === "deferred") return { status: "still_blocked" }
-      return r.status === "error" ? { status: "still_blocked", reason: r.status } : { status: "ok" }
+      if (r.status === "error") return { status: "still_blocked", reason: r.status }
+      // A park an earlier version left on an approval card: that card no longer decides anything.
+      if (kind === CARD_APPROVAL_PARK) await withdrawSupersededCard(ctx, id)
+      return { status: "ok" }
     }
 
     // A Shopify draft order's quote that waited for its issuer's time zone: make that quote, never
@@ -276,6 +280,9 @@ export async function deferredRetryJobHandler(
       : { status: "ok" }
   }
 
+  // An old card a person turned down keeps its invoice for a person before the sweep could
+  // issue it (a waiting one is withdrawn as the sweep issues its invoice, above).
+  await keepTurnedDownCards(ctx)
   return deferredRetryJob(ctx, dispatch, {
     ...opts,
     identityChangedAt: identityChangedAtLoader(ctx),

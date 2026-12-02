@@ -53,6 +53,7 @@ import {
   sayPersonLines,
   TOUCH_MAX,
 } from "./stripe-lines"
+import { TURNED_DOWN_LINE } from "./stripe-old-cards"
 import { hasUnmatchedPark } from "./stripe-payment-unmatched"
 import {
   flagLongRefundWaits,
@@ -222,6 +223,7 @@ async function stateOf(
   if (p.negative) return { text: "its total is negative", ready: false }
   const refused = p.row.blocked_on.refused
   if (typeof refused === "string") return { text: refusedText(refused), ready: false }
+  if (p.row.blocked_on.turned_down === true) return { text: TURNED_DOWN_LINE, ready: true }
   if (p.row.status === "awaiting_config") {
     const stream = await cardStreamFor(ctx, isoOf(p.finalized_at) ?? new Date().toISOString())
     const profile = String(stream?.row.issuer_profile_id ?? "")
