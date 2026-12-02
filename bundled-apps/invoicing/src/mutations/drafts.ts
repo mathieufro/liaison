@@ -1008,6 +1008,8 @@ async function schedulePatchFrom(ctx: MutationsCtx, rd: RunDraft, applies: Appli
   const label = String(rd.run.period_label ?? "")
   const patch: Row = {
     applies,
+    // The schedule's version this change was made on: approval writes it only onto that version.
+    base_version: Number(rd.schedule?.version ?? 1),
     lines: lines.map((l) => ({
       description: label
         ? String(l.description ?? "")

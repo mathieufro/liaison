@@ -618,6 +618,7 @@ export async function recurringRunIssue(
   const changed: string[] = []
   const patched: string[] = []
   const keptSigned: string[] = []
+  const stale: string[] = []
   for (const item of all) {
     // Only rows a card can show are approved: a row that needs a fix stays a draft.
     if (
@@ -652,8 +653,13 @@ export async function recurringRunIssue(
     const fresh = written
       ? (((await ctx.db.findOne("recurring_run_items", String(item.id))) as Row | null) ?? item)
       : item
-    const signed = written ? jsonOf<Row>(fresh.schedule_patch, {}).lines_kept : undefined
-    if (typeof signed === "string") keptSigned.push(`${written} (${signed})`)
+    const outcome = written ? jsonOf<Row>(fresh.schedule_patch, {}) : {}
+    if (typeof outcome.stale_version === "number")
+      stale.push(
+        `${written} (now version ${outcome.stale_version}, the change was made on version ${String(outcome.base_version)})`,
+      )
+    else if (typeof outcome.lines_kept === "string")
+      keptSigned.push(`${written} (${outcome.lines_kept})`)
     else if (written) patched.push(written)
     await ctx.db.update("recurring_run_items", String(item.id), {
       state: "approved",
@@ -722,6 +728,9 @@ export async function recurringRunIssue(
         : "") +
       (keptSigned.length > 0
         ? ` A change of the lines from now on was not written over a signed agreement: ${keptSigned.join(", ")}.`
+        : "") +
+      (stale.length > 0
+        ? ` A change from now on was not written because its schedule was changed after it was made, and writing it would undo that later change: ${stale.join(", ")}. Those invoices are approved as shown; to keep the change for the next periods, make it again on the schedule as it stands now.`
         : ""),
   }
 }
@@ -731,15 +740,29 @@ export async function recurringRunIssue(
  * schedule id, or null when there is nothing to write or it was written at an earlier approval.
  * On a schedule that became a retainer since, the lines are its terms of the next period that has
  * not begun: the month already running keeps its own. Terms a signed agreement set are never
- * replaced: the patch then leaves the lines alone, and the row says why.
+ * replaced: the patch then leaves the lines alone, and the row says why. A patch made on an older
+ * version than the schedule holds now is not written at all (`stale_version`), the row says why.
  */
 export async function writeSchedulePatch(ctx: RunCtx, item: Row): Promise<string | null> {
   const patch = jsonOf<Row | null>(item.schedule_patch, null)
-  if (!patch || patch.written === true || !item.schedule_id) return null
+  if (!patch || patch.written === true || patch.stale_version !== undefined || !item.schedule_id)
+    return null
   const id = String(item.schedule_id)
   // Taken again on what the schedule holds when another change is written at the same moment.
   for (let attempt = 0; attempt < 3; attempt++) {
-    if (!(await ctx.db.findOne("recurring_schedules", id))) return null
+    const current = (await ctx.db.findOne("recurring_schedules", id)) as Row | null
+    if (!current) return null
+    // The schedule was changed after this row's change was made: written now, it would undo that
+    // later change unseen. It is not written; the row and the approval say so.
+    const base = patch.base_version
+    const now = Number(current.version ?? 1)
+    if (typeof base === "number" && base !== now) {
+      await ctx.db.update("recurring_run_items", String(item.id), {
+        schedule_patch: { ...patch, stale_version: now },
+        note: [item.note, staleChangeNote(base, now)].filter(Boolean).join(" · "),
+      })
+      return id
+    }
     const token = await claimSchedule(ctx, id)
     const schedule = (await ctx.db.findOne("recurring_schedules", id)) as Row | null
     if (!schedule) return null
@@ -771,6 +794,11 @@ export async function writeSchedulePatch(ctx: RunCtx, item: Row): Promise<string
   throw new Error(
     `schedule_changed: schedule ${id} was changed at the same moment, so nothing was approved. Approve the run again.`,
   )
+}
+
+/** The note on a row whose change from now on was not written: its schedule changed after it. */
+export function staleChangeNote(base: number, now: number): string {
+  return `From now on not written: the schedule changed after this change (now version ${now}, the change was made on version ${base}). This month's draft is as approved; make the change again on the schedule as it stands now`
 }
 
 /** The note on a row whose change from now on left a signed agreement's lines alone. */

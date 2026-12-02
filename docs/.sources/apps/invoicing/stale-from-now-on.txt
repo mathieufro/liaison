@@ -1,0 +1,1 @@
+A row's change from now on made on an older schedule version is not written at approval; the row and the approval say so -> bundled-apps/invoicing/src/recurring/run-card.ts (writeSchedulePatch, staleChangeNote) ; bundled-apps/invoicing/src/mutations/drafts.ts (schedulePatchFrom)

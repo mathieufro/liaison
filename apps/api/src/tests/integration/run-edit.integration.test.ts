@@ -368,6 +368,44 @@ describe("editing a month-end run on the real kernel", () => {
     expect((kept.lines as Array<{ unit_price_minor: number }>)[0]?.unit_price_minor).toBe(10000)
   }, 120_000)
 
+  it("from now on staged before a later schedule edit is not written over it at approval, and the row says why", async () => {
+    const fx = await drafted(1)
+    const schedule = fx.schedules[0] as string
+    const [item] = await itemsOf(fx.runId)
+    await call("drafts_update", {
+      ...(await asRead(String(item?.document_id))),
+      patch: { lines: LINES(65000) },
+      applies: "from_now_on",
+    })
+    expect((await itemsOf(fx.runId))[0]?.schedule_patch).toMatchObject({ base_version: 1 })
+    // Someone changes the schedule itself after the row's change was staged.
+    const edited = await call("recurring_schedule_update", {
+      id: schedule,
+      expected_version: 1,
+      lines: [
+        {
+          description: "Retainer {period}",
+          qty: 1,
+          unit_price_minor: 80000,
+          vat_bp: 2000,
+          line_kind: "service",
+        },
+      ],
+    })
+    expect(edited.error).toBeUndefined()
+    expect((await scheduleOf(schedule)).version).toBe(2)
+    await approve(fx.card)
+    const s = await scheduleOf(schedule)
+    expect(s.version).toBe(2)
+    expect((s.lines as Array<{ unit_price_minor: number }>)[0]?.unit_price_minor).toBe(80000)
+    const [row] = await itemsOf(fx.runId)
+    expect(row?.state).toBe("approved")
+    expect(row?.schedule_patch).toMatchObject({ stale_version: 2 })
+    expect(String(row?.note)).toContain(
+      "From now on not written: the schedule changed after this change (now version 2, the change was made on version 1)",
+    )
+  }, 120_000)
+
   it("an agent's change reads as the agent's and a person's Save has no agent id while an agent runs elsewhere", async () => {
     const fx = await drafted(1)
     const [item] = await itemsOf(fx.runId)
