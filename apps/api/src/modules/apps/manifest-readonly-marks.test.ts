@@ -444,6 +444,7 @@ const READ_ONLY: Record<string, string[]> = {
     "fulfillments_get",
     "fulfillment_orders_get",
     "returns_search",
+    "returns_get",
     "refunds_get",
     "discounts_get",
     "discounts_search",

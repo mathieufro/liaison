@@ -189,6 +189,8 @@ const FindingDetailBody: Component<{
   onChanged?: () => void
 }> = (props) => {
   const [full, setFull] = createSignal<FindingRow | null>(props.seed)
+  // Opened by id with no list row (the detail view): nothing to show until findings_get answers.
+  const [read, setRead] = createSignal<"pending" | "done">(props.seed ? "done" : "pending")
   const [reply, setReply] = createSignal(props.seed?.suggested_reply ?? "")
   const [busy, setBusy] = createSignal(false)
   const [note, setNote] = createSignal<{ kind: "ok" | "err"; text: string } | null>(null)
@@ -205,6 +207,8 @@ const FindingDetailBody: Component<{
       return rec
     } catch {
       return null
+    } finally {
+      setRead("done")
     }
   }
 
@@ -291,131 +295,152 @@ const FindingDetailBody: Component<{
   const isVideo = createMemo(() => isVideoMatch(full()?.relation ?? ""))
 
   return (
-    <div data-testid="social-finding-detail" class="flex flex-col gap-3 p-4">
-      <div class="flex items-center gap-2">
-        <Badge tone={meta().tone} testid="social-finding-status">
-          {meta().label}
-        </Badge>
-        <Badge tone="neutral">{platformLabel(full()?.platform ?? "facebook")}</Badge>
-        <Show when={isVideo()}>
-          <Badge tone="accent" testid="social-finding-video-badge">
-            Video match
-          </Badge>
-        </Show>
-        <span class="text-[11px] text-text-tertiary">{shortTime(full()?.occurred_at)}</span>
-      </div>
-      <Show
-        when={isVideo()}
-        fallback={
-          <SectionLabel>
-            From {authorLabel(full()?.platform ?? "facebook", full()?.author_handle)}
-          </SectionLabel>
-        }
-      >
-        <SectionLabel>
-          {authorLabel(full()?.platform ?? "youtube", full()?.author_handle)}'s video
-        </SectionLabel>
-      </Show>
-      <p class="text-[13px] text-text">{stripExternalFence(full()?.content_text) || "(no text)"}</p>
-      <Show when={isVideo() && matchedTermsOf(full()).length > 0}>
-        <p data-testid="social-finding-matched-terms" class="text-[11.5px] text-text-tertiary">
-          Matched your monitor terms.
-        </p>
-      </Show>
-      <Show when={postExcerptOf(full())} keyed>
-        {(excerpt) => (
-          <p data-testid="social-finding-post-context" class="text-[11.5px] text-text-tertiary">
-            on: {excerpt}
-          </p>
-        )}
-      </Show>
-      <Show when={full()?.permalink} keyed>
-        {(url) => (
-          <a
-            href={url}
-            target="_blank"
-            rel="noreferrer"
-            data-testid="social-finding-open-source"
-            class="text-[11.5px] text-accent"
-          >
-            Open at source ↗
-          </a>
-        )}
-      </Show>
-
-      <Show when={showReply()}>
-        <div class="flex flex-col gap-2 border-t border-border-subtle pt-3">
-          <SectionLabel>{full()?.suggested_reply ? "Drafted reply" : "Reply"}</SectionLabel>
-          <textarea
-            data-testid="social-reply-text"
-            class={cx(inputClass, "min-h-[76px] resize-y leading-snug")}
-            placeholder="Write a reply…"
-            value={reply()}
-            onInput={(e) => setReply(e.currentTarget.value)}
-            disabled={busy()}
-          />
-          <Show when={full()?.edited_after_reply}>
-            <span class="text-[11px] text-warning">
-              The original comment was edited after this reply was drafted: re-check before posting.
-            </span>
-          </Show>
-          <div data-testid="social-approval-surface" class="flex items-center gap-2">
-            <Button
-              variant="primary"
-              testid="social-approve"
-              disabled={busy() || !reply().trim()}
-              onClick={approve}
-            >
-              Approve &amp; post
-            </Button>
-            <Button variant="secondary" testid="social-reject" disabled={busy()} onClick={reject}>
-              Reject
-            </Button>
-          </div>
-        </div>
-      </Show>
-
-      <div
-        class={cx(
-          "flex items-center gap-2",
-          showReply() ? "" : "border-t border-border-subtle pt-3",
-        )}
-      >
-        <Button
-          variant="ghost"
-          testid="social-like"
-          disabled={busy() || likeOff()}
-          title={likeOff() ? "Like not supported for this item" : "Like"}
-          onClick={like}
+    <Show
+      when={full()}
+      fallback={
+        <Show
+          when={read() === "done"}
+          fallback={
+            <EmptyState testid="social-finding-loading" title="Loading finding">
+              Reading the finding…
+            </EmptyState>
+          }
         >
-          Like
-        </Button>
-      </div>
+          <EmptyState testid="social-finding-not-found" title="Finding not found">
+            This finding is no longer in the inbox.
+          </EmptyState>
+        </Show>
+      }
+    >
+      <div data-testid="social-finding-detail" class="flex flex-col gap-3 p-4">
+        <div class="flex items-center gap-2">
+          <Badge tone={meta().tone} testid="social-finding-status">
+            {meta().label}
+          </Badge>
+          <Badge tone="neutral">{platformLabel(full()?.platform ?? "facebook")}</Badge>
+          <Show when={isVideo()}>
+            <Badge tone="accent" testid="social-finding-video-badge">
+              Video match
+            </Badge>
+          </Show>
+          <span class="text-[11px] text-text-tertiary">{shortTime(full()?.occurred_at)}</span>
+        </div>
+        <Show
+          when={isVideo()}
+          fallback={
+            <SectionLabel>
+              From {authorLabel(full()?.platform ?? "facebook", full()?.author_handle)}
+            </SectionLabel>
+          }
+        >
+          <SectionLabel>
+            {authorLabel(full()?.platform ?? "youtube", full()?.author_handle)}'s video
+          </SectionLabel>
+        </Show>
+        <p class="text-[13px] text-text">
+          {stripExternalFence(full()?.content_text) || "(no text)"}
+        </p>
+        <Show when={isVideo() && matchedTermsOf(full()).length > 0}>
+          <p data-testid="social-finding-matched-terms" class="text-[11.5px] text-text-tertiary">
+            Matched your monitor terms.
+          </p>
+        </Show>
+        <Show when={postExcerptOf(full())} keyed>
+          {(excerpt) => (
+            <p data-testid="social-finding-post-context" class="text-[11.5px] text-text-tertiary">
+              on: {excerpt}
+            </p>
+          )}
+        </Show>
+        <Show when={full()?.permalink} keyed>
+          {(url) => (
+            <a
+              href={url}
+              target="_blank"
+              rel="noreferrer"
+              data-testid="social-finding-open-source"
+              class="text-[11.5px] text-accent"
+            >
+              Open at source ↗
+            </a>
+          )}
+        </Show>
 
-      <Show when={note()} keyed>
-        {(n) => (
-          <span
-            data-testid="social-action-note"
-            class={cx("text-[11.5px]", n.kind === "ok" ? "text-success" : "text-error")}
+        <Show when={showReply()}>
+          <div class="flex flex-col gap-2 border-t border-border-subtle pt-3">
+            <SectionLabel>{full()?.suggested_reply ? "Drafted reply" : "Reply"}</SectionLabel>
+            <textarea
+              data-testid="social-reply-text"
+              class={cx(inputClass, "min-h-[76px] resize-y leading-snug")}
+              placeholder="Write a reply…"
+              value={reply()}
+              onInput={(e) => setReply(e.currentTarget.value)}
+              disabled={busy()}
+            />
+            <Show when={full()?.edited_after_reply}>
+              <span class="text-[11px] text-warning">
+                The original comment was edited after this reply was drafted: re-check before
+                posting.
+              </span>
+            </Show>
+            <div data-testid="social-approval-surface" class="flex items-center gap-2">
+              <Button
+                variant="primary"
+                testid="social-approve"
+                disabled={busy() || !reply().trim()}
+                onClick={approve}
+              >
+                Approve &amp; post
+              </Button>
+              <Button variant="secondary" testid="social-reject" disabled={busy()} onClick={reject}>
+                Reject
+              </Button>
+            </div>
+          </div>
+        </Show>
+
+        <div
+          class={cx(
+            "flex items-center gap-2",
+            showReply() ? "" : "border-t border-border-subtle pt-3",
+          )}
+        >
+          <Button
+            variant="ghost"
+            testid="social-like"
+            disabled={busy() || likeOff()}
+            title={likeOff() ? "Like not supported for this item" : "Like"}
+            onClick={like}
           >
-            {n.text}
-          </span>
-        )}
-      </Show>
-    </div>
+            Like
+          </Button>
+        </div>
+
+        <Show when={note()} keyed>
+          {(n) => (
+            <span
+              data-testid="social-action-note"
+              class={cx("text-[11.5px]", n.kind === "ok" ? "text-success" : "text-error")}
+            >
+              {n.text}
+            </span>
+          )}
+        </Show>
+      </div>
+    </Show>
   )
 }
 
 // ── Detail panel (manifest `detail.finding` view + Findings child) ────────────
-// Resolves the finding id from either the kernel detail mount (entityId) or the
-// in-list selection (finding row), then remounts the body per id so it always
-// reflects the selected finding.
+// Resolves the finding id from either the detail view's mount (`id`: the host's
+// detail tab and the native app) or the in-list selection (finding row), then
+// remounts the body per id so it always reflects the selected finding.
 export const FindingDetailPanel: Component<{
   finding?: FindingRow | null
-  entityId?: string
+  id?: string
   onChanged?: () => void
 }> = (props) => {
-  const id = createMemo(() => props.finding?.id ?? props.entityId ?? null)
+  const id = createMemo(() => props.finding?.id ?? props.id ?? null)
   return (
     <Show
       when={id()}

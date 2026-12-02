@@ -347,6 +347,14 @@ describe("the lively tier", () => {
         "AND status = 'active' AND next_draft_on <= CURRENT_DATE",
       ),
     ).toBeGreaterThanOrEqual(1)
+    // ... and the seed hands that job to the server at once, so the month-end run is there within
+    // seconds, not at the next hourly tick (a view opened before had no run: the parity gate's 404).
+    let runs = 0
+    for (let i = 0; i < 60 && runs === 0; i++) {
+      runs = await count("app_invoicing.recurring_runs")
+      if (runs === 0) await new Promise((r) => setTimeout(r, 500))
+    }
+    expect(runs).toBeGreaterThanOrEqual(1)
     // The ads connection is the stand-in's: its campaigns come back, a write is refused.
     const headers = { authorization: `Bearer ${DEMO_META_SENTINEL_TOKEN}` }
     const list = await maybeDemoMetaResponse({

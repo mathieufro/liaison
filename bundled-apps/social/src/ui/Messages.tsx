@@ -147,14 +147,21 @@ async function loadConversationDetail(conversationId: string): Promise<DmGetResu
 // list was last fetched. The compose box sends with send_dm as the person: their
 // own scope decides, so it sends at once unless an org policy parks it, which the
 // note then says ("Waiting for approval"), never "sent".
+//
+// The detail view (`views.detail.dm_conversation`: the host's detail tab and the native app) hands
+// it only the conversation's `id`, never a row: dm_get then reads it, and a conversation dm_get
+// cannot find says so instead of loading forever.
 export const ConversationDetailPanel: Component<{
-  conversation: ConversationRow | null
+  conversation?: ConversationRow | null
+  /** The conversation's id when mounted as the detail view, with no list row. */
+  id?: string
   /** Called once the conversation was deleted from the inbox. */
   onDeleted?: (conversationId: string) => void
 }> = (props) => {
-  // The source function re-runs whenever `props.conversation?.id` changes,
+  const currentId = (): string | null => props.conversation?.id ?? props.id ?? null
+  // The source function re-runs whenever the conversation id changes,
   // which re-triggers the dm_get fetch — no extra effect needed.
-  const [detail, { refetch }] = createResource(() => props.conversation?.id, loadConversationDetail)
+  const [detail, { refetch }] = createResource(currentId, loadConversationDetail)
   const [reply, setReply] = createSignal("")
   const [busy, setBusy] = createSignal(false)
   const [note, setNote] = createSignal<{ kind: "ok" | "err"; text: string } | null>(null)
@@ -163,7 +170,7 @@ export const ConversationDetailPanel: Component<{
   const [deleteError, setDeleteError] = createSignal<string | null>(null)
 
   const remove = async () => {
-    const conversationId = props.conversation?.id
+    const conversationId = currentId()
     if (!conversationId || deleting()) return
     setDeleting(true)
     setDeleteError(null)
@@ -188,7 +195,7 @@ export const ConversationDetailPanel: Component<{
   )
 
   const send = async () => {
-    const conversationId = props.conversation?.id
+    const conversationId = currentId()
     const body = reply().trim()
     if (!conversationId || !body || busy()) return
     setBusy(true)
@@ -207,8 +214,26 @@ export const ConversationDetailPanel: Component<{
 
   return (
     <Show
-      when={props.conversation}
-      fallback={<EmptyState title="No conversation selected">Pick a conversation.</EmptyState>}
+      when={props.conversation || (detail.state === "ready" && detail.latest?.conversation)}
+      fallback={
+        <Show
+          when={currentId()}
+          fallback={<EmptyState title="No conversation selected">Pick a conversation.</EmptyState>}
+        >
+          <Show
+            when={detail.state === "ready"}
+            fallback={
+              <EmptyState testid="social-conversation-loading" title="Loading conversation">
+                Reading the messages…
+              </EmptyState>
+            }
+          >
+            <EmptyState testid="social-conversation-not-found" title="Conversation not found">
+              This conversation is no longer in the inbox.
+            </EmptyState>
+          </Show>
+        </Show>
+      }
     >
       <div data-testid="social-conversation-detail" class="flex h-full min-h-0 flex-col gap-3 p-4">
         <div class="flex items-center gap-2">

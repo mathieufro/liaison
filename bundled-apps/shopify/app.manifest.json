@@ -282,7 +282,7 @@
       }
     ]
   },
-  "version": "0.4.38",
+  "version": "0.4.39",
   "network": {
     "imageHosts": ["cdn.shopify.com"],
     "linkHosts": ["admin.shopify.com"]
@@ -2000,6 +2000,26 @@
             "description": "Optional Shopify order gid — list just that order's returns. Without it, returns are found across orders that have a return."
           }
         }
+      },
+      "readOnly": true
+    },
+    "returns_get": {
+      "taintSource": true,
+      "description": "Get one Shopify return by id: its name, status, order, market and each returned line (quantity, title, reason)",
+      "searchKeywords": ["retour", "retours"],
+      "requiredScopes": ["shopify:returns:read"],
+      "handler": "returns_get",
+      "params": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The return's gid (gid://shopify/Return/...), from returns_search."
+          }
+        },
+        "required": [
+          "id"
+        ]
       },
       "readOnly": true
     },

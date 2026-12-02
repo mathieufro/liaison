@@ -32,6 +32,7 @@ import {
   products_short_codes,
   ReadsTestAccess,
   refunds_get,
+  returns_get,
   returns_search,
   variants_get,
   variants_market_price,
@@ -2870,6 +2871,69 @@ describe("returns_search (order-scoped — top-level `returns` removed in API 20
     expect(body.query).toContain("order(id:") // by-id path
     expect(out.results[0]!.title).toBe("#R9")
     expect(out.nextCursor).toBeNull()
+  })
+})
+
+describe("returns_get", () => {
+  it("reads one return by id: name, status, order, market and each line's title and reason", async () => {
+    const { ctx, calls } = makeCtx({
+      fetchResponses: [
+        {
+          data: {
+            return: {
+              id: "gid://shopify/Return/9",
+              name: "#R9",
+              status: "REQUESTED",
+              totalQuantity: 2,
+              order: { id: "gid://shopify/Order/100", name: "#1100", tags: ["market:France"] },
+              returnLineItems: {
+                edges: [
+                  {
+                    node: {
+                      id: "gid://shopify/ReturnLineItem/1",
+                      quantity: 2,
+                      returnReason: "DEFECTIVE",
+                      fulfillmentLineItem: { lineItem: { title: "Kestrel 2" } },
+                    },
+                  },
+                ],
+              },
+            },
+          },
+        },
+      ],
+    })
+    const out = await returns_get({ id: "gid://shopify/Return/9" }, ctx)
+    const body = JSON.parse(calls[0]!.body) as { query: string; variables: { id: string } }
+    expect(body.query).toContain("return(id:")
+    expect(body.variables.id).toBe("gid://shopify/Return/9")
+    expect(out).toEqual({
+      id: "gid://shopify/Return/9",
+      name: "#R9",
+      status: "REQUESTED",
+      totalQuantity: 2,
+      market: "France",
+      orderId: "gid://shopify/Order/100",
+      orderName: "#1100",
+      returnLineItems: [
+        {
+          id: "gid://shopify/ReturnLineItem/1",
+          quantity: 2,
+          title: "Kestrel 2",
+          reason: "DEFECTIVE",
+        },
+      ],
+    })
+  })
+
+  it("throws NOT_FOUND when the return is null", async () => {
+    const { ctx } = makeCtx({ fetchResponses: [{ data: { return: null } }] })
+    await expect(returns_get({ id: "gid://shopify/Return/0" }, ctx)).rejects.toThrow(/not found/)
+  })
+
+  it("refuses a call without an id", async () => {
+    const { ctx } = makeCtx({ fetchResponses: [] })
+    await expect(returns_get({}, ctx)).rejects.toThrow(/id is required/)
   })
 })
 

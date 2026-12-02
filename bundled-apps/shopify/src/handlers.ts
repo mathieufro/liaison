@@ -140,6 +140,7 @@ export const fulfillment_orders_get = withShopifyConnectionEnvelope(
   readHandlers.fulfillment_orders_get,
 )
 export const returns_search = withShopifyConnectionEnvelope(readHandlers.returns_search)
+export const returns_get = withShopifyConnectionEnvelope(readHandlers.returns_get)
 export const refunds_get = withShopifyConnectionEnvelope(readHandlers.refunds_get)
 export const discounts_search = withShopifyConnectionEnvelope(readHandlers.discounts_search)
 export const discounts_get = withShopifyConnectionEnvelope(readHandlers.discounts_get)

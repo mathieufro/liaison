@@ -407,6 +407,39 @@ const returnsByOrderId: Handler = (ctx) => {
   }
 }
 
+// One return by id (the return detail view): the order it belongs to, and its returned line with
+// the order line's title.
+const returnGet: Handler = (ctx) => {
+  const raw = String(ctx.variables.id ?? "")
+  for (const order of ordersFor(ctx)) {
+    const item = order.returns.find((r) => r.id === raw)
+    if (!item) continue
+    const line = order.lineItems.find((li) => li.id === item.lineItemId)
+    return {
+      return: {
+        id: item.id,
+        name: item.name,
+        status: item.status,
+        totalQuantity: item.totalQuantity,
+        order: { id: order.id, name: order.name, tags: order.tags },
+        returnLineItems: {
+          edges: [
+            {
+              node: {
+                id: `${item.id}-line`,
+                quantity: item.totalQuantity,
+                returnReason: item.reason,
+                fulfillmentLineItem: { lineItem: { title: line?.title ?? null } },
+              },
+            },
+          ],
+        },
+      },
+    }
+  }
+  return { return: null }
+}
+
 const inventoryLevels: Handler = (ctx) => {
   const raw = ctx.variables.id
   const variant = typeof raw === "string" ? ctx.book.variantsByInventoryItem.get(raw) : undefined
@@ -581,6 +614,7 @@ const READ_HANDLERS: Record<string, Handler> = {
   PendingReturns: pendingReturns,
   ReturnsByOrders: returnsByOrders,
   ReturnsByOrderId: returnsByOrderId,
+  ReturnGet: returnGet,
   MarketsList: (ctx) => ({
     markets: connection(marketsFor(ctx), ctx.variables, (market) => market),
   }),

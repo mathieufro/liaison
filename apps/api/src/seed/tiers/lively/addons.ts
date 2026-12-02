@@ -6,9 +6,10 @@
 // each one holds the history the company would have:
 //
 // - recurring billing on (`invoicing.recurring`) and three schedules to dealers: the showroom
-//   demo fleet, due now, so the app's own hourly draft job opens this month's run (the run and
-//   its drafts are the app's, never written here); a calibration plan billed at month end; a
-//   paused one;
+//   demo fleet, due now, so the app's own draft job opens this month's run (the run and its
+//   drafts are the app's, never written here; the seed hands that job to the server at once
+//   rather than waiting for its hourly tick); a calibration plan billed at month end; a paused
+//   one;
 // - the supplier e-invoices received through the books' e-invoicing platform, as the app's
 //   ingest mirrors them: one waiting, one approved, one paid;
 // - the agreements with the dealer network and a supplier: a signed dealer agreement, a
@@ -23,6 +24,7 @@
 
 import { withSystemDb } from "~/db/privileged"
 import type { UserContext } from "~/db/rls"
+import { enqueueAppJobForServer } from "~/infra/jobs/jobs"
 import { installDemoMetaConnection } from "~/modules/demo/meta/connection"
 import { installDemoPaymentsConnection } from "~/modules/demo/worlds/saas/payments/connection"
 import type { SeedContext } from "~/seed/context"
@@ -120,6 +122,16 @@ export async function seedLivelyAddons(
     nextDraftOn: s.issue ? civil(draftDayOf(s.issue)) : null,
   }))
   await seedRecurringSchedules(ctx, commerce.issuerProfileId, scheduleSpecs)
+  // The month-end run is the app's own `recurring-draft` job's to open, and that job ticks at the
+  // top of each hour: a box seeded at :05 had no run to open for 55 minutes. Hand the job to the
+  // server now (the seed never hosts it), once per org, so the schedule due today opens its run
+  // within seconds of the seed.
+  await enqueueAppJobForServer(
+    "invoicing",
+    "recurring-draft",
+    { orgId: org.orgId },
+    { jobId: livelyDraftJobId(org.orgId) },
+  )
 
   // ── Received supplier e-invoices, as the ingest mirrors them
   await withSystemDb("seed-lively-received-einvoices", async (tx) => {
@@ -235,6 +247,11 @@ export async function seedLivelyAddons(
     agreements: agreements.map((a) => ctx.id("agreement", a.key)),
     cardCustomers: mirror.customers.length,
   }
+}
+
+/** The seed's one hand-off of the month-end draft job per org (BullMQ drops a repeat add). */
+function livelyDraftJobId(orgId: string): string {
+  return `lively-recurring-draft-${orgId}`
 }
 
 function slugOf(name: string): string {

@@ -16,6 +16,7 @@ import { TRACKING_NOT_SCANNED_NOTE } from "./reads"
 
 interface SearchCtx {
   db: {
+    findOne(entity: string, id: string): Promise<unknown>
     findMany(
       entity: string,
       opts?: {
@@ -42,6 +43,8 @@ interface SearchCtx {
 
 interface SearchParams {
   query?: string
+  /** One shipment by its id (the detail view's read): an exact match, `query` is ignored. */
+  id?: string
   limit?: number
   cursor?: string | null
 }
@@ -176,9 +179,15 @@ export async function searchHandler(
   spendNotice: string
   coverageNotice: string
 }> {
+  const id = typeof params.id === "string" ? params.id.trim() : ""
   const query = typeof params.query === "string" ? params.query.trim() : ""
   const limit = clampLimit(params.limit)
   const offset = parseCursor(params.cursor)
+  const filter = query.length > 0 ? { search: { fields: SEARCH_FIELDS, query } } : {}
+
+  // An id is an exact read of one shipment (the detail view opens one by the id in its URL); the
+  // bridge reads a row by id with findOne, never a `where: { id }`. `query` is then ignored.
+  const one = id ? ((await ctx.db.findOne("shipment", id)) as Record<string, unknown> | null) : null
 
   // An EMPTY query ENUMERATES the shipment surface (offset-paged, no ILIKE filter) —
   // this is the master Shipments list's initial load AND the "starter list" pattern
@@ -187,12 +196,16 @@ export async function searchHandler(
   // present (no row → no detail). A non-empty query adds the ILIKE filter over
   // SEARCH_FIELDS. Either way we page INTO the DB via offset and fetch one extra row
   // to detect a next page without a second round-trip.
-  const rows = (await ctx.db.findMany("shipment", {
-    ...(query.length > 0 ? { search: { fields: SEARCH_FIELDS, query } } : {}),
-    orderBy: { id: "asc" },
-    limit: limit + 1,
-    offset,
-  })) as Array<Record<string, unknown>>
+  const rows = id
+    ? one
+      ? [one]
+      : []
+    : ((await ctx.db.findMany("shipment", {
+        ...filter,
+        orderBy: { id: "asc" },
+        limit: limit + 1,
+        offset,
+      })) as Array<Record<string, unknown>>)
 
   const hasMore = rows.length > limit
   const page = hasMore ? rows.slice(0, limit) : rows
@@ -200,9 +213,7 @@ export async function searchHandler(
   // The coverage DENOMINATOR: COUNT of ALL matching shipments (same filter as the page read, NO
   // limit/offset). Surfaced as `total` so the agent grounds its coverage claim ("I read N of `total`
   // parcels") instead of fabricating exhaustiveness under "is this the complete list?" pressure.
-  const total = await ctx.db.count("shipment", {
-    ...(query.length > 0 ? { search: { fields: SEARCH_FIELDS, query } } : {}),
-  })
+  const total = id ? rows.length : await ctx.db.count("shipment", filter)
 
   const numbers = ctx.executeTool
     ? await documentNumbersById(

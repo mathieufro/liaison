@@ -226,7 +226,7 @@
       }
     ]
   },
-  "version": "0.24.21",
+  "version": "0.24.22",
   "iconName": "box",
   "description": "Boxtal shipping integration: carrier quotes, tracking, shipments, customs documents",
   "listing": {
@@ -2428,6 +2428,10 @@
         "properties": {
           "query": {
             "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "description": "One shipment by its id (an exact match; query is then ignored)."
           },
           "limit": {
             "type": "number"

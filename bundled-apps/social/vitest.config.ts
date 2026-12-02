@@ -48,5 +48,8 @@ export default {
     setupFiles: [resolve(toolchain, "@testing-library/jest-dom/dist/vitest.mjs")],
     transformMode: { web: [/\.[jt]sx?$/] },
     testTimeout: 30000,
+    // One Solid: without inlining, @solidjs/testing-library resolves its own solid-js copy, and a
+    // signal set after the first render (an id-only view's read) never reaches the DOM.
+    server: { deps: { inline: [/solid-js/, /@solidjs\/testing-library/] } },
   },
 }

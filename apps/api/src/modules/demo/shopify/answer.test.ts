@@ -223,6 +223,21 @@ describe("the demo store answers the reads the apps send", () => {
     expect(search.data.orders.edges.length).toBeGreaterThan(0)
   })
 
+  it("one return reads by id with its order and the returned line's title", async () => {
+    const withReturn = demoShopifyBook().orders.find((o) => o.returns.length > 0)!
+    const item = withReturn.returns[0]!
+    const one = await call("ReturnGet", { id: item.id })
+    expect(one.data.return.name).toBe(item.name)
+    expect(one.data.return.order.name).toBe(withReturn.name)
+    const line = one.data.return.returnLineItems.edges[0].node
+    expect(line.returnReason).toBe(item.reason)
+    expect(line.fulfillmentLineItem.lineItem.title).toBe(
+      withReturn.lineItems.find((li) => li.id === item.lineItemId)?.title,
+    )
+    const none = await call("ReturnGet", { id: "gid://shopify/Return/0" })
+    expect(none.data.return).toBeNull()
+  })
+
   it("answers the bare shop probe every connection check sends", async () => {
     const response = answerDemoShopify({
       orgId: ORG,

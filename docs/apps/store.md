@@ -184,7 +184,7 @@ Read tools never wait. Every tool marked "Always" files an approval and changes 
 | --- | --- | --- |
 | `home_load` | The Home dashboard | No |
 | `orders_search`, `orders_get`, `orders_invoice_links` | Find and read orders and their invoices | No |
-| `fulfillment_orders_get`, `fulfillments_get`, `refunds_get`, `returns_search` | Read fulfillment, refund and return records | No |
+| `fulfillment_orders_get`, `fulfillments_get`, `refunds_get`, `returns_search`, `returns_get` | Read fulfillment, refund and return records | No |
 | `abandoned_checkouts_list` | Abandoned checkouts with recovery links | No |
 | `customers_search`, `customers_segment_search`, `customers_get`, `customers_get_by_external_id`, `repeat_rate` | Find customers, spend segments, repeat purchase rate | No |
 | `draft_orders_list`, `draft_orders_get` | Read draft orders | No |
