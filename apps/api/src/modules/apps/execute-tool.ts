@@ -3637,6 +3637,14 @@ export async function executeToolHandler(
         : {}),
       requestApprovalImpl,
       parentExecutionToken: executionToken,
+      // Every hop this run opens is nested under it, whoever started the run. A run
+      // started outside executeToolCore (an approved handler's re-entry) arrives with
+      // no chain; without its own name here its `ctx.executeTool` hops read as
+      // top-level runs and queue for a sandbox process behind the very run that
+      // holds one and waits on them, until the queue bound fails the approval.
+      callChain: bridgeOptions?.callChain?.length
+        ? bridgeOptions.callChain
+        : [`${tool.appName}:${tool.name}`],
       upstreamTrace,
       // `ctx.db.insertNow` / `updateNow`: a fresh transaction under the run's
       // actor, committed at once, beside the one an approved or atomic run

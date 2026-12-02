@@ -24,7 +24,8 @@ const BUNDLE_PATH = "/tmp/test-nested-cross-app-acquire-bundle.js"
 
 const TOOL = {
   appName: APP,
-  name: `${APP}:read`,
+  // The registry's key: the manifest's own tool name, without the app.
+  name: "read",
   gated: false,
   handler: { __manifestHandler: true, exportName: "read", bundlePath: BUNDLE_PATH, core: false },
   _manifest: { name: APP, schema: {}, events: {}, connections: {}, network: {} },
@@ -115,6 +116,30 @@ describe("cross-app dispatch tells the sandbox pool it is nested", () => {
 
   it("does not mark a top level dispatch as nested", async () => {
     expect(await dispatchWithCallChain(["boxtal:to_prepare_list"])).toBe(false)
+  })
+})
+
+// A run started outside executeToolCore (an approved handler's re-entry) comes in
+// with no call chain. Its own hops must still name it as their caller: without it
+// a `ctx.executeTool` read inside an approved boxtal create_shipment went out as a
+// top-level run and queued behind the very run that held a process waiting on it,
+// until the queue bound failed the approval (a shipment that could not be bought).
+describe("a run entered with no call chain still nests the hops it opens", () => {
+  it("puts the run itself at the head of its hops' chain", async () => {
+    let hop: string | undefined
+    const spy = spyOn(getWorkerPool(), "execute").mockImplementation(async (opts: any) => {
+      // Calling itself back is refused by the chain guard only when the chain
+      // names it, which is the observable proof that the hop carries the chain.
+      hop = await opts.bridge.executeTool(`${APP}:read`, "{}")
+      return { ok: true }
+    })
+    try {
+      await executeToolHandler(TOOL, TOOL.handler, USER, ORG, ["*"], null, {}, undefined, {})
+    } finally {
+      spy.mockRestore()
+    }
+    expect(hop).toBeDefined()
+    expect(hop).toContain("call_chain_limit")
   })
 })
 
