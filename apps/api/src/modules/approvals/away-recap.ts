@@ -8,7 +8,12 @@
 // Dismiss stores one read event in `attention_events`; the row then stays gone. No decision
 // while away: no row.
 
-import { type AttentionItem, type AttentionKind, personLocalDate } from "@liaison/shared"
+import {
+  type AttentionItem,
+  type AttentionKind,
+  instantOfWallClock,
+  personLocalDate,
+} from "@liaison/shared"
 import { sql as drizzleSql } from "drizzle-orm"
 import { extractRows, type RlsClient } from "~/db"
 import { schemaRef } from "~/db/schema-ref"
@@ -57,6 +62,17 @@ interface DecidedRow {
   decided_by_name: string | null
   decided_as: string | null
   decided_at: string
+}
+
+/**
+ * When the recap happens: the start of the person's first day back, in their own zone (UTC when
+ * they have none). Never the absence's last day: a row dated inside the absence, at UTC midnight,
+ * read as made the day before it was (a Paris person's recap of an absence ending on the 20th said
+ * "20 Dec 01:00" on a row made on the 21st).
+ */
+export function awayRecapOccurredAt(lastDay: string, timeZone: string | null): string {
+  const [year, month, day] = addDays(lastDay, 1).split("-").map(Number) as [number, number, number]
+  return instantOfWallClock({ year, month, day, hour: 0, minute: 0 }, timeZone).toISOString()
 }
 
 function addDays(date: string, days: number): string {
@@ -173,7 +189,7 @@ export async function getAwayRecapAttentionItems(
         kind: AWAY_RECAP_KIND as AttentionKind,
         summary: "While you were away",
         urgency: 30,
-        occurredAt: new Date(`${range.last_day}T00:00:00Z`).toISOString(),
+        occurredAt: awayRecapOccurredAt(range.last_day, me?.timezone ?? null),
         action: { type: "open_entity", tabType: "kernel:approvals", entityId: "approvals" },
         metadata: {
           awayRecap: {
