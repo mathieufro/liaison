@@ -234,6 +234,9 @@ val licenceModules = tasks.register<LicenceModules>("licenceModules") {
 val licenceModulesPath: String = layout.buildDirectory.file("licences/runtime-modules.txt").get().asFile.absolutePath
 val nativeStringsRes: String = layout.buildDirectory.dir("generated/res/generateDebugNativeStrings").get().asFile.absolutePath
 tasks.withType<Test>().configureEach {
+    // Every Robolectric test and screenshot golden runs in one forked JVM; Gradle's default
+    // 512 MB heap ran out once the suite passed ~1300 tests (OutOfMemoryError mid-run).
+    maxHeapSize = "2g"
     dependsOn(licenceModules)
     systemProperty("liaison.licenceModules", licenceModulesPath)
     dependsOn("generateDebugNativeStrings")

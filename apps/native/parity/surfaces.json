@@ -1447,10 +1447,14 @@
       "source": "apps/native/contract/routes.json:2451",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsService.deleteMemory",
+        "testId": "agents.memoryFile.delete"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.deleteMemory",
+        "testId": "agents.memoryFile.delete"
       }
     },
     {
@@ -1459,10 +1463,14 @@
       "source": "apps/native/contract/routes.json:2416",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsService.deleteRoutine",
+        "testId": "agents.routine.delete"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.deleteRoutine",
+        "testId": "agents.routine.delete"
       }
     },
     {
@@ -1471,10 +1479,14 @@
       "source": "apps/native/contract/routes.json:2376",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsService.deleteSkill",
+        "testId": "agents.skill.delete"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.deleteSkill",
+        "testId": "agents.skill.delete"
       }
     },
     {
@@ -1483,10 +1495,14 @@
       "source": "apps/native/contract/routes.json:2716",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsService.removePicture",
+        "testId": "agents.settings.picture"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.removePicture",
+        "testId": "agents.settings.picture"
       }
     },
     {
@@ -2043,10 +2059,14 @@
       "source": "apps/native/contract/routes.json:2386",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsService.skills",
+        "testId": "agents.tab.skills"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.skills",
+        "testId": "agents.tab.skills"
       }
     },
     {
@@ -2055,10 +2075,14 @@
       "source": "apps/native/contract/routes.json:2391",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsService.appSkill",
+        "testId": "agents.skill"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.appSkill",
+        "testId": "agents.skill"
       }
     },
     {
@@ -2067,10 +2091,14 @@
       "source": "apps/native/contract/routes.json:2436",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.memories",
+        "testId": "agents.tab.memory"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.memories",
+        "testId": "agents.tab.memory"
       }
     },
     {
@@ -2079,10 +2107,14 @@
       "source": "apps/native/contract/routes.json:2401",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsService.routines",
+        "testId": "agents.tab.routines"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.routines",
+        "testId": "agents.tab.routines"
       }
     },
     {
@@ -2091,10 +2123,14 @@
       "source": "apps/native/contract/routes.json:2721",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsService.runs",
+        "testId": "agents.routine"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.runs",
+        "testId": "agents.routine"
       }
     },
     {
@@ -2103,10 +2139,14 @@
       "source": "apps/native/contract/routes.json:2726",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsService.transcript",
+        "testId": "agents.run"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.transcript",
+        "testId": "agents.run"
       }
     },
     {
@@ -2115,10 +2155,14 @@
       "source": "apps/native/contract/routes.json:2431",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsService.events",
+        "testId": "agents.form"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.events",
+        "testId": "agents.form"
       }
     },
     {
@@ -2127,10 +2171,14 @@
       "source": "apps/native/contract/routes.json:2421",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsService.scopeOptions",
+        "testId": "agents.form"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.scopeOptions",
+        "testId": "agents.form"
       }
     },
     {
@@ -2139,10 +2187,14 @@
       "source": "apps/native/contract/routes.json:2426",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsService.templates",
+        "testId": "agents.routines.templates"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.templates",
+        "testId": "agents.routines.templates"
       }
     },
     {
@@ -2151,10 +2203,14 @@
       "source": "apps/native/contract/routes.json:2361",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsService.skills",
+        "testId": "agents.tab.skills"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.skills",
+        "testId": "agents.tab.skills"
       }
     },
     {
@@ -2193,10 +2249,14 @@
       "source": "apps/native/contract/routes.json:2306",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsService.directory",
+        "testId": "agents.directory"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.directory",
+        "testId": "agents.directory"
       }
     },
     {
@@ -2205,10 +2265,14 @@
       "source": "apps/native/contract/routes.json:2321",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsService.open",
+        "testId": "agents.page"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.open",
+        "testId": "agents.page"
       }
     },
     {
@@ -2217,10 +2281,14 @@
       "source": "apps/native/contract/routes.json:2336",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsService.activity",
+        "testId": "agents.tab.activity"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.activity",
+        "testId": "agents.tab.activity"
       }
     },
     {
@@ -2229,10 +2297,14 @@
       "source": "apps/native/contract/routes.json:2326",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsService.definition",
+        "testId": "agents.overview.instructions"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.definition",
+        "testId": "agents.overview.instructions"
       }
     },
     {
@@ -2241,10 +2313,14 @@
       "source": "apps/native/contract/routes.json:2331",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsService.knowledge",
+        "testId": "agents.tab.knowledge"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.knowledge",
+        "testId": "agents.tab.knowledge"
       }
     },
     {
@@ -2253,10 +2329,14 @@
       "source": "apps/native/contract/routes.json:2691",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsService.memoryFile",
+        "testId": "agents.memoryFile"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.memoryFile",
+        "testId": "agents.memoryFile"
       }
     },
     {
@@ -2265,10 +2345,14 @@
       "source": "apps/native/contract/routes.json:2701",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsService.searchMemory",
+        "testId": "agents.memory.search"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.searchMemory",
+        "testId": "agents.memory.search"
       }
     },
     {
@@ -2277,10 +2361,14 @@
       "source": "apps/native/contract/routes.json:2356",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsService.memoryTree",
+        "testId": "agents.tab.memory"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.memoryTree",
+        "testId": "agents.tab.memory"
       }
     },
     {
@@ -2289,10 +2377,14 @@
       "source": "apps/native/contract/routes.json:2341",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsService.settings",
+        "testId": "agents.tab.settings"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.settings",
+        "testId": "agents.tab.settings"
       }
     },
     {
@@ -2301,10 +2393,14 @@
       "source": "apps/native/contract/routes.json:2311",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsService.search",
+        "testId": "agents.directory.search"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.search",
+        "testId": "agents.directory.search"
       }
     },
     {
@@ -4866,10 +4962,14 @@
       "source": "apps/native/contract/routes.json:2346",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsService.saveSettings",
+        "testId": "agents.settings.save"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.saveSettings",
+        "testId": "agents.settings.save"
       }
     },
     {
@@ -4878,10 +4978,14 @@
       "source": "apps/native/contract/routes.json:2696",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsService.saveMemoryFile",
+        "testId": "agents.memoryFile.save"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.saveMemoryFile",
+        "testId": "agents.memoryFile.save"
       }
     },
     {
@@ -5410,10 +5514,14 @@
       "source": "apps/native/contract/routes.json:2396",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsService.toggleAppSkill",
+        "testId": "agents.skill.toggle"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.toggleAppSkill",
+        "testId": "agents.skill.toggle"
       }
     },
     {
@@ -5460,10 +5568,14 @@
       "source": "apps/native/contract/routes.json:2441",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsService.createMemory",
+        "testId": "agents.form"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.createMemory",
+        "testId": "agents.form"
       }
     },
     {
@@ -5472,10 +5584,14 @@
       "source": "apps/native/contract/routes.json:2406",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsService.createRoutine",
+        "testId": "agents.form"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.createRoutine",
+        "testId": "agents.form"
       }
     },
     {
@@ -5484,10 +5600,14 @@
       "source": "apps/native/contract/routes.json:2731",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsService.runNow",
+        "testId": "agents.routine.runNow"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.runNow",
+        "testId": "agents.routine.runNow"
       }
     },
     {
@@ -5496,10 +5616,14 @@
       "source": "apps/native/contract/routes.json:2736",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsService.enableTemplate",
+        "testId": "agents.routines.templates"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.enableTemplate",
+        "testId": "agents.routines.templates"
       }
     },
     {
@@ -5508,10 +5632,14 @@
       "source": "apps/native/contract/routes.json:2366",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsService.createSkill",
+        "testId": "agents.form"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.createSkill",
+        "testId": "agents.form"
       }
     },
     {
@@ -5520,10 +5648,14 @@
       "source": "apps/native/contract/routes.json:2381",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsService.forkSkill",
+        "testId": "agents.skill.fork"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.forkSkill",
+        "testId": "agents.skill.fork"
       }
     },
     {
@@ -5532,10 +5664,14 @@
       "source": "apps/native/contract/routes.json:2316",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsService.createAgent",
+        "testId": "agents.form"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.createAgent",
+        "testId": "agents.form"
       }
     },
     {
@@ -5544,10 +5680,14 @@
       "source": "apps/native/contract/routes.json:2351",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsService.archive",
+        "testId": "agents.settings.archive"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.archive",
+        "testId": "agents.settings.archive"
       }
     },
     {
@@ -5556,10 +5696,14 @@
       "source": "apps/native/contract/routes.json:2711",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsService.setPicture",
+        "testId": "agents.settings.picture"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.setPicture",
+        "testId": "agents.settings.picture"
       }
     },
     {
@@ -5568,10 +5712,14 @@
       "source": "apps/native/contract/routes.json:2706",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsService.forget",
+        "testId": "agents.memoryFile.forget"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.forget",
+        "testId": "agents.memoryFile.forget"
       }
     },
     {
@@ -9379,10 +9527,14 @@
       "source": "apps/native/contract/routes.json:2411",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsService.updateRoutine",
+        "testId": "agents.routine.switch"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.updateRoutine",
+        "testId": "agents.routine.switch"
       }
     },
     {
@@ -9391,10 +9543,14 @@
       "source": "apps/native/contract/routes.json:2371",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsService.updateSkill",
+        "testId": "agents.form"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentsClient.updateSkill",
+        "testId": "agents.form"
       }
     },
     {
@@ -12412,10 +12568,32 @@
       "source": "apps/web/src/modules/agent/agent-app.ts:73",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentPageScreen",
+        "testId": "agents.page"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentPageScreen",
+        "testId": "agents.page"
+      },
+      "charter": {
+        "mustShow": [
+          "Header with picture, name, kind, {User}'s agent for a personal agent, where it runs, Message",
+          "Tabs Overview, Skills, Routines, Memory, Knowledge, Activity, Settings, each only when permitted",
+          "Overview: purpose, charter with Show instructions, capabilities, channels with Add to channel",
+          "Skills and app skills with create, edit, fork, delete and app-skill on/off when allowed",
+          "Routines grouped Running / Switched off with schedule, next run, last run status, On/Off, templates",
+          "Memory tree and entries; Knowledge collections with Open in Knowledge; Activity with Load more",
+          "Settings: name, picture, color, instructions, model, purpose, Archive"
+        ],
+        "mustNever": [
+          "A tab the viewer may not open shown disabled",
+          "An agent's activity shown as the viewer's own action",
+          "A credit top-up or upgrade link next to a no-credits status",
+          "Run now or a create sent twice by a retry"
+        ],
+        "findings": []
       }
     },
     {

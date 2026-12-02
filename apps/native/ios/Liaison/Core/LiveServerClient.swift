@@ -42,6 +42,8 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
     var projects: ProjectsClient { liveProjects }
     private let liveKnowledge: LiveKnowledgeService
     var knowledge: KnowledgeService { liveKnowledge }
+    private let liveAgents: LiveAgentsService
+    var agents: AgentsService { liveAgents }
     private var authWatch: Task<Void, Never>?
     private var mailHandle: MailHandle?
     /// Made once a session exists (the mailbox belongs to the signed-in person), dropped by
@@ -92,6 +94,7 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
         liveCalendar = LiveCalendarClient(connection: connection)
         liveProjects = LiveProjectsClient(connection: connection, chat: liveChat)
         liveKnowledge = LiveKnowledgeService(connection: connection, chat: liveChat)
+        liveAgents = LiveAgentsService(connection: connection)
         push = PushRegistrar(
             api: connection.api, store: store, platform: .ios,
             environment: pushEnvironment == .sandbox ? PushEnvironment.sandbox : PushEnvironment.production)
@@ -248,6 +251,7 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
         liveCalendar.detach()
         liveProjects.detach()
         liveKnowledge.detach()
+        liveAgents.detach()
         PickedImportFile.wipe()
         realtime.close()
         AttachmentFiles.wipe(server: connection.origin.origin)
@@ -278,6 +282,7 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
         liveCalendar.attach(opened)
         liveProjects.attach(opened)
         liveKnowledge.attach(opened)
+        liveAgents.attach(opened)
         (agent as? LiveAgentClient)?.attach(opened)
     }
 
@@ -291,6 +296,7 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
         liveCalendar.detach()
         liveProjects.detach()
         liveKnowledge.detach()
+        liveAgents.detach()
         liveAgent?.attach(nil)
         realtime.close()
     }

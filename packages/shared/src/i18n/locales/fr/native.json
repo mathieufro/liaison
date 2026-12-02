@@ -788,21 +788,6 @@
     "undoFailed": "Impossible d'annuler le déplacement. Rien n'a été modifié.",
     "involvedCapped": "Affichage des {{n}} premières"
   },
-  "appHost": {
-    "loadFailedTitle": "Cette app ne s'est pas ouverte",
-    "loadFailedBody": "Vérifiez votre connexion, puis réessayez.",
-    "missingExportTitle": "Cette vue n'est pas dans l'app",
-    "missingExportBody": "L'app a été mise à jour sans elle. Demandez à un administrateur de mettre l'app à jour.",
-    "webViewTitle": "Mettez à jour Android System WebView",
-    "webViewBody": "Les apps ajoutées à votre espace de travail demandent une version plus récente d'Android System WebView. Mettez-la à jour depuis Google Play, puis rouvrez cette page.",
-    "approveTitle": "Approuver cette demande ?",
-    "denyTitle": "Refuser cette demande ?",
-    "decisionAskedBy": "{{app}} vous demande de décider.",
-    "approve": "Approuver",
-    "deny": "Refuser",
-    "cancel": "Annuler",
-    "fileFailed": "Ce fichier n'a pas pu être ouvert."
-  },
   "sharedFiles": {
     "offlineUpload": "Vous êtes hors ligne. Réessayez une fois connecté.",
     "offlineDownload": "Vous êtes hors ligne et ce fichier n'est pas enregistré sur cet appareil.",
@@ -871,6 +856,37 @@
     "unlockedLine": "Votre boîte est déverrouillée sur ce téléphone.",
     "unopenable": "Ce message n'a pas pu être ouvert sur ce téléphone.",
     "uploadFailed": "Un fichier n'a pas été envoyé. Retirez-le, puis joignez-le à nouveau."
+  },
+  "agents": {
+    "loadFailed": "Cet agent n’a pas pu être chargé.",
+    "tabFailed": "Cet élément n’a pas pu être chargé.",
+    "offlineWrite": "Vous êtes hors ligne. Rien n’a été modifié.",
+    "deleteFailed": "La suppression n’a pas abouti. Réessayez.",
+    "deleteSkillTitle": "Supprimer la compétence {{name}} ?",
+    "deleteRoutineTitle": "Supprimer la routine {{name}} ?",
+    "deleteMemoryTitle": "Supprimer le souvenir {{name}} ?",
+    "archiveTitle": "Archiver {{name}} ?",
+    "runQueued": "L’exécution a commencé.",
+    "addedToChannel": "Ajouté à {{name}}.",
+    "noChannels": "Vous n’êtes dans aucun canal que cet agent peut rejoindre.",
+    "forgotten": "Cette conversation est oubliée. Ses messages restent.",
+    "handleTaken": "Cet identifiant est déjà utilisé.",
+    "templateFailed": "Elle n’a pas été activée. Réessayez."
+  },
+  "appHost": {
+    "loadFailedTitle": "Cette app ne s'est pas ouverte",
+    "loadFailedBody": "Vérifiez votre connexion, puis réessayez.",
+    "missingExportTitle": "Cette vue n'est pas dans l'app",
+    "missingExportBody": "L'app a été mise à jour sans elle. Demandez à un administrateur de mettre l'app à jour.",
+    "webViewTitle": "Mettez à jour Android System WebView",
+    "webViewBody": "Les apps ajoutées à votre espace de travail demandent une version plus récente d'Android System WebView. Mettez-la à jour depuis Google Play, puis rouvrez cette page.",
+    "approveTitle": "Approuver cette demande ?",
+    "denyTitle": "Refuser cette demande ?",
+    "decisionAskedBy": "{{app}} vous demande de décider.",
+    "approve": "Approuver",
+    "deny": "Refuser",
+    "cancel": "Annuler",
+    "fileFailed": "Ce fichier n'a pas pu être ouvert."
   },
   "knowledge": {
     "createdCount_one": "{{count}} dossier ou page créé.",

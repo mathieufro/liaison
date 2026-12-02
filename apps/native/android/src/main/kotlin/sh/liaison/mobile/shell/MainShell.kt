@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.mobile.shell
 
+import sh.liaison.mobile.agents.agentsGraph
 import sh.liaison.core.auth.grants
 import sh.liaison.mobile.knowledge.knowledgeGraph
 import sh.liaison.mobile.projects.projectsGraph
@@ -121,6 +122,7 @@ fun tabOf(entry: NavBackStackEntry?): AppTab {
         d.hasRoute(WorkRoute::class) || d.hasRoute(SessionsRoute::class) || d.hasRoute(NewSessionRoute::class) || d.hasRoute(SessionRoute::class) ||
             d.hasRoute(TicketsRoute::class) || d.hasRoute(TicketRoute::class) || d.hasRoute(NewTicketRoute::class) -> AppTab.WORK
         sh.liaison.mobile.projects.isProjectsDestination(d) -> AppTab.WORK
+        sh.liaison.mobile.agents.isAgentsDestination(d) -> AppTab.WORK
         sh.liaison.mobile.knowledge.isKnowledgeDestination(d) -> AppTab.WORK
         d.hasRoute(sh.liaison.mobile.knowledge.KnowledgeAddSourceRoute::class) -> AppTab.YOU
         d.hasRoute(SearchRoute::class) -> AppTab.SEARCH
@@ -296,9 +298,19 @@ fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, of
         calendarGraph(navController, { calendarDeps }) { offlineNow }
         mailGraph(navController, { mailDeps }) { offlineNow }
         threadsGraph(navController, threadsDeps) { offlineNow }
-        composable<WorkRoute> { WorkScreen(offline, onSessions = { navController.navigate(SessionsRoute) }, onContacts = { navController.navigate(sh.liaison.mobile.contacts.ContactsRoute) }, onTickets = { navController.navigate(TicketsRoute) }, onCalendar = { navController.navigate(CalendarRoute) }, onMail = { navController.navigate(sh.liaison.mobile.mail.MailRoute) }, onProjects = { navController.navigate(sh.liaison.mobile.projects.ProjectsHomeRoute) }, onKnowledge = if (canKnowledge) ({ navController.navigate(sh.liaison.mobile.knowledge.KnowledgeHomeRoute) }) else null) }
+        composable<WorkRoute> { WorkScreen(offline, onSessions = { navController.navigate(SessionsRoute) }, onContacts = { navController.navigate(sh.liaison.mobile.contacts.ContactsRoute) }, onTickets = { navController.navigate(TicketsRoute) }, onCalendar = { navController.navigate(CalendarRoute) }, onMail = { navController.navigate(sh.liaison.mobile.mail.MailRoute) }, onProjects = { navController.navigate(sh.liaison.mobile.projects.ProjectsHomeRoute) }, onKnowledge = if (canKnowledge) ({ navController.navigate(sh.liaison.mobile.knowledge.KnowledgeHomeRoute) }) else null, onAgents = { navController.navigate(sh.liaison.mobile.agents.AgentRoute()) }) }
         knowledgeGraph(navController, { knowledge }, { offlineNow }, actions.onOpenWebPage)
         projectsGraph(navController, workspace, threadsDeps) { offlineNow }
+        agentsGraph(
+            navController,
+            workspace,
+            offline = { offlineNow },
+            onThread = { navController.navigate(ThreadRoute(it)) },
+            openPath = { path ->
+                val d = (Router.route(workspace.server.origin + path, sh.liaison.core.routing.RouterContext(sh.liaison.core.server.ServerOrigin.parse(workspace.server.origin))) as? RouteResult.Open)?.destination
+                if (d != null) open(d) else navController.navigate(ElsewhereRoute("knowledge", AppTab.WORK, webPath = path))
+            },
+        )
         contactsGraph(navController, workspace) { offlineNow }
         ticketsGraph(navController, { ticketsDeps }) { offlineNow }
         composable<NewTicketRoute> {

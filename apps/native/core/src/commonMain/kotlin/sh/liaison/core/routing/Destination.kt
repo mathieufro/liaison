@@ -97,6 +97,14 @@ sealed interface Destination {
     /** A project's automations (web `/projects/automations/<projectId>`). */
     data class ProjectAutomations(val projectId: String) : Destination
 
+    /**
+     * One agent's page (web `/agents/<handle>[/<tab>]`; `/agents` is the person's own agent,
+     * [handle] `self`). [tab]: the sub route (`skills`, `routines`, `memory`, `knowledge`,
+     * `activity`, `settings`), null for Overview; a tab the person may not open lands on
+     * Overview. [handle] has no leading `@`.
+     */
+    data class Agent(val handle: String = "self", val tab: String? = null) : Destination
+
     /** The calendar (web `/calendar`): the phone agenda, the tablet month / week grids. */
     data object Calendar : Destination
 

@@ -91,6 +91,17 @@ struct WorkScreen: View {
                     }
                     .buttonStyle(.plain)
                 }
+                Button {
+                    model.push(.agent(handle: "self", tab: nil), on: .work)
+                } label: {
+                    ListRow(id: "work.row.agents", title: String(localized: "kernel.nav.agents")) {
+                        Image(systemName: "wand.and.stars")
+                            .font(.title3)
+                            .foregroundStyle(LiaisonColor.accent)
+                            .frame(width: 32)
+                    }
+                }
+                .buttonStyle(.plain)
             }
             Section {
                 Text("native.shell.workMessage")

@@ -3424,30 +3424,42 @@ class LiaisonApi(
     @Throws(ApiError::class, CancellationException::class)
     suspend fun createAgent(
         body: CreateAgentRequest,
+        /** A uuid kept until an answer arrives: a create pressed again after a lost answer runs once. */
+        idempotencyKey: String? = null,
         traceId: String = TraceId.next(),
-    ): CreateAgentData =
-        data(send(Routes.createAgent, body = encode(body), traceId = traceId))
+    ): String =
+        // The created id only: an idempotent replay answers nothing else; the screen re-reads the row.
+        data<CreatedId>(send(Routes.createAgent, body = encode(body), headers = idempotencyHeaders(idempotencyKey), traceId = traceId)).id
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun createMemory(
         body: CreateMemoryRequest,
+        /** A uuid kept until an answer arrives: a create pressed again after a lost answer runs once. */
+        idempotencyKey: String? = null,
         traceId: String = TraceId.next(),
-    ): ListMemoriesDataItem =
-        data(send(Routes.createMemory, body = encode(body), traceId = traceId))
+    ): Unit =
+        // An entry is named by its type and name; an idempotent replay carries neither: re-read the list.
+        send(Routes.createMemory, body = encode(body), headers = idempotencyHeaders(idempotencyKey), traceId = traceId).let { }
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun createRoutine(
         body: CreateRoutineRequest,
+        /** A uuid kept until an answer arrives: a create pressed again after a lost answer runs once. */
+        idempotencyKey: String? = null,
         traceId: String = TraceId.next(),
-    ): CreateRoutineData =
-        data(send(Routes.createRoutine, body = encode(body), traceId = traceId))
+    ): String =
+        // The created id only: an idempotent replay answers nothing else; the screen re-reads the row.
+        data<CreatedId>(send(Routes.createRoutine, body = encode(body), headers = idempotencyHeaders(idempotencyKey), traceId = traceId)).id
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun createSkill(
         body: CreateSkillRequest,
+        /** A uuid kept until an answer arrives: a create pressed again after a lost answer runs once. */
+        idempotencyKey: String? = null,
         traceId: String = TraceId.next(),
-    ): CreateSkillData =
-        data(send(Routes.createSkill, body = encode(body), traceId = traceId))
+    ): String =
+        // The created id only: an idempotent replay answers nothing else; the screen re-reads the row.
+        data<CreatedId>(send(Routes.createSkill, body = encode(body), headers = idempotencyHeaders(idempotencyKey), traceId = traceId)).id
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun deleteMemory(

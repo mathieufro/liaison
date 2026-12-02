@@ -196,6 +196,20 @@ struct DestinationScreen: View {
         case .knowledgeHistory(let id): KnowledgeHost(app: model) { KnowledgeHistoryScreen(app: model, session: $0, docId: id) }.id(id)
         case .knowledgeVersion(let id, let vid):
             KnowledgeHost(app: model) { KnowledgeVersionScreen(app: model, session: $0, docId: id, versionId: vid) }.id("\(id)|\(vid)")
+        case .agent(let handle, let tab):
+            AgentsHost(app: model) { AgentPageScreen(app: model, session: $0, handle: handle, tab: tab) }.id("\(handle)|\(tab ?? "")")
+        case .agentsDirectory: AgentsHost(app: model) { AgentsDirectoryScreen(app: model, session: $0) }
+        case .newAgent: AgentsHost(app: model) { NewAgentScreen(app: model, session: $0) }
+        case .agentSkill(let agentId, let key): AgentsHost(app: model) { SkillScreen(app: model, session: $0, agentId: agentId, key: key) }.id(key)
+        case .agentSkillForm(let agentId, let skillId): AgentsHost(app: model) { SkillFormScreen(session: $0, agentId: agentId, skillId: skillId) }
+        case .agentRoutine(let agentId, let routineId):
+            AgentsHost(app: model) { RoutineScreen(app: model, session: $0, agentId: agentId.isEmpty ? nil : agentId, routineId: routineId) }.id(routineId)
+        case .agentRoutineForm(let agentId, let routineId): AgentsHost(app: model) { RoutineFormScreen(session: $0, agentId: agentId, routineId: routineId) }
+        case .agentRun(let routineId, let runId, let title):
+            AgentsHost(app: model) { RunScreen(session: $0, routineId: routineId, runId: runId, title: title) }.id(runId)
+        case .agentMemoryFile(let agentId, let path, let name):
+            AgentsHost(app: model) { MemoryFileScreen(session: $0, agentId: agentId, path: path, agentName: name) }.id(path)
+        case .agentMemoryForm: AgentsHost(app: model) { MemoryFormScreen(session: $0) }
         default:
             EmptyState(
                 title: "native.shell.destinationTitle", systemImage: "arrow.up.forward.app",

@@ -84,6 +84,18 @@ enum AppDestination: Hashable, Sendable {
     case knowledgeTrash
     case knowledgeHistory(id: String)
     case knowledgeVersion(id: String, versionId: String)
+    /// Agents (P5 T5.5): one agent's page (`self`: the person's own; `tab` a sub route), the
+    /// directory, and the pushed skill, routine, run, memory and form screens.
+    case agent(handle: String, tab: String?)
+    case agentsDirectory
+    case newAgent
+    case agentSkill(agentId: String, key: String)
+    case agentSkillForm(agentId: String, skillId: String?)
+    case agentRoutine(agentId: String, routineId: String)
+    case agentRoutineForm(agentId: String, routineId: String?)
+    case agentRun(routineId: String, runId: String, title: String)
+    case agentMemoryFile(agentId: String, path: String, agentName: String)
+    case agentMemoryForm
 
     /// A tab's own root screen: opening it selects the tab instead of pushing.
     var rootTab: AppTab? {
@@ -95,6 +107,12 @@ enum AppDestination: Hashable, Sendable {
         case .settings: .you
         default: nil
         }
+    }
+
+    /// One agent's page (a link's root lives under Work).
+    var isAgent: Bool {
+        if case .agent = self { return true }
+        return false
     }
 
     init(_ destination: Destination) {
@@ -143,6 +161,7 @@ enum AppDestination: Hashable, Sendable {
         case .knowledgeSource(let s): self = .knowledgeSource(id: s.linkId)
         case .knowledgeImport: self = .knowledgeImport
         case .knowledgeSyncedSourceAdd: self = .knowledgeSyncedSourceAdd
+        case .agent(let a): self = .agent(handle: a.handle, tab: a.tab)
         }
     }
 
@@ -177,7 +196,7 @@ enum CoreRouting {
         guard let root = stack.first else { return .init(tab: .home, path: []) }
         if let tab = root.rootTab { return .init(tab: tab, path: Array(stack.dropFirst())) }
         // A list that is not a tab root (sessions, approvals) lives under Work / Home.
-        let tab: AppTab = [.sessionsList, .ticketsInbox, .contactsList, .calendar, .projects, .mail, .knowledgeHome].contains(root) ? .work : .home
+        let tab: AppTab = [.sessionsList, .ticketsInbox, .contactsList, .calendar, .projects, .mail, .knowledgeHome, .agentsDirectory].contains(root) || root.isAgent ? .work : .home
         return .init(tab: tab, path: stack)
     }
 

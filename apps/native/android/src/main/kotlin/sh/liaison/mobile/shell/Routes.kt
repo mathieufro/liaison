@@ -170,6 +170,7 @@ object Routes {
             Destination.TicketsInbox, is Destination.Ticket -> AppTab.WORK
             Destination.ProjectsHome, is Destination.Project, is Destination.Task, Destination.ProjectsCapacity,
             is Destination.ProjectTimesheet, is Destination.ProjectReconcile, is Destination.ProjectAutomations -> AppTab.WORK
+            is Destination.Agent -> AppTab.WORK
             Destination.KnowledgeHome, is Destination.KnowledgeDocument, is Destination.KnowledgeFolder, is Destination.KnowledgeSource,
             Destination.KnowledgeImport -> AppTab.WORK
             Destination.KnowledgeSyncedSourceAdd -> AppTab.YOU
@@ -222,6 +223,7 @@ object Routes {
             // The automations list reads the routine routes, which land with P5: the web meanwhile.
             is Destination.ProjectAutomations ->
                 ElsewhereRoute("automations", AppTab.WORK, destination.projectId, webPath = "/projects/automations/${destination.projectId}")
+            is Destination.Agent -> sh.liaison.mobile.agents.AgentRoute(destination.handle, destination.tab)
             Destination.KnowledgeHome -> sh.liaison.mobile.knowledge.KnowledgeHomeRoute
             is Destination.KnowledgeDocument -> sh.liaison.mobile.knowledge.KnowledgeDocumentRoute(destination.documentId)
             is Destination.KnowledgeFolder -> sh.liaison.mobile.knowledge.KnowledgeFolderRoute(destination.folderId)
@@ -285,6 +287,6 @@ object Routes {
             is ElsewhereRoute -> route.tab
             ApprovalsRoute, is ApprovalRoute, is EditApprovalRoute -> AppTab.HOME
             sh.liaison.mobile.knowledge.KnowledgeAddSourceRoute -> AppTab.YOU
-            else -> if (sh.liaison.mobile.projects.isProjectsRoute(route) || sh.liaison.mobile.knowledge.isKnowledgeRoute(route)) AppTab.WORK else AppTab.HOME
+            else -> if (sh.liaison.mobile.projects.isProjectsRoute(route) || sh.liaison.mobile.knowledge.isKnowledgeRoute(route) || sh.liaison.mobile.agents.isAgentsRoute(route)) AppTab.WORK else AppTab.HOME
         }
 }

@@ -29,6 +29,9 @@ class FakeServerClient: ServerClient {
     /// The stand-in knowledge (StubKnowledge.swift, Debug builds).
     lazy var fakeKnowledge = StubKnowledgeService()
     var knowledge: KnowledgeService { fakeKnowledge }
+    /// The stand-in agents (StubAgents.swift, Debug builds).
+    lazy var fakeAgents = StubAgentsService()
+    var agents: AgentsService { fakeAgents }
     /// The stand-in mail (StubMail.swift, Debug builds).
     lazy var fakeMail = StubMailService()
     lazy var mail = MailHandle(service: fakeMail, mailbox: MailboxModel(backend: fakeMail.mailbox))

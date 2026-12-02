@@ -73,6 +73,8 @@ final class AppModel {
     private(set) var desk: AgentDesk?
     /// Knowledge's screens of the current session (P5 T5.3): its notices, open pages and changes.
     private(set) var knowledge: KnowledgeSession?
+    /// The agent screens of the current session (P5 T5.5): their notices and realtime changes.
+    private(set) var agents: AgentsSession?
     /// A calm note about a chat action that did not go through (rolled back).
     var chatToast: ToastMessage?
     private var chatEvents: Task<Void, Never>?
@@ -196,6 +198,7 @@ final class AppModel {
         desk = (client as? AgentClientProvider).map { AgentDesk(client: $0.agent) }
         knowledge?.closeAll()
         knowledge = KnowledgeSession(service: client.knowledge) { [weak self] in self?.isOffline ?? false }
+        agents = AgentsSession(service: client.agents) { [weak self] in self?.isOffline ?? false }
         push.cancelOffer()
         phase = .signedIn
         listenToChat(client)
@@ -322,6 +325,7 @@ final class AppModel {
         desk = nil
         knowledge?.closeAll()
         knowledge = nil
+        agents = nil
         push.cancelOffer()
         profile = nil
         attention = ListState()
@@ -750,7 +754,9 @@ final class AppModel {
     /// Back to the last [destination] on the selected tab's stack (its root when absent).
     func popTo(_ destination: AppDestination) {
         let path = paths[selectedTab, default: []]
-        if let i = path.lastIndex(of: destination) {
+        if destination.rootTab == selectedTab {
+            paths[selectedTab] = []
+        } else if let i = path.lastIndex(of: destination) {
             paths[selectedTab] = Array(path.prefix(through: i))
         } else if destination == .knowledgeHome {
             paths[selectedTab] = Array(path.prefix { $0 != .knowledgeImport })

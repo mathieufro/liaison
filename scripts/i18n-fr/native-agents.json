@@ -1,0 +1,18 @@
+{
+  "key": {
+    "native.agents.loadFailed": "Cet agent n’a pas pu être chargé.",
+    "native.agents.tabFailed": "Cet élément n’a pas pu être chargé.",
+    "native.agents.offlineWrite": "Vous êtes hors ligne. Rien n’a été modifié.",
+    "native.agents.deleteFailed": "La suppression n’a pas abouti. Réessayez.",
+    "native.agents.deleteSkillTitle": "Supprimer la compétence {{name}} ?",
+    "native.agents.deleteRoutineTitle": "Supprimer la routine {{name}} ?",
+    "native.agents.deleteMemoryTitle": "Supprimer le souvenir {{name}} ?",
+    "native.agents.archiveTitle": "Archiver {{name}} ?",
+    "native.agents.runQueued": "L’exécution a commencé.",
+    "native.agents.addedToChannel": "Ajouté à {{name}}.",
+    "native.agents.noChannels": "Vous n’êtes dans aucun canal que cet agent peut rejoindre.",
+    "native.agents.forgotten": "Cette conversation est oubliée. Ses messages restent.",
+    "native.agents.handleTaken": "Cet identifiant est déjà utilisé.",
+    "native.agents.templateFailed": "Elle n’a pas été activée. Réessayez."
+  }
+}

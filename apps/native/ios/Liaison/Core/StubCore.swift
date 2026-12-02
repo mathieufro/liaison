@@ -107,6 +107,9 @@ final class StubServerClient: ServerClient, AgentClientProvider {
     /// Knowledge (StubKnowledge.swift): `-LiaisonStubKnowledge*` flags shape it.
     private(set) lazy var stubKnowledge = StubKnowledgeService()
     var knowledge: KnowledgeService { stubKnowledge }
+    /// Agents (StubAgents.swift): `-LiaisonStubAgents*` flags shape it.
+    private(set) lazy var stubAgents = StubAgentsService()
+    var agents: AgentsService { stubAgents }
     /// Mail (StubMail.swift).
     let stubMail = StubMailService()
     private(set) lazy var mail = MailHandle(service: stubMail, mailbox: MailboxModel(backend: stubMail.mailbox))

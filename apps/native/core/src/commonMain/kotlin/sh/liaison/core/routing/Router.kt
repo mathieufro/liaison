@@ -89,6 +89,7 @@ object Router {
                 listOf(Destination.Work, Destination.ProjectsHome, destination)
             is Destination.ProjectTimesheet -> listOf(Destination.Work, Destination.ProjectsHome, Destination.Project(destination.projectId), destination)
             is Destination.ProjectAutomations -> listOf(Destination.Work, Destination.ProjectsHome, Destination.Project(destination.projectId), destination)
+            is Destination.Agent -> listOf(Destination.Work, destination)
             Destination.Calendar -> listOf(destination)
             is Destination.CalendarEvent -> listOf(Destination.Calendar, destination)
             Destination.Mail -> listOf(destination)
@@ -245,6 +246,7 @@ object Router {
             }
         }
         if (first == "projects") return parseProjects(segments.drop(1))
+        if (first == "agents") return parseAgents(segments.drop(1))
         if (first == "calendar") {
             return when {
                 segments.size == 1 -> Destination.Calendar
@@ -321,6 +323,22 @@ object Router {
             else -> null
         }
     }
+
+    /**
+     * `/agents` (the person's own agent), `/agents/<handle>` and `/agents/<handle>/<tab>` (web
+     * `agent-app.ts`): the handle with or without its `@`, identifier-safe; an unknown tab is
+     * refused (fail closed).
+     */
+    private fun parseAgents(rest: List<String>): Destination? {
+        if (rest.isEmpty() || (rest.size == 1 && rest[0].isEmpty())) return Destination.Agent()
+        if (rest.size > 2) return null
+        val handle = rest[0].removePrefix("@")
+        if (!LINK_ID.matches(handle)) return null
+        if (rest.size == 1) return Destination.Agent(handle)
+        return if (rest[1] in AGENT_TABS) Destination.Agent(handle, rest[1]) else null
+    }
+
+    private val AGENT_TABS = setOf("skills", "routines", "memory", "knowledge", "activity", "settings")
 
     /** `/contacts`, `/contacts/<id>`, `/contacts/companies`, `/contacts/companies/<id>` (the contacts manifest). */
     private fun parseContacts(rest: List<String>): Destination? =
