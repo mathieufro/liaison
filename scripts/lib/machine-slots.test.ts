@@ -16,7 +16,9 @@ import {
   lightSlotCount,
   liveHolders,
   liveWaiters,
+  localDate,
   type MemorySample,
+  machineReservation,
   maxLoad,
   maxSwapMb,
   memoryHold,
@@ -31,6 +33,10 @@ import {
   realProbe,
   releaseHeldBy,
   releaseOnFailure,
+  reservationSchedulePath,
+  reserveMachine,
+  scheduledWindow,
+  setReservationSchedule,
   slotDir,
   starveMs,
 } from "./machine-slots"
@@ -1095,5 +1101,261 @@ describe("native build locks: iOS and JVM", () => {
         ...quiet,
       }),
     ).rejects.toThrow(/6144/)
+  })
+})
+
+describe("machine reservation", () => {
+  const blocked = async (p: Promise<unknown>) => {
+    let done = false
+    p.then(
+      () => {
+        done = true
+      },
+      () => {
+        done = true
+      },
+    )
+    await new Promise((r) => setTimeout(r, 20))
+    return !done
+  }
+
+  it("holds a new heavy job of another run and admits the holder's descendants ahead of the queue", async () => {
+    const env = freshEnv({ LIAISON_TEST_SLOTS: "2" })
+    // 10: an unrelated job already running; 20: the reserving run; 21 waits outside it.
+    const procs = fakeProcs({ 10: "s10", 20: "s20", 21: "s21" })
+    const running = await acquireSlot({
+      cmd: "ios ui tests",
+      env,
+      pid: 10,
+      probe: procs.probe,
+      ...quiet,
+    })
+    const r = reserveMachine({
+      owner: "nightly",
+      etaMs: Date.now() + 3_600_000,
+      env,
+      pid: 20,
+      probe: procs.probe,
+      installExitHandlers: false,
+    })
+    const clock = fakeClock()
+    const outsider = acquireSlot({
+      cmd: "gradle",
+      env,
+      pid: 21,
+      probe: procs.probe,
+      now: clock.now,
+      sleep: clock.sleep,
+      ...quiet,
+    })
+    expect(await blocked(outsider)).toBe(true)
+    // The run's own suite (a descendant of 20) arrives later and gets the free slot first.
+    const childProbe = { ...procs.probe, ancestors: () => [20, 1] }
+    const own = await acquireSlot({
+      cmd: "suite",
+      env,
+      probe: childProbe,
+      now: () => clock.now() + 5,
+      sleep: clock.sleep,
+      ...quiet,
+    })
+    expect(own.slot).toBe(1)
+    // The running job was not touched.
+    expect(fs.existsSync(running.path as string)).toBe(true)
+    own.release()
+    running.release()
+    expect(await blocked(outsider)).toBe(true)
+    r.release()
+    const lock = await outsider
+    expect(lock.slot).toBe(0)
+    lock.release()
+  })
+
+  it("tells a held job why and when, and the wait does not count toward the wait limit", async () => {
+    const env = freshEnv({ TEST_LOCK_WAIT_SEC: "5" })
+    const procs = fakeProcs({ 20: "s20", 21: "s21" })
+    const r = reserveMachine({
+      owner: "nightly",
+      reason: "full suite",
+      etaMs: Date.now() + 3_600_000,
+      env,
+      pid: 20,
+      probe: procs.probe,
+      installExitHandlers: false,
+    })
+    const lines: string[] = []
+    let ticks = 0
+    const clock = fakeClock(() => {
+      if (++ticks === 30) r.release()
+    })
+    const lock = await acquireSlot({
+      cmd: "x",
+      env,
+      pid: 21,
+      probe: procs.probe,
+      now: clock.now,
+      sleep: clock.sleep,
+      log: (m) => lines.push(m),
+      installExitHandlers: false,
+      pollMs: 1_000,
+    })
+    expect(lock.slot).toBe(0)
+    expect(lines.join("\n")).toContain(
+      "nightly window: the machine is reserved for the nightly run (full suite)",
+    )
+    expect(lines.join("\n")).toContain("Running jobs are not touched")
+    lock.release()
+  })
+
+  it("never holds the light lane", async () => {
+    const env = freshEnv()
+    const procs = fakeProcs({ 20: "s20", 21: "s21" })
+    reserveMachine({
+      owner: "nightly",
+      etaMs: Date.now() + 60_000,
+      env,
+      pid: 20,
+      probe: procs.probe,
+      installExitHandlers: false,
+    })
+    const lock = await acquireSlot({
+      cmd: "tsgo",
+      lane: "light",
+      env,
+      pid: 21,
+      probe: procs.probe,
+      ...quiet,
+    })
+    expect(lock.slot).toBe(0)
+    lock.release()
+  })
+
+  it("holds the native locks and admits a job carrying the reservation id", async () => {
+    const env = freshEnv()
+    const procs = fakeProcs({ 20: "s20", 21: "s21", 30: "s30" })
+    const r = reserveMachine({
+      owner: "nightly",
+      etaMs: Date.now() + 60_000,
+      env,
+      pid: 20,
+      probe: procs.probe,
+      installExitHandlers: false,
+    })
+    const ios = acquireNativeLock({
+      cmd: "xcodebuild test",
+      env,
+      pid: 21,
+      probe: procs.probe,
+      ...quiet,
+    })
+    expect(await blocked(ios)).toBe(true)
+    const tagged = await acquireNativeLock({
+      cmd: "xcodebuild build",
+      env: { ...env, LIAISON_RESERVATION: r.id },
+      pid: 30,
+      probe: procs.probe,
+      ...quiet,
+    })
+    // The run's own native job takes the lock ahead of the earlier outside waiter.
+    expect(tagged.slot).toBe(0)
+    tagged.release()
+    expect(await blocked(ios)).toBe(true)
+    r.release()
+    ;(await ios).release()
+  })
+
+  it("lapses when its holder dies", () => {
+    const env = freshEnv()
+    const procs = fakeProcs({ 20: "s20" })
+    reserveMachine({
+      owner: "nightly",
+      etaMs: Date.now() + 60_000,
+      env,
+      pid: 20,
+      probe: procs.probe,
+      installExitHandlers: false,
+    })
+    expect(machineReservation(env, procs.probe)?.pid).toBe(20)
+    procs.table.delete(20)
+    expect(machineReservation(env, procs.probe)).toBeNull()
+  })
+
+  it("a scheduled window holds jobs before the run starts, until the run releases it or the cap passes", () => {
+    const env = freshEnv()
+    const procs = fakeProcs({ 20: "s20" })
+    setReservationSchedule({ owner: "nightly", at: "01:45", maxMinutes: 120, etaMinutes: 60 }, env)
+    const at = (h: number, m: number, dayOffset = 0) =>
+      new Date(2026, 11, 2 + dayOffset, h, m).getTime()
+    expect(machineReservation(env, procs.probe, at(1, 44))).toBeNull()
+    const w = machineReservation(env, procs.probe, at(1, 50))
+    expect(w?.pid).toBeNull()
+    expect(w?.etaMs).toBe(at(2, 45))
+    expect(machineReservation(env, procs.probe, at(3, 46))).toBeNull()
+    // The run starts, takes over, and releases the window when it ends.
+    const r = reserveMachine({
+      owner: "nightly",
+      etaMs: at(2, 40),
+      env,
+      pid: 20,
+      probe: procs.probe,
+      now: () => at(2, 0),
+      installExitHandlers: false,
+    })
+    expect(machineReservation(env, procs.probe, at(2, 1))?.pid).toBe(20)
+    r.release()
+    expect(machineReservation(env, procs.probe, at(2, 31))).toBeNull()
+    const sched = JSON.parse(fs.readFileSync(reservationSchedulePath(env), "utf8"))
+    expect(sched.releasedOn).toBe(localDate(new Date(at(1, 45))))
+    // The next night's window holds again.
+    expect(machineReservation(env, procs.probe, at(1, 50, 1))?.owner).toBe("nightly")
+    // Rewriting the same schedule keeps tonight's release.
+    setReservationSchedule({ owner: "nightly", at: "01:45", maxMinutes: 120 }, env)
+    expect(machineReservation(env, procs.probe, at(2, 31))).toBeNull()
+  })
+
+  it("a window that runs past midnight belongs to the day it started", () => {
+    const s = { owner: "nightly", at: "23:30", maxMinutes: 90 }
+    const w = scheduledWindow(s, new Date(2026, 11, 3, 0, 30).getTime())
+    expect(w?.date).toBe("2026-12-02")
+    expect(scheduledWindow(s, new Date(2026, 11, 3, 1, 1).getTime())).toBeNull()
+  })
+
+  it("shows the reservation in the status", () => {
+    const env = freshEnv()
+    const procs = fakeProcs({ 20: "s20" })
+    reserveMachine({
+      owner: "nightly",
+      etaMs: Date.now() + 60_000,
+      env,
+      pid: 20,
+      probe: procs.probe,
+      installExitHandlers: false,
+    })
+    const text = formatStatus({ env, probe: procs.probe, load: 0, memory: null })
+    expect(text).toContain("RESERVED: nightly window")
+    expect(text).toContain("held by pid 20")
+  })
+
+  it("refuses a second reservation while the first holder runs", () => {
+    const env = freshEnv()
+    const procs = fakeProcs({ 20: "s20", 21: "s21" })
+    reserveMachine({
+      owner: "nightly",
+      etaMs: Date.now() + 60_000,
+      env,
+      pid: 20,
+      probe: procs.probe,
+      installExitHandlers: false,
+    })
+    expect(() =>
+      reserveMachine({
+        owner: "other",
+        etaMs: Date.now() + 60_000,
+        env,
+        pid: 21,
+        probe: procs.probe,
+        installExitHandlers: false,
+      }),
+    ).toThrow("already reserved")
   })
 })

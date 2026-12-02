@@ -48,7 +48,18 @@
 // This file uses node builtins only: scripts/slots.ts and this file can be
 // copied out of a checkout (a CI runner's job hook does) and still run.
 //
+//   - a machine reservation (reserveMachine, the scheduled window): one run that must have the machine
+//     to itself (a nightly full suite) reserves it. While a reservation is active, no NEW heavy or
+//     native job is admitted except the reserving run's own (its descendants, or a job carrying its id
+//     in LIAISON_RESERVATION), and those take free slots ahead of the FIFO. Running jobs are never
+//     touched; the light lane is not held; the time a job waits on a reservation does not count
+//     toward TEST_LOCK_WAIT_SEC. A scheduled window (reservation-schedule.json: a daily start time, a
+//     cap, the date it was last released) holds the machine before the run starts, so the jobs
+//     running at the start drain before it.
+//
 // Files, all in slotDir() (TEST_SLOT_DIR, default <tmpdir>/liaison-test-slots):
+//   reservation.json          the live machine reservation (its holder pid), see reserveMachine
+//   reservation-schedule.json the daily reservation window, see machineReservation
 //   slot-<i>.lock             a held heavy slot, i in [0, slots)
 //   ticket-<ms>-<pid>.wait    a heavy waiter, in arrival order
 //   light-<i>.lock            a held light slot
@@ -71,6 +82,8 @@ export interface LockRecord {
   /** The holder process's start time, as ProcessProbe.startTime reported it. */
   procStart?: string
   cwd?: string
+  /** A waiter the active machine reservation lets through (its id): see reserveMachine. */
+  reservation?: string
 }
 
 /** How the semaphore sees processes. Injected in tests. */
@@ -491,6 +504,225 @@ function memoryGateText(env: NodeJS.ProcessEnv, platform?: NodeJS.Platform): str
 }
 
 // ---------------------------------------------------------------------------
+// Machine reservation
+
+/** The live reservation: one run holds the machine for its own heavy and native jobs. */
+export interface Reservation {
+  id: string
+  /** Who reserved it ("nightly"), shown to the jobs it holds back. */
+  owner: string
+  reason?: string
+  /** The holding process; null for a scheduled window no run holds yet. */
+  pid: number | null
+  procStart?: string
+  startedAt: string
+  /** When the holder expects to be done (epoch ms), for the waiting message. */
+  etaMs: number
+}
+
+/** A daily window: the machine is reserved from `at` (local HH:MM) until released or `maxMinutes` pass. */
+export interface ReservationSchedule {
+  owner: string
+  reason?: string
+  /** Local time of day, "HH:MM". */
+  at: string
+  /** The window lapses this long after `at` even when nothing releases it. */
+  maxMinutes: number
+  /** When the waiting message says the window should end, minutes after `at`. */
+  etaMinutes?: number
+  /** The local date ("YYYY-MM-DD") of the window the run already released. */
+  releasedOn?: string
+}
+
+export function reservationPath(env: NodeJS.ProcessEnv = process.env): string {
+  return path.join(slotDir(env), "reservation.json")
+}
+
+export function reservationSchedulePath(env: NodeJS.ProcessEnv = process.env): string {
+  return path.join(slotDir(env), "reservation-schedule.json")
+}
+
+function readJson<T>(file: string): T | null {
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf8")) as T
+  } catch {
+    return null
+  }
+}
+
+function writeJsonAtomic(file: string, value: unknown): void {
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  const tmp = `${file}.${process.pid}.tmp`
+  fs.writeFileSync(tmp, JSON.stringify(value))
+  fs.renameSync(tmp, file)
+}
+
+/** A Date's local calendar date, "YYYY-MM-DD". */
+export function localDate(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, "0")
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+}
+
+/** The window of `s` that contains `nowMs` (today's, or yesterday's when it runs past midnight), or null. */
+export function scheduledWindow(
+  s: ReservationSchedule,
+  nowMs: number,
+): { startMs: number; endMs: number; date: string } | null {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(s.at)
+  if (!m || !(s.maxMinutes > 0)) return null
+  for (const dayOffset of [0, -1]) {
+    const start = new Date(nowMs)
+    start.setDate(start.getDate() + dayOffset)
+    start.setHours(Number(m[1]), Number(m[2]), 0, 0)
+    const startMs = start.getTime()
+    const endMs = startMs + s.maxMinutes * 60_000
+    if (nowMs >= startMs && nowMs < endMs) return { startMs, endMs, date: localDate(start) }
+  }
+  return null
+}
+
+/**
+ * The reservation in force now, or null: the live one while its holder runs, else the scheduled
+ * window when `nowMs` is inside it and its run has not released it yet.
+ */
+export function machineReservation(
+  env: NodeJS.ProcessEnv = process.env,
+  probe: ProcessProbe = realProbe,
+  nowMs: number = Date.now(),
+): Reservation | null {
+  const live = readJson<Reservation>(reservationPath(env))
+  if (live && typeof live.pid === "number") {
+    const rec: LockRecord = {
+      pid: live.pid,
+      startedAt: live.startedAt,
+      cmd: live.owner,
+      ...(live.procStart ? { procStart: live.procStart } : {}),
+    }
+    if (holderAlive(rec, probe)) return live
+  }
+  const s = readJson<ReservationSchedule>(reservationSchedulePath(env))
+  if (!s) return null
+  const w = scheduledWindow(s, nowMs)
+  if (!w || s.releasedOn === w.date) return null
+  return {
+    id: `scheduled-${w.date}`,
+    owner: s.owner,
+    ...(s.reason ? { reason: s.reason } : {}),
+    pid: null,
+    startedAt: new Date(w.startMs).toISOString(),
+    etaMs: Math.min(w.endMs, w.startMs + (s.etaMinutes ?? s.maxMinutes) * 60_000),
+  }
+}
+
+/** Whether `r` lets this job through: the holder itself, one of its descendants, or a job carrying its id. */
+export function reservationAdmits(
+  r: Reservation,
+  who: { pid: number; ancestors: readonly number[]; env: NodeJS.ProcessEnv },
+): boolean {
+  if (who.env.LIAISON_RESERVATION && who.env.LIAISON_RESERVATION === r.id) return true
+  if (r.pid === null) return false
+  return who.pid === r.pid || who.ancestors.includes(r.pid)
+}
+
+function clock(ms: number): string {
+  const d = new Date(ms)
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`
+}
+
+/** What a job held back by `r` is told. */
+export function reservationText(r: Reservation, nowMs: number = Date.now()): string {
+  const eta =
+    r.etaMs > nowMs
+      ? `about ${clock(r.etaMs)}`
+      : `the ${r.owner} run ends (it is past its estimate of ${clock(r.etaMs)})`
+  return `${r.owner} window: the machine is reserved for the ${r.owner} run${r.reason ? ` (${r.reason})` : ""}; new heavy and native jobs wait and resume after ${eta}. Running jobs are not touched`
+}
+
+export interface ReservationHandle {
+  id: string
+  /** A new estimate of when the run ends. */
+  setEta(etaMs: number): void
+  /** Ends the reservation; `releaseWindow` also closes today's scheduled window. */
+  release(opts?: { releaseWindow?: boolean }): void
+}
+
+/**
+ * Reserves the machine for this process (or `pid`) and its descendants until release() or its exit.
+ * The scheduled window it runs in is released with it (releaseWindow, the default on release()).
+ */
+export function reserveMachine(opts: {
+  owner: string
+  reason?: string
+  etaMs: number
+  env?: NodeJS.ProcessEnv
+  probe?: ProcessProbe
+  pid?: number
+  now?: () => number
+  installExitHandlers?: boolean
+}): ReservationHandle {
+  const env = opts.env ?? process.env
+  const probe = opts.probe ?? realProbe
+  const now = opts.now ?? (() => Date.now())
+  const pid = opts.pid ?? process.pid
+  const procStart = probe.startTime(pid)
+  const id = `${opts.owner}-${pid}-${now()}`
+  const file = reservationPath(env)
+  const current = machineReservation(env, probe, now())
+  if (current && current.pid !== null && current.pid !== pid)
+    throw new Error(`machine slots: already reserved by pid ${current.pid} (${current.owner})`)
+  let r: Reservation = {
+    id,
+    owner: opts.owner,
+    ...(opts.reason ? { reason: opts.reason } : {}),
+    pid,
+    ...(procStart ? { procStart } : {}),
+    startedAt: new Date(now()).toISOString(),
+    etaMs: opts.etaMs,
+  }
+  writeJsonAtomic(file, r)
+  let released = false
+  const dropFile = () => {
+    if (readJson<Reservation>(file)?.id === id) fs.rmSync(file, { force: true })
+  }
+  const release = (o: { releaseWindow?: boolean } = {}) => {
+    if (released) return
+    released = true
+    if (o.releaseWindow !== false) {
+      const sFile = reservationSchedulePath(env)
+      const s = readJson<ReservationSchedule>(sFile)
+      const w = s ? scheduledWindow(s, now()) : null
+      if (s && w) writeJsonAtomic(sFile, { ...s, releasedOn: w.date })
+    }
+    dropFile()
+  }
+  if (opts.installExitHandlers ?? true) process.on("exit", () => release())
+  return {
+    id,
+    setEta(etaMs: number) {
+      if (released) return
+      r = { ...r, etaMs }
+      writeJsonAtomic(file, r)
+    },
+    release,
+  }
+}
+
+/** Writes the daily reservation window (keeps the date it was last released when the time is unchanged). */
+export function setReservationSchedule(
+  s: Omit<ReservationSchedule, "releasedOn">,
+  env: NodeJS.ProcessEnv = process.env,
+): ReservationSchedule {
+  const file = reservationSchedulePath(env)
+  const prev = readJson<ReservationSchedule>(file)
+  const next: ReservationSchedule = {
+    ...s,
+    ...(prev?.releasedOn && prev.at === s.at ? { releasedOn: prev.releasedOn } : {}),
+  }
+  writeJsonAtomic(file, next)
+  return next
+}
+
+// ---------------------------------------------------------------------------
 // Admission
 
 export interface GateInput {
@@ -695,6 +927,7 @@ export function readRecord(file: string): LockRecord | null {
       ...(typeof parsed.ns === "string" ? { ns: parsed.ns } : {}),
       ...(typeof parsed.procStart === "string" ? { procStart: parsed.procStart } : {}),
       ...(typeof parsed.cwd === "string" ? { cwd: parsed.cwd } : {}),
+      ...(typeof parsed.reservation === "string" ? { reservation: parsed.reservation } : {}),
     }
   } catch {
     return null
@@ -914,6 +1147,11 @@ export function formatStatus(
     `machine slots: ${holders.length}/${slots} held, load ${load.toFixed(1)} (${gate > 0 ? `new heavy jobs wait at ${gate}${starve > 0 ? `, or ${Math.round(starve / 1000)}s at most when a slot is free` : ""}` : "no load gate"}), ${slotDir(env)}`,
     `  memory: ${memLine} (${memoryGateText(env, opts.platform)})`,
   ]
+  const resv = machineReservation(env, probe, now)
+  if (resv)
+    out.push(
+      `  RESERVED: ${reservationText(resv, now)}${resv.pid === null ? " (scheduled window; the run has not started yet)" : ` (held by pid ${resv.pid}, id ${resv.id})`}`,
+    )
   for (let i = 0; i < slots; i++) {
     const h = holders.find((x) => x.slot === i)
     out.push(`  slot ${i}: ${h ? line(h.record, now) : "free"}`)
@@ -1066,12 +1304,33 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
 
   const start = now()
   let lastLogged = start - logEveryMs
+  // Time held back by a machine reservation: it does not count toward the wait limit or starvation.
+  let reservedMs = 0
+  let lastPoll = start
+  let ancestors: readonly number[] | null = null
   try {
     for (;;) {
+      const pollAt = now()
       const queue = liveWaiters(env, probe, ticket, lane)
+      // A machine reservation holds every new heavy and native job but the reserving run's own,
+      // and those take the free slots ahead of the queue. The light lane is never held.
+      const resv = lane === "light" ? null : machineReservation(env, probe, pollAt)
+      let resvAdmits = false
+      if (resv) {
+        if (ancestors === null) ancestors = opts.pid === undefined ? probe.ancestors() : []
+        resvAdmits = reservationAdmits(resv, { pid, ancestors, env })
+        if (resvAdmits && record.reservation !== resv.id) {
+          record.reservation = resv.id
+          fs.writeFileSync(ticket, JSON.stringify(record))
+        }
+      }
+      const ordered =
+        resv && resvAdmits
+          ? queue.filter((w) => w.file === ticket || w.record.reservation === resv.id)
+          : queue
       const position = Math.max(
         0,
-        queue.findIndex((w) => w.file === ticket),
+        ordered.findIndex((w) => w.file === ticket),
       )
 
       // A live holder of the old exclusive lock is a run this semaphore cannot
@@ -1095,20 +1354,25 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
         )
       }
       const memHold = memoryHold(sample, minFree, maxSwap)
-      const waited = now() - start
+      if (resv && !resvAdmits) reservedMs += pollAt - lastPoll
+      lastPoll = pollAt
+      const waited = now() - start - reservedMs
       // FIFO: the first `free.length` waiters may claim; the rest wait their turn.
-      const decision = gateDecision({
-        lane,
-        position,
-        freeSlots: free.length,
-        load,
-        maxLoad: gate,
-        idlePct: idle,
-        minIdlePct: minIdle,
-        waitedMs: waited,
-        starveMs: starve,
-        memHold,
-      })
+      const decision: GateDecision =
+        resv && !resvAdmits
+          ? { admit: false, reasons: [reservationText(resv, pollAt)], starved: false }
+          : gateDecision({
+              lane,
+              position,
+              freeSlots: free.length,
+              load,
+              maxLoad: gate,
+              idlePct: idle,
+              minIdlePct: minIdle,
+              waitedMs: waited,
+              starveMs: starve,
+              memHold,
+            })
       if (decision.admit) {
         for (const i of free) {
           const file = path.join(dir, `${files.slot}${i}.lock`)
@@ -1144,7 +1408,7 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
       if (now() - lastLogged >= logEveryMs) {
         lastLogged = now()
         log(
-          `machine slots: waiting (${why}), ${Math.round(waited / 1000)}s so far. Held by:\n  ${holders.join("\n  ") || "nobody"}`,
+          `machine slots: waiting (${why}), ${Math.round((now() - start) / 1000)}s so far. Held by:\n  ${holders.join("\n  ") || "nobody"}`,
         )
       }
       await sleep(pollMs)
