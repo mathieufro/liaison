@@ -753,6 +753,8 @@ export const routineTemplateRegistry = createTypedRegistry<
       quietDays?: unknown
       pipelineId?: unknown
     }) => { prompt: string } | { error: string }
+    /** The options its setup offers a person (Routines page) beside the time of day. */
+    setupOptions?: ReadonlyArray<"quietDays" | "pipelineId">
     /** The options a routine's prompt was rendered with, so a reset keeps them. */
     optionsOf?: (prompt: string) => { quietDays?: unknown; pipelineId?: unknown } | undefined
     /** Pinned output visibility; absent = personal. */

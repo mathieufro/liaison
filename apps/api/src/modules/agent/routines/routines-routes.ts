@@ -65,10 +65,9 @@ import { getScopeCatalog } from "~/modules/permissions/scope-catalog"
 import { listMessages } from "~/modules/threads/message"
 import { flowRecordSource, readFlowRecords } from "./flow-records"
 import {
-  DEAL_FOLLOWUPS_DEFAULT_QUIET_DAYS,
   isAppRunRoutine,
   MORNING_BRIEF_TEMPLATE_KEY,
-  timeOfCron,
+  templateSetupFields,
 } from "./kernel-routine-templates"
 import { firstMessageAfter, readRunSlices, runWindow } from "./routine-run-window"
 
@@ -593,27 +592,6 @@ routinesRoutes.get("/templates", async (c) => {
   return c.json({ data: templates })
 })
 
-/** One choice a template's setup offers: its time of day, or a template option. */
-type TemplateSetupField =
-  | { key: "time"; default: string | null }
-  | { key: "quietDays"; default: number }
-  | { key: "pipelineId" }
-
-/** What a person picks before a template is enabled, the same choices the agent's tool takes. */
-function templateSetupFields(tpl: {
-  kind: string
-  cron?: string
-  renderPrompt?: unknown
-}): TemplateSetupField[] {
-  const out: TemplateSetupField[] = []
-  if (tpl.kind === "recurring") out.push({ key: "time", default: timeOfCron(tpl.cron) })
-  if (tpl.renderPrompt) {
-    out.push({ key: "quietDays", default: DEAL_FOLLOWUPS_DEFAULT_QUIET_DAYS })
-    out.push({ key: "pipelineId" })
-  }
-  return out
-}
-
 /** A setup body's choices, as the enable call takes them; anything else is dropped. */
 function templateChoices(body: Record<string, unknown>): {
   time?: string
@@ -649,7 +627,7 @@ routinesRoutes.post("/templates/:app/:key/preview", async (c) => {
   )
   // The pipelines the caller reads (row security), for a template that covers one; none when
   // the projects app is off (its own transaction, so a missing table spoils nothing).
-  const pipelines = tpl.renderPrompt
+  const pipelines = tpl.setupOptions?.includes("pipelineId")
     ? await withRlsContext(actor, async (tx) =>
         extractRows<{ id: string; name: string }>(
           await tx.execute(sql`

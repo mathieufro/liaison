@@ -3,8 +3,9 @@
  * GUARD: every refusal for missing access names it and the way to ask for it, through ONE helper
  * (missing-access.ts). Owner rule, 2026-12-01: no tool-call refusal for a reason the person cannot
  * understand. It fails when:
- *  - a refusal leaving the server stops passing through `withAccessRoute` (the tool exit in
- *    `executeTool`, the REST exit in `errorHandler`, the agent's rewrite in `tool-bridge`);
+ *  - a refusal leaving the server stops passing through `explainRefusal`, which applies
+ *    `withAccessRoute` (the tool exit in `executeTool`, the REST exit in `errorHandler`, the
+ *    agent's rewrite in `tool-bridge`);
  *  - a source file phrases the request route or builds request details itself;
  *  - a literal "missing scope" refusal in the source names scopes the helper cannot read.
  */

@@ -166,6 +166,7 @@ export function registerKernelRoutineTemplates(orgId: string): void {
       return "error" in o ? o : { prompt: dealFollowupsPrompt(o) }
     },
     optionsOf: (prompt) => dealFollowupOptionsOf(prompt) ?? undefined,
+    setupOptions: ["quietDays", "pipelineId"],
     scopes: [
       "projects:projects:read",
       "projects:tasks:write",
@@ -179,4 +180,28 @@ export function registerKernelRoutineTemplates(orgId: string): void {
     visibility: "personal",
     sourceKind: "kernel",
   })
+}
+
+/** One choice a template's setup offers: its time of day, or an option it declares. */
+export type TemplateSetupField =
+  | { key: "time"; default: string | null }
+  | { key: "quietDays"; default: number }
+  | { key: "pipelineId" }
+
+/** What a person picks before a template is enabled, the same choices the agent's tool takes. */
+export function templateSetupFields(tpl: {
+  kind: string
+  cron?: string
+  setupOptions?: ReadonlyArray<"quietDays" | "pipelineId">
+}): TemplateSetupField[] {
+  const out: TemplateSetupField[] = []
+  if (tpl.kind === "recurring") out.push({ key: "time", default: timeOfCron(tpl.cron) })
+  for (const option of tpl.setupOptions ?? []) {
+    out.push(
+      option === "quietDays"
+        ? { key: "quietDays", default: DEAL_FOLLOWUPS_DEFAULT_QUIET_DAYS }
+        : { key: "pipelineId" },
+    )
+  }
+  return out
 }

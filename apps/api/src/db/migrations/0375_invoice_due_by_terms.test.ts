@@ -7,6 +7,12 @@
 // and invoices that already have a due date are left alone. The live tables come from the app
 // manifests, so the file is replayed against SCRATCH copies in their own schema: the statements
 // are the file's own, only the schema name is swapped (0348's recipe).
+//
+// Note on 0375's header (applied, so never edited): `LEGAL_ORIGINAL_LOCKED_FIELDS` is now
+// `ISSUED_LEGAL_FIELDS` (documents-update.ts), and the app now locks the legal fields, the due
+// date among them, on every issued invoice whether or not its legal original exists yet. The
+// `due_at` this migration wrote once, on issued invoices with no legal original, stays; a person
+// can no longer change it in place: a later fix goes through a credit note and a new invoice.
 
 import { afterAll, beforeAll, describe, expect, it } from "bun:test"
 import { readFileSync } from "node:fs"

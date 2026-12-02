@@ -13,6 +13,7 @@ import {
   dealFollowupOptionsOf,
   KERNEL_TEMPLATE_APP,
   registerKernelRoutineTemplates,
+  templateSetupFields,
 } from "~/modules/agent/routines/kernel-routine-templates"
 import { routineTemplateRegistry } from "~/modules/apps/app-registries"
 
@@ -33,6 +34,18 @@ function render(options: { quietDays?: unknown; pipelineId?: unknown }): string 
 }
 
 describe("the deal follow-ups template", () => {
+  it("offers its quiet days and pipeline at setup; a template that declares none offers none", () => {
+    expect(templateSetupFields(template()).map((f) => f.key)).toEqual([
+      "time",
+      "quietDays",
+      "pipelineId",
+    ])
+    // Rendering its prompt from options is not a declaration of setup fields.
+    const other = { ...template(), setupOptions: undefined }
+    expect(other.renderPrompt).toBeDefined()
+    expect(templateSetupFields(other).map((f) => f.key)).toEqual(["time"])
+  })
+
   it("is a weekday follow-up routine at 8 in the owner's timezone that only drafts", () => {
     const tpl = template()
     expect(tpl).toMatchObject({

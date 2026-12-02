@@ -9,13 +9,14 @@
  * Request access action. This file builds that refusal, and nothing else may phrase the route.
  *
  * - `missingAccessError` builds a refusal from the scopes missing.
- * - `withAccessRoute` is applied where every tool call leaves the dispatch (`executeTool`) and
- *   where every REST error is serialized (`errorHandler`): a 403 that names a scope gains the
- *   route and `details` here, whichever handler wrote it. A 403 naming no scope (a record only
+ * - `withAccessRoute` adds the route and `details` to a 403 that names a scope, whichever handler
+ *   wrote it. It is applied through `explainRefusal` (refusal.ts), which every exit calls: where a
+ *   tool call leaves the dispatch (`executeTool`), where a REST error is serialized
+ *   (`errorHandler`) and the agent's rewrite (`tool-bridge`). A 403 naming no scope (a record only
  *   its owner may change) keeps its own words: there is no scope to ask for.
  *
  * The guard `missing-access.guard.test.ts` fails when a refusal phrases the route itself or when
- * either exit stops applying `withAccessRoute`.
+ * an exit stops applying `explainRefusal`.
  */
 import { knownScopeUniverse } from "~/modules/permissions/scope-registry"
 
