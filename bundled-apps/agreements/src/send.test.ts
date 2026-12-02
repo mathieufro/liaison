@@ -927,6 +927,7 @@ describe("another person in a withdrawn signer's place", () => {
         sign_order: i + 1,
         state: state.replace("replaced", "revoked"),
         replaced: state === "replaced",
+        revoke_reason: state === "revoked" ? "withdrawn" : null,
       })),
     })
     const base = { version_id: prepared.version_id, sha256: prepared.sha256, replaces: "ca-1" }
@@ -1032,6 +1033,85 @@ describe("another person in a withdrawn signer's place", () => {
         else expect(card).not.toContain("types:")
       }
     }
+  })
+
+  it("sent again on the sent version without replaces, the one person goes in the one withdrawn signer's place", async () => {
+    const asked = await sentWith({ Anne: "open", Jean: "revoked" }, { agent: AGENT })
+    const { replaces: _named, ...unnamed } = asked.base
+    const params = { ...unnamed, signers: [pat] }
+    const pre = (await agreementSendPreflight(asked.ctx, params)) as {
+      pinnedParams: { replaced: unknown; guardKey: string }
+    }
+    expect(pre.pinnedParams.replaced).toEqual(expect.objectContaining({ name: "Jean" }))
+    expect(pre.pinnedParams.guardKey).toEndWith(":in-place-of:ca-2")
+    const parked = (await agreementSend(asked.ctx, params)) as { status: string }
+    expect(parked.status).toBe("pending_approval")
+    expect(JSON.stringify(asked.ctx.calls.approvals)).toContain("In place of: Jean")
+    // The card holds the place it names, so the approved call cannot land in another one.
+    expect(JSON.stringify(asked.ctx.calls.approvals)).toContain('"replaces":"ca-2"')
+    expect(asked.ctx.calls.mints).toEqual([])
+
+    const { ctx, base } = await sentWith({ Anne: "open", Jean: "revoked" })
+    const { replaces: _r, ...plain } = base
+    ctx.client_actions_mint = async (p) => {
+      ctx.calls.mints.push(p)
+      return {
+        status: "ok",
+        replaced_id: "ca-2",
+        action: { id: "ca-9", status: "open", invited_name: "Pat Proxy", invited_email: pat.email },
+      }
+    }
+    const pinned = (await agreementSendPreflight(ctx, { ...plain, signers: [pat] })) as {
+      pinnedParams: object
+    }
+    const out = (await agreementSend(ctx, {
+      ...plain,
+      signers: [pat],
+      ...pinned.pinnedParams,
+    })) as {
+      status: string
+      message: string
+      client_actions: Array<{ replaces: string; sign_order: number }>
+    }
+    expect(out.status).toBe("ok")
+    expect(out.message).toContain("Jean was withdrawn, and Pat Proxy signs in their place")
+    // Same turn as the withdrawn signer: the second.
+    expect(out.client_actions).toEqual([
+      expect.objectContaining({ replaces: "ca-2", sign_order: 2 }),
+    ])
+    expect(ctx.calls.mints).toEqual([
+      { replace_signer: expect.objectContaining({ after: "ca-2" }) },
+    ])
+  })
+
+  it("without replaces, two withdrawn signers are named back, and a link withdrawn by a void or a newer version is no place", async () => {
+    const two = await sentWith({ Anne: "revoked", Jean: "revoked" })
+    const { replaces: _a, ...unnamed } = two.base
+    const which = (await agreementSendPreflight(two.ctx, { ...unnamed, signers: [pat] })) as {
+      error: { code: string; message: string }
+    }
+    expect(which.error.code).toBe("WHICH_SIGNER")
+    expect(which.error.message).toContain("Anne (ca-1)")
+    expect(which.error.message).toContain("Jean (ca-2)")
+    expect(which.error.message).toContain("replaces")
+
+    // Already replaced, or withdrawn by a void: nobody's place is open, so it was simply sent already.
+    const taken = await sentWith({ Anne: "replaced", Jean: "open" })
+    const { replaces: _b, ...plainTaken } = taken.base
+    expect(codeOf(await agreementSendPreflight(taken.ctx, { ...plainTaken, signers: [pat] }))).toBe(
+      "ALREADY_SENT",
+    )
+    const voided = await sentWith({ Anne: "revoked", Jean: "open" })
+    const links = voided.ctx.client_actions_record
+    voided.ctx.client_actions_record = async (p) => {
+      const out = (await links?.(p)) as { links?: Array<Record<string, unknown>> }
+      for (const l of out.links ?? []) if (l.state === "revoked") l.revoke_reason = "sender_voided"
+      return out
+    }
+    const { replaces: _c, ...plainVoided } = voided.base
+    expect(
+      codeOf(await agreementSendPreflight(voided.ctx, { ...plainVoided, signers: [pat] })),
+    ).toBe("ALREADY_SENT")
   })
 
   it("refuses a signer not withdrawn, a holder of a link, more than one person, and a draft", async () => {

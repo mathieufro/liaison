@@ -307,6 +307,31 @@ async function withdrawnSigner(
   return link
 }
 
+/** The withdrawals another person may sign in the place of, as the kernel holds them: never a void or a newer version. */
+const REPLACEABLE: readonly string[] = ["withdrawn", "access_ended", "person_removed"]
+
+/**
+ * A send on the version already sent that names no place: the one withdrawn signer nobody took
+ * the place of yet, when there is exactly one; several are named back; none is no place (null).
+ */
+async function placeToFill(
+  ctx: AgreementsCtx,
+  agreement: Agreement,
+  version: Version,
+): Promise<string | null | ErrorEnvelope> {
+  const open = (await linksOf(ctx, version.id)).filter(
+    (l) =>
+      l.state === "revoked" && l.replaced !== true && REPLACEABLE.includes(l.revoke_reason ?? ""),
+  )
+  const [only] = open
+  if (open.length === 1 && only) return only.id
+  if (open.length === 0) return null
+  return refusal(
+    "WHICH_SIGNER",
+    `${agreement.number} version ${version.number} has ${open.length} withdrawn signers: ${open.map((l) => `${l.invited_name} (${l.id})`).join(", ")}. Name the one this person signs in place of in replaces. Nothing was sent.`,
+  )
+}
+
 /** The virus scan of an uploaded version, run again while it has not run. */
 export async function rescannedState(
   ctx: AgreementsCtx,
@@ -351,11 +376,18 @@ async function readyToSend(
     WAITING.includes(agreement.status) &&
     ctx.client_actions_record !== undefined &&
     (await linksOf(ctx, version.id)).length === 0
-  const inPlace = typeof p.replaces === "string"
+  // Sent again on the version already out, naming no place: the one withdrawn signer's place.
+  const found =
+    typeof p.replaces !== "string" && WAITING.includes(agreement.status) && !neverSent
+      ? await placeToFill(ctx, agreement, version)
+      : null
+  if (isError(found)) return found
+  const replaces = typeof p.replaces === "string" ? p.replaces : found
+  const inPlace = typeof replaces === "string"
   if (WAITING.includes(agreement.status) && !neverSent && !inPlace)
     return refusal(
       "ALREADY_SENT",
-      `${agreement.number} version ${version.number} was already sent: its signing links were made, and nothing was sent again now. agreement_get lists them and where each stands. To put someone in a withdrawn signer's place, name that signer's link in replaces. A new version is sent after a save and a freeze.`,
+      `${agreement.number} version ${version.number} was already sent: its signing links were made, and nothing was sent again now. agreement_get lists them and where each stands. To put someone in a signer's place, withdraw that signer first (client_action_revoke), then send again with the one new signer. A new version is sent after a save and a freeze.`,
     )
   if (agreement.status !== "draft" && !neverSent && !inPlace)
     return refusal(
@@ -378,7 +410,15 @@ async function readyToSend(
     return refusal("INVALID_EXPIRY", "A link lasts 7, 14 or 30 days. Nothing was sent.")
   const r = await resolveSigners(ctx, p.signers)
   if (isError(r)) return r
-  const replaced = inPlace ? await withdrawnSigner(ctx, agreement, version, p, r.signers) : null
+  const replaced = inPlace
+    ? await withdrawnSigner(
+        ctx,
+        agreement,
+        version,
+        { ...p, replaces: replaces ?? undefined },
+        r.signers,
+      )
+    : null
   if (isError(replaced)) return replaced
   const asked = replaced ? await askedOf(ctx, replaced.id) : null
   const scanState = await rescannedState(ctx, version)
@@ -558,7 +598,8 @@ export async function agreementSend(ctx: AgreementsCtx, p: SendParams) {
       tool_name: "agreements:agreement_send",
       summary: `Send ${ready.agreement.number} for signature`,
       summary_detail: { subtitle: "Send for signature", lines: cardLines(ready, p) },
-      current_payload: p,
+      // The place the card names is the one the approved call fills, found or named.
+      current_payload: ready.replaced ? { ...p, replaces: ready.replaced.id } : p,
       editable_fields: [],
       noAutoApprove: true,
     })
@@ -1770,6 +1811,8 @@ export interface SigningLink {
   expires_at: string
   /** A later link of the same signer replaced this one. */
   replaced?: boolean
+  /** Why a withdrawn link was withdrawn (`withdrawn`, `sender_voided`, `replaced`...), else null. */
+  revoke_reason?: string | null
   /** The member who signs with this link (a staff signer), else null. */
   signer_user_id?: string | null
   /** How many signers the send that wrote it has; null for a link not written as part of one. */

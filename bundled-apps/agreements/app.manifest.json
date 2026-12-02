@@ -1,6 +1,6 @@
 {
   "name": "agreements",
-  "version": "0.8.13",
+  "version": "0.8.14",
   "iconName": "file-text",
   "kind": "app",
   "description": "Agreements: proposals, statements of work, contracts and any PDF, prepared and signed with a simple electronic signature.",
@@ -1920,7 +1920,7 @@
           },
           "replaces": {
             "type": "string",
-            "description": "Only on a version already sent: the client_action_id of a withdrawn signer. The one signer named here signs in their place, in the same turn."
+            "description": "Only on a version already sent: the client_action_id of a withdrawn signer. The one signer named here signs in their place, in the same turn. Left out, the one withdrawn signer's place is taken; with several withdrawn, the send names them and asks for one."
           },
           "sendGuard": {
             "type": "object",
