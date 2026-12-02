@@ -328,7 +328,13 @@ liaison erase-user <userId>
   notifications (each person's newest few still unread), the tickets'
   change history and a "Sales and support" dashboard shared with the org
   (invoiced total, open tickets, orders to prepare, invoiced by week, tickets
-  by category, latest invoices; not with `--no-commerce`). For a private server or a trial: `--passwords` (or
+  by category, latest invoices; not with `--no-commerce`). With commerce it also
+  fills the apps the demo leaves out, so every app view has a record to open:
+  agreements with dealers and a supplier, card customers on a protection plan,
+  a Meta ad account (a stand-in that answers reads and refuses every change,
+  so nothing is spent), supplier e-invoices received, and recurring billing
+  turned on with three schedules, one due now so the month-end run opens
+  within the hour. For a private server or a trial: `--passwords` (or
   `--passwords-env <VAR>`, which reads it from that environment variable)
   lets you sign in as any of the ten. Run again, it adds nothing; `--replace`
   deletes the earlier org under the slug first so the two weeks end now

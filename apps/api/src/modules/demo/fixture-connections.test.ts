@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
-// The seeded Shopify, Boxtal and GitHub fixture connections never reach a third party,
+// The seeded Shopify, Boxtal, GitHub and Meta ads fixture connections never reach a third party,
 // on a box that is NOT in demo mode (a self-hosted install seeded with the
 // lively world, a private walk box), proved at the transport.
 //
@@ -20,6 +20,7 @@ import {
   fixtureConnectionOf,
   fixtureRefusal,
 } from "~/modules/demo/fixture-credential"
+import { DEMO_META_AD_ACCOUNT, DEMO_META_SENTINEL_TOKEN } from "~/modules/demo/meta/sentinel"
 import { DEMO_SHOP_DOMAIN, DEMO_SHOPIFY_SENTINEL_TOKEN } from "~/modules/demo/shopify/sentinel"
 import { DEMO_PAYMENTS_SENTINEL_KEY } from "~/modules/demo/worlds/saas/payments/sentinel"
 import { DEMO_GITHUB_SENTINEL_TOKEN } from "~/modules/demo/worlds/studio/github/sentinel"
@@ -32,11 +33,13 @@ const BOXTAL_TOKEN = "https://api.boxtal.build/iam/account-app/token"
 const BOXTAL_QUOTE =
   "https://test.envoimoinscher.com/api/v1/cotation?colis_1.poids=1.8&destinataire.pays=DE&expediteur.pays=FR"
 const GITHUB_USER = "https://api.github.com/user"
+const META_CAMPAIGNS = `https://graph.facebook.com/v25.0/${DEMO_META_AD_ACCOUNT}/campaigns`
 const HOSTS = new Set([
   DEMO_SHOP_DOMAIN,
   "api.boxtal.build",
   "test.envoimoinscher.com",
   "api.github.com",
+  "graph.facebook.com",
 ])
 const SENTINEL_BASIC = `Basic ${Buffer.from(`${DEMO_BOXTAL_SENTINEL_KEY}:${DEMO_BOXTAL_SENTINEL_KEY}`).toString("base64")}`
 
@@ -159,6 +162,18 @@ describe("fixture connections off the demo instance", () => {
     expect(onTheWire).toEqual([])
   })
 
+  it("answers the products world's Meta sentinel in-process with demo mode off, and refuses it from an org without the world", async () => {
+    const auth = { Authorization: `Bearer ${DEMO_META_SENTINEL_TOKEN}` }
+    // The world's org holds no stand-in connection here: the stand-in itself says so, in-process.
+    const world = await appFetch(worldOrgId, "ads", META_CAMPAIGNS, { headers: auth })
+    expect(world.status).toBe(400)
+    expect(world.body).toContain("stand-in")
+    const plain = await appFetch(plainOrgId, "ads", META_CAMPAIGNS, { headers: auth })
+    expect(plain.status).toBe(403)
+    expect(plain.body).toContain("demo fixture")
+    expect(onTheWire).toEqual([])
+  })
+
   it("a real credential goes out exactly as before", async () => {
     const res = await appFetch(plainOrgId, "boxtal", BOXTAL_TOKEN, {
       method: "POST",
@@ -198,6 +213,20 @@ describe("fixtureConnectionOf", () => {
     expect(fixtureConnectionOf(GITHUB_USER, auth)).toBe("github")
     expect(fixtureConnectionOf("https://elsewhere.example/x", auth)).toBe("github")
     expect(fixtureConnectionOf(GITHUB_USER, { Authorization: "Bearer github_pat_abc" })).toBeNull()
+  })
+
+  it("recognises the Meta ads stand-in by its sentinel token, on any host", () => {
+    const auth = { Authorization: `Bearer ${DEMO_META_SENTINEL_TOKEN}` }
+    expect(fixtureConnectionOf(META_CAMPAIGNS, auth)).toBe("meta")
+    expect(fixtureConnectionOf(META_CAMPAIGNS, { Authorization: "Bearer EAAreal" })).toBeNull()
+  })
+
+  it("refuses a Meta sentinel request in Graph's own error shape", async () => {
+    const res = fixtureRefusal("meta")
+    expect(res.status).toBe(403)
+    const body = (await res.json()) as { error: { message: string; type: string } }
+    expect(body.error.message).toContain("demo fixture")
+    expect(body.error.type).toBe("OAuthException")
   })
 
   it("refuses a GitHub sentinel request in GitHub's own error shape", async () => {

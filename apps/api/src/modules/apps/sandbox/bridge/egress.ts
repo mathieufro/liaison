@@ -71,6 +71,7 @@ import {
   DemoRestrictionError,
 } from "~/modules/demo/demo-egress"
 import { demoFixtureMessageId, isDemoFixtureDelivery } from "~/modules/demo/fixture-delivery"
+import { maybeDemoMetaResponse } from "~/modules/demo/meta/provider"
 import { maybeDemoShopifyResponse } from "~/modules/demo/shopify/provider"
 import { maybeDemoPaymentsResponse } from "~/modules/demo/worlds/saas/payments/provider"
 import { maybeDemoGithubResponse } from "~/modules/demo/worlds/studio/github/provider"
@@ -604,10 +605,23 @@ export function createEgressMethods(ctx: BridgeContext): Record<string, any> {
               headers: headersWithActor,
             })
 
+      // The products world's Meta ads: a request carrying its stand-in token is answered from the
+      // world's ad account (or refused) on every box, and never put on the wire; writes are refused.
+      const demoMeta =
+        demoShopify || demoBoxtal || demoPayments || demoGithub
+          ? null
+          : await maybeDemoMetaResponse({
+              url: wireUrl,
+              method,
+              ...(typeof body === "string" ? { body } : {}),
+              orgId,
+              headers: headersWithActor,
+            })
+
       // TEST STACKS ONLY (LIAISON_TEST_VIES_STUB=1 under NODE_ENV test): the EU VIES VAT check
       // is answered by a stand-in, so a test never depends on the live service (test-vies.ts).
       const testVies =
-        demoShopify || demoBoxtal || demoPayments || demoGithub
+        demoShopify || demoBoxtal || demoPayments || demoGithub || demoMeta
           ? null
           : maybeTestViesResponse(wireUrl)
 
@@ -616,7 +630,7 @@ export function createEgressMethods(ctx: BridgeContext): Record<string, any> {
       // to the box's fake instead of the store. Null on every real instance, where
       // the request below goes to Shopify exactly as before.
       const fakeShopify =
-        demoShopify || demoBoxtal || demoPayments || demoGithub || testVies
+        demoShopify || demoBoxtal || demoPayments || demoGithub || demoMeta || testVies
           ? null
           : shopifyFakeAdminTarget(appName, wireUrl)
       if (fakeShopify) headersWithActor[FAKE_SHOP_DOMAIN_HEADER] = fakeShopify.shopDomain
@@ -634,6 +648,8 @@ export function createEgressMethods(ctx: BridgeContext): Record<string, any> {
           response = demoPayments
         } else if (demoGithub) {
           response = demoGithub
+        } else if (demoMeta) {
+          response = demoMeta
         } else if (testVies) {
           response = testVies
         } else {

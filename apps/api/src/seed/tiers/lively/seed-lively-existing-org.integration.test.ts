@@ -21,7 +21,18 @@ import { installFromDist } from "../../../../test-support/seed/install-dist-apps
 import { livelyWorldWith, type SeedLivelyResult, seedLivelyWorld } from "./seed-lively"
 
 const DB_URL = process.env.DATABASE_URL ?? ""
-const CATALOG_DEMO_APPS = ["invoicing", "social", "pennylane", "boxtal", "shopify", "monitoring"]
+const CATALOG_DEMO_APPS = [
+  "invoicing",
+  "social",
+  "pennylane",
+  "boxtal",
+  "shopify",
+  "monitoring",
+  // The lively tier's add-on layer (`seed/tiers/lively/addons.ts`).
+  "agreements",
+  "stripe",
+  "ads",
+]
 
 type Rows = Array<Record<string, unknown>>
 const rowsOf = (r: unknown): Rows =>

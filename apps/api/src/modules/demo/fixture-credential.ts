@@ -17,6 +17,7 @@
 // the fixed demo shop domain. Such a request is answered in-process for an org
 // holding the demo world, and refused for any other. It is never forwarded.
 import { DEMO_BOXTAL_SENTINEL_KEY } from "./boxtal/sentinel"
+import { DEMO_META_SENTINEL_TOKEN } from "./meta/sentinel"
 import { DEMO_SHOP_DOMAIN, DEMO_SHOPIFY_SENTINEL_TOKEN } from "./shopify/sentinel"
 import { DEMO_PAYMENTS_SENTINEL_KEY } from "./worlds/saas/payments/sentinel"
 import { DEMO_GITHUB_SENTINEL_TOKEN } from "./worlds/studio/github/sentinel"
@@ -24,7 +25,7 @@ import { DEMO_GITHUB_SENTINEL_TOKEN } from "./worlds/studio/github/sentinel"
 /** The prefix of every access token the Boxtal fixture responder issues. */
 export const DEMO_BOXTAL_TOKEN_PREFIX = "liaison-demo-boxtal-token-"
 
-export type FixtureProvider = "shopify" | "boxtal" | "stripe" | "github"
+export type FixtureProvider = "shopify" | "boxtal" | "stripe" | "github" | "meta"
 
 function headerValues(headers: Record<string, string> | undefined): string[] {
   if (!headers) return []
@@ -60,6 +61,7 @@ export function fixtureConnectionOf(
     if (value.includes(DEMO_SHOPIFY_SENTINEL_TOKEN)) return "shopify"
     if (value.includes(DEMO_PAYMENTS_SENTINEL_KEY)) return "stripe"
     if (value.includes(DEMO_GITHUB_SENTINEL_TOKEN)) return "github"
+    if (value.includes(DEMO_META_SENTINEL_TOKEN)) return "meta"
     if (value.includes(DEMO_BOXTAL_SENTINEL_KEY) || value.includes(DEMO_BOXTAL_TOKEN_PREFIX)) {
       return "boxtal"
     }
@@ -92,6 +94,20 @@ export function fixtureRefusal(provider: FixtureProvider): Response {
         message:
           "This GitHub connection is a demo fixture: it holds no real token and is never sent to GitHub. Nothing was read.",
         documentation_url: "https://github-standin.example/docs",
+      }),
+      { status: 403, headers: { "content-type": "application/json" } },
+    )
+  }
+  if (provider === "meta") {
+    // In Graph's own error shape, so the ads app reads the sentence.
+    return new Response(
+      JSON.stringify({
+        error: {
+          message:
+            "This Meta connection is a demo fixture: it holds no real token and is never sent to Meta. Nothing was read.",
+          type: "OAuthException",
+          code: 190,
+        },
       }),
       { status: 403, headers: { "content-type": "application/json" } },
     )

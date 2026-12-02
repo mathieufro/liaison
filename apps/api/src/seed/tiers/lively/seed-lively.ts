@@ -59,6 +59,7 @@ import { replaceSeededDemoOrg } from "../demo/replace-demo-org"
 import { type SeedDemoWorldResult, seedDemoWorld } from "../demo/seed-demo"
 import { BUGS_INBOX, SALES_INBOX, SUPPORT_INBOX, TICKET_CATEGORIES } from "../demo/support-specs"
 import { type ActivityPlan, type PlanInput, planActivity } from "./activity-plan"
+import { type LivelyAddonsResult, seedLivelyAddons } from "./addons"
 import { LIVELY_DASHBOARD_SPEC, LIVELY_DASHBOARD_TITLE } from "./dashboard-specs"
 import { LIVELY_LABEL_GROUPS, LIVELY_TASK_LABELS } from "./label-specs"
 
@@ -129,6 +130,8 @@ export interface SeedLivelyResult {
   world: SeedDemoWorldResult
   /** Null when the world failed and no activity was written. */
   activity: LivelyActivity | null
+  /** The add-on apps' records (null without commerce, or when the world failed). */
+  addons: LivelyAddonsResult | null
   replaced: boolean
   complete: boolean
   /** The search profile's result, when one was asked for. */
@@ -228,11 +231,15 @@ async function seedLivelyLayers(opts: SeedLivelyOptions): Promise<SeedLivelyResu
     baseTime,
     log,
   })
-  if (!world.complete) return { world, activity: null, replaced, complete: false }
+  if (!world.complete) return { world, activity: null, addons: null, replaced, complete: false }
 
   const ctx = seedContext({ orgId: world.orgId, now: baseTime, log })
   const activity = await seedLivelyActivity(ctx, world)
-  if (!opts.searchProfile) return { world, activity, replaced, complete: true }
+  // Every add-on view of a private box has a record to open (`addons.ts`).
+  const addons = world.commerce
+    ? await seedLivelyAddons(ctx, world, await actorFor(ctx, world.org.adminUserId))
+    : null
+  if (!opts.searchProfile) return { world, activity, addons, replaced, complete: true }
   const profile = await seedSearchProfile(ctx, {
     ownerId: world.org.adminUserId,
     fraction: opts.searchProfile.fraction,
@@ -240,7 +247,7 @@ async function seedLivelyLayers(opts: SeedLivelyOptions): Promise<SeedLivelyResu
       ? { vectorDims: opts.searchProfile.vectorDims }
       : {}),
   })
-  return { world, activity, replaced, complete: true, profile }
+  return { world, activity, addons, replaced, complete: true, profile }
 }
 
 /** What a routine's schedule makes of it in the plan. */

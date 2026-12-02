@@ -27,7 +27,8 @@ import { decideDemoClientAction } from "~/modules/client-actions/demo-decide"
 import { isDemoModeEnabled } from "~/modules/demo/demo-mode"
 import type { WorldInjector, WorldInjectorContext } from "~/modules/demo/world/registry"
 import { seedContext } from "~/seed/context"
-import { studioAgreements, writeStandInSignatureEvent } from "~/seed/worlds/studio/agreements"
+import { writeStandInSignatureEvent } from "~/seed/factories/agreements/agreements"
+import { studioAgreements } from "~/seed/worlds/studio/agreements"
 
 const K = () => sql.raw(schemaRef("kernel"))
 const A = () => sql.raw(schemaRef("app_agreements"))

@@ -45,7 +45,18 @@ import { generateTransferKeys } from "./rekey"
 
 const ENABLED = process.env.LIAISON_TRANSFER_TIMING === "1"
 const OUT = process.env.LIAISON_TRANSFER_TIMING_OUT ?? ""
-const CATALOG_DEMO_APPS = ["invoicing", "social", "pennylane", "boxtal", "shopify", "monitoring"]
+const CATALOG_DEMO_APPS = [
+  "invoicing",
+  "social",
+  "pennylane",
+  "boxtal",
+  "shopify",
+  "monitoring",
+  // The lively tier's add-on layer (`seed/tiers/lively/addons.ts`).
+  "agreements",
+  "stripe",
+  "ads",
+]
 const WRITES_PER_SECOND = 5
 
 const hex = () => randomBytes(32).toString("hex")

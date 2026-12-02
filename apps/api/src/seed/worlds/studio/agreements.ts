@@ -16,18 +16,20 @@
 //
 // `studioAgreements` is the plan (pure, from the anchor); `seedStudioAgreements` writes it.
 // Every write is keyed: a re-run adopts what is there and never adds a twin.
-import { createHash } from "node:crypto"
 import { sql } from "drizzle-orm"
-import { withPrivilegedDb, withSystemDb } from "~/db/privileged"
+import { withPrivilegedDb } from "~/db/privileged"
 import type { UserContext } from "~/db/rls"
-import { appSequences } from "~/db/schema/kernel/app-sequences"
-import { clientActions } from "~/db/schema/kernel/client-actions"
 import { schemaRef } from "~/db/schema-ref"
-import { generateToken, hashToken } from "~/lib/crypto"
-import { writeClientActionEvent } from "~/modules/client-actions/events"
 import { plainGuardSince } from "~/modules/mail/send-guard"
 import type { SeedContext } from "~/seed/context"
-import { type AppCell, insertAppRow, jsonCell, upsertAppRow } from "~/seed/factories/app-tables"
+import {
+  type AgreementSeed,
+  type AgreementSignerSeed,
+  type AgreementStaff,
+  agreementIds,
+  agreementNumber,
+  seedAgreementHistory,
+} from "~/seed/factories/agreements/agreements"
 import { findOrCreateTitledThread, seedApprovalRequests } from "~/seed/factories/approvals/requests"
 import { insertUnarmedMail } from "~/seed/factories/mail/conversations"
 import { rowsOf } from "~/seed/factories/people/actors"
@@ -159,15 +161,6 @@ const PORTAL_SOW_TEXT = [
 
 const textOf = (title: string, lines: string[]) =>
   [`${title}`, ...lines.map((l, i) => `${i + 1}. ${l}`)].join("\n")
-
-/** The frozen source of a stand-in version: its title as a heading, each line a paragraph. */
-export function blocksOfText(text: string): Array<{ type: string; text: string }> {
-  const [title = "", ...lines] = text.split("\n")
-  return [
-    { type: "heading", text: title },
-    ...lines.map((line) => ({ type: "paragraph", text: line })),
-  ]
-}
 
 /** Midday on a civil day, Paris summer or winter. */
 function noonOf(civil: string): Date {
@@ -549,71 +542,7 @@ export function studioAgreementNumber(
   year: number,
   a: Pick<StudioAgreementPlan, "series" | "seq">,
 ) {
-  return `${a.series}-${year}-${String(a.seq).padStart(3, "0")}`
-}
-
-const sha256 = (text: string) => createHash("sha256").update(text, "utf8").digest("hex")
-
-/** A version row is written once: a re-run leaves the one already there alone. */
-async function insertOnce(
-  tx: Parameters<typeof insertAppRow>[0],
-  table: string,
-  row: Record<string, AppCell> & { id: string; org_id: string },
-) {
-  const found = rowsOf<{ id: string }>(
-    await tx.execute(
-      sql`SELECT id::text AS id FROM ${sql.identifier(schemaRef("app_agreements"))}.${sql.identifier(table)}
-          WHERE id = ${row.id}::uuid LIMIT 1`,
-    ),
-  )
-  if (found.length === 0) await insertAppRow(tx, "agreements", table, row)
-}
-
-/** The words a stand-in signature event records: no person signed anything. */
-export const STAND_IN_CONSENT_WORDS = "A stand-in for the demo: no signature took place."
-
-/**
- * A stand-in signature event (level `demo`): what the services world records where a fictional
- * client "signs". The seal finds only `demo` events and writes a stand-in record: no seal, no
- * signed copy, no timestamp, no copy mail. Written once per id.
- */
-export async function writeStandInSignatureEvent(
-  tx: Parameters<typeof insertAppRow>[0],
-  e: {
-    id: string
-    orgId: string
-    versionId: string
-    clientActionId: string
-    signerOrder: number | null
-    signerContactId: string | null
-    signerUserId: string | null
-    invitedEmail: string
-    invitedBy: string
-    typedName: string
-    capacity: string
-    documentSha256: string
-    at: Date
-  },
-): Promise<void> {
-  await insertOnce(tx, "signature_events", {
-    id: e.id,
-    org_id: e.orgId,
-    version_id: e.versionId,
-    client_action_id: e.clientActionId,
-    signer_order: e.signerOrder,
-    signer_contact_id: e.signerContactId,
-    signer_user_id: e.signerUserId,
-    invited_email: e.invitedEmail,
-    invited_by: e.invitedBy,
-    typed_name: e.typedName,
-    capacity: e.capacity,
-    consent_words: STAND_IN_CONSENT_WORDS,
-    consent_lang: "en",
-    level: "demo",
-    document_sha256: e.documentSha256,
-    signed_at: e.at.toISOString(),
-    created_at: e.at.toISOString(),
-  })
+  return agreementNumber(year, a)
 }
 
 export interface StudioAgreementsInput {
@@ -636,8 +565,8 @@ export async function seedStudioAgreements(input: StudioAgreementsInput): Promis
   const plan = studioAgreements(ctx.now)
   const projects = studioPlan(ctx.now).projects
   const projectOf = (key: string) => projects.find((p) => p.key === key)
-  const lea = org.peopleByKey.lea?.userId
-  if (!lea) throw new Error("studio agreements: no co-founder")
+  const leaId = org.peopleByKey.lea?.userId
+  if (!leaId) throw new Error("studio agreements: no co-founder")
   const ownerId = org.ownerUserId ?? org.adminUserId
 
   const extra = await seedCompanies(
@@ -660,209 +589,73 @@ export async function seedStudioAgreements(input: StudioAgreementsInput): Promis
     const id = c ? contactIdByEmail.get(c.email.toLowerCase()) : undefined
     return c && id ? { id, name: c.name, email: c.email } : null
   }
-  const agreementId = (key: string) => ctx.id("agreement", `studio:${key}`)
-  const versionId = (key: string) => ctx.id("agreement_version", `studio:${key}:1`)
-  const leaName = org.peopleByKey.lea?.name ?? "Léa Fontaine"
-  const leaEmail = org.peopleByKey.lea?.email ?? ""
+  const agreementId = (key: string) => agreementIds(ctx, `studio:${key}`).agreement
+  const versionId = (key: string) => agreementIds(ctx, `studio:${key}`).version
 
-  const ordered = [...plan.agreements].sort((a, b) => a.sentAt.getTime() - b.sentAt.getTime())
-  await withSystemDb("seed-studio-agreements", async (tx) => {
-    for (const a of ordered) {
-      const id = agreementId(a.key)
-      const number = studioAgreementNumber(plan.year, a)
+  const lea: AgreementStaff = {
+    userId: leaId,
+    name: org.peopleByKey.lea?.name ?? "Léa Fontaine",
+    email: org.peopleByKey.lea?.email ?? "",
+  }
+  /** A signer resolved: the co-founder, a client contact, or a person named on the agreement alone. */
+  const signerOf = (a: StudioAgreementPlan, s: StudioSignerPlan): AgreementSignerSeed => {
+    const base = { capacity: s.capacity, at: s.at }
+    if (s.person === "lea")
+      return { ...base, staff: lea, contactId: null, name: lea.name, email: lea.email }
+    const c = contactOf(s.person)
+    if (c) return { ...base, staff: null, contactId: c.id, name: c.name, email: c.email }
+    if (s.email)
+      return { ...base, staff: null, contactId: null, name: s.name ?? s.email, email: s.email }
+    throw new Error(
+      `studio agreements: signer ${s.person} of ${a.key} has no contact and no address`,
+    )
+  }
+  await seedAgreementHistory(ctx, {
+    year: plan.year,
+    agreements: plan.agreements.map((a): AgreementSeed => {
       const company = companyIds[a.company]
       if (!company) throw new Error(`studio agreements: no company ${a.company}`)
-      const contact = a.contact ? contactOf(a.contact) : null
-      const signedAt = a.status === "signed" || a.status === "ended" ? a.closedAt : null
-      const sentIso = a.sentAt.toISOString()
-      const lastIso = (a.closedAt ?? a.sentAt).toISOString()
-      await upsertAppRow(tx, "agreements", "agreements", {
-        id,
-        org_id: ctx.orgId,
-        number,
+      return {
+        key: `studio:${a.key}`,
+        series: a.series,
+        seq: a.seq,
         kind: a.kind,
         status: a.status,
         title: a.title,
-        company_id: company,
-        contact_id: contact?.id ?? null,
-        deal_task_id: a.deal ? (input.dealIds[a.deal] ?? null) : null,
-        project_id: a.project ? (input.projectIds[a.project] ?? null) : null,
-        // What the product records when a signed agreement makes its project: whether the
-        // project uses time and budgets, and the whole-project timebox it was given. A change
-        // request reads both.
-        project_time_budgets: a.project ? (projectOf(a.project)?.timeBudgets ?? null) : null,
-        project_timebox_minutes: a.project ? (projectOf(a.project)?.timeboxMinutes ?? null) : null,
-        quote_document_id: a.key === "portal-sow" ? input.quoteDocumentId : null,
-        parent_agreement_id: a.parent ? agreementId(a.parent) : null,
-        became_agreement_id: a.became ? agreementId(a.became) : null,
-        language: "en",
-        fit_tag: "commercial",
-        pricing_mode: a.pricingMode,
-        price_minor: a.priceMinor === null ? null : String(a.priceMinor),
-        currency: a.priceMinor === null && a.rateMinor === null ? null : "EUR",
-        priced_by_user_id: a.priceMinor === null ? null : lea,
-        amended_total_minor: a.priceMinor === null ? null : String(a.priceMinor),
-        hours_minutes: a.hoursMinutes,
-        rate_minor: a.rateMinor === null ? null : String(a.rateMinor),
-        starts_on: a.startsOn,
-        ends_on: a.endsOn,
-        renews_on: a.renewsOn,
-        notice_days: a.noticeDays,
-        signed_at: signedAt ? signedAt.toISOString() : null,
-        org_access: "editor",
-        acl_user_ids: jsonCell([]),
-        created_by_user_id: lea,
-        created_at: new Date(a.sentAt.getTime() - DAY_MS).toISOString(),
-        updated_at: lastIso,
-      })
-      await upsertAppRow(tx, "agreements", "agreement_drafts", {
-        id: ctx.id("agreement_draft", `studio:${a.key}`),
-        org_id: ctx.orgId,
-        agreement_id: id,
-        next_number: 2,
-        lock_version: 1,
-        updated_by_user_id: lea,
-        created_at: new Date(a.sentAt.getTime() - DAY_MS).toISOString(),
-        updated_at: sentIso,
-      })
-      const closedSigned = a.status === "signed" || a.status === "ended"
-      const digest = sha256(a.text)
-      await insertOnce(tx, "agreement_versions", {
-        id: versionId(a.key),
-        org_id: ctx.orgId,
-        agreement_id: id,
-        number: 1,
-        source_text: a.text,
-        source: jsonCell({ body: { blocks: blocksOfText(a.text) } }),
-        sha256: digest,
-        byte_size: Buffer.byteLength(a.text, "utf8"),
-        frozen_at: sentIso,
-        frozen_by_user_id: lea,
-        source_kind: "generated",
-        source_text_origin: "rendered",
-        status: closedSigned ? "signed" : "frozen",
-        created_at: sentIso,
-        updated_at: lastIso,
-      })
-      for (const [i, s] of a.signers.entries()) {
-        if (!s.at) continue
-        const staff = s.person === "lea"
-        const c = staff ? null : contactOf(s.person)
-        await writeStandInSignatureEvent(tx, {
-          id: ctx.id("signature_event", `studio:${a.key}:${i}`),
-          orgId: ctx.orgId,
-          versionId: versionId(a.key),
-          clientActionId: ctx.id("client_action", `studio:${a.key}:${i}`),
-          signerOrder: i + 1,
-          signerContactId: c?.id ?? null,
-          signerUserId: staff ? lea : null,
-          invitedEmail: staff ? leaEmail : (c?.email ?? s.email ?? ""),
-          invitedBy: leaName,
-          typedName: staff ? leaName : (c?.name ?? s.name ?? ""),
-          capacity: s.capacity,
-          documentSha256: digest,
-          at: s.at,
-        })
+        companyId: company,
+        contactId: a.contact ? (contactOf(a.contact)?.id ?? null) : null,
+        sentAt: a.sentAt,
+        closedAt: a.closedAt,
+        signers: a.signers.map((s) => signerOf(a, s)),
+        text: a.text,
+        author: lea,
+        columns: {
+          deal_task_id: a.deal ? (input.dealIds[a.deal] ?? null) : null,
+          project_id: a.project ? (input.projectIds[a.project] ?? null) : null,
+          // What the product records when a signed agreement makes its project: whether the
+          // project uses time and budgets, and the whole-project timebox it was given. A change
+          // request reads both.
+          project_time_budgets: a.project ? (projectOf(a.project)?.timeBudgets ?? null) : null,
+          project_timebox_minutes: a.project
+            ? (projectOf(a.project)?.timeboxMinutes ?? null)
+            : null,
+          quote_document_id: a.key === "portal-sow" ? input.quoteDocumentId : null,
+          parent_agreement_id: a.parent ? agreementId(a.parent) : null,
+          became_agreement_id: a.became ? agreementId(a.became) : null,
+          pricing_mode: a.pricingMode,
+          price_minor: a.priceMinor === null ? null : String(a.priceMinor),
+          currency: a.priceMinor === null && a.rateMinor === null ? null : "EUR",
+          priced_by_user_id: a.priceMinor === null ? null : leaId,
+          amended_total_minor: a.priceMinor === null ? null : String(a.priceMinor),
+          hours_minutes: a.hoursMinutes,
+          rate_minor: a.rateMinor === null ? null : String(a.rateMinor),
+          starts_on: a.startsOn,
+          ends_on: a.endsOn,
+          renews_on: a.renewsOn,
+          notice_days: a.noticeDays,
+        },
       }
-    }
-  })
-
-  // The next agreement a person makes takes the next number of its series.
-  const highest = new Map<string, number>()
-  for (const a of plan.agreements) {
-    const key = `agreements:${a.series}:${plan.year}`
-    highest.set(key, Math.max(highest.get(key) ?? 0, a.seq))
-  }
-  await withPrivilegedDb(ctx.orgId, "seed-studio:agreement-sequences", async (tx) => {
-    for (const [key, value] of highest) {
-      await tx
-        .insert(appSequences)
-        .values({ orgId: ctx.orgId, appId: "agreements", key, value, updatedAt: sql`now()` })
-        .onConflictDoUpdate({
-          target: [appSequences.orgId, appSequences.appId, appSequences.key],
-          set: {
-            value: sql`GREATEST(${appSequences.value}, excluded.value)`,
-            updatedAt: sql`now()`,
-          },
-        })
-    }
-  })
-
-  // Every signer of every sent agreement holds the link its send left them, in the state the
-  // story reached: signed, declined, expired, withdrawn, open for the next signer, or waiting
-  // its turn after them. So a page lists each signer, a closed one offers a new link, and the
-  // Scope check finds who sent a signed agreement. Written without any mail (the product
-  // mails at send; a seed sends nothing), so no link opens anything.
-  await withPrivilegedDb(ctx.orgId, "seed-studio:signing-links", async (tx) => {
-    for (const a of ordered) {
-      const openAt = a.signers.findIndex((s) => !s.at)
-      for (const [i, s] of a.signers.entries()) {
-        const staff = s.person === "lea"
-        // An outside signer is a client contact, or a person named on the agreement alone.
-        const c = staff
-          ? null
-          : (contactOf(s.person) ??
-            (s.email ? { id: null, name: s.name ?? s.email, email: s.email } : null))
-        if (!staff && !c) continue
-        const signed = s.at !== null
-        const closedAt = a.closedAt ?? a.sentAt
-        const declined = !signed && a.status === "declined" && i === openAt
-        const withdrawn = !signed && a.status === "withdrawn"
-        const expired = !signed && a.status === "expired"
-        // The next signer holds the open link; one after them waits its turn (no token yet).
-        const holdsToken = signed || declined || expired || withdrawn || i === openAt
-        const id = ctx.id("client_action", `studio:${a.key}:${i}`)
-        const inserted = await tx
-          .insert(clientActions)
-          .values({
-            id,
-            orgId: ctx.orgId,
-            groupId: ctx.id("client_action_group", `studio:${a.key}`),
-            kind: "sign",
-            targetApp: "agreements",
-            targetType: "agreement_version",
-            targetId: versionId(a.key),
-            targetSha256: sha256(a.text),
-            companyId: staff ? null : (companyIds[a.company] ?? null),
-            contactId: c?.id ?? null,
-            signerUserId: staff ? lea : null,
-            invitedEmail: (staff ? leaEmail : (c?.email ?? "")).toLowerCase(),
-            invitedName: staff ? leaName : (c?.name ?? ""),
-            signOrder: i + 1,
-            tokenHash: holdsToken ? hashToken(generateToken(32)) : null,
-            expiresAt: expired ? closedAt : new Date(a.sentAt.getTime() + 14 * DAY_MS),
-            sentAt: holdsToken ? a.sentAt : null,
-            ...(signed && s.at
-              ? {
-                  decidedAt: s.at,
-                  decision: "signed",
-                  decidedVia: "link",
-                  codeVerifiedAt: s.at,
-                  documentShownAt: s.at,
-                  typedName: staff ? leaName : (c?.name ?? ""),
-                  capacity: s.capacity,
-                }
-              : {}),
-            ...(declined ? { decidedAt: closedAt, decision: "declined", decidedVia: "link" } : {}),
-            ...(withdrawn
-              ? { revokedAt: closedAt, revokedBy: lea, revokeReason: "withdrawn" }
-              : {}),
-            createdByUserId: lea,
-            createdAt: a.sentAt,
-          })
-          .onConflictDoNothing()
-          .returning({ id: clientActions.id })
-        if (inserted.length === 0) continue
-        await writeClientActionEvent(tx, {
-          orgId: ctx.orgId,
-          actionId: id,
-          event: "created",
-          actorKind: "staff",
-          actorUserId: lea,
-          meta: { kind: "sign", target: "agreements.agreement_version" },
-        })
-      }
-    }
+    }),
   })
 
   await seedStudioChangeRequest(ctx, org, ownerId, plan, agreementId, versionId, contactOf)

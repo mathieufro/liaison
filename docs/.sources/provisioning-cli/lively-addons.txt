@@ -1,0 +1,6 @@
+seed lively with commerce: installs agreements, stripe and ads, every add-on view has a record -> apps/api/src/seed/tiers/lively/addons.ts (LIVELY_ADDON_APPS, seedLivelyAddons) ; apps/api/src/seed/tiers/lively/seed-lively.ts (seedLivelyLayers)
+seed lively: agreements with dealers and a supplier -> apps/api/src/seed/tiers/lively/addons.ts (livelyAgreements) ; apps/api/src/seed/factories/agreements/agreements.ts (seedAgreementHistory)
+seed lively: card customers on a protection plan, stand-in payments connection -> apps/api/src/seed/tiers/lively/addons.ts (livelyPaymentsMirror) ; apps/api/src/seed/factories/payments/mirror.ts (seedPaymentsMirror)
+seed lively: Meta ad account stand-in answers reads, refuses every change -> apps/api/src/modules/demo/meta/answer.ts (answerDemoMeta) ; apps/api/src/modules/demo/meta/provider.ts (maybeDemoMetaResponse)
+seed lively: supplier e-invoices received -> apps/api/src/seed/tiers/lively/addons.ts (LIVELY_RECEIVED)
+seed lively: recurring billing on, three schedules, one due now, the hourly draft job opens the run -> apps/api/src/seed/tiers/lively/addons.ts (livelySchedules, dueNowCadence) ; bundled-apps/invoicing/app.manifest.json (jobs.recurring-draft schedule "0 * * * *")

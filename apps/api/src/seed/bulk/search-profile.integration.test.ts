@@ -32,7 +32,18 @@ import {
 
 const DB_URL = process.env.DATABASE_URL ?? ""
 const SLUG = `profile-${crypto.randomUUID().slice(0, 8)}`
-const CATALOG_DEMO_APPS = ["invoicing", "social", "pennylane", "boxtal", "shopify", "monitoring"]
+const CATALOG_DEMO_APPS = [
+  "invoicing",
+  "social",
+  "pennylane",
+  "boxtal",
+  "shopify",
+  "monitoring",
+  // The lively tier's add-on layer (`seed/tiers/lively/addons.ts`).
+  "agreements",
+  "stripe",
+  "ads",
+]
 const FRACTION = Number(process.env.LIAISON_SEARCH_PROFILE_FRACTION ?? "0.02")
 const DIMS = Number(process.env.LIAISON_SEARCH_PROFILE_DIMS ?? "768")
 

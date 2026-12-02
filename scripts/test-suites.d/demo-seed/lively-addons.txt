@@ -1,0 +1,2 @@
+# The lively tier's add-on plan: a schedule due now, the agreements, the card mirror.
+src/seed/tiers/lively/addons.test.ts

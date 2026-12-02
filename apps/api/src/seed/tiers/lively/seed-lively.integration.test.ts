@@ -14,6 +14,8 @@ import { sql } from "drizzle-orm"
 import { listTasks } from "~/apps/projects/service/tasks"
 import { withSystemDb } from "~/db/privileged"
 import { DemoModeTestAccess } from "~/modules/demo/demo-mode"
+import { maybeDemoMetaResponse } from "~/modules/demo/meta/provider"
+import { DEMO_META_AD_ACCOUNT, DEMO_META_SENTINEL_TOKEN } from "~/modules/demo/meta/sentinel"
 import { seedContext } from "~/seed/context"
 import { actorFor, asUser, rowsOf as typedRows } from "~/seed/factories/people/actors"
 import { installFromDist } from "../../../../test-support/seed/install-dist-apps"
@@ -21,7 +23,18 @@ import { type LivelyActivity, type SeedLivelyResult, seedLivelyWorld } from "./s
 
 const DB_URL = process.env.DATABASE_URL ?? ""
 const SLUG = `lively-${crypto.randomUUID().slice(0, 8)}`
-const CATALOG_DEMO_APPS = ["invoicing", "social", "pennylane", "boxtal", "shopify", "monitoring"]
+const CATALOG_DEMO_APPS = [
+  "invoicing",
+  "social",
+  "pennylane",
+  "boxtal",
+  "shopify",
+  "monitoring",
+  // The add-on layer's (`addons.ts`).
+  "agreements",
+  "stripe",
+  "ads",
+]
 const DAY_MS = 86_400_000
 
 type Rows = Array<Record<string, unknown>>
@@ -301,6 +314,67 @@ describe("the lively tier", () => {
       ].sort(),
     )
     expect(titles.all).toBeGreaterThan(titles.docs.length)
+  })
+
+  it("gives every add-on view a record to open", async () => {
+    const orgId = first.world.orgId
+    const count = async (table: string, where = "") => {
+      const [row] = rowsOf(
+        await withSystemDb("lively-test-addons", (tx) =>
+          tx.execute(
+            sql.raw(`SELECT count(*)::int AS n FROM ${table} WHERE org_id = '${orgId}' ${where}`),
+          ),
+        ),
+      )
+      return Number(row?.n ?? 0)
+    }
+    expect(first.addons?.agreements.length).toBe(3)
+    expect(await count("app_agreements.agreements")).toBe(3)
+    expect(await count("app_agreements.agreement_versions")).toBe(3)
+    expect(await count("app_stripe.stripe_customers")).toBe(6)
+    expect(await count("app_invoicing.received_einvoices")).toBe(3)
+    // The feature is on, and one schedule's draft day has come: the app's hourly job drafts it.
+    expect(
+      await count(
+        "kernel.org_app_features",
+        "AND app_name = 'invoicing' AND feature = 'recurring' AND enabled",
+      ),
+    ).toBe(1)
+    expect(await count("app_invoicing.recurring_schedules")).toBe(3)
+    expect(
+      await count(
+        "app_invoicing.recurring_schedules",
+        "AND status = 'active' AND next_draft_on <= CURRENT_DATE",
+      ),
+    ).toBeGreaterThanOrEqual(1)
+    // The ads connection is the stand-in's: its campaigns come back, a write is refused.
+    const headers = { authorization: `Bearer ${DEMO_META_SENTINEL_TOKEN}` }
+    const list = await maybeDemoMetaResponse({
+      orgId,
+      url: `https://graph.facebook.com/v25.0/${DEMO_META_AD_ACCOUNT}/campaigns?fields=id,name`,
+      method: "GET",
+      headers,
+    })
+    if (!list) throw new Error("the stand-in did not answer")
+    const campaigns = ((await list.json()) as { data: Array<{ id: string }> }).data
+    expect(campaigns.length).toBe(4)
+    const insights = await maybeDemoMetaResponse({
+      orgId,
+      url: `https://graph.facebook.com/v25.0/${campaigns[0]?.id}/insights?date_preset=last_7d`,
+      method: "GET",
+      headers,
+    })
+    if (!insights) throw new Error("the stand-in did not answer")
+    const rows = ((await insights.json()) as { data: Array<{ spend: string }> }).data
+    expect(Number(rows[0]?.spend)).toBeGreaterThan(0)
+    const pause = await maybeDemoMetaResponse({
+      orgId,
+      url: `https://graph.facebook.com/v25.0/${campaigns[0]?.id}`,
+      method: "POST",
+      body: "status=PAUSED",
+      headers,
+    })
+    expect(pause?.status).toBe(403)
   })
 
   it("is idempotent: a second run writes no new row", async () => {
