@@ -83,7 +83,7 @@
     "check:raw-insert": "bun run scripts/check-raw-insert.ts",
     "check:bundled-app-version": "bun run scripts/check-bundled-app-version.ts",
     "check:runbook-sections": "bun run scripts/check-runbook-sections.ts",
-    "check:docs": "bun run scripts/with-test-lock.ts --slot-only -- bun run scripts/check-docs.ts",
+    "check:docs": "bun run scripts/with-test-lock.ts --light -- bun run scripts/check-docs.ts",
     "check:spdx": "bun run scripts/check-spdx.ts",
     "native:parity:check": "bun run scripts/native-parity.ts",
     "native:parity:check:strict": "bun run scripts/native-parity.ts --strict",
