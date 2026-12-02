@@ -562,6 +562,8 @@ export const APP_TOOL_ERROR_STATUS: Readonly<Record<string, number>> = {
   TOO_MANY_SIGNERS: 400,
   INVALID_SIGNER: 400,
   INVALID_SIGNERS: 400,
+  // A send again on a version with several withdrawn signers: name the one in `replaces`.
+  WHICH_SIGNER: 400,
   INVALID_MODE: 400,
   INVALID_ORDER: 400,
   INVALID_EXPIRY: 400,
