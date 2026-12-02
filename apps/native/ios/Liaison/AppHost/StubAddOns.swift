@@ -70,9 +70,10 @@ final class StubAddOnsService: AddOnsService {
         return SwiftAddOns.shared.slotCards(directory: directory, panelsJson: StubAddOns.panelsJSON, text: { SettingsText.catalog($0) })
     }
 
-    func controller(view: AddOnView, navigation: AppHostNavigation?, theme: String, locale: String, contextText: String?) -> AppHostController {
+    func controller(view: AddOnView, navigation: AppHostNavigation?, theme: String, locale: String, contextText: String?,
+                    storage: AppHostStorage?) -> AppHostController {
         AppHostController(
-            spec: AddOnSpecs.spec(view, origin: serverOrigin, theme: theme, locale: locale, contextText: contextText,
+            spec: AddOnSpecs.spec(view, origin: serverOrigin, theme: theme, locale: locale, contextText: contextText, storage: storage,
                                   bundle: SwiftAppHost.shared.inlineBundle(source: AppHostStub.source)),
             http: SwiftAppHost.shared.signedOutHttpClient(origin: serverOrigin, userAgent: "Liaison-iOS-stub")!,
             kernel: SwiftAppHost.shared.kernel(calls: kernel), navigation: navigation)

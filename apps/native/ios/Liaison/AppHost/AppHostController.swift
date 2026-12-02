@@ -56,6 +56,39 @@ struct ExternalPage: Identifiable, Equatable {
     var id: String { url.absoluteString }
 }
 
+/// A frame's `confirm` (host API 1.6): a yes/no question the host draws and names the app that
+/// asks (web modules/shell/app-confirm.tsx). The frame never draws it; [answer] runs once.
+@MainActor
+final class HostConfirm: Identifiable {
+    let app: String
+    let message: String
+    let destructive: Bool
+    /// The app's word for Confirm (at most 40 characters), or nil: the host's own.
+    let confirmLabel: String?
+    private var answer: ((Bool) -> Void)?
+
+    init(app: String, message: String, destructive: Bool, confirmLabel: String?, answer: @escaping (Bool) -> Void) {
+        self.app = app
+        self.message = message
+        self.destructive = destructive
+        self.confirmLabel = confirmLabel
+        self.answer = answer
+    }
+
+    /// The person's answer (or false when the view closes); only the first counts.
+    func answer(_ confirmed: Bool) {
+        let answer = self.answer
+        self.answer = nil
+        answer?(confirmed)
+    }
+}
+
+/// A file the frame handed over to save or share (`openBlob` as a download, or a type no viewer shows).
+struct SharedFile: Identifiable, Equatable {
+    let url: URL
+    var id: String { url.absoluteString }
+}
+
 /// What add-on views leave on the device (ACS-7, ACS-8): copies of files the host showed, and
 /// the add-on bundles per server. Copies go when their preview closes and at sign-out; a
 /// server's bundles go at its sign-out, other servers' at a server switch.
@@ -66,15 +99,33 @@ enum AppHostFiles {
         FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("apphost-bundles", isDirectory: true)
     }
 
-    /// Sign-out of [origin]: its bundles and every shown file copy go.
+    /// The add-ons' own stores (host API 1.6 `storage`), kept out of backups as the session is.
+    static var storageRoot: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("apphost-storage", isDirectory: true)
+    }
+
+    /// The store of one person in one org of [origin]'s add-ons.
+    static func storage(origin: String, orgId: String, userId: String) -> AppHostStorage {
+        var root = storageRoot
+        try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? root.setResourceValues(values)
+        return SwiftAppHost.shared.storage(root: root.path, origin: origin, orgId: orgId, userId: userId)
+    }
+
+    /// Sign-out of [origin]: its bundles, its add-ons' stores and every shown file copy go.
     static func clearServer(_ origin: String) {
         SwiftAppHost.shared.purgeBundles(root: bundleRoot.path, origin: origin)
+        SwiftAppHost.shared.purgeStorage(root: storageRoot.path, origin: origin)
         try? FileManager.default.removeItem(at: fileRoot)
     }
 
-    /// Server switch to [origin]: the other servers' bundles go.
+    /// Server switch to [origin]: the other servers' bundles and add-on stores go.
     static func keepOnly(_ origin: String) {
         SwiftAppHost.shared.keepBundlesOnly(root: bundleRoot.path, origin: origin)
+        SwiftAppHost.shared.keepStorageOnly(root: storageRoot.path, origin: origin)
     }
 }
 
@@ -112,6 +163,8 @@ struct AppHostSpec {
     /// This app's record types.
     var entities: [String] = []
     var bundle: SwiftBundle
+    /// The app's own store on this device (`storage.*`, per server, org and person), or nil: refused.
+    var storage: AppHostStorage?
 }
 
 /// One add-on view on iOS: the web view, its bridge, the shared core session
@@ -132,6 +185,12 @@ final class AppHostController {
     private(set) var preview: URL?
     /// A page on a declared host, shown in an in-app Safari view.
     var externalPage: ExternalPage?
+    /// The frame's own tab label (`tabLabel`), or nil: the view's title stays.
+    private(set) var frameTitle: String?
+    /// The frame's `confirm` dialog, or nil.
+    private(set) var confirmation: HostConfirm?
+    /// A file the frame handed over to save or share (the share sheet), or nil.
+    var sharedFile: SharedFile?
     /// The last navigations, requests and posts the container refused (parity gate, tests): the
     /// newest [refusedKept], with the total in [refusedCount] (ACS-6: never an unbounded list).
     private(set) var refused: [String] = []
@@ -193,7 +252,7 @@ final class AppHostController {
             hostOrigin: AppHostAssets.origin,
             path: spec.path, contextText: spec.contextText, entities: spec.entities, bundle: spec.bundle, http: http,
             kernel: kernel, entityChanges: entityChanges, chrome: proxy, listener: proxy,
-            post: { [weak self] text in MainActor.assumeIsolated { self?.send?(text) } })
+            post: { [weak self] text in MainActor.assumeIsolated { self?.send?(text) } }, storage: spec.storage)
         self.host = host
         self.view = view
         send = view.start(events: proxy)
@@ -221,7 +280,10 @@ final class AppHostController {
         isClosed = true
         gate.cancel()
         decision = nil
+        confirmation?.answer(false)
+        confirmation = nil
         previewClosed()
+        sharedFileClosed()
         timer?.cancel()
         host?.close()
         host = nil
@@ -307,6 +369,20 @@ final class AppHostController {
     /// closes, the view closes, or the person signs out.
     func showFile(_ data: Data, _ filename: String) {
         previewClosed()
+        if let file = copy(data, filename) { preview = file }
+    }
+
+    /// `openBlob`: a type a viewer shows opens in Quick Look like a host-fetched file; a download
+    /// (or any other type, already opaque bytes from the core) goes to the share sheet, where the
+    /// person saves or sends it. Never rendered as markup.
+    func openBlob(_ data: Data, _ filename: String, download: Bool) {
+        guard download else { return showFile(data, filename) }
+        sharedFileClosed()
+        if let file = copy(data, filename) { sharedFile = SharedFile(url: file) }
+    }
+
+    /// A copy of bytes for the preview or the share sheet, in a folder of its own.
+    private func copy(_ data: Data, _ filename: String) -> URL? {
         let safe = String(filename.map { $0.isLetter || $0.isNumber || "._ -".contains($0) ? $0 : "_" }.prefix(120))
             .trimmingCharacters(in: CharacterSet(charactersIn: ". "))
         let dir = AppHostFiles.fileRoot.appendingPathComponent(UUID().uuidString, isDirectory: true)
@@ -314,11 +390,42 @@ final class AppHostController {
         do {
             try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             try data.write(to: file, options: [.atomic, .completeFileProtection])
-            preview = file
+            return file
         } catch {
             try? FileManager.default.removeItem(at: dir)
             toast = ToastMessage(text: String(localized: "native.appHost.fileFailed"), systemImage: "exclamationmark.circle")
+            return nil
         }
+    }
+
+    /// The share sheet went away: its copy is deleted.
+    func sharedFileClosed() {
+        guard let file = sharedFile else { return }
+        sharedFile = nil
+        try? FileManager.default.removeItem(at: file.url.deletingLastPathComponent())
+    }
+
+    /// `tabLabel`: the frame names its view (the core trimmed and capped it).
+    fileprivate func setFrameTitle(_ label: String) { frameTitle = label }
+
+    /// `confirm`: one dialog at a time; a second one (or one while an approval is open) is "no".
+    func confirm(_ app: String, _ message: String, _ destructive: Bool, _ confirmLabel: String?,
+                 _ answer: @escaping (Bool) -> Void) {
+        guard confirmation == nil, decision == nil, host != nil else { return answer(false) }
+        confirmation = HostConfirm(app: app, message: message, destructive: destructive, confirmLabel: confirmLabel) {
+            [weak self] confirmed in
+            self?.confirmation = nil
+            answer(confirmed)
+        }
+    }
+
+    /// The person answered the frame's `confirm` dialog.
+    func answerConfirm(_ confirmed: Bool) { confirmation?.answer(confirmed) }
+
+    /// `copyText`, after a tap in the frame (the core checked it): the system pasteboard.
+    fileprivate func copyText(_ text: String) -> Bool {
+        UIPasteboard.general.string = text
+        return true
     }
 
     /// The Quick Look preview went away: its copy is deleted.
@@ -402,4 +509,16 @@ private final class AppHostProxy: NSObject, SwiftAppHostChrome, SwiftFrameListen
     func openRecord(app: String, entity: String, id: String) { onMain(()) { $0.openRecord(app, entity, id) } }
     func openApprovals() { onMain(()) { $0.openApprovals() } }
     func closeView() { onMain(()) { $0.closeRequested() } }
+    func setTitle(label: String) { onMain(()) { $0.setFrameTitle(label) } }
+    func confirm(app: String, message: String, destructive: Bool, confirmLabel: String?, answer: @escaping (KotlinBoolean) -> Void) {
+        // The core's continuation: resumed once, on the main thread (where the dialog answers).
+        nonisolated(unsafe) let answer = answer
+        let deliver: @Sendable (Bool) -> Void = { answer(KotlinBoolean(bool: $0)) }
+        guard let controller else { return deliver(false) }
+        MainActor.assumeIsolated { controller.confirm(app, message, destructive, confirmLabel, deliver) }
+    }
+    func openBlob(bytes: Data, contentType: String, filename: String, download: Bool) {
+        onMain(()) { $0.openBlob(bytes, filename, download: download) }
+    }
+    func putOnPasteboard(text: String) -> Bool { onMain(false) { $0.copyText(text) } }
 }

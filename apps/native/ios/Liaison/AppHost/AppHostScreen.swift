@@ -49,17 +49,25 @@ struct AppHostScreen: View {
             if let notice { AddOnUpdateRow(text: notice).background(Color(uiColor: .secondarySystemBackground)) }
         }
         .background(Color(uiColor: .systemBackground))
-        .navigationTitle(controller.spec.title)
+        .navigationTitle(controller.frameTitle ?? controller.spec.title)
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("apphost-screen")
         .modifier(AppHostDecisionAlert(controller: controller))
+        .modifier(AppHostConfirmAlert(controller: controller))
         .toast($controller.toast)
         .quickLookPreview(Binding(get: { controller.preview }, set: { url in
             if url == nil { controller.previewClosed() }
         }))
         .sheet(item: $controller.externalPage) { page in
             AppHostSafariView(url: page.url).ignoresSafeArea()
+        }
+        .sheet(item: Binding(get: { controller.sharedFile }, set: { file in
+            if file == nil { controller.sharedFileClosed() }
+        })) { file in
+            AppHostShareSheet(url: file.url) { controller.sharedFileClosed() }
+                .presentationDetents([.medium, .large])
+                .ignoresSafeArea()
         }
         .onAppear {
             // Back from a screen pushed over this one: the frame closed when it was covered.
@@ -85,6 +93,56 @@ private struct AppHostSafariView: UIViewControllerRepresentable {
     }
 
     func updateUIViewController(_ controller: SFSafariViewController, context: Context) {}
+}
+
+/// A file the frame handed over, in the system share sheet (Save to Files, AirDrop, Mail...):
+/// the person picks where it goes; its copy is deleted when the sheet closes.
+private struct AppHostShareSheet: UIViewControllerRepresentable {
+    let url: URL
+    let done: () -> Void
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        let controller = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        controller.completionWithItemsHandler = { _, _, _, _ in done() }
+        return controller
+    }
+
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+}
+
+/// A frame's `confirm`: the host's own alert, which names the app that asks (web
+/// app-frame.confirm.*); the frame's text is the message, Cancel is always there.
+struct AppHostConfirmAlert: ViewModifier {
+    let controller: AppHostController
+
+    func body(content: Content) -> some View {
+        let prompt = controller.confirmation
+        content.alert(
+            Text("app-frame.confirm.title"),
+            isPresented: Binding(get: { controller.confirmation != nil }, set: { shown in
+                if !shown { controller.answerConfirm(false) }
+            }),
+            presenting: prompt
+        ) { prompt in
+            Button("app-frame.confirm.cancel", role: .cancel) { controller.answerConfirm(false) }
+                .accessibilityIdentifier("apphost-confirm-cancel")
+            Button(role: prompt.destructive ? .destructive : nil) { controller.answerConfirm(true) } label: {
+                if let label = prompt.confirmLabel { Text(verbatim: label) } else { Text("app-frame.confirm.ok") }
+            }
+            .accessibilityIdentifier("apphost-confirm-ok")
+        } message: { prompt in
+            Text(verbatim: AppHostConfirmText.message(prompt))
+        }
+    }
+}
+
+/// The confirm alert's text: the frame's question, then which app asks.
+enum AppHostConfirmText {
+    @MainActor
+    static func message(_ prompt: HostConfirm) -> String {
+        let asked = String(format: String(localized: "app-frame.confirm.askedBy"), prompt.app)
+        return [prompt.message, asked].filter { !$0.isEmpty }.joined(separator: "\n\n")
+    }
 }
 
 /// The host's own approve / deny confirm: the frame's button only asks, the person decides here.

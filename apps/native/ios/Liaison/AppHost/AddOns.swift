@@ -12,7 +12,8 @@ protocol AddOnsService: AnyObject {
     var serverOrigin: String { get }
     func directory() async throws -> AddOnDirectory
     func slotCards(slot: String, forTool: String?, in directory: AddOnDirectory) async -> [AddOnSlotCard]
-    func controller(view: AddOnView, navigation: AppHostNavigation?, theme: String, locale: String, contextText: String?) -> AppHostController
+    func controller(view: AddOnView, navigation: AppHostNavigation?, theme: String, locale: String, contextText: String?,
+                    storage: AppHostStorage?) -> AppHostController
 }
 
 /// The live service over the session's typed client: the frame client (access token only),
@@ -50,9 +51,10 @@ final class LiveAddOnsService: AddOnsService {
         return source
     }
 
-    func controller(view: AddOnView, navigation: AppHostNavigation?, theme: String, locale: String, contextText: String?) -> AppHostController {
+    func controller(view: AddOnView, navigation: AppHostNavigation?, theme: String, locale: String, contextText: String?,
+                    storage: AppHostStorage?) -> AppHostController {
         AppHostController(
-            spec: AddOnSpecs.spec(view, origin: serverOrigin, theme: theme, locale: locale, contextText: contextText,
+            spec: AddOnSpecs.spec(view, origin: serverOrigin, theme: theme, locale: locale, contextText: contextText, storage: storage,
                                   bundle: SwiftAddOns.shared.bundle(cache: cache, app: view.app)),
             http: http, kernel: kernel, entityChanges: entityChanges, navigation: navigation)
     }
@@ -60,11 +62,12 @@ final class LiveAddOnsService: AddOnsService {
 
 enum AddOnSpecs {
     /// One view's frame: the export, its props, the path the frame is told, the app's hosts.
-    static func spec(_ view: AddOnView, origin: String, theme: String, locale: String, contextText: String?, bundle: SwiftBundle) -> AppHostSpec {
+    static func spec(_ view: AddOnView, origin: String, theme: String, locale: String, contextText: String?, storage: AppHostStorage?,
+                     bundle: SwiftBundle) -> AppHostSpec {
         AppHostSpec(
             app: view.app.name, title: view.title, exportName: view.exportName, externalHosts: view.app.externalHosts,
             serverOrigin: origin, propsText: SwiftAddOns.shared.propsText(view: view), locale: locale, theme: theme,
-            path: view.path, contextText: contextText, entities: view.app.entities, bundle: bundle)
+            path: view.path, contextText: contextText, entities: view.app.entities, bundle: bundle, storage: storage)
     }
 
     /// The org and person a frame is told (never a token).
@@ -136,8 +139,10 @@ final class AddOnsModel {
     /// A controller for [view] answering its frame's navigation with [navigation].
     func controller(view: AddOnView, navigation: AppHostNavigation?, dark: Bool, profile: Profile?) -> AppHostController {
         let locale = Locale.current.language.languageCode?.identifier ?? "en"
+        // The app's own store: this person in this org of this server (none before the profile is read).
+        let storage = profile.map { AppHostFiles.storage(origin: serverOrigin, orgId: $0.orgId, userId: $0.id) }
         return service.controller(view: view, navigation: navigation, theme: dark ? "dark" : "light", locale: locale,
-                                  contextText: AddOnSpecs.context(profile, locale: locale))
+                                  contextText: AddOnSpecs.context(profile, locale: locale), storage: storage)
     }
 
     /// Sign-out, server switch: prewarmed views go.

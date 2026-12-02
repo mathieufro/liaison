@@ -17,17 +17,19 @@ enum AppHostStub {
     nonisolated static let approvalId = "00000000-0000-4000-8000-000000000001"
     nonisolated static let serverOrigin = "https://liaison.example.com"
 
-    static func spec(export: String, bundle: SwiftBundle? = nil) -> AppHostSpec {
+    static func spec(export: String, bundle: SwiftBundle? = nil, propsText: String = "{}", storage: AppHostStorage? = nil) -> AppHostSpec {
         AppHostSpec(
             app: app, title: "Fixture", exportName: export, externalHosts: ["fixture.example"], serverOrigin: serverOrigin,
-            path: "/\(app)/calls", entities: ["item"], bundle: bundle ?? SwiftAppHost.shared.inlineBundle(source: source))
+            propsText: propsText, path: "/\(app)/calls", entities: ["item"],
+            bundle: bundle ?? SwiftAppHost.shared.inlineBundle(source: source), storage: storage)
     }
 
     static func controller(export: String, kernel: StubAppHostKernel = StubAppHostKernel(), navigation: AppHostNavigation?,
                            bundle: SwiftBundle? = nil, readyTimeout: Duration = AppHostController.readyTimeout,
-                           openURL: ((URL) -> Void)? = { _ in }) -> AppHostController {
+                           openURL: ((URL) -> Void)? = { _ in }, propsText: String = "{}",
+                           storage: AppHostStorage? = nil) -> AppHostController {
         AppHostController(
-            spec: spec(export: export, bundle: bundle),
+            spec: spec(export: export, bundle: bundle, propsText: propsText, storage: storage),
             http: SwiftAppHost.shared.signedOutHttpClient(origin: serverOrigin, userAgent: "Liaison-iOS-stub")!,
             kernel: SwiftAppHost.shared.kernel(calls: kernel), navigation: navigation, readyTimeout: readyTimeout, openURL: openURL)
     }
@@ -95,6 +97,32 @@ enum AppHostStub {
       call("decideApproval", ["\#(approvalId)", "approve", "h1"], 0).then((m) => {
         call("toast", [m.ok ? "Decision sent" : "Decision refused: " + m.error])
       })
+      return root
+    }
+
+    // `Run`: the host calls of `props.calls` (JSON text: a frame's props are primitives; [method, ...args]) one after the other, each
+    // answer posted as a toast `run <i> ok <value as JSON>` / `run <i> err <message>`. An
+    // argument `{"$blob": {"text", "type"}}` becomes a Blob; `["$waitGo"]` waits for the page to
+    // post `{kind: "go"}` (a test's tap happens before it).
+    export function Run(props) {
+      const root = document.createElement("p")
+      root.textContent = "Running"
+      const calls = JSON.parse(props.calls || "[]")
+      const go = () => new Promise((resolve) => {
+        const on = (e) => { if (e.data && e.data.kind === "go") { removeEventListener("message", on); resolve() } }
+        addEventListener("message", on)
+      })
+      ;(async () => {
+        await call("toast", ["run start " + calls.length])
+        for (let i = 0; i < calls.length; i++) {
+          const [method, ...args] = calls[i]
+          if (method === "$waitGo") { await go(); continue }
+          const real = args.map((a) => a && a.$blob ? new Blob([a.$blob.text], { type: a.$blob.type }) : a)
+          const m = await call(method, real, 8000)
+          await call("toast", ["run " + i + (m.ok ? " ok " + JSON.stringify(m.value === undefined ? null : m.value) : " err " + m.error)])
+        }
+        root.textContent = "Run done"
+      })().catch((err) => call("toast", ["run failed " + String(err && err.message || err)]))
       return root
     }
 
