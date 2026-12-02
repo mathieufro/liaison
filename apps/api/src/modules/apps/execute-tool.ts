@@ -212,6 +212,7 @@ import {
   returnsToOwnMcpServer,
   SCOPE_TAINT_BLOCKED_MESSAGE,
   SCOPE_TAINT_NO_DECIDER_MESSAGE,
+  SCOPE_TAINT_NO_SOURCE_DECIDER_MESSAGE,
   type ScopeTaintAudience,
   SINK_KERNEL_MESSAGES,
   type TaintOriginStore,
@@ -236,6 +237,7 @@ import {
 import {
   conversationReadersTaintGap,
   holdsEveryScope,
+  readersOfEverySource,
   readersTaintGap,
   resourceReaders,
   resourceReadersTaintGap,
@@ -244,6 +246,7 @@ import {
   selfReaderTaintGap,
   sinkReaderScopes,
   type TaintAudienceGap,
+  type TaintSources,
   taintApprovalAudienceGapDetail,
   threadPeopleIds,
 } from "~/modules/agent/scopes/taint-approval-audience"
@@ -264,7 +267,11 @@ import {
   taintDisclosureAuthority,
   taintMayDecideAlone,
 } from "~/modules/approvals/authority"
-import { buildApprovalSummary, proposingTurnScopesUnionSql } from "~/modules/approvals/event-data"
+import {
+  buildApprovalSummary,
+  isSharedSurfaceApproval,
+  proposingTurnScopesUnionSql,
+} from "~/modules/approvals/event-data"
 import { maskApprovalPayload } from "~/modules/approvals/payload-mask"
 import { humanizeStepSummary } from "~/modules/approvals/ref-provenance"
 import { readApprovalRequester } from "~/modules/approvals/requester"
@@ -792,6 +799,12 @@ interface CreateApprovalRequestOpts {
   audienceMustHold?: string[]
   /** Rule 15: route the approval to the requester alone (resolveApprovalOwnerRouting). */
   routeToRequester?: boolean
+  /** The write was parked ONLY to disclose what its turn read (rule 8h, D348): routed back to
+   *  the requester, they decide it alone, without the tool's deciding scope. */
+  requesterDecidesAlone?: boolean
+  /** Rule 15: the restricted records and shared resources the turn read. Every decider reads
+   *  them too: the notified approvers are narrowed to their readers, re-checked at decision. */
+  taintSources?: TaintSources | null
   /** Readers of the write's target lack those scopes (rule 8e): the card carries the disclosure
    *  line, which an in-place edit of the row (rule 8g) rebuilds. */
   taintDisclosedToReaders?: boolean
@@ -1557,11 +1570,18 @@ async function taintedApprovalHasDecider(a: {
   approveScope: string
   dimensionConstraint: { key: string; values: string[] } | null
   mustHold: string[]
+  /** Rule 15: the restricted records and shared resources the turn read; a decider reads them. */
+  sources?: TaintSources | null
 }): Promise<boolean> {
   return withPrivilegedDb(a.orgId, "approval-taint-decider", async (tx) => {
+    const readsSources = async (userIds: readonly string[]): Promise<string[]> =>
+      a.sources ? [...(await readersOfEverySource(a.orgId, userIds, a.sources, tx))] : [...userIds]
     if (a.resourceOwnerId) {
       const { scopes } = await loadEffectivePermissions(tx, a.resourceOwnerId, a.orgId)
-      return a.mustHold.every((scope) => hasScope(scope, scopes))
+      return (
+        a.mustHold.every((scope) => hasScope(scope, scopes)) &&
+        (await readsSources([a.resourceOwnerId])).length > 0
+      )
     }
     let approvers = a.dimensionConstraint
       ? await eligibleApproversWithDimension(
@@ -1576,8 +1596,44 @@ async function taintedApprovalHasDecider(a: {
       const holders = new Set(await eligibleApprovers(tx, a.orgId, scope))
       approvers = approvers.filter((u) => holders.has(u))
     }
-    return approvers.length > 0
+    return (await readsSources(approvers)).length > 0
   })
+}
+
+/**
+ * The one decider a shared-surface draft staged after a narrow read goes to (rule 15): the
+ * requester when they may approve it, else the first eligible approver who holds every scope the
+ * turn read and reads every source. Null when nobody does (the dispatch refuses it before).
+ */
+async function firstSourceApprover(a: {
+  orgId: string
+  toolApp: string
+  requestedBy: string
+  requesterCanApprove: boolean
+  approveScope: string
+  dimensionConstraint: { key: string; values: string[] } | null
+  mustHold: string[]
+  sources: TaintSources
+}): Promise<string | null> {
+  if (a.requesterCanApprove && a.requestedBy) return a.requestedBy
+  const approvers = await withPrivilegedDb(a.orgId, "approval-source-approver", async (tx) => {
+    let found = a.dimensionConstraint
+      ? await eligibleApproversWithDimension(
+          tx,
+          a.orgId,
+          a.approveScope,
+          a.dimensionConstraint,
+          a.toolApp,
+        )
+      : await eligibleApprovers(tx, a.orgId, a.approveScope, a.toolApp)
+    for (const scope of a.mustHold) {
+      const holders = new Set(await eligibleApprovers(tx, a.orgId, scope))
+      found = found.filter((u) => holders.has(u))
+    }
+    const readers = await readersOfEverySource(a.orgId, found, a.sources, tx)
+    return found.filter((u) => readers.has(u))
+  })
+  return approvers.find((u) => u !== a.requestedBy) ?? null
 }
 
 async function createApprovalRequest(opts: CreateApprovalRequestOpts): Promise<string> {
@@ -1721,7 +1777,9 @@ async function createApprovalRequest(opts: CreateApprovalRequestOpts): Promise<s
   // default deciding-scope audience applies.
   // A personal MCP connection's tool (S16): its owner alone decides, like any
   // other personal resource; the org's approvers never see its calls.
-  const resourceOwnerId =
+  // The owner the request has on its own (a personal resource, a routine's owner), and the one it
+  // is routed to: rule 15 hands a request whose turn read a restricted resource to its requester.
+  const ownOwnerId =
     opts.ownerOfResource ??
     (await resolveApprovalOwnerRouting({
       orgId,
@@ -1733,8 +1791,39 @@ async function createApprovalRequest(opts: CreateApprovalRequestOpts): Promise<s
       dimensionConstraint,
       mustHold: audienceMustHold,
       actingAgentId,
-      routeToRequester: opts.routeToRequester === true,
     }))
+  const taintSources = opts.taintSources ?? null
+  // A shared-surface draft (a ticket or mail reply) is readable by the whole surface while it
+  // fans out, which a turn's narrow reads must never reach: it goes to ONE decider who holds the
+  // deciding scope, what the turn read and every source (the requester first), and is decided by
+  // them on live grants (`ownerDecidesAsApprover`, approvals/decider.ts).
+  const sourceApproverId =
+    taintSources !== null &&
+    !opts.ownerOfResource &&
+    opts.routeToRequester !== true &&
+    ownOwnerId === null &&
+    isSharedSurfaceApproval({ tool_name: toolName, resource_owner_id: null })
+      ? await firstSourceApprover({
+          orgId,
+          toolApp: toolName.split(":")[0] ?? "",
+          requestedBy,
+          requesterCanApprove: opts.requesterCanApprove,
+          approveScope,
+          dimensionConstraint,
+          mustHold: audienceMustHold,
+          sources: taintSources,
+        })
+      : null
+  const resourceOwnerId =
+    opts.ownerOfResource ??
+    (opts.routeToRequester === true && requestedBy ? requestedBy : (sourceApproverId ?? ownOwnerId))
+  // The requester decides their own row alone (D348) only as its own owner, or when the write was
+  // parked solely to disclose what the turn read. Any other row routed back to them is still
+  // decided on the tool's deciding scope, which they must hold (approvals/decider.ts).
+  const requesterDecidesAlone =
+    resourceOwnerId !== null &&
+    resourceOwnerId === requestedBy &&
+    (ownOwnerId === requestedBy || opts.requesterDecidesAlone === true)
   // An N-eyes floor the audience can never meet is refused here, never parked
   // (every caller also checks earlier, before creating any thread).
   await assertApproversAvailable({
@@ -1814,6 +1903,11 @@ async function createApprovalRequest(opts: CreateApprovalRequestOpts): Promise<s
           for (const scope of audienceMustHold) {
             const holders = new Set(await eligibleApprovers(tx, orgId, scope))
             approvers = approvers.filter((a) => holders.has(a))
+          }
+          // And, after a narrow read (rule 15), only to those who read every source too.
+          if (taintSources) {
+            const readers = await readersOfEverySource(orgId, approvers, taintSources, tx)
+            approvers = approvers.filter((a) => readers.has(a))
           }
           const seen = new Set<string>([requestedBy])
           notifyUserIds = [requestedBy]
@@ -1959,6 +2053,11 @@ async function createApprovalRequest(opts: CreateApprovalRequestOpts): Promise<s
             // drafts, whose readers are the surface's). Read by decide, edit and RLS (0167).
             ...(audienceMustHold.length > 0 ? { taintAudienceMustHold: audienceMustHold } : {}),
             ...(opts.taintDisclosedToReaders === true ? { taintDisclosedToReaders: true } : {}),
+            ...(requesterDecidesAlone ? { requesterDecidesAlone: true } : {}),
+            ...(taintSources ? { taintSources } : {}),
+            ...(sourceApproverId !== null && resourceOwnerId === sourceApproverId
+              ? { ownerDecidesAsApprover: true }
+              : {}),
             ...(opts.taintDisclosureAudience
               ? { taintDisclosureAudience: opts.taintDisclosureAudience }
               : {}),
@@ -4606,6 +4705,9 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
   // would reach people outside them. It parks for the requester alone (who read it), never for
   // the org's deciders, who may not be its readers either.
   let resourceReadRoutesToRequester = false
+  // The shared resources only some people see that this turn read and the write's readers do not
+  // all read (rule 15): a source the approval's deciders must read too.
+  let resourceGapResources: string[] = []
   // Rule 6j: the scopes the turn read that some readers of the shared resource it writes to lack
   // (counted, never empty when set). A disclosure decision over that resource demands these only:
   // every reader, the resource's deciders among them, holds the rest. Its card names these.
@@ -5145,7 +5247,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
           }),
         }
       }
-      resourceReadRoutesToRequester = true
+      resourceGapResources = resourceGap.resources
       const known =
         Array.isArray(turnTaintScopes) && turnTaintScopes.every((s) => typeof s === "string")
           ? turnTaintScopes
@@ -5901,7 +6003,18 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
   // who asked, who is on its list (judged above): the card is decided by them alone and hidden
   // from every other feed and list. The record's own read scope stands for the restricted one
   // wherever a deciding or audience scope is needed, since no grant holds the restricted one.
-  if ((taintForcedApprovalScopes ?? judgedTurnTaint ?? []).some(isRestrictedScope)) {
+  // A write parked ONLY for that read is the requester's decision (D348): owner-routed to them. A
+  // write gated on its own keeps its deciders, narrowed to those who also read every source
+  // (`taintSources`, re-checked on live lists and sharing when they decide).
+  const taintSources: TaintSources = {
+    restricted: [
+      ...new Set((taintForcedApprovalScopes ?? judgedTurnTaint ?? []).filter(isRestrictedScope)),
+    ].sort(),
+    resources: [...new Set(resourceGapResources)].sort(),
+  }
+  const parkSources: TaintSources | null =
+    taintSources.restricted.length + taintSources.resources.length > 0 ? taintSources : null
+  if (parkSources && taintDisclosureOnly) {
     resourceReadRoutesToRequester = true
   }
   // A disclosure decision is the requester's (D348, rule 8h): the write is one they may make
@@ -6056,6 +6169,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
     // approve it: the same answer the card's "you can approve this" is built from.
     // A request routed back to its requester (rule 8h, D348) is decided by them on the scopes
     // this call runs with: they hold what the turn read and may make the write.
+    // Anyone else must also read every source of the turn's narrow reads (rule 15).
     const hasDecider =
       (resourceOwnerId === null &&
         holdsEveryScope(actorScopes, mustHold) &&
@@ -6070,6 +6184,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
         approveScope,
         dimensionConstraint,
         mustHold,
+        sources: resourceReadRoutesToRequester ? null : parkSources,
       }))
     if (hasDecider) return null
     if (idemKey) await invalidateIdempotency(opts.orgId, opts.toolName, idemKey)
@@ -6081,7 +6196,11 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
     return {
       error: markPlatformTaintRefusal({
         code: "E_SCOPE_TAINT_BLOCKED",
-        message: `tool ${opts.toolName}: ${SCOPE_TAINT_NO_DECIDER_MESSAGE(mustHold, approveScope)}${contentParamsRetryHint(tool)}`,
+        message: `tool ${opts.toolName}: ${
+          parkSources && !resourceReadRoutesToRequester
+            ? SCOPE_TAINT_NO_SOURCE_DECIDER_MESSAGE(mustHold, approveScope)
+            : SCOPE_TAINT_NO_DECIDER_MESSAGE(mustHold, approveScope)
+        }${contentParamsRetryHint(tool)}`,
         retryable: false,
         status: 403,
       }),
@@ -6153,6 +6272,8 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
         : {}),
       actingAgentId,
       routeToRequester: resourceReadRoutesToRequester,
+      requesterDecidesAlone: taintDisclosureOnly,
+      taintSources: parkSources,
     })
     envelope = {
       blocked: {
@@ -6568,6 +6689,8 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
               : {}),
             actingAgentId,
             routeToRequester: resourceReadRoutesToRequester,
+            requesterDecidesAlone: taintDisclosureOnly,
+            taintSources: parkSources,
             ...(autoCreatedApprovalId ? { id: autoCreatedApprovalId } : {}),
           })
         // One agent turn staging the same tool again and again (one ask over ten projects) makes
@@ -6582,6 +6705,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
         const turnBundles =
           opts.stepBundleId == null &&
           !resourceReadRoutesToRequester &&
+          parkSources === null &&
           approvalTighten === undefined &&
           taintPostSnapshot === undefined &&
           taintPostExternalClientScopes === undefined &&

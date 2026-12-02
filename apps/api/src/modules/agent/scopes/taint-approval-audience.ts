@@ -17,7 +17,7 @@
 // a hidden sub-run thread) fails CLOSED: the write is refused as before.
 
 import { and, eq, inArray, isNotNull, sql } from "drizzle-orm"
-import { extractRows } from "~/db"
+import { extractRows, type PrivilegedDb } from "~/db"
 import { withPrivilegedDb } from "~/db/privileged"
 import { resourceGrants, threadParticipants, userRoles, users } from "~/db/schema/kernel"
 import { schemaRef } from "~/db/schema-ref"
@@ -58,19 +58,30 @@ export async function restrictedListsFor(
 ): Promise<RestrictedLists> {
   const wanted = [...new Set(taintScopes.filter(isRestrictedScope))]
   if (wanted.length === 0) return NO_LISTS
-  return withPrivilegedDb(orgId, "restricted-scope-lists", async (db) => {
-    const out = new Map<string, ReadonlySet<string> | null>()
-    for (const scope of wanted) {
-      const rows = extractRows<{ readers: string[] | null }>(
-        await db.execute(
-          sql`SELECT ${sql.raw(quoteIdent(schemaRef("kernel")))}.restricted_readers(${orgId}::uuid, ${scope}) AS readers`,
-        ),
-      )
-      const readers = rows[0]?.readers
-      out.set(scope, readers == null ? null : new Set(readers.map(String)))
-    }
-    return out
-  })
+  return withPrivilegedDb(orgId, "restricted-scope-lists", (db) =>
+    restrictedListsOn(db, orgId, wanted),
+  )
+}
+
+/** `restrictedListsFor` on a transaction the caller already holds. */
+async function restrictedListsOn(
+  db: PrivilegedDb,
+  orgId: string,
+  taintScopes: readonly string[],
+): Promise<RestrictedLists> {
+  const wanted = [...new Set(taintScopes.filter(isRestrictedScope))]
+  if (wanted.length === 0) return NO_LISTS
+  const out = new Map<string, ReadonlySet<string> | null>()
+  for (const scope of wanted) {
+    const rows = extractRows<{ readers: string[] | null }>(
+      await db.execute(
+        sql`SELECT ${sql.raw(quoteIdent(schemaRef("kernel")))}.restricted_readers(${orgId}::uuid, ${scope}) AS readers`,
+      ),
+    )
+    const readers = rows[0]?.readers
+    out.set(scope, readers == null ? null : new Set(readers.map(String)))
+  }
+  return out
 }
 
 /** Is `scope`, a restricted record's scope, held by this reader? Only through the list. */
@@ -373,41 +384,54 @@ export async function resourceReaders(
   const resource = SHAREABLE_RESOURCES[resourceType]
   const id = typeof resourceId === "string" ? resourceId : ""
   if (!resource || !/^[0-9a-f-]{36}$/i.test(id)) return null
-  return withPrivilegedDb(orgId, "scope-taint-resource-readers", async (db) => {
-    const table = sql.raw(`${quoteIdent(schemaRef(resource.schema))}.${quoteIdent(resource.table)}`)
-    const [row] = extractRows<{ org_access: string | null; owner_user_id: string | null }>(
-      await db.execute(sql`
-        SELECT org_access, owner_user_id::text AS owner_user_id FROM ${table}
-         WHERE id = ${id}::uuid AND org_id = ${orgId}::uuid LIMIT 1`),
+  return withPrivilegedDb(orgId, "scope-taint-resource-readers", (db) =>
+    resourceReadersOn(db, orgId, resourceType, id),
+  )
+}
+
+/** `resourceReaders` on a transaction the caller already holds. */
+async function resourceReadersOn(
+  db: PrivilegedDb,
+  orgId: string,
+  resourceType: string,
+  resourceId: unknown,
+): Promise<"everyone" | string[] | null> {
+  const resource = SHAREABLE_RESOURCES[resourceType]
+  const id = typeof resourceId === "string" ? resourceId : ""
+  if (!resource || !/^[0-9a-f-]{36}$/i.test(id)) return null
+  const table = sql.raw(`${quoteIdent(schemaRef(resource.schema))}.${quoteIdent(resource.table)}`)
+  const [row] = extractRows<{ org_access: string | null; owner_user_id: string | null }>(
+    await db.execute(sql`
+      SELECT org_access, owner_user_id::text AS owner_user_id FROM ${table}
+       WHERE id = ${id}::uuid AND org_id = ${orgId}::uuid LIMIT 1`),
+  )
+  if (!row) return null
+  if (row.org_access && row.org_access !== "none") return "everyone" as const
+  const grants = await db
+    .select({ kind: resourceGrants.granteeKind, grantee: resourceGrants.grantee })
+    .from(resourceGrants)
+    .where(
+      and(
+        eq(resourceGrants.orgId, orgId),
+        eq(resourceGrants.resourceType, resourceType),
+        eq(resourceGrants.resourceId, id),
+      ),
     )
-    if (!row) return null
-    if (row.org_access && row.org_access !== "none") return "everyone" as const
-    const grants = await db
-      .select({ kind: resourceGrants.granteeKind, grantee: resourceGrants.grantee })
-      .from(resourceGrants)
-      .where(
-        and(
-          eq(resourceGrants.orgId, orgId),
-          eq(resourceGrants.resourceType, resourceType),
-          eq(resourceGrants.resourceId, id),
-        ),
-      )
-    if (grants.some((g) => g.kind === "dimension")) return null
-    const roleIds = grants.filter((g) => g.kind === "role").map((g) => g.grantee)
-    const members = roleIds.length
-      ? await db
-          .select({ userId: userRoles.userId })
-          .from(userRoles)
-          .where(and(eq(userRoles.orgId, orgId), inArray(userRoles.roleId, roleIds)))
-      : []
-    return [
-      ...new Set([
-        ...(row.owner_user_id ? [row.owner_user_id] : []),
-        ...grants.filter((g) => g.kind === "user").map((g) => g.grantee),
-        ...members.map((m) => m.userId),
-      ]),
-    ]
-  })
+  if (grants.some((g) => g.kind === "dimension")) return null
+  const roleIds = grants.filter((g) => g.kind === "role").map((g) => g.grantee)
+  const members = roleIds.length
+    ? await db
+        .select({ userId: userRoles.userId })
+        .from(userRoles)
+        .where(and(eq(userRoles.orgId, orgId), inArray(userRoles.roleId, roleIds)))
+    : []
+  return [
+    ...new Set([
+      ...(row.owner_user_id ? [row.owner_user_id] : []),
+      ...grants.filter((g) => g.kind === "user").map((g) => g.grantee),
+      ...members.map((m) => m.userId),
+    ]),
+  ]
 }
 
 /**
@@ -569,4 +593,73 @@ export async function loadOrgMemberGrants(
     }
     return out
   })
+}
+
+/**
+ * WHERE A TURN'S NARROW READS CAME FROM (rule 15): the restricted records (`restricted:` scopes,
+ * read through their lists) and the shared resources only some people see (`<type>:<id>`, read
+ * through their sharing). No grant stands for either, so an approval staged from such a turn
+ * names them, and its deciders are judged against them on live lists and sharing.
+ */
+export interface TaintSources {
+  restricted: string[]
+  resources: string[]
+}
+
+/** The sources an approval row carries (`metadata.taintSources`), or null when it carries none. */
+export function taintSourcesOf(
+  metadata: { taintSources?: unknown } | null | undefined,
+): TaintSources | null {
+  const raw = metadata?.taintSources
+  if (!raw || typeof raw !== "object") return null
+  const strings = (v: unknown): string[] =>
+    Array.isArray(v) ? v.filter((s): s is string => typeof s === "string") : []
+  const sources = {
+    restricted: strings((raw as { restricted?: unknown }).restricted),
+    resources: strings((raw as { resources?: unknown }).resources),
+  }
+  return sources.restricted.length + sources.resources.length > 0 ? sources : null
+}
+
+/**
+ * The people among `userIds` who read every source: on each restricted record's list and among
+ * each resource's readers. Fails closed: a list or a resource that cannot be read admits nobody.
+ */
+export async function readersOfEverySource(
+  orgId: string,
+  userIds: readonly string[],
+  sources: TaintSources,
+  /** The privileged transaction the caller holds, else one of its own. */
+  db?: PrivilegedDb,
+): Promise<Set<string>> {
+  if (userIds.length === 0) return new Set()
+  if (!db) {
+    return withPrivilegedDb(orgId, "taint-source-readers", (tx) =>
+      readersOfEverySource(orgId, userIds, sources, tx),
+    )
+  }
+  let admitted = new Set(userIds)
+  try {
+    const lists = await restrictedListsOn(db, orgId, sources.restricted)
+    admitted = new Set(
+      [...admitted].filter((userId) =>
+        sources.restricted.every((scope) => onRestrictedList(scope, { userId, lists })),
+      ),
+    )
+    for (const resource of sources.resources) {
+      const at = resource.lastIndexOf(":")
+      const readers = await resourceReadersOn(
+        db,
+        orgId,
+        resource.slice(0, at),
+        resource.slice(at + 1),
+      )
+      if (readers === "everyone") continue
+      const allowed = new Set(readers ?? [])
+      admitted = new Set([...admitted].filter((u) => allowed.has(u)))
+    }
+  } catch {
+    return new Set()
+  }
+  return admitted
 }

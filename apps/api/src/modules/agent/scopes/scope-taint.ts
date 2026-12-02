@@ -804,6 +804,21 @@ export const SCOPE_TAINT_NO_DECIDER_MESSAGE = (
     `the only remedy is that an admin adjusts scopes: grants those scopes to an approver, or ${approveScope} to someone who holds them.`,
   )
 
+/**
+ * A write gated on its own after the turn read a restricted record or a shared resource only some
+ * people see (rule 15): nobody who holds its deciding scope may also read what the turn read, so
+ * no card can be parked. Says who must approve it and how the user can go on (D348: no refusal
+ * the user cannot understand).
+ */
+export const SCOPE_TAINT_NO_SOURCE_DECIDER_MESSAGE = (
+  taintScopes: readonly string[],
+  approveScope: string,
+): string =>
+  refusalText(
+    `NOT EXECUTED: this action needs the approval of someone who holds ${approveScope} and may also read ${describeTaintScopes(taintScopes)} that this conversation read, which only some people may read. Nobody holds both, so no approval could be created. Nothing was sent, created or changed. Tell the user plainly, in the past tense of the attempt: approving it takes ${approveScope} and access to what was read; do not retry it this turn.`,
+    `an admin grants ${approveScope} to someone who may read it, or the user asks for ${approveScope} (offer to request it with kernel__request_scope) and then asks again.`,
+  )
+
 /** The apps a taint's data came from, in plain words ("shopify, boxtal, contacts"). */
 export function taintSourceApps(taintScopes: readonly string[]): string[] {
   const apps = new Set<string>()

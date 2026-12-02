@@ -16,6 +16,7 @@ import { type RunContext, runContextStore } from "~/modules/agent/runtime/run-co
 import { taintApprovalAudienceGapDetail } from "~/modules/agent/scopes/taint-approval-audience"
 import { createTurnScopeAccumulator } from "~/modules/agent/scopes/turn-scope-accumulator"
 import { registerKernelAgentTools } from "~/modules/agent/tools/kernel-tools"
+import { mayDecideApproval } from "~/modules/approvals/decider"
 import {
   createApprovalRequestInBundle,
   executeToolCore,
@@ -603,5 +604,214 @@ describe("what is derived from a restricted agreement follows its list", () => {
     const home = kernelTranslations.find((t) => t.event === "restricted_record:requests_withdrawn")
     expect(home?.summary).toBe(RESTRICTED_REQUESTS_WITHDRAWN)
     expect(home?.recipients).toEqual({ kind: "participants", path: "data.targetUserIds" })
+  })
+})
+
+describe("a write gated on its own, after a restricted read, keeps its deciding scope", () => {
+  let lacksApprove = ""
+  let holdsApprove = ""
+  let listAdmin = ""
+  let soloId = ""
+  let voidableId = ""
+  let voidScope = ""
+  let taskId = ""
+
+  async function decider(userId: string, approvalId: string): Promise<boolean> {
+    const [row] = await sql<
+      {
+        tool_name: string
+        approve_scope: string | null
+        resource_owner_id: string | null
+        requested_by: string
+        notify_user_ids: string[] | null
+        metadata: Record<string, unknown> | null
+        dimension_constraint: { key: string; values: string[] } | null
+      }[]
+    >`SELECT tool_name, approve_scope, resource_owner_id::text AS resource_owner_id,
+             requested_by::text AS requested_by, notify_user_ids::text[] AS notify_user_ids,
+             metadata, dimension_constraint
+        FROM kernel.approval_requests WHERE id = ${approvalId}::uuid`
+    if (!row) throw new Error(`no approval ${approvalId}`)
+    return withPrivilegedDb(orgId, "test:may-decide", (tx) =>
+      mayDecideApproval({ orgId, userId, row, sharedSurface: false, tx: tx as never }),
+    )
+  }
+
+  async function parkedBy(userId: string): Promise<number> {
+    const [row] = await sql<{ n: number }[]>`
+      SELECT count(*)::int AS n FROM kernel.approval_requests
+       WHERE org_id = ${orgId}::uuid AND requested_by = ${userId}::uuid
+         AND tool_name = 'projects:delete'`
+    return row?.n ?? 0
+  }
+
+  beforeAll(async () => {
+    lacksApprove = (await minimal.person(orgId, { role: "member", name: "Ines Moreau" })).id
+    holdsApprove = (await minimal.person(orgId, { role: "member", name: "Tomas Berg" })).id
+    listAdmin = (await minimal.person(orgId, { role: "admin", name: "Lena Vogt" })).id
+    for (const who of [lacksApprove, holdsApprove]) {
+      await minimal.grantScope(who, "agreements:agreements:read")
+      await minimal.grantScope(who, "projects:projects:read")
+      await minimal.grantScope(who, "projects:tasks:read")
+      await minimal.grantScope(who, "projects:tasks:write")
+    }
+    await minimal.grantScope(holdsApprove, "projects:approve")
+    voidableId = crypto.randomUUID()
+    await withPrivilegedDb(orgId, "test:voidable", async (tx) => {
+      await insertAppRow(tx, "agreements", "agreements", {
+        org_id: orgId,
+        id: voidableId,
+        number: "AG-2026-110",
+        kind: "nda",
+        title: "Closed distributor terms",
+        org_access: "none",
+      })
+      for (const who of [lacksApprove, holdsApprove, listAdmin]) {
+        await insertAppRow(tx, "agreements", "agreement_shares", {
+          org_id: orgId,
+          agreement_id: voidableId,
+          user_id: who,
+          role: "editor",
+        })
+      }
+      // A record only the member without the approve scope may read: no approver reads it.
+      soloId = crypto.randomUUID()
+      await insertAppRow(tx, "agreements", "agreements", {
+        org_id: orgId,
+        id: soloId,
+        number: "AG-2026-111",
+        kind: "nda",
+        title: "Closed reseller terms",
+        org_access: "none",
+      })
+      await insertAppRow(tx, "agreements", "agreement_shares", {
+        org_id: orgId,
+        agreement_id: soloId,
+        user_id: lacksApprove,
+        role: "editor",
+      })
+    })
+    voidScope = restrictedScope("agreements", "agreement", voidableId)
+    const lacking = await held(lacksApprove)
+    expect(lacking.scopes.some((s) => s === "*" || s === "projects:approve")).toBe(false)
+    const admin = await held(listAdmin)
+    expect(admin.scopes.some((s) => s === "*" || s === "projects:approve")).toBe(true)
+    // A task to delete (a gated write: `projects:approve` decides it), made on a clean turn.
+    const adminDm = await minimal.agentDm(orgId, listedId)
+    taskId = await turn(listedId, adminDm, async (call) => {
+      const project = await call("projects:createProject", { name: "Distributor follow-ups" })
+      const projectId = String(project.data?.project?.id ?? project.data?.id ?? "")
+      const task = await call("projects:create", { title: "Old distributor task", projectId })
+      return String(task.data?.task?.id ?? task.data?.id ?? "")
+    })
+    expect(taskId).not.toBe("")
+  }, 120_000)
+
+  it("a member with the write scope only parks it for the approvers who read the record, never for themselves", async () => {
+    const dm = await minimal.agentDm(orgId, lacksApprove)
+    const out = await turn(lacksApprove, dm, async (call, taint) => {
+      await call("agreements:agreement_get", { id: voidableId })
+      expect(taint()).toContain(voidScope)
+      return call("projects:delete", { taskId })
+    })
+    expect(out.error).toBeUndefined()
+    const approvalId = out.blocked?.approvalRequestId as string | undefined
+    expect(typeof approvalId).toBe("string")
+    const [row] = await sql<
+      {
+        resource_owner_id: string | null
+        notify_user_ids: string[]
+        metadata: Record<string, unknown>
+      }[]
+    >`
+      SELECT resource_owner_id::text AS resource_owner_id, notify_user_ids::text[] AS notify_user_ids,
+             metadata
+        FROM kernel.approval_requests WHERE id = ${approvalId as string}::uuid`
+    expect(row?.resource_owner_id).toBeNull()
+    expect(row?.metadata?.taintSources).toEqual({ restricted: [voidScope], resources: [] })
+    // Notified: the requester and the approvers on the record's list; never an admin off it.
+    expect(row?.notify_user_ids).toContain(listAdmin)
+    expect(row?.notify_user_ids).not.toContain(adminId)
+    expect(row?.notify_user_ids).not.toContain(listedId)
+    expect(await decider(listAdmin, approvalId as string)).toBe(true)
+    expect(await decider(lacksApprove, approvalId as string)).toBe(false)
+    // Taken off the record's list, the admin may no longer decide it.
+    await sql`DELETE FROM app_agreements.agreement_shares
+               WHERE agreement_id = ${voidableId}::uuid AND user_id = ${listAdmin}::uuid`
+    try {
+      expect(await decider(listAdmin, approvalId as string)).toBe(false)
+    } finally {
+      await withPrivilegedDb(orgId, "test:relist", (tx) =>
+        insertAppRow(tx, "agreements", "agreement_shares", {
+          org_id: orgId,
+          agreement_id: voidableId,
+          user_id: listAdmin,
+          role: "editor",
+        }),
+      )
+    }
+  })
+
+  it("when no approver may read the record, nothing parks and the requester is told who must approve", async () => {
+    const dm = await minimal.agentDm(orgId, lacksApprove)
+    const before = await parkedBy(lacksApprove)
+    const out = await turn(lacksApprove, dm, async (call) => {
+      await call("agreements:agreement_get", { id: soloId })
+      return call("projects:delete", { taskId })
+    })
+    expect(out.data).toBeUndefined()
+    expect(out.blocked).toBeUndefined()
+    expect(out.error?.code).toBe("E_SCOPE_TAINT_BLOCKED")
+    expect(String(out.error?.message)).toContain("projects:approve")
+    expect(String(out.error?.message)).toContain("kernel__request_scope")
+    expect(await parkedBy(lacksApprove)).toBe(before)
+  })
+
+  it("a member on the list holding the approve scope may decide their own card, on live grants", async () => {
+    const dm = await minimal.agentDm(orgId, holdsApprove)
+    const out = await turn(holdsApprove, dm, async (call) => {
+      await call("agreements:agreement_get", { id: voidableId })
+      return call("projects:delete", { taskId })
+    })
+    const approvalId = out.blocked?.approvalRequestId as string | undefined
+    expect(typeof approvalId).toBe("string")
+    const [row] = await sql<
+      { resource_owner_id: string | null; metadata: Record<string, unknown> }[]
+    >`
+      SELECT resource_owner_id::text AS resource_owner_id, metadata
+        FROM kernel.approval_requests WHERE id = ${approvalId as string}::uuid`
+    expect(row?.resource_owner_id).toBeNull()
+    expect(row?.metadata?.requesterDecidesAlone).toBeUndefined()
+    expect(await decider(holdsApprove, approvalId as string)).toBe(true)
+    // The same card, once the approve scope is gone, is no longer theirs to decide.
+    await minimal.revokeScope(holdsApprove, "projects:approve")
+    try {
+      expect(await decider(holdsApprove, approvalId as string)).toBe(false)
+    } finally {
+      await minimal.grantScope(holdsApprove, "projects:approve")
+    }
+  })
+
+  it("an ungated write parked only for the read still goes to the requester alone, without the approve scope", async () => {
+    const dm = await minimal.agentDm(orgId, lacksApprove)
+    const room = await minimal.thread(orgId, lacksApprove, {
+      title: "Distributors",
+      participantIds: [adminId],
+    })
+    const out = await turn(lacksApprove, dm, async (call) => {
+      await call("agreements:agreement_get", { id: voidableId })
+      return call("kernel:threads_reply", { threadId: room, content: "Distributor note (g6-case)" })
+    })
+    expect(await postedIn(room, "g6-case")).toBe(0)
+    const approvalId = out.blocked?.approvalRequestId as string | undefined
+    expect(typeof approvalId).toBe("string")
+    const [row] = await sql<
+      { resource_owner_id: string | null; metadata: Record<string, unknown> }[]
+    >`
+      SELECT resource_owner_id::text AS resource_owner_id, metadata
+        FROM kernel.approval_requests WHERE id = ${approvalId as string}::uuid`
+    expect(row?.resource_owner_id).toBe(lacksApprove)
+    expect(row?.metadata?.requesterDecidesAlone).toBe(true)
+    expect(await decider(lacksApprove, approvalId as string)).toBe(true)
   })
 })
