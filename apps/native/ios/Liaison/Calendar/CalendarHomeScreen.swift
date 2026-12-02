@@ -91,6 +91,7 @@ struct CalendarHomeScreen: View {
             .navigationTitle(Text(verbatim: monthTitle))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
+            .bottomBarActionsClearTheTabBar()
             .toast($model.toast)
             .safeAreaInset(edge: .bottom, spacing: 0) { undoBar }
             .onChange(of: notices.saved, initial: true) { _, saved in

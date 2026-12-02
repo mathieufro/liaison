@@ -167,7 +167,7 @@ struct CalendarSettingsScreen: View {
             HStack(spacing: 6) {
                 Text(account.isOrg ? "calendar.orgWide" : "calendar.personal")
                 Text(verbatim: "·")
-                Text(LocalizedStringKey("calendar.connectionStatus.\(account.status)"))
+                Text(builtKey: "calendar.connectionStatus.\(account.status)")
             }
             .font(.footnote)
             .foregroundStyle(.secondary)

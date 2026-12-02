@@ -224,7 +224,7 @@ struct EventEditorScreen: View {
             Button {
                 if on { model.repeatRule.byDay.removeAll { $0 == code } } else { model.repeatRule.byDay.append(code) }
             } label: {
-                Text(LocalizedStringKey("native.calendar.weekday.\(code)")).font(.footnote).frame(minWidth: 36, minHeight: 32)
+                Text(builtKey: "native.calendar.weekday.\(code)").font(.footnote).frame(minWidth: 36, minHeight: 32)
             }
             .buttonStyle(.bordered)
             .tint(on ? LiaisonColor.accent : .secondary)

@@ -89,6 +89,18 @@ final class MailUITests: XCTestCase {
         XCTAssertFalse(element(app, "mail.composer").exists, "sent: the composer closes")
     }
 
+    /// The conversation's actions sit in the bottom bar: the floating tab bar must not cover them.
+    func testTheConversationsActionsAreNotUnderTheTabBar() {
+        let app = launch(["-LiaisonStubOpen", "liaison://attention/mail/conversation/c-2"])
+        XCTAssertTrue(element(app, "mail.conversation").waitForExistence(timeout: 10))
+        let reply = element(app, "mail.conversation.reply")
+        XCTAssertTrue(reply.waitForExistence(timeout: 5))
+        XCTAssertTrue(reply.isHittable, "Reply is reachable")
+        XCTAssertTrue(element(app, "mail.conversation.archive").isHittable, "Archive is reachable")
+        reply.tap()
+        XCTAssertTrue(element(app, "mail.composer.from").waitForExistence(timeout: 5), "Reply opens the composer")
+    }
+
     func testANotificationLinkOpensTheConversationOverTheList() {
         let app = launch(["-LiaisonStubOpen", "liaison://attention/mail/conversation/c-2"])
         XCTAssertTrue(element(app, "mail.conversation").waitForExistence(timeout: 10))

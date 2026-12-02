@@ -143,6 +143,16 @@ object Router {
         val match = ATTENTION_PATH.matchEntire(path) ?: return null
         val (app, type, rawId) = match.destructured
         val entityId = safeEntityId(rawId) ?: return null
+        return entityDestination(app, type, entityId, threadId, messageId)
+    }
+
+    /**
+     * Where one record opens (an attention link, a search hit): its native screen when the app
+     * has one (ticket, task, project, event, mail conversation, knowledge page or folder,
+     * contact, company, approval, Read and sign, dashboard), else an [Destination.AttentionEntity]
+     * the app shows as "elsewhere". [entityId] must already be identifier-safe.
+     */
+    fun entityDestination(app: String, type: String, entityId: String, threadId: String? = null, messageId: String? = null): Destination {
         if (app == "tickets" && type == "ticket" && threadId == null && LINK_ID.matches(entityId)) return Destination.Ticket(entityId)
         if (app == "projects" && threadId == null && LINK_ID.matches(entityId)) {
             when (type) {

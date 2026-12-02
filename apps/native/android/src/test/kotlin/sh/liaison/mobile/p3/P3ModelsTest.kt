@@ -207,6 +207,15 @@ class P3ModelsTest {
         assertEquals("an app chip that reads like a type chip is left out", listOf("kernel"), chips.apps)
     }
 
+    @Test
+    fun aRecordHitOpensItsOwnScreenAndAnUnknownOneStaysElsewhere() {
+        // P8 walk: a ticket hit opened "coming version" though the app has a ticket screen.
+        fun dest(app: String, type: String, id: String) = SearchModel.hitOf(SearchPageDataItem(app = app, entity_type = type, entity_id = id, id = id)).destination
+        assertEquals(Destination.Ticket("t42"), dest("tickets", "ticket", "t42"))
+        assertEquals(Destination.KnowledgeDocument("k1"), dest("knowledge", "document", "k1"))
+        assertEquals(Destination.AttentionEntity("social", "finding", "f1"), dest("social", "finding", "f1"))
+    }
+
     // ---- Sessions --------------------------------------------------------------------------
 
     private fun ev(seq: Long, type: String, payload: String) =

@@ -37,5 +37,5 @@ fun NavGraphBuilder.addOnsGraph(nav: NavController, workspace: WorkspaceModel, o
 fun rememberAddOnsWithSettings(workspace: WorkspaceModel): List<sh.liaison.core.apphost.AddOn> {
     val state by workspace.addOns.directory.collectAsStateWithLifecycle()
     androidx.compose.runtime.LaunchedEffect(Unit) { workspace.addOns.ensureLoaded() }
-    return remember(state.items) { state.items?.firstOrNull()?.withSettings().orEmpty() }
+    return remember(state.items) { state.items?.firstOrNull()?.withSettings(except = sh.liaison.mobile.appsettings.SETTINGS_APPS).orEmpty() }
 }

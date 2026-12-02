@@ -37,7 +37,7 @@ struct AppSettingsAppsScreen: View {
                 }
                 .accessibilityIdentifier("app-settings-app-\(entry.app)")
             }
-            ForEach(addOns?.directory?.withSettings() ?? [], id: \.name) { addOn in
+            ForEach(addOns?.directory?.withSettings(except: NativeSettingsApps.all.map(\.app)) ?? [], id: \.name) { addOn in
                 NavigationLink {
                     if let service = makeService() {
                         AppSettingsPageScreen(model: {

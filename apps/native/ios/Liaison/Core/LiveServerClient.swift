@@ -394,12 +394,12 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
 extension LiveServerClient {
     /// `metadata.runGroup` of a pending approval (approvals/attention.ts), else nil.
     fileprivate static func runGroup(_ item: ListAttentionItemsDataItemsItem) -> RunGroup? {
-        guard item.kind == "approval_pending", let group = item.metadata?["runGroup"] else { return nil }
-        func str(_ key: String) -> String? {
-            JsonFields.shared.string(element: group, key: key).flatMap { $0.isEmpty ? nil : $0 }
-        }
+        guard item.kind == "approval_pending",
+              let group = JSONValue.parse(SwiftJson.shared.attentionMetadata(item: item))?["runGroup"]
+        else { return nil }
+        func str(_ key: String) -> String? { group[key]?.string.flatMap { $0.isEmpty ? nil : $0 } }
         guard let key = str("key") else { return nil }
-        let count = JsonFields.shared.int(element: group, key: "count").map { Int(truncating: $0) } ?? 0
+        let count = group["count"]?.number.map { Int($0) } ?? 0
         return RunGroup(key: key, count: count, basis: str("basis") == "batch" ? "batch" : "run", label: str("label"), toolName: str("toolName"))
     }
 }

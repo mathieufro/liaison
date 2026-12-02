@@ -249,7 +249,7 @@ fun ApprovalItemCard(
 
 @Composable
 private fun PayloadPreview(item: ListApprovalsDataItem) {
-    val lines = SummaryLines.readable(item.summary?.lines.orEmpty()).filter { it.isNotBlank() }
+    val lines = SummaryLines.displayLines(item.summary?.lines.orEmpty()).filter { it.isNotBlank() }
     if (lines.isNotEmpty()) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             for (line in lines) Text(line, style = MaterialTheme.typography.bodyMedium)
@@ -279,7 +279,7 @@ private fun Steps(steps: List<ListApprovalsDataItem>) {
             )
             if (i > 0) {
                 // What the step will do, as the head shows it: its hash goes with the approve.
-                SummaryLines.readable(s.summary?.lines.orEmpty()).filter { it.isNotBlank() }.forEach { line ->
+                SummaryLines.displayLines(s.summary?.lines.orEmpty()).filter { it.isNotBlank() }.forEach { line ->
                     Text(line, style = MaterialTheme.typography.bodySmall)
                 }
                 Text(

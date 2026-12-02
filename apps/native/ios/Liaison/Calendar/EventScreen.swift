@@ -253,7 +253,7 @@ private struct AttendeeRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: attendee.name ?? attendee.email).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 6) {
-                    Text(LocalizedStringKey("calendar.attendeeStatus.\(Self.status(attendee.response))"))
+                    Text(builtKey: "calendar.attendeeStatus.\(Self.status(attendee.response))")
                     if attendee.organizer { Text(verbatim: "·"); Text("calendar.organizer") }
                 }
                 .font(.footnote)

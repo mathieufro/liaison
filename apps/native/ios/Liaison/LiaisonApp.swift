@@ -82,7 +82,8 @@ enum AppEnvironment {
         for address in store.servers where !store.client(for: address).hasSession {
             if let client = store.client(for: address) as? LiveServerClient { Task { await client.retryPendingPushUnregister() } }
         }
-        return (store, CoreCloudSignIn(attestation: AppleDeviceAttestation(), deviceId: deviceId()), AppLock(), push)
+        let site = CloudSite.resolve(Bundle.main.object(forInfoDictionaryKey: "LiaisonCloudSite") as? String)
+        return (store, CoreCloudSignIn(site: site, attestation: AppleDeviceAttestation(site: site), deviceId: deviceId()), AppLock(), push)
     }
 
     /// The app's calls: the real engine on a device core; in stub launches only with

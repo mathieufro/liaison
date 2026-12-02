@@ -174,6 +174,27 @@ final class CloudSignInTests: XCTestCase {
         XCTAssertEqual(OnboardingModel.notice(for: CloudSignInError.codeExpired), .codeExpired)
         XCTAssertEqual(OnboardingModel.notice(for: CloudSignInError.checkNotFinished), .checkNotFinished)
     }
+
+    /// The core reads the device id on its own thread: the provider must not be main-actor
+    /// isolated (it trapped with EXC_BREAKPOINT in _dispatch_assert_queue_fail on a send).
+    func testTheDeviceIdProviderRunsOffTheMainActor() async {
+        let provider = CoreCloudSignIn.deviceIdProvider("device-1")
+        let read = await Task.detached { provider() }.value
+        XCTAssertEqual(read, "device-1")
+    }
+
+    /// A test build can point the Cloud calls at a walk site (Android: -Pliaison.cloudSite);
+    /// a store build, with the setting empty or unexpanded, always calls liaison.sh.
+    func testTheCloudSiteIsLiaisonShUnlessABuildNamesAnHttpsSite() {
+        XCTAssertEqual(CloudSite.resolve(nil), "https://liaison.sh")
+        XCTAssertEqual(CloudSite.resolve(""), "https://liaison.sh")
+        XCTAssertEqual(CloudSite.resolve("$(LIAISON_CLOUD_SITE)"), "https://liaison.sh")
+        XCTAssertEqual(CloudSite.resolve("http://site.example.test"), "https://liaison.sh")
+        XCTAssertEqual(CloudSite.resolve("https://"), "https://liaison.sh")
+        XCTAssertEqual(CloudSite.resolve(" https://site.walk.example.test/ "), "https://site.walk.example.test")
+        let built = Bundle.main.object(forInfoDictionaryKey: "LiaisonCloudSite") as? String
+        XCTAssertNotNil(built, "Info.plist carries LiaisonCloudSite")
+    }
 }
 
 private final class TestClock: @unchecked Sendable {

@@ -257,8 +257,13 @@ class AddOnDirectory(
         if (views.isEmpty()) null else AddOnIndexEntry(app, views)
     }.sortedBy { it.app.displayName.lowercase() }
 
-    /** Add-ons with a declarative settings page (You > App settings). */
-    fun withSettings(): List<AddOn> = addOns.filter { it.hasSettings && it.name !in unavailable }.sortedBy { it.displayName.lowercase() }
+    /**
+     * Add-ons with a declarative settings page (You > App settings), less the apps whose page
+     * the app draws natively ([except]: tickets, mail, calendar, projects), which otherwise
+     * read twice in the list (P8 walk: two Calendar rows).
+     */
+    fun withSettings(except: List<String> = emptyList()): List<AddOn> =
+        addOns.filter { it.hasSettings && it.name !in unavailable && it.name !in except }.sortedBy { it.displayName.lowercase() }
 
     private fun tabView(app: AddOn, tab: AddOnTab, entityId: String, path: String): AddOnView =
         AddOnView(app, tab.component, mapOf("entityId" to JsonPrimitive(entityId)), path, tab.label)

@@ -31,6 +31,16 @@ final class CalendarUITests: XCTestCase {
         XCTAssertTrue(element(app, "calendar-home").waitForExistence(timeout: 5))
     }
 
+    /// Previous / settings / next sit in the bottom bar: the floating tab bar must not cover them.
+    func testTheBottomBarIsNotUnderTheTabBar() {
+        let app = launch()
+        openCalendar(app)
+        for id in ["calendar-previous", "calendar-settings", "calendar-next"] {
+            XCTAssertTrue(element(app, id).waitForExistence(timeout: 5), id)
+            XCTAssertTrue(element(app, id).isHittable, "\(id) is reachable")
+        }
+    }
+
     func testAgendaOrMonthThenAnEventAndBack() {
         let app = launch()
         openCalendar(app)

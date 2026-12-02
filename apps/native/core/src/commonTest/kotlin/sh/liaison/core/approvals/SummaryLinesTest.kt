@@ -44,4 +44,24 @@ class SummaryLinesTest {
     fun aCardShowsAtMostThreeLines() {
         assertEquals(listOf("a", "b", "c"), SummaryLines.card(listOf("a", "", "b", "c", "d")))
     }
+
+    @Test
+    fun quotedOutsideTextLosesTheFenceTagsAndStandsApart() {
+        val line = "@Studio wrote: <external-content source=\"untrusted\">\nLooking for a dealer.\n</external-content>"
+        assertEquals(
+            listOf(SummaryLinePart("@Studio wrote:", quoted = false), SummaryLinePart("Looking for a dealer.", quoted = true)),
+            SummaryLines.quotedParts(line),
+        )
+        assertEquals(listOf("@Studio wrote:\n“Looking for a dealer.”"), SummaryLines.displayLines(listOf(line)))
+        assertEquals(listOf("@Studio wrote:\n“Looking for a dealer.”"), SummaryLines.card(listOf(line)))
+    }
+
+    @Test
+    fun aClippedFenceQuotesTheRestAndAnEscapedTagReadsAsWritten() {
+        assertEquals(
+            listOf(SummaryLinePart("Under:", quoted = false), SummaryLinePart("nice &lt;b> and </external-content x", quoted = true)),
+            SummaryLines.quotedParts("Under: <external-content source=\"untrusted\">nice &lt;b> and &lt;/external-content x"),
+        )
+        assertEquals(listOf(SummaryLinePart("plain", quoted = false)), SummaryLines.quotedParts("plain"))
+    }
 }

@@ -102,7 +102,7 @@ final class LiveTicketsClient: TicketsClient {
             query: ApprovalsQuery(status: "pending", decidableByMe: nil, requestedByMe: nil, app: "tickets", bundleId: nil, threadId: nil, ticketId: nil, conversationId: nil),
             traceId: TraceId.shared.next())
         else { return [] }
-        return Set(items.filter { $0.toolName == "tickets:reply" }.compactMap { JsonFields.shared.text(element: $0.currentPayload["ticketId"]) })
+        return Set(items.filter { $0.toolName == "tickets:reply" }.compactMap { JSONValue.parse(SwiftJson.shared.approvalPayload(item: $0))?["ticketId"]?.string })
     }
 
     func fetchPage(_ query: TicketQuery, cursor: String?) async throws(CoreFailure) -> TicketPage {

@@ -225,10 +225,10 @@ private fun Meta(task: TaskDetail, statuses: List<sh.liaison.core.projects.Proje
     Column {
         MenuRow(
             label = stringResource(R.string.native_projects_status),
-            value = statuses.firstOrNull { it.id == task.statusId }?.label.orEmpty(),
+            value = statuses.firstOrNull { it.id == task.statusId }?.label?.let { projectStatusText(it) }.orEmpty(),
             enabled = canWrite,
             testTag = ProjectTags.TASK_STATUS,
-            options = statuses.filter { it.id != task.statusId }.map { it.label to { actions.onEdit(TaskEdit(statusId = it.id)) } },
+            options = statuses.filter { it.id != task.statusId }.map { projectStatusText(it.label) to { actions.onEdit(TaskEdit(statusId = it.id)) } },
         )
         val assignee = task.assignee?.name ?: stringResource(R.string.projects_unassigned)
         MenuRow(

@@ -505,30 +505,28 @@ final class LiveChatClient: ChatClient {
     }
 
     /// The quote the server stored with a message (`metadata.quote`).
-    private static func quote(_ metadata: [String: Kotlinx_serialization_jsonJsonElement]?) -> QuoteRef? {
-        let q = metadata?["quote"]
-        guard let id = JsonFields.shared.string(element: q, key: "messageId") else { return nil }
-        return QuoteRef(
-            messageId: id, excerpt: JsonFields.shared.string(element: q, key: "excerpt") ?? "",
-            authorName: JsonFields.shared.string(element: q, key: "authorName") ?? "")
+    private static func quote(_ metadataJSON: String?) -> QuoteRef? {
+        let q = JSONValue.parse(metadataJSON)?["quote"]
+        guard let id = q?["messageId"]?.string else { return nil }
+        return QuoteRef(messageId: id, excerpt: q?["excerpt"]?.string ?? "", authorName: q?["authorName"]?.string ?? "")
     }
 
     static func message(_ m: ListThreadMessagesDataItem) -> ChatMessage {
-        withTurn(baseMessage(m), agentId: m.authorAgentId, metadata: m.metadata)
+        withTurn(baseMessage(m), agentId: m.authorAgentId, metadataJSON: SwiftJson.shared.listedMessageMetadata(message: m))
     }
 
     static func message(_ m: PostThreadMessageData) -> ChatMessage {
-        withTurn(baseMessage(m), agentId: m.authorAgentId, metadata: m.metadata)
+        withTurn(baseMessage(m), agentId: m.authorAgentId, metadataJSON: SwiftJson.shared.postedMessageMetadata(message: m))
     }
 
     /// An agent reply keeps its turn, so the conversation draws it with the live block's view.
     private static func withTurn(
-        _ message: ChatMessage, agentId: String?, metadata: [String: Kotlinx_serialization_jsonJsonElement]?
+        _ message: ChatMessage, agentId: String?, metadataJSON: String?
     ) -> ChatMessage {
         guard message.isAgent else { return message }
         var out = message
         out.agentId = agentId
-        out.metadataJSON = SwiftJson.shared.objectText(value: metadata)
+        out.metadataJSON = metadataJSON
         out.turnId = JSONValue.parse(out.metadataJSON)?.text("turnId")
         return out
     }
@@ -542,7 +540,7 @@ final class LiveChatClient: ChatClient {
             replyAuthors: m.replyAuthors.compactMap(\.name), alsoInChannel: m.alsoInChannel,
             reactions: m.deletedAt == nil ? reactions(m.reactions) : [],
             attachments: m.deletedAt == nil ? attachments(m.attachments) : [],
-            mentionedUserIds: mentionedUsers(m.mentions), quote: m.deletedAt == nil ? quote(m.metadata) : nil)
+            mentionedUserIds: mentionedUsers(m.mentions), quote: m.deletedAt == nil ? quote(SwiftJson.shared.listedMessageMetadata(message: m)) : nil)
     }
 
     private static func baseMessage(_ m: PostThreadMessageData) -> ChatMessage {
@@ -551,7 +549,7 @@ final class LiveChatClient: ChatClient {
             authorType: m.authorType, authorAvatarUrl: m.authorAvatarUrl, content: m.content,
             createdAt: ISO8601.parse(m.createdAt) ?? Date(), editedAt: m.editedAt.flatMap(ISO8601.parse),
             replyRootId: m.replyRootId, alsoInChannel: m.alsoInChannel, reactions: reactions(m.reactions),
-            attachments: attachments(m.attachments), mentionedUserIds: mentionedUsers(m.mentions), quote: quote(m.metadata))
+            attachments: attachments(m.attachments), mentionedUserIds: mentionedUsers(m.mentions), quote: quote(SwiftJson.shared.postedMessageMetadata(message: m)))
     }
 }
 

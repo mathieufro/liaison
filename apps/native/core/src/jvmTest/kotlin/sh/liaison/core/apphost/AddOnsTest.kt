@@ -66,6 +66,12 @@ class AddOnsTest {
     private val dir = directory(entry(fixture))
 
     @Test
+    fun anAppWhoseSettingsPageIsNativeIsNotListedTwice() {
+        assertEquals(listOf("parity-fixture"), dir.withSettings().map { it.name })
+        assertEquals(emptyList(), dir.withSettings(except = listOf("parity-fixture", "calendar")).map { it.name })
+    }
+
+    @Test
     fun aLinkOpensTheTabTypeItsUrlPatternNames() {
         val calls = assertNotNull(dir.resolve("/parity-fixture/calls"))
         assertEquals("FixtureCalls", calls.exportName)

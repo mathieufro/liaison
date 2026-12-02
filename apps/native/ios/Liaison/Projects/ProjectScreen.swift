@@ -324,7 +324,7 @@ struct BoardView: View {
                         Button {
                             withAnimation(.snappy) { shown = lane.id }
                         } label: {
-                            Text(String(format: String(localized: "native.projects.laneCount"), lane.status.label, "\(lane.tasks.count)"))
+                            Text(String(format: String(localized: "native.projects.laneCount"), ProjectStatusText.display(lane.status.label), "\(lane.tasks.count)"))
                                 .font(.subheadline.weight(selected ? .semibold : .regular))
                         }
                         .buttonStyle(.bordered)
@@ -371,7 +371,7 @@ struct LaneView: View {
                     }
                 } header: {
                     HStack {
-                        Text(lane.status.label).font(.headline)
+                        Text(verbatim: ProjectStatusText.display(lane.status.label)).font(.headline)
                         Text(lane.tasks.count, format: .number).font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
                         Spacer(minLength: 0)
                     }
@@ -413,7 +413,7 @@ struct MoveMenuItems: View {
         if !targets.isEmpty {
             Menu("native.projects.moveTo") {
                 ForEach(targets) { status in
-                    Button(status.label) { Task { await model.move(task.id, to: status.id) } }
+                    Button(ProjectStatusText.display(status.label)) { Task { await model.move(task.id, to: status.id) } }
                 }
             }
         }

@@ -8,6 +8,11 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import sh.liaison.core.contract.GetSecretRequestData
+import sh.liaison.core.contract.ListApprovalsDataItem
+import sh.liaison.core.contract.ListAttentionItemsDataItemsItem
+import sh.liaison.core.contract.ListThreadMessagesDataItem
+import sh.liaison.core.contract.PostThreadMessageData
 
 /**
  * For Swift: JSON across the boundary. Swift reads a Kotlin `JsonElement` as its JSON text
@@ -19,8 +24,28 @@ object SwiftJson {
     /** The JSON text of [element], null for none. */
     fun text(element: JsonElement?): String? = element?.toString()
 
-    /** The JSON text of an object Swift sees as a dictionary (a tool result's card). */
-    fun objectText(value: Map<String, JsonElement>?): String? = value?.let { JsonObject(it).toString() }
+    // Kotlin/Native hands a JsonObject or JsonArray to Swift as an NSDictionary / NSArray, so
+    // Swift reading a `Map<String, JsonElement>` field as `[String: JsonElement]` traps on the
+    // first nested object or array (P8 walk: Home crashed on an approval whose payload held a
+    // list). Swift reads those fields as JSON text through the functions below, never directly.
+
+    /** An approval's `currentPayload` as JSON object text. */
+    fun approvalPayload(item: ListApprovalsDataItem): String = JsonObject(item.currentPayload).toString()
+
+    /** A secret request's `target` as JSON object text. */
+    fun secretTarget(request: GetSecretRequestData): String = JsonObject(request.target).toString()
+
+    /** A listed message's `metadata` as JSON object text, null for none. */
+    fun listedMessageMetadata(message: ListThreadMessagesDataItem): String? = message.metadata?.let { JsonObject(it).toString() }
+
+    /** A posted message's `metadata` as JSON object text, null for none. */
+    fun postedMessageMetadata(message: PostThreadMessageData): String? = message.metadata?.let { JsonObject(it).toString() }
+
+    /** An attention item's `metadata` as JSON object text, null for none. */
+    fun attentionMetadata(item: ListAttentionItemsDataItemsItem): String? = item.metadata?.let { JsonObject(it).toString() }
+
+    /** A tool call's result card as JSON object text, null for none. */
+    fun toolCard(call: ToolCallState): String? = call.card?.toString()
 
     /** [text] parsed as a JSON object, null when it is not one. */
     fun parseObject(text: String): JsonObject? = runCatching { json.parseToJsonElement(text) as? JsonObject }.getOrNull()

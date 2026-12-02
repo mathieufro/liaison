@@ -27,6 +27,10 @@
 	     apps/native/ci/ios-train.sh); empty in a local build. -->
 	<key>LiaisonReleaseTag</key>
 	<string>$(LIAISON_RELEASE_TAG)</string>
+	<!-- The Cloud site the sign-in and human check call: empty -> https://liaison.sh. A test
+	     build names a walk site with LIAISON_CLOUD_SITE=https://... (Android: -Pliaison.cloudSite). -->
+	<key>LiaisonCloudSite</key>
+	<string>$(LIAISON_CLOUD_SITE)</string>
 	<!-- The call screen's screen share: the broadcast upload extension (BroadcastUpload)
 	     and the App Group its frames come through (LiveKit's BroadcastBundleInfo). -->
 	<key>RTCAppGroupIdentifier</key>

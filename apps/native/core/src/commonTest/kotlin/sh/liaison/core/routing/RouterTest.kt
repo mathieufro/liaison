@@ -407,4 +407,13 @@ class RouterTest {
         val debug = Router.route(link, RouterContext(currentServer = null, allowEmulatorHost = true))
         assertEquals("http://10.0.2.2:3000", (debug as RouteResult.ConfirmServerSwitch).target.origin)
     }
+
+    @Test
+    fun aRecordOpensItsOwnScreenThroughEntityDestination() {
+        assertEquals(Destination.Ticket("t42"), Router.entityDestination("tickets", "ticket", "t42"))
+        assertEquals(Destination.Task("p1"), Router.entityDestination("projects", "task", "p1"))
+        assertEquals(Destination.Contact("c1"), Router.entityDestination("contacts", "contact", "c1"))
+        assertEquals(Destination.AttentionEntity("social", "finding", "f1", null, null), Router.entityDestination("social", "finding", "f1"))
+        assertEquals(Destination.AttentionEntity("tickets", "ticket", "a/b", null, null), Router.entityDestination("tickets", "ticket", "a/b"))
+    }
 }

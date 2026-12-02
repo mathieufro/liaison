@@ -70,6 +70,7 @@ private struct MailConversationView: View {
         .navigationTitle(Text(verbatim: model.subject ?? ""))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }
+        .bottomBarActionsClearTheTabBar()
         .onChange(of: mailbox.epoch) { _, _ in
             dropExport()
             Task { await model.mailboxChanged() }
