@@ -386,7 +386,9 @@ test.describe("Settings — Admin OAuth", () => {
     await expect(authenticatedPage.getByText("Add SSO Provider")).toBeVisible({ timeout: 3000 })
 
     await labeledInput(authenticatedPage, "Provider name").fill("QA Provider")
-    await labeledInput(authenticatedPage, "Issuer URL").fill("http://localhost:4580")
+    await labeledInput(authenticatedPage, "Issuer URL").fill(
+      process.env.E2E_OIDC_ISSUER ?? "http://localhost:4580",
+    )
     await labeledInput(authenticatedPage, "Client ID").fill("test-client")
     await labeledInput(authenticatedPage, "Client secret").fill("test-secret")
     // Two buttons carry this name once the dialog is open (the header trigger and the form submit).

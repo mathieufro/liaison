@@ -17,6 +17,8 @@ dist/
 dist-native/
 dist-worker/
 dist-e2e/
+# A namespaced Playwright run builds its own (pw-lanes.ts PW_WEB_BUILD_DIR).
+dist-e2e-*/
 .output/
 
 # Bun
@@ -72,6 +74,7 @@ coverage/
 .turbo/
 
 apps/web/test-results/
+apps/web/test-results-*/
 # The Help tab's docs bundle, written by the help-docs Vite plugin on every dev start and build.
 apps/web/public/help-docs/
 test-results/

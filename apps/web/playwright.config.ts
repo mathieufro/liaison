@@ -136,6 +136,11 @@ const PROJECT_FILTER = process.env.PLAYWRIGHT_PROJECT?.trim()
 
 export default defineConfig({
   testDir: "./src/tests/e2e",
+  // One per test namespace: Playwright empties its output directory when it starts, so a second
+  // run of this checkout (the nightly's shards) would delete the first one's artifacts.
+  outputDir: process.env.LIAISON_TEST_NS
+    ? `test-results-${process.env.LIAISON_TEST_NS}`
+    : "test-results",
   testMatch: "*.scenario.test.ts",
   fullyParallel: false,
   // Zero retries — by design. A retry budget silently absorbs flakes: a test

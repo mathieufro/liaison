@@ -295,7 +295,7 @@ test.describe("Auth — OAuth", () => {
       token: qa.admin.token,
       body: {
         name: "Test OIDC",
-        issuerUrl: "http://localhost:4580",
+        issuerUrl: process.env.E2E_OIDC_ISSUER ?? "http://localhost:4580",
         clientId: "test-client",
         clientSecret: "test-secret",
         autoProvision: true,

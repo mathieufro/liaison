@@ -401,7 +401,9 @@ export async function seedApprovalsForFacets(
 ): Promise<Record<string, string[]>> {
   const byTool: Record<string, string[]> = {}
   let threadId: string | undefined
-  for (const toolName of params.toolNames) {
+  // Each call its own change: an identical gated call in the same conversation re-surfaces the
+  // request still waiting instead of staging another (one card per change).
+  for (const [i, toolName] of params.toolNames.entries()) {
     const seeded = await seedGatedApproval(env, params.orgId, {
       requesterUserId: params.userId,
       approverUserIds: [params.userId],
@@ -411,8 +413,8 @@ export async function seedApprovalsForFacets(
       ...(params.runPerCard ? { runId: randomUUID() } : {}),
       params:
         toolName === "test:gatedCreateItem"
-          ? { title: "facet seed", team: "facet" }
-          : { message: "facet seed" },
+          ? { title: `facet seed ${i + 1}`, team: "facet" }
+          : { message: `facet seed ${i + 1}` },
     })
     threadId = seeded.threadId
     ;(byTool[toolName] ??= []).push(seeded.approvalRequestId)

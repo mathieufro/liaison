@@ -137,8 +137,14 @@ export interface PwLaneInfo {
 
 // ── Runner side (global-setup) ──────────────────────────────────────────────
 
-/** Where global-setup builds the web app the lanes serve. */
-export const PW_WEB_BUILD_DIR = path.join(WEB_DIR, "dist-e2e")
+/**
+ * Where global-setup builds the web app the lanes serve: one per test namespace, so two
+ * Playwright runs of one checkout (the nightly's shards) never empty each other's build.
+ */
+export const PW_WEB_BUILD_DIR = path.join(
+  WEB_DIR,
+  process.env.LIAISON_TEST_NS ? `dist-e2e-${process.env.LIAISON_TEST_NS}` : "dist-e2e",
+)
 
 /** Build the web app once per run, for every lane to serve. */
 export function buildPwWeb(): void {

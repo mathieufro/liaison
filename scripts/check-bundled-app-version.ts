@@ -66,7 +66,15 @@ function git(root: string, args: string[]): { ok: boolean; out: string } {
 /** Test files never reach the package, so a test-only change keeps its version. */
 function counts(path: string): boolean {
   const parts = path.split("/")
-  if (parts.some((p) => IGNORED_SEGMENTS.has(p) || p.endsWith(".log") || p === "__tests__"))
+  if (
+    parts.some(
+      (p) =>
+        IGNORED_SEGMENTS.has(p) ||
+        p.endsWith(".log") ||
+        p === "__tests__" ||
+        /^(dist-e2e|test-results)-/.test(p),
+    )
+  )
     return false
   return !/\.test\.[cm]?[jt]sx?$/.test(parts.at(-1) ?? "")
 }

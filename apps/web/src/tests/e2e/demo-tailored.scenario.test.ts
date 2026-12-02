@@ -155,6 +155,18 @@ async function playProjects(
   expect(created.status, JSON.stringify(created.body)).toBe(200)
   const task = created.body.data as { id: string; threadId: string }
 
+  // The server reads the demo marker through a short cache: the scenario exists for this org
+  // only once it reads the org as a visitor demo, so wait for that before starting it.
+  await expect
+    .poll(
+      async () => {
+        const res = await api(env.serverUrl, "/api/tours", { token: t })
+        const tours = (res.body?.data?.tours ?? []) as { tourId: string }[]
+        return tours.some((x) => x.tourId === TOUR_ID)
+      },
+      { timeout: 45_000 },
+    )
+    .toBe(true)
   // The run starts as its runner does: it records the person's DM with their agent.
   const started = await api(env.serverUrl, `/api/tours/${TOUR_ID}/start`, {
     token: t,

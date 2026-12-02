@@ -92,6 +92,9 @@ const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n
 export const NIGHTLY_SPLITS: Readonly<Record<string, number>> = {
   "demo-seed": 3,
   cell: 2,
+  // Its files dealt by measured seconds (test-run.ts --shard); each shard builds, serves and
+  // writes its results in its own namespace (pw-lanes.ts, playwright.config.ts).
+  playwright: 2,
 }
 
 export interface NightlyEntry {

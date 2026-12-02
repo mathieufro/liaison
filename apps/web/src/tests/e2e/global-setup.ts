@@ -2,6 +2,7 @@
 import { type ChildProcess, execSync, spawn } from "node:child_process"
 import { existsSync, rmSync } from "node:fs"
 import { dirname, resolve } from "node:path"
+import { deterministicPorts } from "@liaison/test-helpers"
 import { bundledAppTarball } from "./bundled-app-tarball"
 import { APP_CATALOG_DIR_ENV, LANE_CATALOG_APPS, stageLaneCatalog } from "./lane-catalog"
 import { buildPwWeb, PW_LANE_REGISTRY_ENV, startPwLaneRegistry } from "./pw-lanes"
@@ -9,7 +10,13 @@ import { buildPwWeb, PW_LANE_REGISTRY_ENV, startPwLaneRegistry } from "./pw-lane
 const thisDir = dirname(new URL(import.meta.url).pathname)
 const serverScript = resolve(thisDir, "mock-oidc-server.ts")
 const openRouterStubScript = resolve(thisDir, "openrouter-stub-server.ts")
-const PORT = 4580
+/**
+ * The mock OIDC provider's port: the run's own (its namespace's port block, slot 8: the API
+ * runner takes 0-3, the lanes 10 up), so a second Playwright run on this machine neither
+ * collides with nor kills this one's. A bare run keeps the historical 4580. The scenarios read
+ * it as E2E_OIDC_ISSUER.
+ */
+const PORT = process.env.LIAISON_TEST_NS ? deterministicPorts(8, 1)[0] : 4580
 
 // Ensure each first-party bundled-app `.liaisonapp` is built once per
 // Playwright run. The bundles are consumed by the per-test install fixtures
@@ -133,6 +140,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
 
   // Clean up any leftover OIDC server from previous runs
   freePort(PORT)
+  process.env.E2E_OIDC_ISSUER = `http://localhost:${PORT}`
 
   oidcProcess = spawn("bun", ["run", serverScript, String(PORT)], {
     stdio: ["ignore", "pipe", "pipe"],

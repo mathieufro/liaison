@@ -119,8 +119,8 @@ for (const size of [
     await page.getByTestId("identity-continue").click()
 
     await expect(page.getByTestId("consent-words")).toContainText("simple electronic signature")
-    await expect(page.getByTestId("sign-confirm")).toBeDisabled()
-    await page.getByTestId("sign-name").fill("Jean Tessier")
+    // The name is typed once, with the code: the sign step says who signs (#726).
+    await expect(page.getByTestId("sign-as")).toContainText("Jean Tessier")
     await page.getByTestId("sign-confirm").click()
     await expect(page.getByTestId("step-done-panel")).toBeVisible()
     await noSidewaysScroll(page)

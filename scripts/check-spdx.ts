@@ -90,7 +90,8 @@ function* walk(dir: string): Generator<string> {
     return
   }
   for (const e of entries) {
-    if (EXCLUDED_DIRS.has(e.name)) continue
+    // A namespaced Playwright run's build and results (dist-e2e-<ns>, test-results-<ns>).
+    if (EXCLUDED_DIRS.has(e.name) || /^(dist-e2e|test-results)-/.test(e.name)) continue
     const full = join(dir, e.name)
     if (e.isDirectory()) yield* walk(full)
     else if (e.isFile()) yield full
