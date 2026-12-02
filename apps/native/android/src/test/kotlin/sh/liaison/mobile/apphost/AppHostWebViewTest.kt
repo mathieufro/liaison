@@ -106,6 +106,27 @@ class AppHostWebViewTest {
         view.destroy()
     }
 
+    /**
+     * A view made with the web view's defaults (a pool's plain `WebView(context)`) gets the
+     * container's settings when it is attached, before the host page loads: with the defaults
+     * JavaScript is off, the host page never runs and no frame ever says `ready`.
+     */
+    @Test
+    fun attachGivesAPlainViewTheContainerSettings() {
+        val view = WebView(context)
+        assertFalse("the web view's default", view.settings.javaScriptEnabled)
+        // Robolectric has no web message listener: the bridge step may throw after the settings.
+        runCatching { AppHostWebView.attach(view, Events()) }
+        val s = view.settings
+        assertTrue(s.javaScriptEnabled)
+        assertFalse(s.allowFileAccess)
+        assertFalse(s.allowContentAccess)
+        assertFalse(s.domStorageEnabled)
+        assertFalse(s.javaScriptCanOpenWindowsAutomatically)
+        assertEquals(WebSettings.MIXED_CONTENT_NEVER_ALLOW, s.mixedContentMode)
+        view.destroy()
+    }
+
     @Test
     fun noWindowNoPermissionNoPageDialog() {
         val chrome = AppHostChromeClient(Events())

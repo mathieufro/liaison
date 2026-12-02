@@ -47,21 +47,28 @@ object AppHostWebView {
 
     /** A new web view with the strictest settings, not yet bridged or loaded (the pool makes these ahead). */
     @SuppressLint("SetJavaScriptEnabled")
-    fun create(context: Context): WebView {
-        val view = WebView(context)
+    fun create(context: Context): WebView = WebView(context).also(::prepare)
+
+    /**
+     * The container's settings on [view]. [attach] applies them again before it loads anything,
+     * so a view made anywhere (a pool's own factory included) never loads the host page with the
+     * web view's defaults: JavaScript off (no `ready`, the frame never starts) and file and
+     * content access on.
+     */
+    fun prepare(view: WebView) {
         configure(view.settings)
         CookieManager.getInstance().setAcceptThirdPartyCookies(view, false)
         view.overScrollMode = View.OVER_SCROLL_NEVER
         view.setBackgroundColor(android.graphics.Color.TRANSPARENT)
-        return view
     }
 
     /**
-     * Gives a fresh view its clients and its bridge, then loads the host page. Answers the sender
+     * Gives a fresh view the container's settings, its clients and its bridge, then loads the host page. Answers the sender
      * to the host page. Called once per view: a view serves one frame and is destroyed after.
      */
     @SuppressLint("ClickableViewAccessibility")
     fun attach(view: WebView, events: AppHostWebEvents): (String) -> Unit {
+        prepare(view)
         // The person's own taps, as the view sees them (a page's synthetic click is not one):
         // what opening a page outside Liaison needs. The touch still goes to the page.
         view.setOnTouchListener { _, event ->
