@@ -2,8 +2,9 @@
 //
 // The native apps' host page: it relays to native only what comes from the
 // frame and parses with the protocol, and builds the frame's Blob answers.
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import {
+  MAX_NATIVE_BLOB_BYTES,
   MAX_NATIVE_MESSAGE_CHARS,
   NATIVE_HOST_PAGE_POLICY,
   nativeChannel,
@@ -90,6 +91,44 @@ describe("the native host page", () => {
     const blob = (toFrame[1] as { value: Blob }).value
     expect(blob.type).toBe("text/csv")
     expect(await blob.text()).toBe("a,b")
+  })
+
+  it("carries a call's Blob argument to native as base64, and refuses one too large", async () => {
+    const { sent, post, toFrame } = harness()
+    post({
+      kind: "call",
+      id: 7,
+      method: "openBlob",
+      args: [
+        new Blob(["id,name\n"], { type: "text/csv" }),
+        "items.csv",
+        { disposition: "download" },
+      ],
+    })
+    await vi.waitFor(() => expect(sent).toHaveLength(2))
+    expect(JSON.parse(sent[1] ?? "")).toEqual({
+      t: "frame",
+      m: {
+        kind: "call",
+        id: 7,
+        method: "openBlob",
+        args: [
+          { $blob: { type: "text/csv", b64: btoa("id,name\n") } },
+          "items.csv",
+          { disposition: "download" },
+        ],
+      },
+    })
+    const big = new Blob([new Uint8Array(MAX_NATIVE_BLOB_BYTES + 1)])
+    post({ kind: "call", id: 8, method: "openBlob", args: [big, "big.bin"] })
+    await vi.waitFor(() => expect(toFrame).toHaveLength(1))
+    expect(toFrame[0]).toEqual({
+      kind: "result",
+      id: 8,
+      ok: false,
+      error: "openBlob: the file is too large",
+    })
+    expect(sent).toHaveLength(2)
   })
 
   it("finds no channel in a browser", () => {

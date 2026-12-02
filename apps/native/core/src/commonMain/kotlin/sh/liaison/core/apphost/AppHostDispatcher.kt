@@ -9,6 +9,9 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 
 /**
  * What the platform draws or opens for a frame: the user-visible half of each host call. Every
@@ -58,6 +61,26 @@ interface AppHostChrome {
 
     /** The legacy bridge's `closeTab`: closes the view the frame is in. */
     fun closeView()
+
+    // Host API 1.6. A platform that does not draw one yet answers `unsupported`.
+
+    /** `tabLabel`: the view's native title (already trimmed, 1 to 200 characters). */
+    fun setTitle(label: String): Unit = throw FrameUnsupportedException(HostMethod.TAB_LABEL.wire)
+
+    /** `confirm`: a yes/no dialog the host draws, naming [app]; true only on confirm. */
+    suspend fun confirm(app: String, message: String, destructive: Boolean, confirmLabel: String?): Boolean =
+        throw FrameUnsupportedException(HostMethod.CONFIRM.wire)
+
+    /**
+     * `openBlob`: bytes the app holds. [contentType] is already the one a viewer may render
+     * ([HostFileTypes.blobType]), [filename] carries its extension; [download] saves (or shares)
+     * instead of opening.
+     */
+    suspend fun openBlob(bytes: ByteArray, contentType: String, filename: String, download: Boolean): Unit =
+        throw FrameUnsupportedException(HostMethod.OPEN_BLOB.wire)
+
+    /** `copyText`, right after a tap in the frame: true when the clipboard took it. */
+    fun copyText(text: String): Boolean = throw FrameUnsupportedException(HostMethod.COPY_TEXT.wire)
 }
 
 /** An approval request as far as the host reads it. */
@@ -119,6 +142,8 @@ class AppHostDispatcher(
     private val http: FrameHttpClient,
     private val kernel: AppHostKernel,
     private val chrome: AppHostChrome,
+    /** The app's own store on this device (`storage.*`); null where the platform has none yet. */
+    private val storage: AppHostStorage? = null,
 ) {
     private val app get() = frame.app
 
@@ -306,9 +331,67 @@ class AppHostDispatcher(
             chrome.closeView()
             value(JsonNull)
         }
-        HostMethod.CONFIRM, HostMethod.OPEN_BLOB, HostMethod.OPEN_PAGE, HostMethod.STORAGE_GET, HostMethod.STORAGE_SET,
-        HostMethod.STORAGE_REMOVE, HostMethod.STORAGE_KEYS, HostMethod.COPY_TEXT, HostMethod.TAB_LABEL,
-        -> throw FrameUnsupportedException(method.wire)
+        HostMethod.TAB_LABEL -> {
+            // web: a non-string label changes nothing; an empty one neither.
+            args.str(0)?.trim()?.take(200)?.takeIf { it.isNotEmpty() }?.let(chrome::setTitle)
+            value(JsonNull)
+        }
+        HostMethod.CONFIRM -> {
+            val message = args.str(0)?.takeIf { it.isNotBlank() } ?: refuse("confirm: a message is required")
+            val options = args.getOrNull(1) as? JsonObject
+            val destructive = (options?.get("destructive") as? JsonPrimitive)?.let { !it.isString && it.content == "true" } == true
+            val label = options.str("confirmLabel")?.take(40)
+            value(JsonPrimitive(chrome.confirm(app, message.take(1_000), destructive, label)))
+        }
+        HostMethod.OPEN_BLOB -> {
+            // The host page carries the frame's Blob as `{"${'$'}blob": {"type", "b64"}}` (native-host-page.ts).
+            val blob = (args.getOrNull(0) as? JsonObject)?.get(BLOB_KEY) as? JsonObject
+            val b64 = blob.str("b64") ?: refuse("openBlob: a Blob is required")
+            val bytes = decodeBase64(b64) ?: refuse("openBlob: a Blob is required")
+            if (bytes.size > OPEN_BLOB_MAX_BYTES) refuse("openBlob: the file is too large")
+            val download = (args.getOrNull(2) as? JsonObject).str("disposition") == "download"
+            val type = HostFileTypes.blobType(blob.str("type").orEmpty())
+            val name = HostFileTypes.fileName(args.str(1)?.trim()?.take(200)?.ifEmpty { null } ?: "document", type)
+            chrome.openBlob(bytes, type, name, download || !HostFileTypes.opensInViewer(type))
+            value(JsonNull)
+        }
+        HostMethod.OPEN_PAGE -> {
+            val handle = args.str(0)?.takeIf { it.isNotEmpty() && it.length <= 500 } ?: refuse("openPage: a page handle is required")
+            // A window the person opened: right after a tap in the frame, as the web's popup.
+            if (!consumeUserGesture()) refuse("openPage: only right after a tap in the app")
+            val body = buildJsonObject { put("handle", JsonPrimitive(handle)) }
+            val link = FrameHttpClient.valueOf(http.appRequest(app, "/api/apps/$app/pages/open", "POST", body.toString())) as? JsonObject
+            val url = link.str("url")?.takeIf { it.startsWith("https://") || it.startsWith("http://") } ?: refuse("openPage: no page link")
+            chrome.openExternal(url)
+            value(JsonNull)
+        }
+        HostMethod.STORAGE_GET, HostMethod.STORAGE_SET, HostMethod.STORAGE_REMOVE, HostMethod.STORAGE_KEYS -> {
+            val store = storage ?: throw FrameUnsupportedException(method.wire)
+            if (method == HostMethod.STORAGE_KEYS) {
+                value(JsonArray(store.keys(app).map(::JsonPrimitive)))
+            } else {
+                val key = args.str(0) ?: refuse("storage: a key is required")
+                when (method) {
+                    HostMethod.STORAGE_GET -> value(store.get(app, key)?.let(::JsonPrimitive) ?: JsonNull)
+                    HostMethod.STORAGE_REMOVE -> {
+                        store.remove(app, key)
+                        value(JsonNull)
+                    }
+                    else -> {
+                        val v = args.str(1) ?: refuse("storage: the value must be a string")
+                        store.set(app, key, v)
+                        value(JsonNull)
+                    }
+                }
+            }
+        }
+        HostMethod.COPY_TEXT -> {
+            val text = args.str(0) ?: refuse("copyText: a text is required")
+            if (text.length > 100_000) refuse("copyText: a text of at most 100,000 characters is required")
+            // Only right after the person tapped in the app: never a frame's own timer.
+            if (!consumeUserGesture()) refuse("copyText: only from a click or key in the app")
+            value(JsonPrimitive(chrome.copyText(text)))
+        }
     }
 
     /** The web's decideApproval: own app, pending, the HOST confirms, bound to the hash the host read. */
@@ -347,6 +430,15 @@ class AppHostDispatcher(
     }
 
     companion object {
+        /** The key the host page wraps a frame's Blob in. */
+        const val BLOB_KEY = "${'$'}blob"
+
+        /** The largest blob `openBlob` takes on a phone: what fits one bridge message as base64. */
+        const val OPEN_BLOB_MAX_BYTES: Int = 5 * 1024 * 1024
+
+        @OptIn(ExperimentalEncodingApi::class)
+        private fun decodeBase64(text: String): ByteArray? = runCatching { Base64.decode(text) }.getOrNull()
+
         /** An id as the kernel mints them. */
         val KERNEL_ID = Regex("^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$")
         val ENTITY_NAME = Regex("^[a-zA-Z][\\w-]*$")

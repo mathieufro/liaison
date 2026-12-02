@@ -49,6 +49,7 @@ class AppHostDispatchTest {
                 """{"data":[{"id":"item-1","name":"First fixture item","kind":"a"},{"id":"item-2","name":"Second fixture item","kind":"b"}]}"""
             request.url.encodedPath.endsWith("/tools/files_list") -> """{"data":{"fileId":"file-seen-0001"}}"""
             request.url.encodedPath.endsWith("items.csv") -> "id,name\n"
+            request.url.encodedPath.endsWith("/pages/open") -> """{"data":{"url":"https://pages.example/notes?s=1"}}"""
             request.url.encodedPath.startsWith("/api/files/") -> "file bytes"
             else -> """{"data":{"items":[]}}"""
         }
@@ -100,6 +101,19 @@ class AppHostDispatchTest {
         override fun openRecord(app: String, entity: String, id: String) { log += "openRecord $app $entity $id" }
         override fun openApprovals() { log += "approvals" }
         override fun closeView() { log += "close" }
+        override fun setTitle(label: String) { log += "title $label" }
+        var confirmAnswer = true
+        override suspend fun confirm(app: String, message: String, destructive: Boolean, confirmLabel: String?): Boolean {
+            log += "ask $app $message $destructive $confirmLabel"
+            return confirmAnswer
+        }
+        override suspend fun openBlob(bytes: ByteArray, contentType: String, filename: String, download: Boolean) {
+            log += "blob $filename $contentType ${bytes.decodeToString()} ${if (download) "download" else "open"}"
+        }
+        override fun copyText(text: String): Boolean {
+            log += "copy $text"
+            return true
+        }
     }
 
     class FakeKernel(val app: String) : AppHostKernel {
@@ -130,13 +144,21 @@ class AppHostDispatchTest {
     private val chrome = FakeChrome()
     private val kernel = FakeKernel(app)
     private val state = FrameCallState(listOf("item"))
+    private val storageRoot = kotlin.io.path.createTempDirectory("apphost-storage").toFile().also { it.deleteOnExit() }
+    private val storage = AppHostStorage(storageRoot.path, "https://liaison.example.com", "org-1", "user-1")
     private val dispatcher = AppHostDispatcher(
         FrameApp(app, listOf("fixture.example"), "https://liaison.example.com"),
         state,
         http,
         kernel,
         chrome,
+        storage,
     )
+
+    @kotlin.test.AfterTest
+    fun cleanUp() {
+        storageRoot.deleteRecursively()
+    }
 
     private fun args(json: String): List<JsonElement> = Json.parseToJsonElement(json) as JsonArray
 
@@ -165,6 +187,10 @@ class AppHostDispatchTest {
                 state.noteSeenIds(JsonPrimitive("file-seen-0001"))
                 a = JsonArray(listOf(JsonPrimitive("file-seen-0001"), JsonPrimitive("fixture.txt")))
             }
+            // The host page carries the frame's Blob as base64 (native-host-page.ts).
+            if (method == HostMethod.OPEN_BLOB) a = JsonArray(args(BLOB_CSV))
+            // A window the person opened: the gate runs it from a tap.
+            if (method == HostMethod.OPEN_PAGE) dispatcher.noteUserGesture()
             // A case the phone answers differently (not drawn natively yet) says so under "native".
             val expect = (call["native"] ?: call["expect"])!!.jsonObject
             val expectOk = expect["ok"]!!.jsonPrimitive.content == "true"
@@ -476,5 +502,75 @@ class AppHostDispatchTest {
         s.onPageMessage(frame("""{"kind":"ready"}"""))
         advanceUntilIdle()
         assertTrue(out.isEmpty())
+    }
+
+    @Test
+    fun hostApi16TabLabelConfirmAndClipboard() = runTest {
+        ok(HostMethod.TAB_LABEL, """["  Invoice 42  "]""")
+        ok(HostMethod.TAB_LABEL, """["   "]""")
+        ok(HostMethod.TAB_LABEL, """[42]""")
+        assertEquals(listOf("title Invoice 42"), chrome.log.filter { it.startsWith("title") })
+        assertEquals(JsonPrimitive(true), (ok(HostMethod.CONFIRM, """["Delete it?",{"destructive":true,"confirmLabel":"Delete"}]""") as HostAnswer.Value).value)
+        chrome.confirmAnswer = false
+        assertEquals(JsonPrimitive(false), (ok(HostMethod.CONFIRM, """["Sure?"]""") as HostAnswer.Value).value)
+        assertEquals(listOf("ask parity-fixture Delete it? true Delete", "ask parity-fixture Sure? false null"), chrome.log.filter { it.startsWith("ask") })
+        assertEquals("confirm: a message is required", refused(HostMethod.CONFIRM, """["  "]"""))
+        // The clipboard only right after a tap, and the tap is used up.
+        assertEquals("copyText: only from a click or key in the app", refused(HostMethod.COPY_TEXT, """["x"]"""))
+        dispatcher.noteUserGesture()
+        assertEquals(JsonPrimitive(true), (ok(HostMethod.COPY_TEXT, """["x"]""") as HostAnswer.Value).value)
+        refused(HostMethod.COPY_TEXT, """["x"]""")
+    }
+
+    @Test
+    fun hostApi16StorageIsTheAppsOwnSmallStore() = runTest {
+        ok(HostMethod.STORAGE_SET, """["b","2"]""")
+        ok(HostMethod.STORAGE_SET, """["a","1"]""")
+        assertEquals(JsonPrimitive("1"), (ok(HostMethod.STORAGE_GET, """["a"]""") as HostAnswer.Value).value)
+        assertEquals(JsonNull, (ok(HostMethod.STORAGE_GET, """["zz"]""") as HostAnswer.Value).value)
+        assertEquals(Json.parseToJsonElement("""["a","b"]"""), (ok(HostMethod.STORAGE_KEYS) as HostAnswer.Value).value)
+        // Another app's store, another person's: never the same file.
+        assertEquals(null, storage.get("other-app", "a"))
+        assertEquals(null, AppHostStorage(storageRoot.path, "https://liaison.example.com", "org-1", "user-2").get(app, "a"))
+        ok(HostMethod.STORAGE_REMOVE, """["a"]""")
+        assertEquals(Json.parseToJsonElement("""["b"]"""), (ok(HostMethod.STORAGE_KEYS) as HostAnswer.Value).value)
+        assertTrue(refused(HostMethod.STORAGE_SET, """["a b","1"]""").startsWith("storage: a key"))
+        assertEquals("storage: the value must be a string", refused(HostMethod.STORAGE_SET, """["k",1]"""))
+        assertTrue(refused(HostMethod.STORAGE_SET, """["big","${"x".repeat(AppHostStorage.MAX_BYTES)}"]""").contains("full"))
+        // Sign-out of the server: every store of it goes.
+        AppHostStorage.purgeServer(storageRoot.path, "https://liaison.example.com")
+        assertEquals(Json.parseToJsonElement("[]"), (ok(HostMethod.STORAGE_KEYS) as HostAnswer.Value).value)
+    }
+
+    @Test
+    fun hostApi16OpenBlobShowsOnlyViewableTypesAndSavesTheRest() = runTest {
+        ok(HostMethod.OPEN_BLOB, BLOB_CSV)
+        ok(HostMethod.OPEN_BLOB, """[{"${'$'}blob":{"type":"text/plain","b64":"aGk="}},"notes.txt"]""")
+        ok(HostMethod.OPEN_BLOB, """[{"${'$'}blob":{"type":"text/html","b64":"PGI+"}},"page.html",{"disposition":"open"}]""")
+        assertEquals(
+            listOf(
+                "blob items.csv text/csv id,name\n download",
+                "blob notes.txt text/plain hi open",
+                "blob page.bin application/octet-stream <b> download",
+            ),
+            chrome.log.filter { it.startsWith("blob") },
+        )
+        assertEquals("openBlob: a Blob is required", refused(HostMethod.OPEN_BLOB, """[{},"x"]"""))
+        assertEquals("openBlob: a Blob is required", refused(HostMethod.OPEN_BLOB, """[{"${'$'}blob":{"type":"text/plain","b64":"%%%"}},"x"]"""))
+    }
+
+    @Test
+    fun hostApi16OpenPageOnlyFromATapAndOnlyAnHttpLink() = runTest {
+        assertEquals("openPage: only right after a tap in the app", refused(HostMethod.OPEN_PAGE, """["notes"]"""))
+        dispatcher.noteUserGesture()
+        ok(HostMethod.OPEN_PAGE, """["notes"]""")
+        assertEquals(listOf("external https://pages.example/notes?s=1"), chrome.log.filter { it.startsWith("external") })
+        assertTrue(requests.contains("/api/apps/parity-fixture/pages/open"))
+        assertEquals("openPage: a page handle is required", refused(HostMethod.OPEN_PAGE, """[""]"""))
+    }
+
+    private companion object {
+        /** `openBlob(new Blob(["id,name\n"], {type: "text/csv"}), "items.csv", {disposition: "download"})` as the host page relays it. */
+        const val BLOB_CSV = """[{"${'$'}blob":{"type":"text/csv","b64":"aWQsbmFtZQo="}},"items.csv",{"disposition":"download"}]"""
     }
 }

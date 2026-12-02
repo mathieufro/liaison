@@ -2,6 +2,8 @@
 package sh.liaison.mobile.apphost
 
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.webkit.WebView
@@ -24,6 +26,7 @@ import kotlinx.serialization.json.JsonNull
 import sh.liaison.core.apphost.AppHostChrome
 import sh.liaison.core.apphost.AppHostDispatcher
 import sh.liaison.core.apphost.AppHostKernel
+import sh.liaison.core.apphost.AppHostStorage
 import sh.liaison.core.apphost.ApprovalConfirmGate
 import sh.liaison.core.apphost.ApprovalPrompt
 import sh.liaison.core.apphost.EntityChangeSource
@@ -53,6 +56,9 @@ enum class AppHostPhase {
     /** The device's web view lacks the origin-scoped listener: no bridge at all, never a fallback. */
     WEBVIEW_OUTDATED,
 }
+
+/** A frame's `confirm`: the host's yes/no dialog, naming the app that asks. */
+data class HostConfirmPrompt(val app: String, val message: String, val destructive: Boolean, val confirmLabel: String?)
 
 /** Where Liaison itself goes for a frame's navigation calls (the app's router). */
 interface AppHostNavigation {
@@ -86,6 +92,8 @@ class AppHostController(
     private val navigation: AppHostNavigation,
     private val clock: () -> Long = System::currentTimeMillis,
     private val webViewSupported: () -> Boolean = AppHostWebView::supported,
+    /** The app's own store on this device (`storage.*`, scoped to server, org and person). */
+    private val storage: AppHostStorage? = null,
     /** Bridges and loads a view (seam for tests: Robolectric has no web message listener). */
     private val attach: (WebView, AppHostWebEvents) -> (String) -> Unit = AppHostWebView::attach,
 ) : AppHostChrome, AppHostWebEvents {
@@ -102,6 +110,17 @@ class AppHostController(
 
     /** The approval dialog to draw, or null. */
     val decision: StateFlow<ApprovalPrompt?> = _decision.asStateFlow()
+
+    private val _title = MutableStateFlow<String?>(null)
+
+    /** The frame's own tab label (`tabLabel`), or null: the view's title stays. */
+    val title: StateFlow<String?> = _title.asStateFlow()
+
+    private val _confirmation = MutableStateFlow<HostConfirmPrompt?>(null)
+    private var confirmAnswer: CompletableDeferred<Boolean>? = null
+
+    /** The frame's `confirm` dialog to draw, or null. */
+    val confirmation: StateFlow<HostConfirmPrompt?> = _confirmation.asStateFlow()
     private val _toasts = MutableSharedFlow<Pair<String, String>>(extraBufferCapacity = 8)
 
     /** `(message, variant)` for the screen's toast host. */
@@ -143,7 +162,7 @@ class AppHostController(
 
             override fun onCloseRequested() = navigation.close()
         }
-        val dispatcher = AppHostDispatcher(frame, FrameCallState(entities), http, kernel, this)
+        val dispatcher = AppHostDispatcher(frame, FrameCallState(entities), http, kernel, this, storage)
         session = FrameSession(
             frame, init, bundleSource, dispatcher, entityChanges,
             CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), clock,
@@ -176,10 +195,16 @@ class AppHostController(
     /** How long the open dialog's confirm button stays inert, in ms. */
     fun msUntilArmed(): Long = gate.msUntilArmed()
 
+    /** The person answered the frame's `confirm` dialog. */
+    fun answerConfirm(confirmed: Boolean) {
+        confirmAnswer?.complete(confirmed)
+    }
+
     /** Ends the frame: session closed, pending dialog cancelled. The caller releases the view. */
     fun close() {
         gate.cancel()
         _decision.value = null
+        confirmAnswer?.complete(false)
         session?.close()
         session = null
         send = null
@@ -234,7 +259,38 @@ class AppHostController(
     }
 
     /** [filename] comes from the core with the server type's extension ([HostFileTypes.fileName]). */
-    override suspend fun showFile(bytes: ByteArray, contentType: String, filename: String) {
+    override suspend fun showFile(bytes: ByteArray, contentType: String, filename: String) =
+        handOn(bytes, contentType, filename, Intent.ACTION_VIEW)
+
+    override fun setTitle(label: String) {
+        _title.value = label
+    }
+
+    /** One dialog at a time: a second `confirm` while one (or an approval) is open answers false. */
+    override suspend fun confirm(app: String, message: String, destructive: Boolean, confirmLabel: String?): Boolean {
+        if (_confirmation.value != null || _decision.value != null) return false
+        val answer = CompletableDeferred<Boolean>()
+        confirmAnswer = answer
+        _confirmation.value = HostConfirmPrompt(app, message, destructive, confirmLabel)
+        return try {
+            answer.await()
+        } finally {
+            confirmAnswer = null
+            _confirmation.value = null
+        }
+    }
+
+    /** A viewable type opens in the system viewer; anything else (or a download) goes to the share sheet. */
+    override suspend fun openBlob(bytes: ByteArray, contentType: String, filename: String, download: Boolean) =
+        handOn(bytes, contentType, filename, if (download) Intent.ACTION_SEND else Intent.ACTION_VIEW)
+
+    override fun copyText(text: String): Boolean {
+        val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return false
+        clipboard.setPrimaryClip(ClipData.newPlainText("", text))
+        return true
+    }
+
+    private suspend fun handOn(bytes: ByteArray, contentType: String, filename: String, action: String) {
         val dir = AppHostFiles.fileDir(context)
         val target = File(dir, filename)
         val written = withContext(Dispatchers.IO) {
@@ -251,8 +307,11 @@ class AppHostController(
         }
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.attachments", target)
         val type = contentType.substringBefore(';').trim().ifEmpty { "application/octet-stream" }
-        val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, type)
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        val intent = if (action == Intent.ACTION_SEND) {
+            Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, uri)
+        } else {
+            Intent(Intent.ACTION_VIEW).setDataAndType(uri, type)
+        }.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         try {
             context.startActivity(Intent.createChooser(intent, filename).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (_: ActivityNotFoundException) {

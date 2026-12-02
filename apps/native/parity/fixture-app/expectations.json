@@ -241,11 +241,7 @@
         "ok": true,
         "note": "A dialog the host draws, naming the app; it waits for the person, so the gate runs it on demand, not on load."
       },
-      "onLoad": false,
-      "native": {
-        "ok": false,
-        "note": "Answered unsupported on the phone (named, so the SDK falls back) until the native container draws it."
-      }
+      "onLoad": false
     },
     {
       "method": "openBlob",
@@ -260,10 +256,6 @@
       "expect": {
         "ok": true,
         "note": "CSV is saved as opaque bytes (only PDF, images and plain text open in a tab)."
-      },
-      "native": {
-        "ok": false,
-        "note": "Answered unsupported on the phone (named, so the SDK falls back) until the native container draws it."
       }
     },
     {
@@ -276,11 +268,7 @@
         "ok": true,
         "note": "The host opens a window from the click, then POST /api/apps/parity-fixture/pages/open; run from a click by the gate, not on load."
       },
-      "onLoad": false,
-      "native": {
-        "ok": false,
-        "note": "Answered unsupported on the phone (named, so the SDK falls back) until the native container draws it."
-      }
+      "onLoad": false
     },
     {
       "method": "storageSet",
@@ -292,10 +280,6 @@
       "expect": {
         "ok": true,
         "note": "Per server, org, person and app on the device; strings, 256 KB per app."
-      },
-      "native": {
-        "ok": false,
-        "note": "Answered unsupported on the phone (named, so the SDK falls back) until the native container draws it."
       }
     },
     {
@@ -306,10 +290,6 @@
       ],
       "expect": {
         "ok": true
-      },
-      "native": {
-        "ok": false,
-        "note": "Answered unsupported on the phone (named, so the SDK falls back) until the native container draws it."
       }
     },
     {
@@ -318,10 +298,6 @@
       "args": [],
       "expect": {
         "ok": true
-      },
-      "native": {
-        "ok": false,
-        "note": "Answered unsupported on the phone (named, so the SDK falls back) until the native container draws it."
       }
     },
     {
@@ -332,10 +308,6 @@
       ],
       "expect": {
         "ok": true
-      },
-      "native": {
-        "ok": false,
-        "note": "Answered unsupported on the phone (named, so the SDK falls back) until the native container draws it."
       }
     },
     {
@@ -370,10 +342,6 @@
       "expect": {
         "ok": true,
         "note": "The tab's label."
-      },
-      "native": {
-        "ok": false,
-        "note": "Answered unsupported on the phone (named, so the SDK falls back) until the native container draws it."
       }
     },
     {

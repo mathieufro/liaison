@@ -14,7 +14,9 @@
 // - a relayed message is re-serialized from the parsed shape (fields the protocol
 //   does not know never reach native) and refused over 8 MB;
 // - native answers (`{"t":"frame","m":...}`) are posted to the frame as they are;
-//   a `fetchBlob` answer's bytes (`{"t":"blob",...}`) become a Blob here.
+//   a `fetchBlob` answer's bytes (`{"t":"blob",...}`) become a Blob here;
+// - a call's Blob argument (`openBlob`) crosses as `{"$blob":{"type","b64"}}`, read
+//   here; one over MAX_NATIVE_BLOB_BYTES is answered "too large" without reaching native.
 //
 // Native re-checks every message it receives (apps/native/core apphost FrameGate):
 // this page is a filter, never the guard. The channel to native exists in this
@@ -28,6 +30,11 @@ import { parseAppUiBridgeMessage, parseFrameMessage } from "./protocol"
 export const NATIVE_FRAME_DOCUMENT = "app-frame.html"
 /** The largest message relayed to native, in UTF-16 chars (native refuses larger ones too). */
 export const MAX_NATIVE_MESSAGE_CHARS = 8 * 1024 * 1024
+/** The largest Blob argument relayed to native: its base64 must fit one message. */
+export const MAX_NATIVE_BLOB_BYTES = 5 * 1024 * 1024
+/** The key a call's Blob argument is wrapped in (core AppHostDispatcher `BLOB_KEY`). */
+export const NATIVE_BLOB_KEY = "$blob"
+
 /** The page's policy: its own script, the frame document, inline style; no network. */
 export const NATIVE_HOST_PAGE_POLICY =
   "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; frame-src 'self'; connect-src 'none'; img-src 'none'; form-action 'none'; base-uri 'none'"
@@ -88,6 +95,26 @@ function base64Bytes(b64: string): Uint8Array<ArrayBuffer> {
   return bytes
 }
 
+function bytesBase64(bytes: Uint8Array): string {
+  let raw = ""
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    raw += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+  }
+  return btoa(raw)
+}
+
+/** A call's arguments with each Blob read into `{"$blob":{type,b64}}`; throws when one is too large. */
+async function blobArgs(args: readonly unknown[]): Promise<unknown[]> {
+  return Promise.all(
+    args.map(async (arg) => {
+      if (!(arg instanceof Blob)) return arg
+      if (arg.size > MAX_NATIVE_BLOB_BYTES) throw new Error("openBlob: the file is too large")
+      const b64 = bytesBase64(new Uint8Array(await arg.arrayBuffer()))
+      return { [NATIVE_BLOB_KEY]: { type: arg.type, b64 } }
+    }),
+  )
+}
+
 /** The app-ui bridge's `closeTab`, which `parseAppUiBridgeMessage` does not map to a call. */
 function isCloseTab(data: string): boolean {
   if (data.length > 10_000) return false
@@ -139,6 +166,22 @@ export function startNativeHostPage(
     const message = parseFrameMessage(data)
     if (!message) {
       report("out-of-schema")
+      return
+    }
+    if (message.kind === "call" && message.args.some((arg) => arg instanceof Blob)) {
+      blobArgs(message.args).then(
+        (args) => relay({ t: "frame", m: { ...message, args } }),
+        (err: unknown) =>
+          frame.contentWindow?.postMessage(
+            {
+              kind: "result",
+              id: message.id,
+              ok: false,
+              error: err instanceof Error ? err.message : "openBlob: the file could not be read",
+            },
+            "*",
+          ),
+      )
       return
     }
     relay({ t: "frame", m: message })

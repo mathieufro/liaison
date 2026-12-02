@@ -7,10 +7,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -56,6 +58,9 @@ object AppHostTags {
     const val DECISION = "apphost-decision"
     const val DECISION_CONFIRM = "apphost-decision-confirm"
     const val DECISION_CANCEL = "apphost-decision-cancel"
+    const val CONFIRM = "apphost-confirm"
+    const val CONFIRM_OK = "apphost-confirm-ok"
+    const val CONFIRM_CANCEL = "apphost-confirm-cancel"
 }
 
 /**
@@ -78,6 +83,9 @@ fun AppHostScreen(
     /** How long the confirm button stays inert after the dialog appears (ms). */
     armDelayMs: Long = ApprovalConfirmGate.ARM_DELAY_MS,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
+    /** The frame's own `confirm` dialog, or null; [onConfirm] gets the person's answer. */
+    confirmation: HostConfirmPrompt? = null,
+    onConfirm: (Boolean) -> Unit = {},
     frame: (@Composable () -> Unit)? = null,
 ) {
     Scaffold(
@@ -128,6 +136,7 @@ fun AppHostScreen(
             }
         }
     }
+    if (confirmation != null) ConfirmDialog(confirmation, onConfirm)
     if (decision != null) {
         // Keyed by what it shows: other content is another dialog, never this one redrawn.
         key(decision.fingerprint) { DecisionDialog(decision, onDecide, armDelayMs) }
@@ -177,6 +186,37 @@ private fun DecisionDialog(decision: ApprovalPrompt, onDecide: (String, Boolean)
     )
 }
 
+/** The frame's `confirm`: the host draws it and names the app (web modules/shell/app-confirm.tsx). */
+@Composable
+internal fun ConfirmDialog(prompt: HostConfirmPrompt, onConfirm: (Boolean) -> Unit) {
+    LiaisonAlertDialog(
+        onDismissRequest = { onConfirm(false) },
+        modifier = Modifier.testTag(AppHostTags.CONFIRM),
+        title = { Text(stringResource(R.string.app_frame_confirm_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(prompt.message)
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.app_frame_confirm_askedBy, prompt.app), style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onConfirm(true) },
+                modifier = Modifier.testTag(AppHostTags.CONFIRM_OK),
+                colors = if (prompt.destructive) ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error) else ButtonDefaults.textButtonColors(),
+            ) {
+                Text(prompt.confirmLabel ?: stringResource(R.string.app_frame_confirm_ok))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = { onConfirm(false) }, modifier = Modifier.testTag(AppHostTags.CONFIRM_CANCEL)) {
+                Text(stringResource(R.string.app_frame_confirm_cancel))
+            }
+        },
+    )
+}
+
 /**
  * The live container: takes a fresh view from [pool] for each attempt, runs [controller] in it,
  * and gives the view back (destroyed) when the attempt or the screen ends.
@@ -190,6 +230,8 @@ fun AppHostRoute(
 ) {
     val phase by controller.phase.collectAsState()
     val decision by controller.decision.collectAsState()
+    val confirmation by controller.confirmation.collectAsState()
+    val frameTitle by controller.title.collectAsState()
     val snackbar = remember { SnackbarHostState() }
     val fileFailed = stringResource(R.string.native_appHost_fileFailed)
     var attempt by remember(controller) { mutableIntStateOf(0) }
@@ -200,7 +242,7 @@ fun AppHostRoute(
     }
     DisposableEffect(controller) { onDispose { controller.close() } }
     AppHostScreen(
-        title = title,
+        title = frameTitle ?: title,
         phase = phase,
         decision = decision,
         onBack = onBack,
@@ -211,6 +253,8 @@ fun AppHostRoute(
         onDecide = controller::decide,
         armDelayMs = controller.msUntilArmed(),
         snackbar = snackbar,
+        confirmation = confirmation,
+        onConfirm = controller::answerConfirm,
         frame = {
             key(attempt) {
                 AndroidView(

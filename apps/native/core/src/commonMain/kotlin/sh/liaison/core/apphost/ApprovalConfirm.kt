@@ -179,6 +179,21 @@ object HostFileTypes {
 
     fun mime(contentType: String): String = contentType.substringBefore(';').trim().lowercase()
 
+    /** Types a blob may open as in a viewer (web host-app-calls `VIEWABLE_TYPES`): none runs script. */
+    private val VIEWABLE = setOf("application/pdf", "image/png", "image/jpeg", "image/gif", "image/webp", "text/plain")
+
+    /**
+     * The type an `openBlob` file is handed on as, from the type the app declared: a viewable or
+     * known, non-markup type as it is; anything else opaque bytes (saved, never rendered).
+     */
+    fun blobType(declared: String): String {
+        val type = mime(declared)
+        return if (type in VIEWABLE || (type in EXTENSIONS && !isMarkup(type))) type else "application/octet-stream"
+    }
+
+    /** Whether a viewer may show [contentType] (else the file is only saved or shared). */
+    fun opensInViewer(contentType: String): Boolean = mime(contentType) in VIEWABLE
+
     /** The extension for [contentType]; `bin` (no viewer guesses from it) for anything else. */
     fun extensionFor(contentType: String): String = EXTENSIONS[mime(contentType)] ?: "bin"
 

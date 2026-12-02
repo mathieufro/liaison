@@ -1,5 +1,9 @@
 {
   "keys": [
+    "app-frame.confirm.askedBy",
+    "app-frame.confirm.cancel",
+    "app-frame.confirm.ok",
+    "app-frame.confirm.title",
     "calendar.accountsLoadFailed",
     "calendar.addAttendee",
     "calendar.addLiaisonCall",

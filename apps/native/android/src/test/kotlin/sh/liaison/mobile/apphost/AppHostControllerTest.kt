@@ -172,4 +172,46 @@ class AppHostControllerTest {
         c.openConnectDialog("parity-fixture", "fixture-service", null, listOf("apiKey"))
         assertEquals(listOf("/settings/apps/parity-fixture", "/settings/apps/parity-fixture"), navigated)
     }
+
+    @Test
+    fun theFramesConfirmWaitsOnTheHostsDialogOneAtATime() = runBlocking(Dispatchers.Unconfined) {
+        val c = controller(supported = true)
+        val asked = async { c.confirm("parity-fixture", "Delete it?", true, "Delete") }
+        yield()
+        assertEquals(HostConfirmPrompt("parity-fixture", "Delete it?", true, "Delete"), c.confirmation.value)
+        // A second confirm while one is open is answered no, the open one stays.
+        assertEquals(false, c.confirm("parity-fixture", "Other?", false, null))
+        assertEquals("Delete it?", c.confirmation.value?.message)
+        c.answerConfirm(true)
+        assertEquals(true, asked.await())
+        assertNull(c.confirmation.value)
+        val closed = async { c.confirm("parity-fixture", "Again?", false, null) }
+        yield()
+        c.close()
+        assertEquals("closing the view answers no", false, closed.await())
+    }
+
+    @Test
+    fun tabLabelTitlesTheViewAndCopyTextFillsTheClipboard() {
+        val c = controller(supported = true)
+        assertNull(c.title.value)
+        c.setTitle("Invoice 42")
+        assertEquals("Invoice 42", c.title.value)
+        assertEquals(true, c.copyText("copied"))
+        val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
+        assertEquals("copied", clipboard.primaryClip?.getItemAt(0)?.text?.toString())
+    }
+
+    @Test
+    fun signOutDeletesTheServersAddOnStores() {
+        val origin = "https://liaison.example.com"
+        val store = AppHostFiles.storage(context, origin, "org-1", "user-1")
+        store.set("parity-fixture", "k", "v")
+        AppHostFiles.storage(context, "https://other.example.com", "org-1", "user-1").set("parity-fixture", "k", "w")
+        AppHostFiles.keepOnly(context, origin)
+        assertEquals(null, AppHostFiles.storage(context, "https://other.example.com", "org-1", "user-1").get("parity-fixture", "k"))
+        assertEquals("v", store.get("parity-fixture", "k"))
+        AppHostFiles.clearServer(context, origin)
+        assertEquals(null, store.get("parity-fixture", "k"))
+    }
 }
