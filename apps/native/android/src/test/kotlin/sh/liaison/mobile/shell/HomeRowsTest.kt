@@ -93,6 +93,14 @@ class HomeRowsTest {
     }
 
     @Test
+    fun aMessageTimeFollowsTheLocaleHourCycle() {
+        // P8 walk, second run: thread messages still said "21:45" under a list that said "9:45 PM".
+        val at = "2026-11-28T21:45:00Z"
+        assertEquals(true, sh.liaison.mobile.threads.clockTime(at, utc, Locale.US).let { it.startsWith("9:45") && it.contains("PM") })
+        assertEquals("21:45", sh.liaison.mobile.threads.clockTime(at, utc, Locale.FRANCE))
+    }
+
+    @Test
     fun aPostgresTimestampReadsLikeIso() {
         // Routes reading rows with raw SQL send Postgres text, not ISO.
         assertEquals("19 minutes ago", rel("2026-11-28 09:41:00.000+00"))

@@ -179,7 +179,7 @@ fun NewCompanyScreen(offline: Boolean, onBack: () -> Unit, onCreate: suspend (St
 }
 
 data class CompanyDetailActions(
-    val onBack: () -> Unit = {},
+    val onBack: (() -> Unit)? = {},
     val onRetry: () -> Unit = {},
     val onOpenContact: (String) -> Unit = {},
     val onDiscussion: () -> Unit = {},

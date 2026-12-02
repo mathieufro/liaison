@@ -823,7 +823,8 @@ private fun decisionLine(item: TranscriptItem.Request): String {
 @Composable
 fun WorkScreen(offline: Boolean, onSessions: () -> Unit, onContacts: (() -> Unit)? = null, onTickets: (() -> Unit)? = null, onCalendar: (() -> Unit)? = null, onMail: (() -> Unit)? = null, onProjects: () -> Unit = {}, onKnowledge: (() -> Unit)? = null, onAgents: (() -> Unit)? = null, onDashboards: (() -> Unit)? = null) {
     TabPage(stringResource(R.string.kernel_phoneTabWork), offline, AppTags.WORK) {
-        Column(Modifier.fillMaxSize()) {
+        // Scrolls: in landscape or at large text sizes the rows run past the screen.
+        Column(Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState())) {
             if (onContacts != null) {
                 ListRow(
                     title = stringResource(R.string.kernel_nav_contacts),

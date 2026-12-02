@@ -76,6 +76,8 @@ The Android app can also create a Liaison Cloud workspace: **Create a workspace*
 
 The app has five tabs: **Home**, **Threads**, **Work**, **Search** and **You**. On an iPad the tabs are a sidebar, with **Approvals** beside them.
 
+On an Android tablet or an unfolded foldable, **Threads**, **Tickets**, **Mail** and **Contacts** (people and companies) show the list beside what you open, and **Choose an item** until you pick one.
+
 - **Home** shows what needs you now: approvals and access requests you can decide in place, mentions, each app's queue and what your agents did. **Mark as read** clears a row.
 - **Threads** holds your conversations with people and agents. Start one with **New conversation**, reply in a thread, react, edit or delete your message, mention people and agents, and attach a photo, a picture from your library or a file. You can dictate a message.
 - **Work** lists **Sessions** (your agent sessions on your computers, see [Agent sessions](../computers/sessions.md#on-your-phone)), **Contacts**, **Tickets**, **Mail**, **Calendar**, **Projects**, **Dashboards**, **Knowledge** (when your role can read it) and **Agents**.

@@ -56,7 +56,7 @@ import sh.liaison.mobile.ui.AppIcons
 import sh.liaison.mobile.ui.P3Icons
 
 data class ContactDetailActions(
-    val onBack: () -> Unit = {},
+    val onBack: (() -> Unit)? = {},
     val onRetry: () -> Unit = {},
     val onEdit: () -> Unit = {},
     val onMerge: () -> Unit = {},

@@ -180,8 +180,11 @@ fun TableGrid(table: TableInfo, state: TableState, offline: Boolean, actions: Ta
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (canEdit) TextButton(onClick = { adding = true }, enabled = !offline && !state.saving, modifier = Modifier.testTag(DashTags.TABLE_ADD)) { Text(stringResource(R.string.kernel_dashboards_tables_add)) }
+            if (canEdit && table.columns.isNotEmpty()) TextButton(onClick = { adding = true }, enabled = !offline && !state.saving, modifier = Modifier.testTag(DashTags.TABLE_ADD)) { Text(stringResource(R.string.kernel_dashboards_tables_add)) }
         }
+        // A table made on the phone has no columns yet, and columns are added on desktop or web:
+        // say so instead of an Add that opens an empty form (P8 walk).
+        if (canEdit && table.columns.isEmpty()) EditOnWebRow()
         if (!canEdit && !embedded) Text(stringResource(R.string.kernel_dashboards_tables_forbidden), modifier = Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         OutlinedTextField(query, { query = it.take(100) }, label = { Text(stringResource(R.string.kernel_dashboards_tables_search)) }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).testTag(DashTags.TABLE_SEARCH))
         state.notice?.let { n -> RowNoticeLine(n, table, actions.onDismissNotice) }

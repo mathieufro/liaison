@@ -42,6 +42,7 @@ import sh.liaison.mobile.threads.AttachmentFiles
 import sh.liaison.mobile.threads.ThreadFiles
 import sh.liaison.mobile.threads.UrlConnectionTransport
 import sh.liaison.mobile.threads.rememberAttachLaunchers
+import sh.liaison.mobile.ui.ListDetail
 
 @Serializable data object MailRoute
 
@@ -211,96 +212,8 @@ private fun MailboxSheets(deps: MailDeps, unlocking: Boolean, onUnlockDone: () -
 
 /** The mail routes (Work tab): the list, one conversation, the composer. */
 fun NavGraphBuilder.mailGraph(nav: NavController, deps: () -> MailDeps, offline: () -> Boolean) {
-    composable<MailRoute> {
-        val d = deps()
-        val state by d.list.state.collectAsStateWithLifecycle()
-        val mailbox by d.mailbox.state.collectAsStateWithLifecycle()
-        val scope = rememberCoroutineScope()
-        var unlocking by rememberSaveable { mutableStateOf(false) }
-        var clearing by rememberSaveable { mutableStateOf(false) }
-        LaunchedEffect(Unit) { d.list.open() }
-        MailListScreen(
-            state = state,
-            mailbox = mailbox,
-            offline = offline(),
-            actions = MailListActions(
-                onBack = { nav.popBackStack() },
-                onOpen = { nav.navigate(MailConversationRoute(it)) },
-                onFolder = d.list::setFolder,
-                onSearch = d.list::search,
-                onRefresh = d.list::reload,
-                onLoadMore = d.list::loadMore,
-                onCompose = { nav.navigate(MailComposeRoute()) },
-                onStar = d.list::star,
-                onUnlock = { unlocking = true },
-                onLock = { scope.launch { d.mailbox.lock() } },
-                onAlarm = { clearing = true },
-                onDismissNotice = d.list::clearNotice,
-            ),
-        )
-        MailboxSheets(d, unlocking, { unlocking = false }, clearing, { clearing = false })
-    }
-    composable<MailConversationRoute> { e ->
-        val d = deps()
-        val route = e.toRoute<MailConversationRoute>()
-        val model = remember(route.conversationId) { d.conversation(route.conversationId) }
-        val state by model.state.collectAsStateWithLifecycle()
-        val mailbox by d.mailbox.state.collectAsStateWithLifecycle()
-        val list by d.list.state.collectAsStateWithLifecycle()
-        val scope = rememberCoroutineScope()
-        val context = LocalContext.current
-        var unlocking by rememberSaveable { mutableStateOf(false) }
-        var clearing by rememberSaveable { mutableStateOf(false) }
-        var saving by remember { mutableStateOf<MailAttachment?>(null) }
-        val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri ->
-            val attachment = saving
-            saving = null
-            if (uri != null && attachment != null) {
-                // The person chose where the file goes: the bytes are written there, nowhere else.
-                model.attachment(attachment) { bytes ->
-                    withContext(Dispatchers.IO) { context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) } ?: error("not writable") }
-                }
-            }
-        }
-        LaunchedEffect(model) {
-            if (d.list.state.value.accounts.isEmpty()) d.list.open()
-            model.open()
-        }
-        LaunchedEffect(state.closed) { if (state.closed && !nav.popBackStack()) nav.navigate(MailRoute) }
-        MailConversationScreen(
-            state = state,
-            mailbox = mailbox,
-            permissions = list.permissions.takeIf { it != MailPermissions.NONE } ?: MailPermissions(read = true),
-            offline = offline(),
-            actions = MailConversationActions(
-                onBack = { if (!nav.popBackStack()) nav.navigate(MailRoute) },
-                onRetry = model::open,
-                onOlder = model::loadOlder,
-                onReply = { m, all -> nav.navigate(MailComposeRoute(if (all) ComposeMode.REPLY_ALL else ComposeMode.REPLY, route.conversationId, m.id)) },
-                onForward = { m -> nav.navigate(MailComposeRoute(ComposeMode.FORWARD, route.conversationId, m.id)) },
-                onArchive = model::archive,
-                onTrash = model::trash,
-                onRestore = model::restore,
-                onStar = model::star,
-                onUnread = {
-                    model.markRead(false)
-                    nav.popBackStack()
-                },
-                onShowImages = model::showImages,
-                onAlwaysImages = model::alwaysShowImages,
-                onAttachment = { a ->
-                    saving = a
-                    save.launch(a.filename)
-                },
-                onUnlock = { unlocking = true },
-                onLock = { scope.launch { d.mailbox.lock() } },
-                onAlarm = { clearing = true },
-                onDismissNotice = model::clearNotice,
-            ),
-            resources = model.resources,
-        )
-        MailboxSheets(d, unlocking, { unlocking = false }, clearing, { clearing = false })
-    }
+    composable<MailRoute> { MailPane(nav, deps(), offline, selected = null) }
+    composable<MailConversationRoute> { e -> MailPane(nav, deps(), offline, selected = e.toRoute<MailConversationRoute>().conversationId) }
     composable<MailComposeRoute> { e ->
         val d = deps()
         val route = e.toRoute<MailComposeRoute>()
@@ -357,3 +270,107 @@ fun NavGraphBuilder.mailGraph(nav: NavController, deps: () -> MailDeps, offline:
     }
 }
 
+/** The list and the open conversation: side by side on wide windows, one at a time on phones. */
+@Composable
+private fun MailPane(nav: NavController, d: MailDeps, offline: () -> Boolean, selected: String?) {
+    ListDetail(
+        selected = selected,
+        list = {
+            MailListHost(nav, d, offline, onOpen = { id ->
+                nav.navigate(MailConversationRoute(id)) { if (selected != null) popUpTo<MailRoute>() }
+            })
+        },
+        detail = { listBeside -> MailConversationHost(nav, d, selected!!, offline, showBack = !listBeside) },
+    )
+}
+
+@Composable
+private fun MailListHost(nav: NavController, d: MailDeps, offline: () -> Boolean, onOpen: (String) -> Unit) {
+    val state by d.list.state.collectAsStateWithLifecycle()
+    val mailbox by d.mailbox.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    var unlocking by rememberSaveable { mutableStateOf(false) }
+    var clearing by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) { d.list.open() }
+    MailListScreen(
+        state = state,
+        mailbox = mailbox,
+        offline = offline(),
+        actions = MailListActions(
+            onBack = { nav.popBackStack() },
+            onOpen = onOpen,
+            onFolder = d.list::setFolder,
+            onSearch = d.list::search,
+            onRefresh = d.list::reload,
+            onLoadMore = d.list::loadMore,
+            onCompose = { nav.navigate(MailComposeRoute()) },
+            onStar = d.list::star,
+            onUnlock = { unlocking = true },
+            onLock = { scope.launch { d.mailbox.lock() } },
+            onAlarm = { clearing = true },
+            onDismissNotice = d.list::clearNotice,
+        ),
+    )
+    MailboxSheets(d, unlocking, { unlocking = false }, clearing, { clearing = false })
+}
+
+@Composable
+private fun MailConversationHost(nav: NavController, d: MailDeps, conversationId: String, offline: () -> Boolean, showBack: Boolean) {
+    val model = remember(conversationId) { d.conversation(conversationId) }
+    val state by model.state.collectAsStateWithLifecycle()
+    val mailbox by d.mailbox.state.collectAsStateWithLifecycle()
+    val list by d.list.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    var unlocking by rememberSaveable { mutableStateOf(false) }
+    var clearing by rememberSaveable { mutableStateOf(false) }
+    var saving by remember { mutableStateOf<MailAttachment?>(null) }
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri ->
+        val attachment = saving
+        saving = null
+        if (uri != null && attachment != null) {
+            // The person chose where the file goes: the bytes are written there, nowhere else.
+            model.attachment(attachment) { bytes ->
+                withContext(Dispatchers.IO) { context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) } ?: error("not writable") }
+            }
+        }
+    }
+    LaunchedEffect(model) {
+        if (d.list.state.value.accounts.isEmpty()) d.list.open()
+        model.open()
+    }
+    LaunchedEffect(state.closed) { if (state.closed && !nav.popBackStack()) nav.navigate(MailRoute) }
+    MailConversationScreen(
+        state = state,
+        mailbox = mailbox,
+        permissions = list.permissions.takeIf { it != MailPermissions.NONE } ?: MailPermissions(read = true),
+        offline = offline(),
+        actions = MailConversationActions(
+            onBack = ({ if (!nav.popBackStack()) nav.navigate(MailRoute) }).takeIf { showBack },
+            onRetry = model::open,
+            onOlder = model::loadOlder,
+            onReply = { m, all -> nav.navigate(MailComposeRoute(if (all) ComposeMode.REPLY_ALL else ComposeMode.REPLY, conversationId, m.id)) },
+            onForward = { m -> nav.navigate(MailComposeRoute(ComposeMode.FORWARD, conversationId, m.id)) },
+            onArchive = model::archive,
+            onTrash = model::trash,
+            onRestore = model::restore,
+            onStar = model::star,
+            onUnread = {
+                model.markRead(false)
+                nav.popBackStack()
+            },
+            onShowImages = model::showImages,
+            onAlwaysImages = model::alwaysShowImages,
+            onAttachment = { a ->
+                saving = a
+                save.launch(a.filename)
+            },
+            onUnlock = { unlocking = true },
+            onLock = { scope.launch { d.mailbox.lock() } },
+            onAlarm = { clearing = true },
+            onDismissNotice = model::clearNotice,
+        ),
+        resources = model.resources,
+    )
+    MailboxSheets(d, unlocking, { unlocking = false }, clearing, { clearing = false })
+}

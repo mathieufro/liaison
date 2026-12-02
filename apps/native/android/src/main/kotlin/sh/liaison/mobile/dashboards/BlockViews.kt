@@ -314,7 +314,7 @@ private fun ChartBody(c: BlockContent.Chart, fmt: (Double) -> String, drill: ((s
     val (lo, hi0) = extent(leftSeries + previous.filterNot { it.rightAxis }, stackedBars)
     val (rlo, rhi) = extent(rightSeries, false)
     Canvas(
-        Modifier.fillMaxWidth().height(180.dp).semantics { contentDescription = c.labels.joinToString(", ") }.pointerInput(c, drill) {
+        Modifier.fillMaxWidth().height(180.dp).semantics { contentDescription = c.labels.joinToString(", ") { axisString(it, loc) } }.pointerInput(c, drill) {
             if (drill != null && n > 0) detectTapGestures { o -> DashboardBlocksPick(c, (o.x / (size.width / n)).toInt().coerceIn(0, n - 1))?.let(drill) }
         },
     ) {

@@ -218,6 +218,7 @@ fun ConfirmDialog(title: String, body: String?, action: String, testTag: String,
 object SettingsTags {
     const val SCREEN = "appSettings"
     const val INDEX = "appSettings.index"
+    const val INDEX_LIST = "appSettings.index.list"
     const val LOADING = "appSettings.loading"
     const val FAILED = "appSettings.failed"
     const val EMPTY = "appSettings.empty"

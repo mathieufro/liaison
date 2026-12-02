@@ -116,15 +116,35 @@ fun conversationOf(entry: NavBackStackEntry?): String? {
     }
 }
 
-/** The tab the entry on screen belongs to. */
-fun tabOf(entry: NavBackStackEntry?): AppTab {
-    val d = entry?.destination ?: return AppTab.HOME
+/**
+ * The tab the entry on screen belongs to. A screen any tab can push (an add-on view or slot,
+ * a detail target, a client action) belongs to the tab it was opened from: the nearest entry
+ * below it in [stack] (the back stack, bottom first) that has a tab of its own.
+ */
+fun tabOf(entry: NavBackStackEntry?, stack: List<NavBackStackEntry> = emptyList()): AppTab {
+    if (entry == null) return AppTab.HOME
+    ownTab(entry)?.let { return it }
+    val below = stack.takeWhile { it !== entry }.ifEmpty { stack.dropLast(1) }
+    return below.asReversed().firstNotNullOfOrNull(::ownTab) ?: AppTab.HOME
+}
+
+private fun ownTab(entry: NavBackStackEntry): AppTab? {
+    val d = entry.destination
     return when {
+        d.hasRoute(sh.liaison.mobile.apphost.AddOnViewRoute::class) || d.hasRoute(sh.liaison.mobile.apphost.AddOnSlotRoute::class) ||
+            d.hasRoute(sh.liaison.mobile.contacts.DetailTargetRoute::class) || d.hasRoute(sh.liaison.mobile.contacts.SignRoute::class) -> null
         d.hasRoute(ThreadsRoute::class) || d.hasRoute(ThreadRoute::class) || d.hasRoute(RepliesRoute::class) ||
             d.hasRoute(NewConversationRoute::class) || d.hasRoute(ArchivedThreadsRoute::class) ||
             d.hasRoute(CallDocumentRoute::class) || d.hasRoute(CallRoute::class) -> AppTab.THREADS
         d.hasRoute(WorkRoute::class) || d.hasRoute(SessionsRoute::class) || d.hasRoute(NewSessionRoute::class) || d.hasRoute(SessionRoute::class) ||
-            d.hasRoute(TicketsRoute::class) || d.hasRoute(TicketRoute::class) || d.hasRoute(NewTicketRoute::class) -> AppTab.WORK
+            d.hasRoute(TicketsRoute::class) || d.hasRoute(TicketRoute::class) || d.hasRoute(NewTicketRoute::class) ||
+            d.hasRoute(CalendarRoute::class) || d.hasRoute(CalendarEventRoute::class) || d.hasRoute(CalendarEditRoute::class) || d.hasRoute(CalendarsRoute::class) ||
+            d.hasRoute(sh.liaison.mobile.mail.MailRoute::class) || d.hasRoute(sh.liaison.mobile.mail.MailConversationRoute::class) ||
+            d.hasRoute(sh.liaison.mobile.mail.MailComposeRoute::class) ||
+            d.hasRoute(sh.liaison.mobile.contacts.ContactsRoute::class) || d.hasRoute(sh.liaison.mobile.contacts.ContactRoute::class) ||
+            d.hasRoute(sh.liaison.mobile.contacts.EditContactRoute::class) || d.hasRoute(sh.liaison.mobile.contacts.MergeContactRoute::class) ||
+            d.hasRoute(sh.liaison.mobile.contacts.CompaniesRoute::class) || d.hasRoute(sh.liaison.mobile.contacts.CompanyRoute::class) ||
+            d.hasRoute(sh.liaison.mobile.contacts.NewCompanyRoute::class) -> AppTab.WORK
         sh.liaison.mobile.projects.isProjectsDestination(d) -> AppTab.WORK
         sh.liaison.mobile.admin.isAdminDestination(d) -> AppTab.YOU
         sh.liaison.mobile.dashboards.isDashboardsDestination(d) -> AppTab.WORK
@@ -223,6 +243,7 @@ fun MainShell(
     onScreenShows: (String?) -> Unit = {},
 ) {
     val entry by navController.currentBackStackEntryAsState()
+    val backStack by navController.currentBackStack.collectAsStateWithLifecycle()
     val showing = conversationOf(entry)
     LaunchedEffect(showing) { onScreenShows(showing) }
     DisposableEffect(Unit) { onDispose { onScreenShows(null) } }
@@ -256,7 +277,7 @@ fun MainShell(
         if (calls?.active?.value != null) callNav.onOpenCall()
     }
     sh.liaison.mobile.calls.Ringback(active)
-    ShellFrame(selected = tabOf(entry), onTab = navController::selectTab, fullScreen = fullScreen) {
+    ShellFrame(selected = tabOf(entry, backStack), onTab = navController::selectTab, fullScreen = fullScreen) {
         CompositionLocalProvider(
             LocalEditApproval provides { id: String -> navController.navigate(EditApprovalRoute(id)) },
             sh.liaison.mobile.calls.LocalCallNavigation provides callNav,

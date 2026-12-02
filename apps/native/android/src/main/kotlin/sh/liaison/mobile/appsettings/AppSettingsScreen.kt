@@ -94,7 +94,8 @@ val LocalSettingsFrame = staticCompositionLocalOf<(@Composable (SettingsBlock.Fr
 @Composable
 fun AppSettingsIndexScreen(offline: Boolean, onOpen: (String) -> Unit, onBack: () -> Unit, addOns: List<Pair<String, String>> = emptyList()) {
     TabPage(stringResource(R.string.native_appSettings_title), offline, SettingsTags.INDEX, onBack = onBack) {
-        Column(Modifier.fillMaxWidth()) {
+        // Scrolls: with every add-on that has settings the rows run past the screen (P8 walk).
+        Column(Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState()).testTag(SettingsTags.INDEX_LIST)) {
             Text(
                 stringResource(R.string.native_appSettings_intro),
                 style = MaterialTheme.typography.bodyMedium,

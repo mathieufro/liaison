@@ -10,6 +10,18 @@ import kotlin.test.assertTrue
 /** S10 / P5 checklist 16: opening and closing writes nothing; an edit rewrites only its block. */
 class MarkdownDocumentTest {
     @Test
+    fun aNewPageHasOneEmptyParagraphToTypeIn() {
+        // P8 walk: a new knowledge page showed no place to type its body.
+        val doc = MarkdownDocument.open("").editable()
+        val para = doc.visibleBlocks.single()
+        assertEquals(BlockKind.PARAGRAPH, para.kind)
+        assertEquals("", doc.markdown(), "left empty it writes nothing")
+        assertEquals("Hello", doc.setText(para.id, 0, "Hello").markdown().trimEnd())
+        val full = MarkdownDocument.open("Body\n")
+        assertTrue(full.editable() === full, "a page with text is left as it is")
+    }
+
+    @Test
     fun twoHundredStoredBodiesRoundTripByteForByte() {
         assertEquals(200, StoredBodies.STORED_BODIES.size)
         val changed = StoredBodies.STORED_BODIES.withIndex().filter { (_, body) ->

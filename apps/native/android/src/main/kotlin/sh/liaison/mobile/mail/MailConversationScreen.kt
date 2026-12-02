@@ -43,7 +43,8 @@ import sh.liaison.mobile.ui.AppIcons
 import sh.liaison.mobile.ui.AppTags
 
 class MailConversationActions(
-    val onBack: () -> Unit = {},
+    /** Back to the list; null when the list shows beside the conversation (wide windows). */
+    val onBack: (() -> Unit)? = {},
     val onRetry: () -> Unit = {},
     val onOlder: () -> Unit = {},
     val onReply: (MailMessage, all: Boolean) -> Unit = { _, _ -> },
@@ -90,8 +91,10 @@ fun MailConversationScreen(
             TopAppBar(
                 title = { },
                 navigationIcon = {
-                    IconButton(onClick = actions.onBack, modifier = Modifier.testTag(AppTags.BACK)) {
-                        Icon(AppIcons.ArrowBack, contentDescription = stringResource(R.string.kernel_back))
+                    actions.onBack?.let { back ->
+                        IconButton(onClick = back, modifier = Modifier.testTag(AppTags.BACK)) {
+                            Icon(AppIcons.ArrowBack, contentDescription = stringResource(R.string.kernel_back))
+                        }
                     }
                 },
                 actions = {

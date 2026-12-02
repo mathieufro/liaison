@@ -35,6 +35,7 @@ import sh.liaison.core.tickets.TicketAttachment
 import sh.liaison.core.tickets.TicketChange
 import sh.liaison.core.tickets.TicketsClient
 import sh.liaison.mobile.R
+import sh.liaison.mobile.ui.ListDetail
 import sh.liaison.mobile.agent.ApprovalItemCard
 import sh.liaison.mobile.agent.LocalAgentDesk
 import sh.liaison.mobile.agent.LocalEditApproval
@@ -130,17 +131,30 @@ fun rememberTicketsDeps(workspace: WorkspaceModel, offline: () -> Boolean): Tick
 
 /** The Tickets routes: the inbox and one ticket (Work tab). */
 fun NavGraphBuilder.ticketsGraph(nav: NavController, deps: () -> TicketsDeps, offline: () -> Boolean) {
-    composable<TicketsRoute> { TicketsInboxHost(nav, deps(), offline()) }
-    composable<TicketRoute> { e ->
-        val route = e.toRoute<TicketRoute>()
-        TicketHost(deps(), route.ticketId, offline, onBack = {
-            if (!nav.popBackStack()) nav.navigate(TicketsRoute)
-        })
-    }
+    composable<TicketsRoute> { TicketsPane(nav, deps(), offline, selected = null) }
+    composable<TicketRoute> { e -> TicketsPane(nav, deps(), offline, selected = e.toRoute<TicketRoute>().ticketId) }
+}
+
+/** The inbox and the open ticket: side by side on wide windows, one at a time on phones. */
+@Composable
+private fun TicketsPane(nav: NavController, deps: TicketsDeps, offline: () -> Boolean, selected: String?) {
+    ListDetail(
+        selected = selected,
+        list = {
+            TicketsInboxHost(nav, deps, offline(), onOpen = { id ->
+                nav.navigate(TicketRoute(id)) { if (selected != null) popUpTo<TicketsRoute>() }
+            })
+        },
+        detail = { listBeside ->
+            TicketHost(deps, selected!!, offline, showBack = !listBeside, onBack = {
+                if (!nav.popBackStack()) nav.navigate(TicketsRoute)
+            })
+        },
+    )
 }
 
 @Composable
-private fun TicketsInboxHost(nav: NavController, deps: TicketsDeps, offline: Boolean) {
+private fun TicketsInboxHost(nav: NavController, deps: TicketsDeps, offline: Boolean, onOpen: (String) -> Unit) {
     val state by deps.inbox.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { deps.inbox.open() }
     var sheet by rememberSaveable { mutableStateOf<String?>(null) }
@@ -159,7 +173,7 @@ private fun TicketsInboxHost(nav: NavController, deps: TicketsDeps, offline: Boo
         offline = offline,
         actions = TicketsInboxActions(
             onBack = { nav.popBackStack() },
-            onOpen = { nav.navigate(TicketRoute(it)) },
+            onOpen = onOpen,
             onView = deps.inbox::selectView,
             onInbox = deps.inbox::selectInbox,
             onType = deps.inbox::type,
@@ -184,7 +198,7 @@ private fun TicketsInboxHost(nav: NavController, deps: TicketsDeps, offline: Boo
 }
 
 @Composable
-private fun TicketHost(deps: TicketsDeps, ticketId: String, offline: () -> Boolean, onBack: () -> Unit) {
+private fun TicketHost(deps: TicketsDeps, ticketId: String, offline: () -> Boolean, showBack: Boolean, onBack: () -> Unit) {
     val model = remember(ticketId) { deps.ticket(ticketId) }
     val state by model.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -228,7 +242,7 @@ private fun TicketHost(deps: TicketsDeps, ticketId: String, offline: () -> Boole
         myUserId = me,
         draft = draft,
         actions = TicketActions(
-            onBack = onBack,
+            onBack = onBack.takeIf { showBack },
             onRetry = model::retry,
             onOlder = model::loadOlder,
             onCompose = { mode ->

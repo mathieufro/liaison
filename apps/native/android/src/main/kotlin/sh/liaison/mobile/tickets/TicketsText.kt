@@ -154,6 +154,22 @@ fun slaPill(t: Ticket, now: Long): SlaPill? {
 
 const val RISK_MS: Long = 2 * 3600 * 1000
 
+/**
+ * When a ticket message was sent: the time alone today ("9:41 PM"), the day and time before
+ * ("30 Nov, 11:45 PM"), with the year when it is not this year; the locale's hour cycle.
+ */
+fun messageStamp(iso: String?, now: Instant, zone: ZoneId, locale: java.util.Locale = java.util.Locale.getDefault()): String {
+    val at = Timestamps.epochMs(iso)?.let(Instant::ofEpochMilli) ?: return ""
+    val d = at.atZone(zone)
+    val today = now.atZone(zone).toLocalDate()
+    val skeleton = when {
+        d.toLocalDate() == today -> "jm"
+        d.year == today.year -> "dMMMjm"
+        else -> "dMMMyjm"
+    }
+    return java.time.format.DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(locale, skeleton), locale).format(d)
+}
+
 /** A short relative time for a row ("09:41", "Mon", "28 Nov"). */
 fun shortTime(iso: String?, now: Instant, zone: ZoneId): String {
     val at = Timestamps.epochMs(iso)?.let(Instant::ofEpochMilli) ?: return ""

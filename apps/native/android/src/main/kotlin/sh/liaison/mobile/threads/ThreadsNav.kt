@@ -5,13 +5,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
-import androidx.compose.material3.adaptive.layout.AnimatedPane
-import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffold
-import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
-import androidx.compose.material3.adaptive.layout.PaneAdaptedValue
-import androidx.compose.material3.adaptive.layout.ThreePaneScaffoldDestinationItem
-import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -41,6 +34,7 @@ import sh.liaison.mobile.shell.NewConversationRoute
 import sh.liaison.mobile.shell.RepliesRoute
 import sh.liaison.mobile.shell.ThreadRoute
 import sh.liaison.mobile.shell.ThreadsRoute
+import sh.liaison.mobile.ui.ListDetail
 
 /** What the conversation screens share for one workspace: its files, images and the Chats model. */
 class ThreadsDeps(val workspace: WorkspaceModel, scope: CoroutineScope, transport: FileTransport = UrlConnectionTransport) {
@@ -110,21 +104,9 @@ fun NavGraphBuilder.threadsGraph(nav: NavController, deps: ThreadsDeps, offline:
  * foldables; "Pick a conversation" until one is open), one at a time on phones.
  * [detail] gets whether the list shows beside it (then it has no back of its own).
  */
-@OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun ChatsListDetail(selected: String?, list: @Composable () -> Unit, detail: @Composable (listBeside: Boolean) -> Unit) {
-    val history = listOfNotNull(
-        ThreePaneScaffoldDestinationItem<String>(ListDetailPaneScaffoldRole.List),
-        selected?.let { ThreePaneScaffoldDestinationItem(ListDetailPaneScaffoldRole.Detail, it) },
-    )
-    val navigator = rememberListDetailPaneScaffoldNavigator(initialDestinationHistory = history)
-    val listShown = navigator.scaffoldValue[ListDetailPaneScaffoldRole.List] == PaneAdaptedValue.Expanded
-    ListDetailPaneScaffold(
-        directive = navigator.scaffoldDirective,
-        value = navigator.scaffoldValue,
-        listPane = { AnimatedPane { list() } },
-        detailPane = { AnimatedPane { if (selected != null) detail(listShown) else PickConversation() } },
-    )
+    ListDetail(selected = selected, list = list, empty = { PickConversation() }, detail = detail)
 }
 
 @Composable

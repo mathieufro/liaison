@@ -61,7 +61,7 @@ import sh.liaison.mobile.designsystem.PrimaryButton
 import sh.liaison.mobile.shell.LocalNow
 import kotlinx.coroutines.launch
 import sh.liaison.mobile.shell.LocalZone
-import sh.liaison.mobile.threads.clockTime
+import java.time.Instant
 import sh.liaison.mobile.threads.fileSize
 import sh.liaison.mobile.ui.AppIcons
 import sh.liaison.mobile.ui.AppTags
@@ -75,7 +75,8 @@ class TicketFileActions(
 
 /** What the ticket screen does (the model's calls; tests pass no-ops). */
 class TicketActions(
-    val onBack: () -> Unit = {},
+    /** Back to the list; null when the list shows beside the ticket (wide windows). */
+    val onBack: (() -> Unit)? = {},
     val onRetry: () -> Unit = {},
     val onOlder: () -> Unit = {},
     val onCompose: (ComposerMode) -> Unit = {},
@@ -117,8 +118,10 @@ fun TicketScreen(
             TopAppBar(
                 title = { Text(t?.handle?.let { "#$it" } ?: stringResource(R.string.tickets_ticket)) },
                 navigationIcon = {
-                    IconButton(onClick = actions.onBack, modifier = Modifier.testTag(AppTags.BACK)) {
-                        Icon(AppIcons.ArrowBack, contentDescription = stringResource(R.string.kernel_ticketBackToList))
+                    actions.onBack?.let { back ->
+                        IconButton(onClick = back, modifier = Modifier.testTag(AppTags.BACK)) {
+                            Icon(AppIcons.ArrowBack, contentDescription = stringResource(R.string.kernel_ticketBackToList))
+                        }
                     }
                 },
                 actions = {
@@ -354,7 +357,7 @@ private fun MessageCard(m: TicketMessage, actions: TicketActions, mine: Boolean)
             Text(messageKind(m), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(messageAuthor(m), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                m.at?.let { Text(clockTime(it, zone), style = MaterialTheme.typography.labelSmall) }
+                m.at?.let { Text(messageStamp(it, LocalNow.current ?: Instant.now(), zone), style = MaterialTheme.typography.labelSmall) }
             }
             if (m.approverName != null && m.approverName != m.authorName) {
                 Text(stringResource(R.string.native_tickets_approvedBy, sh.liaison.mobile.threads.agentDisplayName(m.approverName!!)), style = MaterialTheme.typography.labelSmall)

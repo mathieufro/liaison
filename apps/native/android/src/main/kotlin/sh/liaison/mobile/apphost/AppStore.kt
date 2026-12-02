@@ -134,7 +134,12 @@ sealed interface StoreNotice {
     data object Failed : StoreNotice
 }
 
-class AppStoreModel(private val api: LiaisonApi, private val scope: CoroutineScope) {
+class AppStoreModel(
+    private val api: LiaisonApi,
+    private val scope: CoroutineScope,
+    /** An app's name as the web's `appLabel` reads it, from its id and the catalog's `displayName`. */
+    private val label: (name: String, displayName: String) -> String = { _, displayName -> displayName },
+) {
     private val _state = MutableStateFlow(StoreState())
     val state: StateFlow<StoreState> = _state.asStateFlow()
     private val _notice = MutableStateFlow<StoreNotice?>(null)
@@ -156,7 +161,7 @@ class AppStoreModel(private val api: LiaisonApi, private val scope: CoroutineSco
                     val reg = registry[name]
                     StoreEntry(
                         name = name,
-                        displayName = a.str("displayName") ?: name,
+                        displayName = label(name, a.str("displayName") ?: name),
                         description = a.str("description"),
                         version = a.str("version").orEmpty(),
                         installed = (a["installed"] as? JsonPrimitive)?.booleanOrNull == true,
@@ -400,7 +405,14 @@ private fun Group(title: String, items: List<String>) {
 @Composable
 fun AppStoreHost(api: LiaisonApi, offline: Boolean, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
-    val model = remember(api) { AppStoreModel(api, scope) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val english = (androidx.compose.ui.platform.LocalConfiguration.current.locales[0]?.language ?: "en") == "en"
+    val model = remember(api, english) {
+        // P8 walk: the store listed "agreements", "stripe", "shopify" where the web reads the app's name.
+        AppStoreModel(api, scope) { name, displayName ->
+            sh.liaison.core.agents.AppNames.addOn(name, displayName, english) { key -> sh.liaison.mobile.appsettings.catalogString(context, key) }
+        }
+    }
     val state by model.state.collectAsStateWithLifecycle()
     val notice by model.notice.collectAsStateWithLifecycle()
     var ask by remember { mutableStateOf<StoreAsk?>(null) }
