@@ -114,6 +114,8 @@ class RouterTest {
     @Test
     fun routesAnAttentionIdWithDotsColonsOrEscapes() {
         assertEquals(AttentionEntity("monitoring", "incident", "inc.42"), dest("liaison://attention/monitoring/incident/inc.42"))
+        // A camelCase entity name (shopify `draftOrder`), as manifests declare them.
+        assertEquals(AttentionEntity("shopify", "draftOrder", "d-1"), dest("liaison://attention/shopify/draftOrder/d-1"))
         assertEquals(AttentionEntity("mail", "conversation", "gmail:18f3a@x"), dest("liaison://attention/mail/conversation/gmail:18f3a@x"))
         // Decoded exactly once, as the web resolver does.
         assertEquals(AttentionEntity("mail", "conversation", "a:b"), dest("liaison://attention/mail/conversation/a%3Ab"))

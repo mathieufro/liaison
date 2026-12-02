@@ -82,6 +82,9 @@ class ContactsSignRouterTest {
         // host-app-calls encodes each part once: a GID keeps its `:` and `/`.
         val gid = opened("https://acme.liaison.sh/detail/shopify/order/gid%3A%2F%2Fshopify%2FOrder%2F42").destination
         assertEquals(Destination.Detail("shopify", "order", "gid://shopify/Order/42"), gid)
+        // Manifests name entities in camelCase too (shopify `draftOrder`): the web opens them.
+        val draft = opened("https://acme.liaison.sh/detail/shopify/draftOrder/gid%3A%2F%2Fshopify%2FDraftOrder%2F5").destination
+        assertEquals(Destination.Detail("shopify", "draftOrder", "gid://shopify/DraftOrder/5"), draft)
         // A composite `<orderId>:<id>` comes back whole.
         val composite = opened("https://acme.liaison.sh/detail/boxtal/shipment/o-1%3As-2").destination
         assertEquals(Destination.Detail("boxtal", "shipment", "o-1:s-2"), composite)

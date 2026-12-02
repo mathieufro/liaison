@@ -360,7 +360,7 @@ object Router {
     private fun parseDetail(rest: List<String>): Destination? {
         if (rest.size != 3 || rest.any { it.isEmpty() }) return null
         val (app, entity, raw) = rest
-        if (!DETAIL_NAME.matches(app) || !DETAIL_NAME.matches(entity) || raw.length > MAX_DETAIL_ID) return null
+        if (!DETAIL_NAME.matches(app) || !DETAIL_ENTITY.matches(entity) || raw.length > MAX_DETAIL_ID) return null
         val colon = raw.indexOf(':')
         val (orderId, id) =
             if (entity == "refund" && colon != -1) {
@@ -428,7 +428,7 @@ object Router {
 
     /** An event link's id: an event id, optionally `~` and an occurrence key (`20261116T080000Z`, `20261116`). */
     private val EVENT_LINK_ID = Regex("^[A-Za-z0-9_-]{1,128}(~[0-9]{8}(T[0-9]{6}Z)?)?$")
-    private val ATTENTION_PATH = Regex("^([a-z][a-z0-9_-]{0,63})/([a-z][a-z0-9_-]{0,63})/([A-Za-z0-9_.:@~+=,%-]{1,384})$")
+    private val ATTENTION_PATH = Regex("^([a-z][a-z0-9_-]{0,63})/([A-Za-z][A-Za-z0-9_-]{0,63})/([A-Za-z0-9_.:@~+=,%-]{1,384})$")
     private val SAFE_ENTITY_ID = Regex("^[A-Za-z0-9_.:@~+=,-]{1,128}$")
     private val FOCUS_QUERY = Regex("^\\?thread=([^&#]*)&message=([^&#]*)$")
 
@@ -467,8 +467,11 @@ object Router {
     /** An invite token: base64url, as `generateToken` issues it. */
     private val INVITE_TOKEN = Regex("^[A-Za-z0-9_-]{16,256}$")
 
-    /** An app or entity name in a detail link (manifest names). */
+    /** An app name in a detail link (manifest names). */
     private val DETAIL_NAME = Regex("^[a-z][a-z0-9_-]{0,63}$")
+
+    /** An entity name in a detail link: manifests name entities in camelCase too (`draftOrder`). */
+    private val DETAIL_ENTITY = Regex("^[A-Za-z][A-Za-z0-9_-]{0,63}$")
     private const val MAX_DETAIL_ID = 384
 
     /** A detail link's decoded id: identifier characters, plus `/` inside (a GID). */
