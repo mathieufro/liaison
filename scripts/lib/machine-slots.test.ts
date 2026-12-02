@@ -18,6 +18,7 @@ import {
   liveWaiters,
   localDate,
   type MemorySample,
+  machineJobs,
   machineReservation,
   maxLoad,
   maxSwapMb,
@@ -36,6 +37,7 @@ import {
   reservationSchedulePath,
   reserveMachine,
   scheduledWindow,
+  serveOrder,
   setReservationSchedule,
   slotDir,
   starveMs,
@@ -971,16 +973,31 @@ describe("native build lock", () => {
     h2.release()
   })
 
-  it("the non-native path is unchanged: a native holder neither covers nor blocks a slot acquire", async () => {
-    const env = freshEnv({ TEST_LOCK_WAIT_SEC: "0", LIAISON_TEST_SLOTS: "1" })
-    const parent = fakeProcs({ 77: "s77" })
+  it("a native lock is its job's capacity: a slot asked for by its holder or below it is covered", async () => {
+    const env = freshEnv({
+      TEST_LOCK_WAIT_SEC: "0",
+      LIAISON_TEST_SLOTS: "1",
+      LIAISON_NATIVE_JVM_MIN_FREE_MB: "0",
+    })
+    const parent = fakeProcs({ 77: "s77", 78: "s78" })
     await acquireNativeLock({ cmd: "xcodebuild", env, pid: 77, probe: parent.probe, ...quiet })
-    const child = fakeProcs({ 77: "s77" }, [77])
-    const lock = await acquireSlot({ cmd: "child", env, probe: child.probe, ...quiet })
-    expect(lock.inherited).toBe(false)
-    expect(path.basename(lock.path as string)).toBe("slot-0.lock")
-    lock.release()
+    await acquireNativeLock({ cmd: "./gradlew test", env, pid: 78, probe: parent.probe, ...quiet })
+    // A process below each holder (slot.ts --native's own heavy acquire runs in the holder itself).
+    for (const above of [77, 78]) {
+      const child = fakeProcs({ 77: "s77", 78: "s78" }, [above])
+      for (const lane of ["heavy", "light"] as const) {
+        const lock = await acquireSlot({ cmd: "child", lane, env, probe: child.probe, ...quiet })
+        expect(lock.inherited).toBe(true)
+        expect(lock.path).toBeNull()
+      }
+    }
+    // Two native builds leave the heavy slot free for everyone else.
+    const other = fakeProcs({ 77: "s77", 78: "s78", 90: "s90" })
+    const test = await acquireSlot({ cmd: "suite", env, pid: 90, probe: other.probe, ...quiet })
+    expect(path.basename(test.path as string)).toBe("slot-0.lock")
+    test.release()
     releaseHeldBy(77, env)
+    expect(releaseHeldBy(78, env)).toBe(1)
   })
 
   it("a job inside the native holder's tree inherits the native lock", async () => {
@@ -1357,5 +1374,186 @@ describe("machine reservation", () => {
         installExitHandlers: false,
       }),
     ).toThrow("already reserved")
+  })
+})
+
+describe("shared job budget: native locks beside the heavy lane", () => {
+  it("reads LIAISON_MACHINE_JOBS, unset by default", () => {
+    expect(machineJobs({})).toBeNull()
+    expect(machineJobs({ LIAISON_MACHINE_JOBS: "3" })).toBe(3)
+    expect(machineJobs({ LIAISON_MACHINE_JOBS: "0" })).toBeNull()
+  })
+
+  it("two native builds leave the heavy lane one slot of three, never none", async () => {
+    const env = freshEnv({
+      TEST_LOCK_WAIT_SEC: "0",
+      LIAISON_TEST_SLOTS: "3",
+      LIAISON_MACHINE_JOBS: "3",
+      LIAISON_NATIVE_JVM_MIN_FREE_MB: "0",
+    })
+    const procs = fakeProcs({ 1: "s1", 2: "s2", 3: "s3", 4: "s4" })
+    await acquireNativeLock({ cmd: "xcodebuild test", env, pid: 1, probe: procs.probe, ...quiet })
+    await acquireNativeLock({ cmd: "./gradlew test", env, pid: 2, probe: procs.probe, ...quiet })
+    const land = await acquireSlot({ cmd: "guards", env, pid: 3, probe: procs.probe, ...quiet })
+    expect(land.slot).toBe(0)
+    await expect(
+      acquireSlot({ cmd: "another suite", env, pid: 4, probe: procs.probe, ...quiet }),
+    ).rejects.toThrow(/all 1 slots held/)
+    // One native build done: two heavy slots.
+    releaseHeldBy(2, env)
+    const second = await acquireSlot({
+      cmd: "another suite",
+      env,
+      pid: 4,
+      probe: procs.probe,
+      ...quiet,
+    })
+    expect(second.slot).toBe(1)
+    second.release()
+    land.release()
+    releaseHeldBy(1, env)
+  })
+
+  it("a native build waits while the heavy lane and the other native build fill the budget", async () => {
+    const env = freshEnv({
+      TEST_LOCK_WAIT_SEC: "0",
+      LIAISON_TEST_SLOTS: "3",
+      LIAISON_MACHINE_JOBS: "3",
+      LIAISON_NATIVE_JVM_MIN_FREE_MB: "0",
+    })
+    const procs = fakeProcs({ 1: "s1", 2: "s2", 3: "s3", 4: "s4" })
+    await acquireNativeLock({ cmd: "xcodebuild test", env, pid: 1, probe: procs.probe, ...quiet })
+    const h2 = await acquireSlot({ cmd: "a", env, pid: 2, probe: procs.probe, ...quiet })
+    const h3 = await acquireSlot({ cmd: "b", env, pid: 3, probe: procs.probe, ...quiet })
+    await expect(
+      acquireNativeLock({ cmd: "./gradlew test", env, pid: 4, probe: procs.probe, ...quiet }),
+    ).rejects.toThrow(/job budget is full \(2 heavy slot\(s\) and 1 other native build/)
+    h3.release()
+    const jvm = await acquireNativeLock({
+      cmd: "./gradlew test",
+      env,
+      pid: 4,
+      probe: procs.probe,
+      ...quiet,
+    })
+    expect(path.basename(jvm.path as string)).toBe("native-jvm-0.lock")
+    jvm.release()
+    h2.release()
+    releaseHeldBy(1, env)
+  })
+
+  it("a native build waiting for room shrinks the heavy lane so it is not starved", async () => {
+    const env = freshEnv({
+      TEST_LOCK_WAIT_SEC: "0",
+      LIAISON_TEST_SLOTS: "3",
+      LIAISON_MACHINE_JOBS: "3",
+    })
+    const procs = fakeProcs({ 1: "s1", 2: "s2", 3: "s3", 9: "s9" })
+    const h1 = await acquireSlot({ cmd: "a", env, pid: 1, probe: procs.probe, ...quiet })
+    const h2 = await acquireSlot({ cmd: "b", env, pid: 2, probe: procs.probe, ...quiet })
+    // An iOS build waits its turn (a ticket in its lane): the heavy lane now has 3 - 1 = 2 slots, both held.
+    fs.writeFileSync(
+      path.join(
+        slotDir(env),
+        `native-ticket-${"5".padStart(15, "0")}-${"9".padStart(10, "0")}.wait`,
+      ),
+      JSON.stringify({ pid: 9, startedAt: new Date().toISOString(), cmd: "xcodebuild test" }),
+    )
+    await expect(
+      acquireSlot({ cmd: "c", env, pid: 3, probe: procs.probe, ...quiet }),
+    ).rejects.toThrow(/all 2 slots held/)
+    h1.release()
+    h2.release()
+  })
+
+  it("the iOS lock now has the memory gate the slot used to give it", async () => {
+    const env = freshEnv({ TEST_LOCK_WAIT_SEC: "0", LIAISON_SLOT_MIN_FREE_MB: "1024" })
+    const procs = fakeProcs({ 1: "s1" })
+    await expect(
+      acquireNativeLock({
+        cmd: "xcodebuild test",
+        env,
+        pid: 1,
+        probe: procs.probe,
+        memory: () => ({ availableMb: 4000, swapUsedMb: 0, pressureLevel: 2 }),
+        ...quiet,
+      }),
+    ).rejects.toThrow(/pressure is warn/)
+  })
+})
+
+describe("landing priority", () => {
+  it("a landing check is not held by the load gate, but memory still holds it", () => {
+    const base: GateInput = {
+      lane: "heavy",
+      position: 0,
+      freeSlots: 1,
+      load: 40,
+      maxLoad: 15,
+      idlePct: 5,
+      minIdlePct: 25,
+      waitedMs: 0,
+      starveMs: 600_000,
+      memHold: null,
+    }
+    expect(gateDecision(base).admit).toBe(false)
+    expect(gateDecision({ ...base, priority: true }).admit).toBe(true)
+    expect(gateDecision({ ...base, priority: true, memHold: "pressure" }).admit).toBe(false)
+  })
+
+  it("a landing check is served ahead of earlier waiters, and says how long it waited", async () => {
+    const env = freshEnv({ LIAISON_TEST_SLOTS: "1" })
+    const procs = fakeProcs({ 1: "s1", 2: "s2", 3: "s3" })
+    const holder = await acquireSlot({
+      cmd: "dev build",
+      env,
+      pid: 1,
+      probe: procs.probe,
+      ...quiet,
+    })
+    const clock = fakeClock()
+    const order: number[] = []
+    const lines: string[] = []
+    const other = acquireSlot({
+      cmd: "someone's suite",
+      env,
+      pid: 2,
+      probe: procs.probe,
+      now: clock.now,
+      sleep: clock.sleep,
+      ...quiet,
+    }).then((l) => {
+      order.push(2)
+      return l
+    })
+    await new Promise((r) => setImmediate(r))
+    const land = acquireSlot({
+      cmd: "guards",
+      env: { ...env, LIAISON_SLOT_PRIORITY: "land" },
+      pid: 3,
+      probe: procs.probe,
+      now: () => clock.now() + 5,
+      sleep: clock.sleep,
+      ...quiet,
+      log: (m: string) => lines.push(m),
+    }).then((l) => {
+      order.push(3)
+      return l
+    })
+    await new Promise((r) => setTimeout(r, 20))
+    const queue = serveOrder(liveWaiters(env, procs.probe))
+    expect(queue.map((w) => w.record.pid)).toEqual([3, 2])
+    expect(formatStatus({ env, probe: procs.probe, load: 1, memory: null })).toMatch(
+      /1\. \[land\] pid 3[\s\S]*2\. pid 2/,
+    )
+    holder.release()
+    const first = await land
+    expect(order[0]).toBe(3)
+    expect(lines.some((l) => /machine slots: acquired slot 0 after \d+s waiting/.test(l))).toBe(
+      true,
+    )
+    first.release()
+    ;(await other).release()
+    expect(order).toEqual([3, 2])
   })
 })

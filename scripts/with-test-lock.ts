@@ -13,8 +13,8 @@
 // the light lane (its own slots and queue, no load gate) so a one-minute check
 // never waits behind hour-long suites. --light asks for the light lane for any
 // other job of about a minute that needs no database. --native also takes the
-// machine-wide native build lock (one xcodebuild, Gradle, simulator or emulator
-// job at a time), before the slot, and holds both for the job.
+// machine-wide native build lock (one iOS and one JVM build at a time), and the
+// lock is the job's capacity: the slot asked for after it is covered by the lock.
 //
 // Without it, runs one command while holding a machine-wide test slot, inside this
 // checkout's run namespace (its own database, Redis/Meili prefixes and port

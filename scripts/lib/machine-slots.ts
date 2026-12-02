@@ -39,11 +39,21 @@
 //   - two named exclusive locks for native builds: "native" (iOS: xcodebuild, a simulator) and
 //     "native-jvm" (Gradle, an emulator; see Lane), previously one lock for (xcodebuild, Gradle,
 //     an iOS simulator, an Android emulator): one at a time machine-wide, since
-//     two of them exhaust a 16 GB machine's memory on their own. It is taken IN
-//     ADDITION to a slot (`with-test-lock.ts --slot-only --native`), native lock
-//     first, so a job waiting on the native lock holds no slot meanwhile. Same
-//     FIFO tickets, same stale-holder recovery; no load or memory gate of its
-//     own (the slot taken after it has them).
+//     two of them exhaust a 16 GB machine's memory on their own. A native lock IS its job's
+//     capacity: a heavy or light slot asked for by its holder (or a process below it) is covered
+//     by the lock and takes no slot, so two native builds never leave the test queue without a
+//     slot (2026-12-02: an iOS test run and a Gradle run held both heavy slots and every landing
+//     starved). Native locks keep the load and memory gates the slot used to give them, and
+//     LIAISON_MACHINE_JOBS (the machine's total job budget, sized by the caller) is shared: the
+//     heavy lane gets LIAISON_MACHINE_JOBS minus the native lanes in use (held, or waited for),
+//     never less than one slot, and a native job starts only while heavy holders plus the other
+//     native lock stay under LIAISON_MACHINE_JOBS. Same FIFO tickets, same stale-holder recovery;
+//   - landing priority: a waiter whose environment says LIAISON_SLOT_PRIORITY=land (the landing
+//     tool's checks) is served ahead of the other waiters of its lane, FIFO among themselves,
+//     and takes a free slot over the load gate (a check of minutes; memory still holds it: the
+//     load on this machine is mostly other sessions' builds, and a landing stopped by its
+//     watchdog after waiting on it was the defect).
+//     The machine reservation below still comes first. Nobody running is ever touched.
 //
 // This file uses node builtins only: scripts/slots.ts and this file can be
 // copied out of a checkout (a CI runner's job hook does) and still run.
@@ -84,6 +94,8 @@ export interface LockRecord {
   cwd?: string
   /** A waiter the active machine reservation lets through (its id): see reserveMachine. */
   reservation?: string
+  /** "land": a landing's check, served ahead of the other waiters (LIAISON_SLOT_PRIORITY). */
+  priority?: "land"
 }
 
 /** How the semaphore sees processes. Injected in tests. */
@@ -164,6 +176,29 @@ export function nativeJvmMinFreeMb(env: NodeJS.ProcessEnv = process.env): number
   const n = Number(env.LIAISON_NATIVE_JVM_MIN_FREE_MB)
   return Number.isFinite(n) && n >= 0 ? n : 6144
 }
+/**
+ * The machine's total job budget shared by the heavy lane and the native locks
+ * (LIAISON_MACHINE_JOBS, set by the caller from the cores and RAM); null when unset: then the
+ * heavy lane has its LIAISON_TEST_SLOTS and the native locks no count rule.
+ */
+export function machineJobs(env: NodeJS.ProcessEnv = process.env): number | null {
+  const n = Number(env.LIAISON_MACHINE_JOBS)
+  return env.LIAISON_MACHINE_JOBS && Number.isInteger(n) && n >= 1 ? n : null
+}
+
+/** This job's queue priority: "land" when LIAISON_SLOT_PRIORITY=land (the landing tool sets it). */
+export function slotPriority(env: NodeJS.ProcessEnv = process.env): "land" | undefined {
+  return env.LIAISON_SLOT_PRIORITY === "land" ? "land" : undefined
+}
+
+/** A lane's waiters in the order they are served: landing checks first, each group FIFO. */
+export function serveOrder<W extends { record: LockRecord }>(waiters: readonly W[]): W[] {
+  return [
+    ...waiters.filter((w) => w.record.priority === "land"),
+    ...waiters.filter((w) => w.record.priority !== "land"),
+  ]
+}
+
 /** The slot lanes: a job holds a slot in one of them. The native lock is not one. */
 export const LANES: readonly Lane[] = ["heavy", "light"]
 
@@ -181,6 +216,12 @@ function laneHeldText(lane: Lane, free: number, slots: number): string {
   if (lane === "native-jvm") return free === 0 ? "JVM build lock held" : "JVM build lock free"
   const kind = lane === "light" ? "light slots" : "slots"
   return free === 0 ? `all ${slots} ${kind} held` : `${free} of ${slots} ${kind} free`
+}
+/** How a lane's held unit reads in the "acquired" log line. */
+function laneLabel(lane: Lane, slot: number): string {
+  if (lane === "native") return "the iOS build lock"
+  if (lane === "native-jvm") return "the JVM build lock"
+  return `${lane === "light" ? "light slot" : "slot"} ${slot}`
 }
 /** A load at or above this idle share is I/O wait (indexing, disk), not CPU work: it does not hold a job back. */
 export const DEFAULT_MIN_IDLE_PCT = 25
@@ -743,6 +784,8 @@ export interface GateInput {
   starveMs: number
   /** Why memory holds a job back (memoryHold), or null. */
   memHold: string | null
+  /** A landing's check (LIAISON_SLOT_PRIORITY=land): the load gate does not hold it, memory still does. */
+  priority?: boolean
 }
 
 export interface GateDecision {
@@ -765,7 +808,8 @@ export function gateDecision(g: GateInput): GateDecision {
   const reasons: string[] = []
   if (g.memHold !== null) reasons.push(g.memHold)
   const idleOk = g.minIdlePct !== null && g.idlePct !== undefined && g.idlePct >= g.minIdlePct
-  const overLoad = g.lane === "heavy" && g.maxLoad > 0 && g.load >= g.maxLoad && !idleOk
+  const overLoad =
+    g.lane !== "light" && !g.priority && g.maxLoad > 0 && g.load >= g.maxLoad && !idleOk
   const starved = overLoad && g.starveMs > 0 && g.waitedMs >= g.starveMs
   if (overLoad && !starved)
     reasons.push(
@@ -928,6 +972,7 @@ export function readRecord(file: string): LockRecord | null {
       ...(typeof parsed.procStart === "string" ? { procStart: parsed.procStart } : {}),
       ...(typeof parsed.cwd === "string" ? { cwd: parsed.cwd } : {}),
       ...(typeof parsed.reservation === "string" ? { reservation: parsed.reservation } : {}),
+      ...(parsed.priority === "land" ? { priority: "land" as const } : {}),
     }
   } catch {
     return null
@@ -1115,6 +1160,11 @@ function age(startedAt: string, now: number): string {
 }
 
 function line(r: LockRecord, now: number): string {
+  if (r.priority === "land") return `[land] ${lineBody(r, now)}`
+  return lineBody(r, now)
+}
+
+function lineBody(r: LockRecord, now: number): string {
   return `pid ${r.pid}, ${age(r.startedAt, now)}, cwd ${r.cwd ?? "?"}, ${r.cmd || "unknown"}`
 }
 
@@ -1147,6 +1197,11 @@ export function formatStatus(
     `machine slots: ${holders.length}/${slots} held, load ${load.toFixed(1)} (${gate > 0 ? `new heavy jobs wait at ${gate}${starve > 0 ? `, or ${Math.round(starve / 1000)}s at most when a slot is free` : ""}` : "no load gate"}), ${slotDir(env)}`,
     `  memory: ${memLine} (${memoryGateText(env, opts.platform)})`,
   ]
+  const jobs = machineJobs(env)
+  if (jobs !== null)
+    out.push(
+      `  shared budget: LIAISON_MACHINE_JOBS ${jobs} heavy + native jobs; a native build's lock is its capacity (no slot), the heavy lane keeps at least one slot`,
+    )
   const resv = machineReservation(env, probe, now)
   if (resv)
     out.push(
@@ -1161,7 +1216,7 @@ export function formatStatus(
   const legacy = readRecord(legacyLockPath(env))
   if (legacy && holderAlive(legacy, probe))
     out.push(`  legacy exclusive lock: ${line(legacy, now)}`)
-  const waiters = liveWaiters(env, probe)
+  const waiters = serveOrder(liveWaiters(env, probe))
   out.push(waiters.length === 0 ? "  waiting: none" : `  waiting (served in this order):`)
   waiters.forEach((w, i) => {
     out.push(`    ${i + 1}. ${line(w.record, now)}`)
@@ -1175,7 +1230,7 @@ export function formatStatus(
     const h = lightHolders.find((x) => x.slot === i)
     out.push(`  light ${i}: ${h ? line(h.record, now) : "free"}`)
   }
-  const lightWaiters = liveWaiters(env, probe, undefined, "light")
+  const lightWaiters = serveOrder(liveWaiters(env, probe, undefined, "light"))
   out.push(lightWaiters.length === 0 ? "  waiting: none" : `  waiting (served in this order):`)
   lightWaiters.forEach((w, i) => {
     out.push(`    ${i + 1}. ${line(w.record, now)}`)
@@ -1190,7 +1245,7 @@ export function formatStatus(
     const holder = liveHolders(env, probe, l)[0]
     out.push(`${title}: ${holder ? "held" : "free"}`)
     if (holder) out.push(`  ${l}: ${line(holder.record, now)}`)
-    const waiters = liveWaiters(env, probe, undefined, l)
+    const waiters = serveOrder(liveWaiters(env, probe, undefined, l))
     out.push(waiters.length === 0 ? "  waiting: none" : `  waiting (served in this order):`)
     waiters.forEach((w, i) => {
       out.push(`    ${i + 1}. ${line(w.record, now)}`)
@@ -1237,13 +1292,14 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
   const gate = maxLoad(env, opts.platform)
   const minIdle = minIdlePct(env)
   const maxSwap = maxSwapMb(env, opts.platform)
-  // The iOS lock has no memory gate of its own: the slot taken after it does. The JVM lock has a high one,
-  // since it may run beside an iOS build.
+  // A native lock is its job's capacity (no slot is taken beside it), so it has the slots' memory gate;
+  // the JVM lock a higher one, since it may run beside an iOS build.
   const minFree =
     lane === "native-jvm"
       ? Math.max(minFreeMb(env, opts.platform), nativeJvmMinFreeMb(env))
       : minFreeMb(env, opts.platform)
-  const memGated = lane !== "native" && (minFree > 0 || maxSwap > 0)
+  const memGated = minFree > 0 || maxSwap > 0
+  const jobs = machineJobs(env)
   const memory = opts.memory ?? memorySampler(() => readMemory(opts.platform))
   let memUnreadableLogged = false
   cpuIdle()
@@ -1261,6 +1317,15 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
   // spawned us) already accounts for this work.
   if (opts.pid === undefined) {
     const above = new Set(probe.ancestors())
+    // A native lock held by this process or one above it is the job's capacity: a slot asked for
+    // inside it (slot.ts --native, with-test-lock.ts --slot-only --native) is covered by the lock.
+    if (!isNativeLane(lane)) {
+      const native = (["native", "native-jvm"] as const)
+        .flatMap((l) => liveHolders(env, probe, l))
+        .find((h) => h.record.pid === pid || above.has(h.record.pid))
+      if (native)
+        return { path: null, slot: -1, slots, bypassed: false, inherited: true, release() {} }
+    }
     if (above.size > 0) {
       // Either slot lane: a tsgo step inside a suite's tree is inside that suite's slot.
       // The native lock covers only a nested native acquire, never a slot.
@@ -1290,6 +1355,7 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
     ...(opts.ns ? { ns: opts.ns } : {}),
     ...(procStart ? { procStart } : {}),
     cwd: process.cwd(),
+    ...(slotPriority(env) === "land" ? { priority: "land" as const } : {}),
   }
 
   // Take a ticket: our place in the queue.
@@ -1307,6 +1373,7 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
   // Time held back by a machine reservation: it does not count toward the wait limit or starvation.
   let reservedMs = 0
   let lastPoll = start
+  let loggedWaiting = false
   let ancestors: readonly number[] | null = null
   try {
     for (;;) {
@@ -1324,10 +1391,12 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
           fs.writeFileSync(ticket, JSON.stringify(record))
         }
       }
-      const ordered =
+      // Landing checks are served first (serveOrder); the reservation's own jobs before anyone.
+      const ordered = serveOrder(
         resv && resvAdmits
           ? queue.filter((w) => w.file === ticket || w.record.reservation === resv.id)
-          : queue
+          : queue,
+      )
       const position = Math.max(
         0,
         ordered.findIndex((w) => w.file === ticket),
@@ -1338,10 +1407,44 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
       const legacy = readRecord(legacyLockPath(env))
       const legacyHeld =
         lane === "heavy" && legacy !== null && legacy.pid !== pid && holderAlive(legacy, probe)
-      const capacity = Math.max(1, slots - (legacyHeld ? 1 : 0))
-      const held = new Set(liveHolders(env, probe, lane).map((h) => h.slot))
+      // The heavy lane shares the machine's job budget with the native locks in use (held or waited
+      // for), never under one slot: a landing's tests always have one.
+      const nativeBusy =
+        lane === "heavy" && jobs !== null
+          ? (["native", "native-jvm"] as const).filter(
+              (l) =>
+                liveHolders(env, probe, l).length > 0 ||
+                liveWaiters(env, probe, undefined, l).length > 0,
+            ).length
+          : 0
+      const capacity = Math.max(
+        1,
+        Math.min(slots - (legacyHeld ? 1 : 0), jobs === null ? slots : jobs - nativeBusy),
+      )
+      const holding = liveHolders(env, probe, lane)
+      const held = new Set(holding.map((h) => h.slot))
+      // Capacity counts holders, whatever their index (a holder sized for more slots may sit above it).
       const free: number[] = []
-      for (let i = 0; i < capacity; i++) if (!held.has(i)) free.push(i)
+      for (let i = 0; free.length < capacity - holding.length; i++) if (!held.has(i)) free.push(i)
+      // A native job starts only while the heavy holders and the other native lock leave room in the
+      // machine's job budget.
+      const machineFull =
+        isNativeLane(lane) && jobs !== null
+          ? (() => {
+              const heavy = liveHolders(env, probe, "heavy").length
+              const other = liveHolders(
+                env,
+                probe,
+                lane === "native" ? "native-jvm" : "native",
+              ).length
+              // The heavy lane's one guaranteed slot is never a reason to starve a native build: a
+              // budget under (one heavy + the native builds) counts as that much.
+              const limit = Math.max(jobs, 1 + other + 1)
+              return heavy + other >= limit
+                ? `the machine's job budget is full (${heavy} heavy slot(s) and ${other} other native build(s) of LIAISON_MACHINE_JOBS ${jobs})`
+                : null
+            })()
+          : null
 
       const load = loadAvg()
       const idle = cpuIdle()
@@ -1358,21 +1461,27 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
       lastPoll = pollAt
       const waited = now() - start - reservedMs
       // FIFO: the first `free.length` waiters may claim; the rest wait their turn.
-      const decision: GateDecision =
+      const gated: GateDecision | null =
         resv && !resvAdmits
           ? { admit: false, reasons: [reservationText(resv, pollAt)], starved: false }
-          : gateDecision({
-              lane,
-              position,
-              freeSlots: free.length,
-              load,
-              maxLoad: gate,
-              idlePct: idle,
-              minIdlePct: minIdle,
-              waitedMs: waited,
-              starveMs: starve,
-              memHold,
-            })
+          : machineFull !== null && position < free.length
+            ? { admit: false, reasons: [machineFull], starved: false }
+            : null
+      const decision: GateDecision =
+        gated ??
+        gateDecision({
+          lane,
+          position,
+          freeSlots: free.length,
+          load,
+          maxLoad: gate,
+          idlePct: idle,
+          minIdlePct: minIdle,
+          waitedMs: waited,
+          starveMs: starve,
+          memHold,
+          priority: record.priority === "land",
+        })
       if (decision.admit) {
         for (const i of free) {
           const file = path.join(dir, `${files.slot}${i}.lock`)
@@ -1380,6 +1489,11 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
             if (decision.starved)
               log(
                 `machine slots: load ${load.toFixed(1)} is over the gate ${gate}, but this job waited ${Math.round(waited / 1000)}s with a slot free and memory fine: it takes ${lane === "light" ? "light " : ""}slot ${i}`,
+              )
+            // The queue wait, for whoever reads this job's log (the landing watchdog reports it).
+            if (loggedWaiting)
+              log(
+                `machine slots: acquired ${laneLabel(lane, i)} after ${Math.round((now() - start) / 1000)}s waiting`,
               )
             dropTicket()
             if (install) process.off("exit", onExit)
@@ -1399,7 +1513,7 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
       const why =
         decision.reasons.length > 0
           ? decision.reasons.join("; ")
-          : `${laneHeldText(lane, free.length, slots)}${position > 0 ? `, ${position} waiter(s) ahead` : ""}`
+          : `${laneHeldText(lane, free.length, capacity)}${position > 0 ? `, ${position} waiter(s) ahead` : ""}`
       if (waited >= waitMs) {
         throw new Error(
           `machine slots: no slot after ${Math.round(waited / 1000)}s (${why}). Held by:\n  ${holders.join("\n  ") || "nobody"}\nSee \`bun run slots\`. Wait, or set TEST_LOCK_SKIP=1 only if you are certain the holders are not running.`,
@@ -1407,6 +1521,7 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
       }
       if (now() - lastLogged >= logEveryMs) {
         lastLogged = now()
+        loggedWaiting = true
         log(
           `machine slots: waiting (${why}), ${Math.round((now() - start) / 1000)}s so far. Held by:\n  ${holders.join("\n  ") || "nobody"}`,
         )
@@ -1467,7 +1582,7 @@ export function releaseHeldBy(pid: number, env: NodeJS.ProcessEnv = process.env)
   let n = 0
   for (const name of names) {
     if (
-      !/^(slot-\d+\.lock|ticket-\d+-\d+\.wait|light-\d+\.lock|light-ticket-\d+-\d+\.wait|native-\d+\.lock|native-ticket-\d+-\d+\.wait)$/.test(
+      !/^(slot-\d+\.lock|ticket-\d+-\d+\.wait|light-\d+\.lock|light-ticket-\d+-\d+\.wait|native(-jvm)?-\d+\.lock|native(-jvm)?-ticket-\d+-\d+\.wait)$/.test(
         name,
       )
     )
