@@ -491,6 +491,16 @@ describe("correcting an entry follows Took's rules", () => {
       { userId: other.userId, scopes: ["projects:*"] },
     )
     expect(colleague.error?.code).toBe("not_found")
+    // The tool's preflight refuses that colleague the same way, before any card could be staged.
+    const colleagueAhead = await call(
+      "projects_taskTimeCorrectPreflight",
+      { entryId: onSheet },
+      { userId: other.userId, scopes: ["projects:*"] },
+    )
+    expect(colleagueAhead.error?.code).toBe("not_found")
+    expect(await call("projects_taskTimeCorrectPreflight", { entryId: onSheet })).toEqual({
+      ok: true,
+    })
     expect((await rows(t2)).map((r) => r.minutes)).toEqual([120])
     const lead = await call("projects_taskTimeCorrect", { entryId: onSheet, time: "5 h" })
     expect(lead.minutes).toBe(300)
@@ -498,6 +508,7 @@ describe("correcting an entry follows Took's rules", () => {
       .task_time_correct
     expect(tool?.requiredScopes).toContain("projects:dated_sheet:read")
     expect(tool?.humanTurnOnly).toBe(true)
+    expect(tool?.preflight).toBe("taskTimeCorrectPreflight")
   })
 })
 

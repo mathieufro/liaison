@@ -241,6 +241,8 @@ export async function runAdminOp(
       return inboxesCreate(tx, orgId, params, actor)
     case "inboxesUpdate":
       return inboxesUpdate(tx, orgId, params, actor)
+    case "inboxesUpdatePreflight":
+      return inboxesUpdatePreflight(tx, orgId, params, actor)
     case "inboxesDisconnect":
       return inboxesDisconnect(tx, orgId, params, actor)
     case "ticketsMove":
@@ -2040,6 +2042,28 @@ async function closeSilentIsOn(tx: SqlClient, orgId: string, inboxId: string): P
       WHERE id = ${inboxId} AND org_id = ${orgId}`),
   )
   return row?.on === true
+}
+
+/**
+ * `inboxes.update`'s preflight: what the update refuses because of who asks (switching on
+ * closing silent tickets needs a person who may reply to and close tickets) is refused before a
+ * card is staged, never on approve.
+ */
+async function inboxesUpdatePreflight(
+  tx: SqlClient,
+  orgId: string,
+  params: Record<string, unknown>,
+  actor: ActorRef,
+): Promise<AdminResult> {
+  const id = params.id as string
+  if (!id) return { error: { code: "invalid_params", message: "id required", retryable: false } }
+  const closeSilent = closeSilentSets(
+    params,
+    actor,
+    params.closeSilentEnabled === true && (await closeSilentIsOn(tx, orgId, id)),
+  )
+  if ("error" in closeSilent) return closeSilent
+  return { ok: true }
 }
 
 async function inboxesUpdate(

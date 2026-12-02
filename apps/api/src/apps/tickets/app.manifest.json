@@ -114,7 +114,7 @@
       }
     ]
   },
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "Customer-facing ticketing: local foundations (7.1)",
   "license": "FSL-1.1-ALv2",
   "listing": {
@@ -2412,6 +2412,7 @@
         "summary": "Update inbox {{params.id}} (reply-to, from address, signature, acknowledgement)"
       },
       "trustBoundary": "user",
+      "preflight": "inboxesUpdatePreflight",
       "handler": "inboxesUpdate",
       "params": {
         "type": "object",

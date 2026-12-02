@@ -139,7 +139,7 @@
       }
     ]
   },
-  "version": "1.47.4",
+  "version": "1.47.5",
   "description": "Projects + tasks (Phase 8)",
   "license": "FSL-1.1-ALv2",
   "listing": {
@@ -4410,6 +4410,7 @@
         "projects:dated_sheet:read"
       ],
       "trustBoundary": "user",
+      "preflight": "taskTimeCorrectPreflight",
       "handler": "taskTimeCorrect",
       "feature": "time_budgets",
       "params": {

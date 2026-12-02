@@ -295,3 +295,4 @@ A rejected, expired, voided or cancelled document does not count; a plan step or
 The line opens the project's billing plan page in Invoicing -> apps/api/src/apps/projects/service/fixed-price-unbilled.ts:162
 deals_followup_candidates gives every reason that holds a deal, in words (blockers, why) -> apps/api/src/apps/projects/service/deals.ts (blockerWords) ; apps/api/src/modules/apps/sandbox/bridge/projects.ts (projects_dealsFollowupCandidates)
 Task taken on by the next in line goes back when the away ends -> apps/api/src/modules/users/away-handover.ts:169
+An agent's timesheet correction the caller may not make is refused before any card, by the tool's preflight -> apps/api/src/apps/projects/app.manifest.json (task_time_correct preflight) ; apps/api/src/apps/projects/service/time-plan.ts (correctableEntry)

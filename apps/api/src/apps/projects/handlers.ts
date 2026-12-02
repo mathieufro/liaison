@@ -46,6 +46,7 @@ export interface ProjectsMethods {
   projects_taskTimeSet: (paramsJson: string) => Promise<string>
   projects_taskTimeGet: (paramsJson: string) => Promise<string>
   projects_taskTimeCorrect: (paramsJson: string) => Promise<string>
+  projects_taskTimeCorrectPreflight: (paramsJson: string) => Promise<string>
   projects_timePlanSet: (paramsJson: string) => Promise<string>
   projects_timePlanSetPreflight: (paramsJson: string) => Promise<string>
   projects_billingTermsSet: (paramsJson: string) => Promise<string>
@@ -1250,6 +1251,14 @@ export async function taskTimeSet(params: unknown, ctx: ProjectsCtx): Promise<un
 
 export async function taskTimeGet(params: unknown, ctx: ProjectsCtx): Promise<unknown> {
   return JSON.parse(await ctx.projects_taskTimeGet(JSON.stringify(params ?? {})))
+}
+
+/** Refuses, before anything is staged, a correction its handler would refuse the caller. */
+export async function taskTimeCorrectPreflight(
+  params: unknown,
+  ctx: ProjectsCtx,
+): Promise<unknown> {
+  return JSON.parse(await ctx.projects_taskTimeCorrectPreflight(JSON.stringify(params ?? {})))
 }
 
 export async function taskTimeCorrect(params: unknown, ctx: ProjectsCtx): Promise<unknown> {

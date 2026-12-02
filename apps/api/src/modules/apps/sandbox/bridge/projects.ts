@@ -2296,6 +2296,22 @@ export function createProjectsMethods(ctx: BridgeContext): Record<string, any> {
         })
       })
     },
+    /** The preflight of task_time_correct: refuses, before staging, a caller its handler would. */
+    projects_taskTimeCorrectPreflight: async (paramsJson: string): Promise<string> => {
+      const params = JSON.parse(paramsJson || "{}") as { entryId?: string }
+      return typedServiceCall(async () => {
+        const { correctableEntry } = await import("~/apps/projects/service/time-plan")
+        const actor = await writeActor()
+        await correctableEntry({
+          tx: txDb,
+          orgId,
+          actorId: actor.userId,
+          scopes: callerScopes ?? [],
+          entryId: params.entryId ?? "",
+        })
+        return JSON.stringify({ ok: true })
+      })
+    },
     /** The dated corrector (the project's lead or finance) changes an entry, in their own words. */
     projects_taskTimeCorrect: async (paramsJson: string): Promise<string> => {
       const params = JSON.parse(paramsJson || "{}") as {

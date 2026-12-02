@@ -484,28 +484,23 @@ const NOT_YOURS_TO_CHANGE =
   "Only the project's lead or finance changes an entry, on a project with dated hours."
 
 /**
- * `task_time_correct`: the project's lead or an exact holder of the timesheet scope changes
- * an entry on that project's dated sheet (entered while dated hours were on, after they were
- * last turned on). Any other entry, the caller's own private ones included, is not found here,
- * and the row policy says the same. Like Took, the new figure is a person's own statement: an
- * agent passes the corrector's words as `quote`, and a routine or a sub-run is refused. The
- * person then reads "Changed by <name>" under their own Took.
+ * The entry `actorId` may correct: on a dated sheet, and they are its project's lead or an exact
+ * holder of the timesheet scope. Anything else is not found (the row policy says the same).
+ * `task_time_correct`'s preflight runs it, so a caller it refuses is answered before any card.
  */
-export async function correctTaskTime(args: {
+export async function correctableEntry(args: {
   tx: Tx
   orgId: string
   actorId: string
   scopes: readonly string[]
-  place: TookPlace
-  threadId?: string
-  input: { entryId: string; time: string; date?: string; quote?: string }
-}): Promise<{ id: string; taskId: string; date: string; minutes: number; message: string }> {
-  const { tx, orgId, actorId, scopes, input } = args
-  if (!UUID_RE.test(input.entryId)) {
+  entryId: string
+}): Promise<{ task_id: string; project_id: string; on_sheet: boolean; owner_id: string | null }> {
+  const { tx, orgId, actorId, scopes, entryId } = args
+  if (!UUID_RE.test(entryId)) {
     throw new ProjectsServiceError(
       404,
       "not_found",
-      `No entry ${input.entryId} you may change was found; nothing changed.`,
+      `No entry ${entryId} you may change was found; nothing changed.`,
       { next: NOT_YOURS_TO_CHANGE },
     )
   }
@@ -524,7 +519,7 @@ export async function correctTaskTime(args: {
         JOIN ${projectsRel("projects")} pr ON pr.id = tt.project_id AND pr.org_id = tt.org_id
         LEFT JOIN ${projectsRel("project_time_plan")} tp
           ON tp.project_id = tt.project_id AND tp.org_id = tt.org_id
-       WHERE tt.id = ${input.entryId}::uuid AND tt.org_id = ${orgId}::uuid`),
+       WHERE tt.id = ${entryId}::uuid AND tt.org_id = ${orgId}::uuid`),
   )
   const entry = found[0]
   // Defence in depth over the row policy: only an entry on a dated sheet, only for that
@@ -533,10 +528,32 @@ export async function correctTaskTime(args: {
     throw new ProjectsServiceError(
       404,
       "not_found",
-      `No entry ${input.entryId} you may change was found; nothing changed.`,
+      `No entry ${entryId} you may change was found; nothing changed.`,
       { next: NOT_YOURS_TO_CHANGE },
     )
   }
+  return entry
+}
+
+/**
+ * `task_time_correct`: the project's lead or an exact holder of the timesheet scope changes
+ * an entry on that project's dated sheet (entered while dated hours were on, after they were
+ * last turned on). Any other entry, the caller's own private ones included, is not found here,
+ * and the row policy says the same. Like Took, the new figure is a person's own statement: an
+ * agent passes the corrector's words as `quote`, and a routine or a sub-run is refused. The
+ * person then reads "Changed by <name>" under their own Took.
+ */
+export async function correctTaskTime(args: {
+  tx: Tx
+  orgId: string
+  actorId: string
+  scopes: readonly string[]
+  place: TookPlace
+  threadId?: string
+  input: { entryId: string; time: string; date?: string; quote?: string }
+}): Promise<{ id: string; taskId: string; date: string; minutes: number; message: string }> {
+  const { tx, orgId, actorId, scopes, input } = args
+  const entry = await correctableEntry({ tx, orgId, actorId, scopes, entryId: input.entryId })
   const project = await loadPlanningProject(tx, orgId, entry.project_id)
   requirePlanning(orgId, project, scopes)
   const hpd = await hoursPerDayMinutes(tx, orgId)

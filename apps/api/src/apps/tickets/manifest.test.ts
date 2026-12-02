@@ -47,7 +47,8 @@ describe("tickets manifest", () => {
     expect(tools.get?.runningLabelKey).toBe("tickets.card.runningGet")
     expect(tools.backlogHealth?.runningLabelKey).toBe("tickets.card.runningBacklog")
     // 1.2.11: ticket and backlog results draw as cards.
-    expect(ticketsManifest.version).toBe("1.5.0")
+    // 1.5.1: inboxes.update declares a preflight: a caller it would refuse gets no card.
+    expect(ticketsManifest.version).toBe("1.5.1")
     expect(validateAppManifest(ticketsManifest).success).toBe(true)
   })
 

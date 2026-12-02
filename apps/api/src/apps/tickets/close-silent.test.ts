@@ -733,6 +733,27 @@ describe("close silent tickets: the inbox setting", () => {
     expect((await read()).on).toBe(false)
   })
 
+  it("an agent asked to switch it on by someone not allowed is refused before any card is staged", async () => {
+    const lead = await makePerson(NO_REPLY_CLOSE_SCOPES)
+    const outcome = await executeTool({
+      toolName: "tickets:inboxes.update",
+      orgId,
+      actor: lead.actor,
+      params: { id: inboxId, closeSilentEnabled: true },
+      origin: "mcp",
+    }).then(
+      (r) => JSON.stringify(r),
+      (e: Error) => e.message,
+    )
+    expect(outcome).toMatch(/allowed to reply to and close tickets/)
+    const staged = await sql<Array<{ n: number }>>`
+      SELECT count(*)::int AS n FROM kernel.approval_requests
+       WHERE org_id = ${orgId} AND tool_name = 'tickets:inboxes.update'
+         AND requested_by = ${lead.id}`
+    expect(staged[0]!.n).toBe(0)
+    expect((await read()).on).toBe(false)
+  })
+
   it("refuses a delay outside 1 to 90 days", async () => {
     await expect(update({ closeSilentNudgeDays: 0 })).rejects.toThrow(/closeSilentNudgeDays/)
     await expect(update({ closeSilentCloseDays: 91 })).rejects.toThrow()

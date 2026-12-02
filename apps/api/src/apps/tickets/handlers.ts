@@ -669,6 +669,11 @@ export async function inboxesList(_p: unknown, ctx: TicketsCtx): Promise<unknown
 export async function inboxesCreate(params: unknown, ctx: TicketsCtx): Promise<unknown> {
   return JSON.parse(await ctx.tickets_admin("inboxesCreate", JSON.stringify(params ?? {})))
 }
+/** Refuses, before anything is staged, an inbox update the handler would refuse its caller. */
+export async function inboxesUpdatePreflight(params: unknown, ctx: TicketsCtx): Promise<unknown> {
+  return JSON.parse(await ctx.tickets_admin("inboxesUpdatePreflight", JSON.stringify(params ?? {})))
+}
+
 export async function inboxesUpdate(params: unknown, ctx: TicketsCtx): Promise<unknown> {
   return JSON.parse(await ctx.tickets_admin("inboxesUpdate", JSON.stringify(params ?? {})))
 }
