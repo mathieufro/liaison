@@ -344,10 +344,7 @@ private struct UsageBody: View {
                 }
             }
             Section {
-                Button("kernel.usage.manageKeys") {
-                    // The phone has no AI models screen: the router refuses the path, so open it in the browser.
-                    if let origin = app.current?.origin, let url = URL(string: origin + "/settings/ai/models") { openURL(url) }
-                }
+                Button("kernel.usage.manageKeys") { app.push(.connection(section: "ai-models", itemId: nil), on: .you) }
                 .accessibilityIdentifier(AdminIds.aiModels)
             }
         }

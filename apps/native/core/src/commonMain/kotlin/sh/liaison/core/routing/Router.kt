@@ -108,6 +108,9 @@ object Router {
                 listOf(Destination.Work, Destination.KnowledgeHome, destination)
             Destination.KnowledgeSyncedSourceAdd ->
                 listOf(Destination.Settings, Destination.AppSettings("knowledge", "synced-sources"), destination)
+            is Destination.ConnectionSettings ->
+                if (destination.itemId == null) listOf(Destination.Settings, destination)
+                else listOf(Destination.Settings, Destination.ConnectionSettings(destination.section), destination)
             else -> listOf(Destination.Home, destination)
         }
 
@@ -242,6 +245,8 @@ object Router {
             val section = query.substring("section=".length)
             return if (SETTINGS_SECTION.matches(section)) Destination.AppSettings(app, section) else null
         }
+        // Settings > Computers, Connected tools, Connectors, AI models, Agent behavior (T5.7).
+        if (path.startsWith("/settings/")) parseConnectionSettings(path.substring("/settings/".length).split('/'), query)?.let { return it }
         DASHBOARD_PATH.matchEntire(path)?.let { m ->
             // `/dashboard/<id>[?range=&from=&to=&compare=]`: those four keys only (time-range.ts).
             val choice = sh.liaison.core.dashboards.DashboardTime.linkChoice(query) ?: return null
@@ -349,6 +354,37 @@ object Router {
             else -> null
         }
     }
+
+    /**
+     * The connections and AI settings links (web bootstrap settings hrefs): `computers[/<id>]`,
+     * `nodes[/…]` (the old address: Computers, D15), `connected-tools`, `connectors` with at most
+     * `?open=<app>`, `connectors/mcp/<id>`, `ai-models`, `ai/agent-behavior`. Anything else under
+     * these words, or any other query, is refused (null); other settings paths fall through.
+     */
+    private fun parseConnectionSettings(parts: List<String>, query: String): Destination? {
+        if (parts == listOf("connectors")) {
+            if (query.isEmpty()) return Destination.ConnectionSettings(sh.liaison.core.connections.ConnectionsSection.CONNECTORS.id)
+            if (!query.startsWith("open=") || query.contains('&')) return null
+            val app = query.substring("open=".length)
+            return if (CONNECTOR_APP.matches(app)) Destination.ConnectionSettings(sh.liaison.core.connections.ConnectionsSection.CONNECTORS.id, app) else null
+        }
+        // The old Nodes page and its `?node=&folder=` links land on Computers (web NodesRedirect).
+        if (parts.firstOrNull() == "nodes" && parts.size <= 3) return Destination.ConnectionSettings(sh.liaison.core.connections.ConnectionsSection.COMPUTERS.id)
+        if (query.isNotEmpty()) return null
+        return when {
+            parts == listOf("computers") -> Destination.ConnectionSettings(sh.liaison.core.connections.ConnectionsSection.COMPUTERS.id)
+            parts.size == 2 && parts[0] == "computers" && LINK_ID.matches(parts[1]) -> Destination.ConnectionSettings(sh.liaison.core.connections.ConnectionsSection.COMPUTERS.id, parts[1])
+            parts == listOf("connected-tools") -> Destination.ConnectionSettings(sh.liaison.core.connections.ConnectionsSection.CONNECTED_TOOLS.id)
+            parts.size == 3 && parts[0] == "connectors" && parts[1] == "mcp" && LINK_ID.matches(parts[2]) ->
+                Destination.ConnectionSettings(sh.liaison.core.connections.ConnectionsSection.CONNECTORS.id, "mcp:${parts[2]}")
+            parts == listOf("ai-models") -> Destination.ConnectionSettings(sh.liaison.core.connections.ConnectionsSection.AI_MODELS.id)
+            parts == listOf("ai", "agent-behavior") -> Destination.ConnectionSettings(sh.liaison.core.connections.ConnectionsSection.AGENT_BEHAVIOR.id)
+            else -> null
+        }
+    }
+
+    /** A connector app name in `?open=` (an app name as the manifests allow it). */
+    private val CONNECTOR_APP = Regex("^[a-z][a-z0-9-]{0,63}$")
 
     /**
      * `/settings/admin/{users,roles,documents}[/<id>]`, `/settings/admin/org`, `/settings/usage`,

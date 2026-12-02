@@ -86,6 +86,7 @@ import sh.liaison.mobile.you.YouSectionScreen
 import sh.liaison.mobile.you.YouState
 import sh.liaison.mobile.admin.adminGraph
 import sh.liaison.mobile.appsettings.AppSettingsHost
+import sh.liaison.mobile.connections.connectionsGraph
 import sh.liaison.mobile.appsettings.AppSettingsIndexScreen
 
 /** Selects [tab]: its own back stack is kept and restored, Home stays at the bottom. */
@@ -130,6 +131,7 @@ fun tabOf(entry: NavBackStackEntry?): AppTab {
         sh.liaison.mobile.agents.isAgentsDestination(d) -> AppTab.WORK
         sh.liaison.mobile.knowledge.isKnowledgeDestination(d) -> AppTab.WORK
         d.hasRoute(sh.liaison.mobile.knowledge.KnowledgeAddSourceRoute::class) -> AppTab.YOU
+        sh.liaison.mobile.connections.isConnectionsDestination(d) -> AppTab.YOU
         d.hasRoute(SearchRoute::class) -> AppTab.SEARCH
         d.hasRoute(YouRoute::class) || d.hasRoute(YouSectionRoute::class) || d.hasRoute(BugReportRoute::class) ||
             d.hasRoute(AppSettingsIndexRoute::class) || d.hasRoute(AppSettingsRoute::class) ||
@@ -441,6 +443,14 @@ fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, of
         }
         if (desk != null) agentGraph(navController, desk, workspace.server.host) { offlineNow }
         callsGraph(navController, workspace, threadsDeps) { offlineNow }
+        connectionsGraph(
+            navController,
+            workspace,
+            offline = { offlineNow },
+            openUrl = actions.onOpenWebPage,
+            openSessions = { navController.navigate(SessionsRoute) },
+            openAppSettings = { app: String -> navController.navigate(AppSettingsRoute(app)) },
+        )
         composable<BugReportRoute> { BugReportHost(workspace, offline, you, actions, onClose = { navController.popBackStack() }) }
         composable<ElsewhereRoute> { e ->
             val route = e.toRoute<ElsewhereRoute>()
@@ -464,6 +474,7 @@ fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, of
                 onSection = { navController.navigate(YouSectionRoute(it)) },
                 onAppLock = actions.onAppLock,
                 onSignOut = actions.onSignOut,
+                onConnections = { navController.navigate(sh.liaison.mobile.connections.ConnectionsIndexRoute) },
                 onReportBug = { navController.navigate(BugReportRoute) },
                 onAppSettings = { navController.navigate(AppSettingsIndexRoute) },
                 onAdmin = { navController.navigate(sh.liaison.mobile.admin.AdminIndexRoute) },
@@ -496,7 +507,10 @@ fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, of
                 sh.liaison.mobile.knowledge.SyncedSourcesHost(knowledge, navController) { offlineNow }
                 return@composable
             }
-            AppSettingsHost(workspace, route.app, route.section, offline, onBack = { navController.popBackStack() }, nav = navController)
+            AppSettingsHost(
+                workspace, route.app, route.section, offline, onBack = { navController.popBackStack() }, nav = navController,
+                onOpenAccounts = { navController.navigate(sh.liaison.mobile.connections.ConnectionsRoute(sh.liaison.core.connections.ConnectionsSection.CONNECTORS.id, route.app)) },
+            )
         }
         composable<YouSectionRoute> { e ->
             val route = e.toRoute<YouSectionRoute>()

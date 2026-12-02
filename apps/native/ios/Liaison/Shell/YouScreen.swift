@@ -51,6 +51,7 @@ struct YouScreen: View {
                     Label("native.appSettings.title", systemImage: "square.grid.2x2")
                 }
                 .accessibilityIdentifier("settings-apps")
+                if model.connections != nil { ConnectionsYouRow(app: model) }
                 if adminVisible { AdminYouRow(app: model) }
                 // The add-ons and their views (S32); no App store on iOS (D2).
                 NavigationLink(value: AppDestination.appsIndex) {

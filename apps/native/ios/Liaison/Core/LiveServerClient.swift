@@ -48,6 +48,8 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
     var agents: AgentsService { liveAgents }
     private let liveAdmin: LiveAdminService
     var admin: AdminService { liveAdmin }
+    private let liveConnections: LiveConnectionsService
+    var connections: ConnectionsService { liveConnections }
     private var authWatch: Task<Void, Never>?
     private var mailHandle: MailHandle?
     /// Made once a session exists (the mailbox belongs to the signed-in person), dropped by
@@ -103,6 +105,7 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
         liveKnowledge = LiveKnowledgeService(connection: connection, chat: liveChat)
         liveAgents = LiveAgentsService(connection: connection)
         liveAdmin = LiveAdminService(connection: connection)
+        liveConnections = LiveConnectionsService(connection: connection)
         push = PushRegistrar(
             api: connection.api, store: store, platform: .ios,
             environment: pushEnvironment == .sandbox ? PushEnvironment.sandbox : PushEnvironment.production)
@@ -263,6 +266,8 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
         liveAgents.detach()
         PickedImportFile.wipe()
         AdminPickedFile.wipe()
+        // A provider sign-in started on this server waits no more (its link is then ignored).
+        liveConnections.cancelSignIn()
         realtime.close()
         AttachmentFiles.wipe(server: connection.origin.origin)
         // Exported dashboard files stay on no device after sign-out.

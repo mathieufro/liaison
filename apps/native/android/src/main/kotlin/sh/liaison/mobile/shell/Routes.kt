@@ -177,7 +177,7 @@ object Routes {
             Destination.KnowledgeSyncedSourceAdd -> AppTab.YOU
             is Destination.ClientAction, is Destination.Detail -> AppTab.HOME
             Destination.Search -> AppTab.SEARCH
-            Destination.Settings, is Destination.AppSettings, is Destination.AdminSettings -> AppTab.YOU
+            Destination.Settings, is Destination.AppSettings, is Destination.AdminSettings, is Destination.ConnectionSettings -> AppTab.YOU
             Destination.TicketsInbox, is Destination.Ticket -> AppTab.WORK
         }
 
@@ -235,6 +235,7 @@ object Routes {
             is Destination.KnowledgeSource -> sh.liaison.mobile.knowledge.KnowledgeSourceRoute(destination.linkId)
             Destination.KnowledgeImport -> sh.liaison.mobile.knowledge.KnowledgeImportRoute
             Destination.KnowledgeSyncedSourceAdd -> sh.liaison.mobile.knowledge.KnowledgeAddSourceRoute
+            is Destination.ConnectionSettings -> sh.liaison.mobile.connections.ConnectionsRoute(destination.section, destination.itemId)
         }
 
     /**
@@ -295,6 +296,10 @@ object Routes {
             sh.liaison.mobile.dashboards.DashboardsRoute, sh.liaison.mobile.dashboards.NewTableRoute, is sh.liaison.mobile.dashboards.DashboardRoute,
             is sh.liaison.mobile.dashboards.DashboardTableRoute, is sh.liaison.mobile.dashboards.DrillRoute, is sh.liaison.mobile.dashboards.VersionsRoute -> AppTab.WORK
             sh.liaison.mobile.knowledge.KnowledgeAddSourceRoute -> AppTab.YOU
-            else -> if (sh.liaison.mobile.projects.isProjectsRoute(route) || sh.liaison.mobile.knowledge.isKnowledgeRoute(route) || sh.liaison.mobile.agents.isAgentsRoute(route)) AppTab.WORK else if (sh.liaison.mobile.admin.isAdminRoute(route)) AppTab.YOU else AppTab.HOME
+            else -> when {
+                sh.liaison.mobile.projects.isProjectsRoute(route) || sh.liaison.mobile.knowledge.isKnowledgeRoute(route) || sh.liaison.mobile.agents.isAgentsRoute(route) -> AppTab.WORK
+                sh.liaison.mobile.admin.isAdminRoute(route) || sh.liaison.mobile.connections.isConnectionsRoute(route) -> AppTab.YOU
+                else -> AppTab.HOME
+            }
         }
 }

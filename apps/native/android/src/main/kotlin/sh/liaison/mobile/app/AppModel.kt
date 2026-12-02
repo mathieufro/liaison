@@ -675,6 +675,13 @@ class AppModel(
 
     /** A link the system handed the app (`liaison://…`, a Cloud host); false when it is not one the app routes. */
     fun handleLink(link: String): Boolean {
+        // A connection's or MCP server's sign-in coming back from the system browser (D15): the
+        // current session redeems it when it started that flow, else it is dropped. Never routed.
+        if (link.startsWith(sh.liaison.core.connections.OAuthLink.PREFIX)) {
+            val api = _workspace.value?.connection?.api ?: return true
+            scope.launch { sh.liaison.core.connections.ConnectionsClient.forSession(api).completeOAuth(link) }
+            return true
+        }
         val result = Router.route(link, routerContext())
         handle(result)
         return result != RouteResult.Ignored

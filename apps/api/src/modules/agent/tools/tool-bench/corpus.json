@@ -3101,6 +3101,15 @@
     "modelRun": true
   },
   {
+    "id": "M12",
+    "set": "seed",
+    "lang": "fr",
+    "say": "montre-moi le détail du retour #R1042 : quelles lignes et pourquoi",
+    "typed": ["détail d'un retour shopify", "shopify return lines"],
+    "any": ["shopify__returns_get", "shopify__returns_search"],
+    "modelRun": true
+  },
+  {
     "id": "WI6",
     "set": "seed",
     "lang": "fr",

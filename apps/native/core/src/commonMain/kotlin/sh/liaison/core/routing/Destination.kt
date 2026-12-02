@@ -67,6 +67,15 @@ sealed interface Destination {
      */
     data class AppSettings(val app: String, val section: String? = null) : Destination
 
+    /**
+     * A connections or AI section of Settings (web `/settings/computers[/<id>]`, `/settings/nodes`,
+     * `/settings/connected-tools`, `/settings/connectors[?open=<app>]`, `/settings/connectors/mcp/<id>`,
+     * `/settings/ai-models`, `/settings/ai/agent-behavior`): [section] is a
+     * [sh.liaison.core.connections.ConnectionsSection] id; [itemId] a computer, a connector app,
+     * or `mcp:<id>` for an organization MCP server.
+     */
+    data class ConnectionSettings(val section: String, val itemId: String? = null) : Destination
+
     /** The tickets inbox (web `/tickets`): its smart views, inboxes and search. */
     data object TicketsInbox : Destination
 

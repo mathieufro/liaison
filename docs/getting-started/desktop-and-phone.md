@@ -80,7 +80,7 @@ The app has five tabs: **Home**, **Threads**, **Work**, **Search** and **You**. 
 - **Threads** holds your conversations with people and agents. Start one with **New conversation**, reply in a thread, react, edit or delete your message, mention people and agents, and attach a photo, a picture from your library or a file. You can dictate a message.
 - **Work** lists **Sessions** (your agent sessions on your computers, see [Agent sessions](../computers/sessions.md#on-your-phone)), **Contacts**, **Tickets**, **Mail**, **Calendar**, **Projects**, **Dashboards**, **Knowledge** (when your role can read it) and **Agents**.
 - **Search** searches your workspace and remembers your recent searches.
-- **You** holds your profile, **Notifications**, **Security**, **App lock**, **Language**, **App settings**, **Apps**, **Workspace admin** (when your role opens it), **Servers**, **About**, **Report a bug** and **Sign out**.
+- **You** holds your profile, **Notifications**, **Security**, **App lock**, **Language**, **App settings**, **Connections and AI**, **Apps**, **Workspace admin** (when your role opens it), **Servers**, **About**, **Report a bug** and **Sign out**.
 
 What you do in each:
 
@@ -92,10 +92,11 @@ What you do in each:
 - **Knowledge**: browse, read, edit and share pages and folders, import, and see a page's history and the trash.
 - **Dashboards**: dashboards and tables. The layout, filters and title are changed in the desktop or web app (**Edit on desktop or web**).
 - **Agents**: your own agent and the agents directory, with their skills, routines, runs and memory.
-- **Workspace admin** (only the sections your role opens): **Usage**, **Organization**, **Documents**, **Users**, **Roles & Scopes** and **System**. The **AI models** page opens in your browser.
+- **Workspace admin** (only the sections your role opens): **Usage**, **Organization**, **Documents**, **Users**, **Roles & Scopes** and **System**.
+- **Connections and AI** (under **You**): **Computers** (each computer's status, folders and agents, and **Remove**), **Connected tools** (the address and snippets to connect Claude Code or Claude Desktop, the clients you connected with **Revoke**, and your own MCP servers with **Add a connection**) and **Connectors** (each connector's accounts with **Connect** and **Disconnect**, and the organization's **MCP servers** for workspace admins). Workspace admins also see **Models** (Auto, the default reasoning level, provider keys, the models switched on, voice dictation, conversation history and blocked hosts) and **Agent behavior**. A key, token or password you type there is stored encrypted and never shown again. Models from OpenRouter or your own model server, and an MCP server's address or who can use it, are changed on desktop or web.
 - **Calls**: in a call you can mute, turn your video on, choose the speaker, and pick the **Auto**, **Tiled** or **Spotlight** layout. **Minimise call** keeps it in a strip while you use the app. You can't share your screen from the iPhone and iPad app yet: use the Android app, the web or the desktop app.
 
-Some things open in your browser instead: connecting a mailbox or calendar account (it opens the provider's sign-in), and a screen the app does not show yet says **Open in browser**. The phone apps have no **Connectors** or **AI** settings pages yet: connect services and choose models in a browser or the desktop app.
+Some things open in your browser instead: a provider's sign-in when you connect an account (a mailbox, a calendar, a connector or an MCP server), which comes back to the app when you are done, and a screen the app does not show yet says **Open in browser**.
 
 ### Apps added to your workspace
 

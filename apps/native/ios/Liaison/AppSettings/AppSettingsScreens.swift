@@ -219,7 +219,8 @@ struct AppSettingsSectionScreen: View {
                 UnsupportedBlockRow(fallback: t.fallback, id: id, open: openPath)
             }
         case .connections(let c):
-            ConnectionsBlockRow(fallback: c.fallback, id: id) { openPath(c.fallback?.href ?? "/settings/apps/\(model.app)") }
+            // The app's accounts on the native connector page (T5.7), with Connect and Disconnect.
+            ConnectionsBlockRow(app: model.app, fallback: c.fallback, id: id) { openPath(c.fallback?.href ?? "/settings/apps/\(model.app)") }
         case .custom(let component, _) where model.app == "tickets" && component == "TicketsIdSegments":
             TicketsIdSegmentsView(model: TicketsIdSegmentsModel(service: model.service, isOffline: { [model] in model.isOffline }))
         case .custom(let component, _) where model.app == "tickets" && component == "TicketsInboxRouting":
@@ -305,12 +306,26 @@ enum SettingsOptions {
     }
 }
 
-/// Accounts are connected on the server's settings page in the system browser (D15).
+/// The accounts of an app's connections: on the native connector page when [app] is given
+/// (Connect, Disconnect, OAuth in the system browser), else on the server's settings page in
+/// the system browser (D15).
 struct ConnectionsBlockRow: View {
+    var app: String? = nil
     var fallback: SettingsFallback? = nil
     let id: String
     let open: () -> Void
     var body: some View {
+        if let app {
+            NavigationLink(value: AppDestination.connection(section: "connectors", itemId: app)) {
+                Label("native.connections.manageAccounts", systemImage: "person.crop.circle.badge.checkmark")
+            }
+            .accessibilityIdentifier("\(id)-accounts")
+        } else {
+            web
+        }
+    }
+
+    private var web: some View {
         VStack(alignment: .leading, spacing: 6) {
             Group {
                 if let fallback { Text(verbatim: fallback.text) } else { Text("native.appSettings.accountsOnWeb") }

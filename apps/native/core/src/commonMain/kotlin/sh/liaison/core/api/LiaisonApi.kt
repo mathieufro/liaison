@@ -4491,6 +4491,25 @@ class LiaisonApi(
     ): Unit =
         send(Routes.removeAiServer, path = mapOf("id" to id), traceId = traceId).let { }
 
+    /**
+     * `PATCH /api/settings/ai/models` with [field] (`autoModelKey`, `defaultReasoningLevel`) sent as
+     * an explicit null: Auto back to the cheapest model, the reasoning level back to the built-in
+     * default. The typed request leaves nulls out, which would change nothing.
+     */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun clearAiModelsSetting(
+        field: String,
+        traceId: String = TraceId.next(),
+    ): UpdateAiModelsData =
+        data(send(Routes.updateAiModels, body = JsonObject(mapOf(field to kotlinx.serialization.json.JsonNull)), traceId = traceId))
+
+    /** `PATCH /api/settings/ai/history` with `budgetTokens: null`: the server's default budget again. */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun resetHistoryBudget(
+        traceId: String = TraceId.next(),
+    ): GetHistorySettingsData =
+        data(send(Routes.setHistorySettings, body = JsonObject(mapOf("budgetTokens" to kotlinx.serialization.json.JsonNull)), traceId = traceId))
+
     /** One logical call: bearer (refresh on 401, once), 426, 429 (once), typed errors. */
     private suspend fun send(
         route: RouteSpec,

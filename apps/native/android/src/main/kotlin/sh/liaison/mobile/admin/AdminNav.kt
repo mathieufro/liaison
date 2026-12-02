@@ -380,7 +380,7 @@ private fun UsageHost(nav: NavController, deps: () -> AdminDeps, openPath: (Stri
             onRange = model::setRange,
             onFilters = model::setFilters,
             onLoadMore = model::loadMore,
-            onAiModels = { openPath("/settings/ai/models") },
+            onAiModels = { openPath("/settings/ai-models") },
         ),
     )
 }

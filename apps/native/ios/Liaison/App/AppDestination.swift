@@ -117,6 +117,13 @@ enum AppDestination: Hashable, Sendable {
     case adminInvite
     case adminNewRole
     case adminNewImport
+    /// Connections and AI (P5 T5.7): the index under You, a section (`/settings/computers`,
+    /// `connected-tools`, `connectors`, `ai-models`, `ai/agent-behavior`) or one of its items (a
+    /// computer, a connector app, `mcp:<id>`), and the pushed Add MCP server and Connect forms.
+    case connectionsIndex
+    case connection(section: String, itemId: String?)
+    case mcpAdd(org: Bool)
+    case connectAccount(app: String, connection: String)
 
     /// A tab's own root screen: opening it selects the tab instead of pushing.
     var rootTab: AppTab? {
@@ -187,6 +194,7 @@ enum AppDestination: Hashable, Sendable {
         case .knowledgeSyncedSourceAdd: self = .knowledgeSyncedSourceAdd
         case .agent(let a): self = .agent(handle: a.handle, tab: a.tab)
         case .adminSettings(let a): self = .admin(section: a.section, itemId: a.itemId)
+        case .connectionSettings(let c): self = .connection(section: c.section, itemId: c.itemId)
         }
     }
 

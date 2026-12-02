@@ -234,6 +234,7 @@ struct DestinationScreen: View {
             AgentsHost(app: model) { MemoryFileScreen(session: $0, agentId: agentId, path: path, agentName: name) }.id(path)
         case .agentMemoryForm: AgentsHost(app: model) { MemoryFormScreen(session: $0) }
         case .adminIndex, .admin, .adminInvite, .adminNewRole, .adminNewImport: AdminDestination(app: model, destination: destination)
+        case .connectionsIndex, .connection, .mcpAdd, .connectAccount: ConnectionsDestination(app: model, destination: destination)
         default:
             EmptyState(
                 title: "native.shell.destinationTitle", systemImage: "arrow.up.forward.app",

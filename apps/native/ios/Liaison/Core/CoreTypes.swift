@@ -125,6 +125,8 @@ protocol ServerClient: AnyObject {
     var agents: AgentsService { get }
     /// Workspace admin: people, roles, organization, usage, system, documents (P5 T5.6).
     var admin: AdminService { get }
+    /// Connections and AI: computers, connected tools, connectors, AI models, agent behavior (P5 T5.7).
+    var connections: ConnectionsService { get }
     /// Mail and the private mailbox of the signed-in person (P4 T4.3), made for the session.
     var mail: MailHandle { get }
     /// Zeroes the private mailbox's keys at once and forgets this session's mail objects

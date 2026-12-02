@@ -2017,10 +2017,14 @@
       "source": "apps/native/contract/routes.json:2611",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.disconnect",
+        "testId": "conn.account.<id>.disconnect"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.disconnect",
+        "testId": "conn.account.<id>.disconnect"
       }
     },
     {
@@ -2226,10 +2230,14 @@
       "source": "apps/native/contract/routes.json:2881",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.deleteServer",
+        "testId": "conn.server.delete"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.deleteServer",
+        "testId": "conn.server.delete"
       }
     },
     {
@@ -2238,10 +2246,14 @@
       "source": "apps/native/contract/routes.json:2621",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.revokeClient",
+        "testId": "conn.client.<id>.revoke"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.revokeClient",
+        "testId": "conn.client.<id>.revoke"
       }
     },
     {
@@ -2250,10 +2262,14 @@
       "source": "apps/native/contract/routes.json:2591",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.removeComputer",
+        "testId": "conn.remove"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.removeComputer",
+        "testId": "conn.remove"
       }
     },
     {
@@ -2319,10 +2335,14 @@
       "source": "apps/native/contract/routes.json:2966",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.removeKey",
+        "testId": "ai.provider.<p>.remove"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.removeKey",
+        "testId": "ai.provider.<p>.remove"
       }
     },
     {
@@ -2331,10 +2351,14 @@
       "source": "apps/native/contract/routes.json:2971",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.removeModel",
+        "testId": "ai.model.<key>.remove"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.removeModel",
+        "testId": "ai.model.<key>.remove"
       }
     },
     {
@@ -2343,10 +2367,14 @@
       "source": "apps/native/contract/routes.json:2991",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.removeServer",
+        "testId": "ai.server.<id>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.removeServer",
+        "testId": "ai.server.<id>"
       }
     },
     {
@@ -2949,10 +2977,14 @@
       "source": "apps/native/contract/routes.json:2851",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.connections",
+        "testId": "conn.connection.<name>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.connections",
+        "testId": "conn.connection.<name>"
       }
     },
     {
@@ -3380,10 +3412,14 @@
       "source": "apps/native/contract/routes.json:2601",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.accounts",
+        "testId": "conn.account.<id>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.accounts",
+        "testId": "conn.account.<id>"
       }
     },
     {
@@ -3392,10 +3428,14 @@
       "source": "apps/native/contract/routes.json:2816",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.oauthClientConfigured",
+        "testId": "conn.form.clientId"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.oauthClientConfigured",
+        "testId": "conn.form.clientId"
       }
     },
     {
@@ -4850,10 +4890,14 @@
       "source": "apps/native/contract/routes.json:2861",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.servers",
+        "testId": "conn.server.<id>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.servers",
+        "testId": "conn.server.<id>"
       }
     },
     {
@@ -4886,10 +4930,14 @@
       "source": "apps/native/contract/routes.json:2931",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.audit",
+        "testId": "conn.server.tabs"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.audit",
+        "testId": "conn.server.tab.activity"
       }
     },
     {
@@ -4910,10 +4958,14 @@
       "source": "apps/native/contract/routes.json:2886",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.tools",
+        "testId": "conn.tool.<name>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.tools",
+        "testId": "conn.tool.<name>"
       }
     },
     {
@@ -4922,10 +4974,14 @@
       "source": "apps/native/contract/routes.json:2936",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.usage",
+        "testId": "conn.server.tabs"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.usage",
+        "testId": "conn.server.tab.usage"
       }
     },
     {
@@ -4934,10 +4990,14 @@
       "source": "apps/native/contract/routes.json:2596",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.snippets",
+        "testId": "conn.copy.cli"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.snippets",
+        "testId": "conn.copy.cli"
       }
     },
     {
@@ -4946,10 +5006,14 @@
       "source": "apps/native/contract/routes.json:2616",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.clients",
+        "testId": "conn.client.<id>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.clients",
+        "testId": "conn.client.<id>"
       }
     },
     {
@@ -5124,10 +5188,14 @@
       "source": "apps/native/contract/routes.json:2241",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.mediaAnalysis",
+        "testId": "ai.behavior.media.<surface>.<kind>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.mediaAnalysis",
+        "testId": "ai.behavior.media.<surface>.<kind>"
       }
     },
     {
@@ -5376,10 +5444,14 @@
       "source": "apps/native/contract/routes.json:2276",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.history",
+        "testId": "ai.history.budget"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.history",
+        "testId": "ai.history.budget"
       }
     },
     {
@@ -5400,10 +5472,14 @@
       "source": "apps/native/contract/routes.json:2251",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.aiModels",
+        "testId": "ai.models"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.aiModels",
+        "testId": "ai.models"
       }
     },
     {
@@ -5424,10 +5500,14 @@
       "source": "apps/native/contract/routes.json:2266",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.transcription",
+        "testId": "ai.voice.<key>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.transcription",
+        "testId": "ai.voice.<key>"
       }
     },
     {
@@ -5892,10 +5972,14 @@
       "source": "apps/native/contract/routes.json:2876",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.setDefaultPolicy",
+        "testId": "conn.add.done"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.setDefaultPolicy",
+        "testId": "conn.add.done"
       }
     },
     {
@@ -5970,10 +6054,14 @@
       "source": "apps/native/contract/routes.json:2281",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.setHistoryBudget",
+        "testId": "ai.history.save"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.setHistoryBudget",
+        "testId": "ai.history.save"
       }
     },
     {
@@ -5982,10 +6070,14 @@
       "source": "apps/native/contract/routes.json:2256",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.setModel",
+        "testId": "ai.model.<key>.switch"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.setModel",
+        "testId": "ai.model.<key>.switch"
       }
     },
     {
@@ -5994,10 +6086,14 @@
       "source": "apps/native/contract/routes.json:2271",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.setTranscription",
+        "testId": "ai.voice.<key>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.setTranscription",
+        "testId": "ai.voice.<key>"
       }
     },
     {
@@ -8322,10 +8418,14 @@
       "source": "apps/native/contract/routes.json:2801",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.connectWithOAuth",
+        "testId": "conn.form.submit"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.connectWithOAuth",
+        "testId": "conn.form.submit"
       }
     },
     {
@@ -8334,10 +8434,14 @@
       "source": "apps/native/contract/routes.json:2606",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.connectWithCredentials",
+        "testId": "conn.form.submit"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.connectWithCredentials",
+        "testId": "conn.form.submit"
       }
     },
     {
@@ -8358,10 +8462,14 @@
       "source": "apps/native/contract/routes.json:2806",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.completeOAuth",
+        "testId": "conn.form.submit"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.completeOAuth",
+        "testId": "conn.form.submit"
       }
     },
     {
@@ -9509,10 +9617,14 @@
       "source": "apps/native/contract/routes.json:2866",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.add",
+        "testId": "conn.add.connect"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.add",
+        "testId": "conn.add.connect"
       }
     },
     {
@@ -9521,10 +9633,14 @@
       "source": "apps/native/contract/routes.json:2896",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.setEnabled",
+        "testId": "conn.server.enabled"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.setEnabled",
+        "testId": "conn.server.enabled"
       }
     },
     {
@@ -9533,10 +9649,14 @@
       "source": "apps/native/contract/routes.json:2901",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.setEnabled",
+        "testId": "conn.server.enabled"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.setEnabled",
+        "testId": "conn.server.enabled"
       }
     },
     {
@@ -9545,10 +9665,14 @@
       "source": "apps/native/contract/routes.json:2941",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.startServerSignIn",
+        "testId": "conn.server.signIn"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.startServerSignIn",
+        "testId": "conn.server.signIn"
       }
     },
     {
@@ -9557,10 +9681,14 @@
       "source": "apps/native/contract/routes.json:2891",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.test",
+        "testId": "conn.server.test"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.test",
+        "testId": "conn.server.test"
       }
     },
     {
@@ -9569,10 +9697,14 @@
       "source": "apps/native/contract/routes.json:2951",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.completeOAuth",
+        "testId": "conn.add.signedIn"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.completeOAuth",
+        "testId": "conn.add.signedIn"
       }
     },
     {
@@ -9581,10 +9713,14 @@
       "source": "apps/native/contract/routes.json:2946",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.probe",
+        "testId": "conn.add.check"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.probe",
+        "testId": "conn.add.check"
       }
     },
     {
@@ -10077,10 +10213,14 @@
       "source": "apps/native/contract/routes.json:2956",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.saveKey",
+        "testId": "ai.provider.<p>.save"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.saveKey",
+        "testId": "ai.provider.<p>.save"
       }
     },
     {
@@ -10089,10 +10229,14 @@
       "source": "apps/native/contract/routes.json:2961",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.recheckKey",
+        "testId": "ai.provider.<p>.recheck"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.recheckKey",
+        "testId": "ai.provider.<p>.recheck"
       }
     },
     {
@@ -10311,10 +10455,14 @@
       "source": "apps/native/contract/routes.json:2821",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.connectWithOAuth",
+        "testId": "conn.form.clientSecret"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.connectWithOAuth",
+        "testId": "conn.form.clientSecret"
       }
     },
     {
@@ -10461,10 +10609,14 @@
       "source": "apps/native/contract/routes.json:2921",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.setToolDecision",
+        "testId": "conn.tool.<name>.decision"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.setToolDecision",
+        "testId": "conn.tool.<name>.<decision>"
       }
     },
     {
@@ -10497,10 +10649,14 @@
       "source": "apps/native/contract/routes.json:2631",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.setMediaAnalysis",
+        "testId": "ai.behavior.media.<surface>.<kind>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectionsClient.setMediaAnalysis",
+        "testId": "ai.behavior.media.<surface>.<kind>"
       }
     },
     {
@@ -12998,10 +13154,14 @@
       "source": "apps/web/src/framework/bootstrap.ts:751",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentBehaviorScreen",
+        "testId": "ai.behavior"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AgentBehaviorScreen",
+        "testId": "ai.behavior"
       }
     },
     {
@@ -13010,10 +13170,14 @@
       "source": "apps/web/src/framework/bootstrap.ts:739",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AiModelsScreen",
+        "testId": "ai.models"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AiModelsScreen",
+        "testId": "ai.models"
       }
     },
     {
@@ -13075,10 +13239,14 @@
       "source": "apps/web/src/framework/bootstrap.ts:680",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ComputersScreen",
+        "testId": "conn.computers"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ComputersScreen",
+        "testId": "conn.computers"
       }
     },
     {
@@ -13087,10 +13255,14 @@
       "source": "apps/web/src/framework/bootstrap.ts:728",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectedToolsScreen",
+        "testId": "conn.connectedTools"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectedToolsScreen",
+        "testId": "conn.connectedTools"
       }
     },
     {
@@ -13099,10 +13271,14 @@
       "source": "apps/web/src/framework/bootstrap.ts:912",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectorsScreen",
+        "testId": "conn.connectors"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "ConnectorsScreen",
+        "testId": "conn.connectors"
       }
     },
     {
@@ -13127,10 +13303,14 @@
       "source": "apps/web/src/framework/bootstrap.ts:698",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "Router.parseConnectionSettings",
+        "testId": "conn.computers"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "Router.parseConnectionSettings",
+        "testId": "conn.computers"
       }
     },
     {

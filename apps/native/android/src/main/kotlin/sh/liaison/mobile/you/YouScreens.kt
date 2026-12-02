@@ -68,6 +68,8 @@ fun YouScreen(
     onSection: (String) -> Unit,
     onAppLock: (Boolean) -> Unit,
     onSignOut: () -> Unit,
+    /** You > Connections and AI: computers, connected tools, connectors, models, agent behavior. */
+    onConnections: (() -> Unit)? = null,
     onReportBug: (() -> Unit)? = null,
     onAppSettings: (() -> Unit)? = null,
     /** You > Workspace admin: shown when the person holds an admin section's scope ([YouExtras.adminSections]). */
@@ -90,6 +92,7 @@ fun YouScreen(
             if (state.extras.callsSettings) {
                 YouRow(stringResource(R.string.calls_settings_title), sh.liaison.mobile.calls.CallTags.SETTINGS_ROW) { onSection(YouSectionRoute.CALLS) }
             }
+            if (onConnections != null) YouRow(stringResource(R.string.native_connections_title), sh.liaison.mobile.connections.ConnectionsTags.YOU_ROW) { onConnections() }
             YouRow(stringResource(R.string.native_servers_row), YouTags.SERVERS_ROW) { onSection(YouSections.SERVERS) }
             YouRow(stringResource(R.string.native_you_about), AppTags.YOU_ABOUT) { onSection(YouSectionRoute.ABOUT) }
             if (onReportBug != null) YouRow(stringResource(R.string.kernel_bugReport_title), YOU_REPORT_BUG) { onReportBug() }

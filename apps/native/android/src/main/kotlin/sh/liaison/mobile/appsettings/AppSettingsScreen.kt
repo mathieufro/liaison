@@ -133,6 +133,8 @@ class AppSettingsActions(
     val onDiscardUnit: (SettingsSection) -> Unit,
     /** Opens a page of the server in the system browser ([path] starts with `/`). */
     val onOpenWeb: (String) -> Unit,
+    /** Opens the app's accounts natively (connect, disconnect; T5.7); null: the web page. */
+    val onOpenAccounts: (() -> Unit)? = null,
 )
 
 /**
@@ -359,9 +361,16 @@ private fun ConnectionsView(app: String, section: SettingsSection, block: Settin
                     style = MaterialTheme.typography.titleSmall,
                 )
             }
-            Text(stringResource(R.string.native_appSettings_accountsOnWeb), style = MaterialTheme.typography.bodyMedium)
-            OutlinedButton(onClick = { actions.onOpenWeb(settingsWebPath(app, section.id)) }, modifier = Modifier.testTag("${SettingsTags.CONNECTIONS}-open")) {
-                Text(stringResource(R.string.native_appSettings_accountsOpen))
+            val accounts = actions.onOpenAccounts
+            if (accounts != null) {
+                OutlinedButton(onClick = accounts, modifier = Modifier.testTag("${SettingsTags.CONNECTIONS}-accounts")) {
+                    Text(stringResource(R.string.native_connections_manageAccounts))
+                }
+            } else {
+                Text(stringResource(R.string.native_appSettings_accountsOnWeb), style = MaterialTheme.typography.bodyMedium)
+                OutlinedButton(onClick = { actions.onOpenWeb(settingsWebPath(app, section.id)) }, modifier = Modifier.testTag("${SettingsTags.CONNECTIONS}-open")) {
+                    Text(stringResource(R.string.native_appSettings_accountsOpen))
+                }
             }
         }
     }
@@ -418,7 +427,7 @@ private fun UnitBar(section: SettingsSection, state: AppSettingsState, enabled: 
 
 /** The page over the live workspace: the core session, the app's tools, the browser for web pages. */
 @Composable
-fun AppSettingsHost(workspace: WorkspaceModel, app: String, section: String?, offline: Boolean, onBack: () -> Unit, nav: androidx.navigation.NavController? = null) {
+fun AppSettingsHost(workspace: WorkspaceModel, app: String, section: String?, offline: Boolean, onBack: () -> Unit, nav: androidx.navigation.NavController? = null, onOpenAccounts: (() -> Unit)? = null) {
     val api = workspace.connection.api
     // The session's one client: a save or create whose answer was lost keeps its request key
     // when the person leaves the page and comes back.
@@ -468,6 +477,7 @@ fun AppSettingsHost(workspace: WorkspaceModel, app: String, section: String?, of
             onSaveUnit = { s -> scope.launch { session.saveUnit(s) } },
             onDiscardUnit = session::discardUnit,
             onOpenWeb = { path -> BrowserPages.open(context, backend.webUrl(path)) },
+            onOpenAccounts = onOpenAccounts,
         ),
     )
     }
