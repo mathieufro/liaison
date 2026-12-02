@@ -821,7 +821,7 @@ private fun decisionLine(item: TranscriptItem.Request): String {
 
 /** The Work tab's root: Sessions now; tickets, mail, projects and calendar arrive in later versions. */
 @Composable
-fun WorkScreen(offline: Boolean, onSessions: () -> Unit, onContacts: (() -> Unit)? = null, onTickets: (() -> Unit)? = null, onCalendar: (() -> Unit)? = null, onMail: (() -> Unit)? = null, onProjects: () -> Unit = {}) {
+fun WorkScreen(offline: Boolean, onSessions: () -> Unit, onContacts: (() -> Unit)? = null, onTickets: (() -> Unit)? = null, onCalendar: (() -> Unit)? = null, onMail: (() -> Unit)? = null, onProjects: () -> Unit = {}, onKnowledge: (() -> Unit)? = null) {
     TabPage(stringResource(R.string.kernel_phoneTabWork), offline, AppTags.WORK) {
         Column(Modifier.fillMaxSize()) {
             if (onContacts != null) {
@@ -862,6 +862,14 @@ fun WorkScreen(offline: Boolean, onSessions: () -> Unit, onContacts: (() -> Unit
                 onClick = onProjects,
                 testTag = sh.liaison.mobile.projects.ProjectTags.WORK_ROW,
             )
+            if (onKnowledge != null) {
+                ListRow(
+                    title = stringResource(R.string.knowledge_knowledge),
+                    leading = { Icon(sh.liaison.mobile.shared.SharedIcons.Page, contentDescription = null) },
+                    onClick = onKnowledge,
+                    testTag = sh.liaison.mobile.knowledge.KnowledgeTags.WORK_ROW,
+                )
+            }
             ListRow(
                 title = stringResource(R.string.kernel_nodeSessions_phone_back),
                 leading = { Icon(P3Icons.Computer, contentDescription = null) },

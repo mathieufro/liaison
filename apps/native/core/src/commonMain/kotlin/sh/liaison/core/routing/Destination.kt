@@ -120,6 +120,24 @@ sealed interface Destination {
      */
     data class Join(val token: String) : Destination
 
+    /** Knowledge home (web `/knowledge`): the folder tree, recent pages, search. */
+    data object KnowledgeHome : Destination
+
+    /** One page (web `/knowledge/documents/<id>`, attention `knowledge/document/<id>`). */
+    data class KnowledgeDocument(val documentId: String) : Destination
+
+    /** One folder (web `/knowledge/folders/<id>`). */
+    data class KnowledgeFolder(val folderId: String) : Destination
+
+    /** A remote document linked into Knowledge (web `/knowledge/sources/<id>`). */
+    data class KnowledgeSource(val linkId: String) : Destination
+
+    /** Import from Notion (web `/knowledge/import`). */
+    data object KnowledgeImport : Destination
+
+    /** Add a synced source (web `/knowledge/settings/synced-sources/add`), above the synced sources settings. */
+    data object KnowledgeSyncedSourceAdd : Destination
+
     /** The people list (web `/contacts`). */
     data object ContactsList : Destination
 

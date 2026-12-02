@@ -104,6 +104,9 @@ final class StubServerClient: ServerClient, AgentClientProvider {
         return made
     }()
     var projects: ProjectsClient { stubProjects }
+    /// Knowledge (StubKnowledge.swift): `-LiaisonStubKnowledge*` flags shape it.
+    private(set) lazy var stubKnowledge = StubKnowledgeService()
+    var knowledge: KnowledgeService { stubKnowledge }
     /// Mail (StubMail.swift).
     let stubMail = StubMailService()
     private(set) lazy var mail = MailHandle(service: stubMail, mailbox: MailboxModel(backend: stubMail.mailbox))

@@ -40,6 +40,8 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
     var calendar: CalendarClient { liveCalendar }
     private let liveProjects: LiveProjectsClient
     var projects: ProjectsClient { liveProjects }
+    private let liveKnowledge: LiveKnowledgeService
+    var knowledge: KnowledgeService { liveKnowledge }
     private var authWatch: Task<Void, Never>?
     private var mailHandle: MailHandle?
     /// Made once a session exists (the mailbox belongs to the signed-in person), dropped by
@@ -89,6 +91,7 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
         liveTickets = LiveTicketsClient(connection: connection, chat: liveChat)
         liveCalendar = LiveCalendarClient(connection: connection)
         liveProjects = LiveProjectsClient(connection: connection, chat: liveChat)
+        liveKnowledge = LiveKnowledgeService(connection: connection, chat: liveChat)
         push = PushRegistrar(
             api: connection.api, store: store, platform: .ios,
             environment: pushEnvironment == .sandbox ? PushEnvironment.sandbox : PushEnvironment.production)
@@ -244,6 +247,8 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
         liveTickets.detach()
         liveCalendar.detach()
         liveProjects.detach()
+        liveKnowledge.detach()
+        PickedImportFile.wipe()
         realtime.close()
         AttachmentFiles.wipe(server: connection.origin.origin)
         liveAgent?.attach(nil)
@@ -272,6 +277,7 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
         liveTickets.attach(opened)
         liveCalendar.attach(opened)
         liveProjects.attach(opened)
+        liveKnowledge.attach(opened)
         (agent as? LiveAgentClient)?.attach(opened)
     }
 
@@ -284,6 +290,7 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
         liveTickets.detach()
         liveCalendar.detach()
         liveProjects.detach()
+        liveKnowledge.detach()
         liveAgent?.attach(nil)
         realtime.close()
     }

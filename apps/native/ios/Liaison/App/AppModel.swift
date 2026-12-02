@@ -71,6 +71,8 @@ final class AppModel {
     var ownerAuthenticator: DeviceAuthenticator = SystemAuthenticator()
     /// What waits on the user in the current workspace: approvals, access requests, decisions in their Undo window.
     private(set) var desk: AgentDesk?
+    /// Knowledge's screens of the current session (P5 T5.3): its notices, open pages and changes.
+    private(set) var knowledge: KnowledgeSession?
     /// A calm note about a chat action that did not go through (rolled back).
     var chatToast: ToastMessage?
     private var chatEvents: Task<Void, Never>?
@@ -192,6 +194,8 @@ final class AppModel {
         desk?.flushNow()
         desk?.stop()
         desk = (client as? AgentClientProvider).map { AgentDesk(client: $0.agent) }
+        knowledge?.closeAll()
+        knowledge = KnowledgeSession(service: client.knowledge) { [weak self] in self?.isOffline ?? false }
         push.cancelOffer()
         phase = .signedIn
         listenToChat(client)
@@ -316,6 +320,8 @@ final class AppModel {
         client?.closeRealtime()
         desk?.stop()
         desk = nil
+        knowledge?.closeAll()
+        knowledge = nil
         push.cancelOffer()
         profile = nil
         attention = ListState()
@@ -391,6 +397,7 @@ final class AppModel {
             let wasOffline = isOffline
             isOffline = false
             if wasOffline, phase == .signedIn { Task { await refreshAll() } }
+            if wasOffline { knowledge?.onlineAgain() }
         } else {
             isOffline = true
         }
@@ -739,6 +746,16 @@ final class AppModel {
 
     /// Pushes a screen on the selected tab (a contact's discussion, a timeline line).
     func push(_ destination: AppDestination) { paths[selectedTab, default: []].append(destination) }
+
+    /// Back to the last [destination] on the selected tab's stack (its root when absent).
+    func popTo(_ destination: AppDestination) {
+        let path = paths[selectedTab, default: []]
+        if let i = path.lastIndex(of: destination) {
+            paths[selectedTab] = Array(path.prefix(through: i))
+        } else if destination == .knowledgeHome {
+            paths[selectedTab] = Array(path.prefix { $0 != .knowledgeImport })
+        }
+    }
 
     /// A timeline line's entity, through the detail dispatcher.
     func openDetail(_ href: ActivityHref) {

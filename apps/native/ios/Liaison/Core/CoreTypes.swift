@@ -117,6 +117,8 @@ protocol ServerClient: AnyObject {
     var calendar: CalendarClient { get }
     /// Projects: the directory, boards, tasks, capacity and time (P4 T4.6).
     var projects: ProjectsClient { get }
+    /// Knowledge: the tree, pages with autosave, folders, search, import, synced sources (P5 T5.3).
+    var knowledge: KnowledgeService { get }
     /// Mail and the private mailbox of the signed-in person (P4 T4.3), made for the session.
     var mail: MailHandle { get }
     /// Zeroes the private mailbox's keys at once and forgets this session's mail objects

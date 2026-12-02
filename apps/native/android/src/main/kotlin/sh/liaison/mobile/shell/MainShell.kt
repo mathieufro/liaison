@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 package sh.liaison.mobile.shell
 
+import sh.liaison.core.auth.grants
+import sh.liaison.mobile.knowledge.knowledgeGraph
 import sh.liaison.mobile.projects.projectsGraph
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -119,6 +121,8 @@ fun tabOf(entry: NavBackStackEntry?): AppTab {
         d.hasRoute(WorkRoute::class) || d.hasRoute(SessionsRoute::class) || d.hasRoute(NewSessionRoute::class) || d.hasRoute(SessionRoute::class) ||
             d.hasRoute(TicketsRoute::class) || d.hasRoute(TicketRoute::class) || d.hasRoute(NewTicketRoute::class) -> AppTab.WORK
         sh.liaison.mobile.projects.isProjectsDestination(d) -> AppTab.WORK
+        sh.liaison.mobile.knowledge.isKnowledgeDestination(d) -> AppTab.WORK
+        d.hasRoute(sh.liaison.mobile.knowledge.KnowledgeAddSourceRoute::class) -> AppTab.YOU
         d.hasRoute(SearchRoute::class) -> AppTab.SEARCH
         d.hasRoute(YouRoute::class) || d.hasRoute(YouSectionRoute::class) || d.hasRoute(BugReportRoute::class) ||
             d.hasRoute(AppSettingsIndexRoute::class) || d.hasRoute(AppSettingsRoute::class) -> AppTab.YOU
@@ -282,13 +286,18 @@ fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, of
     val ticketsDeps = sh.liaison.mobile.tickets.rememberTicketsDeps(workspace) { offlineNow }
     val calendarDeps = sh.liaison.mobile.calendar.rememberCalendarDeps(workspace) { offlineNow }
     val mailDeps = sh.liaison.mobile.mail.rememberMailDeps(workspace) { offlineNow }
+    val knowledge = sh.liaison.mobile.knowledge.rememberKnowledgeSession(workspace) { offlineNow }
+    LaunchedEffect(offline) { if (!offline) knowledge.onlineAgain() }
+    // Knowledge is in Work only with its read scope (permission is absence).
+    val canKnowledge by androidx.compose.runtime.produceState(false, workspace) { value = runCatching { workspace.connection.api.auth.grants("knowledge:documents:read") }.getOrDefault(false) }
     val open: (Destination) -> Unit = { d -> navController.applyPlan(Routes.plan(RouteResult.Open(null, d, Router.backStackFor(d)))) }
     NavHost(navController, startDestination = HomeRoute) {
         composable<HomeRoute> { HomeHost(workspace, offline, open, onElsewhere = { navController.navigate(it) }, calendar = calendarDeps) }
         calendarGraph(navController, { calendarDeps }) { offlineNow }
         mailGraph(navController, { mailDeps }) { offlineNow }
         threadsGraph(navController, threadsDeps) { offlineNow }
-        composable<WorkRoute> { WorkScreen(offline, onSessions = { navController.navigate(SessionsRoute) }, onContacts = { navController.navigate(sh.liaison.mobile.contacts.ContactsRoute) }, onTickets = { navController.navigate(TicketsRoute) }, onCalendar = { navController.navigate(CalendarRoute) }, onMail = { navController.navigate(sh.liaison.mobile.mail.MailRoute) }, onProjects = { navController.navigate(sh.liaison.mobile.projects.ProjectsHomeRoute) }) }
+        composable<WorkRoute> { WorkScreen(offline, onSessions = { navController.navigate(SessionsRoute) }, onContacts = { navController.navigate(sh.liaison.mobile.contacts.ContactsRoute) }, onTickets = { navController.navigate(TicketsRoute) }, onCalendar = { navController.navigate(CalendarRoute) }, onMail = { navController.navigate(sh.liaison.mobile.mail.MailRoute) }, onProjects = { navController.navigate(sh.liaison.mobile.projects.ProjectsHomeRoute) }, onKnowledge = if (canKnowledge) ({ navController.navigate(sh.liaison.mobile.knowledge.KnowledgeHomeRoute) }) else null) }
+        knowledgeGraph(navController, { knowledge }, { offlineNow }, actions.onOpenWebPage)
         projectsGraph(navController, workspace, threadsDeps) { offlineNow }
         contactsGraph(navController, workspace) { offlineNow }
         ticketsGraph(navController, { ticketsDeps }) { offlineNow }
@@ -432,6 +441,11 @@ fun ShellNavHost(navController: NavHostController, workspace: WorkspaceModel, of
         }
         composable<AppSettingsRoute> { e ->
             val route = e.toRoute<AppSettingsRoute>()
+            // Knowledge's synced sources are drawn from the knowledge REST (D25), not the settings renderer.
+            if (route.app == "knowledge") {
+                sh.liaison.mobile.knowledge.SyncedSourcesHost(knowledge, navController) { offlineNow }
+                return@composable
+            }
             AppSettingsHost(workspace, route.app, route.section, offline, onBack = { navController.popBackStack() })
         }
         composable<YouSectionRoute> { e ->

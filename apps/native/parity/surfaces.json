@@ -1658,10 +1658,14 @@
       "source": "apps/native/contract/routes.json:1946",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.deleteForGood",
+        "testId": "knowledge.trash.delete.confirm"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.deleteForGood",
+        "testId": "knowledge.trash.delete.confirm"
       }
     },
     {
@@ -1670,10 +1674,14 @@
       "source": "apps/native/contract/routes.json:1871",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.removeSyncedSource",
+        "testId": "knowledge.syncedSources.remove.confirm"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.removeSyncedSource",
+        "testId": "knowledge.syncedSources.remove.confirm"
       }
     },
     {
@@ -3496,10 +3504,14 @@
       "source": "apps/native/contract/routes.json:2461",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "NotionImport.resumable",
+        "testId": "knowledge.import"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "NotionImport.resumable",
+        "testId": "knowledge.import"
       }
     },
     {
@@ -3508,10 +3520,14 @@
       "source": "apps/native/contract/routes.json:2481",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "NotionImport.run",
+        "testId": "knowledge.import.run"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "NotionImport.run",
+        "testId": "knowledge.import.run"
       }
     },
     {
@@ -3544,10 +3560,14 @@
       "source": "apps/native/contract/routes.json:2506",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "NotionImport.upload",
+        "testId": "knowledge.import.choose"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "NotionImport.upload",
+        "testId": "knowledge.import.choose"
       }
     },
     {
@@ -3580,10 +3600,14 @@
       "source": "apps/native/contract/routes.json:1876",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.folderPage",
+        "testId": "knowledge.folder"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.folderPage",
+        "testId": "knowledge.folder"
       }
     },
     {
@@ -3592,10 +3616,14 @@
       "source": "apps/native/contract/routes.json:1811",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.tree",
+        "testId": "knowledge.home"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.tree",
+        "testId": "knowledge.home"
       }
     },
     {
@@ -3616,14 +3644,15 @@
       "source": "apps/native/contract/routes.json:1756",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.document",
+        "testId": "knowledge.document"
       },
       "android": {
         "status": "implemented",
-        "symbol": "CallDocumentModel.load",
-        "testId": "callDocument.body"
-      },
-      "note": "Android reads it for a call's transcript and summary documents (ui:call-card, D64); the full document viewer is still planned."
+        "symbol": "KnowledgeClient.document",
+        "testId": "knowledge.document"
+      }
     },
     {
       "id": "api:GET /api/knowledge/documents/:id/backlinks",
@@ -3631,10 +3660,14 @@
       "source": "apps/native/contract/routes.json:1896",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.backlinks",
+        "testId": "knowledge.document.backlinks"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.backlinks",
+        "testId": "knowledge.document.backlinks"
       }
     },
     {
@@ -3643,10 +3676,14 @@
       "source": "apps/native/contract/routes.json:1771",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SharingClient.load",
+        "testId": "knowledge.document.share"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SharingClient.load",
+        "testId": "knowledge.document.share"
       }
     },
     {
@@ -3655,10 +3692,14 @@
       "source": "apps/native/contract/routes.json:1906",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.versions",
+        "testId": "knowledge.history"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.versions",
+        "testId": "knowledge.history"
       }
     },
     {
@@ -3667,10 +3708,14 @@
       "source": "apps/native/contract/routes.json:1911",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.version",
+        "testId": "knowledge.version"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.version",
+        "testId": "knowledge.version"
       }
     },
     {
@@ -3679,10 +3724,14 @@
       "source": "apps/native/contract/routes.json:1891",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.pickPages",
+        "testId": "editor.suggest"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.pickPages",
+        "testId": "editor.suggest"
       }
     },
     {
@@ -3691,10 +3740,14 @@
       "source": "apps/native/contract/routes.json:1741",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.home",
+        "testId": "knowledge.home"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.home",
+        "testId": "knowledge.home"
       }
     },
     {
@@ -3703,10 +3756,14 @@
       "source": "apps/native/contract/routes.json:1781",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveKnowledgeService.memberNames",
+        "testId": "knowledge.document.meta"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeNav.rememberMemberNames",
+        "testId": "knowledge.document.meta"
       }
     },
     {
@@ -3715,10 +3772,14 @@
       "source": "apps/native/contract/routes.json:1786",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SharingClient.roles",
+        "testId": "knowledge.document.share"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SharingClient.roles",
+        "testId": "knowledge.document.share"
       }
     },
     {
@@ -3727,10 +3788,14 @@
       "source": "apps/native/contract/routes.json:1796",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.sourceLink",
+        "testId": "knowledge.source"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.sourceLink",
+        "testId": "knowledge.source"
       }
     },
     {
@@ -3739,10 +3804,14 @@
       "source": "apps/native/contract/routes.json:1806",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.sourcePolicy",
+        "testId": "knowledge.source"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.sourcePolicy",
+        "testId": "knowledge.source"
       }
     },
     {
@@ -3751,10 +3820,14 @@
       "source": "apps/native/contract/routes.json:1856",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.syncedSources",
+        "testId": "knowledge.syncedSources"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.syncedSources",
+        "testId": "knowledge.syncedSources"
       }
     },
     {
@@ -3763,10 +3836,14 @@
       "source": "apps/native/contract/routes.json:1861",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.sourceKinds",
+        "testId": "knowledge.addSource"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.sourceKinds",
+        "testId": "knowledge.addSource"
       }
     },
     {
@@ -3787,10 +3864,14 @@
       "source": "apps/native/contract/routes.json:1926",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.trash",
+        "testId": "knowledge.trash"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.trash",
+        "testId": "knowledge.trash"
       }
     },
     {
@@ -4941,10 +5022,14 @@
       "source": "apps/native/contract/routes.json:1826",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.renameFolder",
+        "testId": "knowledge.folder.rename"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.renameFolder",
+        "testId": "knowledge.folder.rename"
       }
     },
     {
@@ -4953,10 +5038,14 @@
       "source": "apps/native/contract/routes.json:1761",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "PageSaver",
+        "testId": "knowledge.document.status"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "PageSaver",
+        "testId": "knowledge.document.status"
       }
     },
     {
@@ -7896,10 +7985,14 @@
       "source": "apps/native/contract/routes.json:2491",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "NotionImport.undo",
+        "testId": "knowledge.import.undo.confirm"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "NotionImport.undo",
+        "testId": "knowledge.import.undo.confirm"
       }
     },
     {
@@ -7908,10 +8001,14 @@
       "source": "apps/native/contract/routes.json:2471",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "NotionImport.preview",
+        "testId": "knowledge.import.preview"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "NotionImport.preview",
+        "testId": "knowledge.import.preview"
       }
     },
     {
@@ -7920,10 +8017,14 @@
       "source": "apps/native/contract/routes.json:2476",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "NotionImport.start",
+        "testId": "knowledge.import.start"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "NotionImport.start",
+        "testId": "knowledge.import.start"
       }
     },
     {
@@ -7932,10 +8033,14 @@
       "source": "apps/native/contract/routes.json:2501",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "NotionImport.upload",
+        "testId": "knowledge.import.choose"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "NotionImport.upload",
+        "testId": "knowledge.import.choose"
       }
     },
     {
@@ -7956,10 +8061,14 @@
       "source": "apps/native/contract/routes.json:2516",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "NotionImport.upload",
+        "testId": "knowledge.import.choose"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "NotionImport.upload",
+        "testId": "knowledge.import.choose"
       }
     },
     {
@@ -7968,10 +8077,14 @@
       "source": "apps/native/contract/routes.json:2511",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "NotionImport.upload",
+        "testId": "knowledge.import.choose"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "NotionImport.upload",
+        "testId": "knowledge.import.choose"
       }
     },
     {
@@ -7980,10 +8093,14 @@
       "source": "apps/native/contract/routes.json:1821",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.createFolder",
+        "testId": "knowledge.home.newSharedFolder"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.createFolder",
+        "testId": "knowledge.home.newSharedFolder"
       }
     },
     {
@@ -7992,10 +8109,14 @@
       "source": "apps/native/contract/routes.json:1831",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.deleteFolder",
+        "testId": "knowledge.folder.delete.confirm"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.deleteFolder",
+        "testId": "knowledge.folder.delete.confirm"
       }
     },
     {
@@ -8016,10 +8137,14 @@
       "source": "apps/native/contract/routes.json:1881",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.startFolderPage",
+        "testId": "knowledge.folder.write"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.startFolderPage",
+        "testId": "knowledge.folder.write"
       }
     },
     {
@@ -8028,10 +8153,14 @@
       "source": "apps/native/contract/routes.json:1751",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.createPage",
+        "testId": "knowledge.home.newPage"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.createPage",
+        "testId": "knowledge.home.newPage"
       }
     },
     {
@@ -8052,10 +8181,14 @@
       "source": "apps/native/contract/routes.json:1941",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.discardUntouched",
+        "testId": "knowledge.document"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.discardUntouched",
+        "testId": "knowledge.document"
       }
     },
     {
@@ -8064,10 +8197,14 @@
       "source": "apps/native/contract/routes.json:1901",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.movePage",
+        "testId": "knowledge.document.move"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.movePage",
+        "testId": "knowledge.document.move"
       }
     },
     {
@@ -8076,10 +8213,14 @@
       "source": "apps/native/contract/routes.json:1956",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.restorePage",
+        "testId": "knowledge.trash"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.restorePage",
+        "testId": "knowledge.trash"
       }
     },
     {
@@ -8088,10 +8229,14 @@
       "source": "apps/native/contract/routes.json:1936",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.trashPage",
+        "testId": "knowledge.document.trash"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.trashPage",
+        "testId": "knowledge.document.trash"
       }
     },
     {
@@ -8100,10 +8245,14 @@
       "source": "apps/native/contract/routes.json:1766",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.verify",
+        "testId": "knowledge.document.verify"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.verify",
+        "testId": "knowledge.document.verify"
       }
     },
     {
@@ -8112,10 +8261,14 @@
       "source": "apps/native/contract/routes.json:1921",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "PageSaver.keepAside",
+        "testId": "knowledge.conflict.takeTheirs"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "PageSaver.keepAside",
+        "testId": "knowledge.conflict.takeTheirs"
       }
     },
     {
@@ -8124,10 +8277,14 @@
       "source": "apps/native/contract/routes.json:1916",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.restoreVersion",
+        "testId": "knowledge.version.restore"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.restoreVersion",
+        "testId": "knowledge.version.restore"
       }
     },
     {
@@ -8136,10 +8293,14 @@
       "source": "apps/native/contract/routes.json:1886",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.resolvePages",
+        "testId": "knowledge.document"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.resolvePages",
+        "testId": "knowledge.document"
       }
     },
     {
@@ -8148,10 +8309,14 @@
       "source": "apps/native/contract/routes.json:1791",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeSearch",
+        "testId": "knowledge.home.search"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeSearch",
+        "testId": "knowledge.home.search"
       }
     },
     {
@@ -8172,10 +8337,14 @@
       "source": "apps/native/contract/routes.json:1801",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.removeSourceLink",
+        "testId": "knowledge.source.remove.confirm"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.removeSourceLink",
+        "testId": "knowledge.source.remove.confirm"
       }
     },
     {
@@ -8184,10 +8353,14 @@
       "source": "apps/native/contract/routes.json:2666",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.addSyncedSource",
+        "testId": "knowledge.addSource.submit"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.addSyncedSource",
+        "testId": "knowledge.addSource.submit"
       }
     },
     {
@@ -8196,10 +8369,14 @@
       "source": "apps/native/contract/routes.json:2671",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.syncNow",
+        "testId": "knowledge.syncedSources"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeClient.syncNow",
+        "testId": "knowledge.syncedSources"
       }
     },
     {
@@ -9312,10 +9489,14 @@
       "source": "apps/native/contract/routes.json:1776",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SharingClient.save",
+        "testId": "knowledge.document.share"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SharingClient.save",
+        "testId": "knowledge.document.share"
       }
     },
     {
@@ -9496,10 +9677,26 @@
       "source": "apps/api/src/apps/knowledge/app.manifest.json:1630",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeSyncedSourcesScreen",
+        "testId": "knowledge.syncedSources"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SyncedSourcesScreen",
+        "testId": "knowledge.syncedSources"
+      },
+      "charter": {
+        "mustShow": [
+          "Each source with its app, who it is shared with, last sync and status",
+          "Sync now and Remove per row when allowed",
+          "Add source"
+        ],
+        "mustNever": [
+          "A load failure shown as No synced sources yet",
+          "Remove without a confirm naming the source"
+        ],
+        "findings": []
       }
     },
     {
@@ -10187,10 +10384,35 @@
       "source": "apps/api/src/apps/knowledge/app.manifest.json:1725",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeDocumentScreen",
+        "testId": "knowledge.document"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeDocumentScreen",
+        "testId": "knowledge.document"
+      },
+      "charter": {
+        "mustShow": [
+          "Title, review state, Edited by {name or {User}'s agent}, references count",
+          "The body in the native editor, or source mode for a body that does not round-trip, locked blocks kept",
+          "Autosave status Saving… / Saved / Not saved: {reason}",
+          "A conflict banner with Choose what to keep: Keep mine, Take theirs, See both",
+          "Page actions: Verify, Share, Copy link, Move to…, Page history, Move to trash (each only when allowed)",
+          "Restored-draft notice after a crash or kill",
+          "Synced pages read-only with Synced from {app} and Open original"
+        ],
+        "mustNever": [
+          "Text the person did not touch rewritten on save",
+          "An offline draft sent in the background or after sign-out",
+          "A 409 resolved silently in either direction",
+          "Delete for good offered to a non-admin",
+          "Another person's page edits attributed to the viewer, or an agent's edit shown as a person's"
+        ],
+        "findings": [
+          "Web keeps unsaved text in the browser; native keeps it on the device per server and user and wipes it at sign-out"
+        ]
       }
     },
     {
@@ -10199,10 +10421,29 @@
       "source": "apps/api/src/apps/knowledge/app.manifest.json:1734",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeFolderScreen",
+        "testId": "knowledge.folder"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeFolderScreen",
+        "testId": "knowledge.folder"
+      },
+      "charter": {
+        "mustShow": [
+          "Breadcrumb of the folder's place",
+          "The folder's own text, or Write about this folder",
+          "In this folder: sub-folders then pages, with New page and New folder when allowed",
+          "Rename, Move to…, Delete folder, Copy link in the folder menu when allowed",
+          "The 500-item truncation note when it applies"
+        ],
+        "mustNever": [
+          "Deleting a folder described as deleting its pages",
+          "A synced folder renamed, moved or deleted",
+          "A personal folder shown to anyone but its owner"
+        ],
+        "findings": []
       }
     },
     {
@@ -10211,10 +10452,32 @@
       "source": "apps/api/src/apps/knowledge/app.manifest.json:1714",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeHomeScreen",
+        "testId": "knowledge.home"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeHomeScreen",
+        "testId": "knowledge.home"
+      },
+      "charter": {
+        "mustShow": [
+          "Knowledge title with Create knowledge from… and, with the Imports permission, Import from Notion",
+          "The folder tree (Personal notes, Shared with org) as the first section on phone, the sidebar on tablet",
+          "Recently touched with a Needs review filter and its count",
+          "Shared with me, Unfiled and Trash rows",
+          "Search across Knowledge and sources"
+        ],
+        "mustNever": [
+          "A load failure shown as an empty Knowledge",
+          "A page create or folder create queued while offline",
+          "A modal for creating a page or folder (pushed screen or sheet)",
+          "A raw document or collection id as text"
+        ],
+        "findings": [
+          "The web empty copy says Click; native says Tap (same key family, platform verb)"
+        ]
       }
     },
     {
@@ -10223,10 +10486,31 @@
       "source": "apps/api/src/apps/knowledge/app.manifest.json:1752",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeImportScreen",
+        "testId": "knowledge.import"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeImportScreen",
+        "testId": "knowledge.import"
+      },
+      "charter": {
+        "mustShow": [
+          "Steps Upload, Preview, Import, Report",
+          "How to export from Notion (Markdown & CSV, subpages and files, keep the zip)",
+          "Upload progress and resumable upload",
+          "Preview counts, storage left, what will not come across, and the visibility choice before anything is created",
+          "Live import progress that survives leaving the screen",
+          "The report: created counts, every item that did not come across, Undo the import"
+        ],
+        "mustNever": [
+          "Anything created before the preview is confirmed",
+          "The bearer token sent to the storage upload URLs",
+          "A second import started by a retry",
+          "Undo offered without the Undo imports permission"
+        ],
+        "findings": []
       }
     },
     {
@@ -10235,10 +10519,27 @@
       "source": "apps/api/src/apps/knowledge/app.manifest.json:1744",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeSourceScreen",
+        "testId": "knowledge.source"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "SourceLinkScreen",
+        "testId": "knowledge.source"
+      },
+      "charter": {
+        "mustShow": [
+          "Title, source app and last refresh",
+          "The cached text when the source policy allows it",
+          "Open original",
+          "The remote-source note"
+        ],
+        "mustNever": [
+          "The remote page in an embedded web view carrying the Liaison session",
+          "An attachment strip on a remote source"
+        ],
+        "findings": []
       }
     },
     {
@@ -10247,10 +10548,26 @@
       "source": "apps/api/src/apps/knowledge/app.manifest.json:1762",
       "phase": "P5",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "KnowledgeAddSourceScreen",
+        "testId": "knowledge.addSource"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddSourceScreen",
+        "testId": "knowledge.addSource"
+      },
+      "charter": {
+        "mustShow": [
+          "Drive folder ID with how to find it, Display name, Sync interval, Scope, Sensitivity",
+          "Add source with a busy state",
+          "Why Shared with org is missing when the person lacks the scope"
+        ],
+        "mustNever": [
+          "A Drive folder picker inside a native web view holding the Liaison session",
+          "Two sources from one retried submit"
+        ],
+        "findings": []
       }
     },
     {

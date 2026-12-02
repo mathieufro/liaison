@@ -97,6 +97,11 @@ object Router {
             is Destination.Contact -> listOf(Destination.Work, Destination.ContactsList, destination)
             Destination.CompaniesList -> listOf(Destination.Work, Destination.ContactsList, destination)
             is Destination.Company -> listOf(Destination.Work, Destination.ContactsList, Destination.CompaniesList, destination)
+            Destination.KnowledgeHome -> listOf(Destination.Work, destination)
+            is Destination.KnowledgeDocument, is Destination.KnowledgeFolder, is Destination.KnowledgeSource, Destination.KnowledgeImport ->
+                listOf(Destination.Work, Destination.KnowledgeHome, destination)
+            Destination.KnowledgeSyncedSourceAdd ->
+                listOf(Destination.Settings, Destination.AppSettings("knowledge", "synced-sources"), destination)
             else -> listOf(Destination.Home, destination)
         }
 
@@ -138,6 +143,13 @@ object Router {
         }
         if (app == "calendar" && type == "event" && threadId == null && EVENT_LINK_ID.matches(entityId)) return Destination.CalendarEvent(entityId)
         if (app == "mail" && type == "conversation" && threadId == null && LINK_ID.matches(entityId)) return Destination.MailConversation(entityId)
+        if (app == "knowledge" && threadId == null && LINK_ID.matches(entityId)) {
+            when (type) {
+                "document" -> return Destination.KnowledgeDocument(entityId)
+                "collection", "folder" -> return Destination.KnowledgeFolder(entityId)
+                "source_link" -> return Destination.KnowledgeSource(entityId)
+            }
+        }
         if ((app == "kernel" || app == "contacts") && threadId == null) {
             // The contacts app names its own rows too (`contacts/contact/<id>`); approvals and
             // Read and sign are the kernel's only.
@@ -247,6 +259,7 @@ object Router {
                 else -> null
             }
         }
+        if (first == "knowledge") return parseKnowledge(segments.drop(1))
         if (first == "detail") return parseDetail(segments.drop(1))
         if (first == "sign") return if (segments.size == 2 && LINK_ID.matches(segments[1])) Destination.ClientAction(segments[1]) else null
         if (first == "contacts") return parseContacts(segments.drop(1))
@@ -265,6 +278,24 @@ object Router {
         if (first in NOT_VIEWS || NOT_VIEW_PREFIXES.any { first.startsWith(it) } || segments.size > MAX_VIEW_SEGMENTS || path.length > MAX_VIEW_PATH) return null
         if (segments.any { !VIEW_SEGMENT.matches(it) || it == "." || it.contains("..") }) return null
         return Destination.AppView(path)
+    }
+
+    /**
+     * `/knowledge`, `/knowledge/documents/<id>`, `/knowledge/folders/<id>`,
+     * `/knowledge/sources/<id>`, `/knowledge/import`, `/knowledge/settings/synced-sources/add`
+     * (the knowledge manifest's tab URLs).
+     */
+    private fun parseKnowledge(rest: List<String>): Destination? = when {
+        rest.isEmpty() -> Destination.KnowledgeHome
+        rest == listOf("import") -> Destination.KnowledgeImport
+        rest == listOf("settings", "synced-sources", "add") -> Destination.KnowledgeSyncedSourceAdd
+        rest.size == 2 && LINK_ID.matches(rest[1]) -> when (rest[0]) {
+            "documents" -> Destination.KnowledgeDocument(rest[1])
+            "folders" -> Destination.KnowledgeFolder(rest[1])
+            "sources" -> Destination.KnowledgeSource(rest[1])
+            else -> null
+        }
+        else -> null
     }
 
     /**

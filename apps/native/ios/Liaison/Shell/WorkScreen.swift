@@ -6,6 +6,8 @@ import SwiftUI
 /// native so far (contacts, tickets, mail, calendar, projects).
 struct WorkScreen: View {
     let model: AppModel
+    /// Knowledge is listed only with its read scope (permission is absence).
+    @State private var canKnowledge = false
 
     var body: some View {
         List {
@@ -76,6 +78,19 @@ struct WorkScreen: View {
                     }
                 }
                 .buttonStyle(.plain)
+                if canKnowledge {
+                    Button {
+                        model.push(.knowledgeHome, on: .work)
+                    } label: {
+                        ListRow(id: "work.row.knowledge", title: String(localized: "knowledge.knowledge")) {
+                            Image(systemName: "books.vertical")
+                                .font(.title3)
+                                .foregroundStyle(LiaisonColor.accent)
+                                .frame(width: 32)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
             }
             Section {
                 Text("native.shell.workMessage")
@@ -87,6 +102,7 @@ struct WorkScreen: View {
         }
         .listStyle(.insetGrouped)
         .navigationTitle("kernel.shellUi.work")
+        .task(id: model.current) { canKnowledge = await model.knowledge?.service.permissions().read ?? false }
         .accessibilityIdentifier("work-list")
     }
 }

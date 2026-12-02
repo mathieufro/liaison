@@ -73,6 +73,17 @@ enum AppDestination: Hashable, Sendable {
     /// Mail (P4 T4.3): the folders and the list, and one conversation.
     case mail
     case mailConversation(id: String)
+    /// Knowledge (P5 T5.3): the home, a page, a folder, a linked source, Notion import, Add
+    /// synced source, and the pushed Trash, Page history and one version (no link points at those).
+    case knowledgeHome
+    case knowledgeDocument(id: String)
+    case knowledgeFolder(id: String)
+    case knowledgeSource(id: String)
+    case knowledgeImport
+    case knowledgeSyncedSourceAdd
+    case knowledgeTrash
+    case knowledgeHistory(id: String)
+    case knowledgeVersion(id: String, versionId: String)
 
     /// A tab's own root screen: opening it selects the tab instead of pushing.
     var rootTab: AppTab? {
@@ -126,6 +137,12 @@ enum AppDestination: Hashable, Sendable {
         case .projectAutomations(let a): self = .projectAutomations(projectId: a.projectId)
         case .mail: self = .mail
         case .mailConversation(let m): self = .mailConversation(id: m.conversationId)
+        case .knowledgeHome: self = .knowledgeHome
+        case .knowledgeDocument(let d): self = .knowledgeDocument(id: d.documentId)
+        case .knowledgeFolder(let f): self = .knowledgeFolder(id: f.folderId)
+        case .knowledgeSource(let s): self = .knowledgeSource(id: s.linkId)
+        case .knowledgeImport: self = .knowledgeImport
+        case .knowledgeSyncedSourceAdd: self = .knowledgeSyncedSourceAdd
         }
     }
 
@@ -160,7 +177,7 @@ enum CoreRouting {
         guard let root = stack.first else { return .init(tab: .home, path: []) }
         if let tab = root.rootTab { return .init(tab: tab, path: Array(stack.dropFirst())) }
         // A list that is not a tab root (sessions, approvals) lives under Work / Home.
-        let tab: AppTab = [.sessionsList, .ticketsInbox, .contactsList, .calendar, .projects, .mail].contains(root) ? .work : .home
+        let tab: AppTab = [.sessionsList, .ticketsInbox, .contactsList, .calendar, .projects, .mail, .knowledgeHome].contains(root) ? .work : .home
         return .init(tab: tab, path: stack)
     }
 

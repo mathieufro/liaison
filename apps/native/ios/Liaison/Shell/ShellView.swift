@@ -157,7 +157,12 @@ struct DestinationScreen: View {
         case .approval(let id):
             if let desk = model.desk { ApprovalDetailScreen(approvalId: id, desk: desk) }
         case .appSettings(let app, let section):
-            AppSettingsDestination(model: model, app: app, section: section)
+            // Knowledge's synced sources are drawn from the knowledge REST (D25), not the settings renderer.
+            if app == "knowledge" {
+                KnowledgeHost(app: model) { KnowledgeSyncedSourcesScreen(app: model, session: $0) }
+            } else {
+                AppSettingsDestination(model: model, app: app, section: section)
+            }
         case .calendar: CalendarScreen(app: model)
         case .calendarEvent(let id): EventDestination(app: model, linkId: id).id(id)
         case .calendarNewEvent(let start, let allDay): EventEditorDestination(app: model, linkId: nil, start: start, allDay: allDay)
@@ -181,6 +186,16 @@ struct DestinationScreen: View {
         case .projectAutomations(let id): ProjectAutomationsScreen(app: model, projectId: id)
         case .mail: MailScreen(app: model)
         case .mailConversation(let id): MailConversationScreen(app: model, conversationId: id).id(id)
+        case .knowledgeHome: KnowledgeHost(app: model) { KnowledgeHomeScreen(app: model, session: $0) }
+        case .knowledgeDocument(let id): KnowledgeHost(app: model) { KnowledgeDocumentScreen(app: model, session: $0, docId: id) }.id(id)
+        case .knowledgeFolder(let id): KnowledgeHost(app: model) { KnowledgeFolderScreen(app: model, session: $0, folderId: id) }.id(id)
+        case .knowledgeSource(let id): KnowledgeHost(app: model) { KnowledgeSourceScreen(session: $0, linkId: id) }.id(id)
+        case .knowledgeImport: KnowledgeHost(app: model) { KnowledgeImportScreen(app: model, session: $0) }
+        case .knowledgeSyncedSourceAdd: KnowledgeHost(app: model) { KnowledgeAddSourceScreen(session: $0) }
+        case .knowledgeTrash: KnowledgeHost(app: model) { KnowledgeTrashScreen(session: $0) }
+        case .knowledgeHistory(let id): KnowledgeHost(app: model) { KnowledgeHistoryScreen(app: model, session: $0, docId: id) }.id(id)
+        case .knowledgeVersion(let id, let vid):
+            KnowledgeHost(app: model) { KnowledgeVersionScreen(app: model, session: $0, docId: id, versionId: vid) }.id("\(id)|\(vid)")
         default:
             EmptyState(
                 title: "native.shell.destinationTitle", systemImage: "arrow.up.forward.app",

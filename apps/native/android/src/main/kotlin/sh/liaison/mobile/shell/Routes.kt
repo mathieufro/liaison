@@ -170,6 +170,9 @@ object Routes {
             Destination.TicketsInbox, is Destination.Ticket -> AppTab.WORK
             Destination.ProjectsHome, is Destination.Project, is Destination.Task, Destination.ProjectsCapacity,
             is Destination.ProjectTimesheet, is Destination.ProjectReconcile, is Destination.ProjectAutomations -> AppTab.WORK
+            Destination.KnowledgeHome, is Destination.KnowledgeDocument, is Destination.KnowledgeFolder, is Destination.KnowledgeSource,
+            Destination.KnowledgeImport -> AppTab.WORK
+            Destination.KnowledgeSyncedSourceAdd -> AppTab.YOU
             is Destination.ClientAction, is Destination.Detail -> AppTab.HOME
             Destination.Search -> AppTab.SEARCH
             Destination.Settings, is Destination.AppSettings -> AppTab.YOU
@@ -219,6 +222,12 @@ object Routes {
             // The automations list reads the routine routes, which land with P5: the web meanwhile.
             is Destination.ProjectAutomations ->
                 ElsewhereRoute("automations", AppTab.WORK, destination.projectId, webPath = "/projects/automations/${destination.projectId}")
+            Destination.KnowledgeHome -> sh.liaison.mobile.knowledge.KnowledgeHomeRoute
+            is Destination.KnowledgeDocument -> sh.liaison.mobile.knowledge.KnowledgeDocumentRoute(destination.documentId)
+            is Destination.KnowledgeFolder -> sh.liaison.mobile.knowledge.KnowledgeFolderRoute(destination.folderId)
+            is Destination.KnowledgeSource -> sh.liaison.mobile.knowledge.KnowledgeSourceRoute(destination.linkId)
+            Destination.KnowledgeImport -> sh.liaison.mobile.knowledge.KnowledgeImportRoute
+            Destination.KnowledgeSyncedSourceAdd -> sh.liaison.mobile.knowledge.KnowledgeAddSourceRoute
         }
 
     /**
@@ -248,6 +257,12 @@ object Routes {
                 "client_action" -> if (d.app == "kernel") return SignRoute(d.entityId)
             }
         }
+        if (d.orderId == null && SCREEN_ID.matches(d.entityId) && d.app == "knowledge") {
+            when (d.entity) {
+                "document" -> return sh.liaison.mobile.knowledge.KnowledgeDocumentRoute(d.entityId)
+                "source_link" -> return sh.liaison.mobile.knowledge.KnowledgeSourceRoute(d.entityId)
+            }
+        }
         if (d.app in IN_TREE_APPS) return ElsewhereRoute("attention", AppTab.HOME, "${d.app}/${d.entity}/${d.entityId}", webPath = "/")
         return DetailTargetRoute(d.app, d.entity, d.entityId, d.orderId)
     }
@@ -269,6 +284,7 @@ object Routes {
             YouRoute, is YouSectionRoute, BugReportRoute, AppSettingsIndexRoute, is AppSettingsRoute -> AppTab.YOU
             is ElsewhereRoute -> route.tab
             ApprovalsRoute, is ApprovalRoute, is EditApprovalRoute -> AppTab.HOME
-            else -> if (sh.liaison.mobile.projects.isProjectsRoute(route)) AppTab.WORK else AppTab.HOME
+            sh.liaison.mobile.knowledge.KnowledgeAddSourceRoute -> AppTab.YOU
+            else -> if (sh.liaison.mobile.projects.isProjectsRoute(route) || sh.liaison.mobile.knowledge.isKnowledgeRoute(route)) AppTab.WORK else AppTab.HOME
         }
 }

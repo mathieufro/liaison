@@ -2615,16 +2615,18 @@ class LiaisonApi(
     @Throws(ApiError::class, CancellationException::class)
     suspend fun createKnowledgeCollection(
         body: CreateKnowledgeCollectionRequest,
+        idempotencyKey: String? = null,
         traceId: String = TraceId.next(),
     ): ListKnowledgeCollectionsDataItem =
-        data(send(Routes.createKnowledgeCollection, body = encode(body), traceId = traceId))
+        data(send(Routes.createKnowledgeCollection, body = encode(body), headers = idempotencyHeaders(idempotencyKey), traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun createKnowledgeDocument(
         body: CreateKnowledgeDocumentRequest,
+        idempotencyKey: String? = null,
         traceId: String = TraceId.next(),
     ): CreateKnowledgeDocumentData =
-        data(send(Routes.createKnowledgeDocument, body = encode(body), traceId = traceId))
+        data(send(Routes.createKnowledgeDocument, body = encode(body), headers = idempotencyHeaders(idempotencyKey), traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun createKnowledgeTag(
@@ -3729,9 +3731,10 @@ class LiaisonApi(
     @Throws(ApiError::class, CancellationException::class)
     suspend fun startImportPreview(
         id: String,
+        idempotencyKey: String? = null,
         traceId: String = TraceId.next(),
     ): StartImportPreviewData =
-        data(send(Routes.startImportPreview, path = mapOf("id" to id), traceId = traceId))
+        data(send(Routes.startImportPreview, path = mapOf("id" to id), headers = idempotencyHeaders(idempotencyKey), traceId = traceId))
 
     @Throws(ApiError::class, CancellationException::class)
     suspend fun startOrgExport(
