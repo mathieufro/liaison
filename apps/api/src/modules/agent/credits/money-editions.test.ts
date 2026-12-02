@@ -472,7 +472,12 @@ describe("S18: managed AI-usage responses carry credits only", () => {
     try {
       await asManaged(() => broadcastBalanceUpdate(M_ORG))
       await broadcastBalanceUpdate(M_ORG)
-      const [managed, selfHosted] = spy.mock.calls.map((c) => (c[0] as { data: object }).data)
+      // Only this org's balance events: a broadcast another test left in flight
+      // (typing, an agent's presence) can land on the spy in a shared shard.
+      const [managed, selfHosted] = spy.mock.calls
+        .map((c) => c[0])
+        .filter((e) => e.entity === "credit" && e.action === "balance_update" && e.orgId === M_ORG)
+        .map((e) => e.data)
       expect(managed).toEqual({ included: "85.00000000", purchased: "25.00000000" })
       expect(selfHosted).toHaveProperty("currency", "EUR")
     } finally {

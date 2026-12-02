@@ -21,9 +21,13 @@ import {
   transcriptionSettingsPatchSchema,
 } from "@liaison/shared"
 import { z } from "zod"
-import { type NativeRouteContract, registerNativeRoute } from "~/lib/native-contract"
+import {
+  type NativeRouteContract,
+  nativeTimestamp,
+  registerNativeRoute,
+} from "~/lib/native-contract"
 
-const timestamp = z.string()
+const timestamp = nativeTimestamp
 const money = z.string()
 
 const reasoning = z.object({
@@ -156,7 +160,7 @@ route({
   operationId: "listAiKeys",
   summary: "The provider keys stored for the workspace, masked.",
   response: z.array(
-    z.object({ provider: z.string(), maskedHint: z.string(), validatedAt: z.string() }),
+    z.object({ provider: z.string(), maskedHint: z.string(), validatedAt: timestamp }),
   ),
 })
 

@@ -11,6 +11,8 @@ import {
   assertNativeHttpResponse,
   assertNativeResponse,
   NativeContractViolation,
+  nativeTimestamp,
+  postgresTimestampTexts,
   unservedNativeContracts,
 } from "~/lib/native-contract"
 import { nativeContractCheck } from "~/lib/native-contract-check"
@@ -19,6 +21,7 @@ import "~/modules/auth/native-contract"
 import "~/modules/calls/native-contract"
 import "~/modules/client-actions/native-contract"
 import "~/modules/mail/native-contract"
+import "~/modules/portal/native-contract"
 import "~/modules/push/native-contract"
 import "~/modules/users/native-contract"
 
@@ -153,6 +156,64 @@ function checked(
   app.route(path.split("/").slice(0, 3).join("/"), sub)
   return () => app.request(path, { method: method.toUpperCase() })
 }
+
+describe("timestamps on the native wire are ISO 8601", () => {
+  test("the shared timestamp schema takes ISO with a zone and refuses Postgres text", () => {
+    for (const ok of [
+      "2026-12-02T14:03:11.123Z",
+      "2026-12-02T14:03:11.123456Z",
+      "2026-12-02T15:03:11+01:00",
+    ]) {
+      expect(nativeTimestamp.safeParse(ok).success).toBe(true)
+    }
+    for (const bad of ["2026-12-02 14:03:11.123+00", "2026-12-02T14:03:11", "2026-12-02", ""]) {
+      expect(nativeTimestamp.safeParse(bad).success).toBe(false)
+    }
+  })
+
+  test("Postgres timestamp text is found anywhere in an answer, ISO and prose are not", () => {
+    expect(
+      postgresTimestampTexts({
+        a: "2026-12-02T14:03:11.123Z",
+        b: "met on 2026-12-02 14:03",
+        list: [{ at: "2026-12-02 14:03:11.123456+00" }],
+        naive: "2026-12-02 14:03:11",
+      }),
+    ).toEqual([
+      'list.0.at: Postgres timestamp text "2026-12-02 14:03:11.123456+00", expected ISO 8601',
+      'naive: Postgres timestamp text "2026-12-02 14:03:11", expected ISO 8601',
+    ])
+  })
+
+  test("a field typed as a plain string still fails on Postgres timestamp text", () => {
+    const person = {
+      userId: "u1",
+      name: "Ada",
+      email: "ada@example.test",
+      title: null,
+      invitedAt: "2026-11-01T10:00:00.000Z",
+      lastSignInAt: null,
+      status: "active",
+      totpEnabled: false,
+      keepsWhatTheySawBefore: false,
+    }
+    const route = "/api/contacts/companies/:id/portal/people"
+    expect(() => assertNativeResponse("GET", route, 200, { data: [person] })).not.toThrow()
+    expect(() =>
+      assertNativeResponse("GET", route, 200, {
+        data: [{ ...person, invitedAt: "2026-11-01 10:00:00.123+00" }],
+      }),
+    ).toThrow('data.0.invitedAt: Postgres timestamp text "2026-11-01 10:00:00.123+00"')
+  })
+
+  test("a field typed as a timestamp refuses Postgres text by its schema", async () => {
+    const res = await double("get", "/api/users/me", (c) =>
+      success(c, { ...PROFILE, createdAt: "2026-11-01 10:00:00+00" }),
+    )()
+    expect(res.status).toBe(500)
+    expect(((await res.json()) as { message: string }).message).toContain("data.createdAt")
+  })
+})
 
 describe("native contract checked at the app level under test", () => {
   test("a declared 204 answering an empty body passes", async () => {

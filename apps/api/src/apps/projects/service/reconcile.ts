@@ -225,7 +225,7 @@ async function loadContext(args: {
                   THEN (coalesce(t.completed_at, t.updated_at) AT TIME ZONE ${tz})::date::text
              END AS completed_on,
              CASE WHEN NOT cancelled.is AND (t.completed_at IS NOT NULL OR s.terminal)
-                  THEN coalesce(t.completed_at, t.updated_at)::text END AS completed_at
+                  THEN coalesce(t.completed_at, t.updated_at) END AS completed_at
         FROM ${projectsRel("tasks")} t
         JOIN ${projectsRel("projects")} p ON p.id = t.project_id AND p.org_id = t.org_id
         JOIN ${projectsRel("project_statuses")} s ON s.id = t.status_id

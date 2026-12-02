@@ -12,9 +12,13 @@
 // A kind's `schema` (JSON Schema), a run's `source`, `errors` and `report`, and a
 // preview's `report` and `named` are open objects on the wire.
 import { z } from "zod"
-import { type NativeRouteContract, registerNativeRoute } from "~/lib/native-contract"
+import {
+  type NativeRouteContract,
+  nativeTimestamp,
+  registerNativeRoute,
+} from "~/lib/native-contract"
 
-const timestamp = z.string()
+const timestamp = nativeTimestamp
 const open = z.record(z.string(), z.unknown())
 
 /* -------------------------------------------------------------------------- */

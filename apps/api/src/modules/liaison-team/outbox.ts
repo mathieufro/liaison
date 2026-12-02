@@ -940,7 +940,7 @@ export async function outboxCounts(db: Pick<PrivilegedDb, "execute">): Promise<{
         count(*) FILTER (WHERE status IN ('pending', 'sending'))::int AS pending,
         count(*) FILTER (WHERE status = 'refused')::int AS failed,
         count(*) FILTER (WHERE status = 'expired')::int AS expired,
-        max(delivered_at)::text AS last_delivered_at,
+        max(delivered_at) AS last_delivered_at,
         (SELECT last_error FROM ${K()}.control_plane_outbox
           WHERE last_error IS NOT NULL AND status <> 'delivered'
           ORDER BY updated_at DESC LIMIT 1) AS last_error

@@ -82,12 +82,12 @@ class AddOnsTest {
 
     @Test
     fun anAppIsNamedByItsActivityBarLabelLikeOnTheWeb() {
-        // P8 walk: slot rows read "stripe" and the Apps index "agreements" (manifests with no displayName).
-        val stripe = ContractJson.parseToJsonElement(File("../../../bundled-apps/stripe/app.manifest.json").readText()).jsonObject
-        val named = directory(entry(stripe)).addOns.single { it.name == "stripe" }
-        assertEquals("Stripe", named.displayName)
-        val bare = buildJsonObject { stripe.filterKeys { it != "views" }.forEach { (k, v) -> put(k, v) } }
-        assertEquals("stripe", directory(entry(bare)).addOns.single().displayName)
+        // P8 walk: slot rows and the Apps index read "agreements" (a manifest with no displayName).
+        val agreements = ContractJson.parseToJsonElement(File("../../../bundled-apps/agreements/app.manifest.json").readText()).jsonObject
+        val named = directory(entry(agreements)).addOns.single { it.name == "agreements" }
+        assertEquals("Agreements", named.displayName)
+        val bare = buildJsonObject { agreements.filterKeys { it != "views" }.forEach { (k, v) -> put(k, v) } }
+        assertEquals("agreements", directory(entry(bare)).addOns.single().displayName)
     }
 
     @Test

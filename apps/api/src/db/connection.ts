@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { drizzle } from "drizzle-orm/postgres-js"
 import postgres from "postgres"
+import { useIsoTimestamps } from "~/db/iso-timestamps"
 import { poolPlan } from "~/db/process-pool-plan"
 import { env } from "~/lib/env"
 
@@ -68,7 +69,11 @@ export function createPool(max: number, url: string = env.DATABASE_URL) {
     // filter's signal-to-noise budget for test runs.
     onnotice: () => {},
   })
-  return { client, db: drizzle(client) }
+  const db = drizzle(client)
+  // After drizzle(), which leaves date types as Postgres text: raw rows then
+  // carry timestamps as ISO 8601, like the Dates of a drizzle select do.
+  useIsoTimestamps(client)
+  return { client, db }
 }
 
 export type DbPool = ReturnType<typeof createPool>

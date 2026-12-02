@@ -242,7 +242,7 @@ export async function handleCompaniesRead(
       ? []
       : await safeEnrichmentRows<{ contact_id: string; at: string }>(ctx.db, (tx) =>
           tx.execute(drizzleSql`
-            SELECT c.contact_id::text AS contact_id, MAX(m.sent_at)::text AS at
+            SELECT c.contact_id::text AS contact_id, MAX(m.sent_at) AS at
               FROM ${MAIL}.conversations c
               JOIN ${MAIL}.messages m ON m.conversation_id = c.id
              WHERE c.org_id = ${ctx.orgId}::uuid AND m.direction = 'inbound'

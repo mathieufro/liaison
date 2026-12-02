@@ -60,7 +60,7 @@ export async function billedCards(
     await tx.execute(drizzleSql`
       SELECT r.id::text AS id, r.basis, r.period_start::text AS "from", r.period_end::text AS "to",
              (coalesce(r.drafted_at, r.updated_at) AT TIME ZONE ${tz})::date::text AS drafted_on,
-             coalesce(r.drafted_at, r.updated_at)::text AS drafted_at, r.document_ref,
+             coalesce(r.drafted_at, r.updated_at) AS drafted_at, r.document_ref,
              r.excluded_count, r.excluded_task_ids::text[] AS excluded_task_ids,
              (SELECT array_agg(DISTINCT t::text)
                 FROM ${projectsRel("reconciliation_lines")} l, unnest(l.task_ids) t

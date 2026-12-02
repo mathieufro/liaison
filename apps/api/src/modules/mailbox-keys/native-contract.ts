@@ -18,7 +18,7 @@
 // the database.
 import { totpStepUpSchema } from "@liaison/shared"
 import { z } from "zod"
-import { registerNativeRoute } from "~/lib/native-contract"
+import { nativeTimestamp, registerNativeRoute } from "~/lib/native-contract"
 import type { MailboxEncryptionMode } from "~/modules/mailbox-crypto/encryption-mode"
 import type {
   ConversionCounts,
@@ -119,7 +119,7 @@ export const makeTransparentBeginSchema = z.object({
 // Answers.
 // ---------------------------------------------------------------------------
 
-const isoTime = z.string().min(1)
+const isoTime = nativeTimestamp
 
 /** service.ts IdentityView. The wrapped private halves are null on a pre-0041 row. */
 const identityView = z.object({

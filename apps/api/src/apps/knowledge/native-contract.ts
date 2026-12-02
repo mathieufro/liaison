@@ -28,9 +28,13 @@ import {
   knowledgeVerifyDocumentSchema,
 } from "@liaison/shared"
 import { z } from "zod"
-import { type NativeRouteContract, registerNativeRoute } from "~/lib/native-contract"
+import {
+  type NativeRouteContract,
+  nativeTimestamp,
+  registerNativeRoute,
+} from "~/lib/native-contract"
 
-const timestamp = z.string()
+const timestamp = nativeTimestamp
 
 /* -------------------------------------------------------------------------- */
 /* Request bodies (validated by the routes with these same schemas)           */

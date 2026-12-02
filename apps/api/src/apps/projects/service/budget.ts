@@ -171,7 +171,7 @@ async function readTasks(tx: Tx, orgId: string, projectId: string, tz: string) {
                                 WHERE s2.project_id = t.project_id)
                   AND lower(s.label) NOT IN ('backlog', 'todo', 'to do')))) AS started,
              CASE WHEN NOT cancelled.is AND (t.completed_at IS NOT NULL OR s.terminal)
-                  THEN coalesce(t.completed_at, t.updated_at)::text END AS completed_at,
+                  THEN coalesce(t.completed_at, t.updated_at) END AS completed_at,
              CASE WHEN NOT cancelled.is AND (t.completed_at IS NOT NULL OR s.terminal)
                   THEN (coalesce(t.completed_at, t.updated_at) AT TIME ZONE ${tz})::date::text
              END AS closed_on

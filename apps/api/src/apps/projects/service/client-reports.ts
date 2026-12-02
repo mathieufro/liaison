@@ -206,7 +206,7 @@ export async function clientReportSources(
   // are not that record's list. The stamp decides, whoever runs this read.
   const threadMessages = extractRows<{ threadTitle: string | null; text: string; at: string }>(
     await b.tx.execute(drizzleSql`
-      SELECT th.title AS "threadTitle", m.content AS text, m.created_at::text AS at
+      SELECT th.title AS "threadTitle", m.content AS text, m.created_at AS at
         FROM ${kernelRel("thread_references")} ref
         JOIN ${kernelRel("threads")} th ON th.id = ref.thread_id AND th.org_id = ref.org_id
         JOIN ${kernelRel("messages")} m ON m.thread_id = th.id AND m.org_id = th.org_id
@@ -312,7 +312,7 @@ async function readReport(b: Base, reportId: string): Promise<ReportRow> {
              r.sections, r.sections_sent, r.left_out, r.sources,
              r.recipient_contact_id::text AS recipient_contact_id,
              r.approved_by_user_id::text AS approved_by_user_id,
-             r.approved_at::text AS approved_at, r.sent_at::text AS sent_at, r.edited
+             r.approved_at, r.sent_at, r.edited
         FROM ${projectsRel("client_reports")} r
         JOIN ${projectsRel("projects")} p ON p.id = r.project_id AND p.org_id = r.org_id
        WHERE r.id = ${reportId}::uuid AND r.org_id = ${b.orgId}::uuid
@@ -370,7 +370,7 @@ export async function clientReportsList(
   }>(
     await b.tx.execute(drizzleSql`
       SELECT r.id::text AS id, r.project_id::text AS project_id, p.name AS project_name,
-             r.period_end::text AS period_end, r.status, r.sent_at::text AS sent_at
+             r.period_end::text AS period_end, r.status, r.sent_at
         FROM ${projectsRel("client_reports")} r
         JOIN ${projectsRel("projects")} p ON p.id = r.project_id AND p.org_id = r.org_id
        WHERE r.org_id = ${b.orgId}::uuid

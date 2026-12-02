@@ -14,7 +14,11 @@
 // Timestamps are strings on the wire; a table's cells are open (their shape is the
 // column's type).
 import { z } from "zod"
-import { type NativeRouteContract, registerNativeRoute } from "~/lib/native-contract"
+import {
+  type NativeRouteContract,
+  nativeTimestamp,
+  registerNativeRoute,
+} from "~/lib/native-contract"
 import { editOperationSchema, MAX_CARD_CHANGES } from "~/modules/dashboards/edit"
 import { COMPARE_MODES, TIME_PRESETS } from "~/modules/dashboards/relative-dates"
 import {
@@ -26,7 +30,7 @@ import {
 import { backingSchema } from "~/modules/dashboards/tables/backing"
 import { columnOptionsOpSchema, columnSchema } from "~/modules/dashboards/tables/columns"
 
-const timestamp = z.string()
+const timestamp = nativeTimestamp
 const day = z.string()
 
 /* -------------------------------------------------------------------------- */

@@ -7,9 +7,13 @@
 // answer carries it. Answers are read off routes.ts (the accounts listing, the
 // saved connection row) and mcp/settings-routes.ts.
 import { z } from "zod"
-import { type NativeRouteContract, registerNativeRoute } from "~/lib/native-contract"
+import {
+  type NativeRouteContract,
+  nativeTimestamp,
+  registerNativeRoute,
+} from "~/lib/native-contract"
 
-const timestamp = z.string()
+const timestamp = nativeTimestamp
 
 function route(c: Omit<NativeRouteContract, "auth">) {
   registerNativeRoute({ ...c, auth: "bearer" })

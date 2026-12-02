@@ -13,9 +13,8 @@
 //
 // The answers are the handlers' real projections (service.ts). Two of them are
 // raw database rows (PATCH conversations/:id, PATCH accounts/:id), so they are
-// snake_case. Timestamps read with raw SQL are Postgres' own text form
-// (`2026-11-30 19:22:05.123+00`), not ISO; the contact row (a drizzle select)
-// carries ISO strings. A sealed (end to end encrypted) field is base64 in the
+// snake_case. Every timestamp is ISO 8601, raw SQL rows included (the pool's
+// parser, db/iso-timestamps.ts). A sealed (end to end encrypted) field is base64 in the
 // projections; the raw conversation row carries its bytea columns as Node's
 // Buffer JSON (`{type: "Buffer", data: [...]}`).
 //
@@ -23,7 +22,7 @@
 // the database.
 import { z } from "zod"
 import type { contacts } from "~/db/schema/kernel"
-import { registerNativeRoute } from "~/lib/native-contract"
+import { nativeTimestamp, registerNativeRoute } from "~/lib/native-contract"
 import type { MailCategory } from "~/modules/mail/category"
 import type { MailProviderId } from "~/modules/mail/provider-ids"
 import type { MailboxConversion } from "~/modules/mailbox-crypto/mode-switch"
@@ -147,8 +146,8 @@ const idParam = z.object({ id: z.guid() })
 // Answers.
 // ---------------------------------------------------------------------------
 
-/** A timestamp as the wire carries it (Postgres text form from raw SQL, or ISO). */
-const timestamp = z.string().min(1)
+/** A timestamp as the wire carries it: ISO 8601 with a zone. */
+const timestamp = nativeTimestamp
 /** A sealed column, base64; null when the row is not sealed. */
 const sealed = z.string().nullable()
 /** A bytea column of a raw row, as Node's Buffer serialises to JSON. */

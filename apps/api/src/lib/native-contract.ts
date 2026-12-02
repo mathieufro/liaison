@@ -213,6 +213,35 @@ export function nativeMessageSchemas(): NativeMessageSchema[] {
 }
 
 /** A registered route answered something its contract does not allow. */
+/**
+ * A point in time in a native answer: ISO 8601 with a zone ("2026-12-02T14:03:11.123Z",
+ * "+01:00"), published as `format: date-time`. Never Postgres' own text
+ * ("2026-12-02 14:03:11.123+00"), which strict ISO readers refuse.
+ */
+export const nativeTimestamp = z.iso.datetime({ offset: true })
+
+/** Postgres' text output of a timestamp, the form no native answer may carry. */
+const PG_TIMESTAMP_TEXT =
+  /^\d{4,}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[+-]\d{2}(?::?\d{2})?)?$/
+
+/**
+ * Every string in `value` that is a timestamp in Postgres' text form, wherever it
+ * sits (a field typed as a plain string, an opaque record, a nested list), as an
+ * issue: a raw SQL value that reached the wire without going through ISO.
+ */
+export function postgresTimestampTexts(value: unknown, path: string[] = []): string[] {
+  if (typeof value === "string") {
+    return PG_TIMESTAMP_TEXT.test(value)
+      ? [`${pathLabel(path)}: Postgres timestamp text "${value}", expected ISO 8601`]
+      : []
+  }
+  if (Array.isArray(value)) {
+    return value.flatMap((item, i) => postgresTimestampTexts(item, [...path, String(i)]))
+  }
+  if (!isPlainObject(value)) return []
+  return Object.entries(value).flatMap(([k, v]) => postgresTimestampTexts(v, [...path, k]))
+}
+
 export class NativeContractViolation extends Error {
   constructor(
     readonly route: string,
@@ -304,6 +333,8 @@ function checkStrict(route: string, schema: z.ZodType, wire: unknown): void {
   }
   const extra = undeclaredKeys(wire, result.data)
   if (extra.length > 0) throw new NativeContractViolation(route, extra)
+  const pgText = postgresTimestampTexts(wire)
+  if (pgText.length > 0) throw new NativeContractViolation(route, pgText)
 }
 
 /**
