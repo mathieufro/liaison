@@ -56,11 +56,13 @@ const AdminUsers: Component = () => {
   const [selectedIds, setSelectedIds] = createSignal<Set<string>>(new Set())
   const [confirmDeactivate, setConfirmDeactivate] = createSignal<UserRow | null>(null)
   const [confirmReactivate, setConfirmReactivate] = createSignal<UserRow | null>(null)
-  // The one question of a deactivation: who takes over the companies they manage. Asked only
-  // when the server says they manage any (count), and answered with a person or nobody.
+  // The one question of a deactivation: who takes over the companies they manage, their open
+  // deals and their open tasks. Asked only when the server says they hold any (counts), and
+  // answered with a person or nobody.
   const [accountsQuestion, setAccountsQuestion] = createSignal<{
     count: number
     deals: number
+    tasks: number
   } | null>(null)
   const [accountsTo, setAccountsTo] = createSignal<string>("")
   // The imported author being linked to a real person (Imported view).
@@ -199,7 +201,12 @@ const AdminUsers: Component = () => {
         const message = String(err?.message ?? err?.body?.error?.message ?? "")
         const count = Number(/manages (\d+) compan/.exec(message)?.[1] ?? 0)
         const deals = Number(/owns (\d+) open deal/.exec(message)?.[1] ?? 0)
-        setAccountsQuestion({ count: count === 0 && deals === 0 ? 1 : count, deals })
+        const tasks = Number(/has (\d+) open task/.exec(message)?.[1] ?? 0)
+        setAccountsQuestion({
+          count: count === 0 && deals === 0 && tasks === 0 ? 1 : count,
+          deals,
+          tasks,
+        })
         return false
       }
       addToast({ message: i18n.t("kernel.settingsUi.failedToDeactivateUser"), type: "error" })
@@ -492,17 +499,24 @@ const AdminUsers: Component = () => {
               <div class="mt-4 flex flex-col gap-1" data-testid="admin-users-deactivate-accounts">
                 <label class="text-sm text-text" for="admin-users-accounts-to">
                   {i18n.t(
-                    q().deals === 0
-                      ? "kernel.settingsUi.accountsToQuestion"
-                      : q().count === 0
-                        ? "kernel.settingsUi.accountsToQuestionDeals"
-                        : "kernel.settingsUi.accountsToQuestionBoth",
+                    q().count === 0 && q().deals === 0
+                      ? "kernel.settingsUi.accountsToQuestionTasks"
+                      : q().deals === 0
+                        ? "kernel.settingsUi.accountsToQuestion"
+                        : q().count === 0
+                          ? "kernel.settingsUi.accountsToQuestionDeals"
+                          : "kernel.settingsUi.accountsToQuestionBoth",
                     {
                       name: confirmDeactivate()?.name ?? i18n.t("kernel.settingsUi.thisUser"),
                       count: q().count,
                       deals: q().deals,
+                      tasks: q().tasks,
                     },
                   )}
+                  <Show when={q().tasks > 0 && (q().count > 0 || q().deals > 0)}>
+                    {" "}
+                    {i18n.t("kernel.settingsUi.accountsToAlsoTasks", { tasks: q().tasks })}
+                  </Show>
                 </label>
                 <select
                   id="admin-users-accounts-to"

@@ -43,7 +43,7 @@ This only tidies their sidebar: they keep every access, the hidden apps still op
 
 1. In the users list, click **Deactivate** in the person's row.
 2. Confirm in the **Deactivate user** dialog.
-3. If the person is the account manager of companies or owns open deals, the dialog asks who takes them over. Pick a person, or **Leave them without an account manager**, then confirm again. Their open deals go to the same person (or have no owner); won and lost deals keep their owner.
+3. If the person is the account manager of companies, owns open deals or has open tasks, the dialog asks who takes them over. Pick a person, or **Leave them without an account manager**, then confirm again. Their open deals and open tasks go to the same person (or have no owner or assignee); won and lost deals and finished tasks keep them.
 
 Someone whose away days named the person as next in line loses that next in line: their requests follow the usual routing again, and the deactivation's message names them so they can choose someone else.
 
@@ -60,7 +60,7 @@ You cannot deactivate:
 
 To deactivate several people at once, tick their checkboxes and use the bulk action **Deactivate users**.
 
-When an agent tries to deactivate a user (tool `kernel:deactivateUser`, or `bulkDeactivateUsers`), the action waits for a person to approve it. For someone who manages companies or owns open deals the tool needs `accountsTo` (a person's id, or `null`); without it nothing changes and the agent is told how many companies and open deals they have. See [Approve what agents do](../agents/approvals.md).
+When an agent tries to deactivate a user (tool `kernel:deactivateUser`, or `bulkDeactivateUsers`), the action waits for a person to approve it. For someone who manages companies, owns open deals or has open tasks the tool needs `accountsTo` (a person's id, or `null`); without it nothing changes and the agent is told how many companies, open deals and open tasks they have. See [Approve what agents do](../agents/approvals.md).
 
 ## Reactivate a user
 

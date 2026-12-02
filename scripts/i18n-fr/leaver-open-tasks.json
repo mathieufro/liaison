@@ -1,0 +1,6 @@
+{
+  "key": {
+    "kernel.settingsUi.accountsToQuestionTasks": "{{name}} a {{tasks}} tâches en cours. Qui les reprend ?",
+    "kernel.settingsUi.accountsToAlsoTasks": "Ses {{tasks}} tâches en cours vont à la même personne."
+  }
+}

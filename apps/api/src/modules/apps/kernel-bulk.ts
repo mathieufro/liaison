@@ -4,8 +4,10 @@ import { and, eq } from "drizzle-orm"
 import { z } from "zod"
 import {
   handOverOpenDeals,
+  handOverOpenTasks,
   type LeaverDeal,
   openDealsOwnedBy,
+  openTasksAssignedTo,
 } from "~/apps/projects/service/leaver-deals"
 import type { RlsClient } from "~/db"
 import { withPrivilegedDb } from "~/db/privileged"
@@ -38,7 +40,7 @@ const KERNEL_BULK: Record<string, any> = {
 }
 
 const ACCOUNTS_TO_DESCRIPTION =
-  "Who takes over the companies this person manages and the open deals they own: a person's id, or null to leave them without an owner."
+  "Who takes over the companies this person manages, the open deals they own and their open tasks: a person's id, or null to leave them without an owner."
 
 const KERNEL_BULK_TOOLS: Record<string, any> = {
   deactivateUser: {
@@ -88,6 +90,10 @@ function dealsWord(n: number): string {
   return n === 1 ? "1 open deal" : `${n} open deals`
 }
 
+function tasksWord(n: number): string {
+  return n === 1 ? "1 open task" : `${n} open tasks`
+}
+
 /** "A, B, C, and 2 more". */
 function someOf(names: string[]): string {
   const shown = names.slice(0, 5)
@@ -99,6 +105,7 @@ function accountsToQuestion(o: {
   name: string
   managed: { name: string }[]
   deals: { key: string }[]
+  tasks: { key: string }[]
 }): string {
   const owns = [
     ...(o.managed.length > 0
@@ -107,14 +114,20 @@ function accountsToQuestion(o: {
     ...(o.deals.length > 0
       ? [`owns ${dealsWord(o.deals.length)} (${someOf(o.deals.map((d) => d.key))})`]
       : []),
+    ...(o.tasks.length > 0
+      ? [`has ${tasksWord(o.tasks.length)} (${someOf(o.tasks.map((t) => t.key))})`]
+      : []),
   ]
-  return `${o.name} ${owns.join(" and ")}. Say who takes them over: accountsTo with a person's id, or accountsTo null to leave them without an owner. Nothing was changed.`
+  const said =
+    owns.length > 2 ? `${owns.slice(0, -1).join(", ")} and ${owns.at(-1)}` : owns.join(" and ")
+  return `${o.name} ${said}. Say who takes them over: accountsTo with a person's id, or accountsTo null to leave them without an owner. Nothing was changed.`
 }
 
 function deactivatedMessage(
   name: string,
   h: HandOverResult | null,
   deals: { key: string; title: string }[],
+  tasks: { key: string; title: string }[],
   toName: string | null,
   standInsCleared: string[],
 ): string {
@@ -124,6 +137,12 @@ function deactivatedMessage(
       toName
         ? `${dealsWord(deals.length)} moved to ${toName}: ${someOf(deals.map((d) => `${d.key} ${d.title}`))}.`
         : `${dealsWord(deals.length)} now ${deals.length === 1 ? "has" : "have"} no owner: ${someOf(deals.map((d) => `${d.key} ${d.title}`))}.`,
+    )
+  if (tasks.length > 0)
+    parts.push(
+      toName
+        ? `${tasksWord(tasks.length)} moved to ${toName}: ${someOf(tasks.map((t) => `${t.key} ${t.title}`))}.`
+        : `${tasksWord(tasks.length)} now ${tasks.length === 1 ? "has" : "have"} no assignee: ${someOf(tasks.map((t) => `${t.key} ${t.title}`))}.`,
     )
   if (standInsCleared.length > 0)
     parts.push(
@@ -147,9 +166,9 @@ function deactivatedMessage(
 }
 
 /**
- * Deactivate a person, answering the question of the companies they manage in the same
- * transaction (`accountsTo`: a person's id, or null for nobody). Someone who manages companies,
- * with `accountsTo` absent, is refused `accounts_to_required` with the count and nothing changes.
+ * Deactivate a person, answering the question of the companies they manage, their open deals and
+ * their open tasks in the same transaction (`accountsTo`: a person's id, or null for nobody).
+ * Someone who holds any of them, with `accountsTo` absent, is refused `accounts_to_required` with the count and nothing changes.
  * The tool and the admin route share it, so neither can skip the question.
  */
 export async function deactivateWithCompanies(args: {
@@ -164,6 +183,7 @@ export async function deactivateWithCompanies(args: {
       id: string
       message: string
       deals?: { movedTo: string | null; moved: { id: string; key: string; title: string }[] }
+      tasks?: { movedTo: string | null; moved: { id: string; key: string; title: string }[] }
       nextInLineCleared?: string[]
       companies?: {
         movedTo: string | null
@@ -187,6 +207,7 @@ export async function deactivateWithCompanies(args: {
         name: string
         managed: { name: string }[]
         deals: { key: string }[]
+        tasks: { key: string }[]
       }
     | { kind: "not_found" }
     | {
@@ -195,6 +216,7 @@ export async function deactivateWithCompanies(args: {
         name: string
         handOver: HandOverResult | null
         movedDeals: LeaverDeal[]
+        movedTasks: LeaverDeal[]
         toName: string | null
         standInsCleared: string[]
       }
@@ -212,8 +234,12 @@ export async function deactivateWithCompanies(args: {
       // Nothing changes until the question of their companies is answered.
       const managed = await companiesManagedBy(tx, orgId, userId)
       const deals = await openDealsOwnedBy(tx, orgId, userId)
-      if ((managed.length > 0 || deals.length > 0) && accountsTo === undefined) {
-        return { kind: "accounts_to_required" as const, name, managed, deals }
+      const tasks = await openTasksAssignedTo(tx, orgId, userId)
+      if (
+        (managed.length > 0 || deals.length > 0 || tasks.length > 0) &&
+        accountsTo === undefined
+      ) {
+        return { kind: "accounts_to_required" as const, name, managed, deals, tasks }
       }
       const result = await deactivateUser(tx, {
         targetId: userId,
@@ -247,6 +273,16 @@ export async function deactivateWithCompanies(args: {
               toUserId: accountsTo ?? null,
             })
           : []
+      // Their open tasks follow the same answer, so no work stays with someone who left.
+      const movedTasks =
+        tasks.length > 0
+          ? await handOverOpenTasks(tx, {
+              orgId,
+              actorId,
+              fromUserId: userId,
+              toUserId: accountsTo ?? null,
+            })
+          : []
       const toName =
         typeof accountsTo === "string"
           ? ((
@@ -264,6 +300,7 @@ export async function deactivateWithCompanies(args: {
         name,
         handOver,
         movedDeals,
+        movedTasks,
         toName,
         standInsCleared,
       }
@@ -287,6 +324,7 @@ export async function deactivateWithCompanies(args: {
       outcome.name,
       outcome.handOver,
       outcome.movedDeals,
+      outcome.movedTasks,
       outcome.toName,
       outcome.standInsCleared,
     ),
@@ -295,6 +333,14 @@ export async function deactivateWithCompanies(args: {
           deals: {
             movedTo: accountsTo ?? null,
             moved: outcome.movedDeals.map((d) => ({ id: d.id, key: d.key, title: d.title })),
+          },
+        }
+      : {}),
+    ...(outcome.movedTasks.length > 0
+      ? {
+          tasks: {
+            movedTo: accountsTo ?? null,
+            moved: outcome.movedTasks.map((t) => ({ id: t.id, key: t.key, title: t.title })),
           },
         }
       : {}),

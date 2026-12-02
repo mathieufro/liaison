@@ -315,6 +315,93 @@ describe("deactivating someone who manages companies", () => {
     expect(res.body.data.message).toContain("1 open deal moved to Person taker")
   })
 
+  /** A task on a delivery project (not a deal), in an open or a finished status. */
+  async function projectTask(
+    assignee: string,
+    title: string,
+    opts: { finished?: boolean } = {},
+  ): Promise<string> {
+    const project = crypto.randomUUID()
+    const status = crypto.randomUUID()
+    const thread = crypto.randomUUID()
+    const task = crypto.randomUUID()
+    await sql`INSERT INTO kernel.threads (id, org_id, handle, created_by)
+              VALUES (${thread}, ${ORG}, ${`task-${thread.slice(0, 8)}`}, ${ADMIN})`
+    await sql`INSERT INTO app_projects.projects (id, org_id, name, key, owner_id)
+              VALUES (${project}, ${ORG}, 'Delivery', ${`T${project.slice(0, 6).toUpperCase()}`}, ${ADMIN})`
+    await sql`INSERT INTO app_projects.project_statuses (id, org_id, project_id, label, "order", terminal)
+              VALUES (${status}, ${ORG}, ${project}, ${opts.finished ? "Done" : "Doing"}, 1, ${opts.finished === true})`
+    await sql`INSERT INTO app_projects.tasks (id, org_id, project_id, status_id, title, number, thread_id, created_by, assignee_id)
+              VALUES (${task}, ${ORG}, ${project}, ${status}, ${title}, 1, ${thread}, ${ADMIN}, ${assignee})`
+    return task
+  }
+
+  // A leaver's open tasks follow the same answer as their companies and deals.
+  it("someone with open tasks is asked too, and their open tasks move with accountsTo; finished ones keep them", async () => {
+    const doer = uuid(0xa30)
+    await sql`INSERT INTO kernel.users (id, org_id, email, name, status)
+              VALUES (${doer}, ${ORG}, 'kb-doer@test.com', 'Person doer', 'active')`
+    const open1 = await projectTask(doer, "Install the panels")
+    const open2 = await projectTask(doer, "Check the wiring")
+    const done = await projectTask(doer, "Site survey", { finished: true })
+
+    const asked = await deactivate({ userId: doer })
+    expect(asked.body.error.code).toBe("accounts_to_required")
+    expect(asked.body.error.message).toContain("has 2 open tasks")
+    expect(await statusOf(doer)).toBe("active")
+    expect(await assigneeOf(open1)).toBe(doer)
+
+    const res = await deactivate({ userId: doer, accountsTo: people.taker })
+    expect(res.status).toBe(200)
+    expect(await assigneeOf(open1)).toBe(people.taker)
+    expect(await assigneeOf(open2)).toBe(people.taker)
+    expect(await assigneeOf(done)).toBe(doer)
+    expect(res.body.data.tasks.movedTo).toBe(people.taker)
+    expect(res.body.data.tasks.moved.map((t: { title: string }) => t.title).sort()).toEqual([
+      "Check the wiring",
+      "Install the panels",
+    ])
+    expect(res.body.data.message).toContain("2 open tasks moved to Person taker")
+  })
+
+  it("null leaves a leaver's open tasks unassigned", async () => {
+    const doer = uuid(0xa31)
+    await sql`INSERT INTO kernel.users (id, org_id, email, name, status)
+              VALUES (${doer}, ${ORG}, 'kb-doer2@test.com', 'Person doer2', 'active')`
+    const open = await projectTask(doer, "Order the cables")
+    const res = await deactivate({ userId: doer, accountsTo: null })
+    expect(res.status).toBe(200)
+    expect(await assigneeOf(open)).toBeNull()
+    expect(res.body.data.message).toContain("1 open task now has no assignee")
+  })
+
+  it("bulk deactivation hands each person's open tasks to the named person", async () => {
+    const a = uuid(0xa32)
+    const b = uuid(0xa33)
+    for (const [id, key] of [
+      [a, "bulkTaskA"],
+      [b, "bulkTaskB"],
+    ]) {
+      await sql`INSERT INTO kernel.users (id, org_id, email, name, status)
+                VALUES (${id}, ${ORG}, ${`kb-${key}@test.com`}, ${`Person ${key}`}, 'active')`
+    }
+    const ta = await projectTask(a, "Bulk task A")
+    const tb = await projectTask(b, "Bulk task B")
+    const res = await app.request("/api/apps/kernel/bulk/deactivateUsers", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({
+        ids: [a, b],
+        params: { accountsTo: people.taker },
+        idempotencyKey: uuid(0xa101),
+      }),
+    })
+    expect(res.status).toBe(200)
+    expect(((await res.json()) as { data: { succeeded: number } }).data.succeeded).toBe(2)
+    expect(await assigneeOf(ta)).toBe(people.taker)
+    expect(await assigneeOf(tb)).toBe(people.taker)
+  })
+
   it("bulk deactivation carries the answer to each person", async () => {
     const a = await company("Bulk Alpha", people.bulkA)
     const b = await company("Bulk Beta", people.bulkB)

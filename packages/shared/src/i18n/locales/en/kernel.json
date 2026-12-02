@@ -3041,6 +3041,8 @@
     "accountsToQuestion": "{{name}} is the account manager of {{count}} companies. Who takes them over?",
     "accountsToQuestionDeals": "{{name}} owns {{deals}} open deals. Who takes them over?",
     "accountsToQuestionBoth": "{{name}} is the account manager of {{count}} companies and owns {{deals}} open deals. Who takes them over?",
+    "accountsToQuestionTasks": "{{name}} has {{tasks}} open tasks. Who takes them over?",
+    "accountsToAlsoTasks": "Their {{tasks}} open tasks go to the same person.",
     "accountsToGiveTo": "Give them to",
     "accountsToChoose": "Choose a person",
     "accountsToNobody": "Leave them without an account manager",

@@ -266,6 +266,52 @@ describe("AdminUsers", () => {
     )
   })
 
+  it("someone with only open tasks is asked who takes their tasks", async () => {
+    mockFetch({
+      users: [alice, bob],
+      deactivate: [
+        {
+          status: 409,
+          body: {
+            error: {
+              code: "accounts_to_required",
+              message: "Alice has 27 open tasks (P-1, P-2). Say who takes them over.",
+            },
+          },
+        },
+      ],
+    })
+    renderAdminUsers()
+    fireEvent.click(await screen.findByTestId(`admin-users-deactivate-${USER_A}`))
+    fireEvent.click(await screen.findByTestId("admin-users-deactivate-confirm"))
+    const question = await screen.findByTestId("admin-users-deactivate-accounts")
+    expect(question.textContent).toContain("27 open tasks")
+    expect(question.textContent).not.toContain("compan")
+  })
+
+  it("the tasks of an account manager go to the same person, and the question says so", async () => {
+    mockFetch({
+      users: [alice, bob],
+      deactivate: [
+        {
+          status: 409,
+          body: {
+            error: {
+              code: "accounts_to_required",
+              message: "Alice manages 2 companies (A, B) and has 4 open tasks (P-1). Say who.",
+            },
+          },
+        },
+      ],
+    })
+    renderAdminUsers()
+    fireEvent.click(await screen.findByTestId(`admin-users-deactivate-${USER_A}`))
+    fireEvent.click(await screen.findByTestId("admin-users-deactivate-confirm"))
+    const question = await screen.findByTestId("admin-users-deactivate-accounts")
+    expect(question.textContent).toContain("2 companies")
+    expect(question.textContent).toContain("4 open tasks go to the same person")
+  })
+
   it("leaving the companies without an account manager sends null", async () => {
     const fetchMock = mockFetch({
       users: [alice, bob],

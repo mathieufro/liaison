@@ -3038,6 +3038,8 @@
     "accountsToQuestion": "{{name}} est responsable de compte de {{count}} entreprises. Qui les reprend ?",
     "accountsToQuestionDeals": "{{name}} a {{deals}} affaires en cours. Qui les reprend ?",
     "accountsToQuestionBoth": "{{name}} est responsable de compte de {{count}} entreprises et a {{deals}} affaires en cours. Qui les reprend ?",
+    "accountsToQuestionTasks": "{{name}} a {{tasks}} tâches en cours. Qui les reprend ?",
+    "accountsToAlsoTasks": "Ses {{tasks}} tâches en cours vont à la même personne.",
     "accountsToGiveTo": "Les confier à",
     "accountsToChoose": "Choisir une personne",
     "accountsToNobody": "Les laisser sans responsable de compte",
