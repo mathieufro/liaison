@@ -11,6 +11,7 @@ import {
   formatStatus,
   type GateInput,
   gateDecision,
+  iosOverflowEligible,
   isDeadProcessState,
   isLightCommand,
   jvmOverflowEligible,
@@ -27,6 +28,7 @@ import {
   memorySampler,
   minFreeMb,
   minIdlePct,
+  nativeIosMinFreeMb,
   nativeKindOf,
   type ProcessProbe,
   parseDarwinSysctl,
@@ -1044,7 +1046,9 @@ describe("native build lock", () => {
       memory: null,
       platform: "darwin",
     })
-    expect(out).toContain("iOS build lock (xcodebuild, simulator; one at a time): held")
+    expect(out).toContain(
+      "iOS build lock (xcodebuild, simulator; one at a time plus one isolated landing overflow with enough free memory): held",
+    )
     expect(out).toContain(`native: pid 1, 10m, cwd ${process.cwd()}, xcodebuild test`)
     expect(out).toMatch(/iOS build lock[\s\S]*1\. pid 9, 6m, cwd \/w, \.\/gradlew test/)
     expect(out).toContain(
@@ -1057,7 +1061,9 @@ describe("native build lock", () => {
     )
     a.release()
     const free = formatStatus({ env, probe: procs.probe, now: t0, load: 1, memory: null })
-    expect(free).toContain("iOS build lock (xcodebuild, simulator; one at a time): free")
+    expect(free).toContain(
+      "iOS build lock (xcodebuild, simulator; one at a time plus one isolated landing overflow with enough free memory): free",
+    )
   })
 })
 
@@ -1714,7 +1720,7 @@ describe("landing overflow on the JVM build lock", () => {
     dev.release()
   })
 
-  it("a device job (emulator, adb, connected tests) never overflows; the iOS lock never does", async () => {
+  it("a device job (emulator, adb, connected tests) never overflows; nor does a shared-state iOS job", async () => {
     expect(
       jvmOverflowEligible("./gradlew --no-daemon android:testDebugUnitTest core:jvmTest"),
     ).toBe(true)
@@ -1761,5 +1767,204 @@ describe("landing overflow on the JVM build lock", () => {
     ).rejects.toThrow(/iOS build lock held/)
     ios.release()
     dev.release()
+  })
+})
+
+describe("landing overflow on the iOS build lock", () => {
+  const roomy = () => ({ availableMb: 9000, swapUsedMb: 0, pressureLevel: 1 })
+  const land = (env: NodeJS.ProcessEnv) => ({ ...env, LIAISON_SLOT_PRIORITY: "land" })
+  const iosEnv = () => freshEnv({ TEST_LOCK_WAIT_SEC: "0", LIAISON_NATIVE_IOS_MIN_FREE_MB: "6144" })
+  const isolated =
+    "timeout 3600 bun ../../scripts/lib/ios-simulator.ts --fresh --exec xcodebuild test -project ios/Liaison.xcodeproj -scheme Liaison -derivedDataPath /land/run/tree.xcode-derived-data -destination id={udid}"
+  const swiftIsolated =
+    "timeout 1800 swift test --package-path apps/native/ios/Packages/LiaisonCalls --scratch-path /land/run/tree.swiftpm"
+
+  it("only an isolated iOS command is eligible", () => {
+    expect(iosOverflowEligible(isolated)).toBe(true)
+    expect(iosOverflowEligible(swiftIsolated)).toBe(true)
+    // The default DerivedData, or a shared simulator.
+    expect(
+      iosOverflowEligible(
+        "bun ../../scripts/lib/ios-simulator.ts --exec xcodebuild test -scheme Liaison -destination id={udid}",
+      ),
+    ).toBe(false)
+    expect(
+      iosOverflowEligible(
+        "bun ../../scripts/lib/ios-simulator.ts --exec xcodebuild test -derivedDataPath /x -destination id={udid}",
+      ),
+    ).toBe(false)
+    expect(
+      iosOverflowEligible(
+        "bun ../../scripts/lib/ios-simulator.ts --fresh --exec xcodebuild test -scheme Liaison",
+      ),
+    ).toBe(false)
+    expect(iosOverflowEligible("swift test --package-path Packages/LiaisonCalls")).toBe(false)
+    expect(iosOverflowEligible("xcrun simctl boot 1234")).toBe(false)
+    expect(iosOverflowEligible("/tmp/ios-test.sh")).toBe(false)
+    expect(nativeIosMinFreeMb({})).toBe(6144)
+    expect(nativeIosMinFreeMb({ LIAISON_NATIVE_IOS_MIN_FREE_MB: "7000" })).toBe(7000)
+  })
+
+  it("a landing's isolated iOS check runs beside one dev iOS holder, and the status names it", async () => {
+    const env = iosEnv()
+    const procs = fakeProcs({ 1: "s1", 2: "s2", 3: "s3" })
+    const dev = await acquireNativeLock({
+      cmd: "/tmp/ios-test.sh test -only-testing:LiaisonUITests",
+      kind: "ios",
+      env,
+      pid: 1,
+      probe: procs.probe,
+      memory: roomy,
+      ...quiet,
+    })
+    const lines: string[] = []
+    const check = await acquireNativeLock({
+      cmd: isolated,
+      env: land(env),
+      pid: 2,
+      probe: procs.probe,
+      memory: roomy,
+      ...quiet,
+      log: (m: string) => lines.push(m),
+    })
+    expect(path.basename(check.path as string)).toBe("native-1.lock")
+    expect(
+      lines.some((l) => /takes the iOS build lock as an overflow holder beside pid 1/.test(l)),
+    ).toBe(true)
+    expect(formatStatus({ env, probe: procs.probe, load: 1, memory: null })).toMatch(
+      /native: pid 1[\s\S]*native \(landing overflow\): \[land\] pid 2/,
+    )
+    expect(
+      describeSlots(env, procs.probe).some((l) =>
+        l.startsWith("iOS build lock (landing overflow): pid 2"),
+      ),
+    ).toBe(true)
+    // The swift test check of the same landing is a second landing overflow: it waits.
+    await expect(
+      acquireNativeLock({
+        cmd: swiftIsolated,
+        env: land(env),
+        pid: 3,
+        probe: procs.probe,
+        memory: roomy,
+        ...quiet,
+      }),
+    ).rejects.toThrow(/iOS build lock held/)
+    check.release()
+    dev.release()
+  })
+
+  it("never for a non-land or shared-state job, never beside a landing, never a second overflow", async () => {
+    const env = iosEnv()
+    const procs = fakeProcs({ 1: "s1", 2: "s2", 3: "s3", 4: "s4" })
+    const dev = await acquireNativeLock({
+      cmd: "xcodebuild build -scheme Liaison",
+      env,
+      pid: 1,
+      probe: procs.probe,
+      memory: roomy,
+      ...quiet,
+    })
+    // Isolated but not a landing's: waits.
+    await expect(
+      acquireNativeLock({
+        cmd: isolated,
+        env,
+        pid: 3,
+        probe: procs.probe,
+        memory: roomy,
+        ...quiet,
+      }),
+    ).rejects.toThrow(/iOS build lock held/)
+    // A landing's, but on the default DerivedData and a shared simulator: waits.
+    await expect(
+      acquireNativeLock({
+        cmd: "bun ../../scripts/lib/ios-simulator.ts --exec xcodebuild test -destination id={udid}",
+        env: land(env),
+        pid: 3,
+        probe: procs.probe,
+        memory: roomy,
+        ...quiet,
+      }),
+    ).rejects.toThrow(/iOS build lock held/)
+    const first = await acquireNativeLock({
+      cmd: isolated,
+      env: land(env),
+      pid: 2,
+      probe: procs.probe,
+      memory: roomy,
+      ...quiet,
+    })
+    expect(path.basename(first.path as string)).toBe("native-1.lock")
+    dev.release()
+    // The dev holder is gone, a landing holds the lock: no landing overflows beside it, and a
+    // non-land job does not take the freed slot 0 either.
+    for (const [pid, e] of [
+      [4, land(env)],
+      [3, env],
+    ] as const)
+      await expect(
+        acquireNativeLock({
+          cmd: isolated,
+          env: e,
+          pid,
+          probe: procs.probe,
+          memory: roomy,
+          ...quiet,
+        }),
+      ).rejects.toThrow(/iOS build lock held/)
+    first.release()
+    // Free again: a landing takes slot 0 the ordinary way.
+    const plain = await acquireNativeLock({
+      cmd: isolated,
+      env: land(env),
+      pid: 4,
+      probe: procs.probe,
+      memory: roomy,
+      ...quiet,
+    })
+    expect(path.basename(plain.path as string)).toBe("native-0.lock")
+    plain.release()
+  })
+
+  it("needs LIAISON_NATIVE_IOS_MIN_FREE_MB measured free; the JVM lock is not affected", async () => {
+    const env = iosEnv()
+    const procs = fakeProcs({ 1: "s1", 2: "s2", 3: "s3" })
+    const dev = await acquireNativeLock({
+      cmd: "xcodebuild build",
+      env,
+      pid: 1,
+      probe: procs.probe,
+      memory: roomy,
+      ...quiet,
+    })
+    const ask = (memory: () => MemorySample | null) =>
+      acquireNativeLock({
+        cmd: isolated,
+        env: land(env),
+        pid: 2,
+        probe: procs.probe,
+        memory,
+        ...quiet,
+      })
+    await expect(
+      ask(() => ({ availableMb: 4000, swapUsedMb: 0, pressureLevel: 1 })),
+    ).rejects.toThrow(/6144/)
+    await expect(
+      ask(() => ({ availableMb: 9000, swapUsedMb: 0, pressureLevel: 2 })),
+    ).rejects.toThrow(/pressure is warn/)
+    await expect(ask(() => null)).rejects.toThrow(/LIAISON_NATIVE_IOS_MIN_FREE_MB measured free/)
+    // A plain (non-overflow) iOS acquire keeps the ordinary gate: 4000 MB is enough with the lock free.
+    dev.release()
+    const plain = await acquireNativeLock({
+      cmd: "xcodebuild build",
+      env,
+      pid: 3,
+      probe: procs.probe,
+      memory: () => ({ availableMb: 4000, swapUsedMb: 0, pressureLevel: 1 }),
+      ...quiet,
+    })
+    expect(path.basename(plain.path as string)).toBe("native-0.lock")
+    plain.release()
   })
 })

@@ -11,6 +11,13 @@
  * CLI: `bun scripts/lib/ios-simulator.ts` prints the UDID, or fails with the
  * list of simulators it saw; `bun scripts/lib/ios-simulator.ts --exec <cmd…>`
  * runs the command with `{udid}` replaced (scripts/test-run.ts native-ios).
+ * `--fresh` (before `--exec`) runs it on a NEW simulator of the picked model
+ * and runtime, created for this run and shut down and deleted by its UDID
+ * when the command ends, on SIGINT/SIGTERM/SIGHUP too: a run that shares no
+ * simulator with another session's build (a landing's iOS check, which may run
+ * beside a dev build: machine-slots.ts iosOverflowEligible). Fresh simulators
+ * are named `liaison-fresh-<pid>`; one whose process is gone (a run killed
+ * outright) is deleted by the next `--fresh` run. It never touches another one.
  * Node builtins only: CI runs it without an install.
  */
 
@@ -19,12 +26,18 @@ export interface SimulatorChoice {
   name: string
   /** The runtime's version, `26.3`. */
   runtime: string
+  /** simctl's runtime identifier, `com.apple.CoreSimulator.SimRuntime.iOS-26-3`. */
+  runtimeId: string
+  /** simctl's device type identifier, when simctl lists it. */
+  deviceType?: string
 }
 
 interface SimctlDevice {
   udid: string
   name: string
   isAvailable?: boolean
+  deviceTypeIdentifier?: string
+  state?: string
 }
 
 /** `[26, 3]` from `com.apple.CoreSimulator.SimRuntime.iOS-26-3`, null for another OS. */
@@ -58,16 +71,52 @@ export function pickIosSimulator(simctlJson: string, xcode: number[]): Simulator
   const runtimes = Object.entries(parsed.devices ?? {})
     .flatMap(([key, devices]) => {
       const v = runtimeVersion(key)
-      return v && compare(v.slice(0, 2), limit) <= 0 ? [{ v, devices }] : []
+      return v && compare(v.slice(0, 2), limit) <= 0 ? [{ v, key, devices }] : []
     })
     .sort((a, b) => compare(b.v, a.v))
-  for (const { v, devices } of runtimes) {
+  for (const { v, key, devices } of runtimes) {
     const iphone = devices
       .filter((d) => d.isAvailable !== false && d.name.startsWith("iPhone"))
       .sort((a, b) => a.name.localeCompare(b.name))[0]
-    if (iphone) return { udid: iphone.udid, name: iphone.name, runtime: v.join(".") }
+    if (iphone)
+      return {
+        udid: iphone.udid,
+        name: iphone.name,
+        runtime: v.join("."),
+        runtimeId: key,
+        ...(iphone.deviceTypeIdentifier ? { deviceType: iphone.deviceTypeIdentifier } : {}),
+      }
   }
   return null
+}
+
+/** The prefix of a `--fresh` simulator's name; the owner's pid follows it. */
+export const FRESH_PREFIX = "liaison-fresh-"
+
+/**
+ * The fresh simulators a dead run left behind (its pid no longer alive), from simctl's JSON: a run
+ * killed outright (SIGKILL) could not delete its own. Never another live run's, never a dev one.
+ */
+export function staleFreshSimulators(
+  simctlJson: string,
+  isAlive: (pid: number) => boolean,
+): string[] {
+  const parsed = JSON.parse(simctlJson) as { devices?: Record<string, SimctlDevice[]> }
+  return Object.values(parsed.devices ?? {})
+    .flat()
+    .flatMap((d) => {
+      const m = new RegExp(`^${FRESH_PREFIX}(\\d+)$`).exec(d.name)
+      return m && !isAlive(Number(m[1])) ? [d.udid] : []
+    })
+}
+
+function pidAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (err) {
+    return (err as NodeJS.ErrnoException).code === "EPERM"
+  }
 }
 
 function run(cmd: string[]): string {
@@ -98,13 +147,95 @@ export function resolveIosSimulatorUdid(
   return choice.udid
 }
 
+/** Shuts down and deletes one simulator by UDID; never fails the run (it may never have booted). */
+export function deleteSimulator(udid: string): void {
+  Bun.spawnSync(["xcrun", "simctl", "shutdown", udid], { stdout: "ignore", stderr: "ignore" })
+  const r = Bun.spawnSync(["xcrun", "simctl", "delete", udid], { stdout: "ignore", stderr: "pipe" })
+  if (r.exitCode !== 0)
+    console.error(`ios-simulator: could not delete ${udid}: ${r.stderr.toString().trim()}`)
+}
+
+/**
+ * Creates this run's own simulator (`liaison-fresh-<pid>`) of the picked model and runtime, after
+ * deleting the fresh simulators dead runs left. Returns its UDID.
+ */
+export function createFreshSimulator(pid: number = process.pid): string {
+  const json = run(["xcrun", "simctl", "list", "devices", "--json"])
+  for (const udid of staleFreshSimulators(json, pidAlive)) {
+    console.error(`ios-simulator: deleting ${udid}, a fresh simulator a dead run left`)
+    deleteSimulator(udid)
+  }
+  const xcode = xcodeVersion(run(["xcodebuild", "-version"]))
+  if (!xcode)
+    throw new Error("ios-simulator: cannot read the Xcode version from xcodebuild -version")
+  const choice = pickIosSimulator(
+    run(["xcrun", "simctl", "list", "devices", "available", "--json"]),
+    xcode,
+  )
+  if (!choice?.deviceType)
+    throw new Error(
+      `ios-simulator: no iPhone model on an iOS runtime Xcode ${xcode.join(".")} can run to create a fresh simulator from`,
+    )
+  const udid = run([
+    "xcrun",
+    "simctl",
+    "create",
+    `${FRESH_PREFIX}${pid}`,
+    choice.deviceType,
+    choice.runtimeId,
+  ]).trim()
+  console.error(
+    `ios-simulator: fresh ${choice.name} (iOS ${choice.runtime}) ${udid}, deleted when the run ends`,
+  )
+  return udid
+}
+
+/** Runs `cmd` on a fresh simulator, deleted when it ends (exit or signal). Resolves to the exit code. */
+async function runFresh(cmd: string[]): Promise<number> {
+  const udid = createFreshSimulator()
+  const child = Bun.spawn(
+    cmd.map((a) => a.replaceAll("{udid}", udid)),
+    { stdio: ["inherit", "inherit", "inherit"] },
+  )
+  const got: { signal: NodeJS.Signals | null } = { signal: null }
+  const forward = (sig: NodeJS.Signals) => () => {
+    got.signal = sig
+    child.kill(sig)
+  }
+  const handlers = (["SIGINT", "SIGTERM", "SIGHUP"] as const).map((sig) => {
+    const h = forward(sig)
+    process.on(sig, h)
+    return [sig, h] as const
+  })
+  try {
+    const code = await child.exited
+    const sig = got.signal
+    return sig ? 128 + (sig === "SIGINT" ? 2 : sig === "SIGHUP" ? 1 : 15) : code
+  } finally {
+    for (const [sig, h] of handlers) process.off(sig, h)
+    deleteSimulator(udid)
+  }
+}
+
 /** The command after `--exec`, with every `{udid}` replaced. */
 export function withUdid(argv: string[], udid: string): string[] {
   const at = argv.indexOf("--exec")
   return at === -1 ? [] : argv.slice(at + 1).map((a) => a.replaceAll("{udid}", udid))
 }
 
-if (import.meta.main) {
+if (import.meta.main && process.argv.slice(2, process.argv.indexOf("--exec")).includes("--fresh")) {
+  const cmd = withUdid(process.argv.slice(2), "{udid}")
+  if (cmd.length === 0) {
+    console.error("ios-simulator: --fresh needs --exec <cmd…>")
+    process.exit(2)
+  }
+  try {
+    process.exit(await runFresh(cmd))
+  } catch (err) {
+    console.error(err instanceof Error ? err.message : String(err))
+    process.exit(1)
+  }
+} else if (import.meta.main) {
   let udid: string
   try {
     udid = resolveIosSimulatorUdid()

@@ -58,8 +58,13 @@
 //     assumed): priority only reorders waiters, and a dev Gradle run or emulator gate holding the one
 //     JVM lock for half an hour stopped a 5-minute landing check at its watchdog (2026-12-02). Gradle
 //     runs --no-daemon in separate project trees and its user-home caches are lock-safe, so two can
-//     share the lane; an emulator cannot, and two landing checks never overflow together. The iOS
-//     lock never overflows (one DerivedData, shared simulators).
+//     share the lane; an emulator cannot, and two landing checks never overflow together.
+//     A landing's iOS check overflows the iOS build lock the same way (one beside ONE non-land
+//     holder, with LIAISON_NATIVE_IOS_MIN_FREE_MB available), but only an ISOLATED one: xcodebuild
+//     with its own -derivedDataPath on a simulator it creates and deletes (ios-simulator.ts --fresh),
+//     or `swift test` with its own --scratch-path (iosOverflowEligible). A dev iOS build shares the
+//     default DerivedData and the booted simulators, so it never overflows, and a landing's iOS
+//     check waited 8-10 min behind one (2026-12-02, #773, #788).
 //     The machine reservation below still comes first. Nobody running is ever touched.
 //
 // This file uses node builtins only: scripts/slots.ts and this file can be
@@ -184,6 +189,18 @@ export function nativeJvmMinFreeMb(env: NodeJS.ProcessEnv = process.env): number
   return Number.isFinite(n) && n >= 0 ? n : 6144
 }
 /**
+ * Free memory a landing's iOS check needs to start beside a running iOS build
+ * (LIAISON_NATIVE_IOS_MIN_FREE_MB, default 6144). Measured 2026-12-02 on a 16 GB Mac, summing the
+ * physical footprint of an iOS build-and-test tree (xcodebuild, its build service and compilers, the
+ * Gradle Kotlin-core phase, one booted simulator's ~270 processes): 4-6 GB sustained, 7.6 GB for
+ * moments (the Kotlin compile); the sum overcounts the simulator's shared memory. The kernel pressure
+ * gate still applies. Read, never assumed: unreadable memory holds the overflow.
+ */
+export function nativeIosMinFreeMb(env: NodeJS.ProcessEnv = process.env): number {
+  const n = Number(env.LIAISON_NATIVE_IOS_MIN_FREE_MB)
+  return env.LIAISON_NATIVE_IOS_MIN_FREE_MB && Number.isFinite(n) && n >= 0 ? n : 6144
+}
+/**
  * The machine's total job budget shared by the heavy lane and the native locks
  * (LIAISON_MACHINE_JOBS, set by the caller from the cores and RAM); null when unset: then the
  * heavy lane has its LIAISON_TEST_SLOTS and the native locks no count rule.
@@ -200,6 +217,20 @@ export function machineJobs(env: NodeJS.ProcessEnv = process.env): number | null
 export function jvmOverflowEligible(cmd: string | undefined): boolean {
   const c = ` ${cmd ?? ""} `
   return !/(^|[\s/])(emulator|adb)(\s|$)|connected\w*(AndroidTest|Check)/.test(c)
+}
+
+/**
+ * An iOS job that may run as a landing's overflow holder beside another iOS build: one that shares
+ * none of its state. xcodebuild with its own -derivedDataPath, on a simulator it creates and deletes
+ * (`ios-simulator.ts --fresh`), or `swift test` / `swift build` with its own --scratch-path. A command
+ * on the default DerivedData or a shared (booted) simulator would clobber the dev build beside it.
+ */
+export function iosOverflowEligible(cmd: string | undefined): boolean {
+  const c = ` ${cmd ?? ""} `
+  if (/\sswift (test|build)\s/.test(c))
+    return /\s--scratch-path[\s=]\S/.test(c) && !/simctl|xcodebuild/.test(c)
+  if (!/xcodebuild/.test(c)) return false
+  return /\s-derivedDataPath\s\S/.test(c) && /ios-simulator(\.ts)?\s+--fresh\s/.test(c)
 }
 
 /** This job's queue priority: "land" when LIAISON_SLOT_PRIORITY=land (the landing tool sets it). */
@@ -1157,7 +1188,9 @@ export function describeSlots(
     ),
   )
   for (const h of liveHolders(env, probe, "native"))
-    lines.push(`iOS build lock: ${describeHolder(h.record)}`)
+    lines.push(
+      `iOS build lock${h.slot > 0 ? " (landing overflow)" : ""}: ${describeHolder(h.record)}`,
+    )
   for (const h of liveHolders(env, probe, "native-jvm"))
     lines.push(
       `JVM build lock${h.slot > 0 ? " (landing overflow)" : ""}: ${describeHolder(h.record)}`,
@@ -1254,7 +1287,10 @@ export function formatStatus(
     out.push(`    ${i + 1}. ${line(w.record, now)}`)
   })
   for (const [l, title] of [
-    ["native", "iOS build lock (xcodebuild, simulator; one at a time)"],
+    [
+      "native",
+      "iOS build lock (xcodebuild, simulator; one at a time plus one isolated landing overflow with enough free memory)",
+    ],
     [
       "native-jvm",
       "JVM build lock (Gradle, emulator; one at a time plus one landing overflow, beside iOS with enough free memory)",
@@ -1318,6 +1354,8 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
       ? Math.max(minFreeMb(env, opts.platform), nativeJvmMinFreeMb(env))
       : minFreeMb(env, opts.platform)
   const memGated = minFree > 0 || maxSwap > 0
+  // A landing's overflow on the iOS lock needs room for a second iOS build (the JVM lane's minFree has it).
+  const overflowMinFree = lane === "native" ? Math.max(minFree, nativeIosMinFreeMb(env)) : minFree
   const jobs = machineJobs(env)
   const memory = opts.memory ?? memorySampler(() => readMemory(opts.platform))
   let memUnreadableLogged = false
@@ -1455,14 +1493,15 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
       const counted = holding.filter(
         (h) => lane !== "heavy" || !nativePids.has(h.record.pid),
       ).length
-      // A landing's Gradle check may hold the JVM lock beside ONE non-land holder (see the header):
-      // one overflow at most, never beside another landing, never for the iOS lock or a device job.
+      // A landing's Gradle check, or its isolated iOS check, may hold its native lock beside ONE
+      // non-land holder (see the header): one overflow at most per lock, never beside another
+      // landing, never for a device job or an iOS command sharing DerivedData or a simulator.
       const overflowBeside =
-        lane === "native-jvm" &&
+        isNativeLane(lane) &&
         record.priority === "land" &&
         holding.length === 1 &&
         holding[0]?.record.priority !== "land" &&
-        jvmOverflowEligible(record.cmd)
+        (lane === "native-jvm" ? jvmOverflowEligible(record.cmd) : iosOverflowEligible(record.cmd))
           ? holding[0]
           : undefined
       const laneCapacity = capacity + (overflowBeside ? 1 : 0)
@@ -1501,7 +1540,7 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
           "machine slots: available memory is unreadable here; the memory gate does not hold this job",
         )
       }
-      const memHold = memoryHold(sample, minFree, maxSwap)
+      const memHold = memoryHold(sample, overflowBeside ? overflowMinFree : minFree, maxSwap)
       if (resv && !resvAdmits) reservedMs += pollAt - lastPoll
       lastPoll = pollAt
       const waited = now() - start - reservedMs
@@ -1515,7 +1554,7 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
               ? {
                   admit: false,
                   reasons: [
-                    "available memory is unreadable: a landing's check runs beside a JVM build only with LIAISON_NATIVE_JVM_MIN_FREE_MB measured free",
+                    `available memory is unreadable: a landing's check runs beside ${lane === "native" ? "an iOS build only with LIAISON_NATIVE_IOS_MIN_FREE_MB" : "a JVM build only with LIAISON_NATIVE_JVM_MIN_FREE_MB"} measured free`,
                   ],
                   starved: false,
                 }
@@ -1545,7 +1584,7 @@ export async function acquireSlot(opts: AcquireOptions): Promise<TestLock> {
               )
             if (overflowBeside)
               log(
-                `machine slots: this landing check takes the JVM build lock as an overflow holder beside ${lineBody(overflowBeside.record, now())} (available memory ${Math.round(sample?.availableMb ?? 0)} MB)`,
+                `machine slots: this landing check takes the ${lane === "native" ? "iOS" : "JVM"} build lock as an overflow holder beside ${lineBody(overflowBeside.record, now())} (available memory ${Math.round(sample?.availableMb ?? 0)} MB)`,
               )
             // The queue wait, for whoever reads this job's log (the landing watchdog reports it).
             if (loggedWaiting)
