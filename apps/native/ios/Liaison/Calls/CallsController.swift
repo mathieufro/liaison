@@ -19,9 +19,18 @@ protocol CallEngineDriving: AnyObject {
     func stopTranscription(callId: String, reason: TranscriptionStopReason)
     func createVideoView(callId: String, identity: String, screen: Bool) -> UIView?
     func releaseVideoView(_ view: UIView)
+    /// This phone can present its screen (the broadcast upload extension is in the app).
+    var screenShareAvailable: Bool { get }
+    /// Present this phone's screen (the system broadcast picker) or stop.
+    func setScreenShare(callId: String, _ on: Bool)
+    /// The app's socket saw `call_ring_cancel` for this call: the ring is checked now
+    /// (answered elsewhere, declined, cancelled), faster than the 2 s poll.
+    func ringChanged(callId: String)
 }
 
-extension CallsEngine: CallEngineDriving {}
+extension CallsEngine: CallEngineDriving {
+    var screenShareAvailable: Bool { CallsEngine.broadcastAvailable }
+}
 
 /// The call screen's own requests, always to the CALL's server (CAL-2), never the one shown.
 @MainActor
@@ -34,6 +43,31 @@ protocol CallServerActions: AnyObject {
     func ring(server: String, callId: String, userIds: [String]) async -> Bool
     /// Invite an outside person by name or address.
     func invite(server: String, callId: String, query: String, emailAfterCall: Bool) async -> InviteOutcome
+    /// The call's guests (invited, admitted, in the call, left, withdrawn); nil when unreachable.
+    func guests(server: String, callId: String) async -> [CallGuest]?
+    /// Withdraw a guest's link (they leave the call and cannot rejoin); false when refused.
+    func withdrawGuest(server: String, callId: String, linkId: String) async -> Bool
+}
+
+/// One outside person invited into the call (GET /api/calls/:id/guests). The app never
+/// sees, shows or shares the join link itself: the server mails it.
+struct CallGuest: Equatable, Sendable, Identifiable {
+    enum State: String, Sendable { case invited, admitted, inCall = "in_call", left, withdrawn }
+    let id: String
+    let name: String
+    let email: String
+    var state: State
+
+    var label: String { name.isEmpty ? email : name }
+    var stateText: String {
+        switch state {
+        case .invited: String(localized: "calls.guest.state.invited")
+        case .admitted: String(localized: "calls.guest.state.admitted")
+        case .inCall: String(localized: "calls.guest.state.in_call")
+        case .left: String(localized: "calls.guest.state.left")
+        case .withdrawn: String(localized: "calls.guest.state.withdrawn")
+        }
+    }
 }
 
 enum InviteOutcome: Equatable, Sendable {
@@ -95,6 +129,10 @@ final class CallsController {
     var toast: ToastMessage?
     private(set) var inviteOutcome: InviteOutcome?
     private(set) var inviting = false
+    /// The live call's guests (the invite sheet's list), refreshed on open and after an invite.
+    private(set) var guests: [CallGuest] = []
+    /// Guests whose withdrawal is on its way (their button is disabled meanwhile).
+    private(set) var withdrawing: Set<String> = []
     /// Servers on which calls are available (capability answers), by origin.
     private(set) var available: [String: Bool] = [:]
     /// Asks the microphone permission (CallsEngine.requestMicrophone; tests script it).
@@ -223,6 +261,8 @@ final class CallsController {
             stopping = false
             stopFailed = false
             inviteOutcome = nil
+            guests = []
+            withdrawing = []
             if live == nil { screenShown = false }
             // A call answered from CallKit was never asked here: read the permission (CALI-10).
             if live != nil { micGranted = microphoneAllowed() }
@@ -287,6 +327,46 @@ final class CallsController {
         inviting = true
         inviteOutcome = await server.invite(server: call.server, callId: call.callId, query: q, emailAfterCall: emailAfterCall)
         inviting = false
+        await loadGuests()
+    }
+
+    /// The guest list of the live call (the invite sheet opens on it). Unreachable: the
+    /// list shown stays as it was.
+    func loadGuests() async {
+        guard let call else { return }
+        if let list = await server.guests(server: call.server, callId: call.callId), self.call?.callId == call.callId {
+            guests = list
+        }
+    }
+
+    /// Withdraw a guest: they leave the call and their link stops working.
+    func withdrawGuest(_ linkId: String) async {
+        guard let call, !withdrawing.contains(linkId) else { return }
+        withdrawing.insert(linkId)
+        let ok = await server.withdrawGuest(server: call.server, callId: call.callId, linkId: linkId)
+        withdrawing.remove(linkId)
+        if ok, let i = guests.firstIndex(where: { $0.id == linkId }) {
+            guests[i].state = .withdrawn
+        } else if !ok {
+            toast = ToastMessage(text: String(localized: "native.calls.noConnection"))
+        }
+    }
+
+    // ---- screen share and rings ---------------------------------------------------------
+
+    /// This phone can present its screen.
+    var canShareScreen: Bool { engine.screenShareAvailable }
+
+    /// Present this phone's screen (the system picker asks) or stop presenting.
+    func setScreenShare(_ on: Bool) {
+        guard let call else { return }
+        engine.setScreenShare(callId: call.callId, on)
+    }
+
+    /// The socket's `call_ring_cancel`: the ring of that call is checked at once, so it stops
+    /// on this phone within the socket's delay when answered or declined elsewhere.
+    func ringCancelled(callId: String) {
+        engine.ringChanged(callId: callId)
     }
 
     func videoView(identity: String, screen: Bool) -> UIView? {

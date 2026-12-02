@@ -416,6 +416,37 @@ public final class CallsEngine: NSObject, ObservableObject {
         }
     }
 
+    /// This phone can present its screen: the app carries the broadcast upload extension
+    /// (ReplayKit, the App Group LiveKit's broadcast socket lives in). Without it the
+    /// host offers no Share control.
+    public static var broadcastAvailable: Bool { ScreenShareCaptureOptions.defaultToBroadcastExtension }
+
+    /// Present this phone's screen (`on`) or stop. Presenting goes through the system
+    /// broadcast picker: the person chooses "Start Broadcast" there (the system's own
+    /// consent; a request that is cancelled changes nothing). LiveKit publishes the screen
+    /// track when the broadcast starts and unpublishes it when it stops, from the picker,
+    /// the status bar or here; the snapshot's `presenting` follows the published track.
+    public func setScreenShare(callId: String, _ on: Bool) {
+        guard let call = table.values.first(where: { $0.callId == callId }), let room = call.room else { return }
+        if on {
+            guard Self.broadcastAvailable else { return }
+            CallsLog.log("screen_share_requested", ["callId": callId])
+            BroadcastManager.shared.requestActivation()
+        } else {
+            CallsLog.log("screen_share_stopped", ["callId": callId])
+            Self.stopBroadcast()
+            Task {
+                try? await room.localParticipant.setScreenShare(enabled: false)
+                self.refreshParticipants(room)
+            }
+        }
+    }
+
+    /// Ends this phone's broadcast, if one runs (a call that ends never leaves it running).
+    private static func stopBroadcast() {
+        if BroadcastManager.shared.isBroadcasting { BroadcastManager.shared.requestStop() }
+    }
+
     /// Transcription went off for this call (someone switched it off; the host saw the
     /// call event, or the room metadata said so) or another device of this person took
     /// the recording over: the recorder stops now, without sending the piece it was
@@ -585,6 +616,7 @@ public final class CallsEngine: NSObject, ObservableObject {
                     CallsLog.log("call_leave_failed", ["callId": callId, "finalSeq": finalSeq, "error": "\(error)"])
                 }
             }
+            Self.stopBroadcast()
             await call.room?.disconnect()
             CallsLog.log("livekit_disconnected", ["callId": callId, "why": why])
             call.room = nil

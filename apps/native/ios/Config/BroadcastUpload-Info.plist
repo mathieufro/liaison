@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- The call screen's screen share (ReplayKit broadcast upload). LiveKit finds the App
+	     Group and this extension from these two keys (BroadcastBundleInfo); the app's
+	     Info.plist names the same pair. -->
+	<key>RTCAppGroupIdentifier</key>
+	<string>group.sh.liaison.mobile</string>
+	<key>RTCScreenSharingExtension</key>
+	<string>sh.liaison.mobile.broadcast</string>
+	<key>NSExtension</key>
+	<dict>
+		<key>NSExtensionPointIdentifier</key>
+		<string>com.apple.broadcast-services-upload</string>
+		<key>NSExtensionPrincipalClass</key>
+		<string>$(PRODUCT_MODULE_NAME).SampleHandler</string>
+		<key>RPBroadcastProcessMode</key>
+		<string>RPBroadcastProcessModeSampleBuffer</string>
+	</dict>
+</dict>
+</plist>

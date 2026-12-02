@@ -281,6 +281,12 @@ object CallEngine {
         return try {
             io.livekit.android.renderer.TextureViewRenderer(context).also { view ->
                 r.initVideoRenderer(view)
+                // A camera is cropped to fill its tile (the stage sizes tiles 4:3..16:9, so at
+                // most a quarter is cut); a shared screen is fitted whole, never cropped.
+                view.setScalingType(
+                    if (screen) livekit.org.webrtc.RendererCommon.ScalingType.SCALE_ASPECT_FIT
+                    else livekit.org.webrtc.RendererCommon.ScalingType.SCALE_ASPECT_FILL,
+                )
                 track.addRenderer(view)
                 view.tag = track
             }

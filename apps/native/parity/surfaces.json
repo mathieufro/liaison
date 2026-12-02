@@ -14315,7 +14315,9 @@
       "source": "apps/web/src/modules/calls/GuestInvite.tsx:1",
       "phase": "P3",
       "ios": {
-        "status": "stubbed"
+        "status": "implemented",
+        "symbol": "InviteGuestSheet",
+        "testId": "call.guests"
       },
       "android": {
         "status": "implemented",
@@ -14341,7 +14343,7 @@
           "A control has no accessibility identifier (test id) or no VoiceOver/TalkBack label"
         ]
       },
-      "note": "T3.4: guest invite and withdraw from the call screen (web GuestInvite; routes GET/POST /api/calls/:id/guests, DELETE …/:linkId). iOS: Invite a guest (name or address) and its outcome are in the call screen; the guest list and Withdraw come later."
+      "note": "T3.4: guest invite and withdraw from the call screen (web GuestInvite; routes GET/POST /api/calls/:id/guests, DELETE …/:linkId). T3.4c: the iOS sheet lists the guests with their state and Withdraw, as Android."
     },
     {
       "id": "ui:call-incoming",
@@ -14406,8 +14408,8 @@
       "charter": {
         "mustShow": [
           "A native immersive call view for this device's call (opened full-screen on joining, from the conversation or the call bar): a dark stage filling the screen, the conversation's name and the status line (\"Connecting…\", \"Calling {name}…\" in a ringing 1:1, \"Reconnecting…\" while the connection recovers, else the duration)",
-          "The participants in a grid sized to the screen (1 to 25 tiles, none overlapping or off screen), this device as a small self-view once others are there; camera video when on, else the avatar initial; \"You\" for this device, \"{name} (guest)\" and a \"Guest\" badge for a guest; a muted mark; a weak connection as a labelled icon (\"Connection poor / lost\")",
-          "The speaking person's tile outlined, debounced (no flicker between words); in Auto with five people or more the speaker takes the big stage with the others in a filmstrip, switching only after sustained speech; a tap on a tile pins it to the stage (tap again to unpin); Layout Auto / Tiled / Spotlight in More",
+          "The participants in a grid that fills the screen (1 to 25 tiles, none overlapping or off screen; cells between 4:3 and 16:9 with the camera cropped to fill, never letterboxed; past 25 the last cell is \"+N\" and opens People); alone, a \"You're the only one here\" card with Ring… (group) and Invite a guest; in a two-person call this device's self-view sits inside the other person's tile, from three people on it is an ordinary tile; camera video when on, else the avatar initial; \"You\" for this device, \"{name} (guest)\" and a \"Guest\" badge for a guest; a muted mark; a weak connection as a labelled icon (\"Connection poor / lost\")",
+          "The speaking person's tile outlined, debounced (no flicker between words); in Auto with five people or more the speaker takes the big stage with the others in a filmstrip, switching only after sustained speech (about 1.5 s); the filmstrip shows whole tiles only, the rest as a \"+N\" tile that opens People; a tap on a tile pins it to the stage (tap again to unpin); Layout Auto / Tiled / Spotlight in More",
           "Someone's screen share takes the big stage (\"{name}'s screen\") with everyone else in a filmstrip; while this device presents, a \"You are presenting\" bar with \"Stop presenting\" and never this device's own screen drawn back",
           "One bottom-centred control bar in the web's order: Mute / Unmute, Turn camera on / off (camera permission asked at the first tap), Share screen / Stop presenting (the system's capture consent first), More options, and the red Leave call; More holds Layout, the speaker / audio route, the transcription state and switch, \"Ring…\" in a group (people not in the call), \"Invite a guest\" (ui:call-guests) and the system settings",
           "People in the call and the conversation's chat in a bottom sheet on phones and a side panel on wide windows (tablets, unfolded foldables); the chat is offered only when the call runs on the server shown",
@@ -14437,7 +14439,7 @@
           "The controls stay hidden and a tap does not bring them back, or the tap that reveals them also pins a tile"
         ]
       },
-      "note": "T3.4: the native call screen and the app-wide call bar (web CallPanel + CallMiniBar, D27 of the calls pipeline). T3.4b: the immersive call view (calls D61/D62, native D21): stage, grid, filmstrip, presenting, auto-hiding controls."
+      "note": "T3.4: the native call screen and the app-wide call bar (web CallPanel + CallMiniBar, D27 of the calls pipeline). T3.4b: the immersive call view (calls D61/D62, native D21): stage, grid, filmstrip, presenting, auto-hiding controls. T3.4c: the calls design review's layout rules on both platforms, and iOS screen share through a ReplayKit broadcast upload extension (BroadcastUpload, App Group group.sh.liaison.mobile)."
     },
     {
       "id": "ui:cloud-sign-in",

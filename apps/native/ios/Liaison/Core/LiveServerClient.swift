@@ -72,6 +72,8 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
     /// The socket the mailbox's client jobs use, and the foreground they run in.
     private var openedRealtime: RealtimeSession?
     private var mailForeground = true
+    /// Feeds the socket's call frames (`call_ring_cancel`) to the call engine.
+    private var callFramesTask: Task<Void, Never>?
 
     func setMailForeground(_ foreground: Bool) {
         mailForeground = foreground
@@ -295,10 +297,20 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
         liveKnowledge.attach(opened)
         liveAgents.attach(opened)
         (agent as? LiveAgentClient)?.attach(opened)
+        callFramesTask?.cancel()
+        callFramesTask = opened.map { session in
+            Task {
+                for await event in session.events {
+                    if let callId = CallFrames.ringCancelled(event) { AppCalls.ringCancelled(callId: callId) }
+                }
+            }
+        }
     }
 
     func closeRealtime() {
         openedRealtime = nil
+        callFramesTask?.cancel()
+        callFramesTask = nil
         (mailHandle?.service as? LiveMailService)?.live.attach(nil)
         liveChat.detach()
         liveWorkspace.detach()

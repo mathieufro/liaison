@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -39,8 +40,9 @@ class CallStageUiTest {
     fun theGridShowsEveryoneAndATapPinsATileToTheStage() {
         content { CallScreen(CallSamples.room(4), emptyList(), micGranted = true, CallScreenActions()) }
         compose.onNodeWithTag(CallTags.STAGE_GRID).assertIsDisplayed()
-        for (id in listOf("u1:d", "u2:d", "u3:d")) compose.onNodeWithTag(CallTags.tile(id)).assertIsDisplayed()
-        compose.onNodeWithTag(CallTags.SELF_VIEW).assertIsDisplayed()
+        // From three people on, this device is an ordinary grid tile (4 = 2x2), no floating self-view.
+        for (id in listOf("u1:d", "u2:d", "u3:d", "me:dev1")) compose.onNodeWithTag(CallTags.tile(id)).assertIsDisplayed()
+        compose.onNodeWithTag(CallTags.SELF_VIEW).assertDoesNotExist()
         compose.onNodeWithTag(CallTags.pin("u2:d:person")).performClick()
         compose.onNodeWithTag(CallTags.STAGE_MAIN).assertIsDisplayed()
         compose.onNodeWithTag(CallTags.FILMSTRIP).assertIsDisplayed()
@@ -120,5 +122,33 @@ class CallStageUiTest {
         compose.onNodeWithTag(CallTags.PANEL).assertIsDisplayed()
         compose.onNodeWithText("the conversation").assertIsDisplayed()
         compose.onNodeWithTag(CallTags.STAGE_GRID).assertIsDisplayed()
+    }
+    @Test
+    fun oneToOneFloatsTheSelfViewInsideTheOtherPersonsTile() {
+        content { CallScreen(CallSamples.room(2), emptyList(), micGranted = true, CallScreenActions()) }
+        val tile = compose.onNodeWithTag(CallTags.tile("u1:d")).fetchSemanticsNode().boundsInRoot
+        val pip = compose.onNodeWithTag(CallTags.SELF_VIEW).fetchSemanticsNode().boundsInRoot
+        assertTrue("$pip inside $tile", pip.left >= tile.left && pip.top >= tile.top && pip.right <= tile.right && pip.bottom <= tile.bottom)
+    }
+
+    @Test
+    fun aloneShowsTheWaitingCardWithRingAndInvite() {
+        var guests = 0
+        content { CallScreen(CallSamples.room(1), listOf(CallPerson("u9", "Claire Martin")), micGranted = true, CallScreenActions(guests = { guests++ })) }
+        compose.onNodeWithTag(CallTags.ALONE).assertIsDisplayed()
+        compose.onNodeWithText("You're the only one here").assertIsDisplayed()
+        compose.onNodeWithTag(CallTags.tile("me:dev1")).assertIsDisplayed()
+        compose.onNodeWithTag(CallTags.ALONE_RING).assertIsDisplayed()
+        compose.onNodeWithTag(CallTags.ALONE_INVITE).performClick()
+        compose.onNodeWithTag(CallTags.GUESTS).assertExists()
+    }
+
+    @Test
+    fun aCrowdedFilmstripEndsInAPlusNThatOpensPeople() {
+        // Someone shares in a call of 12: the strip shows whole tiles, then "+N".
+        content { CallScreen(CallSamples.room(12, sharer = 2), emptyList(), micGranted = true, CallScreenActions()) }
+        compose.onNodeWithTag(CallTags.FILMSTRIP).assertIsDisplayed()
+        compose.onNodeWithTag(CallTags.OVERFLOW).performClick()
+        compose.onNodeWithTag(CallTags.PANEL).assertExists()
     }
 }

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<!--
+		The screen-share broadcast upload extension: LiveKit's ReplayKit sample handler
+		(LiaisonBroadcast), which passes the screen's frames to the app on this device
+		through the App Group's socket. It collects nothing and sends nothing off the
+		device itself (the app publishes the screen to the call).
+		- System boot time: the LiveKit SDK linked into the extension reads
+		  ProcessInfo.systemUptime to time the frames it hands over, inside the
+		  device only, 35F9.1.
+		Checked by scripts/native-privacy-manifest.ts.
+	-->
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategorySystemBootTime</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>35F9.1</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array/>
+</dict>
+</plist>

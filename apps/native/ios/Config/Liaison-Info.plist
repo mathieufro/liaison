@@ -27,6 +27,12 @@
 	     apps/native/ci/ios-train.sh); empty in a local build. -->
 	<key>LiaisonReleaseTag</key>
 	<string>$(LIAISON_RELEASE_TAG)</string>
+	<!-- The call screen's screen share: the broadcast upload extension (BroadcastUpload)
+	     and the App Group its frames come through (LiveKit's BroadcastBundleInfo). -->
+	<key>RTCAppGroupIdentifier</key>
+	<string>group.sh.liaison.mobile</string>
+	<key>RTCScreenSharingExtension</key>
+	<string>sh.liaison.mobile.broadcast</string>
 	<key>LiaisonKeychainGroup</key>
 	<string>$(AppIdentifierPrefix)sh.liaison.mobile.shared</string>
 </dict>

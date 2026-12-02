@@ -36,6 +36,12 @@ When someone shares their screen, it takes the big stage at its own shape, and t
 
 **People** lists who is in the call and **Chat** opens the conversation beside the call, so you can read and write without leaving it. **Full screen** fills your screen with the call; the bar and the pointer hide after three seconds without moving the mouse and come back when you move it or press a key. Press Esc to leave full screen. **Minimise call** shrinks the call to a strip above the conversation; **Expand call** brings it back. A screen share that starts brings the call back too.
 
+### On a phone
+
+In the iPhone, iPad and Android apps the call fills the screen the same way: the grid uses the whole screen, your own camera sits inside the other person's picture in a two-person call, and when the filmstrip beside a shared screen cannot fit everyone, its last tile shows how many more are in the call and opens **People**. The bar holds the microphone, the camera, **Share screen**, **More options** and **Leave call**; it hides after a few seconds and comes back with a tap.
+
+**Share screen** always asks the phone first. On an iPhone or iPad it opens the system's **Screen Broadcast** sheet: tap **Start Broadcast** and your whole screen is shared, other apps included, until you tap **Stop presenting**, stop it from the status bar or Control Centre, or leave the call. Android asks before it starts recording the screen. The app keeps nothing of what you share.
+
 ## Invite someone from outside
 
 People outside your organization can join a call without an account.

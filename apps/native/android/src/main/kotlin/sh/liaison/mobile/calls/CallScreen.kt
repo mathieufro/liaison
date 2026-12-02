@@ -24,12 +24,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -304,7 +305,12 @@ private fun CallStage(view: ActiveCallView, ringable: List<CallPerson>, micGrant
                             detectTapGestures { if (!revealTap) controls = false else revealTap = false }
                         },
                 ) {
-                    StageArea(layout, people, speaking, pinned, tilePin)
+                    StageArea(
+                        layout, people, speaking, pinned, tilePin,
+                        onOverflow = { panel = CallPanel.PEOPLE },
+                        onRing = if (view.session?.group == true) ({ ringing = true }) else null,
+                        onInvite = if (actions.guests != null) ({ guestsOpen = true }) else null,
+                    )
                     // The transcription consent state never hides with the controls.
                     TranscriptionBadgeView(view, Modifier.align(Alignment.TopStart).padding(6.dp), micGranted = micGranted)
                 }
@@ -416,7 +422,13 @@ private fun PresentingBar(onStop: () -> Unit) {
     }
 }
 
-/** The grid, or the big stage and its filmstrip, and the self-view. */
+/**
+ * The grid, or the big stage and its filmstrip, and the self-view (e798 design review): the
+ * grid FILLS the box (cells cropped to fill, 4:3..16:9), the stage tile is never letterboxed,
+ * the self-view sits inside the other person's tile at 1:1 and is an ordinary tile from three
+ * people on, the filmstrip shows whole tiles only and a "+N" that opens People, and a call with
+ * nobody else yet shows the waiting card.
+ */
 @Composable
 private fun StageArea(
     layout: StageLayout,
@@ -424,78 +436,161 @@ private fun StageArea(
     speaking: Map<String, CallStageLayout.SpeakerTrack>,
     pinned: String?,
     onPin: (String) -> Unit,
+    onOverflow: () -> Unit,
+    onRing: (() -> Unit)?,
+    onInvite: (() -> Unit)?,
 ) {
     val byId = people.associateBy { it.identity }
     fun shown(id: String) = speaking[id]?.shown == true
+    val gap = 8f
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val stage = layout.stage
-        if (stage == null) {
-            val portrait = maxHeight > maxWidth
-            val gap = 8f
-            val dims = CallStageLayout.gridDims(layout.grid.size, maxWidth.value, maxHeight.value, if (portrait) 3f / 4f else 16f / 9f, gap)
-            val pinnable = layout.grid.size >= 2
-            Column(
-                Modifier.fillMaxSize().testTag(CallTags.STAGE_GRID),
-                verticalArrangement = Arrangement.spacedBy(gap.dp, Alignment.CenterVertically),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                for (row in layout.grid.chunked(dims.cols.coerceAtLeast(1))) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(gap.dp)) {
-                        for (item in row) {
-                            val p = byId[item.identity] ?: continue
-                            key(item.key) {
-                                StageTile(item, p, shown(p.identity), TileSize.GRID, pinned == item.key, if (pinnable) onPin else null, Modifier.size(dims.tileW.dp, dims.tileH.dp))
+        val w = maxWidth.value
+        val h = maxHeight.value
+        when {
+            layout.alone -> AloneCard(layout, byId, w, h, onRing, onInvite)
+            stage == null -> {
+                val cells = layout.grid.size + if (layout.gridOverflow > 0) 1 else 0
+                val dims = CallStageLayout.gridDims(cells, w, h, gap)
+                val pinnable = layout.grid.size >= 2
+                val slots: List<StageItem?> = layout.grid + if (layout.gridOverflow > 0) listOf(null) else emptyList()
+                Column(
+                    Modifier.fillMaxSize().testTag(CallTags.STAGE_GRID),
+                    verticalArrangement = Arrangement.spacedBy(gap.dp, Alignment.CenterVertically),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    for (row in slots.chunked(dims.cols.coerceAtLeast(1))) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(gap.dp)) {
+                            for (item in row) {
+                                val size = Modifier.size(dims.tileW.dp, dims.tileH.dp)
+                                if (item == null) {
+                                    OverflowTile(layout.gridOverflow, onOverflow, size)
+                                    continue
+                                }
+                                val p = byId[item.identity] ?: continue
+                                key(item.key) {
+                                    Box(size) {
+                                        StageTile(item, p, shown(p.identity), TileSize.GRID, pinned == item.key, if (pinnable) onPin else null, Modifier.fillMaxSize())
+                                        // 1:1: this device floats INSIDE the other person's tile.
+                                        val self = layout.selfView?.let { s -> byId[s.identity]?.let { s to it } }
+                                        if (self != null && layout.grid.size == 1) {
+                                            val pip = CallStageLayout.selfViewFrame(StageRect(0f, 0f, dims.tileW, dims.tileH))
+                                            Box(Modifier.offset(pip.x.dp, pip.y.dp).size(pip.w.dp, pip.h.dp).testTag(CallTags.SELF_VIEW)) {
+                                                key(self.first.key) { StageTile(self.first, self.second, shown(self.second.identity), TileSize.SELF, false, null, Modifier.fillMaxSize()) }
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
                 }
             }
-            val self = layout.selfView?.let { item -> byId[item.identity]?.let { item to it } }
-            if (self != null) {
-                val (w, h) = if (portrait) 96.dp to 128.dp else 160.dp to 96.dp
-                Box(Modifier.align(Alignment.BottomEnd).testTag(CallTags.SELF_VIEW)) {
-                    key(self.first.key) { StageTile(self.first, self.second, shown(self.second.identity), TileSize.SELF, false, null, Modifier.size(w, h)) }
-                }
-            }
-        } else {
-            val landscape = maxWidth > maxHeight
-            val strip: @Composable (Modifier) -> Unit = { m ->
-                if (layout.filmstrip.isNotEmpty()) {
-                    val fill: LazyListScopeItems = { list ->
-                        list.items(layout.filmstrip, key = { it.key }) { item ->
-                            val p = byId[item.identity]
-                            if (p != null) StageTile(item, p, shown(p.identity), TileSize.FILM, pinned == item.key, onPin, Modifier.size(144.dp, 112.dp))
+            else -> {
+                val landscape = w > h
+                val filmW = 144f
+                val filmH = if (landscape) 112f else 88f
+                val strip: @Composable (Modifier, Int) -> Unit = { m, capacity ->
+                    if (layout.filmstrip.isNotEmpty()) {
+                        val (shownItems, overflow) = CallStageLayout.filmItems(layout.filmstrip, capacity)
+                        val tile = Modifier.size(if (landscape) filmW.dp else (filmH * 4f / 3f).dp, filmH.dp)
+                        val content: @Composable () -> Unit = {
+                            for (item in shownItems) {
+                                val p = byId[item.identity] ?: continue
+                                key(item.key) { StageTile(item, p, shown(p.identity), TileSize.FILM, pinned == item.key, onPin, tile) }
+                            }
+                            if (overflow > 0) OverflowTile(overflow, onOverflow, tile)
+                        }
+                        if (landscape) {
+                            Column(m.testTag(CallTags.FILMSTRIP), verticalArrangement = Arrangement.spacedBy(gap.dp)) { content() }
+                        } else {
+                            Row(m.testTag(CallTags.FILMSTRIP), horizontalArrangement = Arrangement.spacedBy(gap.dp)) { content() }
                         }
                     }
-                    if (landscape) {
-                        LazyColumn(m.testTag(CallTags.FILMSTRIP), verticalArrangement = Arrangement.spacedBy(8.dp)) { fill(this) }
-                    } else {
-                        LazyRow(m.testTag(CallTags.FILMSTRIP), horizontalArrangement = Arrangement.spacedBy(8.dp)) { fill(this) }
+                }
+                val main: @Composable (Modifier) -> Unit = { m ->
+                    BoxWithConstraints(m.testTag(CallTags.STAGE_MAIN), contentAlignment = Alignment.Center) {
+                        val p = byId[stage.identity]
+                        // A shared screen is fitted whole (its frame fills the box); a person is
+                        // cropped to fill a 4:3..16:9 tile, never letterboxed (e798 B3).
+                        val frame = if (stage.screen) Modifier.fillMaxSize()
+                        else CallStageLayout.stageFrame(maxWidth.value, maxHeight.value).let { Modifier.size(it.w.dp, it.h.dp) }
+                        if (p != null) key(stage.key) { StageTile(stage, p, shown(p.identity), TileSize.STAGE, pinned == stage.key, onPin, frame) }
                     }
                 }
-            }
-            val main: @Composable (Modifier) -> Unit = { m ->
-                Box(m.testTag(CallTags.STAGE_MAIN)) {
-                    val p = byId[stage.identity]
-                    if (p != null) key(stage.key) { StageTile(stage, p, shown(p.identity), TileSize.STAGE, pinned == stage.key, onPin, Modifier.fillMaxSize()) }
-                }
-            }
-            if (landscape) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    main(Modifier.weight(1f).fillMaxHeight())
-                    strip(Modifier.width(144.dp).fillMaxHeight())
-                }
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    main(Modifier.weight(1f).fillMaxWidth())
-                    strip(Modifier.fillMaxWidth().height(112.dp))
+                val hasStrip = layout.filmstrip.isNotEmpty()
+                if (landscape) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(gap.dp)) {
+                        main(Modifier.weight(1f).fillMaxHeight())
+                        if (hasStrip) strip(Modifier.width(filmW.dp).fillMaxHeight(), CallStageLayout.filmCapacity(h, filmH, gap))
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(gap.dp)) {
+                        main(Modifier.weight(1f).fillMaxWidth())
+                        if (hasStrip) strip(Modifier.fillMaxWidth().height(filmH.dp), CallStageLayout.filmCapacity(w, filmH * 4f / 3f, gap))
+                    }
                 }
             }
         }
     }
 }
 
-private typealias LazyListScopeItems = (androidx.compose.foundation.lazy.LazyListScope) -> Unit
+/**
+ * Nobody else yet: a calm card in the middle ("You're the only one here", Ring… in a group,
+ * Invite a guest) above this device's own tile at grid size.
+ */
+@Composable
+private fun AloneCard(layout: StageLayout, byId: Map<String, CallParticipant>, w: Float, h: Float, onRing: (() -> Unit)?, onInvite: (() -> Unit)?) {
+    val me = layout.grid.firstOrNull()?.let { item -> byId[item.identity]?.let { item to it } }
+    val (tileW, tileH) = CallStageLayout.clamp(w * 0.6f, h * 0.4f, CallStageLayout.aspectRange(w, h))
+    Column(
+        Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.widthIn(max = 420.dp).testTag(CallTags.ALONE)) {
+            Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.native_calls_alone), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                Text(stringResource(R.string.calls_guest_waiting), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (onRing != null) {
+                        TextButton(onClick = onRing, modifier = Modifier.heightIn(min = 48.dp).testTag(CallTags.ALONE_RING)) {
+                            Icon(CallIcons.Call, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(R.string.calls_ui_ringMenu))
+                        }
+                    }
+                    if (onInvite != null) {
+                        TextButton(onClick = onInvite, modifier = Modifier.heightIn(min = 48.dp).testTag(CallTags.ALONE_INVITE)) {
+                            Icon(CallIcons.PersonAdd, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(R.string.calls_guest_invite))
+                        }
+                    }
+                }
+            }
+        }
+        if (me != null) {
+            key(me.first.key) { StageTile(me.first, me.second, false, TileSize.GRID, false, null, Modifier.size(tileW.dp, tileH.dp)) }
+        }
+    }
+}
+
+/** "+N": the people past the grid's or the filmstrip's room; a tap opens People. */
+@Composable
+private fun OverflowTile(count: Int, onClick: () -> Unit, modifier: Modifier) {
+    val label = stringResource(R.string.native_calls_morePeople, count.toString())
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        modifier = modifier.testTag(CallTags.OVERFLOW).semantics { contentDescription = label }.clickable(onClick = onClick),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(stringResource(R.string.native_calls_moreCount, count.toString()), style = MaterialTheme.typography.titleMedium)
+        }
+    }
+}
+
 
 private enum class TileSize { GRID, STAGE, FILM, SELF }
 
@@ -530,6 +625,8 @@ private fun StageTile(
         border = when {
             outline -> BorderStroke(3.dp, MaterialTheme.colorScheme.primary)
             pinned -> BorderStroke(2.dp, MaterialTheme.colorScheme.outline)
+            // The self-view floats on the other person's picture: an edge sets it apart.
+            size == TileSize.SELF -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             else -> null
         },
         modifier = modifier.testTag(if (item.screen) CallTags.screenTile(p.identity) else CallTags.tile(p.identity)),

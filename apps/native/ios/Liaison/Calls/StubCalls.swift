@@ -65,6 +65,18 @@ final class StubCallEngine: CallEngineDriving {
 
     func createVideoView(callId: String, identity: String, screen: Bool) -> UIView? { nil }
     func releaseVideoView(_ view: UIView) {}
+
+    var screenShareAvailable = true
+
+    /// The broadcast picker's yes, at once: this device's tile shares its screen (or stops).
+    func setScreenShare(callId: String, _ on: Bool) {
+        log.append("share \(on)")
+        edit(callId) { call in
+            if let i = call.participants.firstIndex(where: \.isLocal) { call.participants[i].sharing = on }
+        }
+    }
+
+    func ringChanged(callId: String) { log.append("ringChanged \(callId)") }
 }
 
 /// The stand-in server of the call screen's requests.
@@ -91,7 +103,28 @@ final class StubCallServer: CallServerActions {
 
     func invite(server: String, callId: String, query: String, emailAfterCall: Bool) async -> InviteOutcome {
         log.append("invite \(server) \(query)" + (emailAfterCall ? " email-after" : ""))
+        guestList.append(CallGuest(id: "link-\(guestList.count + 1)", name: "", email: query, state: .invited))
         return .sent(email: query)
+    }
+
+    /// The call's guests (a stub call starts with two: one in the call, one invited).
+    var guestList: [CallGuest] = [
+        CallGuest(id: "link-a", name: "Paul Durand", email: "paul.durand@example.com", state: .inCall),
+        CallGuest(id: "link-b", name: "", email: "ines.morel@example.com", state: .invited),
+    ]
+    var guestsReachable = true
+    var withdrawAnswers: [Bool] = []
+
+    func guests(server: String, callId: String) async -> [CallGuest]? {
+        log.append("guests \(server) \(callId)")
+        return guestsReachable ? guestList : nil
+    }
+
+    func withdrawGuest(server: String, callId: String, linkId: String) async -> Bool {
+        log.append("withdraw \(server) \(linkId)")
+        let ok = withdrawAnswers.isEmpty ? true : withdrawAnswers.removeFirst()
+        if ok, let i = guestList.firstIndex(where: { $0.id == linkId }) { guestList[i].state = .withdrawn }
+        return ok
     }
 }
 

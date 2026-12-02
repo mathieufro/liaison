@@ -9,6 +9,8 @@
 /* Begin PBXBuildFile section */
 		D7E302100000000000000009 /* NotificationService.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D7E302100000000000000002 /* NotificationService.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B4A9CA110000000000000003 /* LiaisonCalls in Frameworks */ = {isa = PBXBuildFile; productRef = B4A9CA110000000000000002 /* LiaisonCalls */; };
+		B4A9BC010000000000000001 /* BroadcastUpload.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B4A9BC010000000000000002 /* BroadcastUpload.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		B4A9BC010000000000000003 /* LiaisonBroadcast in Frameworks */ = {isa = PBXBuildFile; productRef = B4A9BC010000000000000004 /* LiaisonBroadcast */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -33,6 +35,13 @@
 			remoteGlobalIDString = 0ECA361A49ECC4CBB68981AB;
 			remoteInfo = Liaison;
 		};
+		B4A9BC010000000000000005 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 11737C40B601AE4BBF4A3C7C /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B4A9BC010000000000000006;
+			remoteInfo = BroadcastUpload;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -43,6 +52,7 @@
 			dstSubfolderSpec = 13;
 			files = (
 				D7E302100000000000000009 /* NotificationService.appex in Embed Foundation Extensions */,
+				B4A9BC010000000000000001 /* BroadcastUpload.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -54,6 +64,7 @@
 		FC6B0A7C06820BF5FC6C2324 /* LiaisonTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LiaisonTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5A1C0E2B7D4F4A11B0C1D202 /* LiaisonUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LiaisonUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D7E302100000000000000002 /* NotificationService.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = NotificationService.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		B4A9BC010000000000000002 /* BroadcastUpload.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BroadcastUpload.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -80,6 +91,11 @@
 		D7E302100000000000000004 /* NotificationService */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = NotificationService;
+			sourceTree = "<group>";
+		};
+		B4A9BC010000000000000007 /* BroadcastUpload */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = BroadcastUpload;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -114,6 +130,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B4A9BC010000000000000008 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B4A9BC010000000000000003 /* LiaisonBroadcast in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -125,6 +149,7 @@
 				5A1C0E2B7D4F4A11B0C1D203 /* LiaisonUITests */,
 				D7E302100000000000000003 /* PushShared */,
 				D7E302100000000000000004 /* NotificationService */,
+				B4A9BC010000000000000007 /* BroadcastUpload */,
 				A0413F7C2971620B118B25CA /* Products */,
 			);
 			sourceTree = "<group>";
@@ -136,6 +161,7 @@
 				FC6B0A7C06820BF5FC6C2324 /* LiaisonTests.xctest */,
 				5A1C0E2B7D4F4A11B0C1D202 /* LiaisonUITests.xctest */,
 				D7E302100000000000000002 /* NotificationService.appex */,
+				B4A9BC010000000000000002 /* BroadcastUpload.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -159,6 +185,7 @@
 			);
 			dependencies = (
 				D7E30210000000000000000B /* PBXTargetDependency */,
+				B4A9BC010000000000000009 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				1E115B881D104BD769CB2859 /* Liaison */,
@@ -242,6 +269,29 @@
 			productReference = D7E302100000000000000002 /* NotificationService.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		B4A9BC010000000000000006 /* BroadcastUpload */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B4A9BC010000000000000010 /* Build configuration list for PBXNativeTarget "BroadcastUpload" */;
+			buildPhases = (
+				B4A9BC010000000000000011 /* Sources */,
+				B4A9BC010000000000000008 /* Frameworks */,
+				B4A9BC010000000000000012 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				B4A9BC010000000000000007 /* BroadcastUpload */,
+			);
+			name = BroadcastUpload;
+			packageProductDependencies = (
+				B4A9BC010000000000000004 /* LiaisonBroadcast */,
+			);
+			productName = BroadcastUpload;
+			productReference = B4A9BC010000000000000002 /* BroadcastUpload.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -264,6 +314,9 @@
 						TestTargetID = 0ECA361A49ECC4CBB68981AB;
 					};
 					D7E302100000000000000001 = {
+						CreatedOnToolsVersion = 26.3;
+					};
+					B4A9BC010000000000000006 = {
 						CreatedOnToolsVersion = 26.3;
 					};
 				};
@@ -290,6 +343,7 @@
 				324173DC76A47500281198C5 /* LiaisonTests */,
 				5A1C0E2B7D4F4A11B0C1D207 /* LiaisonUITests */,
 				D7E302100000000000000001 /* NotificationService */,
+				B4A9BC010000000000000006 /* BroadcastUpload */,
 			);
 		};
 /* End PBXProject section */
@@ -317,6 +371,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		D7E302100000000000000007 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B4A9BC010000000000000012 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -433,6 +494,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B4A9BC010000000000000011 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -450,6 +518,11 @@
 			isa = PBXTargetDependency;
 			target = D7E302100000000000000001 /* NotificationService */;
 			targetProxy = D7E30210000000000000000A /* PBXContainerItemProxy */;
+		};
+		B4A9BC010000000000000009 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B4A9BC010000000000000006 /* BroadcastUpload */;
+			targetProxy = B4A9BC010000000000000005 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -704,6 +777,54 @@
 			};
 			name = Release;
 		};
+		B4A9BC010000000000000013 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/BroadcastUpload.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/BroadcastUpload-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Liaison;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 2.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = sh.liaison.mobile.broadcast;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		B4A9BC010000000000000014 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/BroadcastUpload.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/BroadcastUpload-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Liaison;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 2.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = sh.liaison.mobile.broadcast;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -752,6 +873,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		B4A9BC010000000000000010 /* Build configuration list for PBXNativeTarget "BroadcastUpload" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B4A9BC010000000000000013 /* Debug */,
+				B4A9BC010000000000000014 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -765,6 +895,10 @@
 		B4A9CA110000000000000002 /* LiaisonCalls */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = LiaisonCalls;
+		};
+		B4A9BC010000000000000004 /* LiaisonBroadcast */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = LiaisonBroadcast;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

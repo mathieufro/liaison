@@ -139,6 +139,14 @@ export const IOS_BUNDLES: BundleSpec[] = [
     manifest: "apps/native/ios/NotificationService/PrivacyInfo.xcprivacy",
     sources: ["apps/native/ios/NotificationService", "apps/native/ios/PushShared"],
   },
+  {
+    name: "Broadcast upload extension",
+    manifest: "apps/native/ios/BroadcastUpload/PrivacyInfo.xcprivacy",
+    sources: [
+      "apps/native/ios/BroadcastUpload",
+      "apps/native/ios/Packages/LiaisonCalls/Sources/LiaisonBroadcast",
+    ],
+  },
 ]
 
 export interface Use {
