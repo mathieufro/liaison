@@ -135,11 +135,18 @@ function testFilesUnder(dir: string, rel: string, out: string[]): void {
  * A directory argument counts as the test files under it. A path that does not
  * exist stays a file, so `bun test` still fails loudly on it. `files` is the
  * shard's share: empty when the suite has fewer files than shards.
+ *
+ * With `seconds` (measured seconds per file, keyed as the command names the
+ * files), the files are dealt by time as `pickShardByTime` deals them on one
+ * worker (`bun test` runs one file at a time), not round robin: a suite whose
+ * files range from milliseconds to minutes would otherwise leave one shard
+ * holding most of the long ones.
  */
 export function shardBunTestCmd(
   cmd: string[],
   cwd: string,
   shard: Shard,
+  seconds?: Record<string, number>,
 ): { cmd: string[]; files: string[] } {
   const head: string[] = []
   const files: string[] = []
@@ -162,6 +169,6 @@ export function shardBunTestCmd(
       files.push(arg)
     }
   }
-  const mine = pickShard(files, shard)
+  const mine = seconds ? pickShardByTime(files, shard, seconds) : pickShard(files, shard)
   return { cmd: [...head, ...mine], files: mine }
 }

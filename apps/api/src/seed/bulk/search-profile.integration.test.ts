@@ -13,9 +13,10 @@ import { mkdtempSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { sql } from "drizzle-orm"
-import { withSystemDb } from "~/db/privileged"
+import { withPrivilegedDb, withSystemDb } from "~/db/privileged"
 import { DemoModeTestAccess } from "~/modules/demo/demo-mode"
 import { runAsSeed } from "~/modules/notifications/seeded"
+import { checkCatalogSearchDrift } from "~/modules/search/drift"
 import { seedContext } from "~/seed/context"
 import { seedLivelyWorld } from "~/seed/tiers/lively/seed-lively"
 import { installFromDist } from "../../../test-support/seed/install-dist-apps"
@@ -49,6 +50,10 @@ beforeAll(async () => {
     process.env.LIAISON_APPS_DIR = path.join(mkdtempSync(path.join(tmpdir(), "profile-")), "apps")
   }
   for (const app of CATALOG_DEMO_APPS) await installFromDist(app, crypto.randomUUID())
+  // The instance's setup step, as on a deployed instance: the index exists with the catalog's
+  // settings (filterable org_id, facets) before anything reads or writes it. Run first in a
+  // fresh namespace, this file would otherwise find no index at all.
+  await checkCatalogSearchDrift()
   const world = await seedLivelyWorld({ orgSlug: SLUG, personaPassword: "Profile-Walk-1!" })
   orgId = world.world.orgId
   ownerId = world.world.org.adminUserId
@@ -69,7 +74,13 @@ beforeAll(async () => {
   )
 }, 3_600_000)
 
-afterAll(() => {
+afterAll(async () => {
+  // The world's and the profile's events are never delivered here (the file reads the index the
+  // seed wrote itself). Left queued, the next file that drains the outbox would deliver them all.
+  if (orgId)
+    await withPrivilegedDb(orgId, "profile-test-drop-undelivered", (tx) =>
+      tx.execute(sql`DELETE FROM kernel.pending_events WHERE org_id = ${orgId}::uuid`),
+    )
   DemoModeTestAccess.set(null)
 })
 
@@ -97,10 +108,14 @@ describe("the realistic search profile", () => {
       expect(first.rows[k]).toBe(first.spec[k])
       expect((first.index[k] ?? 0) - (before[k] ?? 0)).toBeGreaterThanOrEqual(first.spec[k])
     }
-    // One window per MESSAGE_WINDOW_EVERY (4) messages, from the messages' ids.
+    // One window per MESSAGE_WINDOW_EVERY (4) messages, from the messages' ids. Counted over the
+    // messages this indexing added: on an index the setup step just created, the world's own
+    // messages are indexed with the profile's, and their windows with them.
     const windows = (first.index.message_window ?? 0) - (before.message_window ?? 0)
-    expect(windows).toBeGreaterThan(first.spec.message / 6)
-    expect(windows).toBeLessThan(first.spec.message / 3)
+    const messages = (first.index.message ?? 0) - (before.message ?? 0)
+    expect(messages).toBeGreaterThanOrEqual(first.spec.message)
+    expect(windows).toBeGreaterThan(messages / 6)
+    expect(windows).toBeLessThan(messages / 3)
     expect(first.vectorDims).toBe(DIMS)
     const transcript = (first.index.message ?? 0) + (first.index.message_window ?? 0)
     expect(first.vectors).toBeGreaterThan(transcript / 5)

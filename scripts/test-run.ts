@@ -28,6 +28,7 @@ import {
   resolveTestCoordinates,
 } from "../packages/test-helpers/src/test-namespace"
 import { apiE2eScenarioFiles, apiE2eTestFiles } from "./lib/api-e2e-files"
+import demoSeedSeconds from "./lib/demo-seed-timings.json"
 import { computeMemBudget, formatMemBudget } from "./lib/mem-budget"
 import {
   collectTree,
@@ -2922,7 +2923,16 @@ if (shardArg) {
     config.cmd = [...config.cmd.filter((a) => !named.includes(a)), ...mine]
     if (mine.length === 0) config.cmd = []
   } else if (config.cmd[0] === "bun" && config.cmd[1] === "test") {
-    const sharded = shardBunTestCmd(config.cmd, config.cwd, shardArg)
+    // demo-seed's files run from milliseconds (pure guards) to minutes (three
+    // worlds seeded): dealt round robin, one shard drew a third more time than
+    // the others, so they are dealt by the seconds measured on a test box
+    // (scripts/lib/demo-seed-timings.json, seconds per file as the suite names it).
+    const sharded = shardBunTestCmd(
+      config.cmd,
+      config.cwd,
+      shardArg,
+      suite === "demo-seed" ? (demoSeedSeconds as Record<string, number>) : undefined,
+    )
     config.cmd = sharded.files.length > 0 ? sharded.cmd : []
   } else {
     console.error(`--shard is not supported for suite ${suite}`)

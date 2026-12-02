@@ -323,7 +323,9 @@ export async function reindexOrg(
             },
           })),
         )
-        const task = await index.addDocuments(finalizeDocuments(batch))
+        // The key named, as every writer names it: an index this write creates (a fresh instance
+        // before its boot pass) cannot infer it, since `entity_id` also ends in "id".
+        const task = await index.addDocuments(finalizeDocuments(batch), { primaryKey: "id" })
         await waitForMeiliTask(meili, (task as { taskUid?: number }).taskUid)
       },
       (ids) => {

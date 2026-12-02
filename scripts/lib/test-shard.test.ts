@@ -67,6 +67,28 @@ describe("shardBunTestCmd", () => {
       "src/tests/security/deep/c.test.ts",
     ])
   })
+
+  it("with measured seconds, deals by time and keeps the command's file order", () => {
+    // Round robin over the sorted list gives shard 1 both long files (a, c): 200 s against 4 s.
+    const files = ["src/a.test.ts", "src/b.test.ts", "src/c.test.ts", "src/d.test.ts"]
+    const seconds = {
+      "src/a.test.ts": 100,
+      "src/b.test.ts": 2,
+      "src/c.test.ts": 100,
+      "src/d.test.ts": 2,
+    }
+    const cmd = ["bun", "test", "--timeout", "60000", ...[...files].reverse()]
+    const byCount = [1, 2].map((index) => shardBunTestCmd(cmd, dir, { index, total: 2 }).files)
+    expect(byCount[0]?.sort()).toEqual(["src/a.test.ts", "src/c.test.ts"])
+    const parts = [1, 2].map((index) => shardBunTestCmd(cmd, dir, { index, total: 2 }, seconds))
+    expect(parts.flatMap((p) => p.files).sort()).toEqual(files)
+    for (const p of parts) {
+      expect(p.cmd.slice(0, 4)).toEqual(cmd.slice(0, 4))
+      expect(p.files.filter((f) => seconds[f as keyof typeof seconds] === 100)).toHaveLength(1)
+      // The command's own order (here reversed) holds inside a shard.
+      expect(p.files).toEqual(cmd.slice(4).filter((f) => p.files.includes(f)))
+    }
+  })
 })
 
 describe("pickShardByTime", () => {

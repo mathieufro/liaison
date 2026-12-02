@@ -229,6 +229,7 @@ export function chargeObject(row: Obj, livemode: boolean): Obj {
     failure_code: str(row.failure_code),
     failure_message: str(row.failure_message),
     payment_method_details: card ? { type: "card", card } : null,
+    billing_details: { email: str(row.billing_email), name: str(row.billing_name) },
     created: unixOf(row[CREATED]),
     disputed: row.disputed === true,
   }

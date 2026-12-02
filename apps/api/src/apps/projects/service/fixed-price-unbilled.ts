@@ -93,9 +93,8 @@ export async function fixedPriceUnbilledItems(
                to_regclass(${steps}) IS NOT NULL AS steps`),
     )[0]
     if (!present?.docs || !present.steps) return []
-    if (!(await scopeHoldersInTx(ptx, orgId, FIXED_PRICE_UNBILLED_SCOPE)).includes(callerUserId)) {
-      return []
-    }
+    // The projects first, the caller's right to bill only when one is on the line: most orgs
+    // have no unbilled fixed price, and the holders' read is two round trips per Home read.
     const quietSince = addCalendarDays(today, -FIXED_PRICE_QUIET_DAYS)
     const rows = extractRows<UnbilledRow>(
       await ptx.execute(drizzleSql`
@@ -128,6 +127,9 @@ export async function fixedPriceUnbilledItems(
     )
     const live = rows.filter((r) => r.started_on !== null || r.created_on <= quietSince)
     if (live.length === 0) return []
+    if (!(await scopeHoldersInTx(ptx, orgId, FIXED_PRICE_UNBILLED_SCOPE)).includes(callerUserId)) {
+      return []
+    }
     const seesMoney = (await scopeHoldersInTx(ptx, orgId, "projects:money:read")).includes(
       callerUserId,
     )

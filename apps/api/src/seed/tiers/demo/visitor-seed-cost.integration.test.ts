@@ -139,14 +139,24 @@ const CATALOG_DEMO_APPS = [
  * Re-pinned 2026-11-25 with main's Knowledge pages (Trash, page links, folder pages): this Mac
  * counts 6 836 before that merge and 6 864 after it (+28: each seeded page's links are indexed
  * and stamped), 658 transactions both; the runner counted 6 889 in 663, so the pin is 6 890.
+ * Re-pinned 2026-12-01 on the Linux test box the nightly runs on, which counted 6 861 in 659 at
+ * the head of that pin and 6 988 in 669 on main a week later. Measured statement by statement
+ * between the two heads: each message the seed sends brings its thread back to its members'
+ * lists (#508, +43, one call per message); each seeded deal's contact id is checked against the
+ * companies (#453, +9); each person's Home read asks for unbilled fixed-price projects (#715,
+ * +62, eight people: its privileged transaction, the tables' presence, the billers, the
+ * projects); the mail approver role and its grants (#581, +1 outbox event, the role events),
+ * and single reads from the calendar, boxtal and invoicing changes since. The fixed-price read
+ * now asks for the projects before the billers, which this world (no fixed price) never needs
+ * (-14). The box counts 6 973-6 979 in 668-670, so the pin is 6 980 in 670, 370 events.
  */
 const PRODUCTS_BASELINE = {
-  outboxEvents: 369,
+  outboxEvents: 370,
   queuedJobs: 0,
   attentionEvents: 0,
   notificationDeliveries: 0,
-  statements: 6_890,
-  transactions: 666,
+  statements: 6_980,
+  transactions: 670,
 }
 /**
  * Round trips are deterministic up to a few cache reads (5 251-5 262 across
@@ -187,7 +197,10 @@ const SAAS_BASELINE = {
   // was this Mac's count, and the runner counts about one percent more round trips and two
   // percent more transactions than this Mac (as on 2026-11-17), which crossed the margin. Nothing
   // the world seeds moved: this Mac measures 8 693-8 698 in 902-903 on the same head.
-  outboxEvents: 519,
+  // 520 outbox events 2026-12-01: the mail approver role's registration (#581, +1). Round trips
+  // 8 839 in 921 on the Linux test box (8 718 in 906 a week earlier, the products world's
+  // causes above), inside the margin, pin unchanged.
+  outboxEvents: 520,
   queuedJobs: 0,
   attentionEvents: 0,
   notificationDeliveries: 0,
@@ -264,14 +277,18 @@ const SAAS_BASELINE = {
  * past client's contact with its address and billing identity, its closed audit project with its
  * statuses, three tasks and their threads, archived; the owner's finance role; three standing
  * events on the team calendar; and one update dating the seeded tasks from their first hour.
+ * Re-pinned 2026-12-01 at 14 830 in 1 342, 468 outbox events: the Linux test box counted 14 596 in
+ * 1 316 at the head of the pin above and 14 805 in 1 341 a week later (the products world's causes,
+ * for 24 people), then 14 828 in 1 342 once the fixed-price Home read asks for the projects first:
+ * this world has an unbilled fixed price, so each of its people who cannot bill reads it (+1 each).
  */
 const STUDIO_BASELINE = {
-  outboxEvents: 467,
+  outboxEvents: 468,
   queuedJobs: 0,
   attentionEvents: 0,
   notificationDeliveries: 0,
-  statements: 14_682,
-  transactions: 1_335,
+  statements: 14_830,
+  transactions: 1_342,
 }
 const BASELINE = {
   products: PRODUCTS_BASELINE,
@@ -335,6 +352,7 @@ async function seedVisitorWorld(
     },
     needs: [...DEMO_WORLD_NEEDS[world]],
   })
+  if (seed.orgId) seededOrgs.add(seed.orgId)
   return { ok: seed.ok, orgId: seed.orgId ?? "", wallMs: Math.round(performance.now() - t0) }
 }
 
@@ -384,7 +402,19 @@ beforeAll(() => {
   }
 })
 
-afterAll(() => {
+/**
+ * The orgs this file seeded. Their events are never delivered here (the file reads rows, not
+ * what the workers make of them), so afterAll drops them: left queued, the next file in the
+ * process that drains the outbox would deliver every one of these worlds' events first.
+ */
+const seededOrgs = new Set<string>()
+
+afterAll(async () => {
+  for (const orgId of seededOrgs) {
+    await withPrivilegedDb(orgId, "visitor-seed-cost:drop-undelivered", (tx) =>
+      tx.execute(sql`DELETE FROM kernel.pending_events WHERE org_id = ${orgId}::uuid`),
+    )
+  }
   DemoModeTestAccess.set(null)
 })
 
@@ -411,6 +441,9 @@ async function seedConcurrently(n: number): Promise<ConcurrentCost> {
   }
 }
 
+/** The products world measured warm, alone: the first block's figure, the software world's yardstick. */
+let productsWarm: SeedCost | undefined
+
 describe("the visitor seed's cost", () => {
   let cold: SeedCost
   let warm: SeedCost
@@ -420,6 +453,7 @@ describe("the visitor seed's cost", () => {
     for (const app of CATALOG_DEMO_APPS) await installFromDist(app, crypto.randomUUID())
     cold = (await seedOnce()).cost
     warm = (await seedOnce()).cost
+    productsWarm = warm
     concurrent = await seedConcurrently(POOL_PARALLELISM)
     console.log(`[visitor-seed-cost] ${JSON.stringify({ cold, warm, concurrent })}`)
   }, 2_400_000)
@@ -454,9 +488,11 @@ describe("the software world's visitor seed cost", () => {
 
   beforeAll(async () => {
     for (const app of CATALOG_DEMO_APPS) await installFromDist(app, crypto.randomUUID())
-    // Warm both, then measure each alone.
-    await seedOnce("saas")
-    products = (await seedOnce("products")).cost
+    // Measured alone, with no warm-up seed of its own: the process is warm from the first block,
+    // and a warm-up counted within 5 round trips of the measured seed (8 861 and 8 856 on
+    // 2026-12-01). The products world's figure is the first block's (warm, alone); seeded here
+    // only when that block did not run.
+    products = productsWarm ?? (await seedOnce("products")).cost
     saas = (await seedOnce("saas")).cost
     console.log(`[visitor-seed-cost] ${JSON.stringify({ products, saas })}`)
   }, 2_400_000)
@@ -479,8 +515,8 @@ describe("the services world's visitor seed cost", () => {
 
   beforeAll(async () => {
     for (const app of CATALOG_DEMO_APPS) await installFromDist(app, crypto.randomUUID())
-    // Warm, then measure.
-    await seedOnce("studio")
+    // No warm-up seed: a warm-up counted within 5 round trips of the measured seed (14 810 and
+    // 14 805 on 2026-12-01).
     studio = (await seedOnce("studio")).cost
     console.log(`[visitor-seed-cost] ${JSON.stringify({ studio })}`)
   }, 2_400_000)

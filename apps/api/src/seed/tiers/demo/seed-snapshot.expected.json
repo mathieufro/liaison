@@ -49,11 +49,11 @@
   },
   "app_calendar.calendars": {
     "rows": 1,
-    "digest": "8cff1b1ed9ac7f78"
+    "digest": "8e8b4dc26f690344"
   },
   "app_calendar.events": {
     "rows": 8,
-    "digest": "a1b0dc447f97ac2e"
+    "digest": "f8f71bced82fc3df"
   },
   "app_invoicing.contact_relationships": {
     "rows": 30,
@@ -65,7 +65,7 @@
   },
   "app_invoicing.documents": {
     "rows": 37,
-    "digest": "ac64c4c3c0fb6840"
+    "digest": "e57f4d70f5c28412"
   },
   "app_invoicing.hs_code_library": {
     "rows": 5,
@@ -73,7 +73,7 @@
   },
   "app_invoicing.issuer_profiles": {
     "rows": 2,
-    "digest": "1ffdcca0bddd7b74"
+    "digest": "63e54756ea8e3403"
   },
   "app_invoicing.tax_regimes": {
     "rows": 4,
@@ -225,7 +225,7 @@
   },
   "kernel.agents": {
     "rows": 12,
-    "digest": "18c265740defb4dc"
+    "digest": "7ab954b465e20c5f"
   },
   "kernel.api_adapters": {
     "rows": 1,
@@ -284,16 +284,16 @@
     "digest": "80cdbe01c0fdd51d"
   },
   "kernel.pending_events": {
-    "rows": 369,
-    "digest": "8b99763dd63516d7"
+    "rows": 370,
+    "digest": "da6d14c56da2d805"
   },
   "kernel.resource_grants": {
     "rows": 7,
     "digest": "b1ae9ad68f7cda0f"
   },
   "kernel.roles": {
-    "rows": 37,
-    "digest": "704c2e1620bd3e1c"
+    "rows": 38,
+    "digest": "f422ce47ded022bb"
   },
   "kernel.routines": {
     "rows": 7,

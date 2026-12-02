@@ -5,7 +5,7 @@
 // lead for budgets, capacity, the dated sheet and the reconcile card, finance
 // for margin. Nothing here computes a figure: each one is what a tool answers
 // on what the seed wrote through the product's writers.
-import { afterAll, beforeAll, describe, expect, it } from "bun:test"
+import { afterAll, beforeAll, describe, expect, it, setSystemTime } from "bun:test"
 import { mkdtempSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
@@ -259,9 +259,11 @@ describe("the services world's figures at the board date", () => {
   })
 
   it("the retainer's budget counts this month's tasks as its dated sheet does", async () => {
+    // "This month" is the board date's: the budget reads its period from the clock.
+    setSystemTime(BOARD_DATE)
     const budget = await call("bastien", "projects_budgetGet", {
       projectName: "Publishing retainer",
-    })
+    }).finally(() => setSystemTime())
     const sheet = await call("bastien", "projects_timesheetGet", {
       projectName: "Publishing retainer",
       month: BOARD_DATE.toISOString().slice(0, 7),

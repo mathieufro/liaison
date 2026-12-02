@@ -321,6 +321,9 @@ export function paymentsMirrorRows(
     failure_code: p.failureCode,
     failure_message: p.failureMessage,
     ...card(p.card),
+    // A subscription charge names its buyer through its customer, not billing details.
+    billing_email: null,
+    billing_name: null,
     created_at_stripe: iso(p.at),
     disputed: p.disputed,
     stripe_updated: synced,

@@ -248,12 +248,24 @@ async function snapshotOrg(
   })
 }
 
-async function seedAndSnapshot(
+interface Seeded {
+  tag: string
+  orgId: string
+  slug: string
+  written: { from: number; to: number }
+}
+
+/**
+ * Seed one world. Seeds of distinct orgs may run at once: the digests already
+ * keep arrival-order values only as their shape, and two seeds at once must
+ * still give equal rows. Snapshots are read one at a time (`snapshotOf`).
+ */
+async function seedWorld(
   tag: string,
   world: "products" | "saas" | "studio" = "products",
   reuseSlug?: string,
   anchor?: Date,
-): Promise<Snapshot> {
+): Promise<Seeded> {
   const slug = reuseSlug ?? `demo-snap-${crypto.randomUUID().slice(0, 8)}`
   // A re-seed's window starts with the org's first seed, whose write times it still holds.
   const from = (reuseSlug && firstWrite.get(reuseSlug)) || Date.now() - 60_000
@@ -270,15 +282,34 @@ async function seedAndSnapshot(
   })
   expect(result.failures).toEqual([])
   expect(result.complete).toBe(true)
-  const written = { from, to: Date.now() + 60_000 }
+  seededOrgs.add(result.orgId)
+  return { tag, orgId: result.orgId, slug, written: { from, to: Date.now() + 60_000 } }
+}
+
+/** The snapshot of a seeded org. One at a time: the rows are gathered in `rawLines`. */
+async function snapshotOf(seeded: Seeded): Promise<Snapshot> {
+  // The window runs to now: an org seeded beside a longer seed was read after it ended.
+  const written = { from: seeded.written.from, to: Math.max(seeded.written.to, Date.now()) }
   const root = process.env.SEED_SNAPSHOT_DUMP
-  const dumpDir = root ? path.join(root, tag) : null
+  const dumpDir = root ? path.join(root, seeded.tag) : null
   if (dumpDir) mkdirSync(dumpDir, { recursive: true })
   rawLines = new Map()
-  const snapshot = await snapshotOrg(result.orgId, slug, written, dumpDir)
-  slugs.set(snapshot, slug)
+  const snapshot = await snapshotOrg(seeded.orgId, seeded.slug, written, dumpDir)
+  slugs.set(snapshot, seeded.slug)
   rowsOfSnapshot.set(snapshot, rawLines)
   return snapshot
+}
+
+/** Seed each world at once, then read their snapshots in the order given. */
+async function seedAndSnapshotAll(seeds: Array<Parameters<typeof seedWorld>>): Promise<Snapshot[]> {
+  const seeded = await Promise.all(seeds.map((args) => seedWorld(...args)))
+  const out: Snapshot[] = []
+  for (const s of seeded) out.push(await snapshotOf(s))
+  return out
+}
+
+async function seedAndSnapshot(...args: Parameters<typeof seedWorld>): Promise<Snapshot> {
+  return snapshotOf(await seedWorld(...args))
 }
 
 /** The normalised rows of each snapshot, by table. */
@@ -315,7 +346,19 @@ beforeAll(() => {
   }
 })
 
-afterAll(() => {
+/**
+ * The orgs this file seeded. Their events are never delivered here (the file reads rows, not
+ * what the workers make of them), so afterAll drops them: left queued, the next file in the
+ * process that drains the outbox would deliver every one of these worlds' events first.
+ */
+const seededOrgs = new Set<string>()
+
+afterAll(async () => {
+  for (const orgId of seededOrgs) {
+    await withPrivilegedDb(orgId, "seed-snapshot:drop-undelivered", (tx) =>
+      tx.execute(sql`DELETE FROM kernel.pending_events WHERE org_id = ${orgId}::uuid`),
+    )
+  }
   DemoModeTestAccess.set(null)
 })
 
@@ -325,8 +368,7 @@ describe("the demo tier's output for a fixed base time", () => {
 
   beforeAll(async () => {
     for (const app of CATALOG_DEMO_APPS) await installFromDist(app, crypto.randomUUID())
-    first = await seedAndSnapshot("first")
-    second = await seedAndSnapshot("second")
+    ;[first, second] = (await seedAndSnapshotAll([["first"], ["second"]])) as [Snapshot, Snapshot]
   }, 2_400_000)
 
   it("is the same world twice in a row (the normalisation hides nothing real)", () => {
@@ -356,8 +398,10 @@ describe("the software world's output at the board date", () => {
   let reseeded: Snapshot
 
   beforeAll(async () => {
-    first = await seedAndSnapshot("saas-first", "saas")
-    second = await seedAndSnapshot("saas-second", "saas")
+    ;[first, second] = (await seedAndSnapshotAll([
+      ["saas-first", "saas"],
+      ["saas-second", "saas"],
+    ])) as [Snapshot, Snapshot]
     // The same org seeded again: every layer adopts what it finds.
     reseeded = await seedAndSnapshot("saas-again", "saas", slugs.get(first))
   }, 2_400_000)
@@ -388,11 +432,13 @@ describe("the services world's output at the board date and on a month's first d
   let monthFirstAgain: Snapshot
 
   beforeAll(async () => {
-    first = await seedAndSnapshot("studio-first", "studio")
-    second = await seedAndSnapshot("studio-second", "studio")
+    ;[first, second, monthFirst, monthFirstAgain] = (await seedAndSnapshotAll([
+      ["studio-first", "studio"],
+      ["studio-second", "studio"],
+      ["studio-dec", "studio", undefined, MONTH_FIRST],
+      ["studio-dec-2", "studio", undefined, MONTH_FIRST],
+    ])) as [Snapshot, Snapshot, Snapshot, Snapshot]
     reseeded = await seedAndSnapshot("studio-again", "studio", slugs.get(first))
-    monthFirst = await seedAndSnapshot("studio-dec", "studio", undefined, MONTH_FIRST)
-    monthFirstAgain = await seedAndSnapshot("studio-dec-2", "studio", undefined, MONTH_FIRST)
   }, 2_400_000)
 
   it("two seeds at one anchor give equal rows, table by table", () => {
