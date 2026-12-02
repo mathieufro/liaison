@@ -597,6 +597,9 @@ export async function listAppManifestsHandler(c: Context<AppEnv>) {
         iconName: entry.iconName,
         // The heading Home shows over the app's items, translated by its labelKey.
         attention: entry.attention,
+        // What a native client compares with the host API and settings format it knows (S30).
+        host: entry.host,
+        requires: entry.requires,
       },
       uiBundleUrl,
       ...(bundleSha256 ? { uiBundleSha256: bundleSha256 } : {}),

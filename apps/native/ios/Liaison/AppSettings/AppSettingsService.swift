@@ -59,8 +59,9 @@ protocol AppSettingsService: AnyObject {
     /// The workspace id (an API inbox's ingest address names it).
     var orgId: String? { get }
     /// The sections the person sees (the server answers only those: user sections, org sections
-    /// by admin scope, feature-off ones left out), parsed by the core.
-    func page(app: String) async throws(SettingsFailure) -> [SettingsSection]
+    /// by admin scope, feature-off ones left out), parsed by the core. [addOn]: an add-on's page
+    /// (D28): its custom blocks draw in its frame, the tools it names run through the ops route.
+    func page(app: String, addOn: Bool) async throws(SettingsFailure) -> [SettingsSection]
     func values(app: String, scope: SettingsScope) async throws(SettingsFailure) -> SettingsValues
     /// One field: `{ path, value }`.
     func save(app: String, scope: SettingsScope, path: String, value: JSONValue) async throws(SettingsFailure) -> SettingsSaveOutcome
@@ -90,9 +91,9 @@ final class LiveAppSettingsService: AppSettingsService {
 
     private var bridge: SwiftAppSettings { SwiftAppSettings.shared }
 
-    func page(app: String) async throws(SettingsFailure) -> [SettingsSection] {
+    func page(app: String, addOn: Bool) async throws(SettingsFailure) -> [SettingsSection] {
         do {
-            return SettingsMapping.page(try await bridge.loadPage(client: client, app: app))
+            return SettingsMapping.page(try await bridge.loadPage(client: client, app: app, addOn: addOn))
         } catch {
             throw Self.failure(error)
         }

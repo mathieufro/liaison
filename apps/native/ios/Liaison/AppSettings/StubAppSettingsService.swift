@@ -30,10 +30,12 @@ final class StubAppSettingsService: AppSettingsService {
     }
 
     /// What the server answers: user sections, then org sections whose admin scope the person holds.
-    func page(app: String) async throws(SettingsFailure) -> [SettingsSection] {
+    func page(app: String, addOn: Bool) async throws(SettingsFailure) -> [SettingsSection] {
         if offline { throw .offline }
-        guard let all = JSONValue.parse(SettingsFixtures.sectionsJSON)?[app] else { return [] }
-        let parsed = SwiftAppSettings.shared.page(app: app, dataText: JSONValue.object(["sections": all]).compactText)
+        // An add-on's page: the stand-in add-ons' own sections (StubAddOns).
+        let source = addOn ? StubAddOns.settingsJSON : SettingsFixtures.sectionsJSON
+        guard let all = JSONValue.parse(source)?[app] else { return [] }
+        let parsed = SwiftAppSettings.shared.page(app: app, dataText: JSONValue.object(["sections": all]).compactText, frames: addOn)
         let visible = parsed.sections.filter { s in
             s.scope == .user || (s.adminScope.map { TokenScopes.shared.granted(scope: $0, granted: Array(scopes)) } ?? false)
         }

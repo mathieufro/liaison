@@ -165,6 +165,7 @@ private fun TaskBody(task: TaskDetail, project: Project, checklist: TaskChecklis
             }
         }
         item(key = "meta") { Meta(task, statuses, canWrite, me, actions) }
+        item(key = "addonSlots") { sh.liaison.mobile.apphost.AddOnSlotCards("project:task:actions", task.id) }
         if (project.fields.isNotEmpty()) {
             item(key = "fields-h") { SectionHeader(stringResource(R.string.projects_fields_title)) }
             items(project.fields, key = { "f-${it.key}" }) { f ->

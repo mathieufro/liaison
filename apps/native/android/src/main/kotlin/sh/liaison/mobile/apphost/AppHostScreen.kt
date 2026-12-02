@@ -83,6 +83,8 @@ fun AppHostScreen(
     /** How long the confirm button stays inert after the dialog appears (ms). */
     armDelayMs: Long = ApprovalConfirmGate.ARM_DELAY_MS,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
+    /** A calm line above the frame (the app needs a newer Liaison, S30), or null. */
+    notice: (@Composable () -> Unit)? = null,
     /** The frame's own `confirm` dialog, or null; [onConfirm] gets the person's answer. */
     confirmation: HostConfirmPrompt? = null,
     onConfirm: (Boolean) -> Unit = {},
@@ -102,7 +104,9 @@ fun AppHostScreen(
         },
         snackbarHost = { ToastHost(snackbar) },
     ) { insets ->
-        Box(Modifier.fillMaxSize().padding(insets)) {
+        Column(Modifier.fillMaxSize().padding(insets)) {
+        notice?.invoke()
+        Box(Modifier.fillMaxSize()) {
             // The frame stays composed while loading so its web view can start; it shows once ready.
             if (frame != null && (phase == AppHostPhase.LOADING || phase == AppHostPhase.SHOWN)) {
                 Box(Modifier.fillMaxSize().testTag(AppHostTags.FRAME)) { frame() }
@@ -135,6 +139,7 @@ fun AppHostScreen(
                 )
             }
         }
+        }
     }
     if (confirmation != null) ConfirmDialog(confirmation, onConfirm)
     if (decision != null) {
@@ -149,7 +154,7 @@ fun AppHostScreen(
  * Confirm stays inert for the first half second (the core's gate refuses an earlier tap too).
  */
 @Composable
-private fun DecisionDialog(decision: ApprovalPrompt, onDecide: (String, Boolean) -> Unit, armDelayMs: Long) {
+internal fun DecisionDialog(decision: ApprovalPrompt, onDecide: (String, Boolean) -> Unit, armDelayMs: Long) {
     var armed by remember { mutableStateOf(armDelayMs <= 0) }
     LaunchedEffect(Unit) {
         if (!armed) {
@@ -227,6 +232,7 @@ fun AppHostRoute(
     controller: AppHostController,
     pool: WebViewPool,
     onBack: () -> Unit,
+    notice: (@Composable () -> Unit)? = null,
 ) {
     val phase by controller.phase.collectAsState()
     val decision by controller.decision.collectAsState()
@@ -253,6 +259,7 @@ fun AppHostRoute(
         onDecide = controller::decide,
         armDelayMs = controller.msUntilArmed(),
         snackbar = snackbar,
+        notice = notice,
         confirmation = confirmation,
         onConfirm = controller::answerConfirm,
         frame = {

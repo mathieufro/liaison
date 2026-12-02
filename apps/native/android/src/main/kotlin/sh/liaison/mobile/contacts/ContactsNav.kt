@@ -27,15 +27,12 @@ import sh.liaison.core.sign.SignFlow
 import sh.liaison.core.sign.SignState
 import sh.liaison.mobile.R
 import sh.liaison.mobile.app.WorkspaceModel
-import sh.liaison.mobile.platform.BrowserPages
-import sh.liaison.mobile.shell.NotOnMobileYetScreen
 import sh.liaison.mobile.shell.ThreadRoute
 import sh.liaison.mobile.sign.SignActions
 import sh.liaison.mobile.sign.SignScreen
 import sh.liaison.mobile.threads.AttachmentFiles
 import sh.liaison.mobile.threads.AttachmentStore
 import sh.liaison.mobile.threads.DownloadedFile
-import sh.liaison.mobile.ui.AppIcons
 
 @Serializable data object ContactsRoute
 
@@ -327,19 +324,14 @@ fun NavGraphBuilder.contactsGraph(nav: NavController, workspace: WorkspaceModel,
     }
     composable<DetailTargetRoute> { e ->
         val route = e.toRoute<DetailTargetRoute>()
-        val context = LocalContext.current
         fun part(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
         // A refund's id segment is `<orderId>:<id>`, each half encoded (web DetailTab).
         val id = route.orderId?.let { part(it) + ":" + part(route.entityId) } ?: part(route.entityId)
         val path = "/detail/${part(route.app)}/${part(route.entity)}/$id"
-        NotOnMobileYetScreen(
-            title = stringResource(R.string.native_shell_destinationTitle),
-            offline = offline(),
-            testTag = ContactsTags.DETAIL_TARGET,
-            icon = AppIcons.Home,
-            onBack = { nav.popBackStack() },
-            onOpenInBrowser = { BrowserPages.open(context, workspace.server.origin + path) },
-        )
+        // An add-on's entity opens in its detail view in the container (T6.3); anything else on the web.
+        sh.liaison.mobile.apphost.AddOnViewHost(workspace, nav, offline(), webPath = path, fallbackTag = ContactsTags.DETAIL_TARGET) { dir ->
+            dir.detail(route.app, route.entity, route.entityId, route.orderId)
+        }
     }
 }
 

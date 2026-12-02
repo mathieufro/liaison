@@ -128,6 +128,7 @@ private struct TicketContent: View {
                     Section { TicketMetaStrip(info: info) }
                     Section { summaryCard(info) }
                 }
+                AddOnSlotCards(slot: "ticket:detail:panel", entityId: model.ticketId, hostKey: "ticketId")
                 Section {
                     if model.detail?.olderCursor != nil {
                         Button {
@@ -170,6 +171,7 @@ private struct TicketContent: View {
                 // A pending agent draft is scrolled to on open.
                 if let first { withAnimation { proxy.scrollTo("draft-\(first)", anchor: .center) } }
             }
+            .addOnSlot("ticket:detail:panel")
             .accessibilityIdentifier("ticket-stream")
         }
     }

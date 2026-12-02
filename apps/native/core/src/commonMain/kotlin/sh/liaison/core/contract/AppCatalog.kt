@@ -68,17 +68,24 @@ data class ListAddonManifestsResponseDataItemManifest(
     val displayName: String? = null,
     val entities: JsonElement? = null,
     val homepage: String? = null,
+    val host: String? = null,
     val iconName: String? = null,
     val iconSvg: String? = null,
     val kind: String? = null,
     val license: String? = null,
     val name: String,
+    val requires: ListAddonManifestsResponseDataItemManifestRequires? = null,
     val savedViews: JsonElement? = null,
     val settings: JsonElement? = null,
     val slots: JsonElement? = null,
     val tools: JsonElement? = null,
     val version: String? = null,
     val views: JsonElement? = null,
+)
+
+@Serializable
+data class ListAddonManifestsResponseDataItemManifestRequires(
+    val settingsSchema: Long? = null,
 )
 
 @Serializable(with = ListAddonManifestsResponseDataItemPageUnavailableSerializer::class)

@@ -13896,6 +13896,9 @@
                               "homepage": {
                                 "type": "string"
                               },
+                              "host": {
+                                "type": "string"
+                              },
                               "iconName": {
                                 "type": "string"
                               },
@@ -13910,6 +13913,16 @@
                               },
                               "name": {
                                 "type": "string"
+                              },
+                              "requires": {
+                                "properties": {
+                                  "settingsSchema": {
+                                    "maximum": 9007199254740991,
+                                    "minimum": -9007199254740991,
+                                    "type": "integer"
+                                  }
+                                },
+                                "type": "object"
                               },
                               "savedViews": {},
                               "settings": {},
@@ -115009,6 +115022,107 @@
           }
         ],
         "summary": "The signed-in user's profile."
+      }
+    },
+    "/api/v1/slots/{slot}": {
+      "get": {
+        "operationId": "listSlotPanels",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slot",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "for_tool",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "panels": {
+                          "items": {
+                            "properties": {
+                              "app": {
+                                "type": "string"
+                              },
+                              "component": {
+                                "type": "string"
+                              },
+                              "feature": {
+                                "type": "string"
+                              },
+                              "for_tool": {
+                                "type": "string"
+                              },
+                              "group": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "labelKey": {
+                                "type": "string"
+                              },
+                              "order": {
+                                "type": "number"
+                              },
+                              "visibility_scope": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "app",
+                              "label",
+                              "component"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "panels"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The panels apps contribute to one slot of a kernel screen, for the caller (scopes, features and apps On), sorted by order then app."
       }
     }
   }

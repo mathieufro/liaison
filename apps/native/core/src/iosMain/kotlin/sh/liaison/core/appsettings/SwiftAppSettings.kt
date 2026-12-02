@@ -19,12 +19,23 @@ object SwiftAppSettings {
 
     private fun obj(text: String): JsonObject = parse(text) as? JsonObject ?: JsonObject(emptyMap())
 
-    /** The page out of `GET /api/app-settings/:app/sections`'s data, as text. */
-    fun page(app: String, dataText: String): SettingsPage = SettingsPage.parse(app, parse(dataText) ?: JsonObject(emptyMap()))
+    /**
+     * The page out of `GET /api/app-settings/:app/sections`'s data, as text; [frames]: an
+     * add-on's page, its own custom blocks drawn in its frame ([SettingsBlock.Frame]).
+     */
+    fun page(app: String, dataText: String, frames: Boolean): SettingsPage =
+        SettingsPage.parse(app, parse(dataText) ?: JsonObject(emptyMap()), frames)
 
-    /** The page as the server answers it ([AppSettingsClient.page]). */
+    /** The page as the server answers it ([AppSettingsClient.page]); [addOn]: an add-on's page (D28). */
     @Throws(Exception::class)
-    suspend fun loadPage(client: AppSettingsClient, app: String): SettingsPage = client.page(app)
+    suspend fun loadPage(client: AppSettingsClient, app: String, addOn: Boolean): SettingsPage = client.page(app, addOn)
+
+    /**
+     * Whether [sections] of [app] (an app needing settings format [requiredSchema]) show the one
+     * calm "Update the app to see every setting" row ([SettingsCompat.needsUpdate], S30).
+     */
+    fun needsUpdate(app: String, sections: List<SettingsSection>, requiredSchema: Int?): Boolean =
+        SettingsCompat.needsUpdate(SettingsPage(app, sections), requiredSchema)
 
     /** One scope's values and read errors: values as a JSON object text. */
     @Throws(Exception::class)

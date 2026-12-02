@@ -4824,6 +4824,7 @@ async function registerSingleApp(
           iconSvg: typeof desc.iconSvg === "string" ? desc.iconSvg : undefined,
           iconName: typeof desc.iconName === "string" ? desc.iconName : undefined,
           attention: attentionGroupLabelOf(desc),
+          ...hostNeedsOf(desc),
           uiBundleUrl: uiBundlePath ? `/api/apps/${desc.name}/${desc.version}/ui.js` : null,
         })
 
@@ -5040,6 +5041,20 @@ export function registerKernelAttentionProvider(opts: {
 }
 
 /** The store listing's publisher, when the manifest carries a listing. */
+/** The manifest's `host` range and `requires.settingsSchema`, as validated at install (S3, S10). */
+function hostNeedsOf(desc: object): { host?: string; requires?: { settingsSchema: number } } {
+  const host = "host" in desc ? desc.host : undefined
+  const requires = "requires" in desc ? desc.requires : undefined
+  const settingsSchema =
+    requires && typeof requires === "object" && "settingsSchema" in requires
+      ? requires.settingsSchema
+      : undefined
+  return {
+    ...(typeof host === "string" ? { host } : {}),
+    ...(typeof settingsSchema === "number" ? { requires: { settingsSchema } } : {}),
+  }
+}
+
 function listingPublisher(desc: object): string | undefined {
   const listing = "listing" in desc ? desc.listing : undefined
   if (!listing || typeof listing !== "object" || !("publisher" in listing)) return undefined

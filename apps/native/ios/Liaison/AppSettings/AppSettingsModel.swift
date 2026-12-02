@@ -44,17 +44,35 @@ final class AppSettingsPageModel {
     private var lastTried: [String: JSONValue] = [:]
     private var queue: [SettingsScope: Task<Void, Never>] = [:]
 
-    init(app: String, service: AppSettingsService, isOffline: @escaping @MainActor () -> Bool = { false }) {
+    /// An add-on's page (D28): its own custom blocks draw in its frame ([addOnApp] when its
+    /// interface is served here), its tools run through the settings ops route.
+    let addOn: Bool
+    /// The add-on itself, for its title, its frame and the settings format it needs.
+    let addOnApp: AddOn?
+    /// The page draws what it knows plus one calm "Update the app" row (S30).
+    private(set) var needsUpdate = false
+    /// Where an add-on's inline frame navigates (the app's stacks), when shown in the app.
+    @ObservationIgnored weak var appModel: AppModel?
+
+    init(app: String, service: AppSettingsService, isOffline: @escaping @MainActor () -> Bool = { false }, addOn: AddOn? = nil,
+         isAddOn: Bool? = nil) {
         self.app = app
         self.service = service
         offline = isOffline
+        addOnApp = addOn
+        self.addOn = isAddOn ?? (addOn != nil)
     }
+
+    /// The page's title: the add-on's name, else the built-in app's.
+    var title: String { addOnApp?.displayName ?? SettingsText.of("kernel.nav.\(app)", app) }
 
     static func fieldId(_ section: SettingsSection, _ field: SettingsField) -> String { "\(section.id)/\(field.key)" }
 
     func load() async {
         do throws(SettingsFailure) {
-            sections = try await service.page(app: app)
+            sections = try await service.page(app: app, addOn: addOn)
+            let schema = addOnApp.flatMap { SwiftAddOns.shared.settingsSchema(app: $0) }
+            needsUpdate = SwiftAppSettings.shared.needsUpdate(app: app, sections: sections.compactMap(\.core), requiredSchema: schema)
             for scope in [SettingsScope.user, .org] where sections.contains(where: { s in
                 s.scope == scope && s.blocks.contains { if case .field = $0 { true } else { false } }
             }) {

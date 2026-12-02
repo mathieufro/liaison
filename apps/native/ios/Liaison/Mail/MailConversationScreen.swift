@@ -61,10 +61,12 @@ private struct MailConversationView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 16) {
+                AddOnSlotCards(slot: "mail:conversation:banner", entityId: model.conversationId, hostKey: "mailConversationId")
                 content
             }
             .padding(16)
         }
+        .addOnSlot("mail:conversation:banner")
         .navigationTitle(Text(verbatim: model.subject ?? ""))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }

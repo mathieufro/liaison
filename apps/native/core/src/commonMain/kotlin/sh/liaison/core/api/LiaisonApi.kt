@@ -192,6 +192,8 @@ import sh.liaison.core.contract.GetAppSettingsSectionsData
 import sh.liaison.core.contract.ApplyAppStoreUpgradeRequest
 import sh.liaison.core.contract.GetAppStoreInstallPermissionData
 import sh.liaison.core.contract.ListAddonManifestsResponse
+import sh.liaison.core.contract.ListSlotPanelsData
+import sh.liaison.core.contract.ListSlotPanelsDataPanelsItem
 import sh.liaison.core.contract.ListAppStoreCatalogData
 import sh.liaison.core.contract.RunAppSettingsToolRequest
 import sh.liaison.core.contract.SetAppStoreOutboundRequest
@@ -4719,6 +4721,21 @@ class LiaisonApi(
     suspend fun listAddonManifests(
         traceId: String = TraceId.next(),
     ): ListAddonManifestsResponse = decode(send(Routes.listAddonManifests, traceId = traceId))
+
+    /**
+     * The panels apps contribute to [slot] of a kernel screen (`ticket:detail:panel`,
+     * `contact_detail`...) for this viewer, sorted; [forTool] (an approval card's
+     * `<app>:<tool>`) keeps the panels contributed for that tool only. Outside `/api/apps`.
+     */
+    @Throws(ApiError::class, CancellationException::class)
+    suspend fun listSlotPanels(
+        slot: String,
+        forTool: String? = null,
+        traceId: String = TraceId.next(),
+    ): List<ListSlotPanelsDataPanelsItem> =
+        data<ListSlotPanelsData>(
+            send(Routes.listSlotPanels, path = mapOf("slot" to slot), query = query("for_tool" to forTool), traceId = traceId),
+        ).panels
 
     /** The App store listings with their installed state (admins; the Android store only). */
     @Throws(ApiError::class, CancellationException::class)

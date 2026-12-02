@@ -75,6 +75,8 @@ final class AppModel {
     private(set) var knowledge: KnowledgeSession?
     /// The agent screens of the current session (P5 T5.5): their notices and realtime changes.
     private(set) var agents: AgentsSession?
+    /// The add-ons of the current session (P6 T6.3): their views, slot cards and the Apps index.
+    private(set) var addOns: AddOnsModel?
     /// A calm note about a chat action that did not go through (rolled back).
     var chatToast: ToastMessage?
     private var chatEvents: Task<Void, Never>?
@@ -199,6 +201,12 @@ final class AppModel {
         knowledge?.closeAll()
         knowledge = KnowledgeSession(service: client.knowledge) { [weak self] in self?.isOffline ?? false }
         agents = AgentsSession(service: client.agents) { [weak self] in self?.isOffline ?? false }
+        addOns?.close()
+        addOns = AddOnsServices.make(client).map { service in
+            let made = AddOnsModel(service: service)
+            made.open = { [weak self] in self?.push($0) }
+            return made
+        }
         push.cancelOffer()
         phase = .signedIn
         listenToChat(client)
@@ -326,6 +334,8 @@ final class AppModel {
         knowledge?.closeAll()
         knowledge = nil
         agents = nil
+        addOns?.close()
+        addOns = nil
         push.cancelOffer()
         profile = nil
         attention = ListState()

@@ -239,6 +239,7 @@ private fun Stream(t: Ticket, state: TicketScreenState, actions: TicketActions, 
         item(key = "meta") { Meta(t) }
         item(key = "summary") { Summary(t, state.summary, actions.onSummary) }
         item(key = "readBy") { ReadBy(t) }
+        item(key = "addonSlots") { sh.liaison.mobile.apphost.AddOnSlotCards("ticket:detail:panel", t.id, hostKey = "ticketId") }
         if (state.olderCursor != null) {
             item(key = "older") {
                 TextButton(onClick = actions.onOlder, enabled = !state.loadingOlder, modifier = Modifier.padding(horizontal = 16.dp).testTag(TicketTags.OLDER)) {

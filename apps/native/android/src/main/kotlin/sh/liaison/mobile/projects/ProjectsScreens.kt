@@ -437,6 +437,7 @@ private fun ProjectBody(state: ProjectState, project: Project, tasks: List<Proje
                 }
             }
         }
+        sh.liaison.mobile.apphost.AddOnSlotCards("project:detail:panel", project.id)
         HorizontalDivider()
         val deals = state.deals
         when {

@@ -1382,6 +1382,7 @@ object GeneratedSamples {
         addAll(samples1364())
         addAll(samples1365())
         addAll(samples1366())
+        addAll(samples1367())
     }
 
     private fun samples0(): List<ContractSample> {
@@ -3309,9 +3310,9 @@ object GeneratedSamples {
         val decode: (String) -> Unit = { ContractJson.decodeFromString<ListAddonManifestsResponse>(it) }
         return listOf(
             ContractSample("ListAddonManifestsResponse#0", "{\"data\":[],\"unavailableApps\":[]}", decode),
-            ContractSample("ListAddonManifestsResponse#1", "{\"data\":[{\"externalHosts\":[\"x\"],\"firstParty\":true,\"frameUrl\":\"x\",\"manifest\":{\"attention\":\"value\",\"author\":\"x\",\"bulk\":\"value\",\"contributions\":\"value\",\"description\":\"x\",\"displayName\":\"x\",\"entities\":\"value\",\"homepage\":\"x\",\"iconName\":\"x\",\"iconSvg\":\"x\",\"kind\":\"x\",\"license\":\"x\",\"name\":\"x\",\"savedViews\":\"value\",\"settings\":\"value\",\"slots\":\"value\",\"tools\":\"value\",\"version\":\"x\",\"views\":\"value\"},\"name\":\"x\",\"pageUnavailable\":\"no_org_hosts\",\"signed\":true,\"uiBundleSha256\":\"x\",\"uiBundleUrl\":\"x\"}],\"unavailableApps\":[\"x\"]}", decode),
-            ContractSample("ListAddonManifestsResponse#2", "{\"data\":[{\"externalHosts\":[\"x\"],\"firstParty\":true,\"frameUrl\":\"x\",\"manifest\":{\"attention\":\"value\",\"author\":\"x\",\"bulk\":\"value\",\"contributions\":\"value\",\"description\":\"x\",\"displayName\":\"x\",\"entities\":\"value\",\"homepage\":\"x\",\"iconName\":\"x\",\"iconSvg\":\"x\",\"kind\":\"x\",\"license\":\"x\",\"name\":\"x\",\"savedViews\":\"value\",\"settings\":\"value\",\"slots\":\"value\",\"tools\":\"value\",\"version\":\"x\",\"views\":\"value\"},\"name\":\"x\",\"pageUnavailable\":\"not_approved\",\"signed\":true,\"uiBundleSha256\":\"x\",\"uiBundleUrl\":\"x\"}],\"unavailableApps\":[\"x\"]}", decode),
-            ContractSample("ListAddonManifestsResponse#3", "{\"data\":[{\"externalHosts\":[\"x\"],\"firstParty\":true,\"frameUrl\":\"x\",\"manifest\":{\"attention\":\"value\",\"author\":\"x\",\"bulk\":\"value\",\"contributions\":\"value\",\"description\":\"x\",\"displayName\":\"x\",\"entities\":\"value\",\"homepage\":\"x\",\"iconName\":\"x\",\"iconSvg\":\"x\",\"kind\":\"x\",\"license\":\"x\",\"name\":\"x\",\"savedViews\":\"value\",\"settings\":\"value\",\"slots\":\"value\",\"tools\":\"value\",\"version\":\"x\",\"views\":\"value\"},\"name\":\"x\",\"pageUnavailable\":\"wrong_host\",\"signed\":true,\"uiBundleSha256\":\"x\",\"uiBundleUrl\":\"x\"}],\"unavailableApps\":[\"x\"]}", decode),
+            ContractSample("ListAddonManifestsResponse#1", "{\"data\":[{\"externalHosts\":[\"x\"],\"firstParty\":true,\"frameUrl\":\"x\",\"manifest\":{\"attention\":\"value\",\"author\":\"x\",\"bulk\":\"value\",\"contributions\":\"value\",\"description\":\"x\",\"displayName\":\"x\",\"entities\":\"value\",\"homepage\":\"x\",\"host\":\"x\",\"iconName\":\"x\",\"iconSvg\":\"x\",\"kind\":\"x\",\"license\":\"x\",\"name\":\"x\",\"requires\":{\"settingsSchema\":1},\"savedViews\":\"value\",\"settings\":\"value\",\"slots\":\"value\",\"tools\":\"value\",\"version\":\"x\",\"views\":\"value\"},\"name\":\"x\",\"pageUnavailable\":\"no_org_hosts\",\"signed\":true,\"uiBundleSha256\":\"x\",\"uiBundleUrl\":\"x\"}],\"unavailableApps\":[\"x\"]}", decode),
+            ContractSample("ListAddonManifestsResponse#2", "{\"data\":[{\"externalHosts\":[\"x\"],\"firstParty\":true,\"frameUrl\":\"x\",\"manifest\":{\"attention\":\"value\",\"author\":\"x\",\"bulk\":\"value\",\"contributions\":\"value\",\"description\":\"x\",\"displayName\":\"x\",\"entities\":\"value\",\"homepage\":\"x\",\"host\":\"x\",\"iconName\":\"x\",\"iconSvg\":\"x\",\"kind\":\"x\",\"license\":\"x\",\"name\":\"x\",\"requires\":{\"settingsSchema\":1},\"savedViews\":\"value\",\"settings\":\"value\",\"slots\":\"value\",\"tools\":\"value\",\"version\":\"x\",\"views\":\"value\"},\"name\":\"x\",\"pageUnavailable\":\"not_approved\",\"signed\":true,\"uiBundleSha256\":\"x\",\"uiBundleUrl\":\"x\"}],\"unavailableApps\":[\"x\"]}", decode),
+            ContractSample("ListAddonManifestsResponse#3", "{\"data\":[{\"externalHosts\":[\"x\"],\"firstParty\":true,\"frameUrl\":\"x\",\"manifest\":{\"attention\":\"value\",\"author\":\"x\",\"bulk\":\"value\",\"contributions\":\"value\",\"description\":\"x\",\"displayName\":\"x\",\"entities\":\"value\",\"homepage\":\"x\",\"host\":\"x\",\"iconName\":\"x\",\"iconSvg\":\"x\",\"kind\":\"x\",\"license\":\"x\",\"name\":\"x\",\"requires\":{\"settingsSchema\":1},\"savedViews\":\"value\",\"settings\":\"value\",\"slots\":\"value\",\"tools\":\"value\",\"version\":\"x\",\"views\":\"value\"},\"name\":\"x\",\"pageUnavailable\":\"wrong_host\",\"signed\":true,\"uiBundleSha256\":\"x\",\"uiBundleUrl\":\"x\"}],\"unavailableApps\":[\"x\"]}", decode),
         )
     }
 
@@ -23872,6 +23873,14 @@ object GeneratedSamples {
             ContractSample("GetOwnProfileResponse#1", "{\"data\":{\"avatarUrl\":\"x\",\"createdAt\":\"2026-01-01T00:00:00.000Z\",\"email\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"locale\":\"x\",\"name\":\"x\",\"orgId\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"active\",\"timezone\":\"x\",\"totpEnabled\":true,\"updatedAt\":\"2026-01-01T00:00:00.000Z\"}}", decode),
             ContractSample("GetOwnProfileResponse#2", "{\"data\":{\"avatarUrl\":\"x\",\"createdAt\":\"2026-01-01T00:00:00.000Z\",\"email\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"locale\":\"x\",\"name\":\"x\",\"orgId\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"suspended\",\"timezone\":\"x\",\"totpEnabled\":true,\"updatedAt\":\"2026-01-01T00:00:00.000Z\"}}", decode),
             ContractSample("GetOwnProfileResponse#3", "{\"data\":{\"avatarUrl\":\"x\",\"createdAt\":\"2026-01-01T00:00:00.000Z\",\"email\":\"x\",\"id\":\"00000000-0000-4000-8000-000000000000\",\"locale\":\"x\",\"name\":\"x\",\"orgId\":\"00000000-0000-4000-8000-000000000000\",\"status\":\"deactivated\",\"timezone\":\"x\",\"totpEnabled\":true,\"updatedAt\":\"2026-01-01T00:00:00.000Z\"}}", decode),
+        )
+    }
+
+    private fun samples1367(): List<ContractSample> {
+        val decode: (String) -> Unit = { ContractJson.decodeFromString<ListSlotPanelsResponse>(it) }
+        return listOf(
+            ContractSample("ListSlotPanelsResponse#0", "{\"data\":{\"panels\":[]}}", decode),
+            ContractSample("ListSlotPanelsResponse#1", "{\"data\":{\"panels\":[{\"app\":\"x\",\"component\":\"x\",\"feature\":\"x\",\"for_tool\":\"x\",\"group\":\"x\",\"id\":\"x\",\"label\":\"x\",\"labelKey\":\"x\",\"order\":1,\"visibility_scope\":\"x\"}]}}", decode),
         )
     }
 }

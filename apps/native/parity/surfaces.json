@@ -7,10 +7,14 @@
       "source": "bundled-apps/ads/app.manifest.json:3254",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.detail",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.detail",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -19,10 +23,14 @@
       "source": "bundled-apps/boxtal/app.manifest.json:635",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.detail",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.detail",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -31,10 +39,14 @@
       "source": "bundled-apps/monitoring/app.manifest.json:432",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.detail",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.detail",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -43,10 +55,14 @@
       "source": "bundled-apps/shopify/app.manifest.json:1041",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.detail",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.detail",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -55,10 +71,14 @@
       "source": "bundled-apps/shopify/app.manifest.json:1055",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.detail",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.detail",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -67,10 +87,14 @@
       "source": "bundled-apps/shopify/app.manifest.json:1076",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.detail",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.detail",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -79,10 +103,14 @@
       "source": "bundled-apps/shopify/app.manifest.json:1035",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.detail",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.detail",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -91,10 +119,14 @@
       "source": "bundled-apps/shopify/app.manifest.json:1048",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.detail",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.detail",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -103,10 +135,14 @@
       "source": "bundled-apps/shopify/app.manifest.json:1069",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.detail",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.detail",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -115,10 +151,14 @@
       "source": "bundled-apps/shopify/app.manifest.json:1062",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.detail",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.detail",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -127,10 +167,14 @@
       "source": "bundled-apps/social/app.manifest.json:972",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.detail",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.detail",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -139,10 +183,14 @@
       "source": "bundled-apps/social/app.manifest.json:971",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.detail",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.detail",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -151,10 +199,14 @@
       "source": "bundled-apps/ads/app.manifest.json:3182",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnInlineFrame",
+        "testId": "addons-inline-frame-AdsAccountStatus"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnInlineFrame",
+        "testId": "addons-inline-frame-AdsAccountStatus"
       }
     },
     {
@@ -163,10 +215,14 @@
       "source": "bundled-apps/api-connector/app.manifest.json:571",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnInlineFrame",
+        "testId": "addons-inline-frame-ApiConnectorAdapters"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnInlineFrame",
+        "testId": "addons-inline-frame-ApiConnectorAdapters"
       }
     },
     {
@@ -175,10 +231,14 @@
       "source": "bundled-apps/database/app.manifest.json:404",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnInlineFrame",
+        "testId": "addons-inline-frame-DatabaseReportAccess"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnInlineFrame",
+        "testId": "addons-inline-frame-DatabaseReportAccess"
       }
     },
     {
@@ -187,10 +247,14 @@
       "source": "bundled-apps/google-drive/app.manifest.json:565",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnInlineFrame",
+        "testId": "addons-inline-frame-DrivePickedFiles"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnInlineFrame",
+        "testId": "addons-inline-frame-DrivePickedFiles"
       }
     },
     {
@@ -199,10 +263,14 @@
       "source": "bundled-apps/google-drive/app.manifest.json:581",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnInlineFrame",
+        "testId": "addons-inline-frame-DriveSharedDrives"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnInlineFrame",
+        "testId": "addons-inline-frame-DriveSharedDrives"
       }
     },
     {
@@ -211,10 +279,14 @@
       "source": "bundled-apps/invoicing/app.manifest.json:8872",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnInlineFrame",
+        "testId": "addons-inline-frame-EinvoicingRegistration"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnInlineFrame",
+        "testId": "addons-inline-frame-EinvoicingRegistration"
       }
     },
     {
@@ -223,10 +295,14 @@
       "source": "bundled-apps/invoicing/app.manifest.json:8636",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnInlineFrame",
+        "testId": "addons-inline-frame-InvoicingIssuerProfiles"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnInlineFrame",
+        "testId": "addons-inline-frame-InvoicingIssuerProfiles"
       }
     },
     {
@@ -235,10 +311,14 @@
       "source": "bundled-apps/invoicing/app.manifest.json:8641",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnInlineFrame",
+        "testId": "addons-inline-frame-InvoicingIssuerStreams"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnInlineFrame",
+        "testId": "addons-inline-frame-InvoicingIssuerStreams"
       }
     },
     {
@@ -247,10 +327,14 @@
       "source": "bundled-apps/invoicing/app.manifest.json:8646",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnInlineFrame",
+        "testId": "addons-inline-frame-InvoicingWebsiteAccess"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnInlineFrame",
+        "testId": "addons-inline-frame-InvoicingWebsiteAccess"
       }
     },
     {
@@ -259,10 +343,14 @@
       "source": "bundled-apps/monitoring/app.manifest.json:358",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnInlineFrame",
+        "testId": "addons-inline-frame-MonitoringSources"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnInlineFrame",
+        "testId": "addons-inline-frame-MonitoringSources"
       }
     },
     {
@@ -271,10 +359,14 @@
       "source": "bundled-apps/shopify/app.manifest.json:905",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnInlineFrame",
+        "testId": "addons-inline-frame-ShopifyDiagnostics"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnInlineFrame",
+        "testId": "addons-inline-frame-ShopifyDiagnostics"
       }
     },
     {
@@ -283,10 +375,14 @@
       "source": "bundled-apps/social/app.manifest.json:925",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnInlineFrame",
+        "testId": "addons-inline-frame-SocialQuota"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnInlineFrame",
+        "testId": "addons-inline-frame-SocialQuota"
       }
     },
     {
@@ -295,10 +391,14 @@
       "source": "bundled-apps/stripe/app.manifest.json:156",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnInlineFrame",
+        "testId": "addons-inline-frame-StripeWebhookSettings"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnInlineFrame",
+        "testId": "addons-inline-frame-StripeWebhookSettings"
       }
     },
     {
@@ -307,10 +407,14 @@
       "source": "bundled-apps/ads/app.manifest.json:3159",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsPageScreen",
+        "testId": "app-settings-page-<app>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsHost",
+        "testId": "appSettings"
       }
     },
     {
@@ -319,10 +423,14 @@
       "source": "bundled-apps/ads/app.manifest.json:3173",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsPageScreen",
+        "testId": "app-settings-page-<app>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsHost",
+        "testId": "appSettings"
       }
     },
     {
@@ -331,10 +439,14 @@
       "source": "bundled-apps/api-connector/app.manifest.json:556",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsPageScreen",
+        "testId": "app-settings-page-<app>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsHost",
+        "testId": "appSettings"
       }
     },
     {
@@ -343,10 +455,14 @@
       "source": "bundled-apps/boxtal/app.manifest.json:372",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsPageScreen",
+        "testId": "app-settings-page-<app>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsHost",
+        "testId": "appSettings"
       }
     },
     {
@@ -355,10 +471,14 @@
       "source": "bundled-apps/boxtal/app.manifest.json:537",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsPageScreen",
+        "testId": "app-settings-page-<app>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsHost",
+        "testId": "appSettings"
       }
     },
     {
@@ -367,10 +487,14 @@
       "source": "bundled-apps/boxtal/app.manifest.json:513",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsPageScreen",
+        "testId": "app-settings-page-<app>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsHost",
+        "testId": "appSettings"
       }
     },
     {
@@ -379,10 +503,14 @@
       "source": "bundled-apps/boxtal/app.manifest.json:389",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsPageScreen",
+        "testId": "app-settings-page-<app>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsHost",
+        "testId": "appSettings"
       }
     },
     {
@@ -391,10 +519,14 @@
       "source": "bundled-apps/database/app.manifest.json:375",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsPageScreen",
+        "testId": "app-settings-page-<app>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsHost",
+        "testId": "appSettings"
       }
     },
     {
@@ -403,10 +535,14 @@
       "source": "bundled-apps/database/app.manifest.json:395",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsPageScreen",
+        "testId": "app-settings-page-<app>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsHost",
+        "testId": "appSettings"
       }
     },
     {
@@ -415,10 +551,14 @@
       "source": "bundled-apps/github/app.manifest.json:672",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsPageScreen",
+        "testId": "app-settings-page-<app>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsHost",
+        "testId": "appSettings"
       }
     },
     {
@@ -427,10 +567,14 @@
       "source": "bundled-apps/gitlab/app.manifest.json:579",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsPageScreen",
+        "testId": "app-settings-page-<app>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsHost",
+        "testId": "appSettings"
       }
     },
     {
@@ -439,10 +583,14 @@
       "source": "bundled-apps/google-drive/app.manifest.json:543",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsPageScreen",
+        "testId": "app-settings-page-<app>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsHost",
+        "testId": "appSettings"
       }
     },
     {
@@ -451,10 +599,14 @@
       "source": "bundled-apps/google-drive/app.manifest.json:572",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsPageScreen",
+        "testId": "app-settings-page-<app>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsHost",
+        "testId": "appSettings"
       }
     },
     {
@@ -463,10 +615,14 @@
       "source": "bundled-apps/invoicing/app.manifest.json:8808",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsPageScreen",
+        "testId": "app-settings-page-<app>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsHost",
+        "testId": "appSettings"
       }
     },
     {
@@ -475,10 +631,14 @@
       "source": "bundled-apps/invoicing/app.manifest.json:8775",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsPageScreen",
+        "testId": "app-settings-page-<app>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsHost",
+        "testId": "appSettings"
       }
     },
     {
@@ -487,10 +647,14 @@
       "source": "bundled-apps/invoicing/app.manifest.json:8627",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsPageScreen",
+        "testId": "app-settings-page-<app>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsHost",
+        "testId": "appSettings"
       }
     },
     {
@@ -499,10 +663,14 @@
       "source": "bundled-apps/invoicing/app.manifest.json:8653",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsPageScreen",
+        "testId": "app-settings-page-<app>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsHost",
+        "testId": "appSettings"
       }
     },
     {
@@ -511,10 +679,14 @@
       "source": "bundled-apps/invoicing/app.manifest.json:8682",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsPageScreen",
+        "testId": "app-settings-page-<app>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsHost",
+        "testId": "appSettings"
       }
     },
     {
@@ -523,10 +695,14 @@
       "source": "bundled-apps/monitoring/app.manifest.json:365",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsPageScreen",
+        "testId": "app-settings-page-<app>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsHost",
+        "testId": "appSettings"
       }
     },
     {
@@ -535,10 +711,14 @@
       "source": "bundled-apps/monitoring/app.manifest.json:332",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsPageScreen",
+        "testId": "app-settings-page-<app>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsHost",
+        "testId": "appSettings"
       }
     },
     {
@@ -547,10 +727,14 @@
       "source": "bundled-apps/monitoring/app.manifest.json:350",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsPageScreen",
+        "testId": "app-settings-page-<app>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsHost",
+        "testId": "appSettings"
       }
     },
     {
@@ -559,10 +743,14 @@
       "source": "bundled-apps/pennylane/app.manifest.json:44",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsPageScreen",
+        "testId": "app-settings-page-<app>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsHost",
+        "testId": "appSettings"
       }
     },
     {
@@ -571,10 +759,14 @@
       "source": "bundled-apps/shopify/app.manifest.json:870",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsPageScreen",
+        "testId": "app-settings-page-<app>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsHost",
+        "testId": "appSettings"
       }
     },
     {
@@ -583,10 +775,14 @@
       "source": "bundled-apps/shopify/app.manifest.json:896",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsPageScreen",
+        "testId": "app-settings-page-<app>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsHost",
+        "testId": "appSettings"
       }
     },
     {
@@ -595,10 +791,14 @@
       "source": "bundled-apps/shopify/app.manifest.json:912",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsPageScreen",
+        "testId": "app-settings-page-<app>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsHost",
+        "testId": "appSettings"
       }
     },
     {
@@ -607,10 +807,14 @@
       "source": "bundled-apps/social/app.manifest.json:831",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsPageScreen",
+        "testId": "app-settings-page-<app>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsHost",
+        "testId": "appSettings"
       }
     },
     {
@@ -619,10 +823,14 @@
       "source": "bundled-apps/social/app.manifest.json:918",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsPageScreen",
+        "testId": "app-settings-page-<app>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsHost",
+        "testId": "appSettings"
       }
     },
     {
@@ -631,10 +839,14 @@
       "source": "bundled-apps/social/app.manifest.json:845",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsPageScreen",
+        "testId": "app-settings-page-<app>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsHost",
+        "testId": "appSettings"
       }
     },
     {
@@ -643,10 +855,14 @@
       "source": "bundled-apps/stripe/app.manifest.json:140",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsPageScreen",
+        "testId": "app-settings-page-<app>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsHost",
+        "testId": "appSettings"
       }
     },
     {
@@ -655,10 +871,14 @@
       "source": "bundled-apps/stripe/app.manifest.json:148",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsPageScreen",
+        "testId": "app-settings-page-<app>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppSettingsHost",
+        "testId": "appSettings"
       }
     },
     {
@@ -667,10 +887,14 @@
       "source": "bundled-apps/agreements/app.manifest.json:2701",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnSlotCards",
+        "testId": "addons-slot-<app>-<id>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnSlotCards",
+        "testId": "addons-slot-<app>-<id>"
       }
     },
     {
@@ -679,10 +903,14 @@
       "source": "bundled-apps/agreements/app.manifest.json:2713",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnSlotCards",
+        "testId": "addons-slot-<app>-<id>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnSlotCards",
+        "testId": "addons-slot-<app>-<id>"
       }
     },
     {
@@ -691,10 +919,14 @@
       "source": "bundled-apps/agreements/app.manifest.json:2724",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnSlotCards",
+        "testId": "addons-slot-<app>-<id>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnSlotCards",
+        "testId": "addons-slot-<app>-<id>"
       }
     },
     {
@@ -703,10 +935,14 @@
       "source": "bundled-apps/api-connector/app.manifest.json:585",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnSlotCards",
+        "testId": "addons-slot-<app>-<id>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnSlotCards",
+        "testId": "addons-slot-<app>-<id>"
       }
     },
     {
@@ -715,10 +951,14 @@
       "source": "bundled-apps/api-connector/app.manifest.json:581",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnSlotCards",
+        "testId": "addons-slot-<app>-<id>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnSlotCards",
+        "testId": "addons-slot-<app>-<id>"
       }
     },
     {
@@ -739,10 +979,14 @@
       "source": "bundled-apps/invoicing/app.manifest.json:8607",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnSlotCards",
+        "testId": "addons-slot-<app>-<id>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnSlotCards",
+        "testId": "addons-slot-<app>-<id>"
       }
     },
     {
@@ -751,10 +995,14 @@
       "source": "bundled-apps/invoicing/app.manifest.json:8579",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnSlotCards",
+        "testId": "addons-slot-<app>-<id>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnSlotCards",
+        "testId": "addons-slot-<app>-<id>"
       }
     },
     {
@@ -763,10 +1011,14 @@
       "source": "bundled-apps/invoicing/app.manifest.json:8591",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnSlotCards",
+        "testId": "addons-slot-<app>-<id>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnSlotCards",
+        "testId": "addons-slot-<app>-<id>"
       }
     },
     {
@@ -775,10 +1027,14 @@
       "source": "bundled-apps/social/app.manifest.json:982",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnSlotCards",
+        "testId": "addons-slot-<app>-<id>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnSlotCards",
+        "testId": "addons-slot-<app>-<id>"
       }
     },
     {
@@ -787,10 +1043,14 @@
       "source": "bundled-apps/stripe/app.manifest.json:2067",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnSlotCards",
+        "testId": "addons-slot-<app>-<id>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnSlotCards",
+        "testId": "addons-slot-<app>-<id>"
       }
     },
     {
@@ -799,10 +1059,14 @@
       "source": "bundled-apps/stripe/app.manifest.json:2055",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnSlotCards",
+        "testId": "addons-slot-<app>-<id>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnSlotCards",
+        "testId": "addons-slot-<app>-<id>"
       }
     },
     {
@@ -811,10 +1075,14 @@
       "source": "bundled-apps/stripe/app.manifest.json:2079",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnSlotCards",
+        "testId": "addons-slot-<app>-<id>"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnSlotCards",
+        "testId": "addons-slot-<app>-<id>"
       }
     },
     {
@@ -823,10 +1091,14 @@
       "source": "bundled-apps/ads/app.manifest.json:3234",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -835,10 +1107,14 @@
       "source": "bundled-apps/ads/app.manifest.json:3243",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -847,10 +1123,14 @@
       "source": "bundled-apps/ads/app.manifest.json:3225",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -859,10 +1139,14 @@
       "source": "bundled-apps/ads/app.manifest.json:3207",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -871,10 +1155,14 @@
       "source": "bundled-apps/ads/app.manifest.json:3216",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -883,10 +1171,14 @@
       "source": "bundled-apps/agreements/app.manifest.json:2764",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -895,10 +1187,14 @@
       "source": "bundled-apps/agreements/app.manifest.json:2775",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -907,10 +1203,14 @@
       "source": "bundled-apps/agreements/app.manifest.json:2746",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -919,10 +1219,14 @@
       "source": "bundled-apps/agreements/app.manifest.json:2755",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -931,10 +1235,14 @@
       "source": "bundled-apps/agreements/app.manifest.json:2797",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -943,10 +1251,14 @@
       "source": "bundled-apps/agreements/app.manifest.json:2786",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -955,10 +1267,14 @@
       "source": "bundled-apps/boxtal/app.manifest.json:614",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -967,10 +1283,14 @@
       "source": "bundled-apps/boxtal/app.manifest.json:623",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -979,10 +1299,14 @@
       "source": "bundled-apps/boxtal/app.manifest.json:596",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -991,10 +1315,14 @@
       "source": "bundled-apps/boxtal/app.manifest.json:605",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -1003,10 +1331,14 @@
       "source": "bundled-apps/boxtal/app.manifest.json:587",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -1015,10 +1347,14 @@
       "source": "bundled-apps/invoicing/app.manifest.json:8960",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -1027,10 +1363,14 @@
       "source": "bundled-apps/invoicing/app.manifest.json:8902",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -1039,10 +1379,14 @@
       "source": "bundled-apps/invoicing/app.manifest.json:8941",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -1051,10 +1395,14 @@
       "source": "bundled-apps/invoicing/app.manifest.json:8930",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -1063,10 +1411,14 @@
       "source": "bundled-apps/invoicing/app.manifest.json:8911",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -1075,10 +1427,14 @@
       "source": "bundled-apps/invoicing/app.manifest.json:8920",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -1087,10 +1443,14 @@
       "source": "bundled-apps/invoicing/app.manifest.json:8893",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -1099,10 +1459,14 @@
       "source": "bundled-apps/invoicing/app.manifest.json:8950",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -1111,10 +1475,14 @@
       "source": "bundled-apps/invoicing/app.manifest.json:8971",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -1123,10 +1491,14 @@
       "source": "bundled-apps/invoicing/app.manifest.json:8999",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -1135,10 +1507,14 @@
       "source": "bundled-apps/invoicing/app.manifest.json:8980",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -1147,10 +1523,14 @@
       "source": "bundled-apps/invoicing/app.manifest.json:8989",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -1159,10 +1539,14 @@
       "source": "bundled-apps/invoicing/app.manifest.json:9008",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -1171,10 +1555,14 @@
       "source": "bundled-apps/invoicing/app.manifest.json:9029",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -1183,10 +1571,14 @@
       "source": "bundled-apps/invoicing/app.manifest.json:9018",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -1195,10 +1587,14 @@
       "source": "bundled-apps/monitoring/app.manifest.json:393",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -1207,10 +1603,14 @@
       "source": "bundled-apps/monitoring/app.manifest.json:402",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -1219,10 +1619,14 @@
       "source": "bundled-apps/monitoring/app.manifest.json:411",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -1231,10 +1635,14 @@
       "source": "bundled-apps/monitoring/app.manifest.json:421",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -1243,10 +1651,14 @@
       "source": "bundled-apps/shopify/app.manifest.json:1006",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -1255,10 +1667,14 @@
       "source": "bundled-apps/shopify/app.manifest.json:988",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -1267,10 +1683,14 @@
       "source": "bundled-apps/shopify/app.manifest.json:1024",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -1279,10 +1699,14 @@
       "source": "bundled-apps/shopify/app.manifest.json:997",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -1291,10 +1715,14 @@
       "source": "bundled-apps/shopify/app.manifest.json:1015",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -1303,10 +1731,14 @@
       "source": "bundled-apps/social/app.manifest.json:942",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -1315,10 +1747,14 @@
       "source": "bundled-apps/social/app.manifest.json:951",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -1327,10 +1763,14 @@
       "source": "bundled-apps/social/app.manifest.json:960",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -1339,10 +1779,14 @@
       "source": "bundled-apps/stripe/app.manifest.json:2031",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -1351,10 +1795,14 @@
       "source": "bundled-apps/stripe/app.manifest.json:2022",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -1363,10 +1811,14 @@
       "source": "bundled-apps/stripe/app.manifest.json:2013",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AddOnDirectory.resolve",
+        "testId": "apphost-screen"
       }
     },
     {
@@ -2553,10 +3005,28 @@
       "source": "apps/native/contract/routes.json:1691",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveAddOnsService.directory",
+        "testId": "addons-index"
       },
       "android": {
         "status": "planned"
+      }
+    },
+    {
+      "id": "api:GET /api/v1/slots/:slot",
+      "kind": "api-route",
+      "source": "apps/native/contract/routes.json:3007",
+      "phase": "P6",
+      "ios": {
+        "status": "implemented",
+        "symbol": "LiveAddOnsService.slotCards",
+        "testId": "addons-slots"
+      },
+      "android": {
+        "status": "implemented",
+        "symbol": "AddOnsModel.slotCards",
+        "testId": "addons-slots"
       }
     },
     {
@@ -5908,7 +6378,9 @@
       "source": "apps/native/contract/routes.json:1686",
       "phase": "P6",
       "ios": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "LiveAppSettingsService.run",
+        "testId": "app-settings-page-<app>"
       },
       "android": {
         "status": "planned"
@@ -12619,7 +13091,9 @@
         }
       },
       "android": {
-        "status": "planned"
+        "status": "implemented",
+        "symbol": "AppStoreScreen",
+        "testId": "store-screen"
       }
     },
     {

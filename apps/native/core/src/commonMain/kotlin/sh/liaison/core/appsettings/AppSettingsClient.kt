@@ -16,6 +16,7 @@ import sh.liaison.core.api.LiaisonApi
 import sh.liaison.core.api.RequestKeys
 import sh.liaison.core.contract.ContractJson
 import sh.liaison.core.contract.Routes
+import sh.liaison.core.contract.RunAppSettingsToolRequest
 
 /** Field values of one scope (`GET /api/app-settings/:app/<scope>`), and the ones that could not be read. */
 data class SettingsRead(val values: Map<String, JsonElement>, val errors: Map<String, SettingsReadError>)
@@ -75,10 +76,17 @@ class AppSettingsClient(private val api: LiaisonApi) {
     private val saveLocks = HashMap<String, Mutex>()
     private val keys = RequestKeys()
 
+    /** Per add-on: the tools its settings page names, run through the ops route (D28). */
+    private val opsTools = HashMap<String, Set<String>>()
+
     @Throws(ApiError::class, CancellationException::class)
-    suspend fun page(app: String): SettingsPage {
+    suspend fun page(app: String, addOn: Boolean = false): SettingsPage {
         val data = api.getAppSettingsSections(app)
-        return SettingsPage.parse(app, ContractJson.encodeToJsonElement(sh.liaison.core.contract.GetAppSettingsSectionsData.serializer(), data))
+        val page = SettingsPage.parse(app, ContractJson.encodeToJsonElement(sh.liaison.core.contract.GetAppSettingsSectionsData.serializer(), data), frames = addOn)
+        // An add-on has no in-tree tool routes: the tools its page names run through the
+        // settings ops route (D28), which refuses any other.
+        if (addOn) opsTools[app] = SettingsCompat.namedTools(page)
+        return page
     }
 
     @Throws(ApiError::class, CancellationException::class)
@@ -138,7 +146,7 @@ class AppSettingsClient(private val api: LiaisonApi) {
     }
 
     /** Whether this build has a route for [app]'s [tool] (else the block draws its fallback). */
-    fun hasTool(app: String, tool: String): Boolean = routeOf(app, tool) != null
+    fun hasTool(app: String, tool: String): Boolean = routeOf(app, tool) != null || opsTools[app]?.contains(tool) == true
 
     /**
      * Runs one of [app]'s tools as the person. A write ([write]) carries a request key kept
@@ -146,13 +154,19 @@ class AppSettingsClient(private val api: LiaisonApi) {
      * answers the first call instead of creating twice (SES-2).
      */
     suspend fun run(app: String, tool: String, params: JsonObject = JsonObject(emptyMap()), write: Boolean = false): ToolOutcome {
-        val route = routeOf(app, tool) ?: return ToolOutcome.Failed(404, NO_ROUTE, "$app:$tool")
+        val route = routeOf(app, tool)
+        val viaOps = route == null && opsTools[app]?.contains(tool) == true
+        if (route == null && !viaOps) return ToolOutcome.Failed(404, NO_ROUTE, "$app:$tool")
         // One key per call content (tool + params), never one per tool: two different creates
         // of one Save each keep their own key, and resending one reuses only its own.
         val action = "$app/$tool:$params"
         val key = if (write) keys.key(action) else null
         return try {
-            val answer = api.runAppTool(route, params, idempotencyKey = key)
+            val answer = if (route != null) {
+                api.runAppTool(route, params, idempotencyKey = key)
+            } else {
+                api.runAppSettingsTool(app, tool, RunAppSettingsToolRequest(params = params), idempotencyKey = key)
+            }
             if (write) keys.answered(action)
             when (answer) {
                 is AppToolAnswer.Blocked -> ToolOutcome.Pending(
@@ -179,6 +193,7 @@ class AppSettingsClient(private val api: LiaisonApi) {
     /** Sign-out / server switch: nothing kept. */
     fun clear() {
         keys.clear()
+        opsTools.clear()
     }
 
     /** Whether this client talks to [api] (the session it was made for). */

@@ -167,9 +167,13 @@ final class AppHostController {
 
     var metrics: AppHostMetrics? { host?.metrics }
 
+    /// The frame was closed (the screen left, or a screen was pushed over it): coming back starts it again.
+    @ObservationIgnored private(set) var isClosed = false
+
     /// Starts the frame in [view] (a fresh one from the pool).
     func start(in view: AppHostWebView) {
         host?.close()
+        isClosed = false
         phase = .loading
         let host = SwiftFrameHost(
             app: spec.app, externalHosts: spec.externalHosts, serverOrigin: spec.serverOrigin, exportName: spec.exportName,
@@ -201,6 +205,7 @@ final class AppHostController {
     /// Ends the frame: session closed, a pending dialog answered "no", a shown file's copy
     /// deleted. The caller releases the view.
     func close() {
+        isClosed = true
         gate.cancel()
         decision = nil
         previewClosed()

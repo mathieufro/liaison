@@ -10,6 +10,8 @@ import SwiftUI
 struct AppHostScreen: View {
     let controller: AppHostController
     let pool: AppHostPool
+    /// A calm line above the frame (the app needs a newer Liaison, S30), or nil.
+    var notice: LocalizedStringKey? = nil
 
     @State private var attempt = 0
 
@@ -43,6 +45,9 @@ struct AppHostScreen: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if let notice { AddOnUpdateRow(text: notice).background(Color(uiColor: .secondarySystemBackground)) }
+        }
         .background(Color(uiColor: .systemBackground))
         .navigationTitle(controller.spec.title)
         .navigationBarTitleDisplayMode(.inline)
@@ -55,6 +60,13 @@ struct AppHostScreen: View {
         }))
         .sheet(item: $controller.externalPage) { page in
             AppHostSafariView(url: page.url).ignoresSafeArea()
+        }
+        .onAppear {
+            // Back from a screen pushed over this one: the frame closed when it was covered.
+            if controller.isClosed {
+                controller.prepareRetry()
+                attempt += 1
+            }
         }
         .onDisappear { controller.close() }
     }
@@ -79,7 +91,7 @@ private struct AppHostSafariView: UIViewControllerRepresentable {
 /// A sheet the host draws (not a system alert, whose buttons cannot wait): Confirm stays inert
 /// for the first half second after it appears (the core's gate also refuses an earlier tap),
 /// and a tap carries the fingerprint of what the sheet shows. Dismissing it cancels.
-private struct AppHostDecisionAlert: ViewModifier {
+struct AppHostDecisionAlert: ViewModifier {
     let controller: AppHostController
 
     func body(content: Content) -> some View {
@@ -140,7 +152,7 @@ enum AppHostDecisionAlertText {
 }
 
 /// The web view of one attempt: taken fresh from the pool, started, and destroyed when it leaves.
-private struct AppHostFrameView: UIViewRepresentable {
+struct AppHostFrameView: UIViewRepresentable {
     let controller: AppHostController
     let pool: AppHostPool
 

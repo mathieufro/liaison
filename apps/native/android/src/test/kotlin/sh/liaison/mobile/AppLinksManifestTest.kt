@@ -10,6 +10,7 @@ import org.junit.Test
 import org.w3c.dom.Element
 import sh.liaison.core.routing.RouteResult
 import sh.liaison.core.routing.Router
+import sh.liaison.mobile.shell.Routes
 import sh.liaison.core.routing.RouterContext
 import sh.liaison.core.server.ServerOrigin
 
@@ -78,6 +79,23 @@ class AppLinksManifestTest {
             val link = "https://acme.liaison.sh" + (samples[path] ?: path)
             val result = Router.route(link, context)
             assertTrue("$link routes (got $result)", result is RouteResult.Open)
+        }
+    }
+
+    @Test
+    fun everyAddOnViewPathIsAnAppLinkThatOpensTheContainer() {
+        val excluded = serverList("APP_LINK_EXCLUDED_PATHS").map { it.removeSuffix("*") }
+        val manifests = java.io.File("../../../bundled-apps").listFiles().orEmpty().map { java.io.File(it, "app.manifest.json") } +
+            java.io.File("../parity/fixture-app/app.manifest.json")
+        val patterns = manifests.filter { it.isFile }.flatMap { f ->
+            Regex("\"urlPattern\":\\s*\"([^\"]+)\"").findAll(f.readText()).map { it.groupValues[1] }.toList()
+        }
+        assertTrue("the bundled apps' and the fixture's view patterns (${patterns.size})", patterns.size >= 40)
+        for (pattern in patterns) {
+            val path = pattern.replace(Regex(":[A-Za-z_][A-Za-z0-9_]*"), "x-1")
+            assertTrue("$path is not an excluded path", excluded.none { path.startsWith(it) })
+            val open = Router.route("https://acme.liaison.sh$path", context) as? RouteResult.Open
+            assertEquals(path, sh.liaison.mobile.apphost.AddOnViewRoute(path), open?.let { Routes.routeOf(it.destination) })
         }
     }
 

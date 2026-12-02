@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
+@preconcurrency import LiaisonCore
 import SwiftUI
 
 /// The signed-in app: five tabs (a sidebar on iPad), each with its own navigation stack
@@ -47,6 +48,7 @@ struct ShellView: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
+        .environment(\.addOns, model.addOns)
         .sheet(isPresented: $model.bugReportShown) { BugReportSheet(app: model) }
         .modifier(PayloadEditorSheet(desk: model.desk))
         .accessibilityIdentifier("shell")
@@ -140,6 +142,22 @@ struct DestinationScreen: View {
         case .session(let id): SessionScreen(app: model, sessionId: id).id(id)
         case .newSession: NewSessionScreen(app: model)
         case .elsewhere(let webPath): ElsewhereScreen(model: model, webPath: webPath)
+        case .appView(let path):
+            // An add-on's view by its link (T6.3); a path no add-on here draws stays on the web.
+            AddOnViewHost(app: model, resolve: { $0.resolve(path: path) }) { ElsewhereScreen(model: model, webPath: path) }.id(path)
+        case .addOnTab(let app, let type, let entityId, let title):
+            AddOnViewHost(app: model, resolve: { $0.tab(app: app, type: type, entityId: entityId, label: title) }) {
+                ElsewhereScreen(model: model, webPath: "/\(app)")
+            }
+            .id("\(app)/\(type)/\(entityId)")
+        case .addOnSlot(let app, let component, let label, let entityId, let hostKey):
+            AddOnViewHost(app: model, resolve: { dir in
+                guard let addOn = dir.addOn(name: app), addOn.drawable else { return nil }
+                let card = AddOnSlotCard(app: addOn, id: component, label: label, labelKey: nil, component: component)
+                return dir.slotView(card: card, entityId: entityId, hostProps: hostKey.map { [$0: entityId] } ?? [:])
+            }) { ElsewhereScreen(model: model, webPath: "/\(app)") }
+            .id("\(app)/\(component)/\(entityId)")
+        case .appsIndex: AppsIndexScreen(app: model)
         case .attentionEntity: ElsewhereScreen(model: model, webPath: "/")
         case .contactsList: ContactsListScreen(app: model)
         case .contact(let id): ContactDetailScreen(app: model, contactId: id).id(id)
@@ -147,8 +165,8 @@ struct DestinationScreen: View {
         case .company(let id): CompanyDetailScreen(app: model, companyId: id).id(id)
         case .mergeContact(let id): MergeContactScreen(app: model, contactId: id)
         case .clientAction(let id): ClientActionScreen(app: model, actionId: id).id(id)
-        case .detail(let app, let entity, let entityId, _):
-            DetailDispatchScreen(model: model, target: DetailTarget(app: app, entity: entity, entityId: entityId))
+        case .detail(let app, let entity, let entityId, let orderId):
+            DetailDispatchScreen(model: model, target: DetailTarget(app: app, entity: entity, entityId: entityId, orderId: orderId))
         case .ticketsInbox: TicketsInboxScreen(app: model)
         case .ticket(let id): TicketScreen(app: model, ticketId: id).id(id)
         case .newTicket: NewTicketScreen(app: model)

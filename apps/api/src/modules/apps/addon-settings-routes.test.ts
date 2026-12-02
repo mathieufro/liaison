@@ -271,5 +271,10 @@ describe("GET /api/app-catalog/manifests (D27)", () => {
       await call("/api/app-catalog/manifests", admin.bearer, { method: "GET" }),
     )
     expect((admins.body.data as Array<{ name: string }>).map((e) => e.name)).toContain(ADDON)
+    // S30: the host API range the interface needs reaches a native client (it compares it).
+    const entry = (admins.body.data as Array<{ name: string; manifest: { host?: string } }>).find(
+      (e) => e.name === ADDON,
+    )
+    expect(entry?.manifest.host).toBe("^1")
   }, 60_000)
 })

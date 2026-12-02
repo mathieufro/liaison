@@ -172,6 +172,7 @@ private fun ContactBody(c: ListContactGroupMembersDataItem, state: ContactDetail
                 }
             }
         }
+        item(key = "addonSlots") { sh.liaison.mobile.apphost.AddOnSlotCards("contact_detail", c.id) }
         item(key = "identity") {
             SectionTitle(stringResource(R.string.contacts_eyebrowIdentity))
             val edit = if (canWrite) actions.onEdit else null

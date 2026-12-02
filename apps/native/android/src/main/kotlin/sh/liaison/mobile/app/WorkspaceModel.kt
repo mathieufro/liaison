@@ -427,6 +427,9 @@ class WorkspaceModel(
     /** The Sessions list (the user's own sessions on their computers). */
     val sessions: SessionsModel by lazy { SessionsModel(connection.api, scope) }
 
+    /** The add-ons this person sees and what their views need (P6 T6.3). */
+    val addOns: sh.liaison.mobile.apphost.AddOnsModel by lazy { sh.liaison.mobile.apphost.AddOnsModel(this, scope) }
+
     /** Contacts and companies (P4): lists from the cache then the server, realtime-reloaded. */
     val contacts: sh.liaison.mobile.contacts.ContactsModel by lazy { sh.liaison.mobile.contacts.ContactsModel(connection, scope, cacheDispatcher) }
 

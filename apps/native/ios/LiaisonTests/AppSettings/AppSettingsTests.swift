@@ -47,10 +47,10 @@ final class AppSettingsTests: XCTestCase {
     func testOrgSectionsShowOnlyWithTheirAdminScope() async throws {
         let stub = StubAppSettingsService()
         stub.scopes = ["tickets:tickets:read"]
-        let member = try await stub.page(app: "tickets")
+        let member = try await stub.page(app: "tickets", addOn: false)
         XCTAssertEqual(member.map(\.id), ["signature"])
         stub.scopes = ["tickets:categories:admin"]
-        let admin = try await stub.page(app: "tickets")
+        let admin = try await stub.page(app: "tickets", addOn: false)
         XCTAssertEqual(admin.map(\.id), ["signature", "categories"])
     }
 

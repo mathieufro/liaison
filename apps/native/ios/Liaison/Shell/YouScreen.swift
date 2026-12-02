@@ -44,11 +44,17 @@ struct YouScreen: View {
                 NavigationLink {
                     AppSettingsAppsScreen(
                         makeService: { AppSettingsServices.make(model.client) },
-                        isOffline: { [weak model] in model?.isOffline ?? false })
+                        isOffline: { [weak model] in model?.isOffline ?? false },
+                        addOns: model.addOns, app: model)
                 } label: {
                     Label("native.appSettings.title", systemImage: "square.grid.2x2")
                 }
                 .accessibilityIdentifier("settings-apps")
+                // The add-ons and their views (S32); no App store on iOS (D2).
+                NavigationLink(value: AppDestination.appsIndex) {
+                    Label("native.addons.appsRow", systemImage: "square.stack.3d.up")
+                }
+                .accessibilityIdentifier("you.row.apps")
                 NavigationLink {
                     ServersScreen(model: model)
                 } label: {

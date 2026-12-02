@@ -1497,6 +1497,10 @@ export const manifestRegistry = createTypedRegistry<
     homepage?: string
     /** The heading over the app's items on Home (manifest `attention.groupLabel`). */
     attention?: { groupLabel?: { label: string; labelKey?: string } }
+    /** The host API range the interface needs (manifest `host`; `^1` when absent). */
+    host?: string
+    /** The settings page format the app needs (manifest `requires.settingsSchema`). */
+    requires?: { settingsSchema?: number }
     uiBundleUrl: string | null
   }
 >()

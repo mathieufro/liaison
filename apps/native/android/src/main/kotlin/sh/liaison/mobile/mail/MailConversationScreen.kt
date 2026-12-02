@@ -145,6 +145,7 @@ fun MailConversationScreen(
                             modifier = Modifier.padding(16.dp),
                         )
                     }
+                    row?.id?.let { id -> item(key = "addonSlots") { sh.liaison.mobile.apphost.AddOnSlotCards("mail:conversation:banner", id, hostKey = "mailConversationId") } }
                     // The conversation's labels (envelope, never sealed), the first two as on the web.
                     val labels = row?.labels.orEmpty().take(2)
                     if (labels.isNotEmpty()) {

@@ -52,6 +52,7 @@ struct ProjectScreen: View {
                     lostReason = ""
                 }
             }
+            .addOnSlot("project:detail:panel")
             .accessibilityIdentifier("project-screen")
     }
 
@@ -102,6 +103,7 @@ struct ProjectScreen: View {
             }
             if model.isPipeline, let deals = model.deals { Text(Self.dealLine(deals)).font(.footnote).foregroundStyle(.secondary) }
             filterChips
+            AddOnSlotChips(slot: "project:detail:panel", entityId: project.id)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)

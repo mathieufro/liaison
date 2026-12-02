@@ -13,7 +13,10 @@ final class StubServerStore: ServerStore {
     private var clients: [String: StubServerClient] = [:]
     var signedInAtLaunch = false
 
-    static let stubHost = "stub.liaison.test"
+    /// `-LiaisonStubCloud`: the stand-in server on a Liaison Cloud host, so its universal links route.
+    static var stubHost: String {
+        ProcessInfo.processInfo.arguments.contains("-LiaisonStubCloud") ? "acme.liaison.sh" : "stub.liaison.test"
+    }
 
     /// Every call answers "no network"; the cached rows still show (screenshots of S17).
     let offline: Bool
@@ -21,7 +24,7 @@ final class StubServerStore: ServerStore {
     init(signedIn: Bool, offline: Bool = false) {
         self.offline = offline
         if signedIn {
-            let address = ServerAddress(origin: "https://\(Self.stubHost)", host: Self.stubHost, isLiaisonCloud: false)
+            let address = ServerAddress(origin: "https://\(Self.stubHost)", host: Self.stubHost, isLiaisonCloud: Self.stubHost.hasSuffix(".liaison.sh"))
             servers = [address]
             current = address
             let client = StubServerClient(address: address)

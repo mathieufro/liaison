@@ -311,6 +311,9 @@ final class LiveServerClient: ServerClient, AgentClientProvider {
 
     var isRealtimeOpen: Bool { realtime.isOpen }
 
+    /// The open realtime session (add-on frames watch entity changes over it), or nil.
+    var realtimeSession: RealtimeSession? { openedRealtime }
+
     // ---- calls ------------------------------------------------------------------------
 
     /// This server's API (the call engine and the call screen send through it: one API

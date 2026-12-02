@@ -1,0 +1,244 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
+package sh.liaison.core.apphost
+
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
+import sh.liaison.core.api.FakeServer
+import sh.liaison.core.api.json
+import sh.liaison.core.appsettings.AppSettingsClient
+import sh.liaison.core.appsettings.AppSettingsSession
+import sh.liaison.core.appsettings.SettingsBlock
+import sh.liaison.core.appsettings.SettingsCompat
+import sh.liaison.core.appsettings.SettingsPage
+import sh.liaison.core.appsettings.ToolOutcome
+import sh.liaison.core.contract.ContractJson
+import sh.liaison.core.contract.ListAddonManifestsResponse
+import sh.liaison.core.contract.ListSlotPanelsDataPanelsItem
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** T6.3: links, detail views, slots and the Apps index against real manifests (S3, S30, S32). */
+class AddOnsTest {
+    private val fixtureDir = File("../parity/fixture-app")
+    private val fixture = ContractJson.parseToJsonElement(File(fixtureDir, "app.manifest.json").readText()).jsonObject
+
+    private fun variant(name: String): JsonObject {
+        val overlay = ContractJson.parseToJsonElement(File(fixtureDir, "variants/$name.json").readText()).jsonObject
+        return JsonObject(fixture + overlay.filterKeys { it != "\$comment" })
+    }
+
+    /** One manifests entry as `GET /api/app-catalog/manifests` builds it from [manifest]. */
+    private fun entry(manifest: JsonObject, bundle: Boolean = true, firstParty: Boolean = false): JsonObject = buildJsonObject {
+        val name = (manifest["name"] as JsonPrimitive).content
+        put("name", name)
+        if (firstParty) put("firstParty", true)
+        put(
+            "manifest",
+            JsonObject(manifest.filterKeys { it in MANIFEST_KEYS }),
+        )
+        put("uiBundleUrl", if (bundle) JsonPrimitive("/api/apps/$name/1.0.0/ui.js?t=tok") else kotlinx.serialization.json.JsonNull)
+        put("externalHosts", JsonArray(listOf(JsonPrimitive("fixture.example"))))
+    }
+
+    private fun directory(vararg entries: JsonObject, unavailable: List<String> = emptyList()): AddOnDirectory =
+        AddOnDirectory.of(
+            ContractJson.decodeFromJsonElement(
+                ListAddonManifestsResponse.serializer(),
+                buildJsonObject {
+                    put("data", JsonArray(entries.toList()))
+                    put("unavailableApps", JsonArray(unavailable.map(::JsonPrimitive)))
+                },
+            ),
+        )
+
+    private val dir = directory(entry(fixture))
+
+    @Test
+    fun aLinkOpensTheTabTypeItsUrlPatternNames() {
+        val calls = assertNotNull(dir.resolve("/parity-fixture/calls"))
+        assertEquals("FixtureCalls", calls.exportName)
+        assertEquals("Host calls", calls.title)
+        assertEquals(JsonPrimitive("parity-fixture/calls"), calls.props["entityId"])
+        assertEquals("FixtureHome", dir.resolve("/parity-fixture")?.exportName)
+        assertEquals("FixtureHostile", dir.resolve("/parity-fixture/hostile")?.exportName)
+        // A static pattern also takes the paths under it (web matchUrlPattern), longest first.
+        assertEquals("FixtureCalls", dir.resolve("/parity-fixture/calls/extra")?.exportName)
+        assertEquals("FixtureHome", dir.resolve("/parity-fixture/other")?.exportName)
+        assertNull(dir.resolve("/tickets/t-1"), "not an add-on's")
+        assertNull(dir.resolve("/parity-fixture-other"), "a longer name is another app")
+    }
+
+    @Test
+    fun everyBundledAppPatternResolvesToItsOwnView() {
+        val manifests = File("../../../bundled-apps").listFiles().orEmpty()
+            .map { File(it, "app.manifest.json") }.filter { it.isFile }
+            .map { ContractJson.parseToJsonElement(it.readText()).jsonObject }
+        val all = directory(*manifests.map { entry(it) }.toTypedArray())
+        var checked = 0
+        for (m in manifests) {
+            val name = (m["name"] as JsonPrimitive).content
+            val tabs = ((m["views"] as? JsonObject)?.get("tabTypes") as? JsonObject).orEmpty()
+            for ((type, t) in tabs) {
+                val pattern = ((t as JsonObject)["urlPattern"] as? JsonPrimitive)?.content ?: continue
+                val path = pattern.replace(Regex(":[A-Za-z_][A-Za-z0-9_]*"), "x-1")
+                val view = assertNotNull(all.resolve(path), "$name:$type $path")
+                assertEquals(name, view.app.name, "$name:$type")
+                assertEquals((t["component"] as JsonPrimitive).content, view.exportName, "$name:$type $path")
+                if (':' in pattern) assertEquals(JsonPrimitive("x-1"), view.props["entityId"])
+                checked++
+            }
+        }
+        assertTrue(checked >= 40, "the bundled apps' tab patterns ($checked)")
+    }
+
+    @Test
+    fun aPatternWithAParamTakesOneSegmentAndRoundTrips() {
+        assertEquals("r-7", AddOnDirectory.match("/invoicing/run/:runId", "/invoicing/run/r-7"))
+        assertNull(AddOnDirectory.match("/invoicing/run/:runId", "/invoicing/run/r-7/x"))
+        assertNull(AddOnDirectory.match("/invoicing/run/:runId", "/invoicing/run"))
+        assertEquals("/invoicing/run/a%2Fb", AddOnDirectory.patternToPath("/invoicing/run/:runId", "a/b"))
+        assertEquals("/invoicing", AddOnDirectory.patternToPath("/invoicing", "home"))
+    }
+
+    @Test
+    fun aDetailLinkOpensTheAppsDetailViewWithTheWebsProps() {
+        val v = assertNotNull(dir.detail("parity-fixture", "item", "gid://x/1"))
+        assertEquals("FixtureItemDetail", v.exportName)
+        assertEquals(mapOf<String, JsonElement>("id" to JsonPrimitive("gid://x/1")), v.props)
+        assertEquals("/detail/parity-fixture/item/gid%3A%2F%2Fx%2F1", v.path)
+        val refund = assertNotNull(dir.detail("parity-fixture", "item", "r1", orderId = "o1"))
+        assertEquals(JsonPrimitive("o1"), refund.props["orderId"])
+        assertEquals("/detail/parity-fixture/item/o1:r1", refund.path)
+        assertNull(dir.detail("parity-fixture", "nope", "1"))
+    }
+
+    @Test
+    fun anAppWithoutItsBundleHereOrTurnedOffOpensNothing() {
+        assertNull(directory(entry(fixture, bundle = false)).resolve("/parity-fixture/calls"))
+        val off = directory(entry(fixture), unavailable = listOf("parity-fixture"))
+        assertNull(off.resolve("/parity-fixture/calls"))
+        assertNull(off.detail("parity-fixture", "item", "1"))
+        assertTrue(off.index().isEmpty())
+    }
+
+    @Test
+    fun framesOpenTabsAndOwnTheirPaths() {
+        val t = assertNotNull(dir.tab("parity-fixture", "calls", "x", "Calls (2)"))
+        assertEquals("/parity-fixture/calls", t.path)
+        assertEquals("Calls (2)", t.title)
+        assertNull(dir.tab("parity-fixture", "missing", "x"))
+        assertTrue(dir.ownsTabPath("parity-fixture", "/parity-fixture/hostile"))
+        assertFalse(dir.ownsTabPath("other", "/parity-fixture/hostile"))
+    }
+
+    @Test
+    fun slotPanelsBecomeCardsOnlyForAppsDrawnHere() {
+        fun panel(app: String, component: String) = ListSlotPanelsDataPanelsItem(app = app, component = component, id = component, label = "Fixture")
+        val cards = dir.slotCards(listOf(panel("parity-fixture", "FixtureTicketPanel"), panel("tickets", "Kernel"), panel("parity-fixture", "bad name")))
+        assertEquals(listOf("FixtureTicketPanel"), cards.map { it.component })
+        val v = dir.slotView(cards.single(), "t-1", mapOf("ticketId" to "t-1"))
+        assertEquals("FixtureTicketPanel", v.exportName)
+        assertEquals(JsonPrimitive("t-1"), v.props["entityId"])
+        assertEquals(JsonPrimitive("t-1"), v.props["ticketId"])
+    }
+
+    @Test
+    fun theAppsIndexListsTheHomeViewThenEveryStaticOne() {
+        val index = directory(entry(fixture, firstParty = true)).index().single()
+        assertTrue(index.app.byLiaison)
+        assertEquals(listOf("/parity-fixture", "/parity-fixture/calls", "/parity-fixture/hostile"), index.views.map { it.path })
+        assertEquals("Parity fixture", index.views.first().title, "the rail entry's label")
+    }
+
+    @Test
+    fun hostRangesCompareLikeSemver() {
+        assertTrue(HostCompat.satisfies("^1"))
+        assertTrue(HostCompat.satisfies("^1.6.0"))
+        assertFalse(HostCompat.satisfies("^1.7.0"))
+        assertFalse(HostCompat.satisfies("^2"))
+        assertTrue(HostCompat.satisfies(">=1.2.0 <2"))
+        assertTrue(HostCompat.satisfies("~1.6"))
+        assertFalse(HostCompat.satisfies("~1.5"))
+        assertTrue(HostCompat.satisfies("1.x"))
+        assertTrue(HostCompat.satisfies("^2 || ^1.4"))
+        assertFalse(HostCompat.satisfies("nonsense"), "unreadable: not satisfied (the update row, never a guess)")
+        assertFalse(dir.addOn("parity-fixture")!!.needsNewerHost)
+        assertTrue(directory(entry(variant("host-range-next"))).addOn("parity-fixture")!!.needsNewerHost)
+    }
+
+    private fun settingsPage(manifest: JsonObject, frames: Boolean = true): SettingsPage =
+        SettingsPage.parse("parity-fixture", manifest["settings"]!!, frames = frames)
+
+    @Test
+    fun aNewerSettingsFormatOrAnUnknownBlockShowsTheUpdateRow() {
+        val page = settingsPage(fixture)
+        val app = dir.addOn("parity-fixture")!!
+        assertFalse(SettingsCompat.needsUpdate(page, app.settingsSchema), "the fixture's own format")
+        val next = directory(entry(variant("requires-settings-schema-next"))).addOn("parity-fixture")!!
+        assertEquals(2, next.settingsSchema)
+        assertTrue(SettingsCompat.needsUpdate(page, next.settingsSchema))
+        // An unknown block or field kind: without a fallback the row, with one its line only.
+        fun withBlock(block: String) = SettingsPage.parse(
+            "parity-fixture",
+            ContractJson.parseToJsonElement("""{"sections":[{"id":"s","title":"S","scope":"user","blocks":[$block]}]}"""),
+            frames = true,
+        )
+        assertTrue(SettingsCompat.needsUpdate(withBlock("""{"block":"wizard"}"""), 1))
+        assertTrue(SettingsCompat.needsUpdate(withBlock("""{"block":"field","key":"c","type":"color","label":"C"}"""), 1))
+        assertFalse(SettingsCompat.needsUpdate(withBlock("""{"block":"wizard","fallback":{"text":"Open on the web."}}"""), 1))
+    }
+
+    @Test
+    fun anAddOnsCustomBlockDrawsInItsFrameAndItsToolsAreNamed() {
+        val custom = settingsPage(fixture).sections.flatMap { it.blocks }.filterIsInstance<SettingsBlock.Frame>().single()
+        assertEquals("FixtureCustomSettings", custom.component)
+        assertTrue(settingsPage(fixture, frames = false).sections.flatMap { it.blocks }.none { it is SettingsBlock.Frame }, "in-tree: never a frame")
+        val tools = SettingsCompat.namedTools(settingsPage(fixture))
+        for (t in listOf("kind_options", "profile_get", "profile_set", "items_list", "item_create", "item_archive", "items_get", "folders_tree", "service_status")) {
+            assertTrue(t in tools, t)
+        }
+    }
+
+    @Test
+    fun anAddOnsSettingsToolsRunThroughTheOpsRouteOnly() = runTest {
+        val sections = ContractJson.encodeToString(JsonObject.serializer(), fixture["settings"]!!.jsonObject)
+        val server = FakeServer { seen ->
+            when {
+                seen.path == "/api/app-settings/parity-fixture/sections" -> json("""{"data":$sections}""")
+                seen.path.startsWith("/api/app-settings/parity-fixture/ops/") -> json("""{"data":{"rows":[]}}""")
+                else -> json("""{"data":{"values":{}}}""")
+            }
+        }
+        val api = server.api(this)
+        api.auth.saveSession("A0", "R0")
+        val client = AppSettingsClient(api)
+        val session = AppSettingsSession(client, "parity-fixture", addOn = true)
+        session.load()
+        assertTrue(session.state.value.page!!.sections.flatMap { it.blocks }.any { it is SettingsBlock.Frame })
+        assertTrue(client.hasTool("parity-fixture", "items_list"))
+        assertFalse(client.hasTool("parity-fixture", "not_named"), "only what the page names")
+        assertIs<ToolOutcome.Ok>(client.run("parity-fixture", "items_list"))
+        assertEquals("/api/app-settings/parity-fixture/ops/items_list", server.seen.last().path)
+        assertIs<ToolOutcome.Failed>(client.run("parity-fixture", "not_named"))
+        assertEquals("/api/app-settings/parity-fixture/ops/items_list", server.seen.last().path, "nothing sent for an unnamed tool")
+    }
+
+    private companion object {
+        val MANIFEST_KEYS = setOf(
+            "name", "views", "slots", "contributions", "entities", "settings", "description", "displayName",
+            "version", "author", "iconName", "iconSvg", "host", "requires",
+        )
+    }
+}

@@ -19,6 +19,9 @@ struct AppSettingsAppsScreen: View {
     let makeService: () -> AppSettingsService?
     /// The app's connectivity, read live (the pages follow it while they are open).
     let isOffline: @MainActor () -> Bool
+    /// The add-ons of the session: those with a settings page get a row (S30).
+    var addOns: AddOnsModel? = nil
+    var app: AppModel? = nil
 
     var body: some View {
         List {
@@ -34,8 +37,25 @@ struct AppSettingsAppsScreen: View {
                 }
                 .accessibilityIdentifier("app-settings-app-\(entry.app)")
             }
+            ForEach(addOns?.directory?.withSettings() ?? [], id: \.name) { addOn in
+                NavigationLink {
+                    if let service = makeService() {
+                        AppSettingsPageScreen(model: {
+                            let m = AppSettingsPageModel(app: addOn.name, service: service, isOffline: isOffline, addOn: addOn)
+                            m.appModel = app
+                            return m
+                        }())
+                    } else {
+                        EmptyState(title: "kernel.settingsPage.appUnavailable", systemImage: "app.dashed", id: "app-settings-unavailable")
+                    }
+                } label: {
+                    Label { Text(verbatim: addOn.displayName) } icon: { Image(systemName: "square.stack.3d.up") }
+                }
+                .accessibilityIdentifier("app-settings-app-\(addOn.name)")
+            }
         }
         .listStyle(.insetGrouped)
+        .task { await addOns?.ensureLoaded() }
         .navigationTitle(Text("native.appSettings.title"))
         .accessibilityIdentifier("app-settings-apps")
     }
@@ -63,6 +83,10 @@ struct AppSettingsPageScreen: View {
             } else if model.loaded && model.sections.isEmpty {
                 EmptyState(title: "kernel.settingsPage.noSettings", systemImage: "slider.horizontal.3", id: "app-settings-empty")
             }
+            if model.loaded && model.needsUpdate {
+                // What this build knows, plus one calm row (S30): never a compatibility mode.
+                AddOnUpdateRow(text: "native.addons.updateSettings").listRowInsets(EdgeInsets())
+            }
             ForEach(model.sections) { section in
                 NavigationLink {
                     AppSettingsSectionScreen(model: model, section: section)
@@ -84,7 +108,7 @@ struct AppSettingsPageScreen: View {
         }
         .listStyle(.insetGrouped)
         .overlay { if !model.loaded { ProgressView() } }
-        .navigationTitle(Text(verbatim: SettingsText.of("kernel.nav.\(model.app)", model.app)))
+        .navigationTitle(Text(verbatim: model.title))
         .task { if !model.loaded { await model.load() } }
         .refreshable { await model.load() }
         // Back online after a load that found no network: load again by itself.
@@ -114,6 +138,7 @@ struct AppSettingsSectionScreen: View {
     let section: SettingsSection
     @Environment(\.openURL) private var openURL
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.addOns) private var addOns
     @State private var confirmLeave = false
 
     var body: some View {
@@ -200,6 +225,15 @@ struct AppSettingsSectionScreen: View {
         case .custom(let component, _) where model.app == "tickets" && component == "TicketsInboxRouting":
             TicketsInboxRoutingView(model: forwarding(TicketsInboxRoutingModel(service: model.service, isOffline: { [model] in model.isOffline }))) {
                 openPath("/settings/apps/tickets")
+            }
+        case .frame(let component, let fallback):
+            // The add-on's own block, inline in its frame when its interface is served here.
+            if let addOns, let addOn = model.addOnApp, addOn.drawable {
+                AddOnInlineFrame(
+                    app: model.appModel, addOns: addOns,
+                    view: AddOnView(app: addOn, exportName: component, props: [:], path: "/settings/apps/\(addOn.name)", title: addOn.displayName))
+            } else {
+                BrowserBlockRow(fallback: fallback, id: id) { openPath(fallback?.href ?? "/settings/apps/\(model.app)") }
             }
         case .custom(_, let fallback):
             // A web screen this build has no native counterpart for: the manifest's fallback line
@@ -357,7 +391,13 @@ struct AppSettingsDestination: View {
         }
         .task {
             guard page == nil, let service = AppSettingsServices.make(model.client) else { return }
-            let made = AppSettingsPageModel(app: app, service: service, isOffline: { [weak model] in model?.isOffline ?? false })
+            // Any app but the built-in pages is an add-on's (D28).
+            let isAddOn = !NativeSettingsApps.all.contains { $0.app == app }
+            if isAddOn { await model.addOns?.ensureLoaded() }
+            let made = AppSettingsPageModel(
+                app: app, service: service, isOffline: { [weak model] in model?.isOffline ?? false },
+                addOn: isAddOn ? model.addOns?.directory?.addOn(name: app) : nil, isAddOn: isAddOn)
+            made.appModel = model
             await made.load()
             page = made
         }

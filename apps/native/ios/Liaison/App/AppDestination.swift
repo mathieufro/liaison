@@ -24,6 +24,13 @@ enum AppDestination: Hashable, Sendable {
     case search
     case help
     case appView(path: String)
+    /// One of an add-on's tab types by name (a frame's `openTab`, T6.3).
+    case addOnTab(app: String, type: String, entityId: String, title: String?)
+    /// A slot contribution opened from a kernel screen (D30: a pushed screen). [hostKey] names
+    /// the extra prop an older host contract passes with the record id (`ticketId`, ...).
+    case addOnSlot(app: String, component: String, label: String, entityId: String, hostKey: String?)
+    /// You > Apps: the add-ons and their views (S32).
+    case appsIndex
     /// An app's settings page, or one of its sections (web `/settings/apps/<app>?section=<id>`).
     case appSettings(app: String, section: String?)
     /// Chats' own pushed screens (no core link points at them).

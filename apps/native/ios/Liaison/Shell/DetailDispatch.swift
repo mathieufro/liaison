@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
+@preconcurrency import LiaisonCore
 import SwiftUI
 
 /// An app's entity, as `/detail/<app>/<entity>/<id>` names it (charter `tab:kernel:detail`).
@@ -6,11 +7,12 @@ struct DetailTarget: Equatable, Sendable {
     let app: String
     let entity: String
     let entityId: String
+    var orderId: String? = nil
 }
 
-/// Where a detail target opens: an in-tree entity on its own native screen, anything else
-/// (an add-on's panel, or an in-tree screen this version does not have yet) on a calm
-/// placeholder until the app container (P6) or that screen lands. Never a raw id.
+/// Where a detail target opens: an in-tree entity on its own native screen, an add-on's entity
+/// in its detail view in the container (T6.3), anything else (an in-tree screen this version
+/// does not have yet, an add-on not drawn here) on a calm placeholder. Never a raw id.
 enum DetailRoute: Equatable {
     case screen(AppDestination)
     case later
@@ -36,10 +38,14 @@ struct DetailDispatchScreen: View {
         case .screen(let destination):
             DestinationScreen(model: model, destination: destination)
         case .later:
-            EmptyState(
-                title: "native.detail.laterTitle", systemImage: "square.stack",
-                message: "native.detail.laterMessage", id: "detail-later")
-                .navigationBarTitleDisplayMode(.inline)
+            AddOnViewHost(app: model, resolve: { dir in
+                dir.detail(app: target.app, entity: target.entity, id: target.entityId, orderId: target.orderId)
+            }) {
+                EmptyState(
+                    title: "native.detail.laterTitle", systemImage: "square.stack",
+                    message: "native.detail.laterMessage", id: "detail-later")
+                    .navigationBarTitleDisplayMode(.inline)
+            }
         }
     }
 }

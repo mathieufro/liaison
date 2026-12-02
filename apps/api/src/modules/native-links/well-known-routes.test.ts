@@ -3,11 +3,14 @@
 // cacheable JSON at /.well-known and (iOS) at the root, with the API, socket, sign-in, payment and
 // asset paths excluded before any path the apps route.
 import { afterEach, describe, expect, test } from "bun:test"
+import { existsSync, readdirSync, readFileSync } from "node:fs"
+import { join } from "node:path"
 import { Hono } from "hono"
 import { env } from "~/lib/env"
 import { isBackendPath } from "~/lib/server"
 import {
   APP_LINK_EXCLUDED_PATHS,
+  appleAppSiteAssociation,
   nativeLinksRoot,
   nativeLinksWellKnown,
 } from "~/modules/native-links/well-known-routes"
@@ -68,6 +71,45 @@ describe("apple-app-site-association", () => {
       expect(doc.webcredentials.apps).toEqual(detail?.appIDs)
     }
   })
+})
+
+/** AASA component matching: `*` any run of characters, `?` one; the first component wins. */
+function aasaMatch(pattern: string, path: string): boolean {
+  const re = pattern
+    .replace(/[.+^${}()|[\]\\]/g, "\\$&")
+    .replace(/\*/g, ".*")
+    .replace(/\?/g, ".")
+  return new RegExp(`^${re}$`).test(path)
+}
+
+test("every add-on view path (bundled apps and the conformance fixture) is a universal link", () => {
+  mutableEnv.LIAISON_IOS_APP_IDS = "ABCDE12345.com.example.app"
+  const doc = appleAppSiteAssociation() as {
+    applinks: {
+      details: Array<{ components: Array<{ "/": string; exclude?: boolean; "?"?: unknown }> }>
+    }
+  }
+  const components = doc.applinks.details[0]?.components ?? []
+  const root = join(import.meta.dir, "../../../../..")
+  const manifests = [
+    ...readdirSync(join(root, "bundled-apps")).map((d) =>
+      join(root, "bundled-apps", d, "app.manifest.json"),
+    ),
+    join(root, "apps/native/parity/fixture-app/app.manifest.json"),
+  ].filter((f) => existsSync(f))
+  const patterns = manifests.flatMap((f) =>
+    [...readFileSync(f, "utf8").matchAll(/"urlPattern":\s*"([^"]+)"/g)].map((m) => m[1] as string),
+  )
+  expect(patterns.length).toBeGreaterThanOrEqual(40)
+  for (const pattern of patterns) {
+    const path = pattern.replace(/:[A-Za-z_][A-Za-z0-9_]*/g, "x-1")
+    const first = components.find((c) => !c["?"] && aasaMatch(c["/"], path))
+    expect({ path, excluded: first?.exclude === true, matched: first !== undefined }).toEqual({
+      path,
+      excluded: false,
+      matched: true,
+    })
+  }
 })
 
 describe("assetlinks.json", () => {
