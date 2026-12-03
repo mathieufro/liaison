@@ -582,11 +582,14 @@ describe("the issuer guard on every path that invoices a named customer", () => 
         })
       ).ok,
     ).toBe(true)
-    const pre = await invoiceCreateAndIssuePreflight(free.ctx as never, {
-      counterparty: inline,
-      currency: "EUR",
-      items: renewal,
-    } as never)
+    const pre = await invoiceCreateAndIssuePreflight(
+      free.ctx as never,
+      {
+        counterparty: inline,
+        currency: "EUR",
+        items: renewal,
+      } as never,
+    )
     // Past the guard (this store's issuer lacks the e-invoicing seller facts the next check reads).
     expect(code(pre)).not.toBe("subscription_stream_conflict")
     expect(free.stripeCalls()).toBe(2)
