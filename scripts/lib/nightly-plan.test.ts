@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 import { describe, expect, it } from "bun:test"
 import {
+  cpuBusyPercent,
+  cpuTotals,
   entryCost,
   failedBunTestFiles,
   headroomMb,
@@ -50,7 +52,7 @@ describe("the nightly suites", () => {
 
   it("queue the longest measured first, an unmeasured suite at the default", () => {
     const q = nightlyQueue(nightlySuites(FULL), 4)
-    expect(q).toEqual(["playwright", "unit", "web-unit", "integration", "shared", "root"])
+    expect(q).toEqual(["playwright", "unit", "integration", "web-unit", "shared", "root"])
   })
 
   it("refuse an unknown name", () => {
@@ -195,5 +197,25 @@ describe("a long suite split into shards", () => {
     expect(nightlyPlaywrightWorkers(11_000, 16)).toBe(3)
     expect(nightlyPlaywrightWorkers(40_000, 10)).toBe(3)
     expect(nightlyPlaywrightWorkers(40_000, 32)).toBe(6)
+  })
+})
+
+describe("the machine's CPU", () => {
+  const core = (user: number, sys: number, idle: number) => ({
+    times: { user, nice: 0, sys, idle, irq: 0 },
+  })
+
+  it("adds every core's busy and whole time", () => {
+    expect(cpuTotals([core(300, 100, 600), core(50, 50, 900)])).toEqual({
+      busyMs: 500,
+      totalMs: 2000,
+    })
+  })
+
+  it("says how busy the cores were between two readings", () => {
+    const a = cpuTotals([core(0, 0, 0), core(0, 0, 0)])
+    const b = cpuTotals([core(900, 100, 0), core(400, 100, 500)])
+    expect(cpuBusyPercent(a, b)).toBe(75)
+    expect(cpuBusyPercent(b, b)).toBe(0)
   })
 })
