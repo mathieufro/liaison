@@ -18,26 +18,26 @@ class AppStoreModelTest {
 
     @Test
     fun rowsReadTheAppsNameNotItsId() {
-        // P8 walk: the store listed "agreements", "stripe", "shopify" where the web reads the name.
+        // P8 walk: the store listed "agreements", "boxtal", "shopify" where the web reads the name.
         val w = TestWorld().also { worlds += it }
         w.server.ok(
             "/api/app-catalog/catalog",
             """{"data":{"apps":[
                 {"name":"agreements","displayName":"agreements","version":"0.8.14","installed":true},
                 {"name":"api-connector","displayName":"API connector","version":"2.1.4","installed":false},
-                {"name":"stripe","version":"1.0.0","installed":true}
+                {"name":"boxtal","version":"1.0.0","installed":true}
             ]}}""",
         )
         w.server.ok("/api/app-catalog/install-permission", """{"data":{"canManageInstalls":true}}""")
         w.server.ok("/api/app-catalog", """{"data":[]}""")
         w.signInWithPassword()
         val ws = w.app.workspace.value!!
-        val catalog = mapOf("kernel.capabilities.apps.stripe" to "Stripe")
+        val catalog = mapOf("kernel.capabilities.apps.boxtal" to "Boxtal")
         val model = AppStoreModel(ws.connection.api, w.scope) { name, displayName ->
             AppNames.addOn(name, displayName, english = true) { catalog[it] }
         }
         w.onModel { model.load() }
         eventually(message = "rows") { model.state.value.entries.size == 3 }
-        assertEquals(listOf("Agreements", "API connector", "Stripe"), model.state.value.entries.map { it.displayName })
+        assertEquals(listOf("Agreements", "API connector", "Boxtal"), model.state.value.entries.map { it.displayName })
     }
 }

@@ -427,7 +427,7 @@ class RouterTest {
     fun aDebugBuildOpensItsLoopbackServersLinks() {
         val loopback = ServerOrigin.parse("http://localhost:3900", allowEmulatorHost = true)!!
         val here = RouterContext(loopback, setOf(loopback), allowEmulatorHost = true)
-        assertEquals(Destination.AppView("/stripe/customers/cus_1"), opened("http://localhost:3900/stripe/customers/cus_1", here).destination)
+        assertEquals(Destination.AppView("/shopify/customers/c1"), opened("http://localhost:3900/shopify/customers/c1", here).destination)
         ignored("http://localhost:3900/api/apps/x/tools/y", here)
         ignored("http://localhost:39000/parity-fixture", here)
     }

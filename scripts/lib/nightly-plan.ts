@@ -52,27 +52,29 @@ export interface SuiteCost {
 export const DEFAULT_COST: SuiteCost = { mb: 900, seconds: 60 }
 
 /**
- * Measured peaks and wall clocks (one nightly on an 8 vCPU / 16 GB Linux box,
- * four suites side by side, 2026-12-01; playwright with two workers). The unit
- * entry's memory is its shards' (suiteCost); the unit run peaked at 3.3 GB on four.
+ * Measured peaks and wall clocks alone (one nightly on an 8 vCPU / 16 GB Linux
+ * box, four suites side by side, 2026-12-02 on be811aab77; playwright then one
+ * run of two workers, cell in two shards summed). The unit entry's memory is its
+ * shards' (suiteCost); the unit run peaked at 5 GB on four.
  */
 export const SUITE_COSTS: Readonly<Record<string, SuiteCost>> = {
-  unit: { mb: 0, seconds: 1780 },
-  playwright: { mb: 6000, seconds: 2310 },
-  "demo-seed": { mb: 1800, seconds: 1560 },
-  cell: { mb: 1800, seconds: 1480 },
-  "web-unit": { mb: 2500, seconds: 1240 },
-  integration: { mb: 2400, seconds: 1190 },
-  "e2e-parallel": { mb: 2000, seconds: 500 },
-  security: { mb: 1200, seconds: 410 },
-  "integration-extra": { mb: 1500, seconds: 400 },
-  relations: { mb: 900, seconds: 270 },
-  desktop: { mb: 2500, seconds: 130 },
+  unit: { mb: 0, seconds: 1980 },
+  playwright: { mb: 6000, seconds: 2790 },
+  "demo-seed": { mb: 2000, seconds: 940 },
+  cell: { mb: 1700, seconds: 1650 },
+  "web-unit": { mb: 2500, seconds: 1130 },
+  integration: { mb: 2400, seconds: 780 },
+  "e2e-parallel": { mb: 2500, seconds: 350 },
+  security: { mb: 1300, seconds: 340 },
+  "integration-extra": { mb: 1500, seconds: 1460 },
+  relations: { mb: 900, seconds: 320 },
+  desktop: { mb: 3400, seconds: 130 },
+  "worker-env": { mb: 1000, seconds: 125 },
   "api-guards": { mb: 2300, seconds: 60 },
   guards: { mb: 900, seconds: 50 },
-  root: { mb: 1000, seconds: 45 },
-  "integration-mocked": { mb: 600, seconds: 30 },
-  "desktop-ui": { mb: 900, seconds: 20 },
+  root: { mb: 1000, seconds: 56 },
+  "integration-mocked": { mb: 600, seconds: 36 },
+  "desktop-ui": { mb: 1000, seconds: 22 },
 }
 
 export function suiteCost(suite: string, unitShardCount: number): SuiteCost {
@@ -92,6 +94,9 @@ const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n
 export const NIGHTLY_SPLITS: Readonly<Record<string, number>> = {
   "demo-seed": 3,
   cell: 2,
+  // A whole run of either was most of a 30 min target (1460 s and 1130 s alone).
+  "integration-extra": 2,
+  "web-unit": 2,
   // Its files dealt by measured seconds (test-run.ts --shard); each shard builds, serves and
   // writes its results in its own namespace (pw-lanes.ts, playwright.config.ts).
   playwright: 2,

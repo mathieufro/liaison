@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: FSL-1.1-ALv2
 import { describe, expect, it } from "vitest"
 import en from "../../../../../packages/shared/src/i18n/locales/en/calls.json"
 import { emailedAfterCallNotice } from "./emailed-notice"

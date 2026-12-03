@@ -341,6 +341,8 @@ export const REVIEWED_ORIGINS: Record<string, string> = {
     "the demo tier's org entry: an org already under the caller's slug is only read (its demo marker, fresh) to refuse it unless it is a demo org (demoMarkRefusal); every write uses the org the org factory's provisioning pass returns (provisionOrgShell), stamped with the demo marker before any account exists",
   "apps/api/src/seed/tiers/demo/replace-demo-org.ts#replaceSeededDemoOrg":
     "an operator's `liaison seed --tier lively --replace` or `seed --tier demo --variant visitor --reset` (refused on a public demo box): the org under the slug the operator named is purged only when its row is of class demo, carries the demo marker and is no customer's or the operator's, re-read fresh before the purge and again by purgeOrg's assertAllowed before every destructive step",
+  "apps/api/src/seed/tiers/lively/seed-lively.ts#runSeedLivelyCli":
+    "an operator's `liaison seed --tier lively` (--all-catalog-apps, --app-package): the extra apps install into result.world.orgId, the org seedLivelyWorld just seeded: the one seedDemoOrg (a reviewed origin) provisioned or adopted under the operator's --slug, or the org of the single account the operator's --admin email names; only once that seed completed",
   "apps/api/src/seed/tiers/lively/seed-lively.ts#seedLivelyLayers":
     "the lively tier's entry: every activity write goes to world.orgId, the org seedDemoWorld (whose seedDemoOrg is a reviewed origin) just provisioned or adopted under the caller's slug and stamped with the demo marker",
   "apps/api/src/seed/tiers/standard/seed-standard.ts#seedStandardWorld":

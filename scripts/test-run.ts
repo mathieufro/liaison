@@ -38,6 +38,7 @@ import {
   readAvailableBytes,
   readPressureLevel,
   readProcessTable,
+  readReclaimableBytes,
   startMemGuard,
   sumRss,
 } from "./lib/mem-guard"
@@ -2541,7 +2542,10 @@ if (suite === "nightly") {
   const reserveMb = MEM_BUDGET.reserveMb
   const marginMb = Number(process.env.TEST_NIGHTLY_MARGIN_MB ?? NIGHTLY_MARGIN_MB)
   const backoffFloorMb = reserveMb + marginMb
-  const availableNow = () => Math.floor((readAvailableBytes() ?? os.freemem()) / MIB)
+  // What the run plans with: on macOS the kernel's reclaimable memory (readReclaimableBytes),
+  // so idle sessions the kernel compresses at normal pressure do not shrink the pool; kernel
+  // pressure still holds every new suite (pickNext) and the guard still stops the run.
+  const availableNow = () => Math.floor((readReclaimableBytes() ?? os.freemem()) / MIB)
   const pressureWarn = () => (readPressureLevel() ?? 1) >= DARWIN_PRESSURE_WARN
   // What the substrate's containers may still take (a Docker VM fills lazily).
   const dockerStats = Bun.spawnSync({

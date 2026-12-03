@@ -278,9 +278,11 @@ class P3ModelsTest {
     private class FakeCapture(private val loud: Boolean = true) : AudioCapture {
         var file: File? = null
         var released = 0
+        @Volatile var starts = 0
 
         override fun start(file: File) {
             this.file = file
+            starts++
             file.writeBytes(byteArrayOf(1, 2, 3, 4))
         }
 
@@ -314,7 +316,9 @@ class P3ModelsTest {
         val d = DictationController(ws.connection.api, w.scope, { capture }, dir, segmentMs = 200, tickMs = 20)
         var inserted: String? = null
         w.onModel { d.start { inserted = it } }
-        Thread.sleep(500)
+        // A long take is one cut at least: the controller counts its own ticks, which a loaded
+        // machine slows, so the test waits for the third segment to open rather than a wall time.
+        eventually(message = "the take was cut twice") { capture.starts >= 3 }
         w.onModel { d.stop() }
         eventually(message = "inserted") { inserted != null }
         assertEquals("Part one, part two.", inserted)
