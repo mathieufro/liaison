@@ -312,6 +312,17 @@ describe("deactivating someone who manages companies", () => {
     const [range] =
       await sql`SELECT next_in_line_id FROM kernel.away_ranges WHERE user_id = ${colleague}`
     expect(range?.next_in_line_id).toBeNull()
+    // The colleague whose cover was cleared is told on Home, not only the person deactivating.
+    const told = await sql`
+      SELECT payload FROM kernel.pending_events
+      WHERE org_id = ${ORG}
+        AND payload->>'entity' = 'agent_notification'
+        AND payload->'data'->'targetUserIds' ? ${colleague}`
+    expect(told.length).toBe(1)
+    const told0 =
+      typeof told[0].payload === "string" ? JSON.parse(told[0].payload) : told[0].payload
+    expect(told0.data.summary).toContain("Person dealer left")
+    expect(told0.data.link).toEqual({ tabType: "settings", entityId: "profile" })
     expect(res.body.data.message).toContain("1 open deal moved to Person taker")
   })
 

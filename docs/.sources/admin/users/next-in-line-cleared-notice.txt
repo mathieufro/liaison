@@ -1,0 +1,1 @@
+Each person whose next in line was cleared gets a Home line naming who left, opening their profile: apps/api/src/modules/users/away.ts (clearNextInLineNaming)

@@ -45,7 +45,7 @@ This only tidies their sidebar: they keep every access, the hidden apps still op
 2. Confirm in the **Deactivate user** dialog.
 3. If the person is the account manager of companies, owns open deals or has open tasks, the dialog asks who takes them over. Pick a person, or **Leave them without an account manager**, then confirm again. Their open deals and open tasks go to the same person (or have no owner or assignee); won and lost deals and finished tasks keep them.
 
-Someone whose away days named the person as next in line loses that next in line: their requests follow the usual routing again, and the deactivation's message names them so they can choose someone else.
+Someone whose away days named the person as next in line loses that next in line: their requests follow the usual routing again. The deactivation's message names them, and each of them gets a Home line saying who left and that they can name someone else on their profile.
 
 A company the new manager cannot see stays without one: share it with them, then give it to them. Companies left without a manager show on **Home** for people who hold both `kernel:users:admin` and `kernel:companies:write`, as one row per person who left ("6 companies have no account manager since Léa Fontaine left"). The row goes once every one of them has a manager, or when the person is reactivated. **Ask agent to reassign** on the row asks your Personal agent to give those companies to someone; it proposes the change for you to approve.
 
