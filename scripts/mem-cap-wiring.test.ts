@@ -83,7 +83,8 @@ describe("memory cap wiring", () => {
 
   it("docker-compose caps every service a test run uses", () => {
     const src = read("docker-compose.yml")
-    for (const limit of ["mem_limit: 3g", "mem_limit: 1g", "mem_limit: 768m", "mem_limit: 256m"]) {
+    // Postgres's cap defaults to 3g; a bigger test machine raises it, never removes it.
+    for (const limit of [`mem_limit: \${LIAISON_PG_MEM_LIMIT:-3g}`, "mem_limit: 1g", "mem_limit: 768m", "mem_limit: 256m"]) {
       expect(src).toContain(limit)
     }
     expect(src.match(/mem_limit:/g)?.length).toBe(4)
