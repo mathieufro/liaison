@@ -5,9 +5,18 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import sh.liaison.core.api.Timestamps
 
 /** One part of a summary line: the platform's own words, or text quoted from outside. */
 data class SummaryLinePart(val text: String, val quoted: Boolean)
+
+/**
+ * How the reader's device writes a summary's times: [format] an instant (epoch ms) as a date and
+ * time in the device's language, zone and 12/24-hour setting (the web's medium date, short time);
+ * [lastMessage] the "Last message: {when}" line in the reader's language
+ * (`kernel.approvalsUi.tpl.lastMessage`).
+ */
+class SummaryTimes(val format: (Long) -> String, val lastMessage: (String) -> String)
 
 /**
  * An approval's summary lines as a reviewer reads them (web `readableSummaryLines`,
@@ -77,6 +86,32 @@ object SummaryLines {
         readable(lines).map { line ->
             quotedParts(line).joinToString("\n") { if (it.quoted) "“${it.text}”" else it.text }
         }
+
+    /**
+     * [text] (one line or several) with its times in the reader's words (web `localizeApprovalText`,
+     * walk finding P8-F32): any instant written with a zone reads as a date and time, and the ticket
+     * summarizers' "Last message: <time>" line reads in the reader's language. An older card wrote
+     * that time as a bare `YYYY-MM-DD HH:MM` in UTC; it reads the same way. A bare date and any
+     * other text stay as written.
+     */
+    fun localTimes(text: String, times: SummaryTimes): String =
+        text.split("\n").joinToString("\n") { line ->
+            val last = LAST_MESSAGE.matchEntire(line)?.groupValues?.get(1)?.let(Timestamps::epochMs)
+            if (last != null) {
+                times.lastMessage(times.format(last))
+            } else {
+                line.replace(ISO_INSTANT) { m -> Timestamps.epochMs(m.value)?.let(times.format) ?: m.value }
+            }
+        }
+
+    /** "Last message: " and a time alone: an instant with a zone, or a bare UTC `YYYY-MM-DD HH:MM`. */
+    private val LAST_MESSAGE = Regex(
+        "^Last message: (\\d{4}-\\d{2}-\\d{2}(?: \\d{2}:\\d{2}|T\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?(?:Z|[+-]\\d{2}:?\\d{2})))$",
+    )
+
+    /** An instant with a time and a zone (the web's ISO_INSTANT); a bare date is not one. */
+    private val ISO_INSTANT =
+        Regex("\\b\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?(?:Z|[+-]\\d{2}:?\\d{2})(?![\\w:])")
 
     private fun withoutBareIds(line: String): String {
         val m = BARE_IDS.matchEntire(line) ?: return line

@@ -68,6 +68,9 @@ function isExcludedPath(rel: string): boolean {
   // The bundled Atelier (MIT, D39): upstream bytes the sidecar checks against
   // its MANIFEST.json, with the upstream LICENSE beside them.
   if (rel.includes("apps/desktop/sidecar/vendor/atelier/")) return true
+  // Gradle build output of the native apps (test reports, generated assets): gitignored, never
+  // source, and present in any checkout where the Android or core tests ran.
+  if (/(^|\/)apps\/native\/(.+\/)?build\//.test(rel)) return true
   // Playwright + visual snapshots
   if (rel.endsWith(".snap") || rel.endsWith(".snap.png")) return true
   if (rel.includes("__snapshots__/")) return true

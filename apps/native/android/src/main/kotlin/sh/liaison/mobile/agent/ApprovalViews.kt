@@ -249,7 +249,8 @@ fun ApprovalItemCard(
 
 @Composable
 private fun PayloadPreview(item: ListApprovalsDataItem) {
-    val lines = SummaryLines.displayLines(item.summary?.lines.orEmpty()).filter { it.isNotBlank() }
+    val times = rememberSummaryTimes()
+    val lines = SummaryLines.displayLines(item.summary?.lines.orEmpty()).filter { it.isNotBlank() }.map { SummaryLines.localTimes(it, times) }
     if (lines.isNotEmpty()) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             for (line in lines) Text(line, style = MaterialTheme.typography.bodyMedium)
@@ -269,6 +270,7 @@ private fun PayloadPreview(item: ListApprovalsDataItem) {
 
 @Composable
 private fun Steps(steps: List<ListApprovalsDataItem>) {
+    val times = rememberSummaryTimes()
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(stringResource(R.string.kernel_approvalsUi_stepSequence), style = MaterialTheme.typography.labelLarge)
         steps.forEachIndexed { i, s ->
@@ -280,7 +282,7 @@ private fun Steps(steps: List<ListApprovalsDataItem>) {
             if (i > 0) {
                 // What the step will do, as the head shows it: its hash goes with the approve.
                 SummaryLines.displayLines(s.summary?.lines.orEmpty()).filter { it.isNotBlank() }.forEach { line ->
-                    Text(line, style = MaterialTheme.typography.bodySmall)
+                    Text(SummaryLines.localTimes(line, times), style = MaterialTheme.typography.bodySmall)
                 }
                 Text(
                     stringResource(R.string.kernel_approvalsUi_runsAutomaticallyAfterApproval).trimStart('·', ' '),

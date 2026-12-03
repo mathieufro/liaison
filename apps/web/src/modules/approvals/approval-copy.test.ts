@@ -69,6 +69,18 @@ describe("ticket approval card words in the reader's language", () => {
     expect(localizeApprovalText("Last message: yesterday", en)).toBe("Last message: yesterday")
   })
 
+  // The summarizer now writes the instant with its offset (the wall time the agent reads,
+  // e.g. Paris): every reader sees that one instant in their own zone and language.
+  it("reads a Last message time written with its offset as that instant", () => {
+    const instant = "2026-09-29T00:03:00+02:00"
+    expect(localizeApprovalText("Last message: 2026-09-29T00:03+02:00", en)).toBe(
+      `Last message: ${formatDateTime(instant, "en")}`,
+    )
+    expect(localizeApprovalText("Last message: 2026-09-29T00:03+02:00", fr)).toBe(
+      `Dernier message : ${formatDateTime(instant, "fr")}`,
+    )
+  })
+
   it("names the kind from the tool, never the raw summary kind", () => {
     expect(approvalKindLabel("tickets:reply", "tickets.reply", fr)).toBe("Tickets : répondre")
     expect(approvalKindLabel("tickets:reply", "tickets.reply", en)).toBe("Tickets: reply")

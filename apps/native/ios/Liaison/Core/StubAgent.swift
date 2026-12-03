@@ -88,7 +88,7 @@ final class StubAgentClient: AgentClient {
         func item(_ id: String, title: String, lines: [String], body: String, minutes: Double, hash: String) -> ApprovalItem {
             ApprovalItem(
                 id: id, handle: "APR-\(id.uppercased())", toolName: "tickets__reply", status: "pending", title: title,
-                subtitle: nil, lines: lines, requesterName: "Elodie's agent", requesterKind: "agent",
+                subtitle: nil, lines: lines.map { SummaryLines.shared.localTimes(text: $0, times: ReaderTimes.summary()) }, requesterName: "Elodie's agent", requesterKind: "agent",
                 createdAt: Date().addingTimeInterval(-300), expiresAt: Date().addingTimeInterval(minutes * 60),
                 payloadHash: hash,
                 payload: [ApprovalField(key: "body", value: .string(body)), ApprovalField(key: "to", value: .string("amina@resonantaudiolabs.example"))],
@@ -97,7 +97,7 @@ final class StubAgentClient: AgentClient {
                 resourceOwnerId: nil, lastFailureMessage: nil)
         }
         return [
-            "a-1": item("a-1", title: "Reply to Amina Cherif on TCK-42", lines: ["To: amina@resonantaudiolabs.example", "Your replacement cable ships today."],
+            "a-1": item("a-1", title: "Reply to Amina Cherif on TCK-42", lines: ["To: amina@resonantaudiolabs.example", "Last message: 2026-12-02T19:15+01:00", "Your replacement cable ships today."],
                          body: "Hi Amina, your replacement cable ships today.", minutes: 25, hash: "h1"),
             "a-2": item("a-2", title: "Reply to Lucas Pereira on TCK-51", lines: ["To: lucas@resonantaudiolabs.example", "The firmware update fixes the latency."],
                          body: "Hi Lucas, the firmware update fixes the latency.", minutes: 600, hash: "h2"),

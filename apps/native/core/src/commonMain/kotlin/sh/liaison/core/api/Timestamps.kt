@@ -23,6 +23,8 @@ object Timestamps {
         if (t.length < 16 || t[4] != '-' || t[7] != '-') return null
         if (t[10] == ' ') t = t.substring(0, 10) + "T" + t.substring(11)
         if (t[10] != 'T') return null
+        // `HH:MM` with no seconds (an approval card's "Last message" time): the parse needs them.
+        if (t.length == 16 || (t.length > 16 && t[16] != ':')) t = t.substring(0, 16) + ":00" + t.substring(16)
         t = when {
             HAS_ZONE.containsMatchIn(t) -> t
             COMPACT_OFFSET.containsMatchIn(t.substring(11)) -> t.replace(COMPACT_OFFSET, "$1:$2")

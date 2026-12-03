@@ -86,9 +86,10 @@ enum AgentCoreMapping {
         let payload = (JSONValue.parse(SwiftJson.shared.approvalPayload(item: a))?.object ?? [:])
             .map { ApprovalField(key: $0.key, value: $0.value) }
             .sorted { $0.key < $1.key }
+        let times = ReaderTimes.summary()
         return ApprovalItem(
             id: a.id, handle: a.handle, toolName: a.toolName, status: a.status.wire,
-            title: a.summary?.title ?? a.toolName, subtitle: a.summary?.subtitle, lines: SummaryLines.shared.displayLines(lines: a.summary?.lines ?? []),
+            title: a.summary?.title ?? a.toolName, subtitle: a.summary?.subtitle, lines: SummaryLines.shared.displayLines(lines: a.summary?.lines ?? []).map { SummaryLines.shared.localTimes(text: $0, times: times) },
             requesterName: a.requester.name, requesterKind: a.requester.kind.wire,
             createdAt: ISO8601.parse(a.createdAt), expiresAt: ISO8601.parse(a.expiresAt),
             payloadHash: a.payloadHash, payload: payload,

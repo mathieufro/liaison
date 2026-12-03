@@ -927,6 +927,7 @@
     "kernel.approvalsUi.status.withdrawn",
     "kernel.approvalsUi.stepSequence",
     "kernel.approvalsUi.technicalDetails",
+    "kernel.approvalsUi.tpl.lastMessage",
     "kernel.archivedThreads",
     "kernel.auth.codeSent",
     "kernel.auth.continueWithEmail",

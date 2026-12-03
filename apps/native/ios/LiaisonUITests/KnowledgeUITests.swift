@@ -115,6 +115,23 @@ final class KnowledgeUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["You can't open this page"].exists || element(app, "knowledge.document.noAccess.title").exists)
     }
 
+    /// P8-F25: a new page opened with no place to type its body.
+    func testANewPageHasABodyToTypeIn() {
+        let app = launch()
+        openKnowledge(app)
+        wait(element(app, "knowledge.home.newMenu"))
+        element(app, "knowledge.home.newMenu").tap()
+        wait(element(app, "knowledge.home.newPage"), 5)
+        element(app, "knowledge.home.newPage").tap()
+        wait(element(app, "knowledge.document.title"))
+        let body = app.textViews.matching(NSPredicate(format: "identifier BEGINSWITH 'editor.block.'")).firstMatch
+        wait(body)
+        body.tap()
+        body.typeText("Shipping notes")
+        XCTAssertEqual(body.value as? String, "Shipping notes")
+        shoot(app, "p8-new-page-body-light")
+    }
+
     func testAConflictAsksWhatToKeepAndKeepMineSaves() {
         let app = launch(["-LiaisonStubKnowledgeConflict"])
         openPage(app)

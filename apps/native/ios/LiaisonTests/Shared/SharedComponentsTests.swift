@@ -201,6 +201,15 @@ final class SharedComponentsTests: XCTestCase {
         XCTAssertTrue(source.stuckInSource)
     }
 
+    /// P8-F25: a new page opened with no place to type its body.
+    func testANewPageOffersOneEmptyParagraphThatWritesNothing() {
+        let state = MarkdownEditorState("")
+        XCTAssertFalse(state.sourceMode)
+        XCTAssertEqual(state.doc.visibleBlocks.count, 1)
+        XCTAssertEqual(state.markdown(), "")
+        XCTAssertEqual(MarkdownEditorState(SharedSamples.body).markdown(), SharedSamples.body)
+    }
+
     func testAnEditRewritesOnlyItsBlock() throws {
         let state = MarkdownEditorState(SharedSamples.body)
         let para = try XCTUnwrap(state.doc.visibleBlocks.first { $0.kind == .paragraph })

@@ -40,7 +40,9 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import sh.liaison.mobile.threads.agentDisplayName
 import androidx.compose.ui.unit.dp
+import sh.liaison.core.approvals.SummaryLines
 import sh.liaison.mobile.R
+import sh.liaison.mobile.agent.rememberSummaryTimes
 import sh.liaison.mobile.app.AttentionRow
 import sh.liaison.mobile.app.ListState
 import sh.liaison.mobile.designsystem.ApprovalCard
@@ -398,6 +400,7 @@ private fun DecisionRow(row: AttentionRow, ui: HomeUi, actions: HomeActions) {
     val decision = row.decision
     val detail = decision?.let { ui.details[it.approvalId] }
     val canApprove = decision != null && (decision.payloadHash != null || detail != null)
+    val times = rememberSummaryTimes()
     if (decision == null) {
         // An access request or a run waiting on the user: opened, decided on its own screen.
         FeedRow(row, actions, menu = false)
@@ -406,7 +409,7 @@ private fun DecisionRow(row: AttentionRow, ui: HomeUi, actions: HomeActions) {
     ApprovalCard(
         title = detail?.title ?: row.title,
         agentName = detail?.agentName?.let { agentDisplayName(it) } ?: appDisplayName(row.app),
-        summary = detail?.summary,
+        summary = detail?.summary?.let { SummaryLines.localTimes(it, times) },
         onApprove = { actions.onDecide(row, true) },
         onDeny = { actions.onDecide(row, false) },
         onEdit = { actions.onEditDecision(row) },

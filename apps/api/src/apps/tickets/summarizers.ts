@@ -32,9 +32,10 @@ type TicketSummaryRow = {
   last_message_at: string | null
 }
 
-/** A date-time as `YYYY-MM-DD HH:MM` (24h) in `timeZone`, for a reviewer-legible approval-card
- *  line: time-of-day matters for a ticket's last message, and the card reads it in the zone the
- *  ticket shows it in. An unknown zone reads UTC. Degrades to null on anything malformed/absent. */
+/** A date-time as `YYYY-MM-DDTHH:MM±HH:MM` (`Z` for UTC) in `timeZone`, for an approval-card line:
+ *  time-of-day matters for a ticket's last message. The agent reads the wall time of the zone the
+ *  ticket shows it in; the offset makes it one instant, so every card (web, iOS, Android) shows it
+ *  in its reader's own zone and language. An unknown zone reads UTC. Null on anything malformed/absent. */
 export function formatDateTimeIn(
   v: string | Date | null | undefined,
   timeZone: string,
@@ -51,11 +52,15 @@ export function formatDateTimeIn(
       hour: "2-digit",
       minute: "2-digit",
       hourCycle: "h23",
+      timeZoneName: "longOffset",
     }).formatToParts(new Date(ms))
     const part = (type: string) => parts.find((p) => p.type === type)?.value ?? ""
-    return `${part("year")}-${part("month")}-${part("day")} ${part("hour")}:${part("minute")}`
+    // "GMT+01:00"; UTC reads "GMT" or "GMT+00:00" depending on the ICU build.
+    const raw = part("timeZoneName").replace(/^GMT/, "")
+    const offset = raw === "" || /^[+-]00:00$/.test(raw) ? "Z" : raw
+    return `${part("year")}-${part("month")}-${part("day")}T${part("hour")}:${part("minute")}${offset}`
   } catch {
-    return new Date(ms).toISOString().slice(0, 16).replace("T", " ")
+    return `${new Date(ms).toISOString().slice(0, 16)}Z`
   }
 }
 

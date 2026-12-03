@@ -15,6 +15,12 @@ class TimestampsTest {
     }
 
     @Test
+    fun readsATimeWithoutSeconds() {
+        assertEquals(1_796_238_900_000L, Timestamps.epochMs("2026-12-02T20:15+01:00"))
+        assertEquals(1_796_238_900_000L, Timestamps.epochMs("2026-12-02 19:15"))
+    }
+
+    @Test
     fun readsPostgresText() {
         // What the thread messages route sends (raw SQL rows): a space and an hour-only offset.
         assertEquals(at, Timestamps.epochMs("2026-12-02 14:31:21.386+00"))

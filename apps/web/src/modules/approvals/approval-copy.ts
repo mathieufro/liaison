@@ -336,7 +336,8 @@ const TEMPLATES: Template[] = [
 const ISO_INSTANT =
   /\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})(?![\w:])/g
 
-/** The ticket summarizers' "Last message: YYYY-MM-DD HH:MM" line, written in UTC. */
+/** An older ticket card's "Last message: YYYY-MM-DD HH:MM" line, read as UTC (the summarizers
+ *  now write the instant with its offset, which ISO_INSTANT reads). */
 const LAST_MESSAGE_UTC = /^Last message: (\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})$/
 
 /** "rename, -1 scope" -> "renommage, -1 portée". Unknown parts stay as written. */

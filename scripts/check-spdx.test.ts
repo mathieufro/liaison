@@ -63,6 +63,20 @@ describe("check-spdx", () => {
       rmSync(dir, { recursive: true, force: true })
     }
   })
+  it("skips the native apps' Gradle build output, still checks their sources", () => {
+    const dir = mkdtempSync(join(tmpdir(), "spdx-"))
+    try {
+      const native = join(dir, "apps", "native", "core")
+      mkdirSync(join(native, "build", "reports", "tests"), { recursive: true })
+      mkdirSync(join(native, "src"), { recursive: true })
+      writeFileSync(join(native, "build", "reports", "tests", "report.js"), "export {}\n")
+      writeFileSync(join(native, "src", "x.ts"), "export {}\n")
+      const issues = checkSpdxIn([join(dir, "apps")])
+      expect(issues.map((i) => i.path)).toEqual([join(native, "src", "x.ts")])
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
   it("D39: a vendored Atelier file keeps upstream bytes and is skipped; a file outside vendor/ is still checked", () => {
     const dir = mkdtempSync(join(tmpdir(), "spdx-"))
     try {

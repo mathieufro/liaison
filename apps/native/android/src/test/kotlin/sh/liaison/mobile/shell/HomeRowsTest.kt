@@ -105,4 +105,17 @@ class HomeRowsTest {
         // Routes reading rows with raw SQL send Postgres text, not ISO.
         assertEquals("19 minutes ago", rel("2026-11-28 09:41:00.000+00"))
     }
+    @Test
+    fun anApprovalCardTimeReadsInTheDevicesWordsAndHourCycle() {
+        // P8-F32: the Home approval card said "Last message: 2026-12-02 19:15" as the server wrote it.
+        val paris = java.time.ZoneId.of("Europe/Paris")
+        val line = "Last message: 2026-12-02T19:15+01:00"
+        val label: (String) -> String = { "Dernier message : $it" }
+        val twelve = sh.liaison.core.approvals.SummaryLines.localTimes(line, sh.liaison.mobile.agent.summaryTimes(Locale.US, paris, false, label))
+        assertTrue(twelve, twelve.startsWith("Dernier message : ") && twelve.contains("7:15") && twelve.contains("PM") && "2026-12-02" !in twelve)
+        val day = sh.liaison.core.approvals.SummaryLines.localTimes(line, sh.liaison.mobile.agent.summaryTimes(Locale.US, paris, true, label))
+        assertTrue(day, day.contains("19:15") && "PM" !in day)
+        // An older card's bare time is UTC, as the web reads it.
+        assertEquals(day, sh.liaison.core.approvals.SummaryLines.localTimes("Last message: 2026-12-02 18:15", sh.liaison.mobile.agent.summaryTimes(Locale.US, paris, true, label)))
+    }
 }
