@@ -128,8 +128,8 @@ interface Context {
 }
 
 /**
- * The project an ask names: its id, its key (ATLAS), its name, or the name of its client when
- * that client has exactly one project.
+ * The project an ask names: its id, its key (ATLAS), its name, or its client (projectsOfClientNamed)
+ * when that client has exactly one project; a client with several answers them as candidates.
  */
 async function resolveReconcileProject(tx: Tx, orgId: string, ref: string): Promise<string> {
   const text = ref.trim()
@@ -149,13 +149,7 @@ async function resolveReconcileProject(tx: Tx, orgId: string, ref: string): Prom
   } catch (err) {
     if (!(err instanceof ProjectsServiceError) || err.code !== "project_required") throw err
   }
-  const byClient = extractRows<{ id: string; name: string }>(
-    await tx.execute(drizzleSql`
-      SELECT p.id::text AS id, p.name FROM ${projectsRel("projects")} p
-        JOIN ${kernelRel("companies")} c ON c.id = p.company_id AND c.org_id = p.org_id
-       WHERE p.org_id = ${orgId}::uuid AND p.archived_at IS NULL AND p.kind = 'work'
-         AND lower(c.name) = lower(${text})`),
-  )
+  const byClient = await projectsOfClientNamed(tx, orgId, text)
   if (byClient.length === 1) return byClient[0]!.id
   if (byClient.length > 1) {
     throw new ProjectsServiceError(409, "project_ambiguous", `${text} has several projects.`, {
@@ -166,6 +160,70 @@ async function resolveReconcileProject(tx: Tx, orgId: string, ref: string): Prom
   throw new ProjectsServiceError(400, "project_required", `No project or client named ${text}.`, {
     next: "Ask which project the person means.",
   })
+}
+
+/** Lower case, accents off, words only: "Rhône-Alpes" and "rhone alpes" read the same. */
+function foldedWords(text: string): string[] {
+  return text
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((w) => w !== "")
+}
+
+/** Whether `part`'s words run, in order, somewhere in `whole`'s words. */
+function wordsWithin(part: string[], whole: string[]): boolean {
+  if (part.length === 0 || part.length > whole.length) return false
+  for (let i = 0; i + part.length <= whole.length; i++) {
+    if (part.every((w, j) => whole[i + j] === w)) return true
+  }
+  return false
+}
+
+/**
+ * The work projects of the client an ask names, the way people name a client: the company's name
+ * whatever its case and accents, then part of it in whole words ("Delorme" for "Maison Delorme"),
+ * then one of the company's contacts by full name. The first of these that names anyone wins.
+ */
+async function projectsOfClientNamed(
+  tx: Tx,
+  orgId: string,
+  text: string,
+): Promise<Array<{ id: string; name: string }>> {
+  const asked = foldedWords(text)
+  if (asked.length === 0) return []
+  const projects = extractRows<{ id: string; name: string; company_id: string; company: string }>(
+    await tx.execute(drizzleSql`
+      SELECT p.id::text AS id, p.name, c.id::text AS company_id, c.name AS company
+        FROM ${projectsRel("projects")} p
+        JOIN ${kernelRel("companies")} c ON c.id = p.company_id AND c.org_id = p.org_id
+       WHERE p.org_id = ${orgId}::uuid AND p.archived_at IS NULL AND p.kind = 'work'`),
+  )
+  if (projects.length === 0) return []
+  const same = (a: string[], b: string[]) => a.length === b.length && a.every((w, i) => w === b[i])
+  const ofCompanies = (ids: Set<string>) =>
+    projects.filter((p) => ids.has(p.company_id)).map((p) => ({ id: p.id, name: p.name }))
+  const exact = new Set(
+    projects.filter((p) => same(foldedWords(p.company), asked)).map((p) => p.company_id),
+  )
+  if (exact.size > 0) return ofCompanies(exact)
+  const partly = new Set(
+    projects.filter((p) => wordsWithin(asked, foldedWords(p.company))).map((p) => p.company_id),
+  )
+  if (partly.size > 0) return ofCompanies(partly)
+  const companyIds = [...new Set(projects.map((p) => p.company_id))]
+  const contacts = extractRows<{ company_id: string; name: string | null }>(
+    await tx.execute(drizzleSql`
+      SELECT company_id::text AS company_id, name FROM ${kernelRel("contacts")}
+       WHERE org_id = ${orgId}::uuid
+         AND company_id = ANY(${`{${companyIds.join(",")}}`}::uuid[])
+         AND name IS NOT NULL`),
+  )
+  const byContact = new Set(
+    contacts.filter((c) => same(foldedWords(c.name ?? ""), asked)).map((c) => c.company_id),
+  )
+  return ofCompanies(byContact)
 }
 
 async function loadContext(args: {
