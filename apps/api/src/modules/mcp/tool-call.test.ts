@@ -18,6 +18,7 @@ import { setTaintFlag } from "~/modules/agent/scopes/taint"
 import { createTurnScopeAccumulator } from "~/modules/agent/scopes/turn-scope-accumulator"
 import { registerKernelAgentTools } from "~/modules/agent/tools/kernel-tools"
 import { ALL_DEFERRED_TOOLS_UNLOCKED, buildToolSet } from "~/modules/agent/tools/tool-bridge"
+import { NOT_AGENT_TOOL, notAgentToolAnswer } from "~/modules/agent/tools/tool-search"
 import { resolveApprovalRef } from "~/modules/approvals/resolve-ref"
 import { appCrossAppCallsRegistry, toolRegistry } from "~/modules/apps/app-registries"
 import { initSandboxPool, shutdownSandboxPool } from "~/modules/apps/sandbox/pool"
@@ -1093,11 +1094,27 @@ describe("mcp tools/call catalog parity on the invoke path", () => {
     )
     expect(names).not.toContain(hidden)
 
-    // ...so the invoke path must refuse it, indistinguishably from a name that
-    // does not exist (silent omission, D2).
+    // ...so the invoke path refuses it, with the SAME locked answer the search gives (D348): not
+    // "not found", which tells the agent nothing true. Nothing runs.
     const res = await handleToolCall(ctx, hidden, mutatingTicketTool.validParams)
     expect(res.isError).toBe(true)
-    expect((res.structuredContent as { code?: string }).code).toBe("tool_not_found")
+    expect(res.structuredContent).toEqual({ ...notAgentToolAnswer(hidden) })
+    const search = await handleToolCall(ctx, "liaison_tool_search", { query: "create item" })
+    const hit = (
+      search.structuredContent as { tools: Array<{ name: string; reason?: string; next?: string }> }
+    ).tools.find((t) => t.name === hidden)
+    expect([hit?.reason, hit?.next]).toEqual([NOT_AGENT_TOOL, notAgentToolAnswer(hidden).next])
+    // Through the dispatcher too, called and described.
+    const via = await handleToolCall(ctx, "liaison_call_tool", {
+      name: hidden,
+      arguments: mutatingTicketTool.validParams,
+    })
+    expect((via.structuredContent as { reason?: string }).reason).toBe(NOT_AGENT_TOOL)
+    const described = await handleToolCall(ctx, "liaison_call_tool", { name: hidden })
+    expect((described.structuredContent as { reason?: string }).reason).toBe(NOT_AGENT_TOOL)
+    // A name that is no tool at all keeps the not-found answer.
+    const unknown = await handleToolCall(ctx, "test__doesNotExist", {})
+    expect((unknown.structuredContent as { code?: string }).code).toBe("tool_not_found")
   }, 30_000)
 
   it("liaison_tool_search names a tool the bound agent's tool list hides as locked, not an agent tool", async () => {
@@ -1153,7 +1170,7 @@ describe("mcp tools/call catalog parity on the invoke path", () => {
 
     const res = await handleToolCall(ctx, "test__createItem", mutatingTicketTool.validParams)
     expect(res.isError).toBe(true)
-    expect((res.structuredContent as { code?: string }).code).toBe("tool_not_found")
+    expect((res.structuredContent as { code?: string }).code).toBe(NOT_AGENT_TOOL)
 
     const search = await handleToolCall(ctx, "liaison_tool_search", { query: "create item" })
     const found =

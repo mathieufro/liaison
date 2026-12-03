@@ -37,7 +37,7 @@ import {
   type DiscoveredTools,
   isParkedForApproval,
 } from "~/modules/agent/tools/tool-bridge"
-import { searchGatewayTools } from "~/modules/agent/tools/tool-search"
+import { notAgentToolAnswer, searchGatewayTools } from "~/modules/agent/tools/tool-search"
 import { approvalActionRequiredClause, gatedNotesRelay } from "~/modules/approvals/agent-guidance"
 import { evaluateApprovalPolicy } from "~/modules/approvals/approval-policy"
 import { resolveApprovalRef } from "~/modules/approvals/resolve-ref"
@@ -263,6 +263,8 @@ function mcpErrorResult(err: {
   feature?: string
   next?: string
   details?: Record<string, unknown>
+  reason?: string
+  locked?: boolean
 }): McpResult {
   return {
     content: [{ type: "text", text: JSON.stringify(err) }],
@@ -401,6 +403,14 @@ export async function handleToolCall(
         keepAgentBoundOnly: true,
       })
       const def = tools.find((t) => t.name === target)
+      const named = def ? null : resolveCanonical(ctx.orgId, target)
+      if (
+        named &&
+        agentPolicy &&
+        !isToolAllowedByAgentPolicy(agentPolicy, [target, named.canonical])
+      ) {
+        return mcpErrorResult(notAgentToolAnswer(target))
+      }
       if (!def) {
         return mcpErrorResult({
           code: "tool_not_found",
@@ -431,19 +441,15 @@ export async function handleToolCall(
   }
 
   const resolved = resolveCanonical(ctx.orgId, toolName)
-  // Refused the SAME way an unknown name is refused: the withheld-capability
-  // contract for the gateway is silent omission (D2), so a denied tool must
-  // not be distinguishable from one that does not exist.
+  // A tool the bound agent's allow/deny lists leave out is refused with the
+  // answer the search gives for it (D348: the agent is always told why), never
+  // as "not found". A name that is no tool at all keeps the not-found answer.
   if (
     resolved &&
     agentPolicy &&
     !isToolAllowedByAgentPolicy(agentPolicy, [toolName, resolved.canonical])
   ) {
-    return mcpErrorResult({
-      code: "tool_not_found",
-      message: `tool ${toolName} not found. Your tools/list is the full catalog for your scopes, so this name is either misspelled or outside your access: call liaison_tool_search with task keywords to get the exact name; a tool it marks locked needs a scope you do not hold, and the hit says which and how to ask for it.`,
-      retryable: false,
-    })
+    return mcpErrorResult(notAgentToolAnswer(toolName))
   }
   // A tool of an app turned Off for the workspace (S19) is not in tools/list.
   // A client that still holds its name (a snapshot taken before) is told why,

@@ -12,6 +12,7 @@ import {
   compactToolSearchResult,
   handleToolSearch,
   NOT_AGENT_TOOL,
+  notAgentToolAnswer,
   scoreDeferredTools,
   searchGatewayTools,
   TOOL_SEARCH_BYTE_BUDGET,
@@ -589,5 +590,14 @@ describe("the gateway tool search names a tool outside the caller's scope as loc
     expect(create?.next).toContain("personal agent")
     expect(create?.next).not.toContain("kernel__request_scope")
     expect(res.usable).not.toContain("widgets__create")
+    // One builder: the search hit and a refused call say the same thing.
+    expect(create?.next).toBe(notAgentToolAnswer("widgets__create").next)
+    expect(notAgentToolAnswer("widgets__create")).toMatchObject({
+      code: NOT_AGENT_TOOL,
+      reason: NOT_AGENT_TOOL,
+      locked: true,
+      retryable: false,
+    })
+    expect(notAgentToolAnswer("widgets__create").message).toContain("widgets__create")
   })
 })

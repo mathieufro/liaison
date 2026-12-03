@@ -383,9 +383,28 @@ export interface CompactToolHit {
 /** A locked hit's reason when the bound agent's allow/deny lists leave the tool out. */
 export const NOT_AGENT_TOOL = "not_agent_tool"
 
-/** The `next` of a tool the bound agent's tool list leaves out: no scope request unlocks it. */
-const NOT_AGENT_TOOL_NEXT =
-  "Locked: this tool is not among this agent's tools, so this agent cannot run it, whatever the person's access. Do NOT call it or fabricate its result; tell the user it is not one of this agent's tools. An administrator can add it to the agent's tools, or the person can do it themselves, directly in Liaison or through their personal agent. Requesting a scope does not unlock it."
+/**
+ * THE ONE ANSWER for a tool the bound agent's allow/deny lists leave out (owner ruling, D348: the
+ * agent is always told why). The gateway search's locked hit carries its `reason` and `next`; a call
+ * to such a tool is refused with all of it. No scope request unlocks it, so none is offered.
+ */
+export function notAgentToolAnswer(toolName: string): {
+  code: typeof NOT_AGENT_TOOL
+  reason: typeof NOT_AGENT_TOOL
+  locked: true
+  message: string
+  next: string
+  retryable: false
+} {
+  return {
+    code: NOT_AGENT_TOOL,
+    reason: NOT_AGENT_TOOL,
+    locked: true,
+    message: `${toolName} is not among this agent's tools, so this agent cannot run it, whatever the person's access. Nothing ran.`,
+    next: "Locked: this tool is not among this agent's tools, so this agent cannot run it, whatever the person's access. Do NOT call it or fabricate its result; tell the user it is not one of this agent's tools. An administrator can add it to the agent's tools, or the person can do it themselves, directly in Liaison or through their personal agent. Requesting a scope does not unlock it.",
+    retryable: false,
+  }
+}
 
 /**
  * Project scored matches (already filtered to score>0 and sorted best-first)
@@ -423,7 +442,7 @@ export function compactToolSearchResult(
           score: s.score,
           locked: true,
           reason: NOT_AGENT_TOOL,
-          next: NOT_AGENT_TOOL_NEXT,
+          next: notAgentToolAnswer(s.tool.sdkName).next,
         }
       : s.tool.locked
         ? {
