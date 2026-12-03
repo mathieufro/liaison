@@ -10,6 +10,7 @@ import {
   ConfirmDialog,
   cx,
   EmptyState,
+  enumLabel,
   MetaIssueNote,
   Money,
   PageHeader,
@@ -474,7 +475,7 @@ export const CampaignsTab: Component = () => {
                       key: "objective",
                       header: "Objective",
                       role: "secondary",
-                      cell: (r) => r.objective ?? "-",
+                      cell: (r) => enumLabel(r.objective),
                     },
                     {
                       key: "status",
@@ -571,7 +572,7 @@ export const CampaignsTab: Component = () => {
                       key: "type",
                       header: "Type",
                       role: "secondary",
-                      cell: (r) => r.advertising_channel_type ?? "-",
+                      cell: (r) => enumLabel(r.advertising_channel_type),
                     },
                     {
                       key: "status",
@@ -579,7 +580,7 @@ export const CampaignsTab: Component = () => {
                       role: "meta",
                       cell: (r) => (
                         <Badge tone={googleStatusTone(r.status)} dot>
-                          {r.status}
+                          {enumLabel(r.status)}
                         </Badge>
                       ),
                     },

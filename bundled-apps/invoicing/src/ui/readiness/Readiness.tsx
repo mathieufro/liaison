@@ -192,7 +192,7 @@ export const InvoicingReadiness: Component<{ entityId?: string }> = () => {
                   data-testid={`readiness-group-${group.key}`}
                   class="flex flex-col gap-2 rounded-md border border-border-subtle bg-surface px-4 py-3"
                 >
-                  <div class="flex items-baseline justify-between gap-3">
+                  <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
                     <span class="font-medium text-text">{group.label}</span>
                     <Show when={group.lastDocumentDate}>
                       <span class="shrink-0 text-[11.5px] text-text-tertiary">
@@ -204,7 +204,7 @@ export const InvoicingReadiness: Component<{ entityId?: string }> = () => {
                     {(row) => (
                       <div
                         data-testid={`readiness-row-${row.key}`}
-                        class="flex items-center justify-between gap-3"
+                        class="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
                       >
                         <span class="text-text-secondary">{row.blocker}</span>
                         <a

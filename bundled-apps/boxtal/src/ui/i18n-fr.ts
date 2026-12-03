@@ -2,6 +2,7 @@
 //
 // French copy for this app's UI, keyed by the English source text (see i18n.ts).
 export const FR: Record<string, string> = {
+  Local: "Local",
   "Product shipping profiles": "Fiches produit d'expédition",
   "No shipping profiles": "Aucune fiche d'expédition",
   "Profiles carry a product's unit weight so packs and quotes can be priced.":

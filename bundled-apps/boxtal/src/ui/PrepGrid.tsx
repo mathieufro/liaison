@@ -1021,7 +1021,8 @@ const NoteCell: Component<{
       <textarea
         class={cx(
           inputClass,
-          "mt-1 !w-[150px] min-w-[150px] resize-none px-1.5 py-0.5 text-[11px] leading-[1.3]",
+          // Narrower on a phone (P8-F28): at 150 px the note alone pushed Ship past a 390 px edge.
+          "mt-1 !w-[112px] min-w-[112px] resize-none px-1.5 py-0.5 text-[11px] leading-[1.3] md:!w-[150px] md:min-w-[150px]",
           current() && !focused() ? "border-accent-border bg-accent-tint" : "",
         )}
         rows={focused() ? 3 : 1}
@@ -2578,7 +2579,7 @@ export const PrepGrid: Component<{
                               are on the cell's `title`, so the cap costs nothing an operator
                               cannot recover by hovering. */}
                               <div
-                                class="flex max-w-[92px] flex-col leading-[1.3]"
+                                class="flex max-w-[80px] flex-col md:max-w-[92px] leading-[1.3]"
                                 title={`${row.customer}${row.order_tags.length > 0 ? ` (${row.order_tags.join(", ")})` : ""}`}
                               >
                                 <span class="truncate text-text">{row.customer}</span>
@@ -2822,7 +2823,13 @@ export const PrepGrid: Component<{
                                   : "",
                               )}
                             >
-                              <div class="flex items-start justify-end gap-0.5">
+                              {/* Below md the actions wrap onto two lines in a narrow column, so Quote
+                                and Ship sit inside a phone's width instead of past its edge
+                                (P8-F28); from md up they are one line, as before. */}
+                              <div
+                                data-testid={`boxtal-prep-actions-${row.order_key}`}
+                                class="flex max-w-[136px] flex-wrap items-start justify-end gap-0.5 md:max-w-none md:flex-nowrap"
+                              >
                                 {/* Phone only: reveals the columns 390 px drops, in
                                 the row itself. No extra column: the grid still
                                 has exactly its eight data columns. */}

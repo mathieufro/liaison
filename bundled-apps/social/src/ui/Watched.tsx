@@ -1,21 +1,57 @@
 // SPDX-License-Identifier: FSL-1.1-ALv2
 //
 // Watched — the posts/videos/threads the poller is actively following. Each row
-// shows a cadence pill (HOT/WARM/COOL/DECAYED) derived from status + cadence; a
-// decayed watch shows a Resume action that flips it back to active.
+// shows its title (never its platform id) and a cadence pill (Hot/Warm/Cool/Decayed) derived from
+// status + cadence; a decayed watch shows a Resume action that flips it back to active.
 
 import { app } from "@liaison/host"
 import { type Component, For, Show } from "solid-js"
-import { Badge, type BadgeTone, Button, EmptyState, PageHeader } from "./kit"
+import { platformLabel } from "./Findings"
+import { Badge, type BadgeTone, Button, EmptyState, PageHeader, stripExternalFence } from "./kit"
 
 export interface WatchedRow {
   id: string
   platform: "facebook" | "instagram" | "youtube"
   external_id: string
-  kind: string
+  object_type?: "youtube_video" | "instagram_media" | "facebook_post" | string | null
+  title?: string | null
+  permalink?: string | null
+  reason?: "auto_hot" | "auto_own" | "manual" | string | null
   status: "active" | "decayed" | "stopped"
   cadence_seconds: number
   priority?: number | null
+}
+
+/** What kind of thing a watch follows, in words ("video", "post"). */
+export function objectTypeLabel(objectType: WatchedRow["object_type"]): string {
+  return objectType === "youtube_video" ? "video" : "post"
+}
+
+/** Why it is watched, in words; an unknown reason says nothing rather than its key. */
+export function watchReasonLabel(reason: WatchedRow["reason"]): string | null {
+  switch (reason) {
+    case "manual":
+      return "added by hand"
+    case "auto_hot":
+      return "busy thread"
+    case "auto_own":
+      return "your own post"
+    default:
+      return null
+  }
+}
+
+/** The row's name: the post's title, else "YouTube video" / "Instagram post", never its id. */
+export function watchedTitle(r: Pick<WatchedRow, "title" | "platform" | "object_type">): string {
+  const title = stripExternalFence(r.title).trim()
+  if (title) return title
+  const kind = objectTypeLabel(r.object_type)
+  return `${platformLabel(r.platform)} ${kind}`
+}
+
+/** The cadence pill's words ("Hot", "Decayed"): the label, read as a word, not a key. */
+export function cadenceText(label: ReturnType<typeof cadenceLabel>): string {
+  return label.charAt(0) + label.slice(1).toLowerCase()
 }
 
 // ── Pure helper (unit-tested) ────────────────────────────────────────────────
@@ -84,15 +120,45 @@ export const Watched: Component = () => {
                   data-testid={`social-watched-row-${r.id}`}
                   class="flex items-center justify-between gap-2 border-b border-border-subtle px-3 py-2"
                 >
-                  <span class="flex flex-col">
-                    <span class="text-[12.5px] text-text">{r.external_id}</span>
-                    <span class="text-[11px] text-text-tertiary">
-                      {r.platform} · {r.kind}
+                  <span class="flex min-w-0 flex-col">
+                    <Show
+                      when={r.permalink}
+                      fallback={
+                        <span
+                          data-testid={`social-watched-title-${r.id}`}
+                          class="truncate text-[12.5px] text-text"
+                        >
+                          {watchedTitle(r)}
+                        </span>
+                      }
+                    >
+                      {(href) => (
+                        <a
+                          data-testid={`social-watched-title-${r.id}`}
+                          href={href()}
+                          target="_blank"
+                          rel="noreferrer"
+                          class="truncate text-[12.5px] text-text hover:underline"
+                        >
+                          {watchedTitle(r)}
+                        </a>
+                      )}
+                    </Show>
+                    <span
+                      data-testid={`social-watched-meta-${r.id}`}
+                      class="truncate text-[11px] text-text-tertiary"
+                    >
+                      {[
+                        `${platformLabel(r.platform)} ${objectTypeLabel(r.object_type)}`,
+                        watchReasonLabel(r.reason),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </span>
                   </span>
-                  <span class="flex items-center gap-2">
+                  <span class="flex shrink-0 items-center gap-2">
                     <Badge tone={cadenceTone(label)} testid={`social-watched-cadence-${r.id}`}>
-                      {label}
+                      {cadenceText(label)}
                     </Badge>
                     <Show when={r.status === "decayed"}>
                       <Button

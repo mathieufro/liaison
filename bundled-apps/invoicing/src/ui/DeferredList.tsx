@@ -19,6 +19,8 @@ export interface DeferredItem {
   /** Set on a park about one of the app's own documents (not an order). */
   document_number?: string | null
   resolution_options?: Array<"shopify_reported" | "as_computed">
+  /** What the park waits on (`stripe_invoice_id` names a Stripe invoice's park). */
+  blocked_on?: Record<string, unknown> | null
 }
 
 /** Open parks only, tax reviews first (they wait for a person; the rest retry on their own). */
@@ -44,18 +46,79 @@ export function taxOverrideNote(result: unknown): { text: string; isError: boole
   return { text: tr("Issued."), isError: false }
 }
 
-/** Why a row waits, in words; a reason this table does not know reads as itself. */
+/** Why a row waits, in words. Every reason a park can carry while it is open has its sentence. */
 const DEFERRED_REASONS: Record<string, string> = {
   issue_interrupted: "Its PDF was not made when it was issued: it is made again",
   awaiting_fx_rate: "Waiting for the day's exchange rate",
   awaiting_customs_dependency: "Waiting for the customs data",
   issuer_incomplete:
     "Waiting for your company's legal details (SIREN, legal form, capital, RCS, address) in Settings",
+  issuer_undecided:
+    "Waiting for you to decide who issues the invoices of card payments, in Settings",
+  issuer_profile_missing: "The issuer profile of card payments is missing",
+  card_stream_missing: "No connected card payments issue it",
+  issuer_timezone_invalid: "Your company's time zone is not valid, in Settings",
+  issuer_mail_account_missing: "No mail account sends your invoices yet",
+  stream_issuer_missing: "No issuer is chosen for this sales channel",
+  issuer_mapping_missing: "No issuer is chosen for this shop",
+  tax_regime_unconfigured: "Its tax regime is not set up in Settings",
+  customer_email_missing: "Its customer has no email address",
+  customer_address_missing: "Its customer has no billing address",
+  contact_missing: "Its customer is not in your contacts yet",
+  counterparty_incomplete: "The buyer's details are incomplete",
+  buyer_vat_missing: "An EU business buyer charged no VAT has no VAT number",
+  shopify_tax_mismatch: "Shopify's tax differs from the computed tax",
+  tax_on_exempt_treatment: "Tax was charged on an exempt sale",
+  tax_rate_placeholder: "A tax rate is still a placeholder",
+  stripe_tax_mismatch: "Stripe's tax differs from the computed tax",
+  stripe_total_mismatch: "Stripe's total differs from the computed total",
+  order_total_mismatch: "The order's total differs from the computed total",
+  negative_total: "Its total is negative",
+  pdf_render_failed: "Its PDF could not be made: it is tried again",
+  email_failed: "Its email could not be sent: it is tried again",
+  awaiting_email_dependency: "Waiting for its mail account",
+  email_outcome_unknown: "Its email may not have gone: check the sent folder",
+  stripe_payment_unmatched: "This payment matches no invoice",
+  refund_waiting: "Its refund waits for the invoice",
+  refund_failed: "Its refund could not be recorded",
+  refund_failed_after_credit_note: "Its credit note was issued, the refund could not be recorded",
+  invoice_not_found_for_refund: "No invoice was found for this refund",
+  invoice_not_issued: "Its invoice is not issued yet",
+  refund_line_item_unattributable: "A refunded line matches no invoice line",
+  refund_shipping_unattributable: "The refunded shipping matches no invoice",
+  sale_invalid: "The sale's data is not valid",
+  sale_totals_mismatch: "The sale's totals do not add up",
+  sale_total_mismatch: "The sale's total does not add up",
+  sale_tax_rate_mismatch: "The sale's tax rate differs from the computed one",
+  card_turned_down: "The card payment was turned down",
+}
+
+/** A reason with no sentence yet, still read as words ("Something new"), never as its key. */
+export function humanizeReason(code: string): string {
+  const words = code
+    .replace(/[_:.-]+/g, " ")
+    .trim()
+    .toLowerCase()
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : code
 }
 
 export function deferredReason(item: Pick<DeferredItem, "reason" | "status">): string {
-  const label = item.reason ? DEFERRED_REASONS[item.reason] : undefined
-  return label ? tr(label) : (item.reason ?? item.status)
+  const code = item.reason ?? item.status
+  const label = DEFERRED_REASONS[code]
+  return label ? tr(label) : humanizeReason(code)
+}
+
+/** What the row is about: a document, a Stripe invoice, or a Shopify order ("#1093"). */
+export function deferredSubject(
+  item: Pick<DeferredItem, "document_number" | "order_number" | "order_id" | "blocked_on">,
+): string {
+  if (item.document_number !== undefined) return `${tr("Document")} ${item.document_number ?? "?"}`
+  const stripeInvoice = item.blocked_on?.stripe_invoice_id
+  if (typeof stripeInvoice === "string" && stripeInvoice !== "")
+    return `${tr("Stripe invoice")} ${stripeInvoice}`
+  const id = item.order_id?.startsWith("stripe:") ? item.order_id.slice("stripe:".length) : null
+  if (id) return `${tr("Stripe invoice")} ${id}`
+  return `${tr("Order")} ${item.order_number ?? item.order_id ?? "?"}`
 }
 
 async function loadDeferred(): Promise<DeferredItem[]> {
@@ -94,19 +157,25 @@ export const InvoicingDeferred: Component<{ entityId?: string }> = () => {
                 data-testid={`deferred-row-${item.id}`}
                 class="flex flex-col gap-1.5 rounded-md border border-border-subtle bg-surface px-4 py-3 text-[12.5px]"
               >
-                <div class="flex items-center gap-2">
-                  <span class="font-medium text-text">
-                    {item.document_number !== undefined
-                      ? `${tr("Document")} ${item.document_number ?? "?"}`
-                      : `${tr("Order")} ${item.order_number ?? item.order_id ?? "?"}`}
+                <div class="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-2">
+                  <span
+                    data-testid={`deferred-subject-${item.id}`}
+                    class="min-w-0 font-medium break-words text-text"
+                  >
+                    {deferredSubject(item)}
                   </span>
-                  <span class="text-text-tertiary">{deferredReason(item)}</span>
+                  <span
+                    data-testid={`deferred-reason-${item.id}`}
+                    class="min-w-0 break-words text-text-tertiary"
+                  >
+                    {deferredReason(item)}
+                  </span>
                 </div>
                 <Show when={item.resolution_options?.length}>
                   <div class="text-text-secondary">
                     {tr("Its tax needs a decision before the invoice can be issued.")}
                   </div>
-                  <div class="flex gap-2">
+                  <div class="flex flex-wrap gap-2">
                     <Button onClick={() => void decide(item.id, "shopify_reported")}>
                       {tr("Issue with Shopify's tax")}
                     </Button>

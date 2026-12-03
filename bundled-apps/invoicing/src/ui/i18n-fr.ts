@@ -14,10 +14,63 @@ export const FR: Record<string, string> = {
     "(les {{n}} plus récents chargés : resserrez les dates pour compter le reste)",
   "Not made yet": "Pas encore produit",
   Document: "Document",
+  "Stripe invoice": "Facture Stripe",
   "Its PDF was not made when it was issued: it is made again":
     "Son PDF n'a pas été produit à l'émission : il est produit à nouveau",
   "Waiting for the day's exchange rate": "En attente du taux de change du jour",
   "Waiting for the customs data": "En attente des données douanières",
+  "Waiting for you to decide who issues the invoices of card payments, in Settings":
+    "En attente de votre choix de l'émetteur des factures des paiements par carte, dans les Réglages",
+  "The issuer profile of card payments is missing":
+    "Le profil émetteur des paiements par carte est manquant",
+  "No connected card payments issue it": "Aucun paiement par carte connecté ne l'émet",
+  "Your company's time zone is not valid, in Settings":
+    "Le fuseau horaire de votre société n'est pas valide, dans les Réglages",
+  "No mail account sends your invoices yet":
+    "Aucun compte de messagerie n'envoie encore vos factures",
+  "No issuer is chosen for this sales channel":
+    "Aucun émetteur n'est choisi pour ce canal de vente",
+  "No issuer is chosen for this shop": "Aucun émetteur n'est choisi pour cette boutique",
+  "Its tax regime is not set up in Settings":
+    "Son régime de TVA n'est pas configuré dans les Réglages",
+  "Its customer has no email address": "Son client n'a pas d'adresse e-mail",
+  "Its customer has no billing address": "Son client n'a pas d'adresse de facturation",
+  "Its customer is not in your contacts yet": "Son client n'est pas encore dans vos contacts",
+  "The buyer's details are incomplete": "Les coordonnées de l'acheteur sont incomplètes",
+  "An EU business buyer charged no VAT has no VAT number":
+    "Un acheteur professionnel de l'UE facturé sans TVA n'a pas de numéro de TVA",
+  "Shopify's tax differs from the computed tax": "La TVA de Shopify diffère de la TVA calculée",
+  "Tax was charged on an exempt sale": "De la TVA a été facturée sur une vente exonérée",
+  "A tax rate is still a placeholder": "Un taux de TVA est encore provisoire",
+  "Stripe's tax differs from the computed tax": "La TVA de Stripe diffère de la TVA calculée",
+  "Stripe's total differs from the computed total": "Le total de Stripe diffère du total calculé",
+  "The order's total differs from the computed total":
+    "Le total de la commande diffère du total calculé",
+  "Its total is negative": "Son total est négatif",
+  "Its PDF could not be made: it is tried again":
+    "Son PDF n'a pas pu être produit : un nouvel essai est en cours",
+  "Its email could not be sent: it is tried again":
+    "Son e-mail n'a pas pu être envoyé : un nouvel essai est en cours",
+  "Waiting for its mail account": "En attente de son compte de messagerie",
+  "Its email may not have gone: check the sent folder":
+    "Son e-mail n'est peut-être pas parti : vérifiez les messages envoyés",
+  "This payment matches no invoice": "Ce paiement ne correspond à aucune facture",
+  "Its refund waits for the invoice": "Son remboursement attend la facture",
+  "Its refund could not be recorded": "Son remboursement n'a pas pu être enregistré",
+  "Its credit note was issued, the refund could not be recorded":
+    "Son avoir a été émis, le remboursement n'a pas pu être enregistré",
+  "No invoice was found for this refund": "Aucune facture trouvée pour ce remboursement",
+  "Its invoice is not issued yet": "Sa facture n'est pas encore émise",
+  "A refunded line matches no invoice line":
+    "Une ligne remboursée ne correspond à aucune ligne de facture",
+  "The refunded shipping matches no invoice":
+    "La livraison remboursée ne correspond à aucune facture",
+  "The sale's data is not valid": "Les données de la vente ne sont pas valides",
+  "The sale's totals do not add up": "Les totaux de la vente ne concordent pas",
+  "The sale's total does not add up": "Le total de la vente ne concorde pas",
+  "The sale's tax rate differs from the computed one":
+    "Le taux de TVA de la vente diffère du taux calculé",
+  "The card payment was turned down": "Le paiement par carte a été refusé",
   "Waiting for your company's legal details (SIREN, legal form, capital, RCS, address) in Settings":
     "En attente des mentions légales de votre société (SIREN, forme juridique, capital, RCS, adresse) dans les Réglages",
   Ready: "Prêt",

@@ -10,7 +10,7 @@
 import { app } from "@liaison/host"
 import { type Component, createMemo, createResource, createSignal, For, Show } from "solid-js"
 import { type DmWindowTag, dmWindowTag } from "../dm-window"
-import { gatedResultNote } from "./Findings"
+import { gatedResultNote, splitPaneClasses } from "./Findings"
 import {
   Badge,
   type BadgeTone,
@@ -236,7 +236,7 @@ export const ConversationDetailPanel: Component<{
       }
     >
       <div data-testid="social-conversation-detail" class="flex h-full min-h-0 flex-col gap-3 p-4">
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <span class="text-[13px] font-medium text-text">
             {fresh()?.participant_handle ?? "Conversation"}
           </span>
@@ -407,6 +407,9 @@ export const Messages: Component = () => {
     return visible()[0]?.id ?? null
   })
   const selectedRow = createMemo(() => visible().find((r) => r.id === selectedId()) ?? null)
+  // Phone width: the list and the conversation take turns (as in Findings), driven by the RAW
+  // pick so the first row filling the pane by itself never hides the list on a phone.
+  const panes = createMemo(() => splitPaneClasses(selected() !== null))
   // What the agent is told is open: the row the person picked, still listed. The
   // first row filling the pane by itself is not one.
   app.trackOpenRecord("dm_conversation", () => (selected() === selectedId() ? selected() : null))
@@ -426,7 +429,10 @@ export const Messages: Component = () => {
       </For>
       <div class="flex min-h-0 flex-1">
         <div
-          class="w-80 shrink-0 overflow-y-auto border-r border-border-subtle"
+          class={cx(
+            "w-full shrink-0 flex-col overflow-y-auto border-r border-border-subtle",
+            panes().list,
+          )}
           data-testid="social-messages-list"
         >
           <Show
@@ -462,7 +468,22 @@ export const Messages: Component = () => {
             </For>
           </Show>
         </div>
-        <div class="min-w-0 flex-1 overflow-y-auto">
+        <div
+          data-testid="social-messages-detail"
+          class={cx("min-w-0 flex-1 flex-col overflow-y-auto", panes().detail)}
+        >
+          {/* Phone only: the conversation took the viewport from the list, so it carries the
+              way back. */}
+          <Show when={selected() !== null}>
+            <button
+              type="button"
+              data-testid="social-messages-back"
+              class="min-h-11 self-start px-3 text-[12.5px] text-text-secondary md:hidden"
+              onClick={() => setSelected(null)}
+            >
+              Back to conversations
+            </button>
+          </Show>
           <ConversationDetailPanel
             conversation={selectedRow()}
             onDeleted={(id) => {

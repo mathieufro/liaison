@@ -954,7 +954,7 @@ export const ShopifyMarketsList: Component = () => {
             role: "meta",
             cell: (m) => {
               const enabled = m.attributes?.enabled
-              return enabled === false ? <Chip>disabled</Chip> : <Chip tone="success">active</Chip>
+              return enabled === false ? <Chip>Disabled</Chip> : <Chip tone="success">Active</Chip>
             },
           },
         ]}
