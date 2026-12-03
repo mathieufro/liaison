@@ -88,13 +88,15 @@ export async function resolveToolApprovalAuthority(args: {
 /**
  * The authority of an approval raised ONLY because the turn read scoped data (scope-taint.ts,
  * rule 8h): an ungated write that would have run inline on a clean turn. Its decision is a
- * disclosure, so it is decided by holding every scope the turn read, and by nothing more: no
- * `<app>:approve` (for kernel tools the admin-grade scope of role edits) and no dimension.
+ * disclosure, so it is decided by someone who may make the write (the tool's own scope, as for a
+ * person's own call) and holds every scope the turn read: no `<app>:approve` (for kernel tools
+ * the admin-grade scope of role edits) and no dimension.
  *
- * `approve_scope` is one column. It persists the first taint scope (sorted, so the answer is
- * stable), and the row's `metadata.taintAudienceMustHold`, which every taint-parked row carries,
- * names all of them: the notified audience is narrowed to holders of all of them at creation
- * (createApprovalRequest), re-narrowed on an edit or restage (taint-narrow.ts), and decide and
+ * `approve_scope` is one column. It persists the tool's own required scope (the first, sorted, so
+ * the answer is stable; the first taint scope for a tool that requires none), the scope a person
+ * makes the write with, and the row's `metadata.taintAudienceMustHold`, which every taint-parked
+ * row carries, names every scope the turn read: the notified audience is narrowed to holders of
+ * all of them at creation (createApprovalRequest), re-narrowed on an edit or restage (taint-narrow.ts), and decide and
  * edit re-check them on the decider's fresh grants. The dispatch routes such a row to its
  * requester alone (`resource_owner_id`, D348): they may make the write and hold what the turn
  * read, so the disclosure is theirs, decided on their live grants (decider.ts).
@@ -114,10 +116,17 @@ export function taintMayDecideAlone(tool: { gated?: boolean; conditionalGate?: b
   return tool.gated !== true && tool.conditionalGate !== true
 }
 
-export function taintDisclosureAuthority(taintScopes: readonly string[]): {
+export function taintDisclosureAuthority(
+  taintScopes: readonly string[],
+  tool: { requiredScopes?: readonly string[] },
+): {
   approveScope: string
   dimensionConstraint: null
 } | null {
   const first = [...new Set(taintScopes)].sort()[0]
-  return first === undefined ? null : { approveScope: first, dimensionConstraint: null }
+  if (first === undefined) return null
+  // The card is decided by someone who may make the write: the tool's own scope, never an
+  // unrelated read scope of the turn (those are `taintAudienceMustHold`, held on top).
+  const own = [...new Set(tool.requiredScopes ?? [])].sort()[0]
+  return { approveScope: own ?? first, dimensionConstraint: null }
 }

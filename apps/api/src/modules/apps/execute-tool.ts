@@ -6058,7 +6058,7 @@ export async function executeToolCore(opts: ExecuteToolCoreOptions): Promise<Exe
     taintDisclosureOnly &&
     taintForcedApprovalScopes !== null &&
     (!tool.sinkReadersResource || resourceReadRoutesToRequester)
-      ? taintDisclosureAuthority(restrictedAsReadScopes(taintForcedApprovalScopes))
+      ? taintDisclosureAuthority(restrictedAsReadScopes(taintForcedApprovalScopes), tool)
       : null
 
   // Dimension-constrained approvals: a gated tool may declare a CUSTOM decision

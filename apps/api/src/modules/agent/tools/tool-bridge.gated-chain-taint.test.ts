@@ -347,7 +347,8 @@ describe("a gated call parked for approval taints nothing", () => {
     expect(text).toContain("nobody holding chain_test:approve")
     expect(produced.blocked).toBeUndefined()
     // The ungated write would have run on a clean turn: its approval is the disclosure alone,
-    // decided by holding what the turn read, which the requester does.
+    // decided by someone who may make the write (its own scope) and holds what the turn read,
+    // which the requester does.
     expect(touched.code).toBeUndefined()
     expect(touched.blocked).toBe(true)
     expect(touched.touched).toBeUndefined()
@@ -359,7 +360,7 @@ describe("a gated call parked for approval taints nothing", () => {
     }>
     expect(rows).toHaveLength(1)
     expect(rows[0]?.id).toBe(touched.approvalRequestId)
-    expect(rows[0]?.approve_scope).toBe("chain_test:read")
+    expect(rows[0]?.approve_scope).toBe("chain_test:write")
     expect(rows[0]?.notify_user_ids).toEqual([USER])
     await sql`DELETE FROM kernel.approval_requests WHERE org_id = ${ORG}`
   })
